@@ -13,6 +13,20 @@ public interface IAssetSource : IDisposable, IAsyncDisposable
     Task<Stream> OpenAsync(string relativePath, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the stored path that matches <paramref name="relativePath"/>
+    /// ignoring case, for a reader that tolerates names whose case differs
+    /// from the stored files (portrayal catalogues written on case-insensitive
+    /// file systems, such as S-127 Edition 2.0.0, whose catalogue lists
+    /// <c>ISPSCodeSecurityLevel.lua</c> for <c>IspsCodeSecurityLevel.lua</c>).
+    /// </summary>
+    /// <param name="relativePath">A forward-slash separated relative path.</param>
+    /// <returns>
+    /// The stored path, or <see langword="null"/> when nothing matches or the
+    /// source can't list its contents (the default).
+    /// </returns>
+    string? FindPathIgnoringCase(string relativePath) => null;
+
+    /// <summary>
     /// Reads the asset at <paramref name="relativePath"/> fully into memory and
     /// returns an <see cref="AssetBytes"/> view over its contents.
     /// </summary>

@@ -51,11 +51,12 @@ foreach (var seaIce in inventory.IceFeatures.OfType<S411SeaIce>())
 - **`S411SeaIceInventory`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S411SeaIceRules`**: the validation rule set. See [Validate](#validate).
-- **`S411FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S411Dataset` to S-100 Part 9 FeatureXML for the XSLT rules.
-- **`S411PortrayalCatalogue`**: a `VectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes,
-  and substitutes the adapter for `mainRule`.
+- **`S411PortrayalWorkarounds`**: the S-411 portrayal workarounds.
+  `SourceGmlInput` (`s411.source-gml-input`, input form H0) gives the XSLT rules
+  the original GML (`S411Dataset.SourceDocument`) in place of S-100 Part 9
+  FeatureXML, because the upstream rules match `ice:` elements.
+  `AdapterMainRule` (`s411.adapter-main-rule`, catalogue overlay H1) serves the
+  adapter as `main.xsl`. See [Adapter for the main rule](#adapter-for-the-main-rule).
 
 The reader extracts the ice features (`SeaIce`, `LakeIce`, `Iceberg`,
 `IceEdge`, `IceLead` and others; see the S-411 1.2.1 feature catalogue for the
@@ -143,8 +144,11 @@ The upstream `mainRule` (`pc/Rules/main.xsl`) writes a display-list format that
 this library's `Part9DisplayListReader` can't read. For example, it writes
 `<symbol><symbolReference>X</symbolReference></symbol>` instead of
 `<symbol reference="X"/>`. So this library includes an adapter,
-`Adapter/main.xsl`, and `S411PortrayalCatalogue.GetCompiledRuleAsync("mainRule")`
-returns the adapter in place of the catalogue's `mainRule`. All other rules,
+`Adapter/main.xsl`, and the `s411.adapter-main-rule` workaround overlays it on
+the catalogue as `main.xsl`, so `GetCompiledRuleAsync("mainRule")` returns the
+adapter in place of the catalogue's `mainRule`. The workaround applies only
+while the upstream `main.xsl` is the one the adapter was written against (its
+SHA-256 is checked at load). All other rules,
 such as sub-templates and simple-symbol templates, load from the unchanged
 catalogue. The adapter handles both encodings.
 

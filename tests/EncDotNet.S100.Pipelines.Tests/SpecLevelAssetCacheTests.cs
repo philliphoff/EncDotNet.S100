@@ -172,7 +172,7 @@ public class SpecLevelAssetCacheTests
 
         // Exactly one underlying open of the XSLT rule across both
         // catalogues. (The XSLT compiler may open included sub-templates
-        // through the AssetSourceXmlResolver — those don't count toward
+        // through the catalogue's rule resolver — those don't count toward
         // the top-level rule asset.)
         Assert.Equal(openBefore + 1, counting.GetOpenCount(xsltAssetPath));
 

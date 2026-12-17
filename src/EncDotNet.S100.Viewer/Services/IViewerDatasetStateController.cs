@@ -122,6 +122,11 @@ internal enum DatasetValidationState
 /// <param name="Expected">Findings a standard says to expect (<c>ValidationFinding.ExpectedBy</c>), of any severity.</param>
 /// <param name="Located">Findings with a location, drawn by the map's validation overlay.</param>
 /// <param name="Message">The inspector's Validation line: the counts in words, or the check's state.</param>
+/// <param name="Workarounds">
+/// The portrayal workarounds that concern the dataset's catalogue, applied or
+/// skipped (encoding-independent portrayal design note §6); empty when none do
+/// or before it loads.
+/// </param>
 internal sealed record DatasetSelectionOutcome(
     string Id,
     string Spec,
@@ -135,7 +140,8 @@ internal sealed record DatasetSelectionOutcome(
     int Infos,
     int Expected,
     int Located,
-    string? Message);
+    string? Message,
+    IReadOnlyList<EncDotNet.S100.Portrayals.PortrayalWorkaroundOutcome> Workarounds);
 
 /// <summary>A dataset's display state before and after a change.</summary>
 /// <param name="Id">The dataset id.</param>
@@ -349,6 +355,9 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             entry.ValidationInfoCount,
             entry.ValidationExpectedCount,
             entry.Findings.Count(f => f.HasSpatialLocation),
-            message);
+            message,
+            entry.PortrayalWorkarounds?.Outcomes
+                .Where(o => o.Status != EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.OutOfScope)
+                .ToList() ?? []);
     }
 }

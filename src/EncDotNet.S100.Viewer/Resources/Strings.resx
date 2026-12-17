@@ -14120,6 +14120,38 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="OwnShip_LocationUnavailableMessage" xml:space="preserve">
     <value>No position fix was received from your enabled position inputs.</value>
   </data>
+  <data name="Pane_DatasetField_Workarounds" xml:space="preserve">
+    <value>Workarounds</value>
+    <comment>Dataset inspector label for the portrayal workarounds line</comment>
+  </data>
+  <data name="Workarounds_AppliedFormat" xml:space="preserve">
+    <value>Applied: {0}</value>
+    <comment>Dataset inspector, Workarounds line; {0} = comma-separated workaround ids</comment>
+  </data>
+  <data name="Workarounds_NoneApplied" xml:space="preserve">
+    <value>None applied</value>
+    <comment>Dataset inspector, Workarounds line, when the product has workarounds but none applies</comment>
+  </data>
+  <data name="Workarounds_TooltipHeader" xml:space="preserve">
+    <value>Adaptations of known defects in the upstream portrayal catalogue. Each applies only while its defect is present.</value>
+    <comment>Dataset inspector, Workarounds line tooltip, first line</comment>
+  </data>
+  <data name="Workarounds_TooltipLineFormat" xml:space="preserve">
+    <value>{0} ({1}): {2}</value>
+    <comment>Dataset inspector, Workarounds tooltip; {0} = workaround id, {1} = status, {2} = reason</comment>
+  </data>
+  <data name="Workarounds_Status_Applied" xml:space="preserve">
+    <value>applied</value>
+    <comment>Workaround status in the inspector tooltip</comment>
+  </data>
+  <data name="Workarounds_Status_DefectAbsent" xml:space="preserve">
+    <value>not needed, the catalogue no longer has the defect</value>
+    <comment>Workaround status in the inspector tooltip</comment>
+  </data>
+  <data name="Workarounds_Status_CheckFailed" xml:space="preserve">
+    <value>not applied, its check failed</value>
+    <comment>Workaround status in the inspector tooltip</comment>
+  </data>
   <data name="TrafficAlert_Crossing" xml:space="preserve">
     <value>crossing</value>
   </data>

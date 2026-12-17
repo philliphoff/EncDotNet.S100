@@ -73,8 +73,8 @@ Don't add RTZ concerns to the S-421 package.
 ## Portrayal and rendering
 - XSLT `main_Simplified.xsl` includes the per-feature templates and
   `Default.xsl` (keep it in the include list). Unregistered
-  sub-templates resolve through
-  `VectorPortrayalCatalogue.FetchRuleFallbackXmlResolver`.
+  sub-templates resolve through the generic rule resolver of
+  `VectorPortrayalCatalogue` (undeclared includes fetched from `Rules/`).
 - Containers flow through XSLT but emit nothing; never synthesise
   pseudo-geometry from their xlinks.
 - No S-421-specific renderer: `MapsuiDisplayListRenderer` renders the

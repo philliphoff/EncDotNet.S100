@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector.Portrayal;
+using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S101.Tests;
@@ -8,11 +9,12 @@ namespace EncDotNet.S100.Datasets.S101.Tests;
 /// <summary>
 /// Tests for the view the S-101 Lua rules read
 /// (<see cref="S101LuaPortrayal.CreateDataView"/>): legacy feature names mapped
-/// to the catalogue's, the water level applied to depths, clearances and
+/// to the catalogue's (the <see cref="S101PortrayalWorkarounds.LegacyFeatureNames"/>
+/// workaround, hook H3), the water level applied to depths, clearances and
 /// soundings (S-98 Appendix D-3.1), and the generic Part 13 host over it
 /// (S-100 Part 13 §13-8.2.1).
 /// </summary>
-public sealed class S101PortrayalAdjustedViewTests
+public sealed class S101LuaPortrayalDataViewTests
 {
     private const ushort ValueOfDepthContour = 1;
     private const ushort VerticalClearanceFixed = 2;
@@ -107,11 +109,22 @@ public sealed class S101PortrayalAdjustedViewTests
     }
 
     [Fact]
-    public void PostLoadScripts_AddTheS101Patches()
+    public void WithoutTheLegacyNameWorkaround_CodesAreAsEncoded()
     {
-        var scripts = S101LuaPortrayal.PostLoadScripts(FeatureCatalogue());
+        var view = S101LuaPortrayal.CreateDataView(Dataset(), FeatureCatalogue(), workarounds: PortrayalWorkaroundSet.Empty);
 
-        Assert.Equal([S101LuaPortrayal.FeatureNamePatch, S101LuaPortrayal.SpanClearanceGuard], scripts);
+        Assert.Equal("BuoyLateral", view.GetCode(0));
+        Assert.Equal("SweptArea", view.GetCode(1));
+    }
+
+    [Fact]
+    public void DataProvider_RunsTheS101Preludes()
+    {
+        var provider = S101LuaPortrayal.CreateDataProvider(Dataset(), FeatureCatalogue());
+
+        Assert.Equal(
+            [.. EncDotNet.S100.Pipelines.Vector.Lua.PortrayalLuaShims.Standard, S101LuaPortrayal.FeatureNamePatch, S101LuaPortrayal.SpanClearanceGuard],
+            provider.PostLoadScripts);
     }
 
     private sealed class RecordingVisitor : IPortrayalAttributeVisitor

@@ -55,10 +55,15 @@ description: |
 `S100Products.S401` reuses `S101DatasetProcessor` with the S-401
 catalogues; `S101VectorSource` reports the product the DSID declares.
 Everything in the S-101 library except the validation rule pack applies
-to S-401. S-401 rule defects are corrected at load time by
-`S401PortrayalPatches` (via `S101LuaPortrayal.PostLoadScripts`),
-and `S401PortrayalPatchTests` fails once upstream fixes one — then delete
-the patch.
+to S-401. Upstream rule defects are corrected at load time by the
+portrayal workarounds in `S101PortrayalWorkarounds` (registered on
+`PortrayalProfiles.S101`/`S401`/`S57`): H2 preludes `s101.feature-name-usage`,
+`s101.span-clearance-guard`, the S-401-only
+`s401.waterway-profile-entry-point` / `s401.communication-area-viewing-group`
+(`S401PortrayalPatches` scripts), H3 `s101.legacy-feature-names`, H5
+`s101.safcon-label-merge`. `PortrayalWorkaroundRegistryTests` and
+`S401PortrayalPatchTests` fail once upstream fixes a defect — then delete
+the workaround.
 
 ## Review checklist
 1. ISO 8211 reads/writes go through the `EncDotNet.Iso8211` package; do
@@ -68,12 +73,14 @@ the patch.
    must keep read → write → read identical. Updates go through
    `S101UpdateApplicator` / `S101Document.ApplyChanges`.
 3. The rules see Core's generic `PortrayalLuaDataProvider` (Part 13
-   §13-8.2) over `S101PortrayalDataView`, wrapped by
-   `S101PortrayalAdjustedView` (legacy feature names, water-level shift).
-   `S101LuaPortrayal.CreateRuleExecutor` builds the `LuaRuleExecutor` with
-   the S-101 anchor provider, mask-aware spatial-reference resolver and
-   SAFCON transform. A new host function goes in the Core provider, with its
-   section cited; an S-101-only adjustment goes in the decorator. Lua ids
+   §13-8.2) over `S101PortrayalDataView`, wrapped by `S101WaterLevelView`
+   (water-level shift, a feature) and then the matched H3 workarounds
+   (`S101LegacyFeatureNameView`). `S101LuaPortrayal.CreateRuleExecutor`
+   builds the `LuaRuleExecutor` with the S-101 anchor provider, mask-aware
+   spatial-reference resolver, and the workaround set's preludes, bindings
+   and transforms. A new host function goes in the Core provider, with its
+   section cited; a catalogue or data defect goes in a
+   `PortrayalWorkaround`. Lua ids
    are `1..N` (dataset order); drawing instructions carry the RCID.
 4. Bundled catalogues are byte-identical to upstream. Fix a broken rule
    with an ordered post-load patch in `S101LuaPortrayal` (or

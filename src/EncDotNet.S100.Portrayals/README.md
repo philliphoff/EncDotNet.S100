@@ -44,10 +44,29 @@ another path. The provider disposes the source when you dispose it.
   extension when the value is neither `xslt` nor `lua`). `SelectEngine` picks
   the engine and entry rule through `PortrayalEngineSelector`. It serves
   compiled XSLT rules (with `xsl:include`s resolved case-insensitively and,
-  for files the catalogue doesn't list, fetched from `Rules/`), Lua sources
-  and context parameters, symbols, line styles, area fills and palettes.
-  Products subclass it only to adapt upstream rules (S-128, S-411, S-412) or
-  add palettes (S-129).
+  for files the catalogue doesn't list, fetched from `Rules/<sub-path>` or by
+  bare file name), Lua sources and context parameters, symbols, line styles,
+  area fills and palettes. The class is sealed: `ApplyOverlay` layers a
+  `CatalogueOverlay` of replacement or extra rule files over the upstream
+  files (which stay byte-identical, and which `ReadRuleFileAsync` reads), and
+  compiled rules are cached per overlay key.
+- `PortrayalWorkaround` records an upstream catalogue defect and how the
+  library works around it: an id, the reason, the upstream issue, a scope
+  (`CatalogueMatch`), the editions it was tested against and one
+  `PortrayalHook` (`InputFormHook` H0, `CatalogueOverlayHook` H1,
+  `EnginePreludeHook` H2, `DataViewDecoratorHook` H3,
+  `ContextParameterOverrideHook` H4, `InstructionTransformHook` H5; see the
+  [design note](../../docs/design/encoding-independent-portrayal.md) §6). A
+  hook's defect check (`PortrayalDefectChecks` has the common ones: a rule
+  file's hash, a missing rule file, text in a rule file) decides whether it
+  applies, so a workaround switches itself off when upstream fixes the defect,
+  on any edition. `PortrayalWorkaroundSet.MatchAsync` matches a list once per
+  catalogue load against a `PortrayalWorkaroundContext`; the set reports each
+  `PortrayalWorkaroundOutcome` (`Applied`, `DefectAbsent`, `OutOfScope`,
+  `CheckFailed`), logs them through `Trace`, an `Activity` event and the
+  `s100.portrayal.workaround.count` counter, and gives the overlay, preludes,
+  input, decorators, bindings and transforms of the applied ones, with `Key`
+  for cache keys.
 - `PortrayalCatalogueReader` parses portrayal catalogue XML from a stream or a
   file path.
 - `ColorProfileReader`, `LineStyleReader` and `AreaFillReader` parse individual

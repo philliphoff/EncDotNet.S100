@@ -23,6 +23,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 [JsonSerializable(typeof(TimelineStateDto))]
 [JsonSerializable(typeof(DatasetStateDto))]
 [JsonSerializable(typeof(DatasetSelectionDto))]
+[JsonSerializable(typeof(PortrayalWorkaroundDto))]
 [JsonSerializable(typeof(NotificationListDto))]
 [JsonSerializable(typeof(DismissNotificationsDto))]
 [JsonSerializable(typeof(TestClockDto))]

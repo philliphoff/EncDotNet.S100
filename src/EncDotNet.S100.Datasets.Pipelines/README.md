@@ -818,36 +818,71 @@ the product:
   and the message lists the candidates.
 
 `ProductRegistration.PortrayalProfile` carries what a product adds to that.
-`PortrayalProfile.Default` has no default entry rule and the shared
-context-parameter table (`LuaContextParameterBindings.All`, keyed by the
+`PortrayalProfile.Default` has no default entry rule, no workarounds and the
+shared context-parameter table (`LuaContextParameterBindings.All`, keyed by the
 parameter id the catalogue declares). `PortrayalProfiles` holds the
 products that differ:
 
 | Profile | Adds |
 |---|---|
-| `PortrayalProfiles.S128` | Opens `S128PortrayalCatalogue` (Dusk and Night palettes, the `outlineOnly.xsl` adapter on `main`). |
-| `PortrayalProfiles.S129` | Opens `S129PortrayalCatalogue` (Dusk and Night palettes). |
-| `PortrayalProfiles.S201` | Entry rule `main_PaperChart`; `DecorateDataView` wraps the data view in `S201ListedValueDataView` (listed-value labels as FC codes, IALA-A shape and colour defaults). |
-| `PortrayalProfiles.S411` | Opens `S411PortrayalCatalogue` (the `Adapter/main.xsl` substitute for `mainRule`). |
-| `PortrayalProfiles.S412` | Opens `S412PortrayalCatalogue` (serves the corrected significant wave height rule). |
+| `PortrayalProfiles.S101`, `S401`, `S57` | `S101PortrayalWorkarounds.All` (feature-name and span-clearance preludes, the two S-401 preludes, legacy feature names, `SAFCON` labels). |
+| `PortrayalProfiles.S125` | `S125PortrayalWorkarounds.AidsPass` for the supplemental S-101 Lua pass over the aids. |
+| `PortrayalProfiles.S128` | `S128PortrayalWorkarounds.OutlineOnly` (the `outlineOnly.xsl` adapter on `main`). |
+| `PortrayalProfiles.S201` | Entry rule `main_PaperChart`; `S201PortrayalWorkarounds.ListedValueCodes` wraps the data view in `S201ListedValueDataView` (listed-value labels as FC codes, IALA-A shape and colour defaults). |
+| `PortrayalProfiles.S411` | `S411PortrayalWorkarounds.All` (the source GML as XSLT input, and the `Adapter/main.xsl` substitute for `mainRule`). |
+| `PortrayalProfiles.S412` | `S412PortrayalWorkarounds.WaveHeightRule` (serves the corrected significant wave height rule). |
 | `PortrayalProfiles.S421` | Entry rule `main_Simplified`. |
+
+### Portrayal workarounds
+
+A portrayal workaround (`PortrayalWorkaround` in `EncDotNet.S100.Portrayals`)
+records a defect in an upstream catalogue and how the library works around it,
+so the catalogue files stay byte-identical. It has an id, the reason, the
+upstream issue, a scope (`CatalogueMatch`: products and, optionally, engine),
+the editions it was tested against, and one hook:
+
+| Hook | Type | What it does |
+|---|---|---|
+| H0 input form | `InputFormHook` | Replaces the FeatureXML (S-100 Part 9 §9-7) the XSLT rules read, for example with the source GML. |
+| H1 catalogue overlay | `CatalogueOverlayHook` | Serves replacement or extra rule files over the catalogue, optionally as a rule id's entry file. |
+| H2 engine prelude | `EnginePreludeHook` | Runs a Lua script after the rules load (Part 9a). |
+| H3 data-view decorator | `DataViewDecoratorHook` | Wraps the `IPortrayalDataView` both engines read. |
+| H4 context-parameter override | `ContextParameterOverrideHook` | Replaces the binding of a declared context parameter (Part 9 §9-13.3.22). |
+| H5 instruction transform | `InstructionTransformHook` | Rewrites the drawing instructions the rules emit. |
+
+A hook can carry a defect check. `PortrayalProfile.MatchWorkaroundsAsync`
+matches the profile's workarounds once per catalogue load: a workaround in
+scope whose check finds the defect (or that has no load-time check) is
+`Applied`; otherwise it is `DefectAbsent`, `OutOfScope` or, when the check
+throws, `CheckFailed`. The result is a `PortrayalWorkaroundSet`; its overlay is
+applied to the catalogue and its `Key` (the applied ids) is part of the
+processor's content scope, so instruction caches don't mix output with and
+without a workaround. Every outcome except `OutOfScope` is logged through
+`Trace` and an `Activity` event, and counted on
+`s100.portrayal.workaround.count`. Processors implement
+`IPortrayalWorkaroundSource`, which the viewer's dataset inspector and the MCP
+`select_dataset` tool read.
+
+Two former product-specific fixes are now catalogue defaults: rule includes
+resolve case-insensitively and from the catalogue's sub-folders
+(`IAssetSource.FindPathIgnoringCase`), and includes not listed in the
+catalogue fall back to the rule folder.
 
 `VectorDatasetProcessor<TFeature>` is the base class of the GML processors.
 Both engines read one `GmlPortrayalDataView` of the dataset, built once per
-catalogue and wrapped by the profile's `DecorateDataView` when it has one
-(design note hook H3; the portrayal-workaround registry, #2087, is to take
-these over). For each render the processor leaves out the features
-`GetUndrawnFeatures` names (S-124 hidden parts, S-412 warnings not in force)
-with a `FilteredPortrayalDataView`, so neither engine's rules see them. It
-then runs `XsltRuleExecutor` over the Part 9 FeatureXML that Core's
-`FeatureXmlWriter` writes from the view, or `LuaRuleExecutor` with the Part 13
-host over the same view, whichever the catalogue selects. Lua needs the
-`ILuaEngine` and the product's feature catalogue. S-411 overrides
-`CreateFeatureXmlSource(IPortrayalDataView)` to pass its original GML through
-(hook H0). Other product behaviour stays on the processor: S-125's
-supplemental S-101 Lua pass for the aids, and S-101's anchor provider,
-`SAFCON` transform and alert sessions, which need a Lua catalogue. S-101 and
-S-57 given an XSLT catalogue write FeatureXML from `S101PortrayalDataView`.
+catalogue and wrapped by the matched H3 decorators. For each render the
+processor leaves out the features `GetUndrawnFeatures` names (S-124 hidden
+parts, S-412 warnings not in force) with a `FilteredPortrayalDataView`, so
+neither engine's rules see them. It then runs `XsltRuleExecutor` over the
+Part 9 FeatureXML that Core's `FeatureXmlWriter` writes from the view (or the
+input an H0 workaround supplies, such as S-411's source GML through
+`SourceDocumentFeatureXmlSource`), or `LuaRuleExecutor` with the Part 13 host
+over the same view with the H2 preludes and H4 bindings, whichever the
+catalogue selects. H5 transforms run on either engine's output. Lua needs the
+`ILuaEngine` and the product's feature catalogue. Other product behaviour stays
+on the processor: S-125's supplemental S-101 Lua pass for the aids, and
+S-101's anchor provider and alert sessions, which need a Lua catalogue. S-101
+and S-57 given an XSLT catalogue write FeatureXML from `S101PortrayalDataView`.
 
 So a product draws with any conforming catalogue of either kind: give
 `PortrayalCatalogueManager.SetSource` an XSLT catalogue for S-131, or a Lua

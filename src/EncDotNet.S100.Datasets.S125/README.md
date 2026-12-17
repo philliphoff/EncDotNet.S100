@@ -213,8 +213,11 @@ shape.
 dataset's `GmlPortrayalDataView` (Core) and presents the projected features as
 S-101 features. `S125AtonLuaRuleExecutor` runs the S-101 rules over it with
 Core's `PortrayalLuaDataProvider`, which implements the S-100 Part 13 host
-functions for every Lua catalogue, plus the S-101 `FeatureNamePatch`. Type
-information comes from the S-101 feature catalogue. The view:
+functions for every Lua catalogue, plus the portrayal workarounds in
+`S125PortrayalWorkarounds.AidsPass` (the S-101 `s101.feature-name-usage`
+prelude), matched against the S-101 catalogue. The projection itself is a
+library choice, not a workaround. Type information comes from the S-101
+feature catalogue. The view:
 
 - exposes only the projected aids, with their S-101 type codes and attributes,
   and no information types;

@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.S201;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
 using EncDotNet.S100.Pipelines.Vector.Portrayal;
@@ -10,7 +9,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// How a vector product's portrayal catalogue is opened and run, whichever
 /// rule language (XSLT, S-100 Part 9; Lua, Part 9a) the catalogue uses: the
 /// product's default entry rule, the context-parameter bindings the Lua engine
-/// applies, and the catalogue wrapper that carries any product adapter.
+/// applies, and the workarounds for defects in the upstream catalogue.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,19 +19,20 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// one processor (<see cref="VectorDatasetProcessor{TFeature}"/>).
 /// </para>
 /// <para>
-/// Product adaptations stay in the product's catalogue wrapper
-/// (<see cref="CreateCatalogue"/>): S-411 substitutes its
+/// Product adaptations are named workarounds (<see cref="Workarounds"/>,
+/// encoding-independent portrayal design note §6): S-411 substitutes its
 /// <c>Adapter/main.xsl</c> for <c>mainRule</c>, S-128 wraps <c>main</c> in
-/// <c>Adapter/outlineOnly.xsl</c>, S-129 and S-412 resolve or patch an
-/// <c>xsl:include</c>. Each adapter applies only to the rule it names, so a
-/// catalogue without that rule draws unadapted.
+/// <c>Adapter/outlineOnly.xsl</c>, S-412 serves a corrected wave-height rule,
+/// S-201 presents listed-value labels as codes. Each applies only while its
+/// defect is present in the catalogue the dataset draws with, and only to the
+/// engine its hook serves.
 /// </para>
 /// </remarks>
 public sealed class PortrayalProfile
 {
     /// <summary>
     /// The profile of a product with no adaptations: the conventional entry
-    /// rule, the shared bindings and a plain <see cref="VectorPortrayalCatalogue"/>.
+    /// rule, the shared bindings and no workarounds.
     /// </summary>
     public static PortrayalProfile Default { get; } = new();
 
@@ -51,41 +51,23 @@ public sealed class PortrayalProfile
     /// declared context parameters (Part 9 §9-13.3.22), applied by the Lua
     /// engine. Defaults to the shared <see cref="LuaContextParameterBindings.All"/>
     /// table, which binds a parameter only when the catalogue declares it.
+    /// A matched context-parameter workaround (hook H4) replaces a binding.
     /// </summary>
     public IReadOnlyList<LuaContextParameterBinding> ContextParameterBindings { get; init; } =
         LuaContextParameterBindings.All;
 
     /// <summary>
-    /// Wraps the dataset's <see cref="IPortrayalDataView"/> before either
-    /// engine reads it (design note hook H3), or <see langword="null"/> (the
-    /// default) for none. S-201 presents its listed-value labels as codes
-    /// (<see cref="S201ListedValueDataView"/>). The portrayal-workaround
-    /// registry (#2087) is to take these over as named workarounds.
+    /// The product's portrayal workarounds (encoding-independent portrayal
+    /// design note §6): the named adaptations of upstream catalogue defects,
+    /// each through one hook (H0–H5). Matched once per catalogue load by
+    /// <see cref="MatchWorkaroundsAsync"/>; empty by default.
     /// </summary>
-    public Func<IPortrayalDataView, IPortrayalDataView>? DecorateDataView { get; init; }
-
-    /// <summary>
-    /// Applies <see cref="DecorateDataView"/> to <paramref name="view"/>, or
-    /// returns it unchanged when the profile has none.
-    /// </summary>
-    /// <param name="view">The dataset's view.</param>
-    /// <returns>The view the engines read.</returns>
-    public IPortrayalDataView Decorate(IPortrayalDataView view)
-    {
-        ArgumentNullException.ThrowIfNull(view);
-        return DecorateDataView is { } decorate ? decorate(view) : view;
-    }
-
-    /// <summary>
-    /// Wraps a provider in the product's catalogue class (S-128, S-129, S-411,
-    /// S-412 adapters), or <see langword="null"/> (the default) for a plain
-    /// <see cref="VectorPortrayalCatalogue"/>.
-    /// </summary>
-    public Func<PortrayalCatalogueProvider, VectorPortrayalCatalogue>? CreateCatalogue { get; init; }
+    public IReadOnlyList<PortrayalWorkaround> Workarounds { get; init; } = [];
 
     /// <summary>
     /// Opens the catalogue served by <paramref name="provider"/> for
-    /// <paramref name="product"/>, through <see cref="CreateCatalogue"/> when set.
+    /// <paramref name="product"/>. The catalogue is the upstream one; product
+    /// adaptations come from <see cref="Workarounds"/>.
     /// </summary>
     /// <param name="provider">Supplies the catalogue's rule files and assets.</param>
     /// <param name="product">The product specification, e.g. <c>"S-122"</c>.</param>
@@ -96,7 +78,33 @@ public sealed class PortrayalProfile
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentException.ThrowIfNullOrWhiteSpace(product);
-        return CreateCatalogue is { } create ? create(provider) : new VectorPortrayalCatalogue(provider, product);
+        return new VectorPortrayalCatalogue(provider, product);
+    }
+
+    /// <summary>
+    /// Matches <see cref="Workarounds"/> against <paramref name="catalogue"/>
+    /// (its product, the engine its entry rule selects, and each workaround's
+    /// defect check) and applies the matched set's overlay (hook H1) to the
+    /// catalogue. Call once per catalogue load.
+    /// </summary>
+    /// <param name="catalogue">The catalogue just opened.</param>
+    /// <param name="featureCatalogue">The dataset's feature catalogue, when known.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The matched set: what applies, and why the rest don't.</returns>
+    /// <exception cref="PortrayalCatalogueLoadException">The catalogue has no single entry rule.</exception>
+    public async ValueTask<PortrayalWorkaroundSet> MatchWorkaroundsAsync(
+        VectorPortrayalCatalogue catalogue,
+        ITypeInformationResolver? featureCatalogue,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(catalogue);
+        if (Workarounds.Count == 0)
+            return PortrayalWorkaroundSet.Empty;
+
+        var context = PortrayalWorkaroundContext.For(catalogue, featureCatalogue, EntryRule);
+        var set = await PortrayalWorkaroundSet.MatchAsync(Workarounds, context, cancellationToken).ConfigureAwait(false);
+        catalogue.ApplyOverlay(set.Overlay);
+        return set;
     }
 
     /// <summary>

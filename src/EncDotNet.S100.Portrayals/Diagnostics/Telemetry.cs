@@ -52,6 +52,18 @@ internal static class Telemetry
             name: "s100.lua.source.cache.miss.count",
             unit: "{misses}",
             description: "Lua source-string cache misses (file read from the asset source for the first time).");
+
+    /// <summary>
+    /// Portrayal workarounds matched at catalogue load (encoding-independent
+    /// portrayal design note §6), tagged with <c>s100.product</c>,
+    /// <c>s100.workaround.id</c> and <c>s100.workaround.status</c>
+    /// (<see cref="PortrayalWorkaroundStatus"/>).
+    /// </summary>
+    public static readonly Counter<long> WorkaroundMatch =
+        Meter.CreateCounter<long>(
+            name: "s100.portrayal.workaround.count",
+            unit: "{workarounds}",
+            description: "Portrayal workarounds matched at catalogue load, by id and status (applied or skipped).");
 }
 
 /// <summary>

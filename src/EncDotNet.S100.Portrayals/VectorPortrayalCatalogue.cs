@@ -33,14 +33,24 @@ namespace EncDotNet.S100.Portrayals;
 /// SVG read, line style, area fill, palette and Lua source decode once.
 /// </para>
 /// <para>
-/// A product whose upstream catalogue needs adapting derives from this class
-/// and overrides <see cref="GetCompiledRuleAsync"/> (to substitute an adapter
-/// rule, as S-411 and S-128 do), <see cref="CreateXmlResolver"/> (to patch or
-/// locate an <c>xsl:include</c>, as S-129 and S-412 do) or
-/// <see cref="LoadPalettesAsync"/>.
+/// An upstream catalogue that needs adapting is not subclassed or edited: a
+/// portrayal workaround (<see cref="PortrayalWorkaround"/>, design note §6)
+/// serves adapter files above the upstream ones through
+/// <see cref="ApplyOverlay"/> (hook H1), or adapts what the rules read and
+/// emit through the other hooks.
+/// </para>
+/// <para>
+/// XSLT includes and imports resolve the same way for every catalogue: by
+/// file name against the declared rule files (case-insensitively, since
+/// upstream includes often differ in case), then by their path under
+/// <c>Rules/</c> (S-129's <c>./templates/…</c>), then by file name from
+/// <c>Rules/</c> for sub-templates a catalogue doesn't declare (S-125, S-201,
+/// S-411, S-421). A file system or ZIP catalogue whose declared names differ
+/// in case from its files resolves them too
+/// (<see cref="PortrayalCatalogueProvider.FetchRuleAsync"/>).
 /// </para>
 /// </remarks>
-public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
+public sealed class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
 {
     private readonly PortrayalCatalogueProvider _provider;
     private readonly IPortrayalAssetCache _cache;
@@ -65,9 +75,6 @@ public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
         Spec = new SpecRef(product, default);
         DisplayModeMembership.Bind(DisplayModes, ViewingGroups, _provider.Catalogue);
     }
-
-    /// <summary>Gets the underlying portrayal catalogue provider.</summary>
-    protected PortrayalCatalogueProvider Provider => _provider;
 
     /// <summary>The product specification this catalogue portrays (edition unspecified).</summary>
     public SpecRef Spec { get; }
@@ -138,12 +145,11 @@ public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
     /// <summary>
     /// Loads colour palettes from the catalogue's colour profiles (S-100
     /// Part 9 §9-13.3). A profile whose name says Day, Dusk or Night is read
-    /// as that palette; any other profile is searched for all three. Override
-    /// to change the strategy (S-411 skips the multi-palette fallback).
+    /// as that palette; any other profile is searched for all three.
     /// </summary>
     /// <param name="palettes">The cache's palette slot, to fill.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    protected virtual async Task LoadPalettesAsync(Dictionary<PaletteType, ColorPalette> palettes, CancellationToken cancellationToken)
+    private async Task LoadPalettesAsync(Dictionary<PaletteType, ColorPalette> palettes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(palettes);
         foreach (var item in _provider.Catalogue.ColorProfiles)
@@ -274,142 +280,155 @@ public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
 
     // ── XSLT ───────────────────────────────────────────────────────────
 
+    private CatalogueOverlay _overlay = CatalogueOverlay.Empty;
+
+    /// <summary>
+    /// The files served above the upstream catalogue files (hook H1), or
+    /// <see cref="CatalogueOverlay.Empty"/>.
+    /// </summary>
+    public CatalogueOverlay Overlay => _overlay;
+
+    /// <summary>
+    /// Serves <paramref name="overlay"/>'s files above the upstream catalogue
+    /// files (design note §6, hook H1): a rule file or include of the same name
+    /// is read from the overlay, an overlay file that names a rule
+    /// (<see cref="CatalogueOverlayEntry.RuleId"/>) is compiled for that rule,
+    /// and upstream files stay reachable by their own names. Call it once, at
+    /// catalogue load, before the first rule is compiled. Compiled rules are
+    /// cached under the overlay's <see cref="CatalogueOverlay.Key"/>, so
+    /// catalogues over the same asset cache with different overlays don't
+    /// share them.
+    /// </summary>
+    /// <param name="overlay">The overlay, usually <see cref="PortrayalWorkaroundSet.Overlay"/>.</param>
+    public void ApplyOverlay(CatalogueOverlay overlay)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        _overlay = overlay;
+    }
+
+    /// <summary>
+    /// Reads the upstream bytes of a rule file under <c>Rules/</c> (never an
+    /// overlay file), for a workaround's defect check.
+    /// </summary>
+    /// <param name="fileName">The file name, or a path under <c>Rules/</c>.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The bytes, or <see langword="null"/> when the catalogue has no such file.</returns>
+    public async ValueTask<byte[]?> ReadRuleFileAsync(string fileName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        try
+        {
+            using var stream = await _provider.FetchRuleAsync(RulePath(fileName), cancellationToken).ConfigureAwait(false);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return buffer.ToArray();
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    // A bare name is under Rules/; a relative path is given from the catalogue root.
+    private static string RulePath(string fileName) =>
+        fileName.Contains('/') || fileName.Contains('\\') ? "Rules/" + fileName.Replace('\\', '/') : fileName;
+
     /// <summary>
     /// Returns the compiled XSLT transform for the given rule name, loading
-    /// and caching it on first access. Override to intercept specific rules
-    /// (e.g. inject an adapter transform).
+    /// and caching it on first access, from the overlay when it serves the
+    /// rule (<see cref="ApplyOverlay"/>).
     /// </summary>
     /// <param name="ruleName">The rule identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The compiled XSLT transform.</returns>
     /// <exception cref="PortrayalAssetNotFoundException">No such rule in the catalogue.</exception>
-    public virtual async ValueTask<XslCompiledTransform> GetCompiledRuleAsync(string ruleName, CancellationToken cancellationToken = default)
+    public async ValueTask<XslCompiledTransform> GetCompiledRuleAsync(string ruleName, CancellationToken cancellationToken = default)
     {
-        if (_cache.CompiledXslt.TryGetValue(ruleName, out var cached))
+        var overlay = _overlay;
+        var cacheKey = overlay.IsEmpty ? ruleName : $"{ruleName}|overlay:{overlay.Key}";
+        if (_cache.CompiledXslt.TryGetValue(cacheKey, out var cached))
         {
             Diagnostics.PortrayalCacheMetrics.RecordHit(Spec.Name, Diagnostics.PortrayalAssetKinds.Xslt);
             return cached;
         }
 
         Diagnostics.PortrayalCacheMetrics.RecordMiss(Spec.Name, Diagnostics.PortrayalAssetKinds.Xslt);
-        var ruleFile = _provider.Catalogue.RuleFiles
-            .FirstOrDefault(r => r.Id.Equals(ruleName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new PortrayalAssetNotFoundException(PortrayalAssetKind.Rule, ruleName);
-
-        var transform = await LoadXsltRuleAsync(ruleFile, cancellationToken).ConfigureAwait(false);
-        _cache.CompiledXslt[ruleName] = transform;
-        return transform;
-    }
-
-    /// <summary>
-    /// Caches a compiled transform under the given rule name. Useful for
-    /// subclasses that load adapter rules from embedded resources.
-    /// </summary>
-    /// <param name="ruleName">The rule identifier the transform answers for.</param>
-    /// <param name="transform">The compiled transform.</param>
-    protected void CacheCompiledRule(string ruleName, XslCompiledTransform transform)
-    {
-        _cache.CompiledXslt[ruleName] = transform;
-    }
-
-    /// <summary>
-    /// Loads and compiles an XSLT rule file with telemetry.
-    /// </summary>
-    /// <remarks>
-    /// Pre-fetches every registered rule file's bytes into a memory dict
-    /// before invoking <see cref="XslCompiledTransform.Load(XmlReader, XsltSettings, XmlResolver)"/>,
-    /// because <see cref="XmlResolver.GetEntity(Uri, string?, Type?)"/> is
-    /// a synchronous .NET API contract during XSLT compile and we cannot
-    /// await inside it. The pre-fetch is bounded to the (small) set of
-    /// declared rule files; <see cref="FetchRuleFallbackXmlResolver"/>
-    /// handles the unregistered-include case via a documented sync bridge.
-    /// </remarks>
-    protected async Task<XslCompiledTransform> LoadXsltRuleAsync(RuleFile ruleFile, CancellationToken cancellationToken)
-    {
         using var activity = Diagnostics.Telemetry.ActivitySource.StartActivity("s100.xslt.compile");
-        activity?.SetTag(TelemetryTags.XsltRule, ruleFile.Id);
+        activity?.SetTag(TelemetryTags.XsltRule, ruleName);
         var start = Stopwatch.GetTimestamp();
 
-        var primaryBytes = await ReadAllBytesAsync(ruleFile, cancellationToken).ConfigureAwait(false);
-        var registeredBytes = await PrefetchRuleFilesAsync(ruleFile, primaryBytes, cancellationToken).ConfigureAwait(false);
-        var transform = Compile(primaryBytes, ruleFile.FileName, registeredBytes);
+        string fileName;
+        byte[] stylesheet;
+        if (overlay.TryGetRuleFile(ruleName, out var redirected))
+        {
+            fileName = redirected;
+            stylesheet = overlay.Files[redirected];
+        }
+        else
+        {
+            var ruleFile = _provider.Catalogue.RuleFiles
+                .FirstOrDefault(r => r.Id.Equals(ruleName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new PortrayalAssetNotFoundException(PortrayalAssetKind.Rule, ruleName);
+            fileName = ruleFile.FileName;
+            stylesheet = overlay.Files.TryGetValue(fileName, out var replaced)
+                ? replaced
+                : await ReadAllBytesAsync(ruleFile, cancellationToken).ConfigureAwait(false);
+        }
 
-        var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        activity?.SetTag("s100.xslt.compile.duration_ms", elapsedMs);
+        var registeredBytes = await PrefetchRuleFilesAsync(fileName, stylesheet, overlay, cancellationToken).ConfigureAwait(false);
+        var transform = Compile(stylesheet, fileName, registeredBytes);
+        activity?.SetTag("s100.xslt.compile.duration_ms", Stopwatch.GetElapsedTime(start).TotalMilliseconds);
 
+        _cache.CompiledXslt[cacheKey] = transform;
         return transform;
     }
 
-    /// <summary>
-    /// Compiles an adapter stylesheet that is not part of the catalogue
-    /// against the catalogue's rule files, so the adapter can
-    /// <c>xsl:import</c> or <c>xsl:include</c> them by file name (for example
-    /// <c>&lt;xsl:import href="main.xsl"/&gt;</c>). Lets a subclass wrap an
-    /// upstream rule without editing the bundled catalogue.
-    /// </summary>
-    /// <param name="adapter">The adapter stylesheet.</param>
-    /// <param name="adapterFileName">
-    /// The adapter's file name, used as its base URI; it must not collide
-    /// with a catalogue rule file name.
-    /// </param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The compiled adapter.</returns>
-    protected async Task<XslCompiledTransform> LoadAdapterXsltAsync(
-        Stream adapter,
-        string adapterFileName,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(adapter);
-
-        using var activity = Diagnostics.Telemetry.ActivitySource.StartActivity("s100.xslt.compile");
-        activity?.SetTag(TelemetryTags.XsltRule, adapterFileName);
-
-        using var ms = new MemoryStream();
-        await adapter.CopyToAsync(ms, cancellationToken).ConfigureAwait(false);
-        var registeredBytes = await PrefetchRuleFilesAsync(null, null, cancellationToken).ConfigureAwait(false);
-        return Compile(ms.ToArray(), adapterFileName, registeredBytes);
-    }
-
-    // Pre-fetch every registered rule file so AssetSourceXmlResolver can
-    // serve xsl:include / xsl:import lookups synchronously from memory.
+    // Pre-fetch every registered rule file, then lay the overlay over them, so
+    // the resolver can serve xsl:include / xsl:import lookups synchronously
+    // from memory (XmlResolver.GetEntity is a synchronous .NET API contract
+    // invoked during XSLT compile, so it can't await).
     private async Task<Dictionary<string, byte[]>> PrefetchRuleFilesAsync(
-        RuleFile? primary,
-        byte[]? primaryBytes,
+        string primaryFileName,
+        byte[] primaryBytes,
+        CatalogueOverlay overlay,
         CancellationToken cancellationToken)
     {
         var registeredBytes = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var rf in _provider.Catalogue.RuleFiles)
         {
             if (registeredBytes.ContainsKey(rf.FileName)) continue;
-            if (primary is not null && string.Equals(rf.Id, primary.Id, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(rf.FileName, primaryFileName, StringComparison.OrdinalIgnoreCase))
             {
-                registeredBytes[rf.FileName] = primaryBytes!;
+                registeredBytes[rf.FileName] = primaryBytes;
                 continue;
             }
             try
             {
                 registeredBytes[rf.FileName] = await ReadAllBytesAsync(rf, cancellationToken).ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Best-effort pre-warm: a missing sibling rule file is left
                 // for the resolver's unregistered-fallback path.
             }
         }
 
+        foreach (var (name, bytes) in overlay.Files)
+            registeredBytes[name] = bytes;
+
         return registeredBytes;
     }
 
     private XslCompiledTransform Compile(byte[] stylesheet, string fileName, IReadOnlyDictionary<string, byte[]> registeredBytes)
     {
-        var resolver = CreateXmlResolver(registeredBytes);
+        var resolver = new RuleXmlResolver(_provider, registeredBytes);
         var settings = new XmlReaderSettings
         {
             DtdProcessing = DtdProcessing.Prohibit,
         };
 
         using var stream = new MemoryStream(stylesheet, writable: false);
-        using var reader = XmlReader.Create(stream, settings, fileName);
+        using var reader = XmlReader.Create(stream, settings, new Uri(RuleXmlResolver.RulesRoot, fileName).AbsoluteUri);
 
         var transform = new XslCompiledTransform();
         transform.Load(reader, XsltSettings.TrustedXslt, resolver);
@@ -422,23 +441,6 @@ public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms, cancellationToken).ConfigureAwait(false);
         return ms.ToArray();
-    }
-
-    /// <summary>
-    /// Creates an <see cref="XmlResolver"/> used to resolve
-    /// <c>xsl:include</c>/<c>xsl:import</c> URIs during XSLT compilation.
-    /// </summary>
-    /// <remarks>
-    /// The default implementation resolves file names against the pre-fetched
-    /// rule-file bytes, then fetches an unregistered sub-template from the
-    /// catalogue's <c>Rules/</c> folder
-    /// (<see cref="FetchRuleFallbackXmlResolver"/>). Override to patch an
-    /// include or resolve it elsewhere.
-    /// </remarks>
-    /// <param name="registeredBytes">The pre-fetched bytes of every registered rule file, by file name.</param>
-    protected virtual XmlResolver CreateXmlResolver(IReadOnlyDictionary<string, byte[]> registeredBytes)
-    {
-        return new FetchRuleFallbackXmlResolver(_provider, registeredBytes);
     }
 
     // ── Lua ────────────────────────────────────────────────────────────
@@ -636,84 +638,67 @@ public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
     // ── XML Resolver ──────────────────────────────────────────────────
 
     /// <summary>
-    /// Default <see cref="XmlResolver"/> that resolves <c>xsl:include</c>/
-    /// <c>xsl:import</c> URIs against the pre-fetched rule-file bytes.
+    /// Resolves <c>xsl:include</c> / <c>xsl:import</c> during XSLT compile,
+    /// the same way for every catalogue (see the class remarks).
     /// </summary>
     /// <remarks>
-    /// <see cref="XmlResolver.GetEntity(Uri, string?, Type?)"/> is invoked
-    /// synchronously by <see cref="XslCompiledTransform.Load(XmlReader, XsltSettings, XmlResolver)"/>
-    /// — a .NET API contract we don't own. The base resolver therefore
-    /// reads from a memory dict that <see cref="LoadXsltRuleAsync"/>
-    /// pre-fetched on the async hot path; no sync I/O happens here.
+    /// Every stylesheet is compiled with a base URI under
+    /// <see cref="RulesRoot"/>, so an include resolves to its path under the
+    /// catalogue's <c>Rules/</c> folder, including sub-folders
+    /// (<c>./templates/SimpleLineTemplate.xsl</c>). Declared rule files and
+    /// overlay files are served from the bytes pre-fetched on the async path;
+    /// <see cref="XmlResolver.GetEntity(Uri, string?, Type?)"/> is a
+    /// synchronous .NET API contract, so a file the catalogue doesn't declare
+    /// is fetched through a bounded sync bridge, once per cold compile.
     /// </remarks>
-    protected class AssetSourceXmlResolver : XmlResolver
+    private sealed class RuleXmlResolver(PortrayalCatalogueProvider provider, IReadOnlyDictionary<string, byte[]> registeredBytes) : XmlResolver
     {
-        private readonly PortrayalCatalogueProvider _provider;
-        private readonly IReadOnlyDictionary<string, byte[]> _registeredBytes;
+        /// <summary>The base URI of the catalogue's <c>Rules/</c> folder during compile.</summary>
+        public static readonly Uri RulesRoot = new("s100-portrayal://catalogue/Rules/");
 
-        /// <summary>Creates a resolver backed by the given provider and pre-fetched rule bytes.</summary>
-        public AssetSourceXmlResolver(PortrayalCatalogueProvider provider, IReadOnlyDictionary<string, byte[]> registeredBytes)
+        public override Uri ResolveUri(Uri? baseUri, string? relativeUri)
         {
-            _provider = provider;
-            _registeredBytes = registeredBytes;
+            if (baseUri is null || !baseUri.IsAbsoluteUri)
+                baseUri = baseUri is null ? RulesRoot : new Uri(RulesRoot, baseUri.OriginalString);
+            return new Uri(baseUri, relativeUri ?? string.Empty);
         }
 
-        /// <summary>Gets the underlying provider (for subclass use).</summary>
-        protected PortrayalCatalogueProvider Provider => _provider;
-
-        /// <inheritdoc/>
         public override object? GetEntity(Uri absoluteUri, string? role, Type? ofObjectToReturn)
         {
-            var fileName = Path.GetFileName(absoluteUri.LocalPath);
+            ArgumentNullException.ThrowIfNull(absoluteUri);
+            var path = Uri.UnescapeDataString(absoluteUri.AbsolutePath);
+            var fileName = Path.GetFileName(path);
 
-            if (_registeredBytes.TryGetValue(fileName, out var bytes))
-            {
+            if (registeredBytes.TryGetValue(fileName, out var bytes))
                 return new MemoryStream(bytes, writable: false);
+
+            // The path under Rules/ (a sub-folder include such as S-129's
+            // templates/), then the bare file name from Rules/.
+            var rulesPath = RulesRoot.AbsolutePath;
+            if (string.Equals(absoluteUri.Scheme, RulesRoot.Scheme, StringComparison.Ordinal)
+                && path.StartsWith(rulesPath, StringComparison.OrdinalIgnoreCase)
+                && path.Length > rulesPath.Length
+                && path[rulesPath.Length..] is var relative
+                && relative.Contains('/')
+                && Fetch("Rules/" + relative) is { } nested)
+            {
+                return nested;
             }
 
-            return ResolveUnregistered(absoluteUri, fileName);
+            return Fetch(fileName);
         }
 
-        /// <summary>
-        /// Called when the requested file is not a registered rule file.
-        /// Returns <see langword="null"/> by default. Override to provide
-        /// fallback resolution (e.g. via <see cref="PortrayalCatalogueProvider.FetchRuleAsync"/>).
-        /// </summary>
-        protected virtual object? ResolveUnregistered(Uri absoluteUri, string fileName)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Resolver that falls back to <see cref="PortrayalCatalogueProvider.FetchRuleAsync"/>
-    /// for unregistered sub-templates: upstream catalogues (S-125, S-201,
-    /// S-411, S-421) <c>xsl:include</c> sub-templates they don't list as rule
-    /// files. It is the default resolver (<see cref="CreateXmlResolver"/>).
-    /// </summary>
-    protected sealed class FetchRuleFallbackXmlResolver : AssetSourceXmlResolver
-    {
-        /// <summary>Creates a resolver with fetch-rule fallback.</summary>
-        public FetchRuleFallbackXmlResolver(PortrayalCatalogueProvider provider, IReadOnlyDictionary<string, byte[]> registeredBytes)
-            : base(provider, registeredBytes)
-        {
-        }
-
-        /// <inheritdoc/>
-        protected override object? ResolveUnregistered(Uri absoluteUri, string fileName)
+        private Stream? Fetch(string path)
         {
             try
             {
-                // SYNC BRIDGE: XmlResolver.GetEntity is a synchronous .NET
-                // API contract invoked during XSLT compile. The unregistered
-                // sub-template names aren't known up front (the rule file
-                // list doesn't include them), so we cannot pre-warm this
-                // path the way LoadXsltRuleAsync pre-warms registered rules.
-                // The bridge is bounded to one-time XSLT cold-compile lookups
-                // per rule, and there is no async equivalent in the BCL.
-                return Provider.FetchRuleAsync(fileName).GetAwaiter().GetResult();
+                // SYNC BRIDGE: XmlResolver.GetEntity is a synchronous .NET API
+                // contract invoked during XSLT compile. Undeclared sub-template
+                // names aren't known up front, so this path can't be pre-warmed
+                // like the declared rule files; it runs once per cold compile.
+                return provider.FetchRuleAsync(path).GetAwaiter().GetResult();
             }
-            catch (FileNotFoundException)
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
                 return null;
             }

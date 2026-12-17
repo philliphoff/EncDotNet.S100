@@ -47,7 +47,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// in-memory cache is used.
 /// </para>
 /// </remarks>
-public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IClearanceAdjustmentSource, IRuleTraceSource, IDateDependentDatasetProcessor, ICatalogueEditionProcessor
+public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IClearanceAdjustmentSource, IRuleTraceSource, IDateDependentDatasetProcessor, ICatalogueEditionProcessor, IPortrayalWorkaroundSource
 {
     private readonly S101Dataset _dataset;
     private readonly S101UpdateReport? _updateReport;
@@ -209,6 +209,12 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// </summary>
     private readonly string _catalogueSpec;
 
+    // The product's portrayal profile (its workarounds), and the set matched
+    // for the catalogue on first use: the S-101 workarounds match without
+    // reading the catalogue (S101PortrayalWorkarounds), so synchronously.
+    private readonly PortrayalProfile _profile;
+    private PortrayalWorkaroundSet? _workarounds;
+
     /// <summary>
     /// Lower-case, hyphen-free spec used to prefix this processor's vector
     /// sub-layer keys (<c>s101.areas</c> / <c>s101.linework</c> for S-101,
@@ -286,7 +292,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
         // Its own executor and Lua state: the render path's state and caches
         // are left alone, and the catalogue is only read for its rule text.
-        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, fc, workarounds: Workarounds(fc));
         return RuleTrace.TraceAsync(
             ct => executor.OpenTraceSessionAsync(traceEngine, mariner, ct), featureReference, cancellationToken);
     }
@@ -297,10 +303,32 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     private IVectorRuleExecutor CreateRuleExecutor(FeatureCatalogue featureCatalogue)
     {
         var selection = _catalogue.SelectEngine();
+        var workarounds = Workarounds(featureCatalogue);
         return selection.Engine == PortrayalRuleType.Lua
-            ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue)
-            : new XsltRuleExecutor(new FeatureXmlWriter(new S101PortrayalDataView(_dataset, featureCatalogue)), _catalogue, selection.EntryRule);
+            ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue, workarounds: workarounds)
+            : new XsltRuleExecutor(
+                new FeatureXmlWriter(workarounds.Decorate(new S101PortrayalDataView(_dataset, featureCatalogue))),
+                _catalogue,
+                selection.EntryRule);
     }
+
+    // The profile's workarounds, matched once against the catalogue (design
+    // note §6). The S-101 ones read no catalogue file, so they match synchronously.
+    private PortrayalWorkaroundSet Workarounds(FeatureCatalogue featureCatalogue)
+    {
+        if (_workarounds is { } matched)
+            return matched;
+
+        var set = PortrayalWorkaroundSet.Match(_profile.Workarounds, PortrayalWorkaroundContext.For(_catalogue, featureCatalogue, _profile.EntryRule));
+        _catalogue.ApplyOverlay(set.Overlay);
+        return _workarounds = set;
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<PortrayalWorkaroundSet> GetPortrayalWorkaroundsAsync(CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(_featureCatalogueManager.GetCatalogue(_featureCatalogueRef) is { } fc
+            ? Workarounds(fc)
+            : PortrayalWorkaroundSet.Empty);
 
     private bool IsLuaCatalogue => _catalogue.SelectEngine().Engine == PortrayalRuleType.Lua;
 
@@ -468,6 +496,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         _fileName = fileName;
         _luaEngine = luaEngine;
         _catalogueSpec = spec;
+        _profile = string.Equals(spec, "S-401", StringComparison.Ordinal) ? PortrayalProfiles.S401 : PortrayalProfiles.S101;
         _catalogueManager = catalogueManager;
         _externalTextResolver = externalTextResolver;
 
@@ -492,7 +521,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         _featureCatalogueRef = selection.FeatureCatalogue;
         _portrayalCatalogueRef = selection.PortrayalCatalogue;
         _provider = catalogueManager.GetProvider(_portrayalCatalogueRef);
-        _catalogue = PortrayalProfile.Default.OpenCatalogue(_provider, _catalogueSpec);
+        _catalogue = _profile.OpenCatalogue(_provider, _catalogueSpec);
 
         // Content-addressed hash of the raw dataset bytes (including any applied
         // updates), used as the dataset scope prefix in the pattern-clip cache
@@ -769,6 +798,11 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         AppendModuleVersion(sb, typeof(S101DatasetProcessor).Assembly);       // Datasets.Pipelines (this)
         AppendModuleVersion(sb, _luaEngine.GetType().Assembly);               // Lua engine: each engine keeps its own entries
 
+        // The applied portrayal workarounds (design note §6).
+        var workarounds = await GetPortrayalWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
+        if (workarounds.Key.Length > 0)
+            sb.Append("|wa:").Append(workarounds.Key);
+
         _portrayalContentHash = Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))
             .ToLowerInvariant();
@@ -993,7 +1027,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     _featureIndex,
                     depthAdjustment,
                     (lat, lon) => SoundingDatumAt(lat, lon) ?? SoundingDatum,
-                    (shift, ct) => S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift).OpenSessionAsync(mariner, ct),
+                    (shift, ct) => S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift, Workarounds(fc)).OpenSessionAsync(mariner, ct),
                     ClearancesOf,
                     (lat, lon) => SoundingDatumResolver.At(DataDatumAreas, lat, lon),
                     cancellationToken).ConfigureAwait(false);

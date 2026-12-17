@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
@@ -32,26 +33,32 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// Subclasses provide the spec-specific pieces (dataset parsing, features,
 /// information types) via abstract/virtual members, and a
 /// <see cref="PortrayalProfile"/> for the catalogue's entry rule, context
-/// bindings, adapter and data-view decorator. The base handles the shared
+/// bindings and workarounds. The base handles the shared
 /// pipeline orchestration, feature-info construction, enumeration and extent
 /// computation.
 /// </para>
 /// <para>
 /// Both engines read one <see cref="GmlPortrayalDataView"/> of
 /// <see cref="Features"/> and <see cref="InformationTypes"/>, decorated by the
-/// profile (<see cref="PortrayalProfile.DecorateDataView"/>) and filtered per
-/// render to leave out <see cref="GetUndrawnFeatures"/>. An XSLT catalogue
-/// runs its entry rule over the Part 9 FeatureXML written from it
-/// (<see cref="CreateFeatureXmlSource(IPortrayalDataView)"/>). A Lua
-/// catalogue runs its entry rule's <c>PortrayalMain</c> over it through the
-/// Part 13 host functions, which needs the Lua engine and the product's
-/// feature catalogue.
+/// matched workarounds (hook H3) and filtered per render to leave out
+/// <see cref="GetUndrawnFeatures"/>. An XSLT catalogue runs its entry rule
+/// over the Part 9 §9-7 FeatureXML written from it (<see cref="FeatureXmlWriter"/>),
+/// or over the dataset's <see cref="SourceDocument"/> when an input-form
+/// workaround (H0) applies. A Lua catalogue runs its entry rule's
+/// <c>PortrayalMain</c> over it through the Part 13 host functions, which
+/// needs the Lua engine and the product's feature catalogue.
+/// </para>
+/// <para>
+/// The profile's workarounds (<see cref="PortrayalProfile.Workarounds"/>,
+/// design note §6) are matched once per catalogue, on the first render
+/// (<see cref="MatchCatalogueWorkaroundsAsync"/>); the applied set is part of
+/// the content scope that keys the instruction and tile caches.
 /// </para>
 /// </remarks>
 /// <typeparam name="TFeature">
 /// The concrete feature type constrained to <see cref="IS100Feature"/>.
 /// </typeparam>
-public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, IDisplayModeAwareDatasetProcessor, ILoadedDatasetProjection, IListedValueDefinitions, ICatalogueEditionProcessor
+public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVectorPortrayalSource, IPortrayalWorkaroundSource, IHeadlessImageRenderer, IDisplayModeAwareDatasetProcessor, ILoadedDatasetProjection, IListedValueDefinitions, ICatalogueEditionProcessor
     where TFeature : class, IS100Feature
 {
     private readonly PortrayalProfile _profile;
@@ -61,6 +68,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     private readonly CatalogueEditions? _catalogueEditions;
     private VectorPortrayalCatalogue? _catalogue;
     private PortrayalEngineSelection? _engine;
+    private PortrayalWorkaroundSet? _workarounds;
     private LuaRuleExecutor? _luaExecutor;
     private IPortrayalDataView? _dataView;
     private readonly RenderViewSlot _luaView = new();
@@ -197,7 +205,9 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
             ? null
             : await _featureCatalogueManager.GetCatalogueHashAsync(_featureCatalogueRef, cancellationToken).ConfigureAwait(false);
         var pcHash = await _catalogueManager.GetCatalogueHashAsync(_portrayalCatalogueRef, cancellationToken).ConfigureAwait(false);
-        return _contentScope = $"ds:{_contentHash}|spec:{Spec}|fc:{fcHash ?? "none"}|pc:{pcHash ?? Catalogue.CatalogueRef.ToString()}";
+        var workarounds = await MatchCatalogueWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
+        var scope = $"ds:{_contentHash}|spec:{Spec}|fc:{fcHash ?? "none"}|pc:{pcHash ?? Catalogue.CatalogueRef.ToString()}";
+        return _contentScope = workarounds.Key.Length == 0 ? scope : $"{scope}|wa:{workarounds.Key}";
     }
 
     /// <summary>
@@ -230,6 +240,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         _portrayalCatalogueRef = selection.PortrayalCatalogue;
         _catalogue = _profile.OpenCatalogue(_catalogueManager.GetProvider(_portrayalCatalogueRef), Spec.Name);
         _engine = null;
+        _workarounds = null;
         _luaExecutor = null;
         _dataView = null;
         _decoder = _featureCatalogueManager?.GetDecoder(_featureCatalogueRef);
@@ -280,14 +291,12 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     public abstract LoadedDatasetData CreateLoadedData();
 
     /// <summary>
-    /// Creates the XSLT input for one render over <paramref name="view"/>, the
-    /// dataset's data view after the profile's decorator and the render's
-    /// feature filter. The default writes the Part 9 §9-7 FeatureXML
-    /// (<see cref="FeatureXmlWriter"/>); S-411 passes its original GML through
-    /// (design note hook H0). Called under the render gate.
+    /// The dataset's source document, for a catalogue whose XSLT rules are
+    /// written against the encoding rather than the Part 9 §9-7 FeatureXML
+    /// (an input-form workaround, design note hook H0, such as S-411's), or
+    /// <see langword="null"/> (the default) when the product keeps none.
     /// </summary>
-    /// <param name="view">The data view the render portrays.</param>
-    protected virtual IFeatureXmlSource CreateFeatureXmlSource(IPortrayalDataView view) => new FeatureXmlWriter(view);
+    protected virtual XDocument? SourceDocument => null;
 
     /// <summary>
     /// The ids of the features a render with <paramref name="context"/> leaves
@@ -353,14 +362,6 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     /// date); the returned text becomes the dataset's status line.
     /// </summary>
     protected virtual string? GetSuppressionInfo(RenderContext? context) => null;
-
-    /// <summary>
-    /// Post-processes drawing instructions after the pipeline runs. Override
-    /// to apply fallback fills or other transformations (e.g. S-129 area
-    /// fill fallback).
-    /// </summary>
-    protected virtual IReadOnlyList<DrawingInstruction> PostProcessInstructions(
-        IReadOnlyList<DrawingInstruction> instructions) => instructions;
 
     /// <summary>
     /// Builds portrayal from a second source that is merged with the
@@ -433,6 +434,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         await catalogue.SwitchPaletteAsync(context?.Palette ?? PaletteType.Day, cancellationToken).ConfigureAwait(false);
 
         var engine = _engine ??= _profile.SelectEngine(catalogue);
+        var workarounds = await MatchCatalogueWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
         IVectorRuleExecutor executor;
         IEnumerable<string> featureTypes;
 
@@ -442,7 +444,8 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         var undrawn = GetUndrawnFeatures(context);
         if (engine.Engine == PortrayalRuleType.Xslt)
         {
-            var featureSource = CreateFeatureXmlSource(FilteredPortrayalDataView.Without(GetDataView(null), undrawn));
+            var view = FilteredPortrayalDataView.Without(GetDataView(workarounds, null), undrawn);
+            var featureSource = workarounds.CreateInput(new PortrayalInput(view, SourceDocument)) ?? new FeatureXmlWriter(view);
             executor = new XsltRuleExecutor(featureSource, catalogue, engine.EntryRule);
             featureTypes = featureSource.FeatureTypesPresent;
         }
@@ -450,16 +453,21 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         {
             var featureCatalogue = _featureCatalogueManager?.GetCatalogue(_featureCatalogueRef) ?? throw new InvalidOperationException(
                 $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), whose rules need the feature catalogue, but none is available.");
-            _luaView.Current = FilteredPortrayalDataView.Without(GetDataView(featureCatalogue), undrawn);
-            executor = _luaExecutor ??= CreateLuaExecutor(catalogue, engine.EntryRule, featureCatalogue);
+            _luaView.Current = FilteredPortrayalDataView.Without(GetDataView(workarounds, featureCatalogue), undrawn);
+            executor = _luaExecutor ??= CreateLuaExecutor(catalogue, engine.EntryRule, featureCatalogue, workarounds);
             featureTypes = Features.Where(f => !undrawn.Contains(f.Id)).Select(f => f.FeatureType).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         var portrayalLayer = await new PortrayalPipeline()
             .ProcessAsync(executor, catalogue, context?.Mariner ?? MarinerSettings.Default, cancellationToken)
             .ConfigureAwait(false);
-        var portrayed = ((IVectorLayer)portrayalLayer).Instructions;
-        var instructions = PostProcessInstructions(portrayed);
+        var instructions = ((IVectorLayer)portrayalLayer).Instructions;
+        if (engine.Engine == PortrayalRuleType.Xslt)
+        {
+            // The Lua executor runs the instruction transforms (H5) itself.
+            foreach (var transform in workarounds.CreateTransforms(GetDataView(workarounds, null)))
+                instructions = transform.Transform(instructions);
+        }
 
         var prewarm = await CataloguePreWarm.ForInstructionsAsync(catalogue, instructions, cancellationToken).ConfigureAwait(false);
 
@@ -493,16 +501,57 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
             supplemental.Info);
     }
 
-    // The dataset's data view, after the profile's decorator, built once per
-    // catalogue. The Lua engine needs association codes, which the GML view
-    // resolves from the feature catalogue; FeatureXML writes only roles, so
-    // an XSLT catalogue doesn't load the feature catalogue for it.
-    private IPortrayalDataView GetDataView(FeatureCatalogue? associationBindings) =>
-        _dataView ??= _profile.Decorate(new GmlPortrayalDataView(Features, InformationTypes, associationBindings));
+    /// <summary>
+    /// The portrayal workarounds that shape the dataset's portrayal (design
+    /// note §6), for diagnostics and the cache key. By default those matched
+    /// for the product's catalogue (<see cref="MatchCatalogueWorkaroundsAsync"/>);
+    /// a product with a supplemental pass over another catalogue (S-125)
+    /// reports that pass's set too.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The matched set.</returns>
+    /// <exception cref="PortrayalCatalogueLoadException">The catalogue has no single entry rule.</exception>
+    public virtual ValueTask<PortrayalWorkaroundSet> GetPortrayalWorkaroundsAsync(CancellationToken cancellationToken = default) =>
+        MatchCatalogueWorkaroundsAsync(cancellationToken);
+
+    /// <summary>
+    /// The workarounds matched for the catalogue that draws the dataset:
+    /// matched once per catalogue, on first use, and applied to it (the H1
+    /// overlay). Lists the applied workarounds and why the others don't apply.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The matched set.</returns>
+    /// <exception cref="PortrayalCatalogueLoadException">The catalogue has no single entry rule.</exception>
+    protected async ValueTask<PortrayalWorkaroundSet> MatchCatalogueWorkaroundsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_workarounds is { } matched)
+            return matched;
+
+        var catalogue = Catalogue;
+        var engine = _engine ??= _profile.SelectEngine(catalogue);
+        // An XSLT catalogue doesn't load the feature catalogue (see GetDataView).
+        var featureCatalogue = engine.Engine == PortrayalRuleType.Lua
+            ? _featureCatalogueManager?.GetCatalogue(_featureCatalogueRef)
+            : null;
+        var set = await _profile.MatchWorkaroundsAsync(catalogue, featureCatalogue, cancellationToken).ConfigureAwait(false);
+        // A catalogue swap (SetDeclaredEdition) during the match leaves the new
+        // catalogue to match on its own first use.
+        if (ReferenceEquals(catalogue, _catalogue))
+            _workarounds = set;
+        return set;
+    }
+
+    // The dataset's data view, after the workarounds' decorators, built once
+    // per catalogue. The Lua engine needs association codes, which the GML
+    // view resolves from the feature catalogue; FeatureXML writes only roles,
+    // so an XSLT catalogue doesn't load the feature catalogue for it.
+    private IPortrayalDataView GetDataView(PortrayalWorkaroundSet workarounds, FeatureCatalogue? associationBindings) =>
+        _dataView ??= workarounds.Decorate(new GmlPortrayalDataView(Features, InformationTypes, associationBindings));
 
     // The Lua executor is built once per catalogue; each render's provider
     // reads the view that render set (filtered by its undrawn features).
-    private LuaRuleExecutor CreateLuaExecutor(VectorPortrayalCatalogue catalogue, PortrayalRule entryRule, FeatureCatalogue featureCatalogue)
+    private LuaRuleExecutor CreateLuaExecutor(
+        VectorPortrayalCatalogue catalogue, PortrayalRule entryRule, FeatureCatalogue featureCatalogue, PortrayalWorkaroundSet workarounds)
     {
         var luaEngine = _luaEngine ?? throw new InvalidOperationException(
             $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), but no Lua engine was supplied.");
@@ -510,9 +559,10 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         return new LuaRuleExecutor(
             luaEngine,
             catalogue,
-            _luaView.CreateFactory(featureCatalogue),
+            _luaView.CreateFactory(featureCatalogue, workarounds.PreludeScripts),
             Spec.Name,
-            _profile.ContextParameterBindings,
+            workarounds.ApplyContextParameters(_profile.ContextParameterBindings),
+            transforms: workarounds.CreateTransforms(GetDataView(workarounds, featureCatalogue)),
             entryFileName: entryRule.FileName);
     }
 
@@ -521,14 +571,17 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     {
         public IPortrayalDataView? Current { get; set; }
 
-        public ILuaDataProviderFactory CreateFactory(FeatureCatalogue featureCatalogue) => new Factory(this, featureCatalogue);
+        public ILuaDataProviderFactory CreateFactory(FeatureCatalogue featureCatalogue, IReadOnlyList<string> postLoadScripts) =>
+            new Factory(this, featureCatalogue, postLoadScripts);
 
-        private sealed class Factory(RenderViewSlot slot, FeatureCatalogue featureCatalogue) : ILuaDataProviderFactory
+        private sealed class Factory(RenderViewSlot slot, FeatureCatalogue featureCatalogue, IReadOnlyList<string> postLoadScripts)
+            : ILuaDataProviderFactory
         {
             public ILuaDataProvider Create(MarinerSettings mariner) =>
                 new PortrayalLuaDataProviderFactory(
                     slot.Current ?? throw new InvalidOperationException("No data view was set for the render."),
-                    featureCatalogue).Create(mariner);
+                    featureCatalogue,
+                    postLoadScripts).Create(mariner);
         }
     }
 

@@ -82,6 +82,9 @@ public sealed class CachingAssetSource : IAssetSource
     }
 
     /// <inheritdoc />
+    public string? FindPathIgnoringCase(string relativePath) => _inner.FindPathIgnoringCase(relativePath);
+
+    /// <inheritdoc />
     public void Dispose() => _inner.Dispose();
 
     /// <inheritdoc />

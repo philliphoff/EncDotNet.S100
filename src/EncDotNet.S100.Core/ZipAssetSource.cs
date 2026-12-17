@@ -108,6 +108,26 @@ public sealed class ZipAssetSource : IAssetSource
     }
 
     /// <inheritdoc />
+    public string? FindPathIgnoringCase(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(relativePath);
+        var wanted = _basePath + relativePath.Replace('\\', '/');
+        lock (_gate)
+        {
+            foreach (var entry in _archive.Entries)
+            {
+                if (string.Equals(entry.FullName, wanted, StringComparison.OrdinalIgnoreCase)
+                    && entry.FullName.StartsWith(_basePath, StringComparison.Ordinal))
+                {
+                    return entry.FullName[_basePath.Length..];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         lock (_gate)
