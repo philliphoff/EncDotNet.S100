@@ -39,6 +39,15 @@ month. For package versions and release assets, see
   XSLT catalogues; `ViewingGroupCoverage` finds the groups a Lua catalogue's
   rules emit that no display mode shows. See the
   [Datasets.S123 README](../src/EncDotNet.S100.Datasets.S123/README.md#portrayal).
+- **S-57 cells convert to S-101 2.1.0, and now say so.** `s100 s57 convert`
+  and `S57ToS101Translator` have written S-101 2.1.0 content since 0.32.0 but
+  still declared Edition 2.0.0. Validation checks a dataset against the
+  edition it declares, so converted cells with tidal streams, currents or
+  swept areas got Critical S-158 findings (`S158-100-100_0001`, `_0004`,
+  `_0100`). The output now declares the edition of the bundled catalogue it
+  follows (`S57TranslationTarget.S101.Edition`). Convert cells again if you
+  converted them with 0.32.0. See
+  [Bringing S-57 into the pipeline](s57-to-s101.md#convert-a-cell-to-s-101).
 - **S-123 Marine Radio Services.** The new `EncDotNet.S100.Datasets.S123`
   package reads S-123 Edition 2.0.0 GML: radio stations, NAVAREAs, METAREAs,
   NAVTEX and GMDSS sea areas, search and rescue regions and the information
