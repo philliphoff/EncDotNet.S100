@@ -19,6 +19,7 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
     private readonly WatchAreaState _state;
     private readonly WatchPanelActions _actions;
     private WatchAreaEntry _entry;
+    private int? _warnings;
 
     /// <summary>Creates the row.</summary>
     /// <param name="entry">The area and its colour.</param>
@@ -41,6 +42,7 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
         FindLinesCommand = new RelayCommand(FindLines);
         ShowCommand = new RelayCommand(() => actions.ShowArea(_entry.Area));
         RemoveCommand = new RelayCommand(() => _state.Remove(Id));
+        ShowWarningsCommand = new RelayCommand(() => actions.Warnings?.ShowInArea(Id));
         Update(entry, mySectors);
     }
 
@@ -54,6 +56,42 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
     public string SourceText => _entry.Area.Source is { } source
         ? string.Format(CultureInfo.CurrentCulture, Strings.Watch_FromChartFormat, FeatureKind(source.FeatureType), source.DatasetId)
         : Strings.Watch_Drawn;
+
+    /// <summary>Whether the navigational warnings in force here are counted, so the line shows.</summary>
+    public bool AreWarningsCounted => _warnings is not null;
+
+    /// <summary>Whether any navigational warning is in force here, so the line is a link.</summary>
+    public bool HasWarningsInForce => _warnings > 0;
+
+    /// <summary>Whether none is in force here, so the line is plain text.</summary>
+    public bool HasNoWarningsInForce => _warnings == 0;
+
+    /// <summary>"2 navigational warnings in force here", or "No navigational warnings in force here".</summary>
+    public string WarningsText => _warnings switch
+    {
+        null or 0 => Strings.Watch_NoWarningsInArea,
+        1 => Strings.Watch_OneWarningInArea,
+        { } count => string.Format(CultureInfo.CurrentCulture, Strings.Watch_WarningsInAreaFormat, count),
+    };
+
+    /// <summary>The link's accessible name: "Show the navigational warnings in force in Kestrel Sound VTS".</summary>
+    public string ShowWarningsName => string.Format(CultureInfo.CurrentCulture, Strings.Label_Watch_ShowWarningsFormat, Name);
+
+    /// <summary>Opens Navigational warnings, filtered to this area.</summary>
+    public IRelayCommand ShowWarningsCommand { get; }
+
+    /// <summary>Counts the navigational warnings in force here again, at the warnings panel's time.</summary>
+    public void RefreshWarnings()
+    {
+        var count = _actions.Warnings?.CountInForce(_entry.Area);
+        if (count == _warnings)
+            return;
+        _warnings = count;
+        OnPropertyChanged(nameof(AreWarningsCounted));
+        OnPropertyChanged(nameof(HasWarningsInForce));
+        OnPropertyChanged(nameof(HasNoWarningsInForce));
+        OnPropertyChanged(nameof(WarningsText));
+    }
 
     /// <summary>Its colour, as the panel shows it.</summary>
     public IBrush ColourBrush => Brush(_entry.Colour);
@@ -130,6 +168,8 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(mySectors);
         _entry = entry;
         Limits.Show(entry.Area.Limits);
+        RefreshWarnings();
+        OnPropertyChanged(nameof(ShowWarningsName));
 
         var area = entry.Area;
         var anyTicked = mySectors.HasTicksIn(area);

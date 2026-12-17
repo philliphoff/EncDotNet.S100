@@ -2658,6 +2658,8 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<ViewerSettings>(),
                 sp.GetRequiredService<TimeProvider>()),
+            // #2050: the area filter; the watch areas need only the settings.
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaState>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.IViewTime>(),
             sp.GetService<ITimeFormatProvider>(),
             sp.GetRequiredService<TimeProvider>()));

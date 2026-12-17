@@ -238,6 +238,13 @@ month. For package versions and release assets, see
   published catalogue are listed in
   `src/EncDotNet.S100.Specifications/content/S131/README.md`.
 
+- **Navigational warnings by watch area.** The **Navigational warnings**
+  panel can list only the warnings in or crossing one watch area, and each
+  area in **Watch** › **Areas** says how many are in force in it and opens the
+  panel filtered to it. The new `GeoGeometry.Intersects` in
+  `EncDotNet.S100.Core` does the test. See the
+  [viewer README](../src/EncDotNet.S100.Viewer/README.md#find-navigational-warnings).
+
 - **Anchor watch.** The **Watch** panel's **Anchored** tab lists the vessels
   at anchor in your watch areas with a swing circle for each, and alerts when
   one drags or is anchored in a fairway or traffic separation scheme. A vessel

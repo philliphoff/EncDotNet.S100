@@ -281,4 +281,15 @@ internal static partial class Strings
     public static string AnchorAlert_AnnounceSeveralFormat => Get(nameof(AnchorAlert_AnnounceSeveralFormat));
     public static string Traffic_DraggingFormat => Get(nameof(Traffic_DraggingFormat));
     public static string Traffic_InFairwayFormat => Get(nameof(Traffic_InFairwayFormat));
+
+    public static string Watch_NoWarningsInArea => Get(nameof(Watch_NoWarningsInArea));
+    public static string Watch_OneWarningInArea => Get(nameof(Watch_OneWarningInArea));
+    public static string Watch_WarningsInAreaFormat => Get(nameof(Watch_WarningsInAreaFormat));
+    public static string Label_Watch_ShowWarningsFormat => Get(nameof(Label_Watch_ShowWarningsFormat));
+    public static string Tooltip_Watch_ShowWarnings => Get(nameof(Tooltip_Watch_ShowWarnings));
+    public static string NavWarnings_InForceInAreaFormat => Get(nameof(NavWarnings_InForceInAreaFormat));
+    public static string NavWarnings_AreaPlaceholder => Get(nameof(NavWarnings_AreaPlaceholder));
+    public static string Label_NavWarnings_Area => Get(nameof(Label_NavWarnings_Area));
+    public static string Tooltip_NavWarnings_Area => Get(nameof(Tooltip_NavWarnings_Area));
+    public static string Label_NavWarnings_ClearArea => Get(nameof(Label_NavWarnings_ClearArea));
 }

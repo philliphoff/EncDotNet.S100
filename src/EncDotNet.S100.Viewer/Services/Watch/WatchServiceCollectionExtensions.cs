@@ -141,6 +141,7 @@ internal static class WatchServiceCollectionExtensions
             {
                 Editor = sp.GetRequiredService<WatchAreaEditor>(),
                 AddChartLines = sp.GetRequiredService<ChartWatchFeatures>().AddReportingLines,
+                Warnings = sp.GetRequiredService<NavigationalWarningsViewModel>(),
                 PickOnChart = () => sp.GetRequiredService<MapToolsViewModel>().IsPickModeActive = true,
                 ShowArea = area =>
                 {

@@ -23,7 +23,8 @@ internal static class TestNavigationalWarnings
         ObjectInformationSelection? selection = null,
         RouteFindingsService? routeFindings = null,
         NavigationalWarningDrawingService? drawing = null,
-        NavigationalWarningNewOptionsViewModel? newOptions = null) =>
+        NavigationalWarningNewOptionsViewModel? newOptions = null,
+        EncDotNet.S100.Viewer.Services.Watch.WatchAreaState? watchAreas = null) =>
         new(
             service,
             Open(service, pick, loader, viewport),
@@ -31,6 +32,7 @@ internal static class TestNavigationalWarnings
             routeFindings,
             drawing,
             newOptions,
+            watchAreas,
             viewTime,
             timeFormat,
             clock);

@@ -14780,4 +14780,34 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Traffic_InFairwayFormat" xml:space="preserve">
     <value>{0} anchored in a fairway</value>
   </data>
+  <data name="Watch_NoWarningsInArea" xml:space="preserve">
+    <value>No navigational warnings in force here</value>
+  </data>
+  <data name="Watch_OneWarningInArea" xml:space="preserve">
+    <value>1 navigational warning in force here</value>
+  </data>
+  <data name="Watch_WarningsInAreaFormat" xml:space="preserve">
+    <value>{0} navigational warnings in force here</value>
+  </data>
+  <data name="Label_Watch_ShowWarningsFormat" xml:space="preserve">
+    <value>Show the navigational warnings in force in {0}</value>
+  </data>
+  <data name="Tooltip_Watch_ShowWarnings" xml:space="preserve">
+    <value>Opens Navigational warnings, showing only those in or crossing this area. Counted at that panel's time: now or the view time.</value>
+  </data>
+  <data name="NavWarnings_InForceInAreaFormat" xml:space="preserve">
+    <value>{0} of {1} in force in {2}</value>
+  </data>
+  <data name="NavWarnings_AreaPlaceholder" xml:space="preserve">
+    <value>All areas</value>
+  </data>
+  <data name="Label_NavWarnings_Area" xml:space="preserve">
+    <value>Watch area</value>
+  </data>
+  <data name="Tooltip_NavWarnings_Area" xml:space="preserve">
+    <value>Show only the warnings in or crossing one watch area. Warnings with no location are in no area.</value>
+  </data>
+  <data name="Label_NavWarnings_ClearArea" xml:space="preserve">
+    <value>Show warnings in all areas</value>
+  </data>
 </root>

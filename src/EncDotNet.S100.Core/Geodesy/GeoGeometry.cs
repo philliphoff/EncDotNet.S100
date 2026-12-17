@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 
@@ -155,6 +156,93 @@ public static class GeoGeometry
 
         return false;
     }
+
+    /// <summary>
+    /// Whether any part of a feature's geometry lies inside or crosses the
+    /// edge of any of the surfaces, such as a navigational warning and a watch
+    /// area.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The shape meets the surfaces when one of its points or vertices is
+    /// inside a surface, when one of its edges crosses an edge of a surface,
+    /// or when a surface lies wholly inside the shape's polygon. Edges are
+    /// straight in degrees, as in the other tests here.
+    /// </para>
+    /// <para>
+    /// A shape with no coordinates, such as a text-only warning, meets nothing.
+    /// </para>
+    /// </remarks>
+    /// <param name="surfaces">The surfaces, such as the surfaces of a watch area.</param>
+    /// <param name="shape">The feature's geometry.</param>
+    /// <returns><see langword="true"/> when the shape and the surfaces meet.</returns>
+    public static bool Intersects(IReadOnlyList<SurfacePart> surfaces, S100FeatureGeometry shape)
+    {
+        ArgumentNullException.ThrowIfNull(surfaces);
+        ArgumentNullException.ThrowIfNull(shape);
+        if (!shape.HasGeometry)
+        {
+            return false;
+        }
+
+        var lines = new List<IReadOnlyList<GeoPosition>>(shape.Curves);
+        if (shape.ExteriorRing.Count > 0)
+        {
+            lines.Add(Closed(shape.ExteriorRing));
+        }
+
+        lines.AddRange(shape.InteriorRings.Where(r => r.Count > 0).Select(Closed));
+        foreach (var vertex in shape.Points.Concat(lines.SelectMany(l => l)))
+        {
+            if (Contains(surfaces, vertex))
+            {
+                return true;
+            }
+        }
+
+        foreach (var surface in surfaces)
+        {
+            // A surface wholly inside the shape's polygon has no vertex or edge
+            // of the shape in it.
+            if (surface.ExteriorRing.Count > 0
+                && shape.ExteriorRing.Count >= 3
+                && Contains(shape.ExteriorRing, shape.InteriorRings, surface.ExteriorRing[0]))
+            {
+                return true;
+            }
+
+            foreach (var ring in surface.InteriorRings.Prepend(surface.ExteriorRing))
+            {
+                if (ring.Count >= 2 && lines.Any(line => Crosses(line, Closed(ring))))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // Whether any edge of one path crosses any edge of the other.
+    private static bool Crosses(IReadOnlyList<GeoPosition> a, IReadOnlyList<GeoPosition> b)
+    {
+        for (var i = 1; i < a.Count; i++)
+        {
+            for (var j = 1; j < b.Count; j++)
+            {
+                if (Crossing(a[i - 1], a[i], b[j - 1], b[j]) is not null)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // A ring with its first vertex repeated at the end, so its closing edge is one of its edges.
+    private static IReadOnlyList<GeoPosition> Closed(IReadOnlyList<GeoPosition> ring) =>
+        ring.Count > 1 && ring[0] != ring[^1] ? [.. ring, ring[0]] : ring;
 
     /// <summary>
     /// Where the segment <paramref name="from"/>–<paramref name="to"/> crosses

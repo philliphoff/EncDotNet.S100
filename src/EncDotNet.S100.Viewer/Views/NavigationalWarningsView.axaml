@@ -180,6 +180,40 @@
                     </Panel>
                 </Button>
             </Grid>
+            <!-- #2050: only the warnings in or crossing one watch area; Watch › Areas sets it too. -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding HasAreaChoices}">
+                <ComboBox Grid.Column="0"
+                          HorizontalAlignment="Stretch"
+                          FontSize="12"
+                          ItemsSource="{Binding AreaChoices}"
+                          SelectedItem="{Binding SelectedArea, Mode=TwoWay}"
+                          PlaceholderText="{x:Static loc:Strings.NavWarnings_AreaPlaceholder}"
+                          AutomationProperties.AutomationId="NavigationalWarnings.Area"
+                          AutomationProperties.Name="{x:Static loc:Strings.Label_NavWarnings_Area}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_NavWarnings_Area}"
+                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_NavWarnings_Area}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NavigationalWarningAreaChoice">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="9" Height="9" CornerRadius="2" BorderThickness="2"
+                                        BorderBrush="{Binding ColourBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1"
+                        Classes="Icon"
+                        Padding="6"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsAreaFiltered}"
+                        Command="{Binding ClearAreaCommand}"
+                        AutomationProperties.AutomationId="NavigationalWarnings.ClearArea"
+                        AutomationProperties.Name="{x:Static loc:Strings.Label_NavWarnings_ClearArea}"
+                        ToolTip.Tip="{x:Static loc:Strings.Label_NavWarnings_ClearArea}">
+                    <ic:FluentIcon Icon="Dismiss" FontSize="12" />
+                </Button>
+            </Grid>
             <!-- #959 E3: while Check route is on, every warning or only those on the route. -->
             <Border Classes="segmentTrack" IsVisible="{Binding RouteScope.IsRouteScopeAvailable}">
                 <Grid ColumnDefinitions="*,1.6*">
