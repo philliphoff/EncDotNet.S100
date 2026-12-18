@@ -221,7 +221,25 @@ shims, `HostSpatialRelate` and `ContainsGuard`) before the S-101 patches, and
 evaluates `HostSpatialRelate` (§13-8.2.3.1) with Core's relate over the view.
 An association matches the role a rule names (Part 13 §13-8.2.1), and a
 spatial record returns its own information associations, such as
-`SpatialQuality`; the committed fixtures portray the same as before.
+`SpatialQuality`. The S-101 host this replaced (before #2088) ignored the role
+and returned no information associations for spatial records, so two kinds of
+output changed:
+
+- A curve or point whose `SpatialQuality` (`SpatialAssociation` /
+  `theQualityInformation`) has a `qualityOfHorizontalMeasurement` other than
+  1, 10 or 11 is now drawn as low accuracy, as S-52 has it: DEPCNT03 dashes
+  depth contours, DEPARE03 dashes safety-contour edges, QUALIN02 draws coastline
+  and land-area edges with `LOWACC21`, and QUAPNT02 adds `LOWACC01` to
+  obstructions and wrecks (2.1.0 catalogue; 2.0.0's WRECKS rule doesn't).
+- A rule that asks for one role no longer gets the feature's associations
+  under the other roles of the same association. For example, a light that
+  stands on a pile (`StructureEquipment` / `theStructure`) and carries a fog
+  signal (`theEquipment`) places its description by the fog signal's text
+  placement only, not the pile's.
+
+S-57 cells are unaffected by the first change: the translation to S-101 builds
+no information associations on spatial records. The synthetic cell
+`tests/datasets/S101/Synthetic/101AA00HA0001.000` exercises both changes.
 
 ### Masked curves
 

@@ -826,6 +826,7 @@ products that differ:
 | Profile | Adds |
 |---|---|
 | `PortrayalProfiles.S101`, `S401`, `S57` | `S101PortrayalWorkarounds.All` (feature-name and span-clearance preludes, the two S-401 preludes, legacy feature names, `SAFCON` labels). |
+| `PortrayalProfiles.S123` | `S123PortrayalWorkarounds.ViewingGroupLayer` (an overlay of `portrayal_catalogue.xml` that adds the viewing groups the rules draw in to the catalogue's single layer, so every display mode shows S-123). |
 | `PortrayalProfiles.S125` | `S125PortrayalWorkarounds.AidsPass` for the supplemental S-101 Lua pass over the aids. |
 | `PortrayalProfiles.S128` | `S128PortrayalWorkarounds.OutlineOnly` (the `outlineOnly.xsl` adapter on `main`). |
 | `PortrayalProfiles.S201` | Entry rule `main_PaperChart`; `S201PortrayalWorkarounds.ListedValueCodes` wraps the data view in `S201ListedValueDataView` (listed-value labels as FC codes, IALA-A shape and colour defaults). |
@@ -844,7 +845,7 @@ the editions it was tested against, and one hook:
 | Hook | Type | What it does |
 |---|---|---|
 | H0 input form | `InputFormHook` | Replaces the FeatureXML (S-100 Part 9 §9-7) the XSLT rules read, for example with the source GML. |
-| H1 catalogue overlay | `CatalogueOverlayHook` | Serves replacement or extra rule files over the catalogue, optionally as a rule id's entry file. |
+| H1 catalogue overlay | `CatalogueOverlayHook` | Serves replacement or extra XSLT rule files over the catalogue, optionally as a rule id's entry file, or replaces the viewing groups, layers and display modes of `portrayal_catalogue.xml` (Part 9 §9-13.3.12 to §9-13.3.18) for either engine. |
 | H2 engine prelude | `EnginePreludeHook` | Runs a Lua script after the rules load (Part 9a). |
 | H3 data-view decorator | `DataViewDecoratorHook` | Wraps the `IPortrayalDataView` both engines read. |
 | H4 context-parameter override | `ContextParameterOverrideHook` | Replaces the binding of a declared context parameter (Part 9 §9-13.3.22). |
@@ -862,6 +863,17 @@ without a workaround. Every outcome except `OutOfScope` is logged through
 `s100.portrayal.workaround.count`. Processors implement
 `IPortrayalWorkaroundSource`, which the viewer's dataset inspector and the MCP
 `select_dataset` tool read.
+
+Hosts that list a product's viewing groups or display modes without a
+dataset read the same overlaid document through the effective catalogue:
+construct `PortrayalCatalogueManager` with
+`ProductRegistry.ResolveEffectiveCatalogueAsync`, then call
+`GetEffectiveCatalogueAsync(spec)`. The registry picks the profile of the
+product registered under the catalogue's spec (`PortrayalProfileFor`), and
+`PortrayalProfile.ResolveEffectiveCatalogueAsync` opens the catalogue, calls
+`MatchWorkaroundsAsync` and keeps `VectorPortrayalCatalogue.Document`, as a
+processor does. SoundCharts' Display controls, Text toolbar and Chart
+reference, and `s100 reference export`, use it.
 
 Two former product-specific fixes are now catalogue defaults: rule includes
 resolve case-insensitively and from the catalogue's sub-folders
@@ -1027,7 +1039,7 @@ other:
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |
 | `.Navigation` | `CatalogRouteCheckSources`, which builds the `RouteCheckSources` every route check in `EncDotNet.S100.Navigation` reads (S-101 charts and areas, S-102 depth with S-101 fallback, S-104 water level with harmonic tide predictions after it when `RouteCheckSourceOptions.TidePredictions` is set, the charts' water mask, S-122 protected areas, S-124 warnings, and wind and waves from GRIB2 and NetCDF weather grids) from a catalog snapshot, and `RouteCheckSourceCache`, which keeps one per snapshot and lets a host switch tide predictions on and off; `TidePredictionWaterLevelSource`, the predicted water level of an `EncDotNet.S100.Tides.Stations` catalogue, nearest station by water; and `PassagePlaceNames`, which labels a point on a passage from named S-101 water and land areas ("Thorn Channel · off Calshot"). |
-| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report, and the `ReportingLine`s they make), anchorages, fairways and TSS parts; and `ChartReportingRules`, which maps those categories to AIS ship types. See [Shore watch features](#shore-watch-features). |
+| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report, and the `ReportingLine`s they make), anchorages, fairways, TSS parts and berths, which `GetAnchorGrounds` gathers for an `AnchorWatch`; and `ChartReportingRules`, which maps those categories to AIS ship types. See [Shore watch features](#shore-watch-features). |
 
 SoundCharts' `ViewerDatasetCatalog` and the headless `FileDatasetCatalog` both
 use `LoadedDatasetProjector`, so a pick from `s100` produces the same catalog
@@ -1052,6 +1064,7 @@ geometry and the attributes a watch reads:
 | `AnchorageArea` | `AnchorageArea` (`ACHARE`), point or surface | — |
 | `Fairway` | `Fairway` (`FAIRWY`) | — |
 | `TrafficSeparationSchemePart` | `TrafficSeparationSchemeLanePart`, `SeparationZoneOrLine` surfaces, `TrafficSeparationSchemeCrossing`, `TrafficSeparationSchemeRoundabout` | — |
+| `Berth` | `Berth` (`BERTHS`), `MooringArea` | — |
 
 Calling-in points carry every `orientationValue`, their `trafficFlow` (as
 `TrafficFlow`) and their `communicationChannel`s. `ToWatchArea()` makes a
@@ -1059,7 +1072,9 @@ Calling-in points carry every `orientationValue`, their `trafficFlow` (as
 it; `In(area)` lists the features that reach into a watch area, such as the
 calling-in points its reporting lines come from. `SuggestLimits(area)` gives
 the encounter limits a new area should start at: **Harbour** when it overlaps
-an anchorage or fairway, otherwise **Standard**.
+an anchorage or fairway, otherwise **Standard**. `GetAnchorGrounds(areas)` gives
+the anchorages, fairways, TSS parts and berths that reach into the watch areas,
+for an `AnchorWatch`.
 
 `AddReportingLines(area)` returns the area with the lines of the calling-in
 points in it, and of those its S-127 service area consists of. It leaves out
@@ -1393,6 +1408,21 @@ and code):
   types whose rules test it.
 - `DisplaySettingEntry`: a portrayal context parameter, such as Simplified
   symbols, and the feature types whose rules branch on it.
+
+Viewing group names and display categories come from the catalogue document
+you pass as `document`, or from the provider's upstream one when you pass
+none. Pass the effective catalogue's document so that groups a portrayal
+workaround's overlay adds are named and placed in the display modes the
+renderer shows them in (for S-123, `s123.viewing-group-layer` puts 31020 and
+the other rule groups in all three modes):
+
+```csharp
+using var portrayals = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
+portrayals.SetSource("S-123", Specification.CreatePortrayalCatalogueSource("S-123"));
+var spec = new SpecRef("S-123", default);
+var effective = await portrayals.GetEffectiveCatalogueAsync(spec);
+var s123 = await ChartReferenceIndex.BuildAsync(spec, null, portrayals.GetProvider(spec), effective.Document);
+```
 
 The rules are read statically, without running them. Lua rules (S-101, S-123, S-131,
 S-401) give each item the conditions of its enclosing `if`/`elseif`/`else`

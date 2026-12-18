@@ -16,7 +16,9 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// datasets (Edition 2.0.0). Draws through the shared vector pipeline of
 /// <see cref="VectorDatasetProcessor{TFeature}"/>: the bundled S-123 Portrayal
 /// Catalogue 2.0.0 is Lua (S-100 Part 9a), run over the GML features by the
-/// generic Part 13 host, with no S-123 portrayal code.
+/// generic Part 13 host, with no S-123 portrayal code. Its display modes are
+/// repaired by <see cref="S123PortrayalWorkarounds.ViewingGroupLayer"/>
+/// (<see cref="PortrayalProfiles.S123"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -116,7 +118,7 @@ public sealed class S123DatasetProcessor : VectorDatasetProcessor<S123Feature>
         CatalogueEditions? catalogueEditions,
         ILuaEngine? luaEngine)
         : base(
-            PortrayalProfile.Default,
+            PortrayalProfiles.S123,
             catalogueManager,
             featureCatalogueManager,
             catalogueEditions,

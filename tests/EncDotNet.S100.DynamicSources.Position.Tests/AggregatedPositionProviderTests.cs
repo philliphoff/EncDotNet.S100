@@ -73,6 +73,21 @@ public sealed class AggregatedPositionProviderTests
     }
 
     [Fact]
+    public async Task ProviderSubscriptionIsStartedAfterHandlersAreAttached()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero));
+        var gps = new FakePositionSource("NMEA");
+
+        await using var agg = new AggregatedPositionProvider(
+            [new PositionProviderEntry { ProviderId = "gps", Source = gps, Priority = 10 }],
+            timeProvider: clock);
+
+        Assert.Equal(1, gps.SubscribeCount);
+        Assert.True(gps.LatestStarted);
+        Assert.True(gps.LatestHadFixHandlerAtStart);
+    }
+
+    [Fact]
     public async Task WakeOnFailover_WakesImmediatelyWhenHighestPriority()
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero));
@@ -229,6 +244,9 @@ public sealed class AggregatedPositionProviderTests
                 ? Task.FromResult(_oneShotResult)
                 : Task.FromResult<PositionFix?>(null);
 
+        public bool LatestStarted => _latest?.Started ?? false;
+        public bool LatestHadFixHandlerAtStart => _latest?.HadFixHandlerAtStart ?? false;
+
         public void EmitFix(PositionFix fix) => _latest?.EmitFix(fix);
         public void EmitHeading(HeadingReading heading) => _latest?.EmitHeading(heading);
         public void SetStatus(PositionConnectionStatus status) => _latest?.SetStatus(status);
@@ -253,6 +271,18 @@ public sealed class AggregatedPositionProviderTests
             public event EventHandler? ConnectionStatusChanged;
             public event EventHandler<PositionFix>? FixReceived;
             public event EventHandler<HeadingReading>? HeadingReceived;
+
+            /// <summary>Whether <see cref="Start"/> has been called.</summary>
+            public bool Started { get; private set; }
+
+            /// <summary>Whether a fix handler was attached when <see cref="Start"/> was called.</summary>
+            public bool HadFixHandlerAtStart { get; private set; }
+
+            public void Start()
+            {
+                Started = true;
+                HadFixHandlerAtStart = FixReceived is not null;
+            }
 
             public void EmitFix(PositionFix fix)
             {

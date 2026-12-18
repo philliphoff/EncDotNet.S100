@@ -2276,6 +2276,10 @@
   <data name="EcdisPanel_CategoryHeader" xml:space="preserve">
     <value>Display Category</value>
   </data>
+  <data name="EcdisPanel_AddedByWorkaroundFormat" xml:space="preserve">
+    <value>Added by workaround {0}</value>
+    <comment>Secondary label and tooltip line of a viewing group the upstream portrayal catalogue doesn't declare and a portrayal workaround's catalogue overlay adds. {0} is the workaround id (or a comma-separated list), e.g. s123.viewing-group-layer; not translated.</comment>
+  </data>
   <data name="EcdisPanel_SynthesizedLabelFormat" xml:space="preserve">
     <value>Viewing group {0}</value>
     <comment>Fallback label when neither a curated override nor a usable Portrayal Catalogue name/description is available. {0} is the numeric viewing-group id.</comment>
@@ -13611,10 +13615,10 @@ Click to open Own ship.</value>
     <value>Nothing due</value>
   </data>
   <data name="Watch_Anchored_EmptyTitle" xml:space="preserve">
-    <value>No anchored vessels</value>
+    <value>No vessels at anchor</value>
   </data>
   <data name="Watch_Anchored_EmptyBody" xml:space="preserve">
-    <value>Vessels at anchor in your watch areas will show here, with how long they have been there.</value>
+    <value>A vessel appears here when it reports At anchor, or stays under 0.5 kn for 5 min away from a berth.</value>
   </data>
   <data name="Watch_AreasSummaryFormat" xml:space="preserve">
     <value>Areas watched: {0}</value>
@@ -14613,5 +14617,586 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="FilePicker_CsvType" xml:space="preserve">
     <value>CSV file</value>
+  </data>
+  <data name="Watch_Anchor_Dragging" xml:space="preserve">
+    <value>Dragging</value>
+  </data>
+  <data name="Watch_Anchor_Alert" xml:space="preserve">
+    <value>Alert</value>
+  </data>
+  <data name="Watch_Anchor_Notice" xml:space="preserve">
+    <value>Notice</value>
+  </data>
+  <data name="Watch_Anchor_InFairway" xml:space="preserve">
+    <value>In a fairway</value>
+  </data>
+  <data name="Watch_Anchor_OutsideAnchorage" xml:space="preserve">
+    <value>Outside an anchorage</value>
+  </data>
+  <data name="Watch_Anchor_BackInside" xml:space="preserve">
+    <value>Back inside its circle</value>
+  </data>
+  <data name="Watch_Anchor_OutFormat" xml:space="preserve">
+    <value>{0} out</value>
+  </data>
+  <data name="Watch_Anchor_MapLabelFormat" xml:space="preserve">
+    <value>Dragging · {0} out</value>
+  </data>
+  <data name="Watch_Anchor_UnderAMinute" xml:space="preserve">
+    <value>under 1 min</value>
+  </data>
+  <data name="Watch_Anchor_HoursMinutesFormat" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="Watch_Anchor_SinceFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Watch_Anchor_RadiusFormat" xml:space="preserve">
+    <value>{0:0} m + {1:0.0} NM</value>
+  </data>
+  <data name="Watch_Anchor_RadiusNoLength" xml:space="preserve">
+    <value>length not sent</value>
+  </data>
+  <data name="Watch_Anchor_RadiusSet" xml:space="preserve">
+    <value>set by you</value>
+  </data>
+  <data name="Watch_Anchor_OutsideForFormat" xml:space="preserve">
+    <value>{0}, for {1}</value>
+  </data>
+  <data name="Watch_Anchor_UnnamedAnchorage" xml:space="preserve">
+    <value>Unnamed anchorage</value>
+  </data>
+  <data name="Watch_Anchor_NoAnchorage" xml:space="preserve">
+    <value>Outside every charted anchorage</value>
+  </data>
+  <data name="Watch_Anchor_NoneCharted" xml:space="preserve">
+    <value>None charted in this area</value>
+  </data>
+  <data name="Watch_Anchor_UnnamedFairway" xml:space="preserve">
+    <value>Unnamed</value>
+  </data>
+  <data name="Watch_Anchor_TaggedFormat" xml:space="preserve">
+    <value>tagged {0}</value>
+  </data>
+  <data name="Watch_Anchor_Label_Anchored" xml:space="preserve">
+    <value>Anchored</value>
+  </data>
+  <data name="Watch_Anchor_Label_Circle" xml:space="preserve">
+    <value>Swing circle</value>
+  </data>
+  <data name="Watch_Anchor_Label_Outside" xml:space="preserve">
+    <value>Outside it</value>
+  </data>
+  <data name="Watch_Anchor_Label_Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="Watch_Anchor_Label_Anchorage" xml:space="preserve">
+    <value>Anchorage</value>
+  </data>
+  <data name="Watch_Anchor_Label_Fairway" xml:space="preserve">
+    <value>Fairway or lane</value>
+  </data>
+  <data name="Watch_Anchor_EditCircle" xml:space="preserve">
+    <value>Edit swing circle…</value>
+  </data>
+  <data name="Tooltip_Watch_EditCircle" xml:space="preserve">
+    <value>Change how far this vessel may swing before it counts as dragging</value>
+  </data>
+  <data name="Watch_Anchor_RadiusLabel" xml:space="preserve">
+    <value>Radius (NM)</value>
+  </data>
+  <data name="Tooltip_Watch_Radius" xml:space="preserve">
+    <value>Kept until the vessel weighs anchor</value>
+  </data>
+  <data name="Watch_Anchor_ResetRadius" xml:space="preserve">
+    <value>Use length + 0.1 NM</value>
+  </data>
+  <data name="Tooltip_Watch_ResetRadius" xml:space="preserve">
+    <value>Set the radius back to the vessel's length plus 0.1 NM</value>
+  </data>
+  <data name="Watch_Anchor_MoveCircle" xml:space="preserve">
+    <value>Move circle to vessel</value>
+  </data>
+  <data name="Tooltip_Watch_MoveCircle" xml:space="preserve">
+    <value>Centre the circle on where the vessel is now, such as once its anchor holds again</value>
+  </data>
+  <data name="Tooltip_Watch_AcknowledgeAnchor" xml:space="preserve">
+    <value>Stop messages about this vessel until it drags again</value>
+  </data>
+  <data name="Tooltip_Watch_ShowAnchored" xml:space="preserve">
+    <value>Centre the map on this vessel</value>
+  </data>
+  <data name="Watch_Anchored_ShowCircles" xml:space="preserve">
+    <value>Show swing circles on the map</value>
+  </data>
+  <data name="Tooltip_Watch_ShowCircles" xml:space="preserve">
+    <value>The circles of dragging vessels and of the selected one always show</value>
+  </data>
+  <data name="Label_Watch_MyAnchored" xml:space="preserve">
+    <value>Anchored vessels in my sectors</value>
+  </data>
+  <data name="Label_Watch_OtherAnchored" xml:space="preserve">
+    <value>Anchored vessels in other sectors</value>
+  </data>
+  <data name="AnchorAlert_DraggingTitleFormat" xml:space="preserve">
+    <value>Anchor dragging: {0}</value>
+  </data>
+  <data name="AnchorAlert_FairwayTitleFormat" xml:space="preserve">
+    <value>Anchored in a fairway: {0}</value>
+  </data>
+  <data name="AnchorAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0} stopped reporting at anchor</value>
+  </data>
+  <data name="AnchorAlert_DraggingDetailFormat" xml:space="preserve">
+    <value>{0} outside its swing circle for {1}, in {2}.</value>
+  </data>
+  <data name="AnchorAlert_BackInsideDetailFormat" xml:space="preserve">
+    <value>Back inside its swing circle, in {0}.</value>
+  </data>
+  <data name="AnchorAlert_FairwayDetailFormat" xml:space="preserve">
+    <value>At anchor for {0} in {1}.</value>
+  </data>
+  <data name="AnchorAlert_LostDetailFormat" xml:space="preserve">
+    <value>Last seen {0} outside its swing circle, in {1}.</value>
+  </data>
+  <data name="AnchorAlert_SeveralTitleFormat" xml:space="preserve">
+    <value>{0} anchor alerts</value>
+  </data>
+  <data name="AnchorAlert_MixedTitleFormat" xml:space="preserve">
+    <value>{0} traffic alerts</value>
+  </data>
+  <data name="AnchorAlert_DraggingFirst" xml:space="preserve">
+    <value>Dragging first.</value>
+  </data>
+  <data name="AnchorAlert_CloseApproachesFirst" xml:space="preserve">
+    <value>Close approaches first.</value>
+  </data>
+  <data name="AnchorAlert_AnnounceSeveralFormat" xml:space="preserve">
+    <value>{0} new traffic alerts. {1}</value>
+  </data>
+  <data name="Traffic_DraggingFormat" xml:space="preserve">
+    <value>{0} dragging</value>
+  </data>
+  <data name="Traffic_InFairwayFormat" xml:space="preserve">
+    <value>{0} anchored in a fairway</value>
+  </data>
+  <data name="Watch_NoWarningsInArea" xml:space="preserve">
+    <value>No navigational warnings in force here</value>
+  </data>
+  <data name="Watch_OneWarningInArea" xml:space="preserve">
+    <value>1 navigational warning in force here</value>
+  </data>
+  <data name="Watch_WarningsInAreaFormat" xml:space="preserve">
+    <value>{0} navigational warnings in force here</value>
+  </data>
+  <data name="Label_Watch_ShowWarningsFormat" xml:space="preserve">
+    <value>Show the navigational warnings in force in {0}</value>
+  </data>
+  <data name="Tooltip_Watch_ShowWarnings" xml:space="preserve">
+    <value>Opens Navigational warnings, showing only those in or crossing this area. Counted at that panel's time: now or the view time.</value>
+  </data>
+  <data name="NavWarnings_InForceInAreaFormat" xml:space="preserve">
+    <value>{0} of {1} in force in {2}</value>
+  </data>
+  <data name="NavWarnings_AreaPlaceholder" xml:space="preserve">
+    <value>All areas</value>
+  </data>
+  <data name="Label_NavWarnings_Area" xml:space="preserve">
+    <value>Watch area</value>
+  </data>
+  <data name="Tooltip_NavWarnings_Area" xml:space="preserve">
+    <value>Show only the warnings in or crossing one watch area. Warnings with no location are in no area.</value>
+  </data>
+  <data name="Label_NavWarnings_ClearArea" xml:space="preserve">
+    <value>Show warnings in all areas</value>
+  </data>
+  <data name="CrossSection_Title" xml:space="preserve">
+    <value>Cross section</value>
+  </data>
+  <data name="Label_Activity_CrossSection" xml:space="preserve">
+    <value>Cross section</value>
+  </data>
+  <data name="Label_CrossSectionMode" xml:space="preserve">
+    <value>Cross section</value>
+  </data>
+  <data name="Tooltip_CrossSectionMode" xml:space="preserve">
+    <value>Cross section ({0}): click A, then B, to see the depth and navigable width between them</value>
+    <comment>{0} is the keyboard shortcut.</comment>
+  </data>
+  <data name="Menu_CrossSectionMode" xml:space="preserve">
+    <value>Cross Section Mode</value>
+  </data>
+  <data name="CrossSection_PlaceA" xml:space="preserve">
+    <value>Cross section: click A</value>
+  </data>
+  <data name="CrossSection_PlaceB" xml:space="preserve">
+    <value>Cross section: click B</value>
+  </data>
+  <data name="CrossSection_LineFormat" xml:space="preserve">
+    <value>A–B {0} · {1}T</value>
+    <comment>The line's length and true bearing.</comment>
+  </data>
+  <data name="CrossSection_Swap" xml:space="preserve">
+    <value>Swap ends</value>
+  </data>
+  <data name="Tooltip_CrossSectionSwap" xml:space="preserve">
+    <value>Swap A and B, which mirrors the section</value>
+  </data>
+  <data name="CrossSection_Close" xml:space="preserve">
+    <value>Close section</value>
+  </data>
+  <data name="Tooltip_CrossSectionClose" xml:space="preserve">
+    <value>Remove the line from the map and close this tab</value>
+  </data>
+  <data name="CrossSection_NavigableWidth" xml:space="preserve">
+    <value>Navigable width</value>
+  </data>
+  <data name="CrossSection_WidthFormat" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="CrossSection_WidthAtLeastFormat" xml:space="preserve">
+    <value>≥ {0} m</value>
+    <comment>A width that may be more.</comment>
+  </data>
+  <data name="CrossSection_WidthUnknown" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="CrossSection_WidthAccessibleFormat" xml:space="preserve">
+    <value>Navigable width {0}</value>
+  </data>
+  <data name="CrossSection_WidthAtLeastAccessibleFormat" xml:space="preserve">
+    <value>at least {0} m</value>
+  </data>
+  <data name="CrossSection_WidthUnknownAccessible" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="CrossSection_NeedMetFormat" xml:space="preserve">
+    <value>of the line is {0} deep or more</value>
+  </data>
+  <data name="CrossSection_NeedNotMetFormat" xml:space="preserve">
+    <value>No part of the line is {0} deep. The deepest point is {1} short.</value>
+  </data>
+  <data name="CrossSection_NeedNotMetNoDepthFormat" xml:space="preserve">
+    <value>No depth to compare with the {0} needed</value>
+  </data>
+  <data name="CrossSection_NeedUnknownFormat" xml:space="preserve">
+    <value>{0} needed</value>
+  </data>
+  <data name="CrossSection_NeedRouteFormat" xml:space="preserve">
+    <value>Draft {0} + squat {1} + UKC {2}</value>
+  </data>
+  <data name="CrossSection_NeedNoUkcFormat" xml:space="preserve">
+    <value>Draft {0} + squat {1}, no required UKC set</value>
+  </data>
+  <data name="CrossSection_NeedCrossedLegFormat" xml:space="preserve">
+    <value>From leg {0} of the active route</value>
+  </data>
+  <data name="CrossSection_NeedDeepestLegFormat" xml:space="preserve">
+    <value>The line crosses no leg with a draft: from leg {0}, the route's deepest</value>
+  </data>
+  <data name="CrossSection_NeedSafetyDepth" xml:space="preserve">
+    <value>From Safety Depth: there's no active route with a draft</value>
+  </data>
+  <data name="CrossSection_OtherFormat" xml:space="preserve">
+    <value>Also {0}, {1}–{2} m from A</value>
+  </data>
+  <data name="CrossSection_OtherMoreFormat" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="CrossSection_WidthTooltip" xml:space="preserve">
+    <value>The longest single stretch that's deep enough, measured along the line. A line that isn't square to the channel overstates the width: 20° off adds 6%.</value>
+  </data>
+  <data name="CrossSection_WidthTooltipUncertaintyFormat" xml:space="preserve">
+    <value>With the S-102 uncertainty taken off: {0}.</value>
+  </data>
+  <data name="CrossSection_WidthTooltipDangersFormat" xml:space="preserve">
+    <value>Charted dangers within {0} m of the line end a stretch when they're too shallow or of unknown depth.</value>
+  </data>
+  <data name="CrossSection_Needed" xml:space="preserve">
+    <value>Needed depth</value>
+  </data>
+  <data name="CrossSection_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="CrossSection_Squat" xml:space="preserve">
+    <value>Squat</value>
+  </data>
+  <data name="CrossSection_Ukc" xml:space="preserve">
+    <value>Required UKC</value>
+  </data>
+  <data name="CrossSection_Changed" xml:space="preserve">
+    <value>Changed for this section</value>
+  </data>
+  <data name="CrossSection_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Tooltip_CrossSectionReset" xml:space="preserve">
+    <value>Go back to the route's values, or to Safety Depth</value>
+  </data>
+  <data name="CrossSection_EndA" xml:space="preserve">
+    <value>A</value>
+  </data>
+  <data name="CrossSection_EndB" xml:space="preserve">
+    <value>B</value>
+  </data>
+  <data name="Label_CrossSectionEndA" xml:space="preserve">
+    <value>Position of A</value>
+  </data>
+  <data name="Label_CrossSectionEndB" xml:space="preserve">
+    <value>Position of B</value>
+  </data>
+  <data name="CrossSection_InvalidPosition" xml:space="preserve">
+    <value>Enter a latitude and longitude</value>
+  </data>
+  <data name="CrossSection_SamePosition" xml:space="preserve">
+    <value>A and B must be different points</value>
+  </data>
+  <data name="CrossSection_InvalidDepth" xml:space="preserve">
+    <value>Enter a depth of 0 or more</value>
+  </data>
+  <data name="CrossSection_InvalidNeeded" xml:space="preserve">
+    <value>Enter a depth greater than 0</value>
+  </data>
+  <data name="CrossSection_Plot" xml:space="preserve">
+    <value>Section from A to B</value>
+  </data>
+  <data name="CrossSection_PlotHelp" xml:space="preserve">
+    <value>Left and Right move along the line, Shift moves further, Home and End go to the ends</value>
+  </data>
+  <data name="CrossSection_VerticalFormat" xml:space="preserve">
+    <value>Vertical ×{0}</value>
+    <comment>How many times larger heights are drawn than distances.</comment>
+  </data>
+  <data name="CrossSection_ChartDatumAxis" xml:space="preserve">
+    <value>CD</value>
+    <comment>Chart datum, the zero of the height axis.</comment>
+  </data>
+  <data name="CrossSection_SurfaceFormat" xml:space="preserve">
+    <value>Level {0}</value>
+  </data>
+  <data name="CrossSection_HighWaterFormat" xml:space="preserve">
+    <value>HW {0}</value>
+    <comment>High water.</comment>
+  </data>
+  <data name="CrossSection_LowWaterFormat" xml:space="preserve">
+    <value>LW {0}</value>
+    <comment>Low water.</comment>
+  </data>
+  <data name="CrossSection_KeelFormat" xml:space="preserve">
+    <value>Keel {0}</value>
+  </data>
+  <data name="CrossSection_NeededLineFormat" xml:space="preserve">
+    <value>Needed {0}</value>
+  </data>
+  <data name="CrossSection_PlotNoDepth" xml:space="preserve">
+    <value>No depth</value>
+  </data>
+  <data name="CrossSection_PlotLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="CrossSection_DangerDepthFormat" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>A charted danger and its depth, such as Wreck 3.2 m.</comment>
+  </data>
+  <data name="CrossSection_DangerUnknownFormat" xml:space="preserve">
+    <value>{0}, depth unknown</value>
+  </data>
+  <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
+    <value>{0} m from A · {1}</value>
+  </data>
+  <data name="CrossSection_ReadoutDeepestFormat" xml:space="preserve">
+    <value>Deepest: {0} m from A · {1}</value>
+  </data>
+  <data name="CrossSection_ReadoutSumFormat" xml:space="preserve">
+    <value>charted {0} + level {1} = {2}</value>
+  </data>
+  <data name="CrossSection_ReadoutSumBelowFormat" xml:space="preserve">
+    <value>charted {0} − level {1} = {2}</value>
+    <comment>The water is below chart datum.</comment>
+  </data>
+  <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
+    <value>charted {0}</value>
+  </data>
+  <data name="CrossSection_ReadoutAreaFormat" xml:space="preserve">
+    <value>{0}, the minimum of a depth area</value>
+  </data>
+  <data name="CrossSection_ReadoutNoDepth" xml:space="preserve">
+    <value>no depth</value>
+  </data>
+  <data name="CrossSection_ReadoutSounding" xml:space="preserve">
+    <value>no depth, only a sounding nearby</value>
+  </data>
+  <data name="CrossSection_ReadoutLand" xml:space="preserve">
+    <value>land</value>
+  </data>
+  <data name="CrossSection_LevelAtFormat" xml:space="preserve">
+    <value>{0} · water level {1}</value>
+  </data>
+  <data name="CrossSection_LevelRangeFormat" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="CrossSection_NoLevelAtFormat" xml:space="preserve">
+    <value>{0} · water level not applied</value>
+  </data>
+  <data name="CrossSection_NoteDepthAreas" xml:space="preserve">
+    <value>From depth areas · lower confidence</value>
+  </data>
+  <data name="CrossSection_NoteNoDepth" xml:space="preserve">
+    <value>No depth on part of the line. A stretch stops there.</value>
+  </data>
+  <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
+    <value>No charted depth along the line. Load an S-102 or S-101 dataset that covers it.</value>
+  </data>
+  <data name="CrossSection_NoteLevelDatum" xml:space="preserve">
+    <value>S-104 on another datum · water level not applied</value>
+  </data>
+  <data name="CrossSection_NoteLevelNone" xml:space="preserve">
+    <value>No water level here · depths are at chart datum</value>
+  </data>
+  <data name="CrossSection_NoteLevelNoData" xml:space="preserve">
+    <value>The water level has no value here · depths are at chart datum</value>
+  </data>
+  <data name="CrossSection_NoteLevelPart" xml:space="preserve">
+    <value>No water level on part of the line · depths there are at chart datum</value>
+  </data>
+  <data name="CrossSection_NoteLevelPartDatum" xml:space="preserve">
+    <value>S-104 on another datum on part of the line · water level not applied there</value>
+  </data>
+  <data name="CrossSection_NoteDatumUnconfirmed" xml:space="preserve">
+    <value>Datums not confirmed</value>
+  </data>
+  <data name="CrossSection_NotePredicted" xml:space="preserve">
+    <value>Predicted</value>
+  </data>
+  <data name="CrossSection_NotePredictedStationFormat" xml:space="preserve">
+    <value>Predicted at {0}, {1} away</value>
+  </data>
+  <data name="CrossSection_NotePredictedCaveat" xml:space="preserve">
+    <value>Predictions leave out wind, pressure and river flow.</value>
+  </data>
+  <data name="CrossSection_NoteOutsideBeforeFormat" xml:space="preserve">
+    <value>The water level data starts at {0}</value>
+  </data>
+  <data name="CrossSection_NoteOutsideAfterFormat" xml:space="preserve">
+    <value>The water level data ends at {0}</value>
+  </data>
+  <data name="CrossSection_GoToTimeFormat" xml:space="preserve">
+    <value>Go to {0}</value>
+  </data>
+  <data name="Tooltip_CrossSectionGoToTime" xml:space="preserve">
+    <value>Move the view time to the nearest time with water level data</value>
+  </data>
+  <data name="CrossSection_NoteSpacingFormat" xml:space="preserve">
+    <value>Sampled every {0} m, coarser than the data</value>
+  </data>
+  <data name="CrossSection_NoteErrorFormat" xml:space="preserve">
+    <value>The section couldn't be worked out: {0}</value>
+  </data>
+  <data name="CrossSection_Building" xml:space="preserve">
+    <value>Working out the section…</value>
+  </data>
+  <data name="CrossSection_SourceDepthFormat" xml:space="preserve">
+    <value>Depth: {0}</value>
+  </data>
+  <data name="CrossSection_SourceUncertaintyFormat" xml:space="preserve">
+    <value>{0} ±{1}</value>
+  </data>
+  <data name="CrossSection_SourceLevelFormat" xml:space="preserve">
+    <value>Water level: {0}</value>
+  </data>
+  <data name="CrossSection_SourceDatumFormat" xml:space="preserve">
+    <value>Chart datum: {0}</value>
+  </data>
+  <data name="CrossSection_SourceStationFormat" xml:space="preserve">
+    <value>{0} station {1}</value>
+  </data>
+  <data name="CrossSection_SourceMoreFormat" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="CrossSection_NeededWidth" xml:space="preserve">
+    <value>Needed width</value>
+  </data>
+  <data name="CrossSection_InvalidNeededWidth" xml:space="preserve">
+    <value>Enter a width in metres, greater than 0</value>
+  </data>
+  <data name="CrossSection_InvalidTideTime" xml:space="preserve">
+    <value>Enter a time on the day shown, such as 14:30</value>
+  </data>
+  <data name="CrossSection_WidthTimesFormat" xml:space="preserve">
+    <value>{0} or more {1}</value>
+  </data>
+  <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">
+    <value>Never {0} or more on this day</value>
+  </data>
+  <data name="CrossSection_WidthTimesNoLevel" xml:space="preserve">
+    <value>No water level on this day, so the times aren’t known</value>
+  </data>
+  <data name="CrossSection_WidthTimesBuilding" xml:space="preserve">
+    <value>Working out the times…</value>
+  </data>
+  <data name="CrossSection_WidthSpanFormat" xml:space="preserve">
+    <value>{0}–{1}</value>
+  </data>
+  <data name="CrossSection_WidthNextFormat" xml:space="preserve">
+    <value>Next at {0}</value>
+  </data>
+  <data name="CrossSection_WidthNextNoneFormat" xml:space="preserve">
+    <value>No later time found up to {0}</value>
+  </data>
+  <data name="CrossSection_WidthNextNoLevel" xml:space="preserve">
+    <value>No water level after this day, so no later time is known</value>
+  </data>
+  <data name="CrossSection_WidthNextBuilding" xml:space="preserve">
+    <value>Looking for the next time…</value>
+  </data>
+  <data name="CrossSection_AtHighWaterFormat" xml:space="preserve">
+    <value>{0}, high water</value>
+  </data>
+  <data name="CrossSection_AtLowWaterFormat" xml:space="preserve">
+    <value>{0}, low water</value>
+  </data>
+  <data name="CrossSection_TideHelp" xml:space="preserve">
+    <value>Arrow keys move the time, Page Up and Page Down by an hour, Home and End to the ends of the day, N goes live</value>
+  </data>
+  <data name="Label_CrossSectionTide" xml:space="preserve">
+    <value>Tide</value>
+  </data>
+  <data name="Label_CrossSectionHighWaterFormat" xml:space="preserve">
+    <value>High water {0}, {1}</value>
+  </data>
+  <data name="Label_CrossSectionLowWaterFormat" xml:space="preserve">
+    <value>Low water {0}, {1}</value>
+  </data>
+  <data name="Tooltip_CrossSectionNextWidth" xml:space="preserve">
+    <value>Go to the next time the line is at least this wide</value>
+  </data>
+  <data name="Tooltip_CrossSectionNeededWidth" xml:space="preserve">
+    <value>Optional: list the times the line is at least this wide</value>
+  </data>
+  <data name="CrossSection_ChartStillShowsFormat" xml:space="preserve">
+    <value>Chart still shows {0}</value>
+    <comment>Cross section tab (#2128): the chart hasn't been redrawn for the section's time yet. {0} is the time it shows, e.g. 09:40</comment>
+  </data>
+  <data name="CrossSection_ChartStillCharted" xml:space="preserve">
+    <value>Chart still shows charted depths</value>
+    <comment>Cross section tab: water level adjustment was just turned on and the chart hasn't been redrawn yet</comment>
+  </data>
+  <data name="CrossSection_ChartNotAdjusted" xml:space="preserve">
+    <value>The section includes the water level, the chart doesn't</value>
+    <comment>Cross section tab: water level adjustment is off</comment>
+  </data>
+  <data name="CrossSection_ChartProductFormat" xml:space="preserve">
+    <value>The chart doesn't add the water level to {0} depths</value>
+    <comment>Cross section tab: water level adjustment is on, but not for this product. {0} is e.g. S-57</comment>
+  </data>
+  <data name="CrossSection_ChartUndeclaredDatum" xml:space="preserve">
+    <value>The chart doesn't add the water level: a vertical datum isn't declared</value>
+    <comment>Cross section tab: water level adjustment is on, but leaves out depths whose datum isn't declared</comment>
+  </data>
+  <data name="CrossSection_ShowOnChart" xml:space="preserve">
+    <value>Show on chart</value>
+  </data>
+  <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
+    <value>Add the water level to the chart's depths: sets Water level adjustment to At view time</value>
   </data>
 </root>

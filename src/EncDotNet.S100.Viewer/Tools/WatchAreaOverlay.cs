@@ -1,6 +1,7 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Services.Watch;
@@ -23,19 +24,21 @@ namespace EncDotNet.S100.Viewer.Tools;
 /// What the watch overlay draws at one moment (shore watch design note P1):
 /// each watch area as a thin outline in its colour with its sectors inside,
 /// another operator's sectors in grey, its reporting lines with the chart's
-/// calling-in symbol, and the drawing in progress with its handles. Built from <see cref="WatchAreaState"/> and <see cref="WatchAreaEditor"/>;
+/// calling-in symbol, the anchored vessels' swing circles, and the drawing in progress with its handles. Built from <see cref="WatchAreaState"/> and <see cref="WatchAreaEditor"/>;
 /// replaced, never changed.
 /// </summary>
 /// <param name="Areas">The watch areas, in the Areas tab's order.</param>
+/// <param name="Anchors">The anchored vessels, with their swing circles.</param>
 /// <param name="Draft">The drawing in progress, or <see langword="null"/>.</param>
 /// <param name="Casing">The colour lines are cased in: the chart's water in the palette.</param>
 internal sealed record WatchAreaOverlayScene(
     IReadOnlyList<WatchAreaOverlayScene.SceneArea> Areas,
+    IReadOnlyList<WatchAreaOverlayScene.SceneAnchor> Anchors,
     WatchAreaOverlayScene.SceneDraft? Draft,
     SKColor Casing)
 {
     /// <summary>Nothing to draw.</summary>
-    public static WatchAreaOverlayScene Empty { get; } = new([], null, SKColors.White);
+    public static WatchAreaOverlayScene Empty { get; } = new([], [], null, SKColors.White);
 
     /// <summary>A watch area to draw.</summary>
     /// <param name="Name">Its name, labelled along the inside of its top edge.</param>
@@ -68,6 +71,16 @@ internal sealed record WatchAreaOverlayScene(
     /// <param name="IsOperators">Whether it counts as the operator's (My sectors).</param>
     internal sealed record SceneSector(string Name, IReadOnlyList<SurfacePart> Surfaces, SKColor Colour, bool IsOperators);
 
+    /// <summary>An anchored vessel to draw: its anchor, its swing circle and, when it's dragging, a line to it.</summary>
+    /// <param name="Circle">The swing circle's points.</param>
+    /// <param name="Anchor">Where its anchor is taken to lie.</param>
+    /// <param name="Vessel">Where the line to it ends, or <see langword="null"/> when it isn't dragging.</param>
+    /// <param name="Colour">Grey, or the alert red.</param>
+    /// <param name="Width">The circle's line width, wider for the selected vessel.</param>
+    /// <param name="Label">What's written under the circle, or <see langword="null"/>.</param>
+    internal sealed record SceneAnchor(
+        IReadOnlyList<GeoPosition> Circle, GeoPosition Anchor, GeoPosition? Vessel, SKColor Colour, float Width, string? Label);
+
     /// <summary>The drawing in progress.</summary>
     /// <param name="Vertices">Its corners.</param>
     /// <param name="Selected">The selected corner.</param>
@@ -80,15 +93,18 @@ internal sealed record WatchAreaOverlayScene(
     /// <param name="watch">The watch areas.</param>
     /// <param name="editor">The drawing in progress, if any.</param>
     /// <param name="reports">The reports waiting at each line, by area and line id.</param>
+    /// <param name="anchors">The anchored vessels to draw.</param>
     /// <param name="palette">The chart palette.</param>
     public static WatchAreaOverlayScene Build(
         WatchAreaSnapshot watch,
         WatchAreaEditor? editor,
         IReadOnlyDictionary<(string AreaId, string LineId), WatchLineStatus> reports,
+        IReadOnlyList<DrawnAnchor> anchors,
         PaletteType palette)
     {
         ArgumentNullException.ThrowIfNull(watch);
         ArgumentNullException.ThrowIfNull(reports);
+        ArgumentNullException.ThrowIfNull(anchors);
         var reshaping = editor is { Mode: WatchDrawMode.EditArea } ? editor.AreaId : null;
         var areas = new List<SceneArea>();
         if (watch.ShowOnMap || editor is { IsActive: true })
@@ -121,8 +137,17 @@ internal sealed record WatchAreaOverlayScene(
             ? new SceneDraft([.. editor.Vertices], editor.SelectedVertex, WatchAreaColours.Of(editor.Colour, palette), editor.HasMidpoints, editor.IsLine)
             : null;
         var casing = Tools.MeasureOverlayAppearance.ChartBackgroundFor(palette);
-        return new WatchAreaOverlayScene(areas, draft, new SKColor(casing.R, casing.G, casing.B));
+        return new WatchAreaOverlayScene(areas, [.. anchors.Select(a => ToAnchor(a, palette))], draft, new SKColor(casing.R, casing.G, casing.B));
     }
+
+    private static SceneAnchor ToAnchor(DrawnAnchor anchor, PaletteType palette) => new(
+        [.. Enumerable.Range(0, 73).Select(i =>
+            Wgs84Geodesy.GeodesicDestination(anchor.Anchor, i * 5, anchor.Radius.TotalMetres))],
+        anchor.Anchor,
+        anchor.Label is null ? null : anchor.Vessel,
+        anchor.IsDragging ? WatchAreaColours.Overdue(palette) : WatchAreaColours.Other(palette),
+        anchor.IsSelected ? 2.25f : 1.5f,
+        anchor.Label);
 
     // RDOCAL02's arrow points the charted way; RDOCAL03's two, both ways along it.
     private static SceneLine ToLine(ReportingLine line, WatchLineStatus? status, PaletteType palette)
@@ -190,8 +215,8 @@ internal static class WatchAreaOverlayLayer
 /// Draws the watch overlay in screen space each frame: 2 px outlines cased in
 /// the chart's water, dashed sector outlines, names along the inside of an
 /// edge (an area's top edge, a sector's longest), reporting lines with the
-/// chart's calling-in symbol (S-101 PC <c>RDOCAL02</c>, <c>RDOCAL03</c>), and
-/// while drawing, the outline with square corner handles and round midpoint
+/// chart's calling-in symbol (S-101 PC <c>RDOCAL02</c>, <c>RDOCAL03</c>), the
+/// anchored vessels' swing circles, and while drawing, the outline with square corner handles and round midpoint
 /// handles.
 /// </summary>
 internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
@@ -201,6 +226,7 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
     private const float CornerHandle = 9f;
     private const float MidpointRadius = 4.5f;
     private const float EndHandle = 6f;
+    private const float GlyphHeight = 15f;
 
     // The symbol's own sizes (RDOCAL02: radius 2.18 mm, apex at 5.19 mm), at 96 px to the inch.
     private const float SymbolRadius = 8.2f;
@@ -262,6 +288,11 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         foreach (var line in scene.Areas.SelectMany(a => a.Lines))
         {
             DrawLine(canvas, font, line, ToScreen, viewport.Rotation, scene.Casing, opacity);
+        }
+
+        foreach (var anchor in scene.Anchors)
+        {
+            DrawAnchor(canvas, font, anchor, ToScreen, scene.Casing, opacity);
         }
 
         if (scene.Draft is { } draft)
@@ -439,6 +470,60 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
             canvas.DrawText(text, x, labelY, SKTextAlign.Center, font, ink);
             labelY += font.Size + 3f;
         }
+    }
+
+    private static void DrawAnchor(
+        SKCanvas canvas, SKFont font, WatchAreaOverlayScene.SceneAnchor anchor, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)
+    {
+        using var circle = new SKPath();
+        if (toScreen(anchor.Anchor) is not { } at || !AddRing(circle, anchor.Circle, toScreen, close: true))
+            return;
+
+        // Too small to tell from the glyph: the vessel's own symbol is enough.
+        var bounds = circle.Bounds;
+        var isSmall = bounds.Width < GlyphHeight * 1.5f;
+        if (isSmall && anchor.Label is null)
+            return;
+
+        using var under = Stroke(casing.WithAlpha(Alpha(0.55f * opacity)), anchor.Width + 2f);
+        using var ink = Stroke(anchor.Colour.WithAlpha(Alpha(opacity)), anchor.Width);
+        using var dash = SKPathEffect.CreateDash([4f, 3f], 0);
+        canvas.DrawPath(circle, under);
+        ink.PathEffect = dash;
+        canvas.DrawPath(circle, ink);
+
+        var (x, y) = ((float)at.X, (float)at.Y);
+        if (anchor.Vessel is { } position && toScreen(position) is { } vessel)
+        {
+            canvas.DrawLine(x, y, (float)vessel.X, (float)vessel.Y, under);
+            canvas.DrawLine(x, y, (float)vessel.X, (float)vessel.Y, ink);
+        }
+
+        ink.PathEffect = null;
+        if (!isSmall)
+        {
+            // An anchor: ring, stock, shank and flukes.
+            using var glyph = new SKPath();
+            glyph.AddCircle(x, y - 5.5f, 1.8f);
+            glyph.MoveTo(x, y - 3.7f);
+            glyph.LineTo(x, y + (GlyphHeight / 2));
+            glyph.MoveTo(x - 3.5f, y - 1.5f);
+            glyph.LineTo(x + 3.5f, y - 1.5f);
+            glyph.MoveTo(x - 6f, y + 2.5f);
+            glyph.QuadTo(x - 4.5f, y + (GlyphHeight / 2), x, y + (GlyphHeight / 2));
+            glyph.QuadTo(x + 4.5f, y + (GlyphHeight / 2), x + 6f, y + 2.5f);
+            ink.StrokeWidth = 1.5f;
+            canvas.DrawPath(glyph, under);
+            canvas.DrawPath(glyph, ink);
+        }
+
+        if (anchor.Label is not { } label)
+            return;
+        using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
+        using var fill = new SKPaint { IsAntialias = true, Color = anchor.Colour.WithAlpha(Alpha(opacity)) };
+        var labelY = bounds.Bottom + 5f + font.Size;
+        canvas.DrawText(label, x, labelY, SKTextAlign.Center, font, halo);
+        canvas.DrawText(label, x, labelY, SKTextAlign.Center, font, fill);
     }
 
     private static void DrawDraft(SKCanvas canvas, WatchAreaOverlayScene.SceneDraft draft, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)

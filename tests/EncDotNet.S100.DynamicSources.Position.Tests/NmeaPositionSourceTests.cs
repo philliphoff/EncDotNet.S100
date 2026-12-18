@@ -36,6 +36,7 @@ public sealed class NmeaPositionSourceTests
                 stopped.TrySetResult();
             }
         };
+        sub.Start();
 
         gated.Release();
         await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
@@ -81,6 +82,7 @@ public sealed class NmeaPositionSourceTests
                 sawNoFix.TrySetResult();
             }
         };
+        sub.Start();
 
         gated.Release();
         await sawNoFix.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
@@ -101,6 +103,103 @@ public sealed class NmeaPositionSourceTests
         Assert.NotNull(fix);
         Assert.Equal(50.8, fix.Latitude, 5);
         Assert.Equal(-1.3, fix.Longitude, 5);
+    }
+
+    [Fact]
+    public async Task DeliversEveryFixFromASynchronousLineSource()
+    {
+        // A line source that never yields drains on the pump's first run. Before
+        // Subscribe returned the subscription idle, it could drain before the
+        // handlers below were attached and every fix was lost.
+        var ct = TestContext.Current.CancellationToken;
+        const int count = 200;
+        var lines = new SynchronousLineSource(
+            Enumerable.Repeat(NmeaSentence.Format("GNGLL,5048.000,N,00118.000,W,120001.00,A,A"), count).ToList());
+        var source = new NmeaPositionSource(lines);
+        var received = 0;
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var sub = source.Subscribe(PositionSubscriptionRequest.Default);
+
+        // Give a pump started by Subscribe every chance to run first.
+        await Task.Delay(TimeSpan.FromMilliseconds(100), ct);
+        Assert.Equal(0, lines.Opened);
+
+        sub.FixReceived += (_, _) => Interlocked.Increment(ref received);
+        sub.ConnectionStatusChanged += (_, _) =>
+        {
+            if (sub.ConnectionStatus.State == PositionConnectionState.Stopped)
+            {
+                stopped.TrySetResult();
+            }
+        };
+        sub.Start();
+
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Equal(count, Volatile.Read(ref received));
+        Assert.Equal(1, lines.Opened);
+    }
+
+    [Fact]
+    public async Task StartIsIdempotentAndRefusedAfterDispose()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var lines = new SynchronousLineSource([NmeaSentence.Format("GNGLL,5048.000,N,00118.000,W,120001.00,A,A")]);
+        var sub = new NmeaPositionSource(lines).Subscribe(PositionSubscriptionRequest.Default);
+        var received = 0;
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sub.FixReceived += (_, _) => Interlocked.Increment(ref received);
+        sub.ConnectionStatusChanged += (_, _) =>
+        {
+            if (sub.ConnectionStatus.State == PositionConnectionState.Stopped)
+            {
+                stopped.TrySetResult();
+            }
+        };
+
+        sub.Start();
+        sub.Start();
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        await sub.DisposeAsync();
+        await sub.DisposeAsync();
+
+        Assert.Equal(1, lines.Opened);
+        Assert.Equal(1, Volatile.Read(ref received));
+        Assert.Throws<ObjectDisposedException>(sub.Start);
+    }
+
+    [Fact]
+    public async Task DisposedWithoutStartNeverOpensTheLineSource()
+    {
+        var lines = new SynchronousLineSource([NmeaSentence.Format("GNGLL,5048.000,N,00118.000,W,120001.00,A,A")]);
+        var sub = new NmeaPositionSource(lines).Subscribe(PositionSubscriptionRequest.Default);
+
+        await sub.DisposeAsync();
+
+        Assert.Equal(0, lines.Opened);
+        Assert.Equal(PositionConnectionState.Connecting, sub.ConnectionStatus.State);
+    }
+
+    /// <summary>Yields every line without ever suspending, like a fast local input.</summary>
+    private sealed class SynchronousLineSource(IReadOnlyList<string> lines) : INmeaLineSource
+    {
+        private int _opened;
+
+        public string Description => "synchronous";
+
+        public int Opened => Volatile.Read(ref _opened);
+
+        public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _opened);
+            foreach (var line in lines)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return line;
+            }
+
+            await Task.CompletedTask;
+        }
     }
 
     private sealed class GatedLineSource(IReadOnlyList<string> lines) : INmeaLineSource

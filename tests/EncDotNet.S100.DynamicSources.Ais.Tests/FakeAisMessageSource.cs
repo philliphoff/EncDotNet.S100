@@ -55,6 +55,18 @@ internal sealed class FakeAisSubscription : IAisSubscription
     public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
     public event EventHandler<AisTargetLost>? TargetLost;
 
+    /// <summary>Whether <see cref="Start"/> has been called.</summary>
+    public bool Started { get; private set; }
+
+    /// <summary>Whether a position-report handler was attached when <see cref="Start"/> was called.</summary>
+    public bool HadPositionHandlerAtStart { get; private set; }
+
+    public void Start()
+    {
+        Started = true;
+        HadPositionHandlerAtStart = PositionReportReceived is not null;
+    }
+
     public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
     {
         if (!SupportsAreaUpdate) return false;

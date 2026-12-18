@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
@@ -15,15 +16,15 @@ namespace EncDotNet.S100.Datasets.Pipelines.Watch;
 /// <summary>
 /// Finds the charted features a shore watch uses in loaded datasets: VTS
 /// areas and ship reporting services a watch area can be made from,
-/// reporting (calling-in) points, anchorages, fairways and traffic separation
-/// scheme parts.
+/// reporting (calling-in) points, anchorages, fairways, traffic separation
+/// scheme parts and berths.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>S-101</b> (FC 2.0.0 and 2.1.0, which agree on these codes), and S-401
 /// and translated S-57 cells, which load as S-101:
 /// <c>VesselTrafficServiceArea</c>, <c>RadioCallingInPoint</c>,
-/// <c>AnchorageArea</c>, <c>Fairway</c>, and the TSS parts
+/// <c>AnchorageArea</c>, <c>Fairway</c>, <c>Berth</c>, <c>MooringArea</c>, and the TSS parts
 /// <c>TrafficSeparationSchemeLanePart</c>, <c>SeparationZoneOrLine</c>
 /// (surfaces only), <c>TrafficSeparationSchemeCrossing</c> and
 /// <c>TrafficSeparationSchemeRoundabout</c>. Attributes are read from the
@@ -44,20 +45,26 @@ namespace EncDotNet.S100.Datasets.Pipelines.Watch;
 /// <c>ShipReportingService</c> is its ship reporting area.
 /// </para>
 /// <para>
-/// Features are read the first time they are asked for and kept, so build
-/// the source once per set of loaded datasets. It is safe to call from
-/// several threads at once. Datasets of other products are ignored.
+/// Each dataset's features are read the first time they are asked for and
+/// kept as long as the dataset, so a new source over mostly the same datasets
+/// reads only the new ones. It is safe to call from several threads at once.
+/// Datasets of other products are ignored.
 /// </para>
 /// </remarks>
 public sealed class ChartWatchFeatureSource
 {
     private const double SamePointMetres = 50;
 
+    private static readonly ConditionalWeakTable<LoadedDataset, Lazy<IReadOnlyList<ChartWatchFeature>>> Read = [];
+
+    private readonly IReadOnlyList<LoadedDataset> _datasets;
     private readonly Lazy<IReadOnlyList<ChartWatchFeature>> _features;
 
     private ChartWatchFeatureSource(IReadOnlyList<LoadedDataset> datasets)
     {
-        _features = new Lazy<IReadOnlyList<ChartWatchFeature>>(() => Read(datasets), LazyThreadSafetyMode.ExecutionAndPublication);
+        _datasets = datasets;
+        _features = new Lazy<IReadOnlyList<ChartWatchFeature>>(
+            () => [.. datasets.SelectMany(FeaturesOf)], LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>Builds the source from a catalog snapshot.</summary>
@@ -131,6 +138,46 @@ public sealed class ChartWatchFeatureSource
         }
 
         return WatchLimits.Standard;
+    }
+
+    /// <summary>
+    /// The anchorages, fairways, traffic separation scheme parts and berths an
+    /// <see cref="AnchorWatch"/> of some areas checks vessels against (design
+    /// note <c>vts-watch-ux.md</c>, P5).
+    /// </summary>
+    /// <remarks>
+    /// Reads only the datasets that reach the areas. An anchorage charted as a
+    /// point is left out, since nothing says how far it reaches.
+    /// </remarks>
+    /// <param name="areas">The watch areas.</param>
+    /// <returns>The charted areas whose bounds overlap a watch area's.</returns>
+    public AnchorGrounds GetAnchorGrounds(WatchAreaSet areas)
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        BoundingBox[] boxes = [.. areas.Areas.Select(a => a.Bounds)];
+        var features = _datasets
+            .Where(d => d.Data is S101DatasetData && boxes.Any(b => Overlaps(d.Bounds, b)))
+            .SelectMany(FeaturesOf)
+            .Where(f => boxes.Any(b => Overlaps(f.Bounds, b)))
+            .ToLookup(f => f.Kind);
+        return new AnchorGrounds
+        {
+            Anchorages = [.. features[ChartWatchFeatureKind.AnchorageArea].Select(ToGround).OfType<AnchorGround>()],
+            Fairways =
+            [
+                .. features[ChartWatchFeatureKind.Fairway].Select(ToGround).OfType<AnchorGround>(),
+                .. features[ChartWatchFeatureKind.TrafficSeparationSchemePart].Select(ToGround).OfType<AnchorGround>(),
+            ],
+            Berths = [.. features[ChartWatchFeatureKind.Berth].Select(f =>
+                new AnchorBerth(f.Surfaces, [.. f.Curves, .. f.Points.Select(p => new[] { p })]))],
+        };
+    }
+
+    // A ring a cell gives too few vertices for encloses nothing.
+    private static AnchorGround? ToGround(ChartWatchFeature feature)
+    {
+        SurfacePart[] surfaces = [.. feature.Surfaces.Where(s => s.ExteriorRing.Count >= 3)];
+        return surfaces.Length == 0 ? null : new AnchorGround(feature.Name, surfaces);
     }
 
     /// <summary>
@@ -218,6 +265,7 @@ public sealed class ChartWatchFeatureSource
         "Fairway" => ChartWatchFeatureKind.Fairway,
         "TrafficSeparationSchemeLanePart" or "TrafficSeparationSchemeCrossing" or "TrafficSeparationSchemeRoundabout"
             => ChartWatchFeatureKind.TrafficSeparationSchemePart,
+        "Berth" or "MooringArea" => ChartWatchFeatureKind.Berth,
         "SeparationZoneOrLine" when geometry == S100GeometryType.Surface => ChartWatchFeatureKind.TrafficSeparationSchemePart,
         _ => null,
     };
@@ -233,20 +281,21 @@ public sealed class ChartWatchFeatureSource
         _ => null,
     };
 
-    private static List<ChartWatchFeature> Read(IReadOnlyList<LoadedDataset> datasets)
+    private static IReadOnlyList<ChartWatchFeature> FeaturesOf(LoadedDataset dataset) => Read.GetValue(
+        dataset,
+        static d => new Lazy<IReadOnlyList<ChartWatchFeature>>(() => ReadFeatures(d), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+
+    private static List<ChartWatchFeature> ReadFeatures(LoadedDataset dataset)
     {
         var result = new List<ChartWatchFeature>();
-        foreach (var dataset in datasets)
+        switch (dataset.Data)
         {
-            switch (dataset.Data)
-            {
-                case S101DatasetData s101:
-                    ReadS101(dataset, s101.Dataset, result);
-                    break;
-                case S127DatasetData s127:
-                    ReadS127(dataset, s127.Model, result);
-                    break;
-            }
+            case S101DatasetData s101:
+                ReadS101(dataset, s101.Dataset, result);
+                break;
+            case S127DatasetData s127:
+                ReadS127(dataset, s127.Model, result);
+                break;
         }
 
         return result;
@@ -274,8 +323,9 @@ public sealed class ChartWatchFeatureSource
                 continue;
             }
 
-            // Calling-in points are points or curves; the rest are areas (an anchorage may be a point).
-            if (kind is not (ChartWatchFeatureKind.RadioCallingInPoint or ChartWatchFeatureKind.AnchorageArea) && surfaces.Count == 0)
+            // Calling-in points are points or curves; the rest are areas (an anchorage may be a point, a berth any).
+            if (kind is not (ChartWatchFeatureKind.RadioCallingInPoint or ChartWatchFeatureKind.AnchorageArea or ChartWatchFeatureKind.Berth)
+                && surfaces.Count == 0)
             {
                 continue;
             }

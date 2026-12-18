@@ -520,9 +520,11 @@ internal sealed class EcdisDisplayPanelViewModel : ViewModelBase, IDisposable
             if (!_catalogueManager.HasCatalogue(spec)) continue;
             try
             {
-                var provider = _catalogueManager.GetProvider(spec);
-                var catalogue = provider.Catalogue;
-                if (catalogue.ViewingGroups.Count > 0)
+                // The effective catalogue, so groups a portrayal workaround's
+                // overlay adds (S-123's 31020 and others, #2117) are listed
+                // and their toggles reach the renderer.
+                var catalogue = _catalogueManager.GetEffectiveCatalogue(spec);
+                if (catalogue.Document.ViewingGroups.Count > 0)
                 {
                     Specs.Add(new EcdisSpecViewModel(_state, spec, catalogue, _labelOverrides));
                 }

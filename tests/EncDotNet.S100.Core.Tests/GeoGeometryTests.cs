@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
@@ -280,5 +281,58 @@ public class GeoGeometryTests
         Assert.True(area.Contains(0.5, 179));
         Assert.True(area.Contains(0.5, -179));
         Assert.False(area.Contains(0.5, 0));
+    }
+
+    private static readonly SurfacePart[] Area = [new(Square(0, 0, 1, 1), [])];
+
+    [Fact]
+    public void Intersects_FindsAPointInside()
+    {
+        Assert.True(GeoGeometry.Intersects(Area, new S100FeatureGeometry { Primitive = S100GeometryType.Point, Points = [new(0.5, 0.5)] }));
+        Assert.False(GeoGeometry.Intersects(Area, new S100FeatureGeometry { Primitive = S100GeometryType.Point, Points = [new(2, 2)] }));
+    }
+
+    [Fact]
+    public void Intersects_FindsALineThatOnlyCrossesTheArea()
+    {
+        // Both ends are outside; the line runs straight through.
+        var through = new S100FeatureGeometry { Primitive = S100GeometryType.Curve, Curves = [[new(0.5, -1), new(0.5, 2)]] };
+        var past = new S100FeatureGeometry { Primitive = S100GeometryType.Curve, Curves = [[new(2, -1), new(2, 2)]] };
+
+        Assert.True(GeoGeometry.Intersects(Area, through));
+        Assert.False(GeoGeometry.Intersects(Area, past));
+    }
+
+    [Fact]
+    public void Intersects_FindsAnAreaInsideAWarningPolygon()
+    {
+        var around = new S100FeatureGeometry { Primitive = S100GeometryType.Surface, ExteriorRing = Square(-1, -1, 2, 2) };
+        var withHole = around with { InteriorRings = [Square(-0.5, -0.5, 1.5, 1.5)] };
+
+        Assert.True(GeoGeometry.Intersects(Area, around));
+        Assert.False(GeoGeometry.Intersects(Area, withHole));
+    }
+
+    [Fact]
+    public void Intersects_FindsPolygonsThatOverlapAcrossTheirClosingEdges()
+    {
+        // No vertex of either square is inside the other: only edges cross.
+        GeoPosition[] cross = [new(-1, 0.4), new(2, 0.4), new(2, 0.6), new(-1, 0.6)];
+        Assert.True(GeoGeometry.Intersects(Area, new S100FeatureGeometry { Primitive = S100GeometryType.Surface, ExteriorRing = cross }));
+    }
+
+    [Fact]
+    public void Intersects_IgnoresAShapeWithNoCoordinates()
+    {
+        Assert.False(GeoGeometry.Intersects(Area, new S100FeatureGeometry { Primitive = S100GeometryType.None }));
+    }
+
+    [Fact]
+    public void Intersects_FollowsTheAntimeridian()
+    {
+        SurfacePart[] area = [new([new(0, 179), new(0, -179), new(1, -179), new(1, 179)], [])];
+        var line = new S100FeatureGeometry { Primitive = S100GeometryType.Curve, Curves = [[new(0.5, 178), new(0.5, -178)]] };
+
+        Assert.True(GeoGeometry.Intersects(area, line));
     }
 }

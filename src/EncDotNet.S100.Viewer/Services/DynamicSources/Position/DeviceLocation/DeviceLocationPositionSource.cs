@@ -235,7 +235,8 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
         private readonly DeviceLocationPositionSource _owner;
         private readonly Lock _gate = new();
         private readonly CancellationTokenSource _cts = new();
-        private readonly Task _startTask;
+        private readonly PositionSubscriptionRequest _request;
+        private Task? _startTask;
         private PositionConnectionStatus _status = PositionConnectionStatus.AcquiringFix;
         private IAsyncDisposable? _session;
         private bool _hasValidFix;
@@ -244,7 +245,16 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
         public DeviceLocationSubscription(DeviceLocationPositionSource owner, PositionSubscriptionRequest request)
         {
             _owner = owner;
-            _startTask = StartCoreAsync(request);
+            _request = request;
+        }
+
+        public void Start()
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _startTask ??= StartCoreAsync(_request);
+            }
         }
 
         public PositionConnectionStatus ConnectionStatus
@@ -271,6 +281,7 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
         public async ValueTask DisposeAsync()
         {
             IAsyncDisposable? sessionToDispose;
+            Task? startTask;
             lock (_gate)
             {
                 if (_disposed)
@@ -279,6 +290,7 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
                 }
 
                 _disposed = true;
+                startTask = _startTask;
                 sessionToDispose = _session;
                 _session = null;
                 _status = PositionConnectionStatus.Stopped;
@@ -287,7 +299,10 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
             await _cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await _startTask.ConfigureAwait(false);
+                if (startTask is not null)
+                {
+                    await startTask.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

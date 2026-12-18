@@ -580,6 +580,8 @@ public partial class App : Application
             var routePersistence =
                 _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutePersistenceService>();
             routePersistence.Initialize();
+            // Opens the Cross section tab when a line is placed (#2126).
+            _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter>();
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.ReceivedRoutesService>();
             // RTZ files open at the last close come back (F8, #961).
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>().ReopenFilesAsync();
@@ -853,6 +855,24 @@ public partial class App : Application
                 sp.GetRequiredService<NavigationalWarningsViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<PickReportViewModel>()),
+            // The shore watch (#2051), over the Watch panel's services.
+            new McpTools.Groups.WatchMcpToolGroup(
+                new McpTools.Groups.ViewerShoreWatch(
+                    new McpTools.Groups.ViewerShoreWatchServices
+                    {
+                        Areas = sp.GetRequiredService<Services.Watch.WatchAreaState>(),
+                        Workflow = sp.GetRequiredService<Services.Watch.WatchAreaWorkflow>(),
+                        Features = sp.GetRequiredService<Services.Watch.ChartWatchFeatures>(),
+                        Encounters = sp.GetRequiredService<Services.Watch.WatchEncounterService>(),
+                        Reports = sp.GetRequiredService<Services.Watch.WatchReportingService>(),
+                        Anchors = sp.GetRequiredService<Services.Watch.WatchAnchorService>(),
+                        Ais = sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>(),
+                        Time = sp.GetRequiredService<TimeProvider>(),
+                    },
+                    UiThread.InvokeAsync),
+                new McpTools.Groups.ViewerVesselTagging(
+                    sp.GetRequiredService<Services.DynamicSources.Ais.VesselTagState>(),
+                    UiThread.InvokeAsync)),
             new McpTools.Groups.RouteMcpToolGroup(
                 routes,
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>(),
@@ -888,6 +908,7 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MeasureSession>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
                 settings),
         ];
     }
@@ -900,7 +921,7 @@ public partial class App : Application
         services.GetRequiredService<SettingsViewModel>().ShowSetting(SettingsCategory.Chart, code);
     }
 
-    private static IServiceProvider ConfigureServices()
+    internal static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
 
@@ -943,7 +964,10 @@ public partial class App : Application
             StartupSettingsFactory.Create(StartupOptions, sp.GetRequiredService<ViewerDataPaths>()));
 
         // Shared application-level state
-        services.AddSingleton<PortrayalCatalogueManager>();
+        // The manager builds each product's effective catalogue (its portrayal
+        // workarounds' overlays applied), which the ECDIS panel, text toolbar
+        // and Chart reference list viewing groups and display modes from (#2117).
+        services.AddSingleton(_ => new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync));
 
         // Dataset collections (issue #655): indexed metadata of local folders,
         // exchange sets, online feeds and S-128 catalogues, never the data.
@@ -1502,6 +1526,18 @@ public partial class App : Application
         // the MCP tools; its geometry is kept per user (#1130 D15).
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Tools.RangeBearingState(
             sp.GetRequiredService<ViewerSettings>()));
+        // The cross section (#2126): its line, shared by the map tool, the tab and
+        // the MCP tools, and the section worked out off the UI thread.
+        services.AddSingleton<EncDotNet.S100.Viewer.Tools.CrossSectionState>();
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
+            sp.GetRequiredService<ViewerDatasetCatalog>(),
+            sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+            sp.GetService<IMarinerSettingsProvider>(),
+            sp.GetService<ITimeFormatProvider>(),
+            UiThread.RunOrPost));
         // Loads persisted routes at startup and writes them back (debounced)
         // on change, so user/agent routes survive a restart. Eagerly
         // initialized in OnFrameworkInitializationCompleted and flushed on
@@ -2655,6 +2691,8 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<ViewerSettings>(),
                 sp.GetRequiredService<TimeProvider>()),
+            // #2050: the area filter; the watch areas need only the settings.
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaState>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.IViewTime>(),
             sp.GetService<ITimeFormatProvider>(),
             sp.GetRequiredService<TimeProvider>()));
@@ -2668,6 +2706,7 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MeasureSession>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
             sp.GetRequiredService<ViewerSettingsService>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaEditor>()));
@@ -2954,6 +2993,40 @@ public partial class App : Application
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.CheckModeVisibilitySource(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>()));
+
+        // Cross section (#2126): shown only while there's a section; placing B opens it.
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            return new CrossSectionChartViewModel(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentState>(),
+                () => settings.WaterLevelAdjustment = EncDotNet.S100.Viewer.Services.Depth.WaterLevelAdjustmentMode.AtViewTime,
+                sp.GetService<ITimeFormatProvider>());
+        });
+        services.AddSingleton(sp => new CrossSectionViewModel(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+            sp.GetRequiredService<CrossSectionChartViewModel>(),
+            sp.GetService<IMarinerSettingsProvider>(),
+            sp.GetService<ITimeFormatProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
+            sp.GetRequiredService<ShellLayoutViewModel>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
+            sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
+            UiThread.PostBackground));
+        services.AddActivityTab<CrossSectionViewModel, CrossSectionView>(
+            id: ShellLayoutViewModel.CrossSectionTabId,
+            order: 22,
+            title: Strings.CrossSection_Title,
+            name: Strings.Label_Activity_CrossSection,
+            tooltip: Strings.CrossSection_Title,
+            iconFactory: static () => new FluentIcon { Icon = Icon.DataArea, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            dock: TabDock.Bottom,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.CrossSectionVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>()));
 
         // Validation (validation-findings-ux D1): the selected dataset's
         // findings, between Clearance and Logs. It never opens by itself.

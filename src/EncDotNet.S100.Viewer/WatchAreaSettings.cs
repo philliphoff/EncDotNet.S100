@@ -197,4 +197,7 @@ internal sealed record WatchAreaSettings
 
     /// <summary>Whether tugs, pilots and tows are quiet near other vessels, in every area.</summary>
     public bool QuietServicePairs { get; set; } = true;
+
+    /// <summary>Whether the map draws every anchored vessel's swing circle.</summary>
+    public bool ShowSwingCircles { get; set; } = true;
 }

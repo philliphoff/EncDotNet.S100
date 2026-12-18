@@ -22,7 +22,7 @@ public sealed partial class LiveAccessibleNameTests
                 Limits = WatchAreaSettingsMapping.Limits(WatchLimitsPreset.Custom, 0.3, 8),
             },
             WatchAreaColour.Indigo);
-        var panel = new WatchPanelViewModel(state, rig.Encounters, rig.Reports, new WatchPanelActions { Editor = new WatchAreaEditor(state) });
+        var panel = new WatchPanelViewModel(state, rig.Encounters, rig.Reports, rig.Anchored, new WatchPanelActions { Editor = new WatchAreaEditor(state) });
         using var host = ViewHost.Show(new WatchPanelView { DataContext = panel }, width: 420, height: 900);
 
         // The tabs are the panel's items; the areas are cards, not list rows.
@@ -55,13 +55,25 @@ public sealed partial class LiveAccessibleNameTests
     }
 
     [AvaloniaFact]
+    public async Task Watch_anchored_rows_have_real_names()
+    {
+        await using var rig = new WatchRig();
+        rig.PutHarbour("west");
+        rig.Anchor(WatchRig.Sprite, WatchRig.AnchorSpot, "SEA SPRITE");
+        rig.SelectedVessel.Select(WatchRig.Sprite);
+        using var host = ViewHost.Show(new WatchAnchoredView { DataContext = rig.Anchored }, width: 420, height: 900);
+
+        await AssertRealNamesAsync(host, minimumRows: 1);
+    }
+
+    [AvaloniaFact]
     public async Task Watch_line_settings_have_real_names()
     {
         await using var rig = new WatchRig();
         rig.PutHarbour();
         rig.PutGate();
         var panel = new WatchPanelViewModel(
-            rig.Areas, rig.Encounters, rig.Reports, new WatchPanelActions { Editor = new WatchAreaEditor(rig.Areas) })
+            rig.Areas, rig.Encounters, rig.Reports, rig.Anchored, new WatchPanelActions { Editor = new WatchAreaEditor(rig.Areas) })
         {
             SelectedTab = WatchPanelViewModel.AreasTab,
         };

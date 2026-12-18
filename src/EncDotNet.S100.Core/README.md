@@ -485,6 +485,11 @@ longitude and latitude as plane coordinates:
 - `Crossing(from, to, lineStart, lineEnd)` returns a `SegmentCrossing`: the
   fraction along each segment and the `LineSide` of the line that `from` was
   on, so a caller can tell which way a track crossed a line.
+- `Intersects(surfaces, shape)` tests whether any part of an
+  `S100FeatureGeometry` (its points, curves or polygon) lies inside or crosses
+  the edge of any of the surfaces, or encloses one of them. A shape with no
+  coordinates meets nothing. SoundCharts uses it to find the navigational
+  warnings in a watch area.
 - `Bounds(positions)` returns a `BoundingBox`. A box across the antimeridian
   has its west edge east of its east edge.
 

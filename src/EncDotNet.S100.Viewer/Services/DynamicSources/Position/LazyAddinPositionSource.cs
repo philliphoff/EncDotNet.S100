@@ -73,7 +73,8 @@ internal sealed class LazyAddinPositionSource : IPositionSource
         private readonly PositionSubscriptionRequest _request;
         private readonly CancellationTokenSource _cts = new();
         private readonly Lock _gate = new();
-        private readonly Task _startTask;
+        private Task? _startTask;
+        private bool _disposed;
         private IAddinLease? _lease;
         private IPositionSubscription? _inner;
         private PositionConnectionStatus _status = PositionConnectionStatus.Connecting;
@@ -82,7 +83,15 @@ internal sealed class LazyAddinPositionSource : IPositionSource
         {
             _owner = owner;
             _request = request;
-            _startTask = Task.Run(() => StartAsync(_cts.Token));
+        }
+
+        public void Start()
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _startTask ??= Task.Run(() => StartAsync(_cts.Token));
+            }
         }
 
         public PositionConnectionStatus ConnectionStatus
@@ -138,6 +147,7 @@ internal sealed class LazyAddinPositionSource : IPositionSource
                     inner.FixReceived += OnInnerFix;
                     inner.HeadingReceived += OnInnerHeading;
                     inner.ConnectionStatusChanged += OnInnerStatusChanged;
+                    inner.Start();
                 }
 
                 ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
@@ -168,10 +178,25 @@ internal sealed class LazyAddinPositionSource : IPositionSource
 
         public async ValueTask DisposeAsync()
         {
+            Task? startTask;
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                startTask = _startTask;
+            }
+
             await _cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await _startTask.ConfigureAwait(false);
+                if (startTask is not null)
+                {
+                    await startTask.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

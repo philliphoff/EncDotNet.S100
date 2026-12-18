@@ -6,6 +6,56 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **The Cross section tab says when the chart differs.** While the chart is
+  still being redrawn for a new time, the tab shows the time it's at, such as
+  `Chart still shows 09:40`. With **Water level adjustment** off, **Show on
+  chart** adds the water level to the chart too. In a split map, the tab names
+  the map it's for. See
+  [When the chart shows something else](cross-section.md#when-the-chart-shows-something-else).
+- **Tide curve in the Cross section tab.** A curve beside the section shows the
+  water level over the day, with high and low water, and the navigable width
+  under it. Drag it to move the view time. Enter a **Needed width** to list when
+  the line is at least that wide and go to the next such time. In the library,
+  `CrossSection.EvaluatePeriod` and `FindNextAtLeast` give the same. See
+  [Use the tide curve](cross-section.md#use-the-tide-curve).
+- **Depth cross sections in SoundCharts.** The new **Cross section** map tool
+  (Ctrl+D, or ⌘D on macOS) draws a line between two points. Its tab shows the
+  seabed, the water surface at the view time, the keel and the needed depth
+  along the line, with the navigable width: the longest single stretch that's
+  deep enough. The needed depth comes from the active route, or from **Safety
+  Depth**. The MCP tools `set_cross_section`, `get_cross_section` and
+  `clear_cross_section` do the same. See
+  [Depth cross sections](cross-section.md).
+- **Cross sections over MCP.** The new `sample_cross_section` tool, in
+  SoundCharts and `s100 mcp serve`, returns the depth along a line between two
+  positions and how wide the water is at a needed depth, at one time or over a
+  period, with the gaps and charted dangers that limit it. See
+  [Sample a cross section](mcp-server.md#sample-a-cross-section).
+- **AIS subscriptions start explicitly.** `IAisMessageSource.Subscribe` now
+  returns an idle `IAisSubscription`; call its new `Start()` once the event
+  handlers are attached. Drivers previously began reading in `Subscribe`, so a
+  fast input such as a local NMEA stream could raise its first reports before
+  any handler was attached, and those reports were lost.
+  `AisDynamicFeatureSource` and `AggregatedAisFeatureSource` start their
+  subscriptions themselves; a custom driver must implement `Start()` and open
+  its transport there.
+- **Position subscriptions start explicitly.** `IPositionSource.Subscribe`
+  likewise returns an idle `IPositionSubscription` with a new `Start()`, so the
+  first fixes from a fast NMEA, gpsd, add-in or device location source are no
+  longer raised before a handler is attached. `AggregatedPositionProvider` and
+  the default `GetCurrentPositionAsync` start their subscriptions themselves.
+  `NmeaPositionSource` and `GpsdPositionSource` no longer override
+  `GetCurrentPositionAsync`; call it through `IPositionSource`.
+- **S-57 to S-101 conversion passes more S-158 checks.** Four Critical
+  findings that `s100 validate` reported on converted cells are fixed. A wreck
+  with both `VALSOU` and `CATWRK` keeps only the sounding, or the category when
+  the sounding is empty (S-65 Annex B §6.2.1); because S-57 cells are drawn from
+  the translation, such a wreck now draws by its depth whatever its category.
+  Text on meta features such as `QualityOfBathymetricData` goes in the feature's
+  own `information` attribute. Only the first value of a `COLPAT` list is kept.
+  Nodes and edges that no converted feature uses are left out, counted by the
+  new `S57TranslationDiagnostics.UnusedSpatialRecordsRemoved`. See
+  [Known fidelity gaps](s57-to-s101.md#known-fidelity-gaps).
 - **Portrayal workarounds.** Fixes for defects in upstream portrayal
   catalogues are now named `PortrayalWorkaround`s registered on a product's
   portrayal profile, each acting through one hook: the XSLT input, a
@@ -19,6 +69,37 @@ month. For package versions and release assets, see
   SoundCharts the dataset inspector's **Workarounds** line lists the ones
   applied, and the MCP `select_dataset` tool returns them as `workarounds`.
   See the [encoding-independent portrayal design note](design/encoding-independent-portrayal.md#61-existing-workarounds-mapped-to-hooks).
+- **S-123 draws in every display category.** The bundled S-123 2.0.0
+  portrayal catalogue's display modes leave out every viewing group its rules
+  draw in, so S-123 drew only under **All**. The `s123.viewing-group-layer`
+  workaround overlays `portrayal_catalogue.xml` to add those groups to the
+  catalogue's single viewing-group layer, so S-123 draws the same in Display
+  Base, Standard, Other and All. A catalogue overlay (hook H1) can now replace
+  a catalogue's viewing groups, layers and display modes, for Lua as well as
+  XSLT catalogues; `ViewingGroupCoverage` finds the groups a Lua catalogue's
+  rules emit that no display mode shows. See the
+  [Datasets.S123 README](../src/EncDotNet.S100.Datasets.S123/README.md#portrayal).
+- **Display controls list the viewing groups S-123 draws in.** SoundCharts'
+  **Display controls** panel, **Text** toolbar and **Chart reference** read
+  viewing groups and display modes from the catalogue a product is drawn with,
+  workaround overlays applied, not the upstream file. With S-123 loaded the
+  panel lists 31020, 32, 21010 and 90020–90022 beside 11 and 38010, marks the
+  added ones **Added by workaround s123.viewing-group-layer**, and hiding one
+  hides it on the chart; Chart reference places them in Display Base,
+  Standard and Other. `PortrayalCatalogueManager.GetEffectiveCatalogueAsync`
+  returns that catalogue (`EffectivePortrayalCatalogue`) when the manager is
+  built with `ProductRegistry.ResolveEffectiveCatalogueAsync`, and
+  `ChartReferenceIndex.BuildAsync` takes its document. `s100 reference export`
+  uses it too.
+- **S-57 cells convert to S-101 2.1.0, and now say so.** `s100 s57 convert`
+  and `S57ToS101Translator` have written S-101 2.1.0 content since 0.32.0 but
+  still declared Edition 2.0.0. Validation checks a dataset against the
+  edition it declares, so converted cells with tidal streams, currents or
+  swept areas got Critical S-158 findings (`S158-100-100_0001`, `_0004`,
+  `_0100`). The output now declares the edition of the bundled catalogue it
+  follows (`S57TranslationTarget.S101.Edition`). Convert cells again if you
+  converted them with 0.32.0. See
+  [Bringing S-57 into the pipeline](s57-to-s101.md#convert-a-cell-to-s-101).
 - **S-123 Marine Radio Services.** The new `EncDotNet.S100.Datasets.S123`
   package reads S-123 Edition 2.0.0 GML: radio stations, NAVAREAs, METAREAs,
   NAVTEX and GMDSS sea areas, search and rescue regions and the information
@@ -33,6 +114,19 @@ month. For package versions and release assets, see
   Object Information shows a **RADIO** card with frequencies, schedules and
   contacts, from the new `RadioServiceSection` pick section. See
   [Look up radio services in S-123](scenarios/look-up-s123-radio-services.md).
+- **Low-accuracy S-101 linework and symbols.** Since S-101 moved to the
+  generic Lua host, a curve or point whose `SpatialQuality` has a
+  `qualityOfHorizontalMeasurement` other than 1, 10 or 11 draws as low
+  accuracy, as S-52 has it: dashed depth contours and safety-contour edges,
+  `LOWACC21` coastline and land-area edges, and the `LOWACC01` symbol on
+  obstructions and wrecks. Before, the host returned no information
+  associations for spatial records and these drew as surveyed. A rule that
+  asks for one association role also no longer sees the feature's other roles,
+  so a light on a structure no longer takes the structure's text placement.
+  Of the 36 distinct S-164 2.0.0 S-101 cells, the three with spatial-quality
+  records changed in this way and the rest are identical. S-57 cells don't
+  change: their translation has no spatial-quality records. See the
+  [S-101 README](../src/EncDotNet.S100.Datasets.S101/README.md#portrayal).
 - **S-101, S-401 and S-57 on the generic Lua host.** The S-101 Lua pass, which
   S-401 and translated S-57 cells share, now runs on Core's
   `PortrayalLuaDataProvider` over the dataset's `S101PortrayalDataView`, as
@@ -183,6 +277,24 @@ month. For package versions and release assets, see
   alone, such as `theInformation` for `AdditionalInformation`. Known defects in the
   published catalogue are listed in
   `src/EncDotNet.S100.Specifications/content/S131/README.md`.
+
+- **Navigational warnings by watch area.** The **Navigational warnings**
+  panel can list only the warnings in or crossing one watch area, and each
+  area in **Watch** › **Areas** says how many are in force in it and opens the
+  panel filtered to it. The new `GeoGeometry.Intersects` in
+  `EncDotNet.S100.Core` does the test. See the
+  [viewer README](../src/EncDotNet.S100.Viewer/README.md#find-navigational-warnings).
+
+- **Anchor watch.** The **Watch** panel's **Anchored** tab lists the vessels
+  at anchor in your watch areas with a swing circle for each, and alerts when
+  one drags or is anchored in a fairway or traffic separation scheme. A vessel
+  outside every charted anchorage is a notice. You can change a vessel's
+  circle or move it to where the vessel is now. In the libraries, `AnchorWatch`
+  (`EncDotNet.S100.Tracking.Watch`) does the calculations,
+  `ChartWatchFeatureSource.GetAnchorGrounds` reads the anchorages, fairways and
+  berths from charts, and `ReportedVessel` gained `SpeedOverGround`,
+  `CourseOverGround` and `NavigationStatus`. See the
+  [viewer README](../src/EncDotNet.S100.Viewer/README.md#vessels-at-anchor).
 
 - **Reporting lines and reports.** The **Watch** panel's **Reports** tab lists
   the vessels that crossed a reporting line in your sectors and must report,

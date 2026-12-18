@@ -21,11 +21,23 @@ public class S57TranslatedS101ConformanceTests
     private const ushort ObjlBridge = 11;
     private const ushort ObjlBoylat = 17;
     private const ushort ObjlDepare = 42;
+    private const ushort ObjlDaymar = 39;
+    private const ushort ObjlMCovr = 302;
     private const ushort ObjlMQual = 308;
+    private const ushort ObjlTopmar = 144;
+    private const ushort ObjlWrecks = 159;
     private const int AttlCatbrg = 9;
+    private const int AttlCatcov = 18;
+    private const int AttlCatwrk = 71;
     private const int AttlCatzoc = 72;
+    private const int AttlColour = 75;
+    private const int AttlColpat = 76;
     private const int AttlDrval1 = 87;
+    private const int AttlInform = 102;
     private const int AttlObjnam = 116;
+    private const int AttlTopshp = 171;
+    private const int AttlTxtdsc = 158;
+    private const int AttlValsou = 179;
     private const int AttlVerclr = 181;
 
     private static readonly Lazy<FeatureCatalogueDecoder> Decoder = new(() =>
@@ -192,6 +204,140 @@ public class S57TranslatedS101ConformanceTests
         Assert.All(rows.Where(r => Code(s101, r) == "colour"), r => Assert.Equal(0, r.ParentIndex));
 
         Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId is "S158-100-100_0004" or "S158-100-100_0073");
+    }
+
+    [Fact]
+    public void Colour_Pattern_List_Keeps_Its_First_Value()
+    {
+        // S-57 COLPAT is a list; S-101 colourPattern is [0..1] (S-65 Annex B §2.4).
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(Document(
+            [Node(1, 0, 0)],
+            [Feature(1, S57GeometricPrimitive.Point, ObjlDaymar, [NodeRef(1)],
+                attributes: [Attr(AttlColour, "1,3,4"), Attr(AttlColpat, "2,6"), Attr(AttlTopshp, "19")])]),
+            diagnostics);
+
+        var rows = Assert.Single(s101.Features).Attributes;
+        Assert.Equal("2", Assert.Single(rows, r => Code(s101, r) == "colourPattern").Value);
+        Assert.Equal(["1", "3", "4"], rows.Where(r => Code(s101, r) == "colour").Select(r => r.Value));
+        Assert.Equal(1, diagnostics.RuleDroppedAttributes[AttlColpat]);
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S158-100-100_0004");
+    }
+
+    [Fact]
+    public void Topmark_Colour_Pattern_List_Keeps_Its_First_Value()
+    {
+        var buoy = Feature(1, S57GeometricPrimitive.Point, ObjlBoylat, [NodeRef(1)]);
+        var topmark = Feature(2, S57GeometricPrimitive.Point, ObjlTopmar, [NodeRef(1)], fidn: 2,
+            attributes: [Attr(AttlTopshp, "1"), Attr(AttlColour, "1,3"), Attr(AttlColpat, "2,6")]);
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(Document(
+            [Node(1, 0, 0)],
+            [
+                buoy with
+                {
+                    FeaturePointers =
+                    [
+                        new S57FeaturePointer { Name = new S57LongName(550, 2, 0), Relationship = S57RelationshipIndicator.Slave },
+                    ],
+                },
+                topmark,
+            ]), diagnostics);
+
+        var rows = Assert.Single(s101.Features).Attributes;
+        Assert.Equal("2", Assert.Single(rows, r => Code(s101, r) == "colourPattern").Value);
+        Assert.Equal(1, diagnostics.RuleDroppedAttributes[AttlColpat]);
+    }
+
+    // ── S158-100-100_0012: text on a class without AdditionalInformation ─
+
+    [Fact]
+    public void Text_On_A_Meta_Feature_Goes_On_The_Feature_Itself()
+    {
+        // QualityOfBathymetricData binds `information` but no
+        // AdditionalInformation association (S-65 Annex B §2.3).
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(Document(
+            Square(),
+            [Feature(1, S57GeometricPrimitive.Area, ObjlMQual, SquareRing(),
+                attributes: [Attr(AttlCatzoc, "1"), Attr(AttlInform, "Surveyed"), Attr(AttlTxtdsc, "US5TEST.TXT")])]),
+            diagnostics);
+
+        var feature = Assert.Single(s101.Features);
+        Assert.Empty(feature.InformationAssociations);
+        Assert.Empty(s101.InformationTypes);
+        Assert.Equal(0, diagnostics.NauticalInformationTypesEmitted);
+
+        var rows = feature.Attributes;
+        var information = rows.ToList().FindIndex(r => Code(s101, r) == "information") + 1;
+        Assert.True(information > 0);
+        var children = rows.Where(r => r.ParentIndex == information).ToDictionary(r => Code(s101, r), r => r.Value);
+        Assert.Equal("Surveyed", children["text"]);
+        Assert.Equal("US5TEST.TXT", children["fileReference"]);
+        Assert.Equal("eng", children["language"]);
+
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId is "S158-100-100_0004" or "S158-100-100_0012");
+    }
+
+    // ── S158-101-101_1251: a Wreck has a sounding or a category ─────────
+
+    [Theory]
+    [InlineData("2", "7.5", "valueOfSounding", "7.5", AttlCatwrk)]
+    [InlineData("2", "", "categoryOfWreck", "2", AttlValsou)]
+    [InlineData("", "", "categoryOfWreck", "", AttlValsou)]
+    public void Wreck_Keeps_Its_Sounding_Or_Its_Category(
+        string catwrk, string valsou, string keptCode, string keptValue, int droppedAttribute)
+    {
+        // S-65 Annex B Ed 2.0.0 §6.2.1.
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(
+            WreckCell(Attr(AttlCatwrk, catwrk), Attr(AttlValsou, valsou)), diagnostics);
+
+        var row = Assert.Single(
+            Assert.Single(s101.Features).Attributes,
+            r => Code(s101, r) is "valueOfSounding" or "categoryOfWreck");
+        Assert.Equal((keptCode, keptValue), (Code(s101, row), row.Value));
+        Assert.Equal(1, diagnostics.RuleDroppedAttributes[(ushort)droppedAttribute]);
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S158-101-101_1251");
+    }
+
+    [Fact]
+    public void Inland_Wreck_Keeps_Both_Its_Sounding_And_Its_Category()
+    {
+        // The S-65 Annex B rule is for S-101; S-158:101 doesn't cover S-401.
+        var s401 = S57ToS101Translator.ForTarget(S57TranslationTarget.S401)
+            .Translate(WreckCell(Attr(AttlCatwrk, "2"), Attr(AttlValsou, "7.5")));
+
+        var codes = Assert.Single(s401.Features).Attributes.Select(r => Code(s401, r)).ToList();
+        Assert.Contains("valueOfSounding", codes);
+        Assert.Contains("categoryOfWreck", codes);
+    }
+
+    private static S57Document WreckCell(params S57AttributeValue[] attributes) => Document(
+        [Node(1, 0, 0)],
+        [Feature(1, S57GeometricPrimitive.Point, ObjlWrecks, [NodeRef(1)], attributes: attributes)]);
+
+    // ── S158-100-100_0030: no spatial record without a feature ──────────
+
+    [Fact]
+    public void Edges_Only_An_Untranslated_Object_Uses_Are_Left_Out()
+    {
+        // The M_COVR with CATCOV 2 isn't translated. It shares edge 11 with the
+        // covered square and is the only user of nodes 5 and 6 and edges 14 to 16.
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(Document(
+            [.. Square(), Node(5, 0, 2000), Node(6, 1000, 2000), Edge(14, 2, 5), Edge(15, 5, 6), Edge(16, 6, 3)],
+            [
+                Feature(1, S57GeometricPrimitive.Area, ObjlMCovr, SquareRing(), fidn: 1, attributes: Attr(AttlCatcov, "1")),
+                Feature(2, S57GeometricPrimitive.Area, ObjlMCovr,
+                    [EdgeRef(14), EdgeRef(15), EdgeRef(16), EdgeRef(11, S57Orientation.Reverse)],
+                    fidn: 2, attributes: Attr(AttlCatcov, "2")),
+            ]), diagnostics);
+
+        Assert.Equal(4, s101.Points.Count);
+        Assert.Equal(4, s101.CurveSegments.Count);
+        Assert.Equal(5, diagnostics.UnusedSpatialRecordsRemoved);
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId is "S158-100-100_0030" or "S158-100-100_0010");
     }
 
     // ── S158-101-101_0005: derived features get their own FIDS ─────────

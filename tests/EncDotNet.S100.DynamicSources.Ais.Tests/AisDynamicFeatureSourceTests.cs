@@ -49,6 +49,31 @@ public class AisDynamicFeatureSourceTests
     }
 
     [Fact]
+    public void Subscription_is_started_after_handlers_are_attached()
+    {
+        var fake = new FakeAisMessageSource();
+        using var source = new AisDynamicFeatureSource("ais", fake).AsSyncDisposable();
+
+        var sub = Assert.Single(fake.Subscriptions);
+        Assert.True(sub.Started);
+        Assert.True(sub.HadPositionHandlerAtStart);
+    }
+
+    [Fact]
+    public void Deferred_subscription_is_not_started_until_Start()
+    {
+        var fake = new FakeAisMessageSource();
+        using var source = new AisDynamicFeatureSource("ais", fake, deferSubscription: true).AsSyncDisposable();
+        Assert.Empty(fake.Subscriptions);
+
+        source.Inner.Start();
+
+        var sub = Assert.Single(fake.Subscriptions);
+        Assert.True(sub.Started);
+        Assert.True(sub.HadPositionHandlerAtStart);
+    }
+
+    [Fact]
     public void First_position_report_is_added()
     {
         var fake = new FakeAisMessageSource();

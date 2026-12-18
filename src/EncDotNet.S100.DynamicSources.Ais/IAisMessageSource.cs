@@ -28,8 +28,15 @@ public interface IAisMessageSource
     AisSourceMetadata Metadata { get; }
 
     /// <summary>
-    /// Opens a subscription. Drivers multiplex multiple concurrent
+    /// Creates a subscription. Drivers multiplex multiple concurrent
     /// subscriptions internally where needed.
     /// </summary>
+    /// <remarks>
+    /// The subscription is returned idle: attach its event handlers, then call
+    /// <see cref="IAisSubscription.Start"/>. A driver must not connect or raise
+    /// any event before <see cref="IAisSubscription.Start"/>.
+    /// </remarks>
+    /// <param name="request">The filter to subscribe with.</param>
+    /// <returns>The idle subscription.</returns>
     IAisSubscription Subscribe(AisSubscriptionRequest request);
 }

@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Viewer.Tests;
 public sealed class DeviceLocationTests
 {
     [Fact]
-    public async Task LazyLifecycle_DoesNotStartOnConstruction_StartsOnSubscribe_StopsOnDispose()
+    public async Task LazyLifecycle_DoesNotStartOnConstructionOrSubscribe_StartsOnStart_StopsOnDispose()
     {
         var ct = TestContext.Current.CancellationToken;
         var backend = new FakePlatformLocationBackend();
@@ -24,14 +24,16 @@ public sealed class DeviceLocationTests
         Assert.Equal(0, backend.ActiveSessionCount);
 
         var subscription = source.Subscribe(PositionSubscriptionRequest.Default);
+        Assert.Equal(0, backend.StartCount);
+
+        PositionFix? received = null;
+        subscription.FixReceived += (_, fix) => received = fix;
+        subscription.Start();
         await backend.WaitForStartCountAsync(1, ct);
 
         Assert.Equal(1, backend.StartCount);
         Assert.Equal(1, backend.ActiveSessionCount);
         Assert.Equal(PositionConnectionState.AcquiringFix, subscription.ConnectionStatus.State);
-
-        PositionFix? received = null;
-        subscription.FixReceived += (_, fix) => received = fix;
 
         backend.EmitReading(new PlatformLocationReading
         {
@@ -326,6 +328,7 @@ public sealed class DeviceLocationTests
             guidanceProvider: status => DeviceLocationGuidance.ForPlatform(status, isMacOs: true, isWindows: false, isLinux: false));
 
         await using var sub = source.Subscribe(PositionSubscriptionRequest.Default);
+        sub.Start();
         await backend.WaitForStartCountAsync(1, ct);
 
         Assert.Equal(PositionConnectionState.AcquiringFix, sub.ConnectionStatus.State);
@@ -780,6 +783,10 @@ public sealed class DeviceLocationTests
             }
 
             public event EventHandler? ConnectionStatusChanged;
+
+            public void Start()
+            {
+            }
 
             public void Emit(PositionFix fix)
             {

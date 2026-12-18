@@ -213,6 +213,10 @@ internal sealed class VesselsPanelFixture : IDisposable
 
         public IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; set; } = [];
 
+        public IReadOnlyList<AnchorAlert> AnchorAlerts { get; set; } = [];
+
+        public IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; set; } = [];
+
         public AreaWatchState AreaWatch { get; set; }
 
         public event EventHandler? Changed;

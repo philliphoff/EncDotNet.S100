@@ -21,12 +21,15 @@ internal sealed class WatchPanelActions
 
     /// <summary>Adds the reporting lines of the loaded charts' calling-in points in an area.</summary>
     public Func<WatchArea, WatchArea> AddChartLines { get; init; } = static area => area;
+
+    /// <summary>The navigational warnings in force in each area (#2050); <see langword="null"/> where the host has none.</summary>
+    public IWatchAreaWarnings? Warnings { get; init; }
 }
 
 /// <summary>
 /// A tab header of the Watch panel: its label, and a count of new items
-/// shown only above zero (shore watch design note P2). Later slices set
-/// <see cref="Count"/>: new encounters, overdue reports, dragging anchors.
+/// shown only above zero (shore watch design note P2): new encounters, overdue
+/// reports, new anchor alerts.
 /// </summary>
 internal sealed class WatchTabHeader : ViewModelBase
 {
@@ -72,8 +75,7 @@ internal sealed class WatchTabHeader : ViewModelBase
 /// in the activity bar whenever AIS is on, with Encounters, Reports,
 /// Anchored and Areas tabs. With nothing watched it says so and offers both
 /// ways in: New area, and picking a charted area to watch from Object
-/// information. The Anchored tab says what will appear in it; a later slice
-/// fills it.
+/// information.
 /// </summary>
 internal sealed class WatchPanelViewModel : ViewModelBase
 {
@@ -99,18 +101,21 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     /// <param name="state">The watch areas.</param>
     /// <param name="encounters">What the Encounters tab shows.</param>
     /// <param name="reports">What the Reports tab shows.</param>
+    /// <param name="anchored">What the Anchored tab shows.</param>
     /// <param name="actions">What its buttons do outside it.</param>
     /// <param name="post">Runs an action on the UI thread; inline when omitted (tests).</param>
     public WatchPanelViewModel(
-        WatchAreaState state, WatchEncountersViewModel encounters, WatchReportsViewModel reports, WatchPanelActions actions,
-        Action<Action>? post = null)
+        WatchAreaState state, WatchEncountersViewModel encounters, WatchReportsViewModel reports, WatchAnchoredViewModel anchored,
+        WatchPanelActions actions, Action<Action>? post = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(encounters);
         ArgumentNullException.ThrowIfNull(reports);
+        ArgumentNullException.ThrowIfNull(anchored);
         ArgumentNullException.ThrowIfNull(actions);
         EncounterList = encounters;
         ReportList = reports;
+        AnchoredList = anchored;
         _state = state;
         _actions = actions;
         _post = post ?? (a => a());
@@ -119,10 +124,14 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         _wasEmpty = state.Current.IsEmpty;
         _selectedTab = _wasEmpty ? AreasTab : EncountersTab;
         _state.Changed += (_, _) => _post(Refresh);
+        if (actions.Warnings is { } warnings)
+            warnings.InForceChanged += (_, _) => _post(RefreshWarnings);
         EncounterList.PropertyChanged += (_, _) => CountEncounters();
         CountEncounters();
         ReportList.PropertyChanged += (_, _) => Reports.Count = ReportList.OverdueCount;
         Reports.Count = ReportList.OverdueCount;
+        AnchoredList.PropertyChanged += (_, _) => Anchored.Count = AnchoredList.NewCount;
+        Anchored.Count = AnchoredList.NewCount;
         Refresh();
     }
 
@@ -132,13 +141,16 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     /// <summary>What the Reports tab shows.</summary>
     public WatchReportsViewModel ReportList { get; }
 
+    /// <summary>What the Anchored tab shows.</summary>
+    public WatchAnchoredViewModel AnchoredList { get; }
+
     /// <summary>The Encounters tab's header.</summary>
     public WatchTabHeader Encounters { get; } = new(Strings.Watch_Tab_Encounters);
 
     /// <summary>The Reports tab's header; it counts the overdue reports in the operator's sectors.</summary>
     public WatchTabHeader Reports { get; } = new(Strings.Watch_Tab_Reports);
 
-    /// <summary>The Anchored tab's header.</summary>
+    /// <summary>The Anchored tab's header; it counts the new anchor alerts in the operator's sectors.</summary>
     public WatchTabHeader Anchored { get; } = new(Strings.Watch_Tab_Anchored);
 
     /// <summary>The Areas tab's header; it never counts.</summary>
@@ -200,6 +212,12 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         Refresh();
         if (Areas.Any(a => a.Id == areaId))
             SelectedTab = AreasTab;
+    }
+
+    private void RefreshWarnings()
+    {
+        foreach (var row in Areas)
+            row.RefreshWarnings();
     }
 
     private void Refresh()

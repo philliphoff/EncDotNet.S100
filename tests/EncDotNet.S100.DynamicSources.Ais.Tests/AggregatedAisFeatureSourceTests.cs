@@ -11,6 +11,21 @@ public sealed class AggregatedAisFeatureSourceTests
     private static readonly DateTimeOffset T0 = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public async Task Provider_subscriptions_are_started_after_handlers_are_attached()
+    {
+        var vhf = new FakeAisMessageSource();
+
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
+            timeProvider: new FakeTimeProvider(T0));
+
+        var sub = Assert.Single(vhf.Subscriptions);
+        Assert.True(sub.Started);
+        Assert.True(sub.HadPositionHandlerAtStart);
+    }
+
+    [Fact]
     public async Task Aggregates_multiple_providers_with_priority_deduplication_and_field_level_static_merge()
     {
         var clock = new FakeTimeProvider(T0);

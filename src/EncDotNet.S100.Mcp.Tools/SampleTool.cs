@@ -712,13 +712,7 @@ public sealed class SampleTool
         var isGrid = depth.Kind == ChartedDepthKind.Bathymetry;
         return new ChartedDepthValue(
             depth.DepthMeters,
-            depth.Kind switch
-            {
-                ChartedDepthKind.Bathymetry => "bathymetry",
-                ChartedDepthKind.DredgedArea => "dredged_area",
-                ChartedDepthKind.DepthArea => "depth_area",
-                _ => "sounding",
-            },
+            Snake(depth.Kind),
             depth.DatasetId,
             isGrid ? null : depth.Reference,
             isGrid ? depth.Reference : null,
@@ -732,15 +726,7 @@ public sealed class SampleTool
 
     private SampleWaterLevel ToWaterLevel(WaterLevelAtPoint level)
     {
-        var status = level.Status switch
-        {
-            WaterLevelStatus.Applied => "applied",
-            WaterLevelStatus.DatumMismatch => "datum_mismatch",
-            WaterLevelStatus.BeforeStart => "before_start",
-            WaterLevelStatus.AfterEnd => "after_end",
-            WaterLevelStatus.NoData => "no_data",
-            _ => "no_coverage",
-        };
+        var status = Snake(level.Status);
 
         if (level.Source is not { } info)
         {
@@ -754,12 +740,7 @@ public sealed class SampleTool
             sample?.UncertaintyMeters,
             sample?.StepTime,
             info.DatasetId,
-            info.Kind switch
-            {
-                WaterLevelSourceKind.Grid => "grid",
-                WaterLevelSourceKind.Station => "station",
-                _ => "prediction",
-            },
+            Snake(info.Kind),
             info.VerticalDatum,
             level.Datum switch
             {
@@ -768,10 +749,11 @@ public sealed class SampleTool
                 DatumAgreement.Unknown => "unknown",
                 _ => null,
             },
-            info.Kind == WaterLevelSourceKind.Prediction ? PredictionSource(info) : null);
+            info.Kind == WaterLevelSourceKind.Prediction ? PredictionSource(info, _sources.TidePredictions?.Retrieved) : null);
     }
 
-    private SampleSource PredictionSource(WaterLevelSourceInfo info) => new(
+    /// <summary>A prediction's station and caveat, as the sampling tools report them.</summary>
+    internal static SampleSource PredictionSource(WaterLevelSourceInfo info, DateTimeOffset? catalogueDate) => new(
         "prediction",
         new SampleSourceStation(
             info.StationId ?? info.DatasetId,
@@ -782,7 +764,7 @@ public sealed class SampleTool
             info.DistanceMeters is { } d ? Math.Round(d) : null),
         info.VerticalDatum,
         TideToolText.Caveat,
-        _sources.TidePredictions?.Retrieved?.ToUniversalTime());
+        catalogueDate?.ToUniversalTime());
 
     private async Task<ToolResult<SampleProfileResult>> ProfileAsync(
         SampleRequest request,
@@ -923,6 +905,31 @@ public sealed class SampleTool
 
         return points;
     }
+
+    internal static string Snake(ChartedDepthKind kind) => kind switch
+    {
+        ChartedDepthKind.Bathymetry => "bathymetry",
+        ChartedDepthKind.DredgedArea => "dredged_area",
+        ChartedDepthKind.DepthArea => "depth_area",
+        _ => "sounding",
+    };
+
+    internal static string Snake(WaterLevelStatus status) => status switch
+    {
+        WaterLevelStatus.Applied => "applied",
+        WaterLevelStatus.DatumMismatch => "datum_mismatch",
+        WaterLevelStatus.BeforeStart => "before_start",
+        WaterLevelStatus.AfterEnd => "after_end",
+        WaterLevelStatus.NoData => "no_data",
+        _ => "no_coverage",
+    };
+
+    internal static string Snake(WaterLevelSourceKind kind) => kind switch
+    {
+        WaterLevelSourceKind.Grid => "grid",
+        WaterLevelSourceKind.Station => "station",
+        _ => "prediction",
+    };
 
     private static string Snake(WaterMaskClass mask) => mask switch
     {

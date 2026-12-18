@@ -457,6 +457,14 @@ public interface IAisSubscription : IAsyncDisposable
     event EventHandler<AisTargetLost>? TargetLost;
 
     /// <summary>
+    /// Opens the upstream stream and begins raising events. Subscribe
+    /// returns the subscription idle, so the caller attaches its
+    /// handlers first and no report is raised with none attached.
+    /// Idempotent; throws ObjectDisposedException after disposal.
+    /// </summary>
+    void Start();
+
+    /// <summary>
     /// Updates the spatial filter without tearing the subscription
     /// down. Returns false when the driver cannot perform an
     /// in-place update; callers must dispose and resubscribe.

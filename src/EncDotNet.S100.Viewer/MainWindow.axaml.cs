@@ -158,6 +158,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             _viewModel.RoutesService,
             IsMapKeyScope);
 
+        // Enter finishes and Backspace takes back the active tool's input; never while typing.
+        Tools.MapToolKeys.Attach(this, _viewModel.MapTools.ToolCommitCommand, _viewModel.MapTools.ToolBackstepCommand);
+
         // Measure keys (#1130, D20): G geometry, Delete clears, Ctrl+C (⌘C) copies.
         Tools.MeasureKeys.Attach(
             this,
@@ -247,6 +250,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         // While split, Datasets and Layer stack rows carry a number chip per
         // pane in place of the eye (split map step 2 §2.6, D18, #1769).
         _viewModel.Datasets.AttachPanes(_timelinePanes, UiThread.Post);
+        // The Cross section tab names the map it's for while split (#2128).
+        App.Services.GetRequiredService<CrossSectionChartViewModel>().AttachPanes(_timelinePanes);
         _statusFocus = new MapStatusFocus(_mapViews);
         _statusFocus.Changed += (_, _) => OnStatusMapChanged();
         _splitServices = new MapSplitServices(

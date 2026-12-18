@@ -30,6 +30,8 @@
       href: route-checks.md
     - name: How a route check works
       href: how-a-route-check-works.md
+    - name: Depth cross sections
+      href: cross-section.md
     - name: AIS vessel tracking
       href: ais-tracking.md
 - name: Tasks

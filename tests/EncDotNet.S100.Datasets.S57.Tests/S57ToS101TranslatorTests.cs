@@ -1,4 +1,7 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Datasets.S57.Tests;
 
@@ -155,7 +158,10 @@ public class S57ToS101TranslatorTests
     public void Translate_NodeBecomesPointRecord()
     {
         var n1 = Node(1, 100, 200);
-        var doc = BuildDocument(vectorRecords: new[] { n1 });
+        var feature = Feat(
+            recordId: 1, primitive: 1, objectClass: 5, // BCNCAR → CardinalBeacon
+            spatialPointers: new[] { Sp(RcnmConnectedNode, 1, 1, 0, 0) });
+        var doc = BuildDocument(vectorRecords: new[] { n1 }, features: new[] { feature });
 
         var s101 = new S57ToS101Translator().Translate(doc);
 
@@ -172,7 +178,11 @@ public class S57ToS101TranslatorTests
         var n2 = Node(2, 100, 100);
         var e1 = Edge(10, 1, 2, (50, 50));
 
-        var doc = BuildDocument(vectorRecords: new[] { n1, n2, e1 });
+        var feature = Feat(
+            recordId: 1, primitive: 2, objectClass: 30, // COALNE → Coastline
+            spatialPointers: new[] { Sp(RcnmEdge, 10, 1, 0, 0) });
+
+        var doc = BuildDocument(vectorRecords: new[] { n1, n2, e1 }, features: new[] { feature });
         var s101 = new S57ToS101Translator().Translate(doc);
 
         Assert.Equal(2, s101.Points.Count);
@@ -1079,7 +1089,47 @@ public class S57ToS101TranslatorTests
 
         Assert.Same(S57TranslationTarget.S101, translator.Target);
         Assert.Equal("S-101", s101.Identification.ProductSpecification);
-        Assert.Equal("2.0.0", s101.Identification.ProductSpecificationEdition);
+        Assert.Equal("2.1.0", s101.Identification.ProductSpecificationEdition);
+    }
+
+    // The edition a translated cell declares is the one it is validated against,
+    // so it must be the edition of the catalogue the translation followed.
+    [Theory]
+    [InlineData("S-101")]
+    [InlineData("S-401")]
+    public void BundledTarget_DeclaresTheEditionOfTheCatalogueItIsCheckedAgainst(string spec)
+    {
+        var target = spec == "S-401" ? S57TranslationTarget.S401 : S57TranslationTarget.S101;
+        using var stream = Specification.TryOpenFeatureCatalogue(spec);
+        Assert.NotNull(stream);
+
+        Assert.Equal(FeatureCatalogueReader.Read(stream).VersionNumber, target.Edition);
+    }
+
+    // Every class and top-level attribute the translation writes must be defined
+    // by the declared edition's Feature Catalogue: S-101 2.0.0 has no
+    // HighConfidenceDepthArea (SWPARE), and binds orientationValue only inside
+    // orientation on the streams (CURENT, TS_FEB).
+    [Theory]
+    [InlineData(36)]  // CURENT
+    [InlineData(134)] // SWPARE
+    [InlineData(160)] // TS_FEB
+    public void Translate_WritesOnlyWhatTheDeclaredEditionBinds(ushort objl)
+    {
+        var s101 = new S57ToS101Translator().Translate(
+            LineFeatureWithS57Attributes(objl, Attr(AttlOrient, "123.5")));
+
+        var declared = SpecVersion.Parse(s101.Identification.ProductSpecificationEdition);
+        using var stream = Specification.TryOpenFeatureCatalogue("S-101", declared);
+        Assert.NotNull(stream);
+        var bindings = S101FeatureAttributeBindings.FromFeatureCatalogue(FeatureCatalogueReader.Read(stream));
+
+        var feature = Assert.Single(s101.Features);
+        var featureClass = s101.FeatureTypeCatalogue[feature.FeatureTypeCode];
+        Assert.True(bindings.DefinesFeatureType(featureClass), featureClass);
+        Assert.All(
+            feature.Attributes.Where(a => a.ParentIndex == 0),
+            a => Assert.True(bindings.Binds(featureClass, s101.AttributeTypeCatalogue[a.NumericCode])));
     }
 
     [Fact]

@@ -64,7 +64,8 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
         private readonly TimeSpan _retryDelay;
         private readonly Lock _filterLock = new();
         private readonly CancellationTokenSource _cts = new();
-        private readonly Task _pumpTask;
+        private Task? _pumpTask;
+        private bool _disposed;
         private AisSubscriptionRequest _activeRequest;
         private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
 
@@ -80,7 +81,15 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             _timeProvider = timeProvider;
             _logger = logger;
             _retryDelay = retryDelay;
-            _pumpTask = Task.Run(() => PumpLoopAsync(_cts.Token));
+        }
+
+        public void Start()
+        {
+            lock (_filterLock)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _pumpTask ??= Task.Run(() => PumpLoopAsync(_cts.Token));
+            }
         }
 
         public AisSubscriptionRequest ActiveRequest
@@ -225,10 +234,25 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
 
         public async ValueTask DisposeAsync()
         {
+            Task? pumpTask;
+            lock (_filterLock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                pumpTask = _pumpTask;
+            }
+
             await _cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await _pumpTask.ConfigureAwait(false);
+                if (pumpTask is not null)
+                {
+                    await pumpTask.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

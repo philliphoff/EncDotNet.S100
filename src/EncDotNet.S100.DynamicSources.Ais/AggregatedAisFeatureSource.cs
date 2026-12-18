@@ -597,8 +597,8 @@ public sealed class AggregatedAisFeatureSource :
 
     /// <summary>
     /// The tracked vessels where they last reported, for a
-    /// <see cref="ReportingMonitor"/>: crossings are found between reports,
-    /// not between predictions.
+    /// <see cref="ReportingMonitor"/> or an <see cref="AnchorWatch"/>: both
+    /// go by reports, not by predictions.
     /// </summary>
     /// <remarks>Leaves out the vessels <see cref="GetWatchVessels"/> leaves out.</remarks>
     public IReadOnlyList<ReportedVessel> GetReportedVessels()
@@ -711,6 +711,9 @@ public sealed class AggregatedAisFeatureSource :
                 {
                     subscription.TryUpdateAreas(_request.Areas);
                 }
+
+                // Only now that the handlers are attached may the driver raise reports.
+                subscription.Start();
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -934,7 +937,12 @@ public sealed class AggregatedAisFeatureSource :
                     ShipType = staticData is { ShipType: not AisShipType.NotAvailable } ? (int)staticData.ShipType : null,
                 },
                 snap.LastPosition,
-                snap.LastObserved));
+                snap.LastObserved)
+            {
+                SpeedOverGround = snap.SpeedOverGround,
+                CourseOverGround = snap.CourseOverGround,
+                NavigationStatus = _navigationStatusByMmsi.TryGetValue(mmsi, out var status) ? status : null,
+            });
         }
 
         return vessels;

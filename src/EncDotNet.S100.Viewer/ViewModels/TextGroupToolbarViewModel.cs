@@ -85,8 +85,8 @@ internal sealed class TextGroupToolbarViewModel : ViewModelBase, IDisposable
         {
             try
             {
-                var provider = _catalogueManager.GetProvider(specCode);
-                var catalogue = provider.Catalogue;
+                // The effective catalogue: its layers are the ones the renderer resolves.
+                var catalogue = _catalogueManager.GetEffectiveCatalogue(specCode).Document;
                 if (TextGroupMapping.HasTextLayers(catalogue))
                 {
                     _activeSpec = specCode;
@@ -164,8 +164,7 @@ internal sealed class TextGroupToolbarViewModel : ViewModelBase, IDisposable
             {
                 try
                 {
-                    var provider = _catalogueManager.GetProvider(spec);
-                    if (TextGroupMapping.HasTextLayers(provider.Catalogue))
+                    if (TextGroupMapping.HasTextLayers(_catalogueManager.GetEffectiveCatalogue(spec).Document))
                     {
                         matchedSpec = spec;
                         break;

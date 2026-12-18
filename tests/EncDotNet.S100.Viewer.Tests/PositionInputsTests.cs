@@ -441,6 +441,10 @@ public sealed class PositionInputsTests
 
             public event EventHandler? ConnectionStatusChanged;
 
+            public void Start()
+            {
+            }
+
             public void Emit(PositionFix fix)
             {
                 ConnectionStatus = PositionConnectionStatus.Connected;

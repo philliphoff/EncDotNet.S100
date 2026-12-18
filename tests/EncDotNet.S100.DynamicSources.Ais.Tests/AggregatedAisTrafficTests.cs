@@ -155,6 +155,27 @@ public sealed class AggregatedAisTrafficTests : IAsyncDisposable
         Assert.Empty(_source.GetReportedVessels());
     }
 
+    [Theory]
+    [InlineData(AisNavigationStatus.AtAnchor, true, false)]
+    [InlineData(AisNavigationStatus.Moored, false, true)]
+    [InlineData(AisNavigationStatus.Aground, false, true)]
+    [InlineData(AisNavigationStatus.UnderWayUsingEngine, false, false)]
+    [InlineData(null, false, false)]
+    public void A_reported_vessel_has_what_an_anchor_watch_asks_about(AisNavigationStatus? status, bool atAnchor, bool fast)
+    {
+        EmitHeadOn(status: status);
+
+        var vessel = Assert.Single(_source.GetReportedVessels());
+        var watched = vessel.ToAnchorWatchVessel();
+
+        Assert.Equal(status, vessel.NavigationStatus);
+        Assert.Equal((atAnchor, fast), (watched.ReportsAtAnchor, watched.ReportsFast));
+        Assert.Equal((vessel.Vessel, vessel.Position, vessel.ReportedAt), (watched.Vessel, watched.Position, watched.ReportedAt));
+        Assert.NotNull(watched.SpeedOverGround);
+        Assert.Equal(vessel.SpeedOverGround, watched.SpeedOverGround);
+        Assert.Equal(vessel.CourseOverGround, watched.CourseOverGround);
+    }
+
     [Fact]
     public void Own_transponder_has_no_encounter()
     {

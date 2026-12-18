@@ -30,6 +30,7 @@ public sealed class TrafficAlertServiceTests : IAsyncDisposable
     private readonly AisLayerSession _session;
     private readonly WatchAreaState _areas = new(new ViewerSettings { IsReadOnly = true });
     private readonly WatchEncounterService _watch;
+    private readonly WatchAnchorService _anchors;
     private readonly TrafficAlertService _alerts;
     private readonly List<uint> _vessels = [Petrel];
     private double _offset = 0.3;
@@ -44,12 +45,15 @@ public sealed class TrafficAlertServiceTests : IAsyncDisposable
         _session = new AisLayerSession(_traffic);
         _session.Attach(_layer);
         _watch = new WatchEncounterService(_session, _areas, _clock);
-        _alerts = new TrafficAlertService(_session, _traffic, _inputs, _watch, _clock, action => action());
+        _anchors = new WatchAnchorService(
+            _session, _areas, () => EncDotNet.S100.Datasets.Pipelines.Watch.ChartWatchFeatureSource.FromDatasets([]), _clock, a => a(), a => a());
+        _alerts = new TrafficAlertService(_session, _traffic, _inputs, _watch, _anchors, _clock, action => action());
     }
 
     public ValueTask DisposeAsync()
     {
         _alerts.Dispose();
+        _anchors.Dispose();
         _watch.Dispose();
         _session.Dispose();
         return _layer.DisposeAsync();
@@ -339,7 +343,7 @@ public sealed class TrafficAlertServiceTests : IAsyncDisposable
     public void Changes_before_the_ui_thread_runs_are_one_refresh()
     {
         var posted = new Queue<Action>();
-        using var alerts = new TrafficAlertService(_session, _traffic, _inputs, _watch, _clock, posted.Enqueue);
+        using var alerts = new TrafficAlertService(_session, _traffic, _inputs, _watch, _anchors, _clock, posted.Enqueue);
         _traffic.Update(s => s with { AlertsEnabled = false });
         _inputs.RaiseChanged();
         _clock.Advance(TimeSpan.FromSeconds(3));
@@ -440,6 +444,10 @@ public sealed class TrafficAlertServiceTests : IAsyncDisposable
         {
             ActiveRequest = request;
             return this;
+        }
+
+        public void Start()
+        {
         }
 
         public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)

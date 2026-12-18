@@ -162,6 +162,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 OnPropertyChanged(nameof(BottomDockTitle));
                 OnPropertyChanged(nameof(IsTimelineTabSelected));
                 OnPropertyChanged(nameof(IsClearanceTabSelected));
+                OnPropertyChanged(nameof(IsCrossSectionTabSelected));
                 OnPropertyChanged(nameof(IsTimeHudVisible));
                 OnPropertyChanged(nameof(IsMapStampVisible));
                 UpdateBottomTabsShown();
@@ -762,12 +763,13 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>
     /// Selects the tab with the given <see cref="IActivityTab.Id"/>, or
     /// no-ops if no such tab is registered. Routes to whichever dock
-    /// owns the tab.
+    /// owns the tab. Unlike the activity bar button it never closes the dock.
     /// </summary>
     public void SelectTab(string id)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
-        if (_tabsById.TryGetValue(id, out var tab))
+        if (_tabsById.TryGetValue(id, out var tab)
+            && !(ReferenceEquals(_selectedLeftTab, tab) && IsLeftDockOpen))
         {
             RouteSelection(tab);
         }
@@ -849,6 +851,9 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
     /// <summary>Id of the Clearance tab in the bottom dock (#902), shown while Check passage is on.</summary>
     internal const string ClearanceTabId = "Clearance";
+
+    /// <summary>Id of the Cross section tab in the bottom dock (#2126), shown only while there's a section.</summary>
+    internal const string CrossSectionTabId = "CrossSection";
 
     /// <summary>Id of the Logs tab in the bottom dock (#1080).</summary>
     internal const string LogsTabId = "Logs";
@@ -1033,6 +1038,30 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         IsBottomDockOpen = true;
     }
 
+    private IActivityTab? _bottomTabBeforeSection;
+    private bool _bottomDockOpenBeforeSection;
+
+    /// <summary>
+    /// Opens the bottom dock on the Cross section tab, when B is placed
+    /// (cross-section design note D4). Closing the section goes back to the
+    /// tab and open state found here. Does nothing while there's no section,
+    /// or in a window too narrow for the dock.
+    /// </summary>
+    internal void ShowCrossSection()
+    {
+        if (IsWindowNarrow || !_tabsById.TryGetValue(CrossSectionTabId, out var section) || !section.IsVisible)
+            return;
+        if (!ReferenceEquals(_selectedBottomTab, section) || !IsBottomDockOpen)
+        {
+            if (!ReferenceEquals(_selectedBottomTab, section))
+                _bottomTabBeforeSection = _selectedBottomTab;
+            _bottomDockOpenBeforeSection = _isBottomDockOpen;
+        }
+
+        SelectedBottomTab = section;
+        IsBottomDockOpen = true;
+    }
+
     private IActivityTab? _bottomTabBeforeCheck;
     private bool _bottomDockOpenBeforeCheck;
 
@@ -1048,6 +1077,13 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>Whether the bottom dock is showing the Clearance profile.</summary>
     public bool IsClearanceTabSelected => SelectedBottomTabId == ClearanceTabId;
 
+    /// <summary>Whether the bottom dock is showing the cross section.</summary>
+    public bool IsCrossSectionTabSelected => SelectedBottomTabId == CrossSectionTabId;
+
+    /// <summary>The Cross section tab's view model, for its controls in the dock header.</summary>
+    public CrossSectionViewModel? CrossSection =>
+        _tabsById.TryGetValue(CrossSectionTabId, out var tab) ? tab.ViewModel as CrossSectionViewModel : null;
+
     /// <summary>The Clearance tab's view model, for its controls in the dock header.</summary>
     public ClearanceViewModel? Clearance =>
         _tabsById.TryGetValue(ClearanceTabId, out var tab) ? tab.ViewModel as ClearanceViewModel : null;
@@ -1060,6 +1096,16 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(VisibleBottomTabs));
         OnPropertyChanged(nameof(HasBottomDockTabs));
+        if (tab.Id == CrossSectionTabId && !tab.IsVisible && ReferenceEquals(_selectedBottomTab, tab))
+        {
+            // The section was closed: back to what it covered (cross-section D4).
+            SelectedBottomTab = _bottomTabBeforeSection is { IsVisible: true } before
+                ? before
+                : BottomTabs.FirstOrDefault(t => t.IsVisible);
+            IsBottomDockOpen = _bottomDockOpenBeforeSection;
+            return;
+        }
+
         if (tab.Id != ClearanceTabId)
             return;
 
@@ -1349,7 +1395,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         }
         if (settings.LastSelectedBottomTab is { } bottomId
             && _tabsById.TryGetValue(bottomId, out var bottomTab)
-            && bottomTab.Dock == TabDock.Bottom)
+            && bottomTab.Dock == TabDock.Bottom
+            && bottomTab.IsVisible)
         {
             _selectedBottomTab = bottomTab;
         }

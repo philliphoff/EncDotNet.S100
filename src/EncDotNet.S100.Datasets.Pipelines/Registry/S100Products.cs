@@ -291,7 +291,8 @@ public static class S100Products
         S123Dataset.ReadMetadata,
         // Radio services are not an S-98 product of their own: the catch-all
         // official overlay plane (MSC.530(106)/Rev.1 §Appendix 2 layer 6).
-        OverlayPlanes);
+        OverlayPlanes,
+        portrayalProfile: PortrayalProfiles.S123);
 
     /// <summary>S-124 Navigational Warnings.</summary>
     public static ProductRegistration S124 { get; } = Gml(

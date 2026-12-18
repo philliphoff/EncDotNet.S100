@@ -303,6 +303,10 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
 
         public event EventHandler<AisTargetLost>? TargetLost { add { } remove { } }
 
+        public void Start()
+        {
+        }
+
         public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas) => true;
 
         public void Emit(AisPositionReport report) => PositionReportReceived?.Invoke(this, report);

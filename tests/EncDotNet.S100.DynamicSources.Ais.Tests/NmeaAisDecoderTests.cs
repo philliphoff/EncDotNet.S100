@@ -81,9 +81,103 @@ public sealed class NmeaAisDecoderTests
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest());
         sub.PositionReportReceived += (_, report) => received.TrySetResult(report);
+        sub.Start();
 
         var result = await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(366053209u, result.Mmsi);
+    }
+
+    [Fact]
+    public async Task NmeaAisMessageSource_delivers_every_report_from_a_synchronous_line_source()
+    {
+        // A line source that never yields drains on the pump's first run. Before
+        // Subscribe returned the subscription idle, it could drain before the
+        // handler below was attached and every report was lost.
+        const int count = 200;
+        var lines = new SynchronousLineSource(Enumerable.Repeat("!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C", count).ToList());
+        var source = new NmeaAisMessageSource(lines);
+        var received = 0;
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var sub = source.Subscribe(new AisSubscriptionRequest());
+
+        // Give a pump started by Subscribe every chance to run first.
+        await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+        Assert.Equal(0, lines.Opened);
+
+        sub.PositionReportReceived += (_, _) => Interlocked.Increment(ref received);
+        sub.ConnectionStatusChanged += (_, _) =>
+        {
+            if (sub.ConnectionStatus.State == AisConnectionState.Stopped)
+            {
+                stopped.TrySetResult();
+            }
+        };
+        sub.Start();
+
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(count, Volatile.Read(ref received));
+        Assert.Equal(1, lines.Opened);
+    }
+
+    [Fact]
+    public async Task NmeaAisSubscription_start_is_idempotent_and_refused_after_dispose()
+    {
+        var lines = new SynchronousLineSource(["!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C"]);
+        var sub = new NmeaAisMessageSource(lines).Subscribe(new AisSubscriptionRequest());
+        var received = 0;
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sub.PositionReportReceived += (_, _) => Interlocked.Increment(ref received);
+        sub.ConnectionStatusChanged += (_, _) =>
+        {
+            if (sub.ConnectionStatus.State == AisConnectionState.Stopped)
+            {
+                stopped.TrySetResult();
+            }
+        };
+
+        sub.Start();
+        sub.Start();
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await sub.DisposeAsync();
+
+        Assert.Equal(1, lines.Opened);
+        Assert.Equal(1, Volatile.Read(ref received));
+        Assert.Throws<ObjectDisposedException>(sub.Start);
+    }
+
+    [Fact]
+    public async Task NmeaAisSubscription_disposed_without_start_never_opens_the_line_source()
+    {
+        var lines = new SynchronousLineSource(["!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C"]);
+        var sub = new NmeaAisMessageSource(lines).Subscribe(new AisSubscriptionRequest());
+
+        await sub.DisposeAsync();
+
+        Assert.Equal(0, lines.Opened);
+        Assert.Equal(AisConnectionState.Connecting, sub.ConnectionStatus.State);
+    }
+
+    /// <summary>Yields every line without ever suspending, like a fast local input.</summary>
+    private sealed class SynchronousLineSource(IReadOnlyList<string> lines) : INmeaLineSource
+    {
+        private int _opened;
+
+        public string Description => "synchronous";
+
+        public int Opened => Volatile.Read(ref _opened);
+
+        public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _opened);
+            foreach (var line in lines)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return line;
+            }
+
+            await Task.CompletedTask;
+        }
     }
 
     private sealed class InMemoryLineSource(IReadOnlyList<string> lines) : INmeaLineSource

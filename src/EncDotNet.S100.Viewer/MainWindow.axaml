@@ -53,13 +53,14 @@
         <!-- Cmd+R / Ctrl+R toggles Range & bearing (#1130 D11). -->
         <KeyBinding Gesture="Cmd+R" Command="{Binding MapTools.ToggleRangeBearingModeCommand}" />
         <KeyBinding Gesture="Ctrl+R" Command="{Binding MapTools.ToggleRangeBearingModeCommand}" />
+        <!-- Cmd+D / Ctrl+D toggles Cross section (#2126). -->
+        <KeyBinding Gesture="Cmd+D" Command="{Binding MapTools.ToggleCrossSectionModeCommand}" />
+        <KeyBinding Gesture="Ctrl+D" Command="{Binding MapTools.ToggleCrossSectionModeCommand}" />
         <!-- View › Legend (legends D3). -->
         <KeyBinding Gesture="Ctrl+Shift+L" Command="{Binding Layout.ToggleLegendCommand}" />
         <!-- Help › Chart reference (#1637). -->
         <KeyBinding Gesture="Ctrl+Shift+K" Command="{Binding Layout.ShowChartReferenceCommand}" />
-        <!-- Enter / Backspace are tool actions while a tool is active. -->
-        <KeyBinding Gesture="Enter" Command="{Binding MapTools.ToolCommitCommand}" />
-        <KeyBinding Gesture="Back" Command="{Binding MapTools.ToolBackstepCommand}" />
+        <!-- Enter / Backspace are tool actions while a tool is active: see MapToolKeys. -->
     </shadui:Window.KeyBindings>
 
     <shadui:Window.Styles>
@@ -1145,6 +1146,39 @@
                             <ic:FluentIcon Icon="CompassNorthwest" IconVariant="Regular" FontSize="16" />
                         </Button>
                         <!--
+                          Cross section toggle button (#2126): the depth along
+                          a line. Same accent-fill pattern; Cmd/Ctrl+D toggles it.
+                        -->
+                        <Button x:Name="CrossSectionModeButton"
+                                AutomationProperties.AutomationId="Map.CrossSectionMode"
+                                AutomationProperties.Name="{x:Static loc:Strings.Label_CrossSectionMode}"
+                                AutomationProperties.HelpText="{Binding MapTools.CrossSectionModeTooltip}"
+                                Classes="Icon MapOverlay"
+                                Classes.crossSectionActive="{Binding MapTools.IsCrossSectionModeActive}"
+                                Command="{Binding MapTools.ToggleCrossSectionModeCommand}"
+                                ToolTip.Tip="{Binding MapTools.CrossSectionModeTooltip}">
+                            <Button.Styles>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </Style>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive /template/ ContentPresenter">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Style>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive ic|FluentIcon">
+                                    <Setter Property="Foreground" Value="White" />
+                                </Style>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive /template/ Border#HoverBackground">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="Opacity" Value="1" />
+                                </Style>
+                            </Button.Styles>
+                            <ic:FluentIcon Icon="DataArea" IconVariant="Regular" FontSize="16" />
+                        </Button>
+                        <!--
                           Route Edit Mode toggle button. Mirrors the Measure
                           button's accent-fill pattern; the route icon
                           distinguishes it. Clicking enters the interactive
@@ -1500,6 +1534,27 @@
                                         <TextBlock Text="{x:Static loc:Strings.Clearance_Sources}" FontSize="11.5" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </ToggleButton>
+                            </StackPanel>
+                            <!-- #2126 D2, D4: the Cross section tab's ends, and closing the section. -->
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="4"
+                                        x:DataType="vm:CrossSectionViewModel"
+                                        DataContext="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.CrossSection}"
+                                        IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.IsCrossSectionTabSelected}">
+                                <Button Classes="Ghost"
+                                        AutomationProperties.AutomationId="CrossSection.Swap"
+                                        Command="{Binding SwapCommand}"
+                                        Content="{x:Static loc:Strings.CrossSection_Swap}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionSwap}"
+                                        Height="22" MinHeight="0" Padding="6,0"
+                                        FontSize="11.5" />
+                                <Button Classes="Ghost"
+                                        AutomationProperties.AutomationId="CrossSection.Close"
+                                        Command="{Binding CloseCommand}"
+                                        Content="{x:Static loc:Strings.CrossSection_Close}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionClose}"
+                                        Height="22" MinHeight="0" Padding="6,0"
+                                        FontSize="11.5" />
                             </StackPanel>
                         </Panel>
                     </views:ApplicationPanel.HeaderContent>

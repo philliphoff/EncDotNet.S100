@@ -108,6 +108,45 @@ public sealed class PortrayalProfile
     }
 
     /// <summary>
+    /// Builds the effective catalogue of <paramref name="provider"/>'s
+    /// catalogue: opens it for <paramref name="product"/>
+    /// (<see cref="OpenCatalogue"/>), matches <see cref="Workarounds"/>
+    /// (<see cref="MatchWorkaroundsAsync"/>) and takes the overlaid
+    /// <see cref="VectorPortrayalCatalogue.Document"/>, as a dataset processor
+    /// does at catalogue load. No feature catalogue is given to the defect
+    /// checks.
+    /// </summary>
+    /// <param name="provider">The upstream catalogue.</param>
+    /// <param name="product">The product specification, e.g. <c>"S-123"</c>.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>
+    /// The effective catalogue; the upstream one, with no workarounds, when the
+    /// profile has none or the catalogue has no single entry rule (it then
+    /// doesn't draw as a vector catalogue).
+    /// </returns>
+    public async Task<EffectivePortrayalCatalogue> ResolveEffectiveCatalogueAsync(
+        PortrayalCatalogueProvider provider,
+        string product,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentException.ThrowIfNullOrWhiteSpace(product);
+        if (Workarounds.Count == 0)
+            return EffectivePortrayalCatalogue.FromUpstream(provider.Catalogue);
+
+        var catalogue = OpenCatalogue(provider, product);
+        try
+        {
+            var set = await MatchWorkaroundsAsync(catalogue, null, cancellationToken).ConfigureAwait(false);
+            return new EffectivePortrayalCatalogue(provider.Catalogue, catalogue.Document, set);
+        }
+        catch (PortrayalCatalogueLoadException)
+        {
+            return EffectivePortrayalCatalogue.FromUpstream(provider.Catalogue);
+        }
+    }
+
+    /// <summary>
     /// Chooses the engine and entry rule for <paramref name="catalogue"/>,
     /// trying <see cref="EntryRule"/> first.
     /// </summary>

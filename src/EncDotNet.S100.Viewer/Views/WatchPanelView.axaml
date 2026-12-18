@@ -9,7 +9,7 @@
 
     <!--
       The Watch panel (shore watch, #2043): Encounters, Reports, Anchored and
-      Areas. Anchored shows what it will hold. With nothing watched the panel shows the two ways to start: draw an area, or pick a
+      Areas. With nothing watched the panel shows the two ways to start: draw an area, or pick a
       charted one.
     -->
     <UserControl.Styles>
@@ -18,6 +18,19 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="LetterSpacing" Value="0.5" />
             <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Button.watchLink">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.watchLink:pointerover TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
         </Style>
         <Style Selector="TextBlock.watchMuted">
             <Setter Property="FontSize" Value="11.5" />
@@ -47,10 +60,10 @@
                     IsEnabled="{Binding HasAreas}"
                     AutomationProperties.AutomationId="Watch.Tabs"
                     SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
-            <!-- Equal widths would cut off Encounters and its count. -->
+            <!-- Equal widths would cut off the longer tabs and their counts. -->
             <TabControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <Grid ColumnDefinitions="Auto,*,*,*" />
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,*" />
                 </ItemsPanelTemplate>
             </TabControl.ItemsPanel>
             <TabItem AutomationProperties.AutomationId="Watch.Tab.Encounters"
@@ -133,13 +146,9 @@
                                         IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsReports, FallbackValue=False}"
                                         AutomationProperties.AutomationId="Watch.Reports" />
 
-                <!-- Anchored: what it will hold. -->
-                <StackPanel Spacing="6"
-                            IsVisible="{Binding ShowsAnchored}"
-                            AutomationProperties.AutomationId="Watch.Anchored.Empty">
-                    <TextBlock Text="{x:Static loc:Strings.Watch_Anchored_EmptyTitle}" FontWeight="SemiBold" />
-                    <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchored_EmptyBody}" />
-                </StackPanel>
+                <views:WatchAnchoredView DataContext="{Binding AnchoredList}"
+                                         IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsAnchored, FallbackValue=False}"
+                                         AutomationProperties.AutomationId="Watch.Anchored" />
 
                 <!-- Areas. -->
                 <StackPanel Spacing="10"
@@ -280,6 +289,29 @@
                                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Tcpa}" />
                                             </Grid>
                                         </StackPanel>
+
+                                        <!-- #2050: the navigational warnings in force here, at that panel's time.
+                                             The one place Watch says "warning"; it lists none itself. -->
+                                        <Panel IsVisible="{Binding AreWarningsCounted}">
+                                            <Button Classes="watchLink"
+                                                    HorizontalAlignment="Left"
+                                                    IsVisible="{Binding HasWarningsInForce}"
+                                                    Command="{Binding ShowWarningsCommand}"
+                                                    AutomationProperties.AutomationId="Watch.Area.Warnings"
+                                                    AutomationProperties.Name="{Binding ShowWarningsName}"
+                                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ShowWarnings}"
+                                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ShowWarnings}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <ic:FluentIcon Icon="Warning" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding WarningsText}" VerticalAlignment="Center" />
+                                                    <ic:FluentIcon Icon="ChevronRight" FontSize="11" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <TextBlock Classes="watchMuted"
+                                                       Text="{Binding WarningsText}"
+                                                       IsVisible="{Binding HasNoWarningsInForce}"
+                                                       AutomationProperties.AutomationId="Watch.Area.NoWarnings" />
+                                        </Panel>
 
                                         <!-- My sectors: the ticked ones are this operator's; none ticked counts the whole area. -->
                                         <StackPanel Spacing="4">

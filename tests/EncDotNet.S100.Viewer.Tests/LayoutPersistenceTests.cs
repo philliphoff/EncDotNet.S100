@@ -100,6 +100,21 @@ public sealed class LayoutPersistenceTests : IDisposable
     };
 
     [Fact]
+    public void Selecting_the_open_tab_keeps_it_open_but_its_button_closes_it()
+    {
+        var layout = CreateViewModel(StandardTabs()).Layout;
+        var tab = layout.LeftTabs[0];
+        layout.SelectTab(tab.Id);
+        layout.SelectTab(tab.Id);
+        Assert.True(layout.IsLeftDockOpen);
+
+        layout.SelectTabCommand.Execute(tab);
+        Assert.False(layout.IsLeftDockOpen);
+        layout.SelectTab(tab.Id);
+        Assert.True(layout.IsLeftDockOpen);
+    }
+
+    [Fact]
     public void While_the_map_is_split_the_right_dock_opens_over_it()
     {
         // Split map D17: the right dock never takes a pane's room.

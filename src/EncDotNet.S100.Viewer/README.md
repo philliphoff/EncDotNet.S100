@@ -912,6 +912,11 @@ groups, so you can hide or show particular symbol families:
   keep the chart readable and panning smooth: the shallow water pattern
   (90000), survey accuracy and quality (90010), and the low-accuracy marker
   (90011). Turn them on in this panel.
+- The list comes from the catalogue the product is drawn with, including
+  groups a portrayal workaround adds. Those are named like **Viewing group
+  31020** and marked **Added by workaround** with the workaround's id (for
+  S-123, `s123.viewing-group-layer`). Hiding one hides what the rules draw in
+  it. The **Text** toolbar and **Chart reference** read the same catalogue.
 - **Reset overrides** clears hidden viewing groups for one product, and
   **Reset all overrides** clears them for every product.
 
@@ -1253,6 +1258,12 @@ and validity. A text-only part shows a document glyph and "No location".
   110/26", "Cancelled by NAVAREA X 104/26"). Cancellations and in-force bulletins count here, in
   the summary and in the rail badge, as they do on the Warning card and in
   route checks.
+- When you watch areas (see [Watch areas](#watch-areas)), the area box below
+  the search lists them. Choose one to list only the warnings in or crossing
+  it; the summary then reads "1 of 3 in force in Charleston Harbor". Text-only
+  parts are in no area. **Show warnings in all areas** (the cross beside the
+  box) clears it, and opening a warning outside the area from the map clears
+  it too.
 - When a series' latest in-force bulletin lists warnings that aren't loaded,
   its group says so: "Listed in NAVAREA X 110/26 but not received: 103/26,
   107/26" (S-124 §9.2.2).
@@ -1492,6 +1503,18 @@ topology, the skin of the earth and the attributes each object class needs.
 **Appearance** > **Measure Mode**, or Cmd+M on macOS) measures rhumb-line
 distance and bearing. Select points on the map; double-click or press Enter to
 finish. The status bar shows each leg and the total.
+
+**Cross Section Mode** (the cross section button on the map toolbar, **View** >
+**Appearance** > **Cross Section Mode**, or Ctrl+D, ⌘D on macOS) draws the
+depth along a line. Select A, then B. The **Cross section** tab shows the
+seabed, the water level at the view time, the keel and the needed depth, and
+the navigable width: the longest single stretch that's deep enough. A tide curve
+beside it shows the level and width over the day; drag it to move the view time,
+or enter a **Needed width** to list when the line is that wide. The needed
+depth is the active route's draft, squat and required UKC, or **Safety Depth**.
+The tab also says when the chart beside it shows another time or leaves out the
+water level; **Show on chart** turns **Water level adjustment** on.
+See [Depth cross sections](../../docs/cross-section.md).
 
 Routes are ordered waypoints joined by legs. They stay on the map and are saved
 between sessions. An agent can also create and change them over the
@@ -2291,7 +2314,7 @@ stopped** is off by default. For the design, see
 A shore watch looks after areas rather than one ship. The **Watch** panel
 (the radar icon in the activity bar) shows while AIS targets are added. Its
 tabs are **Encounters**, **Reports**, **Anchored** and **Areas**; a tab shows a
-count only when it has something. **Anchored** says what it will hold.
+count only when it has something.
 
 To watch an area, do one of these:
 
@@ -2316,6 +2339,10 @@ Each row in **Areas** has:
   ticked, the whole area counts. **Draw a sector** adds one inside the area.
 - **Reporting lines**: the lines vessels report on (see
   [Reporting lines and reports](#reporting-lines-and-reports)).
+- How many navigational warnings are in force in it, at the **Navigational
+  warnings** panel's time (**Now** or **View time**): "2 navigational warnings
+  in force here". Select the line to open that panel filtered to the area.
+  Watch doesn't list warnings itself.
 - Buttons to zoom the map to the area, to **Edit** its corners (drag a corner
   to move it, drag a midpoint to add one, Delete removes the selected
   corner), and to stop watching it.
@@ -2403,6 +2430,45 @@ amber when nothing else needs you. They don't make a notification.
 **TRAFFIC LOG** keeps every crossing, area entry and exit, and answer until
 SoundCharts closes. The tab shows the latest 50 entries; **Export CSV…** saves
 them all, with times in UTC.
+
+### Vessels at anchor
+
+The **Anchored** tab lists the vessels at anchor in your watch areas: those
+that report At anchor, and those that stay under 0.5 kn for 5 minutes away from
+a charted berth. SoundCharts takes where a vessel was when that began as its
+anchor position, and draws a **swing circle** around it: the vessel's length
+plus 0.1 NM.
+
+| State | When | Notification |
+|---|---|---|
+| **Dragging** | Outside its swing circle for 1 minute. | Yes |
+| **Alert** | Anchored in a fairway or a traffic separation scheme, outside any anchorage. | Yes |
+| **Notice** | Outside every charted anchorage, where the area has one. | No |
+| **At anchor** | Otherwise. | No |
+
+**MY SECTORS** lists the vessels in your sectors, dragging first. **OTHER
+SECTORS** lists the rest in grey; they aren't counted and don't make
+notifications. The anchorages, fairways and berths come from the loaded S-101
+and S-57 charts.
+
+Select a row to see when the vessel anchored, its circle and where it is now,
+and to:
+
+- **Acknowledge** its alert. It comes back if the vessel stops dragging and
+  starts again.
+- **Edit swing circle…**: set the radius, choose **Use length + 0.1 NM** to set
+  it back, or choose **Move circle to vessel** once the anchor holds in a new
+  place. Both last until the vessel gets under way or SoundCharts closes.
+- **Show on chart** to center the map on the vessel. Double-clicking the row
+  does the same.
+
+On the map, each circle is dashed with an anchor in its middle, red while the
+vessel drags. Uncheck **Show swing circles on the map** to keep only those of
+dragging vessels and of the selected one.
+
+Dragging vessels and vessels anchored in a fairway share the close approach
+notification, and are counted on the **Watch** icon and in **TRAFFIC**. They
+can't be muted.
 
 ### Start from or shadow an AIS vessel
 

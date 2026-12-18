@@ -5,7 +5,7 @@ namespace EncDotNet.S100.Viewer.Services.Watch;
 
 /// <summary>
 /// Keeps one map's watch overlay (<see cref="WatchAreaOverlayLayer"/>) in
-/// step with the watch areas, the reports waiting at their lines, the drawing
+/// step with the watch areas, the reports waiting at their lines, the anchored vessels, the drawing
 /// in progress and the chart palette.
 /// Every map of a split has its own; the areas and the drawing are shared.
 /// The layer sits in the route band: above the charts, under own ship and
@@ -17,6 +17,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
     private readonly WatchAreaState _state;
     private readonly WatchAreaEditor _editor;
     private readonly IWatchReports _reports;
+    private readonly WatchAnchorDrawing _anchors;
     private readonly TimeProvider _time;
     private readonly IMeasureOverlayAppearanceProvider _appearance;
     private readonly Action<Action> _marshal;
@@ -30,6 +31,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
     /// <param name="state">The watch areas.</param>
     /// <param name="editor">The drawing in progress.</param>
     /// <param name="reports">The reports waiting.</param>
+    /// <param name="anchors">The anchored vessels to draw.</param>
     /// <param name="time">The clock.</param>
     /// <param name="appearance">The chart palette.</param>
     /// <param name="marshal">Runs an action on the UI thread.</param>
@@ -39,6 +41,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
         WatchAreaState state,
         WatchAreaEditor editor,
         IWatchReports reports,
+        WatchAnchorDrawing anchors,
         TimeProvider time,
         IMeasureOverlayAppearanceProvider appearance,
         Action<Action> marshal,
@@ -48,6 +51,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(reports);
+        ArgumentNullException.ThrowIfNull(anchors);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(appearance);
         ArgumentNullException.ThrowIfNull(marshal);
@@ -56,6 +60,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
         _state = state;
         _editor = editor;
         _reports = reports;
+        _anchors = anchors;
         _time = time;
         _appearance = appearance;
         _marshal = marshal;
@@ -65,6 +70,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
         _editor.Changed += OnChanged;
         _appearance.Changed += OnChanged;
         _reports.Changed += OnReportsChanged;
+        _anchors.Changed += OnChanged;
         _marshal(() =>
         {
             if (_disposed)
@@ -94,7 +100,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
     {
         if (_disposed)
             return;
-        WatchAreaOverlayLayer.Update(_layer, WatchAreaOverlayScene.Build(_state.Current, _editor, _lines, _appearance.Current.Palette));
+        WatchAreaOverlayLayer.Update(_layer, WatchAreaOverlayScene.Build(_state.Current, _editor, _lines, _anchors.Drawn, _appearance.Current.Palette));
         _requestRedraw();
     }
 
@@ -108,6 +114,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
         _editor.Changed -= OnChanged;
         _appearance.Changed -= OnChanged;
         _reports.Changed -= OnReportsChanged;
+        _anchors.Changed -= OnChanged;
         _marshal(() => _layers.RemoveRouteLayer(_layer));
     }
 }

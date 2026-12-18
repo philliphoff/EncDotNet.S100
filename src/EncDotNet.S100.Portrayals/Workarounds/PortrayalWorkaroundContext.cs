@@ -125,6 +125,18 @@ public static class PortrayalDefectChecks
     }
 
     /// <summary>
+    /// The defect is present while a viewing group that the upstream Lua rules
+    /// emit is in no display mode of the upstream catalogue document, nor in
+    /// its <c>Chart text</c> layer, so no ECDIS display category but All shows
+    /// it (S-100 Part 9 §9-11.1.3, §9-13.3.16, §9-13.3.18). The emitted groups
+    /// come from a static scan of the rule files
+    /// (<see cref="ViewingGroupCoverage.FindUnshownAsync"/>).
+    /// </summary>
+    public static PortrayalDefectCheck ViewingGroupsOutsideDisplayModes() =>
+        async (context, cancellationToken) =>
+            (await ViewingGroupCoverage.FindUnshownAsync(context.RequireCatalogue(), cancellationToken).ConfigureAwait(false)).Count > 0;
+
+    /// <summary>
     /// The defect is present while any rule file the catalogue declares
     /// contains <paramref name="text"/> (ordinal).
     /// </summary>

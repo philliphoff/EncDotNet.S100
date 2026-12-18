@@ -58,6 +58,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 [JsonSerializable(typeof(ChartReferenceShownDto))]
 [JsonSerializable(typeof(ListCataloguesResult))]
 [JsonSerializable(typeof(RangeBearingDto))]
+[JsonSerializable(typeof(ShownCrossSectionDto))]
 [JsonSerializable(typeof(SettleStateDto))]
 [JsonSerializable(typeof(ProcessMetricsDto))]
 [JsonSerializable(typeof(PortrayalPrewarmDto))]

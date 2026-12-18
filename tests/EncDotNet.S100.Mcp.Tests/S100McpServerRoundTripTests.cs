@@ -39,6 +39,7 @@ public class S100McpServerRoundTripTests
                 "query_features",
                 "repair_route",
                 "sample",
+                "sample_cross_section",
                 "search_features",
             },
             names);
@@ -173,6 +174,43 @@ public class S100McpServerRoundTripTests
         var invalid = await client.CallToolAsync("sample", args, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(invalid.IsError ?? false);
         Assert.Equal("invalid_argument", ParseSingleJson(invalid)["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task SampleCrossSection_takes_each_position_shape_and_names_a_bad_one()
+    {
+        var catalog = McpTestHelpers.NewCatalog(
+            LoadedDatasetFactory.S102("synth-bathy-1",
+                bounds: LoadedDatasetFactory.Box(0, 0, 0.04, 0.04),
+                source: S102Synth.Source(S102Synth.Dataset(depth: 17.5f))));
+
+        await using var server = await McpTestHelpers.StartServerAsync(catalog);
+        await using var client = await McpTestClient.ConnectAsync(server, TestContext.Current.CancellationToken);
+
+        var args = new Dictionary<string, object?>
+        {
+            ["a"] = new[] { 0.01, 0.005 },
+            ["b"] = new Dictionary<string, object?> { ["latitude"] = 0.01, ["longitude"] = 0.025 },
+            ["draftMeters"] = 10,
+            ["requiredUkcMeters"] = 1.5,
+            ["times"] = """{"kind":"range","from":"2024-01-01T00:00:00Z","to":"2024-01-01T01:00:00Z"}""",
+        };
+        var result = await client.CallToolAsync("sample_cross_section", args, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError ?? false, $"sample_cross_section returned an error: {DumpText(result)}");
+        var payload = ParseSingleJson(result);
+        Assert.Equal(11.5, payload["neededDepthMeters"]!.GetValue<double>());
+        Assert.InRange(payload["navigableWidthMeters"]!.GetValue<double>(), 2_200, 2_230);
+        Assert.Equal("line_end", payload["stretches"]![0]!["startLimit"]!.GetValue<string>());
+        Assert.Equal("no_coverage", payload["waterLevelReasons"]![0]!.GetValue<string>());
+        Assert.Equal(3, payload["widths"]!.AsArray().Count);
+
+        args["a"] = "0.01, 0.005";
+        var invalid = await client.CallToolAsync("sample_cross_section", args, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(invalid.IsError ?? false);
+        var error = ParseSingleJson(invalid);
+        Assert.Equal("invalid_argument", error["code"]!.GetValue<string>());
+        Assert.Equal("a", error["details"]!["parameter"]!.GetValue<string>());
     }
 
     [Fact]

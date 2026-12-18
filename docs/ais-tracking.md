@@ -231,6 +231,10 @@ To find close approaches between vessels in an area, with no own ship, pass
 pass each of `GetReportedVessels()` to `ReportingMonitor.Observe`: it gives
 their last reported positions and times, not positions projected to now.
 
+To watch vessels at anchor, pass the same vessels to `AnchorWatch.Update`
+through `ReportedVessel.ToAnchorWatchVessel()`. See the
+[Tracking README](../src/EncDotNet.S100.Tracking/README.md#example-anchor-watch).
+
 ## How AIS tracking works
 
 The AIS stack separates wire decoding, target tracking, portrayal and hosting
@@ -256,6 +260,11 @@ an `IAisSubscription`:
 - `AisTargetLost` (optional): raised by drivers that receive an explicit
   disappearance signal. Services such as aisstream.io leave it silent and rely
   on `Sweep`.
+
+`IAisMessageSource.Subscribe` returns the subscription idle: it connects and
+raises events only once you call `IAisSubscription.Start()`. Attach the event
+handlers first, so no report arrives before a handler is there to receive it.
+`AisDynamicFeatureSource` and `AggregatedAisFeatureSource` do this for you.
 
 Every `IAisSubscription` also exposes `ConnectionStatus` (`AisConnectionStatus`
 with `AisConnectionState`, error message, `AisConnectionFailure` classification
@@ -657,6 +666,12 @@ public sealed class ReplayAisMessageSource : IAisMessageSource
                 SpeedOverGround = Speed.FromKnots(sogKnots),
                 CourseOverGround = Angle.FromDegrees(cogDegrees),
             });
+        }
+
+        // Begin raising events: the caller has attached its handlers. Open your
+        // transport or replay loop here, never in the constructor or Subscribe.
+        public void Start()
+        {
         }
 
         // Return false if your driver needs a new subscription to change areas.

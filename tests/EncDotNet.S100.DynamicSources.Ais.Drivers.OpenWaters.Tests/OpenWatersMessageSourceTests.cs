@@ -45,6 +45,7 @@ public class OpenWatersMessageSourceTests
         await using var sub = source.Subscribe(new AisSubscriptionRequest { Areas = [new BoundingBox(50, 0, 70, 20)] });
         var positions = CapturePositions(sub);
 
+        sub.Start();
         var transport = await factory.NextAsync();
         Assert.Empty(transport.OutboundFrames);
         transport.EnqueueInbound(Welcome);
@@ -76,6 +77,7 @@ public class OpenWatersMessageSourceTests
         var source = new OpenWatersMessageSource(Options() with { Token = "ak1-secret" }, factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest { Areas = [new BoundingBox(58, 9, 60, 11)] });
 
+        sub.Start();
         var transport = await factory.NextAsync();
         transport.EnqueueInbound(Welcome);
         var frames = await transport.WaitForOutboundFramesAsync(1);
@@ -91,6 +93,7 @@ public class OpenWatersMessageSourceTests
         var source = new OpenWatersMessageSource(Options() with { WelcomeTimeout = TimeSpan.FromMilliseconds(10) }, factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest { Areas = [new BoundingBox(50, 0, 70, 20)] });
 
+        sub.Start();
         var transport = await factory.NextAsync();
         var frames = await transport.WaitForOutboundFramesAsync(1);
 
@@ -105,6 +108,7 @@ public class OpenWatersMessageSourceTests
         var factory = new FakeWebSocketTextTransportFactory();
         var source = new OpenWatersMessageSource(Options(), factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest { Areas = [new BoundingBox(58, 9, 60, 11)] });
+        sub.Start();
         var transport = await factory.NextAsync();
         transport.EnqueueInbound(Welcome);
         await transport.WaitForOutboundFramesAsync(1);
@@ -131,6 +135,7 @@ public class OpenWatersMessageSourceTests
                 refused.TrySetResult(status);
         };
 
+        sub.Start();
         var transport = await factory.NextAsync();
         transport.EnqueueInbound("""{"error":"invalid token","type":"error"}""");
 
@@ -155,6 +160,7 @@ public class OpenWatersMessageSourceTests
         var source = new OpenWatersMessageSource(Options(), factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest { Areas = [new BoundingBox(58, 9, 60, 11)] });
         var positions = CapturePositions(sub);
+        sub.Start();
         var transport = await factory.NextAsync();
         transport.EnqueueInbound(Welcome);
         await transport.WaitForOutboundFramesAsync(1);
@@ -180,6 +186,7 @@ public class OpenWatersMessageSourceTests
             if (sub.ConnectionStatus.State == AisConnectionState.WaitingToRetry)
                 ended.TrySetResult();
         };
+        sub.Start();
         var transport = await factory.NextAsync();
         transport.EnqueueInbound(Welcome);
         await transport.WaitForOutboundFramesAsync(1);
@@ -212,6 +219,7 @@ public class OpenWatersMessageSourceTests
         await using var sub = source.Subscribe(new AisSubscriptionRequest { Areas = [new BoundingBox(58.5, 9.5, 60, 11)] });
         var positions = CapturePositions(sub);
 
+        sub.Start();
         var position = await NextAsync(positions);
 
         Assert.InRange(position.Latitude, 58.5, 60);

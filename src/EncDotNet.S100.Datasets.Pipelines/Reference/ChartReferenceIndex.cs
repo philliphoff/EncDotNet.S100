@@ -153,6 +153,15 @@ public sealed partial class ChartReferenceIndex
     /// have no names, definitions or attributes.
     /// </param>
     /// <param name="portrayal">The portrayal catalogue, whose rule files and symbols are read.</param>
+    /// <param name="document">
+    /// The catalogue document whose viewing groups and display modes (S-100
+    /// Part 9 §9-13.3.12 to §9-13.3.18) name a feature type's viewing groups
+    /// and place them in a display category: the
+    /// <see cref="EffectivePortrayalCatalogue.Document"/> the product is drawn
+    /// with, so groups a portrayal workaround's overlay adds are placed where
+    /// the renderer shows them. <see langword="null"/> reads
+    /// <paramref name="portrayal"/>'s upstream document.
+    /// </param>
     /// <param name="cancellationToken">Cancels the build.</param>
     /// <returns>The index.</returns>
     /// <remarks>
@@ -171,10 +180,11 @@ public sealed partial class ChartReferenceIndex
         SpecRef spec,
         FeatureCatalogue? features,
         PortrayalCatalogueProvider portrayal,
+        PortrayalCatalogue? document = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(portrayal);
-        var catalogue = portrayal.Catalogue;
+        var catalogue = document ?? portrayal.Catalogue;
 
         var catalogueItems = CatalogueItems(catalogue);
         var vocabulary = new RuleVocabulary(

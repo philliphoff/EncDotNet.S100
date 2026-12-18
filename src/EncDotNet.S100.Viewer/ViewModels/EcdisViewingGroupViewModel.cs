@@ -22,16 +22,38 @@ internal sealed class EcdisViewingGroupViewModel : ViewModelBase
         int viewingGroupId,
         string name,
         string? description = null,
-        string? overrideLabel = null)
+        string? overrideLabel = null,
+        IReadOnlyList<string>? addedByWorkarounds = null)
     {
         _state = state;
         _specCode = specCode;
         Id = viewingGroupId;
         Name = name;
         Description = description;
+        AddedByWorkarounds = addedByWorkarounds ?? [];
+        AddedByLabel = AddedByWorkarounds.Count > 0
+            ? string.Format(CultureInfo.CurrentCulture, Strings.EcdisPanel_AddedByWorkaroundFormat, string.Join(", ", AddedByWorkarounds))
+            : null;
         DisplayLabel = ResolveDisplayLabel(viewingGroupId, name, description, overrideLabel);
-        Tooltip = BuildTooltip(viewingGroupId, name, description);
+        Tooltip = BuildTooltip(viewingGroupId, name, description, AddedByLabel);
     }
+
+    /// <summary>
+    /// The ids of the portrayal workarounds whose catalogue overlay declares
+    /// this group, which the upstream catalogue doesn't
+    /// (<see cref="EncDotNet.S100.Portrayals.EffectivePortrayalCatalogue.AddedViewingGroups"/>);
+    /// empty for an upstream group.
+    /// </summary>
+    public IReadOnlyList<string> AddedByWorkarounds { get; }
+
+    /// <summary>Whether a portrayal workaround added this group (<see cref="AddedByWorkarounds"/>).</summary>
+    public bool IsAddedByWorkaround => AddedByWorkarounds.Count > 0;
+
+    /// <summary>
+    /// The secondary label of a group a workaround added, e.g. "Added by
+    /// workaround s123.viewing-group-layer"; <see langword="null"/> otherwise.
+    /// </summary>
+    public string? AddedByLabel { get; }
 
     /// <summary>Integer viewing-group id.</summary>
     public int Id { get; }
@@ -97,7 +119,7 @@ internal sealed class EcdisViewingGroupViewModel : ViewModelBase
         return int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
     }
 
-    private static string BuildTooltip(int id, string name, string? description)
+    private static string BuildTooltip(int id, string name, string? description, string? addedBy)
     {
         var builder = new StringBuilder();
         builder.Append('#');
@@ -115,6 +137,12 @@ internal sealed class EcdisViewingGroupViewModel : ViewModelBase
         {
             builder.AppendLine();
             builder.Append(trimmedDescription);
+        }
+
+        if (addedBy is not null)
+        {
+            builder.AppendLine();
+            builder.Append(addedBy);
         }
 
         return builder.ToString();
