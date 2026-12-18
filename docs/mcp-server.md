@@ -141,11 +141,12 @@ edited.
 | `tides` | Tide and current stations and their predictions | 4 tools, ~2,100 tokens | 4 tools, ~2,100 tokens |
 | `library` | The Library: sources, items, downloads and SECOM services | 12 tools, ~4,300 tokens | 12 tools, ~4,300 tokens |
 | `warnings` | The navigational warnings panel and display | 9 tools, ~2,300 tokens | none |
+| `watch` | The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags | 7 tools, ~1,900 tokens | none |
 | `display` | Weather, bathymetry, AML and tide display, depth basis, display combinations, the legend and the chart reference | 15 tools, ~3,800 tokens | none |
 | `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure and range/bearing | 15 tools, ~5,200 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
-| `all` | Every toolset | 135 tools with test hooks, ~46,100 tokens | 43 tools, ~20,300 tokens |
+| `all` | Every toolset | 142 tools with test hooks, ~48,000 tokens | 43 tools, ~20,300 tokens |
 
 Profiles name a set of toolsets for a kind of task:
 
@@ -364,6 +365,29 @@ SoundCharts only.
 | `set_navigational_warning_display` | Yes | Sets how the map draws S-124 warnings; an omitted argument is left as it is, and both are kept after a restart. `showNavigationalWarnings` is the **Navigational warnings** switch in **Display controls** (S-98 §6.1.1, §12.12.2): off, the map draws no warning at all, not even the open card's, and no warning pick highlight, while the panel, cards and route findings keep working. `showNotYetInForce` is the display setting **Show warnings not yet in force**, as its check box in the map's **Display Settings** does. Off, the map draws only warnings in force at the view time; on, it also draws a warning not yet in force from its publication time until it starts. Ended and cancelled warnings are never drawn, and the warning on the open Warning card always is. Returns what `list_navigational_warnings` returns. That result also reports the switch as `showNavigationalWarnings`, the setting as `showNotYetInForce`, the view time the map draws at as `drawTime`, and for each part `drawn` (the map draws it now: in force, or not yet in force and published while the setting is on, or its Warning card is open; ended and cancelled parts aren't drawn, S-98 §12.12) and `drawnForCard` (drawn only because its card is open). |
 | `follow_warning_link` | Yes | Follows the link `text` (such as `106/26`; `occurrence` picks among repeats, default 1) in the open card, or in the card `datasetId`/`featureId`, as clicking it does: the linked warning is selected in the **Navigational warnings** panel and its card opens. Returns what `get_warning_cards` returns. |
 | `preview_warning_card` | Yes | Previews the part `featureId` of `datasetId` on the map with the pick highlight, as pointing at its card does when a pick hits several warnings; omit `featureId` to end the preview. Returns what `get_warning_cards` returns. |
+
+### Watch tools
+
+SoundCharts only. The tools read and change the shore watch that the
+**Watch** panel shows: the areas you watch, and what the watch finds in them
+while AIS is on. The tools themselves are in `EncDotNet.S100.Mcp` and work
+over the `EncDotNet.S100.Tracking.Watch` types, so another host that runs the
+same monitors can offer them.
+
+A result's `mine` is true when the item is in your sectors: the sectors you
+ticked in the **Areas** tab or, in an area with none ticked, the whole area.
+Only those count on the tabs. Vessels are given as `id` (such as
+`ais:235012345`), `mmsi` and `name`.
+
+| Tool | Changes state | What it does |
+|---|---|---|
+| `list_watch_areas` | No | Lists the areas, as the **Areas** tab does. Each has its `id`, `name`, the charted feature it was made from (`source`: `datasetId`, `featureId`, `featureType`; null for a drawn area), its close-approach `limits` (`preset`: `harbour`, `standard`, `coastal` or `custom`, `maxCpaMetres`, `maxTcpaMinutes`), `bounds`, `sectors` (each with `mine`), `hasMySectors` (false when the whole area is yours) and `reportingLines`. A line has its `positions`, `fromPoint` (made from a calling-in point's position and orientation, drawn dashed), `directions` (degrees true), `trafficFlow`, who must report (`minimumLengthMetres`, `shipTypes`; with neither, every vessel), `overdueAfterMinutes`, `callSign`, `channels` and `source`. `includeGeometry` adds each area's `outlines`. Also returns `watching` (AIS is on) and `quietServicePairs`. |
+| `add_watch_area` | Yes | Adds an area, as **Watch this area** on a picked feature or **New area** does. Give `featureId` (and optionally `datasetId` and `featureType`) of a charted VTS area, ship reporting service area, anchorage, fairway or TSS part, or a drawn `polygon` (`[[lat, lon], …]`, at least three corners) with an optional `name`. The calling-in points charted in the area become its reporting lines. Its limits are the ones the charted water suggests unless you pass `limits` (`harbour`, `standard` or `coastal`). The area is saved and watched whatever the view shows. Returns `added` (false when the feature was already watched; that area is returned) and the `area`, as `list_watch_areas` returns it, with its outlines. Returns `watch_feature_not_found` when no loaded chart has such a feature with a surface. |
+| `list_encounters` | No | Lists close approaches between vessels, as the **Encounters** tab does: pairs whose closest approach falls inside an area and is nearer and sooner than its limits (the tightest where areas overlap), alerting first, then the closest. Each has its two `vessels`, `areaId`, `sectorId`, `mine`, `state` (`pending_alert`, `alerting`, `pending_clear` or `clear`), `alerting`, `quiet` (`none`, `service_craft` or `ignored`), `triggeredAt`, `rangeMetres`, `cpaMetres`, `tcpaMinutes`, the `closestApproach` position and the `limits`. `includeQuiet` adds quiet pairs (tug, pilot, port tender and towing pairs, and pairs you ignored), listed while dangerous; `mineOnly` keeps those in your sectors. Also returns `alertingInMySectors` (the tab's count) and the `ignored` pairs. |
+| `list_reports` | No | Lists the reporting items, as the **Reports** tab does: one for each vessel that crossed a reporting line it must report on, oldest first. Each has its `id`, the `vessel`, area, line, sector and `place`, `mine`, `state` (`due`, then `overdue` after `dueBy`; `reported` or `not_required` once answered), `open`, `crossedAt`, `dueBy`, `answeredAt`, the crossing `position`, `courseDegrees` and the side it came `from`. `state` filters: `all` (the default), `open`, `due`, `overdue`, `answered`, `reported` or `not_required`; `mineOnly` keeps those in your sectors. Also returns `overdueInMySectors` (the tab's count). Items aren't kept after a restart. |
+| `answer_report` | Yes | Answers the item `id` with `answer` `reported` or `not_required`, as its **Reported** and **Not required** buttons do. An answered item can be answered again to correct it. The answer goes in the traffic log. Returns the item as `list_reports` does, or `report_not_found`. |
+| `list_anchored` | No | Lists the vessels at anchor, as the **Anchored** tab does. Each has the `vessel`, area and sector, `mine`, `anchorPosition`, `position`, `anchoredAt`, `swingRadiusMetres` and `swingRadiusSet`, `distanceFromAnchorMetres`, `outsideByMetres`, `dragging` and `draggingSince`, the charted anchorage it's in (`inAnchorage`, `anchorageName`) or `outsideAnchorage`, and any fairway or TSS part it's in (`inFairway`, `fairwayName`). `mineOnly` keeps those in your sectors. Also returns `alertingInMySectors`: those in your sectors that are dragging, outside an anchorage or in a fairway. |
+| `tag_vessel` | Yes | Sets the tags and note of the vessel `mmsi`, as its tag editor does. `tags` are tag ids or names (such as `dg`, `watch` or `Pilot required`) and replace the vessel's tags; a name no tag has makes a new tag of your own. `note` sets the note (`""` removes it). `expiry` is `end_of_shift` (the default), `twelve_hours` or `never`. An omitted argument keeps what the vessel has; `clear` removes its tags and note. Returns the vessel's `tags`, `note`, `expiry` and `expiresAt`, the tags made for this call (`created`) and every tag there is (`available`). Automatic tags from AIS aren't set here. |
 
 ### Tide tools
 
@@ -1382,6 +1406,8 @@ previous one.
 `pick_features`, `capture_app_screenshot`, the own-ship tools, `get_depth_basis`, `get_legend`, the chart reference tools, the split map tools, the panel, Timeline,
 dataset-state, display combination, notification, log, navigational warning, Library, SECOM and route tools, and the render
 statistics tools need the app's UI, so `s100 mcp serve` doesn't provide them.
+The [watch tools](#watch-tools) need the shore watch's areas and monitors,
+which `s100 mcp serve` doesn't run.
 
 ## Example prompts
 

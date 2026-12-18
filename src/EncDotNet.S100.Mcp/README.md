@@ -177,6 +177,11 @@ read-only tide and tidal current tools, `list_stations` and `predict`, over an
 [Tide tools](../../docs/mcp-server.md#tide-tools) and
 [Tidal current tools](../../docs/mcp-server.md#tidal-current-tools) describe them.
 
+`WatchMcpTools.Create` (namespace `EncDotNet.S100.Mcp.Watch`) builds the shore
+watch tools, in the `watch` toolset, over an `IShoreWatch` and an
+`IVesselTagging`; either may be null to leave its tools out. SoundCharts
+serves them. [Watch tools](../../docs/mcp-server.md#watch-tools) describes them.
+
 ## Security
 
 - The server listens on the loopback address by default, so other machines

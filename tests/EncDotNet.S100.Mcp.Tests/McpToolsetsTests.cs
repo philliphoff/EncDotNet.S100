@@ -9,6 +9,8 @@ using EncDotNet.S100.Mcp.Tides;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
 using EncDotNet.S100.Mcp.Tools.Tides;
+using EncDotNet.S100.Mcp.Tools.Watch;
+using EncDotNet.S100.Mcp.Watch;
 using ModelContextProtocol.Server;
 
 namespace EncDotNet.S100.Mcp.Tests;
@@ -63,6 +65,13 @@ public class McpToolsetsTests
         ["set_secom_identity"] = McpToolsets.Library,
         ["list_stations"] = McpToolsets.Tides,
         ["predict"] = McpToolsets.Tides,
+        ["list_watch_areas"] = McpToolsets.Watch,
+        ["add_watch_area"] = McpToolsets.Watch,
+        ["list_encounters"] = McpToolsets.Watch,
+        ["list_reports"] = McpToolsets.Watch,
+        ["answer_report"] = McpToolsets.Watch,
+        ["list_anchored"] = McpToolsets.Watch,
+        ["tag_vessel"] = McpToolsets.Watch,
     };
 
     [Fact]
@@ -189,7 +198,8 @@ public class McpToolsetsTests
                 new SecomServiceDirectory(Null<ISecomRegistry>()),
                 new SecomServerTrust(),
                 Null<ISecomIdentityReferences>()))
-            .Concat(TideMcpTools.Create(Null<ITideCatalogueSource>(), TimeProvider.System));
+            .Concat(TideMcpTools.Create(Null<ITideCatalogueSource>(), TimeProvider.System))
+            .Concat(WatchMcpTools.Create(Null<IShoreWatch>(), Null<IVesselTagging>()));
     }
 
     /// <summary>An implementation of <typeparamref name="T"/> that is never called: the tools are only created here.</summary>
