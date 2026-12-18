@@ -1,9 +1,10 @@
 # Depth cross section
 
-> Status: **Design settled, not built** (2026-12-17), tracked in
-> [#2124](https://github.com/philliphoff/EncDotNet.S100/issues/2124), with an
-> issue for each slice in §6. §8 records the answers to the questions the first
-> draft left open.
+> Status: **Built** (2026-12-18,
+> [#2124](https://github.com/philliphoff/EncDotNet.S100/issues/2124)), except
+> the note for the lowest level over a period (D15). §9 lists what differs from
+> the decisions below. To use it, see
+> [Depth cross sections](../cross-section.md).
 
 A cross section shows the depth along a line between two points on the map,
 such as across a narrow channel, with the water surface at the view time. As
@@ -12,7 +13,7 @@ of the line is deep enough.
 
 ![The Cross section tab at high water: the channel on the map with 167 m of the line highlighted, and below it the section, the tide curve and the navigable width over the day](cross-section/cross-section-tab.png)
 
-*The proposed tab, from the prototype. All data is synthetic.*
+*The tab as designed, from the prototype. All data is synthetic.*
 
 The mocks are the **Cross section · design pass** board on the
 *Navigation & time* page of the SoundCharts design canvas
@@ -176,7 +177,7 @@ chart shades as too shallow. A note beside the line says the section includes
 the water level and the chart doesn't, with a **Show on chart** button that sets
 **Water level adjustment** to **At view time**. The section never changes the
 setting by itself. When the setting is the lowest level over a period, the note
-says that instead.
+says that instead. That mode isn't in the viewer yet, so neither is its note.
 
 ### Missing and weak data
 
@@ -212,8 +213,8 @@ use it without the viewer.
 2. **Evaluate**, for a time and a needed depth. Resolves each sample with
    `WaterLevelSnapshot.Resolve`, as the clearance check does, and returns the
    surface, the stretches and the reasons for any gap. It reads no dataset
-   again, so it can run on every pointer move. The width over the day is the
-   same call at each step.
+   again, so moving the time is cheap. The width over the day is the same
+   calculation at each step.
 
 A stretch runs from its first deep-enough sample to its last, and the width is
 rounded down to a whole metre. It's never extended towards a sample that's too
@@ -262,14 +263,19 @@ width, needed depth and time are in text, not only in the drawing.
 
 ## 6. Slices
 
-1. **Library.** `CrossSection` in `EncDotNet.S100.Navigation`: build, evaluate,
+All five are merged.
+
+1. **Library** ([#2130](https://github.com/philliphoff/EncDotNet.S100/pull/2130)). `CrossSection` in `EncDotNet.S100.Navigation`: build, evaluate,
    stretches and dangers, with unit tests.
-2. **Tool and tab at one time.** The line, the section, the width and the
+2. **Tool and tab at one time** ([#2142](https://github.com/philliphoff/EncDotNet.S100/pull/2142)). The line, the section, the width and the
    states in D16–D20, following the time HUD.
-3. **Tide curve.** Dragging, high and low water, the width over the day and the
+3. **Tide curve** ([#2144](https://github.com/philliphoff/EncDotNet.S100/pull/2144)). Dragging, high and low water, the width over the day and the
    needed width.
-4. **Chart agreement.** The lag notice, **Show on chart** and split maps.
-5. **Agents.** The MCP tools, and an `s100` command if one is wanted.
+4. **Chart agreement** ([#2145](https://github.com/philliphoff/EncDotNet.S100/pull/2145)). The lag notice, **Show on chart** and split maps.
+5. **Agents.** `sample_cross_section` in both MCP hosts
+   ([#2141](https://github.com/philliphoff/EncDotNet.S100/pull/2141)), and the
+   SoundCharts tools with slice 2. There's no `s100` command, because no
+   scripting use was found for one.
 
 Later, in no order: a separate window, a vessel outline at its beam and draft,
 starting from a measurement or square to a route leg, sweeping along a route,
@@ -310,3 +316,33 @@ Tests that matter most:
    stretch ends.
 3. **Does the dock open smaller for this tab (D4)?** No. The dock keeps one
    height for all its tabs. This can change if 45% is a problem in use.
+
+## 9. As built
+
+What differs from the decisions, or settles something they left open:
+
+- **Redrawing (D1).** While a point is being placed or dragged, the section is
+  redrawn when the pointer pauses, not on every move.
+- **Dragging the line (D2).** The line drags only while the tool is on, so
+  panning can't move a line left on the map.
+- **High and low water (D5, D13).** The section's dotted lines are the day's
+  highest and lowest levels, and are left out unless the data covers the whole
+  day. The curve marks turns of at least 0.1 m on each side, so the two can
+  differ.
+- **Needed depth (D8).** Where the line crosses several legs, the one that needs
+  the most water is used. A crossed leg without a draft falls back to the
+  route's deepest leg. A missing required UKC counts as 0, and the tab says so.
+- **Needed width (D11).** The next time is looked for up to 15 days past the day
+  shown, within the data.
+- **The curve (D13).** Arrow keys move 10 minutes and dragging moves in 5-minute
+  steps. `End` goes to 23:59, because midnight belongs to the next day.
+- **Chart notes (D14, D15).** They're at the lower right of the tab, so the plot
+  doesn't move as they come and go. Two were added, for when adjustment is on
+  but the chart still leaves the water level out: for S-57, and for depths with
+  no declared vertical datum.
+
+**A width belongs to its exact line.** The section follows a geodesic, and the
+MCP `sample` tool follows a rhumb line between the same ends. In one check on
+NOAA data for Elliott Bay, Seattle, the two were at most 0.19 m apart on a 3 km
+line, but read different grid cells: one gave 1,884 m and the other 1,712 m. At
+the same points they agree exactly. One cell that's too shallow ends a stretch.
