@@ -133,7 +133,7 @@ edited.
 
 | Toolset | What its tools do | SoundCharts | `s100 mcp serve` |
 |---|---|---|---|
-| `query` | Read the loaded datasets: list, describe, find, identify, query, search and sample | 12 tools, ~6,200 tokens | 12 tools, ~6,200 tokens |
+| `query` | Read the loaded datasets: list, describe, find, identify, query, search and sample | 11 tools, ~7,700 tokens | 11 tools, ~7,700 tokens |
 | `datasets` | Open and close datasets by path, and add live data sources | 3 tools, ~400 tokens | 5 tools, ~800 tokens |
 | `presentation` | Palette, display category and mode, catalogue edition, time step, viewport and render to an image | 5 tools, ~1,100 tokens | 7 tools, ~2,000 tokens |
 | `routes` | Check and plan routes and map where a boat can go; in SoundCharts, also create, edit, import and export them | 24 tools, ~10,200 tokens | 3 tools, ~4,600 tokens |
@@ -143,7 +143,7 @@ edited.
 | `warnings` | The navigational warnings panel and display | 9 tools, ~2,300 tokens | none |
 | `watch` | The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags | 7 tools, ~1,900 tokens | none |
 | `display` | Weather, bathymetry, AML and tide display, depth basis, display combinations, the legend and the chart reference | 15 tools, ~3,800 tokens | none |
-| `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure and range/bearing | 15 tools, ~5,200 tokens | none |
+| `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure, range/bearing and the cross section shown | 18 tools, ~5,800 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
 | `all` | Every toolset | 142 tools with test hooks, ~48,000 tokens | 43 tools, ~20,300 tokens |
@@ -216,6 +216,7 @@ Both hosts provide these tools.
 | `nearest_features` | No | Ranks vector features by true distance from a point, for questions such as "nearest light to my position?" or "is this point inside a restricted area?". An area that contains the point is returned at `distanceMeters` 0 with `containment` `inside`. Every other feature reports the distance to the nearest point on its geometry (on a segment, not only a vertex) and `bearingDegrees` toward it. Works for every vector product, including S-101. Filters: `spec`, `datasetId`, `featureType` and `maxDistanceMeters`. `limit` (default 10) caps the list and sets `truncated`. Each match has `depth`, the feature's depth values as numbers in metres where it has any, named as `sample`'s depth result names them: `depthRangeMinimumMeters` (DRVAL1), `depthRangeMaximumMeters` (DRVAL2), `valueOfSoundingMeters` (VALSOU) and the `waterLevelEffect` code (WATLEV). `includeAttributes: true` adds `attributes`, every attribute as encoded (`code` and `rawValue`; a complex attribute's parts as `complex.sub`); use `describe_feature` for decoded values and geometry. |
 | `search_features` | No | Finds vector features by name. Searches the `OBJNAM`, `NOBJNM` and `objectName` attributes (including S-101) and the `name` and `displayName` of the repeatable `featureName` complex attribute (GML products). Matches case-insensitive substrings by default; `exact` matches whole names and `caseSensitive` matches case. Scope with `spec`, `datasetId` and a spatial `query`. Overlapping chart cells of different usage bands each chart the same object, so a search returns one hit per cell. Set `finestOnly` to keep a chart-cell hit (S-101, S-401 or S-57) only where its cell is in the finest band at the feature's position, ranked as `check_route` ranks cells; cells of the same scale are peers and both copies stay. Each match reports `matchedName` and `matchedAttribute`. Paged. |
 | `sample` | No | Samples a `quantity` at a point (`latitude`, `longitude`) or along a `polyline`. `depth` is charted depth by the route check's rule: S-102 first, otherwise the finest overlapping S-101, S-401 or translated S-57 cell's dredged area, depth area or nearest sounding (within 250 m). The result has `waterMask` (`water`, `land` or `uncharted`) and `depth` with its `kind` (`bathymetry`, `dredged_area`, `depth_area` or `sounding`), `datasetId`, `featureId` (for `describe_feature`) or S-102 `gridCell`, an area's `depthRangeMinimumMeters` and `depthRangeMaximumMeters`, `verticalDatum` and `lowConfidence`; `depth` is `null` where nothing charts one. With a `time`, it adds `waterLevel` (S-104, otherwise a tide prediction where the host has them on; `status` `applied`, `datum_mismatch`, `no_coverage`, `before_start`, `after_end` or `no_data`) and `availableDepthMeters`, the depth plus the water level where it applies, as `check_route` computes clearance. `water_level` (S-104), `current` (S-111) and `weather` (a GRIB2 or NetCDF grid) sample the nearest grid cell or station: `time` (or a `times` envelope) picks the nearest time step of a dataset whose range contains it, and a time outside every covering dataset's range returns `time_out_of_range` by default; see [Times outside the data](#times-outside-the-data). Without a time, SoundCharts samples water level, current and weather at its map's view time, and with the map split `map` (an id from `list_maps`) names the map whose time to use (without it, the active map); `s100 mcp serve` takes the first time step and returns `map_not_found` for any `map`. Depth without a time stays charted only. A grid, or any other coverage product whose processor can be sampled, answers with a `value` of `$kind` `"fields"`: a `fields` list in which each entry has a `name`, the `quantity` it measures (such as `significant_wave_height` or `wind_speed`), its `unit` (such as `m` or `kn`) and its `value`, with a `period` (`start`, `end` and `statistic`, such as `accumulation`) when the value is a total or maximum over a time interval, plus the `sampleTime` and the cell or station read. A grid's fields are its parameters at the nearest grid point, such as `wave.hs` (m), `wave.period` (s), `wave.dir` (deg), `wind.u` and `wind.v` (m/s), `wind.speed` (m/s) and `wind.speed.kn` (kn), `wind.from_direction` (deg) and `pressure.msl`; wind speed and direction are worked out from U and V when the file has only those. `spec` pins one product (`S-102` for depth reads the bathymetry only); with a `spec`, `quantity` can be left out. A `polyline` returns `samples` in order, each with `legIndex`, `vertexIndex` (`null` between vertices), `distanceMeters` and its `result` (or `depth`), or an `error` (`code`, `message`) where that point has no value; `spacingMeters` adds points between the vertices along each rhumb-line leg, up to 2,000 samples. For depth, `shoalest` names the shallowest sample, by available depth when a time is given. When no point has a value because of the requested time, the call returns `time_out_of_range`. For depth at a point, `minDepthMeters` (with optional `clearanceMeters`, default 0, and `searchRadiusMeters`, default 5,000 and at most 20,000; it looks within 500 m on 5 m cells first, then widens on coarser ones) also checks whether the point is navigable: charted water at least that deep, with no danger in it and that much room from land, shoal water, dangers and uncharted water. The result adds `navigable`, and when it's false, `notNavigableReason` (`land`, `uncharted`, `shoal`, `hazard`, `no_depth` or `too_close`) and `nearestNavigable`: the nearest point that qualifies, with its `latitude`, `longitude`, `depthMeters` (the least round it), `depth` (as a depth sample gives it, the finest cell winning), `clearanceMeters`, and the `distanceMeters` and `bearingDegrees` from the point; or a `reason` when nothing in the radius qualifies. It searches the same grid `get_navigability_grid` builds. CAP has no coverage, so it returns `spec_not_supported_for_tool`; use `identify_features`. |
+| `sample_cross_section` | No | Returns a depth cross section along a straight line between two positions, and the navigable width at a needed depth, at one time or over a period. See [Sample a cross section](#sample-a-cross-section). |
 | `check_route` | No | Checks a route against the loaded data: land, drying ground, chart coverage, restricted and S-122 protected areas, and S-124 warnings; with a safety contour and depth, also depths and charted dangers; with a draft, the under-keel clearance; with an air draft, bridge spans against it; with wind or wave limits, the weather forecast along the route at the ETAs. Returns the verdict, each check's status, the findings, the clearance and the weather. See [Check a route](#check-a-route). |
 | `plan_route` | Only with `routeName` | Suggests a route between stops (`from`, `to` and, for a whole itinerary in one call, `via`) for a `vessel` (the object `check_route` takes), and checks it. See [Plan a route](#plan-a-route). |
 | `get_navigability_grid` | No | Returns water, land and charted depth over a box on a regular grid, with overlapping chart cells resolved as `check_route` resolves them. The reply is a summary: cell counts by class, the shoalest navigable cell, the largest connected navigable area, and, with `connect`, whether two positions join through navigable water. The grid itself goes to a file for code to read, by path on the server's machine or as an `s100://grids/{id}` resource from any client; `includeImage` adds a PNG. See [Navigability over an area](#navigability-over-an-area). |
@@ -299,9 +300,10 @@ others by the same amount, so each keeps its offset from the active map.
 offset, as its time chip does. `list_maps` and `get_timeline_state` report
 each map's `time`, whether it's `live` and its `liveOffset`, and the
 link. Offsets are ISO 8601 durations, such as `PT6H12M` or `-PT45M`.
-`identify_features`, `pick_features` and `sample` without a time use the
-named map's time, `get_depth_basis` with `map` reads the water level
-adjustment that map draws at its time, and `pick_features`' `shownIn` reports
+`identify_features`, `pick_features`, `sample` and `sample_cross_section`
+without a time use the named map's time, `get_depth_basis` with `map` reads
+the water level adjustment that map draws at its time, and `pick_features`'
+`shownIn` reports
 `not_at_time` for a map that doesn't draw the feature at its time. Pane times
 aren't saved: a restored split opens every pane at the start-up time, linked,
 with no offsets. `s100 mcp serve` has one map and returns `map_not_found` for
@@ -680,7 +682,7 @@ reports this as the dataset's `viewingGroups`.
 | `set_range_bearing` | Yes | Turns the **Range & bearing** map tool on (any other map tool goes off) and sets what it's given, as typing on its card does. `origin` is a position string the card accepts (`32°35.224'S 061°17.710'E`, `-32.587, 61.295`), `{latitude, longitude}` (or `{lat, lon}`) or a `[lat, lon]` pair. `range` is metres as a number, or a string with a unit (`2,000 km`, `1079.9 NM`, `1.2 mi`, `500 m`; a bare `M` is refused); a string without a unit is in the Distance unit setting. `bearing` is degrees true. A given range or bearing is locked, and with an origin, range and bearing the end is fixed. `geometry` (`rhumb` or `greatCircle`, remembered) sets how the bearing line runs and the end is computed; the range ring and `rings` (`{interval, count}`, or `false` to turn them off) are geodesic circles either way. Returns what `get_range_bearing` returns. |
 | `get_range_bearing` | No | Returns the Range & bearing tool: `active`, `phase` (`placing_origin`, `following` or `fixed`), `geometry`, the `origin` and `end` (decimal degrees and the card's text), `rangeMetres`, `rangeNauticalMiles`, `bearingDegrees`, `rangeLocked`, `bearingLocked`, `reverseBearingDegrees` (on a great circle not the bearing + 180°), the `rings` and the `earthModel` with its `earthRadiusMetres`. Values are unrounded; the card shows them rounded. |
 | `set_cross_section` | Yes | Shows a depth cross section between `a` and `b` (each a position string, `{latitude, longitude}` (or `{lat, lon}`) or a `[lat, lon]` pair), or changes the one shown: draws the line on the map and opens the **Cross section** tab. An end you omit stays; the first call needs both. With an active route that has a draft, `draft`, `squat` and `required_ukc` (metres) replace the route's values for this section; without one, `needed_depth` replaces the Safety Depth. The wrong kind is refused and changes nothing. `reset` true drops the values set before. Doesn't turn the map tool on. Returns what `get_cross_section` returns. |
-| `get_cross_section` | No | Returns the cross section shown, once it's worked out: `shown`, `toolActive`, the ends `a` and `b`, `lengthMetres`, `bearingDegrees`, the `time` (the active map's view time), the `need` (`neededDepthMetres`, its `source`: `crossed_leg`, `deepest_leg` or `safety_depth`, and its parts), `navigableWidthMetres` (the longest single stretch; 0 when none is deep enough, null outside the water-level data), `atLeast`, `navigableWidthLessUncertaintyMetres`, `shortfallMetres`, `deepestDepthMetres`, the `stretches`, the `dangers` within 50 m of the line, the `waterLevel` (whether it's applied and why not, predicted, high and low water for the day), `sampleSpacingMetres` and `depthDatasets`. The line is a geodesic, so `sample` along the same two vertices, which runs on a rhumb line, can read neighbouring grid cells. See [Depth cross sections](cross-section.md). |
+| `get_cross_section` | No | Returns the cross section shown, once it's worked out: `shown`, `toolActive`, the ends `a` and `b`, `lengthMetres`, `bearingDegrees`, the `time` (the active map's view time), the `need` (`neededDepthMetres`, its `source`: `crossed_leg`, `deepest_leg` or `safety_depth`, and its parts), `navigableWidthMetres` (the longest single stretch; 0 when none is deep enough, null outside the water-level data), `isAtLeast`, `navigableWidthLessUncertaintyMetres`, `shortfallMetres`, `deepestDepthMetres`, the `stretches`, the `dangers` within 50 m of the line, the `waterLevel` (whether it's applied and why not, predicted, high and low water for the day), `sampleSpacingMetres` and `depthDatasets`. The line is a geodesic, so `sample` along the same two vertices, which runs on a rhumb line, can read neighbouring grid cells; `sample_cross_section` runs on the same geodesic. See [Depth cross sections](cross-section.md). |
 | `clear_cross_section` | Yes | Closes the cross section shown, as **Close section** does: removes its line and its tab. Does nothing without one. |
 
 A typical sequence:
@@ -1030,6 +1032,81 @@ settings, the meeting departure nearest `departure`, `windowConfidence`, and
 which never meet your settings. A departure that meets your settings with
 lower confidence still counts as meeting them; `windowConfidence` lists the
 reasons among the meeting departures, as the caveat on the window.
+
+## Sample a cross section
+
+`sample_cross_section` answers "how wide is the deep part, and when?" along a
+straight line, such as one across a channel. It reads charted depth and water
+level as `sample` and `check_route` do, so all three agree for the same point
+and time. It only reads: to show a section in SoundCharts, use
+`set_cross_section`, which works out the same widths at its map's view time.
+
+Pass these arguments:
+
+- `a` and `b`: the ends of the line, each `{"latitude": …, "longitude": …}` or
+  `[lat, lon]`. Widths are measured along the line, so draw it square to the
+  channel.
+- The needed depth: either `neededDepthMeters`, or `draftMeters` with optional
+  `squatMeters` and `requiredUkcMeters` (default 0), which are added.
+- `time`: the time of the water level. Without it, SoundCharts uses its map's
+  view time, and with the map split `map` names the map. `s100 mcp serve` uses
+  the first water-level step on the line, or now when no dataset has one.
+  `timeBasis` says which was used: `requested`, `map`, `first_step` or `now`.
+- `times`: a `range` (a width every 30 minutes) or a `series` (every
+  `stepSeconds`) adds `widths` beside the section at `time`, at most 500. An
+  `instant` stands in for `time`.
+- `outOfRange`: what to do when `time` is outside the water-level data.
+  `error` (default) returns `time_out_of_range`; `nearest` uses the nearest
+  time with data, and sets `timeStatus`. Unlike `sample`, there's no tolerance
+  of one step past the ends, as in `check_route`.
+- `maxSamples`: the most samples to return (default 50; `0` for none).
+
+```json
+{
+  "a": [47.6, -122.42],
+  "b": [47.601, -122.415],
+  "draftMeters": 9.5,
+  "requiredUkcMeters": 1.5,
+  "time": "2026-12-17T08:00:00Z",
+  "times": "{\"kind\":\"series\",\"from\":\"2026-12-17T00:00:00Z\",\"to\":\"2026-12-18T00:00:00Z\",\"stepSeconds\":600}"
+}
+```
+
+The result has:
+
+- `navigableWidthMeters`: the longest single stretch where charted depth plus
+  water level is at least `neededDepthMeters`, rounded down to a whole metre.
+  Stretches are never added. `isAtLeast` is `true` when the real width may be
+  more. `navigableWidthLessUncertaintyMeters` takes off the S-102 uncertainty.
+  When the width is 0, `shortfallMeters` says how much water is missing.
+- `stretches`: each with `startMeters` and `endMeters` from A, `widthMeters`,
+  `shallowestDepthMeters`, and what ends it (`startLimit` and `endLimit`:
+  `too_shallow`, `danger`, `gap` or `line_end`).
+- `gaps`: the parts that aren't counted, with a `reason`: `no_charted_depth`,
+  `sounding_only`, `outside_water_level_time` or `danger`.
+- `dangers`: charted wrecks, obstructions and rocks within 50 m of the line,
+  each with its `judgement`: `deep_enough`, `too_shallow` or `unknown_depth`.
+  The last two end the stretch they stand in.
+- `samples`: the distance from A, charted depth and kind, water level and its
+  status, and the sum. Thinning keeps the two ends and the shallowest sample of
+  each run between them. `sampleSpacingMeters` is the spacing the widths use,
+  and `returnedEveryMeters` the length each returned sample stands for.
+  `isSpacingLimited` is `true` when the line is too long for the data's own
+  spacing (2,000 samples).
+- `depthSources` and `waterLevelSources`, with their vertical datums. A tide
+  prediction's `source` has the caveat to quote.
+- `confidence`: `charted_depth_from_s101`, `datum_unconfirmed` and
+  `water_level_predicted`, as `check_route` gives them.
+- `waterLevelReasons`: why no water level is applied at some samples. With
+  `datum_mismatch`, `no_coverage` or `no_data`, the depth there is at chart
+  datum, for the same needed depth.
+
+`stretches`, `gaps` and `dangers` list at most 100 entries each;
+`stretchCount`, `gapCount` and `dangerCount` give the totals. In `widths`, a
+`navigableWidthMeters` left out means that the time is outside the water-level
+data. When none of the window has data, the call returns `time_out_of_range`.
+
+The result isn't for navigation.
 
 ## Navigability over an area
 

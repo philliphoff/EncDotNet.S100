@@ -61,7 +61,8 @@ public static class S100McpTools
     /// </param>
     /// <param name="mapDrawState">
     /// What the host's map draws, so <c>identify_features</c> with no time
-    /// matches it and <c>sample</c> with no time follows its time, or
+    /// matches it and <c>sample</c> and <c>sample_cross_section</c> with no
+    /// time follow its time, or
     /// <c>null</c> when the host has no map. An
     /// <see cref="EncDotNet.S100.Hosting.IMapCapabilityAccessor{TCapability}"/>
     /// (a host with several maps) lets the tool's <c>map</c> argument name one.
@@ -88,6 +89,7 @@ public static class S100McpTools
             new DescribeFeatureTool(catalog),
             new DescribeFeatureTypeTool(),
             new SampleTool(catalog, transforms, routeCheckSources, TimeProvider.System, mapDrawState),
+            new SampleCrossSectionTool(catalog, routeCheckSources, TimeProvider.System, mapDrawState),
             mapDrawState is null ? new IdentifyFeaturesTool(catalog) : new IdentifyFeaturesTool(catalog, mapDrawState),
             new NearestFeaturesTool(catalog),
             new QueryFeaturesTool(catalog),

@@ -29,6 +29,7 @@ public class McpToolsetsTests
         ["describe_feature"] = McpToolsets.Query,
         ["describe_feature_type"] = McpToolsets.Query,
         ["sample"] = McpToolsets.Query,
+        ["sample_cross_section"] = McpToolsets.Query,
         ["identify_features"] = McpToolsets.Query,
         ["nearest_features"] = McpToolsets.Query,
         ["query_features"] = McpToolsets.Query,

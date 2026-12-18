@@ -26,7 +26,7 @@ internal sealed record CrossSectionStretchDto(
     [property: Description("Its first sample's distance from A in metres.")] double StartMetres,
     [property: Description("Its last sample's distance from A in metres.")] double EndMetres,
     [property: Description("Its width along the line, rounded down to a whole metre.")] double WidthMetres,
-    [property: Description("True when the real width may be more: it ends at a gap or the end of the line, or its depths are the minimums of S-101 areas.")] bool AtLeast,
+    [property: Description("True when the real width may be more: it ends at a gap or the end of the line, or its depths are the minimums of S-101 areas.")] bool IsAtLeast,
     [property: Description("The least depth in it with the water level, in metres.")] double ShallowestDepthMetres);
 
 /// <summary>A charted danger beside the shown section.</summary>
@@ -42,7 +42,7 @@ internal sealed record CrossSectionDangerDto(
 [Description("The water level the section uses.")]
 internal sealed record CrossSectionWaterLevelDto(
     [property: Description("True when a water level is applied on any of the line.")] bool Applied,
-    [property: Description("Why it isn't applied on all of it: NoCoverage, BeforeStart, AfterEnd, NoData or DatumMismatch. Depths there are at chart datum.")] IReadOnlyList<string> Reasons,
+    [property: Description("Why it isn't applied on all of it: no_coverage, before_start, after_end, no_data or datum_mismatch, as sample_cross_section gives them. For no_coverage, no_data and datum_mismatch, depths there are at chart datum.")] IReadOnlyList<string> Reasons,
     [property: Description("True when the view time is outside the water-level data: there's no width.")] bool OutsideData,
     [property: Description("True when it's a tide prediction, which leaves out wind, pressure and river flow.")] bool Predicted,
     [property: Description("True when a vertical datum isn't declared; the level is applied anyway.")] bool DatumUnconfirmed,
@@ -64,7 +64,7 @@ internal sealed record ShownCrossSectionDto(
     [property: Description("The active map's view time, which the section is at.")] DateTimeOffset? Time,
     [property: Description("The needed depth.")] CrossSectionNeedDto? Need,
     [property: Description("The navigable width in metres: the longest single stretch. 0 when none is deep enough, null outside the water-level data.")] double? NavigableWidthMetres,
-    [property: Description("True when the navigable width may be more.")] bool AtLeast,
+    [property: Description("True when the navigable width may be more.")] bool IsAtLeast,
     [property: Description("The width with the S-102 uncertainty taken off, in metres.")] double? NavigableWidthLessUncertaintyMetres,
     [property: Description("How much water is missing at the deepest point when no stretch is deep enough, in metres; null otherwise.")] double? ShortfallMetres,
     [property: Description("The greatest depth along the line with the water level, in metres.")] double? DeepestDepthMetres,
@@ -154,7 +154,7 @@ internal sealed class GetCrossSectionTool
                 }))],
             evaluation is null ? null : new CrossSectionWaterLevelDto(
                 evaluation.HasSurface,
-                [.. evaluation.WaterLevelReasons.Select(r => r.ToString())],
+                [.. evaluation.WaterLevelReasons.Select(r => JsonNamingPolicy.SnakeCaseLower.ConvertName(r.ToString()))],
                 evaluation.IsOutsideWaterLevelTime,
                 evaluation.IsPredicted,
                 evaluation.IsDatumUnconfirmed,
@@ -304,7 +304,8 @@ internal static class CrossSectionMcpAdapters
                 "Returns the depth cross section SoundCharts shows: its ends, the view time, the needed depth and where it " +
                 "comes from, the navigable width (the longest single stretch deep enough, with the water level), the other " +
                 "stretches, the charted dangers beside the line and the water level used. Waits until the section is " +
-                "worked out. Set it with set_cross_section, and the time with set_view_time.",
+                "worked out. Set it with set_cross_section, and the time with set_view_time. sample_cross_section reads " +
+                "any line, at any time or over a period, without showing it.",
             SerializerOptions = McpAdapterShared.Options,
         });
     }
