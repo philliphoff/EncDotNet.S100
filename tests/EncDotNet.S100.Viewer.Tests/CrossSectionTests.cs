@@ -557,6 +557,25 @@ public sealed class CrossSectionTests : IDisposable
         Assert.True(CrossSectionText.Widest(fixture.Current.Active)!.IsAtLeast);
     }
 
+    [AvaloniaFact]
+    public async Task The_plot_draws_when_another_thread_used_its_type_first()
+    {
+        // A static pen, brush or dash style that's an AvaloniaObject belongs to
+        // the thread that first touches the type, and can't be drawn from others.
+        var type = typeof(CrossSectionPlotControl);
+        await Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(type.TypeHandle), Token);
+
+        using var fixture = new Fixture();
+        fixture.Place(OverShoalA, OverShoalB);
+        using var host = fixture.ShowTab();
+        Assert.NotEmpty(host.CaptureFrame());
+
+        // Another test may have touched the type first, so look at the fields too.
+        Assert.DoesNotContain(
+            type.GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic),
+            f => f.GetValue(null) is AvaloniaObject);
+    }
+
     [Theory]
     [InlineData(10, 5, 2)]
     [InlineData(1, 5, 0.2)]

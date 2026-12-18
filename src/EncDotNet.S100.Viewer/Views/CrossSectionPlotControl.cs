@@ -54,8 +54,8 @@ internal sealed class CrossSectionPlotControl : Control
     private const double LabelGap = 13;
     private const double EndRadius = 8;
 
-    private static readonly DashStyle Dashes = new([4, 3], 0);
-    private static readonly DashStyle Dots = new([1, 3], 0);
+    private static readonly ImmutableDashStyle Dashes = new([4, 3], 0);
+    private static readonly ImmutableDashStyle Dots = new([1, 3], 0);
 
     static CrossSectionPlotControl()
     {
