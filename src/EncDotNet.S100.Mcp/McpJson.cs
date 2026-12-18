@@ -6,6 +6,7 @@ using EncDotNet.S100.Mcp.Tools;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
 using EncDotNet.S100.Mcp.Tools.Tides;
+using EncDotNet.S100.Mcp.Tools.Watch;
 using ModelContextProtocol;
 
 namespace EncDotNet.S100.Mcp;
@@ -115,6 +116,14 @@ public static class McpJson
 [JsonSerializable(typeof(RemoveSourceResult))]
 [JsonSerializable(typeof(SetSourceOptionsResult))]
 [JsonSerializable(typeof(LibraryIdleResult))]
+// Shore watch tool results (#2051).
+[JsonSerializable(typeof(ListWatchAreasResult))]
+[JsonSerializable(typeof(AddWatchAreaResult))]
+[JsonSerializable(typeof(ListEncountersResult))]
+[JsonSerializable(typeof(ListReportsResult))]
+[JsonSerializable(typeof(AnswerReportResult))]
+[JsonSerializable(typeof(ListAnchoredResult))]
+[JsonSerializable(typeof(TagVesselResult))]
 // Tide prediction tool results (#1452).
 [JsonSerializable(typeof(ListTideStationsResult))]
 [JsonSerializable(typeof(PredictTideResult))]
@@ -160,6 +169,8 @@ public static class McpJson
 [JsonSerializable(typeof(LibrarySourceNotFound))]
 [JsonSerializable(typeof(LibraryItemNotFound))]
 [JsonSerializable(typeof(LibraryChangeRejected))]
+[JsonSerializable(typeof(WatchFeatureNotFound))]
+[JsonSerializable(typeof(ReportNotFound))]
 [JsonSerializable(typeof(TideCatalogueNotAvailable))]
 [JsonSerializable(typeof(TideStationNotFound))]
 [JsonSerializable(typeof(NoTideStationNear))]
@@ -181,5 +192,6 @@ public static class McpJson
 [JsonSerializable(typeof(double))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(long?))]
+[JsonSerializable(typeof(long))]
 [JsonSerializable(typeof(string[]))]
 internal sealed partial class McpToolsJsonContext : JsonSerializerContext;

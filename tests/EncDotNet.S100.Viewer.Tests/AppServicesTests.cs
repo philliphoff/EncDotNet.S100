@@ -31,4 +31,14 @@ public sealed class AppServicesTests : IDisposable
         Assert.NotNull(alerts);
         Assert.NotNull(services.GetRequiredService<WatchPanelViewModel>());
     }
+
+    // The MCP tool groups resolve the watch services too (#2051). The app
+    // builds the host on the UI thread, before the main window.
+    [AvaloniaFact]
+    public void The_mcp_server_host_can_be_built_with_the_watch_tools()
+    {
+        var services = App.ConfigureServices();
+
+        Assert.NotNull(services.GetRequiredService<Services.McpServerHost>());
+    }
 }

@@ -853,6 +853,24 @@ public partial class App : Application
                 sp.GetRequiredService<NavigationalWarningsViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<PickReportViewModel>()),
+            // The shore watch (#2051), over the Watch panel's services.
+            new McpTools.Groups.WatchMcpToolGroup(
+                new McpTools.Groups.ViewerShoreWatch(
+                    new McpTools.Groups.ViewerShoreWatchServices
+                    {
+                        Areas = sp.GetRequiredService<Services.Watch.WatchAreaState>(),
+                        Workflow = sp.GetRequiredService<Services.Watch.WatchAreaWorkflow>(),
+                        Features = sp.GetRequiredService<Services.Watch.ChartWatchFeatures>(),
+                        Encounters = sp.GetRequiredService<Services.Watch.WatchEncounterService>(),
+                        Reports = sp.GetRequiredService<Services.Watch.WatchReportingService>(),
+                        Anchors = sp.GetRequiredService<Services.Watch.WatchAnchorService>(),
+                        Ais = sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>(),
+                        Time = sp.GetRequiredService<TimeProvider>(),
+                    },
+                    UiThread.InvokeAsync),
+                new McpTools.Groups.ViewerVesselTagging(
+                    sp.GetRequiredService<Services.DynamicSources.Ais.VesselTagState>(),
+                    UiThread.InvokeAsync)),
             new McpTools.Groups.RouteMcpToolGroup(
                 routes,
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>(),

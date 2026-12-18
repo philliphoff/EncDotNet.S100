@@ -175,6 +175,32 @@ tide prediction and S-111 gaps with a tidal current prediction, and say so in
 the result's `Source`. To build them as MCP tools, use `TideMcpTools` in
 [`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
 
+### Watch tools
+
+These are in the `Watch/` folder and read the shore watch through two host
+seams: `IShoreWatch`, which returns a `ShoreWatchSnapshot` of the
+`EncDotNet.S100.Tracking.Watch` types (the `WatchAreaSet`, the sectors the
+operator covers, and what `AreaEncounterMonitor`, `ReportingMonitor` and
+`AnchorWatch` found) and adds areas and answers reports, and
+`IVesselTagging`, which keeps the operator's vessel tags. The tools only
+translate; whether an item is in the operator's sectors comes from
+`WatchSectorSelection`.
+
+| Type | MCP name | What it does |
+|---|---|---|
+| `ListWatchAreasTool` | `list_watch_areas` | Lists the watch areas with their limits, sectors and reporting lines. |
+| `AddWatchAreaTool` | `add_watch_area` | Watches a charted area by feature id, or adds a drawn polygon. |
+| `ListEncountersTool` | `list_encounters` | Lists close approaches between vessels in the areas. |
+| `ListReportsTool` | `list_reports` | Lists the reporting items, due, overdue and answered. |
+| `AnswerReportTool` | `answer_report` | Answers a reporting item. |
+| `ListAnchoredTool` | `list_anchored` | Lists the vessels at anchor, with swing circle, dragging and anchorage. |
+| `TagVesselTool` | `tag_vessel` | Sets a vessel's tags and note. |
+
+SoundCharts runs them over its Watch panel's services. To build them as MCP
+tools, use `WatchMcpTools` in
+[`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
+[Watch tools](../../docs/mcp-server.md#watch-tools) describes them.
+
 ### Viewer-only tools
 
 Some tools need the live viewer UI, such as `pick_features`,

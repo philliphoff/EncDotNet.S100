@@ -35,6 +35,7 @@ public class McpToolsetsViewerTests
         [typeof(TideDisplayMcpToolGroup)] = McpToolsets.Display,
         [typeof(TidesMcpToolGroup)] = McpToolsets.Tides,
         [typeof(ViewerStateMcpToolGroup)] = McpToolsets.Map,
+        [typeof(WatchMcpToolGroup)] = McpToolsets.Watch,
     };
 
     [Fact]
