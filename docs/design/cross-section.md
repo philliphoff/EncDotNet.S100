@@ -1,7 +1,9 @@
 # Depth cross section
 
-> Status: **Design settled, not built** (2026-12-17). §8 records the answers to
-> the questions the first draft left open.
+> Status: **Design settled, not built** (2026-12-17), tracked in
+> [#2124](https://github.com/philliphoff/EncDotNet.S100/issues/2124), with an
+> issue for each slice in §6. §8 records the answers to the questions the first
+> draft left open.
 
 A cross section shows the depth along a line between two points on the map,
 such as across a narrow channel, with the water surface at the view time. As
