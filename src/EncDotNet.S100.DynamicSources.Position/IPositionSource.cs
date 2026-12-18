@@ -10,8 +10,14 @@ public interface IPositionSource
     /// <summary>Display and capability metadata for this position source.</summary>
     PositionSourceMetadata Metadata { get; }
 
-    /// <summary>Opens a streaming subscription to this position source.</summary>
+    /// <summary>Creates a streaming subscription to this position source.</summary>
+    /// <remarks>
+    /// The subscription is returned idle: attach its event handlers, then call
+    /// <see cref="IPositionSubscription.Start"/>. A driver must not connect or raise any
+    /// event before <see cref="IPositionSubscription.Start"/>.
+    /// </remarks>
     /// <param name="request">Desired accuracy and update-rate preferences.</param>
+    /// <returns>The idle subscription.</returns>
     IPositionSubscription Subscribe(PositionSubscriptionRequest request);
 
     /// <summary>
@@ -59,6 +65,7 @@ public interface IPositionSource
             subscription.ConnectionStatusChanged += OnStatus;
             try
             {
+                subscription.Start();
                 OnStatus(subscription, EventArgs.Empty);
                 using var registration = cancellationToken.Register(
                     static state => ((TaskCompletionSource<PositionFix?>)state!).TrySetCanceled(),

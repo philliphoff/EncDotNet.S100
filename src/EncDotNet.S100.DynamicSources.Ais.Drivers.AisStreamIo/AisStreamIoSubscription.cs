@@ -22,6 +22,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private AisSubscriptionRequest _activeRequest;
     private IWebSocketTextTransport? _transport;
     private Task? _loop;
+    private bool _disposed;
     // Completed when the areas change, so they're sent without waiting for a message.
     private TaskCompletionSource _areasChanged = NewSignal();
     private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
@@ -70,9 +71,13 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         return true;
     }
 
-    internal void Start()
+    public void Start()
     {
-        _loop = Task.Run(() => RunLoopAsync(_cts.Token));
+        lock (_stateLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            _loop ??= Task.Run(() => RunLoopAsync(_cts.Token));
+        }
     }
 
     private async Task RunLoopAsync(CancellationToken cancellationToken)
@@ -254,10 +259,17 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
     public async ValueTask DisposeAsync()
     {
+        Task? loop;
+        lock (_stateLock)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            loop = _loop;
+        }
         _cts.Cancel();
         try
         {
-            if (_loop is not null) await _loop.ConfigureAwait(false);
+            if (loop is not null) await loop.ConfigureAwait(false);
         }
         catch (OperationCanceledException) { /* normal shutdown */ }
         IWebSocketTextTransport? transport;

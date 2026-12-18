@@ -711,6 +711,9 @@ public sealed class AggregatedAisFeatureSource :
                 {
                     subscription.TryUpdateAreas(_request.Areas);
                 }
+
+                // Only now that the handlers are attached may the driver raise reports.
+                subscription.Start();
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

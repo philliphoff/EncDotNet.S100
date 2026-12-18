@@ -51,6 +51,7 @@ public sealed class AddinConnectionTests
         }
 
         subscription.ConnectionStatusChanged += Check;
+        subscription.Start();
         Check(null, EventArgs.Empty);
         var reported = await failed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 

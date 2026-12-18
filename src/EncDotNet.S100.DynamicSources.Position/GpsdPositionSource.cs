@@ -108,59 +108,7 @@ public sealed class GpsdPositionSource : IPositionSource
             _timeProvider,
             _logger,
             _reconnectDelay,
-            _auxiliaryFieldTtl,
-            startImmediately: true);
-    }
-
-    /// <inheritdoc />
-    public async Task<PositionFix?> GetCurrentPositionAsync(
-        PositionSubscriptionRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        var tcs = new TaskCompletionSource<PositionFix?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var subscription = new GpsdSubscription(
-            _openStream,
-            Metadata.DisplayName,
-            _timeProvider,
-            _logger,
-            _reconnectDelay,
-            _auxiliaryFieldTtl,
-            startImmediately: false);
-
-        void OnFix(object? sender, PositionFix fix)
-        {
-            if (fix.Quality != PositionFixQuality.NoFix)
-            {
-                tcs.TrySetResult(fix);
-            }
-        }
-
-        void OnStatus(object? sender, EventArgs e)
-        {
-            var state = subscription.ConnectionStatus.State;
-            if (state is PositionConnectionState.PermissionDenied
-                or PositionConnectionState.Unavailable
-                or PositionConnectionState.Stopped)
-            {
-                tcs.TrySetResult(null);
-            }
-        }
-
-        subscription.FixReceived += OnFix;
-        subscription.ConnectionStatusChanged += OnStatus;
-        try
-        {
-            subscription.Start();
-            using var registration = cancellationToken.Register(
-                static state => ((TaskCompletionSource<PositionFix?>)state!).TrySetCanceled(),
-                tcs);
-            return await tcs.Task.ConfigureAwait(false);
-        }
-        finally
-        {
-            subscription.FixReceived -= OnFix;
-            subscription.ConnectionStatusChanged -= OnStatus;
-        }
+            _auxiliaryFieldTtl);
     }
 
     private static async ValueTask<Stream> OpenTcpStreamAsync(string host, int port, CancellationToken ct)
@@ -224,7 +172,9 @@ public sealed class GpsdPositionSource : IPositionSource
         private readonly TimeSpan _reconnectDelay;
         private readonly TimeSpan _auxTtl;
         private readonly CancellationTokenSource _cts = new();
-        private Task _pumpTask = Task.CompletedTask;
+        private readonly Lock _startLock = new();
+        private Task? _pumpTask;
+        private bool _disposed;
         private volatile PositionConnectionStatus _connectionStatus = PositionConnectionStatus.Connecting;
 
         private (double Hdop, DateTimeOffset At)? _hdop;
@@ -237,8 +187,7 @@ public sealed class GpsdPositionSource : IPositionSource
             TimeProvider timeProvider,
             ILogger logger,
             TimeSpan reconnectDelay,
-            TimeSpan auxTtl,
-            bool startImmediately)
+            TimeSpan auxTtl)
         {
             _openStream = openStream;
             _displayName = displayName;
@@ -246,13 +195,16 @@ public sealed class GpsdPositionSource : IPositionSource
             _logger = logger;
             _reconnectDelay = reconnectDelay;
             _auxTtl = auxTtl;
-            if (startImmediately)
-            {
-                Start();
-            }
         }
 
-        public void Start() => _pumpTask = Task.Run(() => PumpLoopAsync(_cts.Token));
+        public void Start()
+        {
+            lock (_startLock)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _pumpTask ??= Task.Run(() => PumpLoopAsync(_cts.Token));
+            }
+        }
 
         public PositionConnectionStatus ConnectionStatus => _connectionStatus;
 
@@ -399,10 +351,25 @@ public sealed class GpsdPositionSource : IPositionSource
 
         public async ValueTask DisposeAsync()
         {
+            Task? pumpTask;
+            lock (_startLock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                pumpTask = _pumpTask;
+            }
+
             await _cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await _pumpTask.ConfigureAwait(false);
+                if (pumpTask is not null)
+                {
+                    await pumpTask.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

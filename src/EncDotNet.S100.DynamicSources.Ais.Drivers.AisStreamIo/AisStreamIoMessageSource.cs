@@ -77,7 +77,6 @@ public sealed class AisStreamIoMessageSource : IAisMessageSource
             Metadata.DisplayName,
             request,
             _loggerFactory.CreateLogger<AisStreamIoSubscription>());
-        subscription.Start();
         return subscription;
     }
 }

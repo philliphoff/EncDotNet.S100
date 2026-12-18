@@ -189,6 +189,10 @@ public sealed class AggregatedAisViewerTests
         public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
         public event EventHandler<AisTargetLost>? TargetLost;
 
+        public void Start()
+        {
+        }
+
         public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
         {
             ActiveRequest = ActiveRequest with { Areas = areas };

@@ -8,6 +8,13 @@ namespace EncDotNet.S100.DynamicSources.Ais;
 /// </summary>
 /// <remarks>
 /// <para>
+/// <b>Starting.</b> <see cref="IAisMessageSource.Subscribe"/> returns the
+/// subscription idle: it opens no connection and raises no event until
+/// <see cref="Start"/> is called. Attach the event handlers first, then call
+/// <see cref="Start"/>, so no report is raised before a handler is there to
+/// receive it.
+/// </para>
+/// <para>
 /// <b>Threading.</b> Events may be raised on any thread; consumers
 /// that update UI state must marshal themselves.
 /// </para>
@@ -51,6 +58,14 @@ public interface IAisSubscription : IAsyncDisposable
     /// aging sweep.
     /// </summary>
     event EventHandler<AisTargetLost>? TargetLost;
+
+    /// <summary>
+    /// Opens the upstream stream and begins raising events. Attach the event
+    /// handlers before calling it: reports that arrive while no handler is
+    /// attached are dropped. Calls after the first have no effect.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The subscription has been disposed.</exception>
+    void Start();
 
     /// <summary>
     /// Replaces <see cref="AisSubscriptionRequest.Areas"/> without tearing the subscription

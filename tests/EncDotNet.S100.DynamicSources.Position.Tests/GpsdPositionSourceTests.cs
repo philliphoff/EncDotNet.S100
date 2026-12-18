@@ -81,6 +81,7 @@ public sealed class GpsdPositionSourceTests
             }
         };
         sub.FixReceived += (_, f) => gotFix.TrySetResult(f);
+        sub.Start();
 
         gate.TrySetResult();
         await sawNoFix.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);

@@ -261,6 +261,11 @@ an `IAisSubscription`:
   disappearance signal. Services such as aisstream.io leave it silent and rely
   on `Sweep`.
 
+`IAisMessageSource.Subscribe` returns the subscription idle: it connects and
+raises events only once you call `IAisSubscription.Start()`. Attach the event
+handlers first, so no report arrives before a handler is there to receive it.
+`AisDynamicFeatureSource` and `AggregatedAisFeatureSource` do this for you.
+
 Every `IAisSubscription` also exposes `ConnectionStatus` (`AisConnectionStatus`
 with `AisConnectionState`, error message, `AisConnectionFailure` classification
 and `RetryAt`) and `ConnectionStatusChanged`, so a host can distinguish a
@@ -661,6 +666,12 @@ public sealed class ReplayAisMessageSource : IAisMessageSource
                 SpeedOverGround = Speed.FromKnots(sogKnots),
                 CourseOverGround = Angle.FromDegrees(cogDegrees),
             });
+        }
+
+        // Begin raising events: the caller has attached its handlers. Open your
+        // transport or replay loop here, never in the constructor or Subscribe.
+        public void Start()
+        {
         }
 
         // Return false if your driver needs a new subscription to change areas.

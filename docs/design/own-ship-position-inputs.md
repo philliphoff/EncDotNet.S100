@@ -103,8 +103,9 @@ adapters, and the aggregation layer.
   - `Metadata` (provider identity, display name, capability flags such as
     whether continuous streaming, one-shot queries, or heading-only readings are
     supported).
-  - `Subscribe(PositionSubscriptionRequest)` returning `IPositionSubscription`
-    for continuous live fixes and heading updates.
+  - `Subscribe(PositionSubscriptionRequest)` returning an idle
+    `IPositionSubscription` for continuous live fixes and heading updates. The
+    driver connects only when the caller calls `Start()`.
   - `GetCurrentPositionAsync(PositionSubscriptionRequest?, CancellationToken)` for
     one-shot "My location" requests. Sources that do not expose a dedicated
     one-shot RPC can satisfy this via the default interface implementation by
@@ -114,6 +115,9 @@ adapters, and the aggregation layer.
   - `ConnectionStatusChanged` event
   - `FixReceived` event (`PositionFix`)
   - `HeadingReceived` event (`HeadingReading`)
+  - `Start()`: opens the stream or OS location session and begins raising
+    events. Callers attach their handlers first, so no fix is raised with none
+    attached. Idempotent; throws `ObjectDisposedException` after disposal.
 
 ## 4. Multi-Source Aggregation & Hybrid Standby (`AggregatedPositionProvider`)
 

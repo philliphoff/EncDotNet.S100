@@ -128,6 +128,8 @@ public sealed class AisDynamicFeatureSource :
             subscription.StaticVoyageDataReceived += OnStaticVoyageDataReceived;
             subscription.TargetLost += OnTargetLost;
             _subscription = subscription;
+            // Only now that the handlers are attached may the driver raise reports.
+            subscription.Start();
         }
     }
 
