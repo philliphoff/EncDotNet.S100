@@ -756,6 +756,9 @@ public sealed class AggregatedPositionProvider : IAsyncDisposable, IDisposable
         sub.FixReceived += onFix;
         sub.HeadingReceived += onHeading;
         sub.ConnectionStatusChanged += onStatus;
+
+        // Only now that the handlers are attached may the driver raise fixes.
+        sub.Start();
     }
 
     private static IPositionSubscription? DetachSubscriptionLocked(ProviderSlot slot)

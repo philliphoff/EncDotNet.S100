@@ -205,6 +205,7 @@ public sealed class GrpcPositionSource : IPositionSource
             subscription.ConnectionStatusChanged += OnStatus;
             try
             {
+                subscription.Start();
                 OnStatus(subscription, EventArgs.Empty);
                 using var registration = ct.Register(
                     static state => ((TaskCompletionSource<PositionFix?>)state!).TrySetCanceled(),
@@ -284,7 +285,9 @@ public sealed class GrpcPositionSource : IPositionSource
         private readonly Channel<PositionClientCommand> _outbound = Channel.CreateUnbounded<PositionClientCommand>(
             new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
         private readonly CancellationTokenSource _cts = new();
-        private readonly Task _pumpTask;
+        private readonly Lock _startLock = new();
+        private Task? _pumpTask;
+        private bool _disposed;
         private volatile PositionConnectionStatus _streamStatus = PositionConnectionStatus.Connecting;
 
         public GrpcPositionSubscription(
@@ -311,8 +314,15 @@ public sealed class GrpcPositionSource : IPositionSource
             {
                 _host.StatusChanged += OnHostStatusChanged;
             }
+        }
 
-            _pumpTask = Task.Run(() => RunStreamLoopAsync(_cts.Token));
+        public void Start()
+        {
+            lock (_startLock)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _pumpTask ??= Task.Run(() => RunStreamLoopAsync(_cts.Token));
+            }
         }
 
         public PositionConnectionStatus ConnectionStatus => _host?.Status switch
@@ -552,6 +562,18 @@ public sealed class GrpcPositionSource : IPositionSource
 
         public async ValueTask DisposeAsync()
         {
+            Task? pumpTask;
+            lock (_startLock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                pumpTask = _pumpTask;
+            }
+
             if (_host is not null)
             {
                 _host.StatusChanged -= OnHostStatusChanged;
@@ -561,7 +583,10 @@ public sealed class GrpcPositionSource : IPositionSource
             await _cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await _pumpTask.ConfigureAwait(false);
+                if (pumpTask is not null)
+                {
+                    await pumpTask.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

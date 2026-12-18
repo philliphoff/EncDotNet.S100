@@ -14,6 +14,13 @@ month. For package versions and release assets, see
   `AisDynamicFeatureSource` and `AggregatedAisFeatureSource` start their
   subscriptions themselves; a custom driver must implement `Start()` and open
   its transport there.
+- **Position subscriptions start explicitly.** `IPositionSource.Subscribe`
+  likewise returns an idle `IPositionSubscription` with a new `Start()`, so the
+  first fixes from a fast NMEA, gpsd, add-in or device location source are no
+  longer raised before a handler is attached. `AggregatedPositionProvider` and
+  the default `GetCurrentPositionAsync` start their subscriptions themselves.
+  `NmeaPositionSource` and `GpsdPositionSource` no longer override
+  `GetCurrentPositionAsync`; call it through `IPositionSource`.
 - **S-57 to S-101 conversion passes more S-158 checks.** Four Critical
   findings that `s100 validate` reported on converted cells are fixed. A wreck
   with both `VALSOU` and `CATWRK` keeps only the sounding, or the category when
