@@ -2995,8 +2995,18 @@ public partial class App : Application
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>()));
 
         // Cross section (#2126): shown only while there's a section; placing B opens it.
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            return new CrossSectionChartViewModel(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentState>(),
+                () => settings.WaterLevelAdjustment = EncDotNet.S100.Viewer.Services.Depth.WaterLevelAdjustmentMode.AtViewTime,
+                sp.GetService<ITimeFormatProvider>());
+        });
         services.AddSingleton(sp => new CrossSectionViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+            sp.GetRequiredService<CrossSectionChartViewModel>(),
             sp.GetService<IMarinerSettingsProvider>(),
             sp.GetService<ITimeFormatProvider>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter(

@@ -369,7 +369,7 @@ public sealed class CrossSectionTideTests : IDisposable
                 mariner: null,
                 new Utc(),
                 action => Dispatcher.UIThread.Post(action));
-            Tab = new CrossSectionViewModel(Service, mariner: null, new Utc());
+            Tab = new CrossSectionViewModel(Service, CrossSectionChartTests.Unadjusted(Service), mariner: null, new Utc());
             State.SetLine(A, B);
             Service.SetEdits(new CrossSectionEdits { Needed = Depth.FromMetres(needed) });
             Settle();

@@ -15173,4 +15173,30 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_CrossSectionNeededWidth" xml:space="preserve">
     <value>Optional: list the times the line is at least this wide</value>
   </data>
+  <data name="CrossSection_ChartStillShowsFormat" xml:space="preserve">
+    <value>Chart still shows {0}</value>
+    <comment>Cross section tab (#2128): the chart hasn't been redrawn for the section's time yet. {0} is the time it shows, e.g. 09:40</comment>
+  </data>
+  <data name="CrossSection_ChartStillCharted" xml:space="preserve">
+    <value>Chart still shows charted depths</value>
+    <comment>Cross section tab: water level adjustment was just turned on and the chart hasn't been redrawn yet</comment>
+  </data>
+  <data name="CrossSection_ChartNotAdjusted" xml:space="preserve">
+    <value>The section includes the water level, the chart doesn't</value>
+    <comment>Cross section tab: water level adjustment is off</comment>
+  </data>
+  <data name="CrossSection_ChartProductFormat" xml:space="preserve">
+    <value>The chart doesn't add the water level to {0} depths</value>
+    <comment>Cross section tab: water level adjustment is on, but not for this product. {0} is e.g. S-57</comment>
+  </data>
+  <data name="CrossSection_ChartUndeclaredDatum" xml:space="preserve">
+    <value>The chart doesn't add the water level: a vertical datum isn't declared</value>
+    <comment>Cross section tab: water level adjustment is on, but leaves out depths whose datum isn't declared</comment>
+  </data>
+  <data name="CrossSection_ShowOnChart" xml:space="preserve">
+    <value>Show on chart</value>
+  </data>
+  <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
+    <value>Add the water level to the chart's depths: sets Water level adjustment to At view time</value>
+  </data>
 </root>

@@ -1512,6 +1512,8 @@ the navigable width: the longest single stretch that's deep enough. A tide curve
 beside it shows the level and width over the day; drag it to move the view time,
 or enter a **Needed width** to list when the line is that wide. The needed
 depth is the active route's draft, squat and required UKC, or **Safety Depth**.
+The tab also says when the chart beside it shows another time or leaves out the
+water level; **Show on chart** turns **Water level adjustment** on.
 See [Depth cross sections](../../docs/cross-section.md).
 
 Routes are ordered waypoints joined by legs. They stay on the map and are saved

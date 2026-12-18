@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **The Cross section tab says when the chart differs.** While the chart is
+  still being redrawn for a new time, the tab shows the time it's at, such as
+  `Chart still shows 09:40`. With **Water level adjustment** off, **Show on
+  chart** adds the water level to the chart too. In a split map, the tab names
+  the map it's for. See
+  [When the chart shows something else](cross-section.md#when-the-chart-shows-something-else).
 - **Tide curve in the Cross section tab.** A curve beside the section shows the
   water level over the day, with high and low water, and the navigable width
   under it. Drag it to move the view time. Enter a **Needed width** to list when
