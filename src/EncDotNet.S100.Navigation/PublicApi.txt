@@ -316,6 +316,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Navigation.ChartedDepth? Depth { get; }
         public EncDotNet.S100.Quantities.Length Distance { get; }
         public int Index { get; }
+        public bool IsLand { get; }
         public EncDotNet.S100.DataModel.GeoPosition Position { get; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.IWaterLevelSeries> Series { get; }
     }

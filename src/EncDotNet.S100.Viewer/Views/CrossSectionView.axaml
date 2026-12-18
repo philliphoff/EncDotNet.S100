@@ -1,0 +1,209 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:v="using:EncDotNet.S100.Viewer.Views"
+             x:Class="EncDotNet.S100.Viewer.Views.CrossSectionView"
+             x:DataType="vm:CrossSectionViewModel">
+
+    <!-- The Cross section tab (cross-section design note D4–D10): the width and
+         what it's measured against on the left, the section beside it. -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.body">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontFeatures" Value="+tnum" />
+        </Style>
+        <Style Selector="TextBlock.width">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontFeatures" Value="+tnum" />
+        </Style>
+        <Style Selector="TextBlock.width.navigable"><Setter Property="Foreground" Value="{DynamicResource SuccessColor}" /></Style>
+        <Style Selector="TextBlock.width.tooShallow"><Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" /></Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <Style Selector="TextBox.field">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontFeatures" Value="+tnum" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="5,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox.field.invalid">
+            <Setter Property="BorderBrush" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="248,*">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <!-- The right gutter keeps the overlay scrollbar off the text. -->
+            <StackPanel Margin="12,4,14,10" Spacing="6">
+                <StackPanel Opacity="{Binding ContentOpacity}" Spacing="3" IsVisible="{Binding HasSection}">
+                    <TextBlock Classes="label" Text="{x:Static loc:Strings.CrossSection_NavigableWidth}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding WidthTooltip}">
+                        <TextBlock Classes="width"
+                                   Classes.navigable="{Binding IsNavigable}"
+                                   Classes.tooShallow="{Binding IsTooShallow}"
+                                   AutomationProperties.AutomationId="CrossSection.Width"
+                                   AutomationProperties.Name="{Binding WidthAccessibleName}"
+                                   AutomationProperties.HelpText="{Binding WidthTooltip}"
+                                   Text="{Binding WidthText}" />
+                        <Border VerticalAlignment="Center" Padding="5,1" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderColor}" IsVisible="{Binding IsPredicted}">
+                            <TextBlock Classes="label"
+                                       AutomationProperties.AutomationId="CrossSection.Predicted"
+                                       Text="{x:Static loc:Strings.CrossSection_NotePredicted}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Classes="body" AutomationProperties.AutomationId="CrossSection.Need" Text="{Binding NeedText}" />
+                    <ItemsControl AutomationProperties.AutomationId="CrossSection.Others"
+                                  ItemsSource="{Binding Others}" IsVisible="{Binding Others.Count}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String"><TextBlock Classes="body" Text="{Binding}" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl AutomationProperties.AutomationId="CrossSection.Notes"
+                                  ItemsSource="{Binding Notes}" IsVisible="{Binding Notes.Count}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String"><TextBlock Classes="muted" Margin="0,1" Text="{Binding}" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button AutomationProperties.AutomationId="CrossSection.GoToData"
+                            Classes="Outline"
+                            Height="26" MinHeight="0" Padding="8,0" FontSize="11.5"
+                            HorizontalAlignment="Left"
+                            IsVisible="{Binding GoToDataText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Command="{Binding GoToDataCommand}"
+                            Content="{Binding GoToDataText}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionGoToTime}" />
+                </StackPanel>
+
+                <Border Height="1" Background="{DynamicResource BorderColor}" />
+                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                    <TextBlock Grid.Row="0" Classes="label" IsVisible="{Binding HasDraft}"
+                               Text="{x:Static loc:Strings.CrossSection_Draft}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="DraftBox" Classes="field" IsVisible="{Binding HasDraft}"
+                             AutomationProperties.AutomationId="CrossSection.Draft"
+                             AutomationProperties.Name="{x:Static loc:Strings.CrossSection_Draft}"
+                             Text="{Binding DraftText}" />
+                    <TextBlock Grid.Row="1" Classes="label" IsVisible="{Binding HasDraft}"
+                               Text="{x:Static loc:Strings.CrossSection_Squat}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="SquatBox" Classes="field" IsVisible="{Binding HasDraft}"
+                             AutomationProperties.AutomationId="CrossSection.Squat"
+                             AutomationProperties.Name="{x:Static loc:Strings.CrossSection_Squat}"
+                             Text="{Binding SquatText}" />
+                    <TextBlock Grid.Row="2" Classes="label" IsVisible="{Binding HasDraft}"
+                               Text="{x:Static loc:Strings.CrossSection_Ukc}" />
+                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="UkcBox" Classes="field" IsVisible="{Binding HasDraft}"
+                             AutomationProperties.AutomationId="CrossSection.RequiredUkc"
+                             AutomationProperties.Name="{x:Static loc:Strings.CrossSection_Ukc}"
+                             Text="{Binding UkcText}" />
+                    <TextBlock Grid.Row="3" Classes="label" IsVisible="{Binding !HasDraft}"
+                               Text="{x:Static loc:Strings.CrossSection_Needed}" />
+                    <TextBox Grid.Row="3" Grid.Column="1" x:Name="NeededBox" Classes="field" IsVisible="{Binding !HasDraft}"
+                             AutomationProperties.AutomationId="CrossSection.NeededDepth"
+                             AutomationProperties.Name="{x:Static loc:Strings.CrossSection_Needed}"
+                             Text="{Binding NeededText}" />
+                </Grid>
+                <TextBlock Classes="error" AutomationProperties.AutomationId="CrossSection.NeedError"
+                           Text="{Binding NeedError}" IsVisible="{Binding NeedError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="muted" AutomationProperties.AutomationId="CrossSection.NeedDetail"
+                           Text="{Binding NeedDetail}" IsVisible="{Binding NeedDetail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="muted" AutomationProperties.AutomationId="CrossSection.NeedSource"
+                           Text="{Binding NeedSource}" IsVisible="{Binding NeedSource, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsNeedEdited}">
+                    <TextBlock Classes="body" FontWeight="SemiBold" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="CrossSection.Changed"
+                               Text="{x:Static loc:Strings.CrossSection_Changed}" />
+                    <Button Grid.Column="1" Classes="Ghost"
+                            AutomationProperties.AutomationId="CrossSection.Reset"
+                            Height="22" MinHeight="0" Padding="6,0" FontSize="11.5"
+                            Command="{Binding ResetCommand}"
+                            Content="{x:Static loc:Strings.CrossSection_Reset}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionReset}" />
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource BorderColor}" />
+                <TextBlock Classes="mono" AutomationProperties.AutomationId="CrossSection.Line" Text="{Binding LineText}" />
+                <Grid ColumnDefinitions="18,*" RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <TextBlock Grid.Row="0" Classes="label" Text="{x:Static loc:Strings.CrossSection_EndA}" />
+                    <StackPanel Grid.Row="0" Grid.Column="1">
+                        <TextBox x:Name="ABox" Classes="field"
+                                 Classes.invalid="{Binding AError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                 AutomationProperties.AutomationId="CrossSection.EndA"
+                                 AutomationProperties.Name="{x:Static loc:Strings.Label_CrossSectionEndA}"
+                                 Text="{Binding AText}" />
+                        <TextBlock Classes="error" Text="{Binding AError}"
+                                   IsVisible="{Binding AError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Classes="label" Text="{x:Static loc:Strings.CrossSection_EndB}" />
+                    <StackPanel Grid.Row="1" Grid.Column="1">
+                        <TextBox x:Name="BBox" Classes="field"
+                                 Classes.invalid="{Binding BError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                 AutomationProperties.AutomationId="CrossSection.EndB"
+                                 AutomationProperties.Name="{x:Static loc:Strings.Label_CrossSectionEndB}"
+                                 Text="{Binding BText}" />
+                        <TextBlock Classes="error" Text="{Binding BError}"
+                                   IsVisible="{Binding BError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Panel Grid.Column="1">
+            <TextBlock AutomationProperties.AutomationId="CrossSection.Empty"
+                       Text="{Binding EmptyText}" IsVisible="{Binding !HasSection}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextWrapping="Wrap" FontSize="11.5" Opacity="0.6" />
+            <Grid RowDefinitions="Auto,*,Auto" Margin="4,4,8,4"
+                  IsVisible="{Binding HasSection}" Opacity="{Binding ContentOpacity}">
+                <!-- The marked point's depth, and the time; they wrap apart in a narrow window. -->
+                <WrapPanel Margin="4,0,0,2">
+                    <TextBlock Classes="mono" Margin="0,0,20,0"
+                               AutomationProperties.AutomationId="CrossSection.Readout" Text="{Binding Readout}" />
+                    <TextBlock Classes="mono" Foreground="{DynamicResource MutedColor}"
+                               AutomationProperties.AutomationId="CrossSection.Time" Text="{Binding TimeText}" />
+                </WrapPanel>
+                <v:CrossSectionPlotControl Grid.Row="1" x:Name="SectionPlot"
+                                           MinHeight="80"
+                                           TextElement.FontFamily="{StaticResource MonoFontFamily}"
+                                           AutomationProperties.AutomationId="CrossSection.Plot"
+                                           AutomationProperties.Name="{x:Static loc:Strings.CrossSection_Plot}"
+                                           AutomationProperties.HelpText="{x:Static loc:Strings.CrossSection_PlotHelp}"
+                                           Plot="{Binding Plot}"
+                                           CursorDistance="{Binding Cursor, Mode=OneWay}"
+                                           AccentBrush="{DynamicResource AccentBrush}"
+                                           SuccessColor="{DynamicResource SuccessColor}"
+                                           DestructiveColor="{DynamicResource DestructiveColor}"
+                                           WarningColor="{DynamicResource WarningColor}"
+                                           MutedColor="{DynamicResource MutedColor}"
+                                           InkColor="{DynamicResource ForegroundColor}"
+                                           SurfaceColor="{DynamicResource CardBackgroundColor}" />
+                <TextBlock Grid.Row="2" Classes="muted" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="4,2,0,0"
+                           AutomationProperties.AutomationId="CrossSection.Sources"
+                           ToolTip.Tip="{Binding SourceText}" Text="{Binding SourceText}" />
+            </Grid>
+        </Panel>
+    </Grid>
+</UserControl>

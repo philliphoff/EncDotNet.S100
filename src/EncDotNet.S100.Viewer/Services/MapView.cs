@@ -71,6 +71,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private IDatasetLoaderService? _layerStackLoader;
     private MapToolContext? _toolContext;
     private ToolOverlayController? _toolOverlay;
+    private CrossSections.CrossSectionOverlayController? _crossSectionOverlay;
     private Watch.WatchAreaOverlayController? _watchOverlay;
     private OwnShipSelectionOverlayController? _ownShipOverlay;
     private SplitMapOverlayController? _splitOverlay;
@@ -638,6 +639,16 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             UiThread.RunOrPost,
             Host.RequestRedraw);
 
+        // The cross section stays on every map until it's closed, each with the
+        // width at its own time (#2126, D3).
+        _crossSectionOverlay = new CrossSections.CrossSectionOverlayController(
+            Host,
+            _services.GetRequiredService<CrossSections.CrossSectionService>(),
+            Id,
+            _services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
+            UiThread.RunOrPost,
+            Host.RequestRedraw);
+
         // Own ship on the map (own-ship UX design P3): select, drag and the
         // context menu, with its handles drawn on every map.
         if (_services.GetService<DynamicSources.OwnShip.OwnShipMapEditor>() is { } ownShipEditor)
@@ -946,6 +957,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _dynamicSourceOverlayHost = null;
         _toolOverlay?.Dispose();
         _toolOverlay = null;
+        _crossSectionOverlay?.Dispose();
+        _crossSectionOverlay = null;
         _watchOverlay?.Dispose();
         _watchOverlay = null;
         _ownShipOverlay?.Dispose();

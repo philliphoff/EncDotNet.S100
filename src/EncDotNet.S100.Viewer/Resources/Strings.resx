@@ -14810,4 +14810,307 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Label_NavWarnings_ClearArea" xml:space="preserve">
     <value>Show warnings in all areas</value>
   </data>
+  <data name="CrossSection_Title" xml:space="preserve">
+    <value>Cross section</value>
+  </data>
+  <data name="Label_Activity_CrossSection" xml:space="preserve">
+    <value>Cross section</value>
+  </data>
+  <data name="Label_CrossSectionMode" xml:space="preserve">
+    <value>Cross section</value>
+  </data>
+  <data name="Tooltip_CrossSectionMode" xml:space="preserve">
+    <value>Cross section ({0}): click A, then B, to see the depth and navigable width between them</value>
+    <comment>{0} is the keyboard shortcut.</comment>
+  </data>
+  <data name="Menu_CrossSectionMode" xml:space="preserve">
+    <value>Cross Section Mode</value>
+  </data>
+  <data name="CrossSection_PlaceA" xml:space="preserve">
+    <value>Cross section: click A</value>
+  </data>
+  <data name="CrossSection_PlaceB" xml:space="preserve">
+    <value>Cross section: click B</value>
+  </data>
+  <data name="CrossSection_LineFormat" xml:space="preserve">
+    <value>A–B {0} · {1}T</value>
+    <comment>The line's length and true bearing.</comment>
+  </data>
+  <data name="CrossSection_Swap" xml:space="preserve">
+    <value>Swap ends</value>
+  </data>
+  <data name="Tooltip_CrossSectionSwap" xml:space="preserve">
+    <value>Swap A and B, which mirrors the section</value>
+  </data>
+  <data name="CrossSection_Close" xml:space="preserve">
+    <value>Close section</value>
+  </data>
+  <data name="Tooltip_CrossSectionClose" xml:space="preserve">
+    <value>Remove the line from the map and close this tab</value>
+  </data>
+  <data name="CrossSection_NavigableWidth" xml:space="preserve">
+    <value>Navigable width</value>
+  </data>
+  <data name="CrossSection_WidthFormat" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="CrossSection_WidthAtLeastFormat" xml:space="preserve">
+    <value>≥ {0} m</value>
+    <comment>A width that may be more.</comment>
+  </data>
+  <data name="CrossSection_WidthUnknown" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="CrossSection_WidthAccessibleFormat" xml:space="preserve">
+    <value>Navigable width {0}</value>
+  </data>
+  <data name="CrossSection_WidthAtLeastAccessibleFormat" xml:space="preserve">
+    <value>at least {0} m</value>
+  </data>
+  <data name="CrossSection_WidthUnknownAccessible" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="CrossSection_NeedMetFormat" xml:space="preserve">
+    <value>of the line is {0} deep or more</value>
+  </data>
+  <data name="CrossSection_NeedNotMetFormat" xml:space="preserve">
+    <value>No part of the line is {0} deep. The deepest point is {1} short.</value>
+  </data>
+  <data name="CrossSection_NeedNotMetNoDepthFormat" xml:space="preserve">
+    <value>No depth to compare with the {0} needed</value>
+  </data>
+  <data name="CrossSection_NeedUnknownFormat" xml:space="preserve">
+    <value>{0} needed</value>
+  </data>
+  <data name="CrossSection_NeedRouteFormat" xml:space="preserve">
+    <value>Draft {0} + squat {1} + UKC {2}</value>
+  </data>
+  <data name="CrossSection_NeedNoUkcFormat" xml:space="preserve">
+    <value>Draft {0} + squat {1}, no required UKC set</value>
+  </data>
+  <data name="CrossSection_NeedCrossedLegFormat" xml:space="preserve">
+    <value>From leg {0} of the active route</value>
+  </data>
+  <data name="CrossSection_NeedDeepestLegFormat" xml:space="preserve">
+    <value>The line crosses no leg with a draft: from leg {0}, the route's deepest</value>
+  </data>
+  <data name="CrossSection_NeedSafetyDepth" xml:space="preserve">
+    <value>From Safety Depth: there's no active route with a draft</value>
+  </data>
+  <data name="CrossSection_OtherFormat" xml:space="preserve">
+    <value>Also {0}, {1}–{2} m from A</value>
+  </data>
+  <data name="CrossSection_OtherMoreFormat" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="CrossSection_WidthTooltip" xml:space="preserve">
+    <value>The longest single stretch that's deep enough, measured along the line. A line that isn't square to the channel overstates the width: 20° off adds 6%.</value>
+  </data>
+  <data name="CrossSection_WidthTooltipUncertaintyFormat" xml:space="preserve">
+    <value>With the S-102 uncertainty taken off: {0}.</value>
+  </data>
+  <data name="CrossSection_WidthTooltipDangersFormat" xml:space="preserve">
+    <value>Charted dangers within {0} m of the line end a stretch when they're too shallow or of unknown depth.</value>
+  </data>
+  <data name="CrossSection_Needed" xml:space="preserve">
+    <value>Needed depth</value>
+  </data>
+  <data name="CrossSection_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="CrossSection_Squat" xml:space="preserve">
+    <value>Squat</value>
+  </data>
+  <data name="CrossSection_Ukc" xml:space="preserve">
+    <value>Required UKC</value>
+  </data>
+  <data name="CrossSection_Changed" xml:space="preserve">
+    <value>Changed for this section</value>
+  </data>
+  <data name="CrossSection_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Tooltip_CrossSectionReset" xml:space="preserve">
+    <value>Go back to the route's values, or to Safety Depth</value>
+  </data>
+  <data name="CrossSection_EndA" xml:space="preserve">
+    <value>A</value>
+  </data>
+  <data name="CrossSection_EndB" xml:space="preserve">
+    <value>B</value>
+  </data>
+  <data name="Label_CrossSectionEndA" xml:space="preserve">
+    <value>Position of A</value>
+  </data>
+  <data name="Label_CrossSectionEndB" xml:space="preserve">
+    <value>Position of B</value>
+  </data>
+  <data name="CrossSection_InvalidPosition" xml:space="preserve">
+    <value>Enter a latitude and longitude</value>
+  </data>
+  <data name="CrossSection_SamePosition" xml:space="preserve">
+    <value>A and B must be different points</value>
+  </data>
+  <data name="CrossSection_InvalidDepth" xml:space="preserve">
+    <value>Enter a depth of 0 or more</value>
+  </data>
+  <data name="CrossSection_InvalidNeeded" xml:space="preserve">
+    <value>Enter a depth greater than 0</value>
+  </data>
+  <data name="CrossSection_Plot" xml:space="preserve">
+    <value>Section from A to B</value>
+  </data>
+  <data name="CrossSection_PlotHelp" xml:space="preserve">
+    <value>Left and Right move along the line, Shift moves further, Home and End go to the ends</value>
+  </data>
+  <data name="CrossSection_VerticalFormat" xml:space="preserve">
+    <value>Vertical ×{0}</value>
+    <comment>How many times larger heights are drawn than distances.</comment>
+  </data>
+  <data name="CrossSection_ChartDatumAxis" xml:space="preserve">
+    <value>CD</value>
+    <comment>Chart datum, the zero of the height axis.</comment>
+  </data>
+  <data name="CrossSection_SurfaceFormat" xml:space="preserve">
+    <value>Level {0}</value>
+  </data>
+  <data name="CrossSection_HighWaterFormat" xml:space="preserve">
+    <value>HW {0}</value>
+    <comment>High water.</comment>
+  </data>
+  <data name="CrossSection_LowWaterFormat" xml:space="preserve">
+    <value>LW {0}</value>
+    <comment>Low water.</comment>
+  </data>
+  <data name="CrossSection_KeelFormat" xml:space="preserve">
+    <value>Keel {0}</value>
+  </data>
+  <data name="CrossSection_NeededLineFormat" xml:space="preserve">
+    <value>Needed {0}</value>
+  </data>
+  <data name="CrossSection_PlotNoDepth" xml:space="preserve">
+    <value>No depth</value>
+  </data>
+  <data name="CrossSection_PlotLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="CrossSection_DangerDepthFormat" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>A charted danger and its depth, such as Wreck 3.2 m.</comment>
+  </data>
+  <data name="CrossSection_DangerUnknownFormat" xml:space="preserve">
+    <value>{0}, depth unknown</value>
+  </data>
+  <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
+    <value>{0} m from A · {1}</value>
+  </data>
+  <data name="CrossSection_ReadoutDeepestFormat" xml:space="preserve">
+    <value>Deepest: {0} m from A · {1}</value>
+  </data>
+  <data name="CrossSection_ReadoutSumFormat" xml:space="preserve">
+    <value>charted {0} + level {1} = {2}</value>
+  </data>
+  <data name="CrossSection_ReadoutSumBelowFormat" xml:space="preserve">
+    <value>charted {0} − level {1} = {2}</value>
+    <comment>The water is below chart datum.</comment>
+  </data>
+  <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
+    <value>charted {0}</value>
+  </data>
+  <data name="CrossSection_ReadoutAreaFormat" xml:space="preserve">
+    <value>{0}, the minimum of a depth area</value>
+  </data>
+  <data name="CrossSection_ReadoutNoDepth" xml:space="preserve">
+    <value>no depth</value>
+  </data>
+  <data name="CrossSection_ReadoutSounding" xml:space="preserve">
+    <value>no depth, only a sounding nearby</value>
+  </data>
+  <data name="CrossSection_ReadoutLand" xml:space="preserve">
+    <value>land</value>
+  </data>
+  <data name="CrossSection_LevelAtFormat" xml:space="preserve">
+    <value>{0} · water level {1}</value>
+  </data>
+  <data name="CrossSection_LevelRangeFormat" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="CrossSection_NoLevelAtFormat" xml:space="preserve">
+    <value>{0} · water level not applied</value>
+  </data>
+  <data name="CrossSection_NoteDepthAreas" xml:space="preserve">
+    <value>From depth areas · lower confidence</value>
+  </data>
+  <data name="CrossSection_NoteNoDepth" xml:space="preserve">
+    <value>No depth on part of the line. A stretch stops there.</value>
+  </data>
+  <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
+    <value>No charted depth along the line. Load an S-102 or S-101 dataset that covers it.</value>
+  </data>
+  <data name="CrossSection_NoteLevelDatum" xml:space="preserve">
+    <value>S-104 on another datum · water level not applied</value>
+  </data>
+  <data name="CrossSection_NoteLevelNone" xml:space="preserve">
+    <value>No water level here · depths are at chart datum</value>
+  </data>
+  <data name="CrossSection_NoteLevelNoData" xml:space="preserve">
+    <value>The water level has no value here · depths are at chart datum</value>
+  </data>
+  <data name="CrossSection_NoteLevelPart" xml:space="preserve">
+    <value>No water level on part of the line · depths there are at chart datum</value>
+  </data>
+  <data name="CrossSection_NoteLevelPartDatum" xml:space="preserve">
+    <value>S-104 on another datum on part of the line · water level not applied there</value>
+  </data>
+  <data name="CrossSection_NoteDatumUnconfirmed" xml:space="preserve">
+    <value>Datums not confirmed</value>
+  </data>
+  <data name="CrossSection_NotePredicted" xml:space="preserve">
+    <value>Predicted</value>
+  </data>
+  <data name="CrossSection_NotePredictedStationFormat" xml:space="preserve">
+    <value>Predicted at {0}, {1} away</value>
+  </data>
+  <data name="CrossSection_NotePredictedCaveat" xml:space="preserve">
+    <value>Predictions leave out wind, pressure and river flow.</value>
+  </data>
+  <data name="CrossSection_NoteOutsideBeforeFormat" xml:space="preserve">
+    <value>The water level data starts at {0}</value>
+  </data>
+  <data name="CrossSection_NoteOutsideAfterFormat" xml:space="preserve">
+    <value>The water level data ends at {0}</value>
+  </data>
+  <data name="CrossSection_GoToTimeFormat" xml:space="preserve">
+    <value>Go to {0}</value>
+  </data>
+  <data name="Tooltip_CrossSectionGoToTime" xml:space="preserve">
+    <value>Move the view time to the nearest time with water level data</value>
+  </data>
+  <data name="CrossSection_NoteSpacingFormat" xml:space="preserve">
+    <value>Sampled every {0} m, coarser than the data</value>
+  </data>
+  <data name="CrossSection_NoteErrorFormat" xml:space="preserve">
+    <value>The section couldn't be worked out: {0}</value>
+  </data>
+  <data name="CrossSection_Building" xml:space="preserve">
+    <value>Working out the section…</value>
+  </data>
+  <data name="CrossSection_SourceDepthFormat" xml:space="preserve">
+    <value>Depth: {0}</value>
+  </data>
+  <data name="CrossSection_SourceUncertaintyFormat" xml:space="preserve">
+    <value>{0} ±{1}</value>
+  </data>
+  <data name="CrossSection_SourceLevelFormat" xml:space="preserve">
+    <value>Water level: {0}</value>
+  </data>
+  <data name="CrossSection_SourceDatumFormat" xml:space="preserve">
+    <value>Chart datum: {0}</value>
+  </data>
+  <data name="CrossSection_SourceStationFormat" xml:space="preserve">
+    <value>{0} station {1}</value>
+  </data>
+  <data name="CrossSection_SourceMoreFormat" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
 </root>

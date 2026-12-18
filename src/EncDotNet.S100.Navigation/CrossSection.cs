@@ -183,7 +183,7 @@ public sealed class CrossSection
         }
 
         var dangers = sources.Charts is { } charts
-            ? FindDangers(charts, a, b, length, samples, spacing, cancellationToken)
+            ? ReadCharts(charts, a, b, length, samples, spacing, cancellationToken)
             : [];
 
         return new CrossSection(a, b, length, bearing, spacing, limited, samples, seriesGroup, groups, dangers);
@@ -504,7 +504,9 @@ public sealed class CrossSection
         return gaps;
     }
 
-    private static List<CrossSectionDanger> FindDangers(
+    // Finds the dangers near the line, and marks the samples without a depth
+    // that stand on charted land.
+    private static List<CrossSectionDanger> ReadCharts(
         IRouteChartSource charts,
         GeoPosition a,
         GeoPosition b,
@@ -543,6 +545,8 @@ public sealed class CrossSection
             }
         }
 
+        MarkLand(features, cells, samples, cancellationToken);
+
         var line = new LineFrame(a, b, length);
         var found = new List<CrossSectionDanger>();
         var seen = new HashSet<(string, string)>();
@@ -580,6 +584,31 @@ public sealed class CrossSection
 
         found.Sort((x, y) => x.Distance.CompareTo(y.Distance));
         return found;
+    }
+
+    // D17: land with no height isn't the same gap as water with no depth. Land
+    // counts from the finest cell covering the point, as a danger does.
+    private static void MarkLand(
+        IReadOnlyList<RouteChartFeature> features,
+        IReadOnlyList<RouteChartCell> cells,
+        IReadOnlyList<CrossSectionSample> samples,
+        CancellationToken cancellationToken)
+    {
+        var land = features.Where(f => f.Kind == RouteChartFeatureKind.Land && f.Surfaces.Count > 0).ToList();
+        if (land.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var sample in samples)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (sample.Depth is null or { Kind: ChartedDepthKind.Sounding })
+            {
+                sample.IsLand = land.Any(f =>
+                    GeoGeometry.Contains(f.Surfaces, sample.Position) && InFinestBand(f.Cell, cells, sample.Position));
+            }
+        }
     }
 
     private static bool InFinestBand(RouteChartCell cell, IReadOnlyList<RouteChartCell> cells, GeoPosition position)

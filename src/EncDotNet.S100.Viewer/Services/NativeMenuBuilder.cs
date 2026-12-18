@@ -137,6 +137,15 @@ internal sealed class NativeMenuBuilder
             checkedSelector: () => _viewModel.MapTools.IsRangeBearingModeActive,
             gesture: new KeyGesture(Key.R, KeyModifiers.Meta));
 
+        var crossSectionModeItem = BuildToggleItem(
+            Strings.Menu_CrossSectionMode,
+            _viewModel.MapTools,
+            initiallyChecked: _viewModel.MapTools.IsCrossSectionModeActive,
+            execute: () => _viewModel.MapTools.ToggleCrossSectionModeCommand.Execute(null),
+            propertyName: nameof(MapToolsViewModel.IsCrossSectionModeActive),
+            checkedSelector: () => _viewModel.MapTools.IsCrossSectionModeActive,
+            gesture: new KeyGesture(Key.D, KeyModifiers.Meta));
+
         // ⌘E is also handled by Tools.RouteEditorKeys; the menu's copy of the
         // shortcut must not fire while a text field has focus either.
         var routeEditModeItem = BuildToggleItem(
@@ -154,7 +163,7 @@ internal sealed class NativeMenuBuilder
 
         var appearanceMenu = new NativeMenuItem(Strings.Menu_Appearance)
         {
-            Menu = new NativeMenu { sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, routeEditModeItem },
+            Menu = new NativeMenu { sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, crossSectionModeItem, routeEditModeItem },
         };
 
         // View › Split Map (⌘\), with the existing view items (split map D1).

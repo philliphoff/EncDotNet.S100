@@ -925,6 +925,8 @@ The rules never count what isn't known:
   interpolated; a stretch from them has `FromDepthAreas` and reads "at least"
   (`IsAtLeast`), as does one that ends at a gap or the end of the line. A
   point whose only depth is a nearby sounding is a gap.
+- A sample with no depth to count that stands on a charted `LandArea` has
+  `IsLand`, so its gap can read "Land" instead of "No depth".
 - Without an applied water level (no coverage, NoData or a different datum)
   the depth is at chart datum, for the same needed depth, and
   `WaterLevelReasons` says why. An undeclared datum is applied and flagged

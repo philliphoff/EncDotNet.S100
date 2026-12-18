@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Depth cross sections in SoundCharts.** The new **Cross section** map tool
+  (Ctrl+D, or ⌘D on macOS) draws a line between two points. Its tab shows the
+  seabed, the water surface at the view time, the keel and the needed depth
+  along the line, with the navigable width: the longest single stretch that's
+  deep enough. The needed depth comes from the active route, or from **Safety
+  Depth**. The MCP tools `set_cross_section`, `get_cross_section` and
+  `clear_cross_section` do the same. See
+  [Depth cross sections](cross-section.md).
 - **AIS subscriptions start explicitly.** `IAisMessageSource.Subscribe` now
   returns an idle `IAisSubscription`; call its new `Start()` once the event
   handlers are attached. Drivers previously began reading in `Subscribe`, so a
