@@ -45,8 +45,26 @@ public sealed class CrossSection
     /// <summary>The sample spacing where no S-102 surface overlaps the line: 5 m (§4).</summary>
     public static Length DefaultSampleSpacing { get; } = Length.FromMetres(5);
 
+    /// <summary>
+    /// The least change of level on both sides that makes a turn high or low
+    /// water (<see cref="CrossSectionPeriod.Tides"/>): 0.1 m, so ripples in
+    /// observed or modelled levels aren't marked as tides.
+    /// </summary>
+    public static Length SmallestTide { get; } = Length.FromMetres(0.1);
+
+    /// <summary>
+    /// How far before and after a period the level is read to tell whether a
+    /// turn near its ends is high or low water.
+    /// </summary>
+    private static readonly TimeSpan TideMargin = TimeSpan.FromHours(6);
+
     private readonly int[] _seriesGroup;
     private readonly IReadOnlyList<SeriesGroup> _groups;
+
+    // For each group, the first one that reads the same values: a source may
+    // give every sample its own series object for one station, with its own
+    // distance, and a period reads them hundreds of times.
+    private readonly int[] _sameReads;
 
     private CrossSection(
         GeoPosition a,
@@ -69,12 +87,16 @@ public sealed class CrossSection
         Samples = samples;
         _seriesGroup = seriesGroup;
         _groups = groups;
+        _sameReads = SameReads(groups);
         Dangers = dangers;
         DepthDatasets = samples
             .Select(s => s.Depth?.DatasetId)
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+        DeepestSample = samples
+            .Where(s => s.Series.Count > 0 && s.Depth is { Kind: not ChartedDepthKind.Sounding })
+            .MaxBy(s => s.Depth!.DepthMeters);
     }
 
     /// <summary>The start of the line: the left end of the section.</summary>
@@ -111,6 +133,12 @@ public sealed class CrossSection
     /// the finest cell that covers each, ordered by distance from A (D10).
     /// </summary>
     public IReadOnlyList<CrossSectionDanger> Dangers { get; }
+
+    /// <summary>
+    /// The deepest charted sample that has a water-level series: where the
+    /// tide curve is read (D13). <c>null</c> when no sample has both.
+    /// </summary>
+    public CrossSectionSample? DeepestSample { get; }
 
     /// <summary>The ids of the datasets that supplied a charted depth, in order of first use.</summary>
     public IReadOnlyList<string> DepthDatasets { get; }
@@ -239,15 +267,20 @@ public sealed class CrossSection
     /// <returns>The evaluation.</returns>
     public CrossSectionEvaluation Evaluate(DateTimeOffset time, Depth neededDepth)
     {
-        var utc = time.UtcDateTime;
-        var needed = neededDepth.TotalMetres;
-
         var reads = new WaterLevelAtPoint[_groups.Count];
         for (var g = 0; g < _groups.Count; g++)
         {
-            reads[g] = WaterLevelSnapshot.Resolve(_groups[g].Series, utc, _groups[g].DepthDatum);
+            reads[g] = WaterLevelSnapshot.Resolve(_groups[g].Series, time.UtcDateTime, _groups[g].DepthDatum);
         }
 
+        return EvaluateReads(time, neededDepth, reads, widthOnly: false);
+    }
+
+    // With widthOnly, the gaps and the width less uncertainty are left out:
+    // a period reads neither.
+    private CrossSectionEvaluation EvaluateReads(DateTimeOffset time, Depth neededDepth, WaterLevelAtPoint[] reads, bool widthOnly)
+    {
+        var needed = neededDepth.TotalMetres;
         var points = new CrossSectionPoint[Samples.Count];
         var anyApplied = false;
         var anyOutside = false;
@@ -279,14 +312,17 @@ public sealed class CrossSection
             stretches = Stretches(points);
             width = Longest(stretches);
 
-            var less = new CrossSectionPoint[points.Length];
-            for (var i = 0; i < points.Length; i++)
+            if (!widthOnly)
             {
-                less[i] = Point(Samples[i], points[i].WaterLevel, needed, subtractUncertainty: true);
-            }
+                var less = new CrossSectionPoint[points.Length];
+                for (var i = 0; i < points.Length; i++)
+                {
+                    less[i] = Point(Samples[i], points[i].WaterLevel, needed, subtractUncertainty: true);
+                }
 
-            Block(less, dangers);
-            widthLessUncertainty = Longest(Stretches(less));
+                Block(less, dangers);
+                widthLessUncertainty = Longest(Stretches(less));
+            }
         }
 
         return new CrossSectionEvaluation(
@@ -294,7 +330,7 @@ public sealed class CrossSection
             neededDepth,
             points,
             stretches,
-            Gaps(points),
+            widthOnly ? [] : Gaps(points),
             dangers,
             width,
             widthLessUncertainty,
@@ -330,6 +366,183 @@ public sealed class CrossSection
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The water level at <see cref="DeepestSample"/> and the navigable width
+    /// over a period, such as the day shown (D13). Every step has the
+    /// width <see cref="Evaluate"/> gives. Besides the steps asked for, it's evaluated
+    /// at each of the water-level data's own steps, so a short low water
+    /// between two steps isn't missed. Reads no dataset. Synchronous and
+    /// CPU-bound; the token allows cooperative cancellation.
+    /// </summary>
+    /// <param name="start">The start of the period.</param>
+    /// <param name="end">The end of the period, at or after <paramref name="start"/>.</param>
+    /// <param name="step">The longest step, greater than zero.</param>
+    /// <param name="neededDepth">The depth the vessel needs.</param>
+    /// <param name="cancellationToken">Cancels the evaluation.</param>
+    /// <returns>The period.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="step"/> isn't positive, or <paramref name="end"/> is before <paramref name="start"/>.</exception>
+    public CrossSectionPeriod EvaluatePeriod(
+        DateTimeOffset start,
+        DateTimeOffset end,
+        TimeSpan step,
+        Depth neededDepth,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(step, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(end, start);
+        var steps = new List<CrossSectionPeriodStep>();
+        foreach (var time in StepTimes(start, end, step))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            steps.Add(PeriodStep(time, neededDepth));
+        }
+
+        IReadOnlyList<CrossSectionTide> tides = [];
+        if (DeepestSample is { } deepest)
+        {
+            var curve = StepTimes(start - TideMargin, end + TideMargin, step)
+                .Select(t => (t, LevelAt(deepest, t)))
+                .ToList();
+            tides = [.. CrossSectionPeriod.FindTides(curve, SmallestTide.TotalMetres).Where(t => t.Time >= start && t.Time <= end)];
+        }
+
+        return new CrossSectionPeriod(start, end, neededDepth, steps, tides);
+    }
+
+    /// <summary>
+    /// The first time after <paramref name="after"/> when the section is at
+    /// least <paramref name="neededWidth"/> wide (D11), of the times
+    /// <see cref="EvaluatePeriod"/> would evaluate. It stops at the first one
+    /// found. Synchronous and CPU-bound; the token allows cooperative
+    /// cancellation.
+    /// </summary>
+    /// <param name="after">The time to look after.</param>
+    /// <param name="until">The last time to look at, at or after <paramref name="after"/>.</param>
+    /// <param name="step">The longest step, greater than zero.</param>
+    /// <param name="neededDepth">The depth the vessel needs.</param>
+    /// <param name="neededWidth">The needed width, greater than zero.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
+    /// <returns>The time, or <c>null</c> when the section isn't known to be that wide by <paramref name="until"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="step"/> or <paramref name="neededWidth"/> isn't positive, or <paramref name="until"/> is before <paramref name="after"/>.</exception>
+    public DateTimeOffset? FindNextAtLeast(
+        DateTimeOffset after,
+        DateTimeOffset until,
+        TimeSpan step,
+        Depth neededDepth,
+        Length neededWidth,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(step, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(until, after);
+        CrossSectionPeriod.CheckWidth(neededWidth);
+
+        // A day at a time, so a search that ends early lists few steps.
+        for (var from = after; from < until; from += TimeSpan.FromDays(1))
+        {
+            var to = from + TimeSpan.FromDays(1) < until ? from + TimeSpan.FromDays(1) : until;
+            foreach (var time in StepTimes(from, to, step))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (time > after && PeriodStep(time, neededDepth).NavigableWidth >= neededWidth)
+                {
+                    return time;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private CrossSectionPeriodStep PeriodStep(DateTimeOffset time, Depth neededDepth)
+    {
+        var reads = new WaterLevelAtPoint[_groups.Count];
+        for (var g = 0; g < reads.Length; g++)
+        {
+            reads[g] = _sameReads[g] < g
+                ? reads[_sameReads[g]]
+                : WaterLevelSnapshot.Resolve(_groups[g].Series, time.UtcDateTime, _groups[g].DepthDatum);
+        }
+
+        var evaluation = EvaluateReads(time, neededDepth, reads, widthOnly: true);
+        var level = DeepestSample is { } deepest ? evaluation.Points[deepest.Index].WaterLevelHeight : null;
+
+        // Without a water level the width is at chart datum, which says
+        // nothing about this time in particular.
+        var width = evaluation.HasSurface ? evaluation.NavigableWidth : null;
+        return new CrossSectionPeriodStep(
+            time,
+            level,
+            width,
+            width is not null && evaluation.Stretches.Any(s => s.Width == width && s.IsAtLeast),
+            evaluation.IsPredicted);
+    }
+
+    private static int[] SameReads(IReadOnlyList<SeriesGroup> groups)
+    {
+        var first = new Dictionary<string, int>(StringComparer.Ordinal);
+        var result = new int[groups.Count];
+        for (var g = 0; g < result.Length; g++)
+        {
+            // Only what's named can be told to be the same.
+            var group = groups[g];
+            if (group.Series.Any(s => s.Source is { StationId: null, GridCell: null }))
+            {
+                result[g] = g;
+                continue;
+            }
+
+            var key = string.Join('\u001e', group.Series.Select(s => string.Join(
+                '\u001f', s.Source.DatasetId, s.Source.Kind, s.Source.StationId, s.Source.GridCell, s.Source.VerticalDatum, s.Start.Ticks, s.End.Ticks)))
+                + '\u001e' + group.DepthDatum;
+            result[g] = first.TryGetValue(key, out var same) ? same : first[key] = g;
+        }
+
+        return result;
+    }
+
+    private static double? LevelAt(CrossSectionSample sample, DateTimeOffset time) =>
+        WaterLevelSnapshot.Resolve(sample.Series, time.UtcDateTime, sample.Depth?.VerticalDatum) is { Status: WaterLevelStatus.Applied, Sample: { } level }
+            ? level.HeightMeters
+            : null;
+
+    // The times every step from start to end, and the water-level data's own
+    // steps between them. A level is straight between two of those, so no
+    // sample is shallower between two of these times than at both of them.
+    private IEnumerable<DateTimeOffset> StepTimes(DateTimeOffset start, DateTimeOffset end, TimeSpan step)
+    {
+        var times = new SortedSet<DateTimeOffset> { end };
+        for (var t = start; t < end; t += step)
+        {
+            times.Add(t);
+        }
+
+        // One series for each dataset or station: a grid's cells share their steps.
+        var (first, last) = (start.UtcDateTime, end.UtcDateTime);
+        foreach (var series in _groups.SelectMany(g => g.Series).DistinctBy(s => (s.Source.DatasetId, s.Source.StationId)))
+        {
+            foreach (var time in series.StepsWithin(first, last))
+            {
+                Add(time);
+            }
+
+            // Just outside the data, so a gap between two datasets shorter
+            // than a step still breaks the curve.
+            if (series.Start > first && series.Start <= last)
+            {
+                Add(series.Start.AddTicks(-1));
+            }
+
+            if (series.End >= first && series.End < last)
+            {
+                Add(series.End.AddTicks(1));
+            }
+        }
+
+        return times;
+
+        void Add(DateTime utc) => times.Add(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToOffset(start.Offset));
     }
 
     private static CrossSectionPoint Point(CrossSectionSample sample, WaterLevelAtPoint water, double needed, bool subtractUncertainty)

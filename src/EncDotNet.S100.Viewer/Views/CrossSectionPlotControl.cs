@@ -48,10 +48,15 @@ internal sealed class CrossSectionPlotControl : Control
 
     private const double LeftMargin = 40;
     private const double RightMargin = 104;
-    private const double TopMargin = 36;
-    private const double BottomMargin = 18;
-    private const double FontSizePx = 10.5;
+    // The tide curve beside it has the same ones, so the two share heights (D13).
+    internal const double TopMargin = 36;
+    internal const double BottomMargin = 18;
+    internal const double FontSizePx = 10.5;
     private const double LabelGap = 13;
+
+    /// <summary>The most of the height the day's levels take.</summary>
+    private const double MostTideShare = 0.55;
+
     private const double EndRadius = 8;
 
     private static readonly ImmutableDashStyle Dashes = new([4, 3], 0);
@@ -101,6 +106,9 @@ internal sealed class CrossSectionPlotControl : Control
 
     /// <summary>How many times larger heights are drawn than distances (D6), or <c>null</c> with nothing drawn.</summary>
     internal double? VerticalStretch => Plot is { } plot && Frame.Of(plot, Bounds.Size) is { } frame ? frame.Stretch : null;
+
+    /// <summary>Where a height is down the control, for tests.</summary>
+    internal double? YOf(double height) => Plot is { } plot && Frame.Of(plot, Bounds.Size) is { } frame ? frame.Y(height) : null;
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
@@ -509,6 +517,9 @@ internal sealed class CrossSectionPlotControl : Control
         };
     }
 
+    /// <summary>The heights the section shows, for the tide curve beside it (D13).</summary>
+    internal static (double Lowest, double Highest) HeightRange(CrossSectionPlot plot) => Frame.HeightRange(plot);
+
     private static double HalfStep(CrossSectionPlot plot) =>
         plot.Points.Count > 1 ? (plot.Points[1].Distance - plot.Points[0].Distance) / 2 : 0;
 
@@ -627,6 +638,13 @@ internal sealed class CrossSectionPlotControl : Control
             if (area.Width < 20 || area.Height < 20 || !(plot.Length > 0))
                 return null;
 
+            var (lowest, highest) = HeightRange(plot);
+            return new Frame(area, plot.Length, lowest, highest);
+        }
+
+        /// <summary>The heights shown, from the bottom of the plot to its top.</summary>
+        public static (double Lowest, double Highest) HeightRange(CrossSectionPlot plot)
+        {
             // Chart datum is always in view, with every line that's drawn.
             double low = 0, high = 0, level = 0;
             void Include(double height)
@@ -656,6 +674,16 @@ internal sealed class CrossSectionPlotControl : Control
                 Include(lw.Height);
             if (plot.Needed is { } needed)
                 Include(level - needed.Height);
+            if (plot.DayLevels is { } day)
+            {
+                // All of the day's, so the scale stays put while the time moves.
+                Include(day.Lowest - (plot.Needed?.Height ?? 0));
+                Include(day.Highest);
+
+                // The curve beside it leaves at least this much below for the width over the day.
+                low = Math.Min(low, high - ((high - Math.Min(0, day.Lowest)) / MostTideShare));
+            }
+
             foreach (var danger in plot.Dangers)
             {
                 if (danger.Height is { } top)
@@ -663,7 +691,7 @@ internal sealed class CrossSectionPlotControl : Control
             }
 
             var pad = Math.Max((high - low) * 0.08, 0.5);
-            return new Frame(area, plot.Length, low - pad, high + pad);
+            return (low - pad, high + pad);
         }
     }
 }

@@ -914,6 +914,22 @@ The work is in two halves:
    judgement, and `NavigableWidth`. `EvaluateOver(start, end, step, ...)`
    gives one evaluation per step, for the width over a day.
 
+`EvaluatePeriod(start, end, step, neededDepth)` gives a `CrossSectionPeriod`:
+the water level at the line's deepest charted point (`DeepestSample`) and the
+navigable width at each step, with the high and low waters (`Tides`). It also
+evaluates at the water-level data's own steps, so a short low water between two
+steps isn't missed. `TimesAtLeast(width)` lists when the line is at least that
+wide, and `NextAtLeast(after, width)` the next such time in the period.
+`FindNextAtLeast` on the section searches past it.
+
+```csharp
+var day = section.EvaluatePeriod(start, start.AddDays(1), TimeSpan.FromMinutes(10), Depth.FromMetres(11));
+foreach (var span in day.TimesAtLeast(Length.FromMetres(100)))
+{
+    Console.WriteLine($"{span.Start:HH:mm}–{span.End:HH:mm}");
+}
+```
+
 The rules never count what isn't known:
 
 - A stretch runs from its first deep-enough sample to its last, and its width
@@ -934,6 +950,8 @@ The rules never count what isn't known:
 - A time outside the water-level data gives no surface and no width
   (`IsOutsideWaterLevelTime`, `NavigableWidth` is `null`).
   `WaterLevelTimeRange()` gives the range that has data.
+- Over a period, a time without an applied water level has no width, and a span
+  ends there. A span runs from its first wide-enough step to its last.
 - `NavigableWidthLessUncertainty` is the width with each S-102 depth's
   uncertainty taken off. The headline width doesn't allow for it.
 

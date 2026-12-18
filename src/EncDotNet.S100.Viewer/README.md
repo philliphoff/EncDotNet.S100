@@ -1508,7 +1508,9 @@ finish. The status bar shows each leg and the total.
 **Appearance** > **Cross Section Mode**, or Ctrl+D, ⌘D on macOS) draws the
 depth along a line. Select A, then B. The **Cross section** tab shows the
 seabed, the water level at the view time, the keel and the needed depth, and
-the navigable width: the longest single stretch that's deep enough. The needed
+the navigable width: the longest single stretch that's deep enough. A tide curve
+beside it shows the level and width over the day; drag it to move the view time,
+or enter a **Needed width** to list when the line is that wide. The needed
 depth is the active route's draft, squat and required UKC, or **Safety Depth**.
 See [Depth cross sections](../../docs/cross-section.md).
 

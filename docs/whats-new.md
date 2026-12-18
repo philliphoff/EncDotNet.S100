@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Tide curve in the Cross section tab.** A curve beside the section shows the
+  water level over the day, with high and low water, and the navigable width
+  under it. Drag it to move the view time. Enter a **Needed width** to list when
+  the line is at least that wide and go to the next such time. In the library,
+  `CrossSection.EvaluatePeriod` and `FindNextAtLeast` give the same. See
+  [Use the tide curve](cross-section.md#use-the-tide-curve).
 - **Depth cross sections in SoundCharts.** The new **Cross section** map tool
   (Ctrl+D, or ⌘D on macOS) draws a line between two points. Its tab shows the
   seabed, the water surface at the view time, the keel and the needed depth
