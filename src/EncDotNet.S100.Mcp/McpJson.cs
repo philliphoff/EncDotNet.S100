@@ -88,6 +88,7 @@ public static class McpJson
 [JsonSerializable(typeof(SearchFeaturesResult))]
 [JsonSerializable(typeof(ChartedDepthSampleResult))]
 [JsonSerializable(typeof(SampleProfileResult))]
+[JsonSerializable(typeof(SampleCrossSectionResult))]
 [JsonSerializable(typeof(ListSpecsResult))]
 [JsonSerializable(typeof(ListTimeStepsResult))]
 [JsonSerializable(typeof(CheckRouteResult))]

@@ -6,6 +6,11 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Cross sections over MCP.** The new `sample_cross_section` tool, in
+  SoundCharts and `s100 mcp serve`, returns the depth along a line between two
+  positions and how wide the water is at a needed depth, at one time or over a
+  period, with the gaps and charted dangers that limit it. See
+  [Sample a cross section](mcp-server.md#sample-a-cross-section).
 - **AIS subscriptions start explicitly.** `IAisMessageSource.Subscribe` now
   returns an idle `IAisSubscription`; call its new `Start()` once the event
   handlers are attached. Drivers previously began reading in `Subscribe`, so a

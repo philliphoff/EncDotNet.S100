@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Query;
@@ -44,6 +45,7 @@ internal static class S100McpServerToolFactory
         DescribeFeatureTool describeFeature,
         DescribeFeatureTypeTool describeFeatureType,
         SampleTool sample,
+        SampleCrossSectionTool sampleCrossSection,
         IdentifyFeaturesTool identifyFeatures,
         NearestFeaturesTool nearestFeatures,
         QueryFeaturesTool queryFeatures,
@@ -58,6 +60,7 @@ internal static class S100McpServerToolFactory
         yield return McpToolsets.Assign(McpToolsets.Query, CreateDescribeFeatureTool(describeFeature));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateDescribeFeatureTypeTool(describeFeatureType));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateSampleTool(sample));
+        yield return McpToolsets.Assign(McpToolsets.Query, CreateSampleCrossSectionTool(sampleCrossSection));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateIdentifyFeaturesTool(identifyFeatures));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateNearestFeaturesTool(nearestFeatures));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateQueryFeaturesTool(queryFeatures));
@@ -252,6 +255,80 @@ internal static class S100McpServerToolFactory
             Description = description,
             SerializerOptions = JsonOptions,
         });
+    }
+
+    private static McpServerTool CreateSampleCrossSectionTool(SampleCrossSectionTool inner)
+    {
+        var description =
+            "Depth cross section along a straight line between two positions, such as across a channel: how wide the water is at a needed " +
+            "depth, and when. Charted depth and water level are read as 'sample' and check_route read them (S-102 first, else S-101 areas at " +
+            "their minimum depth; S-104, else a tide prediction where the host has them on), and added. Returns 'navigableWidthMeters' (the " +
+            "longest single stretch at least the needed depth; isAtLeast when it may be wider), 'stretches' with what ends each (too_shallow, " +
+            "danger, gap, line_end), 'gaps' with why (no_charted_depth, sounding_only, outside_water_level_time, danger), charted 'dangers' " +
+            "within 50 m, thinned 'samples', the sources, and 'confidence' (charted_depth_from_s101, datum_unconfirmed, water_level_predicted). " +
+            "A range or series in 'times' adds 'widths', the width at each step. Where the water level is on another datum, missing or NoData, " +
+            "depths are at chart datum and 'waterLevelReasons' says so. A time outside the water-level data returns time_out_of_range (as " +
+            "'sample' does) unless outOfRange=\"nearest\". Widths are along the line: draw it square to the channel. Not for navigation. Read-only.";
+
+        var del = ([Description("The start of the line: {\"latitude\":…,\"longitude\":…} or [lat, lon], decimal degrees WGS-84.")] JsonElement a,
+                   [Description("The end of the line, in the same shapes.")] JsonElement b,
+                   [Description("The depth the vessel needs, in metres. Give this or draftMeters.")] double? neededDepthMeters = null,
+                   [Description("Draft in metres: the needed depth is then draft + squat + required UKC.")] double? draftMeters = null,
+                   [Description("With draftMeters, the squat allowance in metres. Default 0.")] double? squatMeters = null,
+                   [Description("With draftMeters, the required under-keel clearance in metres. Default 0.")] double? requiredUkcMeters = null,
+                   [Description("Optional UTC ISO-8601 time of the water level. Omitted, it follows the host's map (SoundCharts: that map's view time), or in a headless host takes the first water-level step on the line, or now when no dataset has one; 'timeBasis' says which.")] DateTimeOffset? time = null,
+                   [Description("Optional temporal query JSON envelope for the width over time, beside the section at 'time': {\"kind\":\"range\",\"from\":\"…\",\"to\":\"…\"} (every 30 minutes) or {\"kind\":\"series\",\"from\":\"…\",\"to\":\"…\",\"stepSeconds\":600}; at most 500 times. An instant stands in for 'time'.")] string? times = null,
+                   [Description("When 'time' is outside the water-level data: \"error\" (default) returns time_out_of_range with the nearest step; \"nearest\" uses that step and sets timeStatus. Windows in 'times' are unaffected.")] string? outOfRange = null,
+                   [Description("The most samples to return: the ends and the shallowest of each run between. Default 50; 0 returns none. Widths always use every sample.")] int maxSamples = SampleCrossSectionTool.DefaultMaxSamples,
+                   [Description("SoundCharts with its map split: the map (an id from list_maps, such as 'map-2') whose view time to follow when time is omitted. Omit for the active map. A host with one map takes no map id.")] string? map = null,
+                   CancellationToken ct = default) =>
+            DispatchAsync(() => inner.InvokeAsync(
+                new SampleCrossSectionRequest(
+                    ParsePosition(a, nameof(a)),
+                    ParsePosition(b, nameof(b)),
+                    neededDepthMeters,
+                    draftMeters,
+                    squatMeters,
+                    requiredUkcMeters,
+                    time,
+                    ParseTimeQuery(times),
+                    ParseOutOfRange(outOfRange),
+                    maxSamples,
+                    map),
+                ct));
+
+        return McpServerTool.Create(del, new McpServerToolCreateOptions
+        {
+            Name = SampleCrossSectionTool.Name,
+            Description = description,
+            SerializerOptions = JsonOptions,
+            ReadOnly = true,
+            Idempotent = true,
+        });
+    }
+
+    // A position inside a value, as PositionArguments reads it; a string holding one is taken too.
+    private static GeoPosition ParsePosition(JsonElement element, string name)
+    {
+        try
+        {
+            if (element.ValueKind == JsonValueKind.String)
+            {
+                using var document = JsonDocument.Parse(element.GetString() ?? string.Empty);
+                element = document.RootElement.Clone();
+            }
+
+            if (PositionArguments.TryRead(element, out var latitude, out var longitude))
+            {
+                return new GeoPosition(latitude, longitude);
+            }
+        }
+        catch (JsonException)
+        {
+            // Reported below, with the parameter's name.
+        }
+
+        throw new ArgumentException($"{name} must be {{\"latitude\":…,\"longitude\":…}} or a [lat, lon] pair.", name);
     }
 
     private static McpServerTool CreateIdentifyFeaturesTool(IdentifyFeaturesTool inner)

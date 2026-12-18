@@ -67,7 +67,7 @@ A host with its own live set of datasets, such as a viewer, implements
 | `IdleTimeout` | 10 minutes | How long an idle session is kept. |
 | `AdditionalTools` | `null` | Host tools to serve alongside the built-in tools. See [Add host tools](#add-host-tools). |
 | `PassageRoutes` | `null` | The host's routes, so `check_route` can check a route as well as a polyline. |
-| `MapDrawState` | `null` | What the host's map draws (its view time and hidden features), so `identify_features` matches it and `sample` with no time follows its time. A host with several maps passes an `IMapCapabilityAccessor<IMapDrawState>`, so the tools' `map` argument can name one. |
+| `MapDrawState` | `null` | What the host's map draws (its view time and hidden features), so `identify_features` matches it and `sample` and `sample_cross_section` with no time follow its time. A host with several maps passes an `IMapCapabilityAccessor<IMapDrawState>`, so the tools' `map` argument can name one. |
 | `DatasetMapPresence` | `null` | Which of the host's maps draw each dataset (`IDatasetMapPresence`), so `list_datasets` reports `shownIn`. Leave it `null` in a host without maps. |
 | `Toolsets` | `null` (all) | The toolsets to serve. See [Toolsets](#toolsets). |
 
@@ -105,6 +105,7 @@ error. Don't write to `Console.Out` from your own code while it runs.
 `S100McpServer` and `S100McpStdioHost` serve unless the selected toolsets leave them out. They only read the catalog:
 
 `list_datasets`, `describe_feature`, `describe_feature_type`, `sample`,
+`sample_cross_section`,
 `identify_features`, `nearest_features`, `query_features`,
 `search_features`, `list_specs`, `list_time_steps`, `check_route`,
 `plan_route`, `repair_route` and `get_navigability_grid`.
