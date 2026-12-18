@@ -213,6 +213,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.DataModel.GeoPosition B { get; }
         public EncDotNet.S100.Quantities.Angle Bearing { get; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionDanger> Dangers { get; }
+        public EncDotNet.S100.Navigation.CrossSectionSample? DeepestSample { get; }
         public System.Collections.Generic.IReadOnlyList<string> DepthDatasets { get; }
         public bool IsSpacingLimited { get; }
         public EncDotNet.S100.Quantities.Length Length { get; }
@@ -220,8 +221,11 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionSample> Samples { get; }
         public static EncDotNet.S100.Quantities.Length DangerReach { get; }
         public static EncDotNet.S100.Quantities.Length DefaultSampleSpacing { get; }
+        public static EncDotNet.S100.Quantities.Length SmallestTide { get; }
         public EncDotNet.S100.Navigation.CrossSectionEvaluation Evaluate(System.DateTimeOffset time, EncDotNet.S100.Quantities.Depth neededDepth) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionEvaluation> EvaluateOver(System.DateTimeOffset start, System.DateTimeOffset end, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Navigation.CrossSectionPeriod EvaluatePeriod(System.DateTimeOffset start, System.DateTimeOffset end, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.DateTimeOffset? FindNextAtLeast(System.DateTimeOffset after, System.DateTimeOffset until, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, EncDotNet.S100.Quantities.Length neededWidth, System.Threading.CancellationToken cancellationToken = default) { }
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Start",
                 "End"})]
@@ -294,6 +298,25 @@ namespace EncDotNet.S100.Navigation
         Gap = 2,
         LineEnd = 3,
     }
+    public sealed class CrossSectionPeriod
+    {
+        public System.DateTimeOffset End { get; }
+        public EncDotNet.S100.Quantities.Depth NeededDepth { get; }
+        public System.DateTimeOffset Start { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionPeriodStep> Steps { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionTide> Tides { get; }
+        public System.DateTimeOffset? NextAtLeast(System.DateTimeOffset after, EncDotNet.S100.Quantities.Length neededWidth) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionWidthSpan> TimesAtLeast(EncDotNet.S100.Quantities.Length neededWidth) { }
+    }
+    public sealed class CrossSectionPeriodStep : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionPeriodStep>
+    {
+        public CrossSectionPeriodStep(System.DateTimeOffset Time, EncDotNet.S100.Quantities.Length? WaterLevel, EncDotNet.S100.Quantities.Length? NavigableWidth, bool IsAtLeast, bool IsPredicted) { }
+        public bool IsAtLeast { get; init; }
+        public bool IsPredicted { get; init; }
+        public EncDotNet.S100.Quantities.Length? NavigableWidth { get; init; }
+        public System.DateTimeOffset Time { get; init; }
+        public EncDotNet.S100.Quantities.Length? WaterLevel { get; init; }
+    }
     public sealed class CrossSectionPoint : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionPoint>
     {
         public CrossSectionPoint(int SampleIndex, EncDotNet.S100.Navigation.WaterLevelAtPoint WaterLevel, EncDotNet.S100.Quantities.Length? WaterLevelHeight, EncDotNet.S100.Quantities.Depth? Depth, EncDotNet.S100.Navigation.CrossSectionPointState State, EncDotNet.S100.Navigation.CrossSectionGapReason? Gap = default, int? DangerIndex = default) { }
@@ -333,6 +356,24 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Length Start { get; init; }
         public EncDotNet.S100.Navigation.CrossSectionLimit StartLimit { get; init; }
         public EncDotNet.S100.Quantities.Length Width { get; init; }
+    }
+    public sealed class CrossSectionTide : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionTide>
+    {
+        public CrossSectionTide(EncDotNet.S100.Navigation.CrossSectionTideKind Kind, System.DateTimeOffset Time, EncDotNet.S100.Quantities.Length WaterLevel) { }
+        public EncDotNet.S100.Navigation.CrossSectionTideKind Kind { get; init; }
+        public System.DateTimeOffset Time { get; init; }
+        public EncDotNet.S100.Quantities.Length WaterLevel { get; init; }
+    }
+    public enum CrossSectionTideKind
+    {
+        High = 0,
+        Low = 1,
+    }
+    public sealed class CrossSectionWidthSpan : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionWidthSpan>
+    {
+        public CrossSectionWidthSpan(System.DateTimeOffset Start, System.DateTimeOffset End) { }
+        public System.DateTimeOffset End { get; init; }
+        public System.DateTimeOffset Start { get; init; }
     }
     public sealed class CycloneCheckStorm : System.IEquatable<EncDotNet.S100.Navigation.CycloneCheckStorm>
     {

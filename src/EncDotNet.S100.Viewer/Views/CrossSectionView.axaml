@@ -77,6 +77,19 @@
                         </Border>
                     </StackPanel>
                     <TextBlock Classes="body" AutomationProperties.AutomationId="CrossSection.Need" Text="{Binding NeedText}" />
+                    <!-- The needed width's times (D11). -->
+                    <TextBlock Classes="body" AutomationProperties.AutomationId="CrossSection.WidthTimes"
+                               Text="{Binding Tide.TimesText}" IsVisible="{Binding Tide.TimesText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="muted" AutomationProperties.AutomationId="CrossSection.NextWidthNote"
+                               Text="{Binding Tide.NextNote}" IsVisible="{Binding Tide.NextNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button AutomationProperties.AutomationId="CrossSection.NextWidth"
+                            Classes="Outline"
+                            Height="26" MinHeight="0" Padding="8,0" FontSize="11.5"
+                            HorizontalAlignment="Left"
+                            IsVisible="{Binding Tide.NextText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Command="{Binding Tide.GoToNextCommand}"
+                            Content="{Binding Tide.NextText}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionNextWidth}" />
                     <ItemsControl AutomationProperties.AutomationId="CrossSection.Others"
                                   ItemsSource="{Binding Others}" IsVisible="{Binding Others.Count}">
                         <ItemsControl.ItemTemplate>
@@ -100,7 +113,7 @@
                 </StackPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderColor}" />
-                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
                     <TextBlock Grid.Row="0" Classes="label" IsVisible="{Binding HasDraft}"
                                Text="{x:Static loc:Strings.CrossSection_Draft}" />
                     <TextBox Grid.Row="0" Grid.Column="1" x:Name="DraftBox" Classes="field" IsVisible="{Binding HasDraft}"
@@ -125,7 +138,16 @@
                              AutomationProperties.AutomationId="CrossSection.NeededDepth"
                              AutomationProperties.Name="{x:Static loc:Strings.CrossSection_Needed}"
                              Text="{Binding NeededText}" />
+                    <TextBlock Grid.Row="4" Classes="label" Text="{x:Static loc:Strings.CrossSection_NeededWidth}" />
+                    <TextBox Grid.Row="4" Grid.Column="1" x:Name="NeededWidthBox" Classes="field"
+                             Classes.invalid="{Binding NeededWidthError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             AutomationProperties.AutomationId="CrossSection.NeededWidth"
+                             AutomationProperties.Name="{x:Static loc:Strings.CrossSection_NeededWidth}"
+                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionNeededWidth}"
+                             Text="{Binding NeededWidthText}" />
                 </Grid>
+                <TextBlock Classes="error" AutomationProperties.AutomationId="CrossSection.NeededWidthError"
+                           Text="{Binding NeededWidthError}" IsVisible="{Binding NeededWidthError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <TextBlock Classes="error" AutomationProperties.AutomationId="CrossSection.NeedError"
                            Text="{Binding NeedError}" IsVisible="{Binding NeedError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <TextBlock Classes="muted" AutomationProperties.AutomationId="CrossSection.NeedDetail"
@@ -176,7 +198,7 @@
                        Text="{Binding EmptyText}" IsVisible="{Binding !HasSection}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        TextWrapping="Wrap" FontSize="11.5" Opacity="0.6" />
-            <Grid RowDefinitions="Auto,*,Auto" Margin="4,4,8,4"
+            <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" Margin="4,4,8,4"
                   IsVisible="{Binding HasSection}" Opacity="{Binding ContentOpacity}">
                 <!-- The marked point's depth, and the time; they wrap apart in a narrow window. -->
                 <WrapPanel Margin="4,0,0,2">
@@ -200,7 +222,44 @@
                                            MutedColor="{DynamicResource MutedColor}"
                                            InkColor="{DynamicResource ForegroundColor}"
                                            SurfaceColor="{DynamicResource CardBackgroundColor}" />
-                <TextBlock Grid.Row="2" Classes="muted" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="4,2,0,0"
+                <!-- The tide curve: the same row as the section, so the same heights (D13). -->
+                <ItemsControl Grid.Column="1" Width="320" VerticalAlignment="Bottom"
+                              AutomationProperties.AutomationId="CrossSection.TideMarks"
+                              IsVisible="{Binding Tide.HasCurve}" ItemsSource="{Binding Tide.Marks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CrossSectionTideMark">
+                            <Button Classes="Ghost"
+                                    AutomationProperties.AutomationId="CrossSection.TideMark"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Height="20" MinHeight="0" Padding="2,0" FontSize="10.5"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Command="{Binding Command}"
+                                    Content="{Binding Text}"
+                                    ToolTip.Tip="{Binding Name}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <v:CrossSectionTideControl Grid.Row="1" Grid.Column="1" x:Name="TideCurve" Width="320"
+                                           IsVisible="{Binding Tide.HasCurve}"
+                                           TextElement.FontFamily="{StaticResource MonoFontFamily}"
+                                           AutomationProperties.AutomationId="CrossSection.Tide"
+                                           AutomationProperties.Name="{x:Static loc:Strings.Label_CrossSectionTide}"
+                                           AutomationProperties.HelpText="{x:Static loc:Strings.CrossSection_TideHelp}"
+                                           Curve="{Binding Tide.Curve}"
+                                           Section="{Binding Plot}"
+                                           Time="{Binding Tide.Time}"
+                                           Level="{Binding Tide.Level}"
+                                           ClockText="{Binding Tide.ClockText}"
+                                           ValueText="{Binding Tide.ValueText}"
+                                           AccentBrush="{DynamicResource AccentBrush}"
+                                           SuccessColor="{DynamicResource SuccessColor}"
+                                           MutedColor="{DynamicResource MutedColor}"
+                                           InkColor="{DynamicResource ForegroundColor}"
+                                           SurfaceColor="{DynamicResource CardBackgroundColor}" />
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="4,2,0,0"
                            AutomationProperties.AutomationId="CrossSection.Sources"
                            ToolTip.Tip="{Binding SourceText}" Text="{Binding SourceText}" />
             </Grid>

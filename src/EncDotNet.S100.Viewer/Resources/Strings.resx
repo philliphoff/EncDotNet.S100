@@ -15113,4 +15113,64 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="CrossSection_SourceMoreFormat" xml:space="preserve">
     <value>{0} and {1} more</value>
   </data>
+  <data name="CrossSection_NeededWidth" xml:space="preserve">
+    <value>Needed width</value>
+  </data>
+  <data name="CrossSection_InvalidNeededWidth" xml:space="preserve">
+    <value>Enter a width in metres, greater than 0</value>
+  </data>
+  <data name="CrossSection_InvalidTideTime" xml:space="preserve">
+    <value>Enter a time on the day shown, such as 14:30</value>
+  </data>
+  <data name="CrossSection_WidthTimesFormat" xml:space="preserve">
+    <value>{0} or more {1}</value>
+  </data>
+  <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">
+    <value>Never {0} or more on this day</value>
+  </data>
+  <data name="CrossSection_WidthTimesNoLevel" xml:space="preserve">
+    <value>No water level on this day, so the times aren’t known</value>
+  </data>
+  <data name="CrossSection_WidthTimesBuilding" xml:space="preserve">
+    <value>Working out the times…</value>
+  </data>
+  <data name="CrossSection_WidthSpanFormat" xml:space="preserve">
+    <value>{0}–{1}</value>
+  </data>
+  <data name="CrossSection_WidthNextFormat" xml:space="preserve">
+    <value>Next at {0}</value>
+  </data>
+  <data name="CrossSection_WidthNextNoneFormat" xml:space="preserve">
+    <value>No later time found up to {0}</value>
+  </data>
+  <data name="CrossSection_WidthNextNoLevel" xml:space="preserve">
+    <value>No water level after this day, so no later time is known</value>
+  </data>
+  <data name="CrossSection_WidthNextBuilding" xml:space="preserve">
+    <value>Looking for the next time…</value>
+  </data>
+  <data name="CrossSection_AtHighWaterFormat" xml:space="preserve">
+    <value>{0}, high water</value>
+  </data>
+  <data name="CrossSection_AtLowWaterFormat" xml:space="preserve">
+    <value>{0}, low water</value>
+  </data>
+  <data name="CrossSection_TideHelp" xml:space="preserve">
+    <value>Arrow keys move the time, Page Up and Page Down by an hour, Home and End to the ends of the day, N goes live</value>
+  </data>
+  <data name="Label_CrossSectionTide" xml:space="preserve">
+    <value>Tide</value>
+  </data>
+  <data name="Label_CrossSectionHighWaterFormat" xml:space="preserve">
+    <value>High water {0}, {1}</value>
+  </data>
+  <data name="Label_CrossSectionLowWaterFormat" xml:space="preserve">
+    <value>Low water {0}, {1}</value>
+  </data>
+  <data name="Tooltip_CrossSectionNextWidth" xml:space="preserve">
+    <value>Go to the next time the line is at least this wide</value>
+  </data>
+  <data name="Tooltip_CrossSectionNeededWidth" xml:space="preserve">
+    <value>Optional: list the times the line is at least this wide</value>
+  </data>
 </root>

@@ -21,7 +21,11 @@ internal sealed partial class CrossSectionView : UserControl
         Wire(SquatBox, Field.Squat);
         Wire(UkcBox, Field.Ukc);
         Wire(NeededBox, Field.Needed);
+        Wire(NeededWidthBox, Field.NeededWidth);
         SectionPlot.CursorRequested += (_, metres) => ViewModel?.SetCursor(metres);
+        TideCurve.TimeRequested += (_, time) => ViewModel?.Tide.SetTime(time);
+        TideCurve.LiveRequested += (_, _) => ViewModel?.Tide.GoLive();
+        TideCurve.SetText = text => ViewModel?.Tide.TrySetTime(text) ?? false;
     }
 
     private CrossSectionViewModel? ViewModel => DataContext as CrossSectionViewModel;

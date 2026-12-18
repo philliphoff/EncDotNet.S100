@@ -101,4 +101,26 @@ internal static partial class Strings
     public static string CrossSection_SourceDatumFormat => Get(nameof(CrossSection_SourceDatumFormat));
     public static string CrossSection_SourceStationFormat => Get(nameof(CrossSection_SourceStationFormat));
     public static string CrossSection_SourceMoreFormat => Get(nameof(CrossSection_SourceMoreFormat));
+
+    // The tide curve and the needed width (#2127).
+    public static string CrossSection_NeededWidth => Get(nameof(CrossSection_NeededWidth));
+    public static string CrossSection_InvalidNeededWidth => Get(nameof(CrossSection_InvalidNeededWidth));
+    public static string CrossSection_InvalidTideTime => Get(nameof(CrossSection_InvalidTideTime));
+    public static string CrossSection_WidthTimesFormat => Get(nameof(CrossSection_WidthTimesFormat));
+    public static string CrossSection_WidthTimesNoneFormat => Get(nameof(CrossSection_WidthTimesNoneFormat));
+    public static string CrossSection_WidthTimesNoLevel => Get(nameof(CrossSection_WidthTimesNoLevel));
+    public static string CrossSection_WidthTimesBuilding => Get(nameof(CrossSection_WidthTimesBuilding));
+    public static string CrossSection_WidthSpanFormat => Get(nameof(CrossSection_WidthSpanFormat));
+    public static string CrossSection_WidthNextFormat => Get(nameof(CrossSection_WidthNextFormat));
+    public static string CrossSection_WidthNextNoneFormat => Get(nameof(CrossSection_WidthNextNoneFormat));
+    public static string CrossSection_WidthNextNoLevel => Get(nameof(CrossSection_WidthNextNoLevel));
+    public static string CrossSection_WidthNextBuilding => Get(nameof(CrossSection_WidthNextBuilding));
+    public static string CrossSection_AtHighWaterFormat => Get(nameof(CrossSection_AtHighWaterFormat));
+    public static string CrossSection_AtLowWaterFormat => Get(nameof(CrossSection_AtLowWaterFormat));
+    public static string CrossSection_TideHelp => Get(nameof(CrossSection_TideHelp));
+    public static string Label_CrossSectionTide => Get(nameof(Label_CrossSectionTide));
+    public static string Label_CrossSectionHighWaterFormat => Get(nameof(Label_CrossSectionHighWaterFormat));
+    public static string Label_CrossSectionLowWaterFormat => Get(nameof(Label_CrossSectionLowWaterFormat));
+    public static string Tooltip_CrossSectionNextWidth => Get(nameof(Tooltip_CrossSectionNextWidth));
+    public static string Tooltip_CrossSectionNeededWidth => Get(nameof(Tooltip_CrossSectionNeededWidth));
 }

@@ -48,6 +48,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         _state = service.State;
         _mariner = mariner;
         _timeFormat = timeFormat;
+        Tide = new CrossSectionTideViewModel(service, mariner, timeFormat);
         SwapCommand = new RelayCommand(() => _state.Swap(LengthMetres), () => _state.Phase == CrossSectionState.CrossSectionPhase.Placed);
         CloseCommand = new RelayCommand(_state.Close);
         ResetCommand = new RelayCommand(Reset);
@@ -56,6 +57,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         _service.Changed += (_, _) => Refresh();
         _state.Changed += (_, _) => Refresh();
         _state.CursorChanged += (_, _) => RefreshReadout();
+        _service.OverDay.Changed += (_, _) => Refresh();
         Refresh();
     }
 
@@ -68,7 +70,11 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         Squat,
         Ukc,
         Needed,
+        NeededWidth,
     }
+
+    /// <summary>The tide curve, the width over the day and the needed width's times (D11, D13).</summary>
+    public CrossSectionTideViewModel Tide { get; }
 
     // ── The width (D7) ──────────────────────────────────────────────
 
@@ -157,6 +163,11 @@ internal sealed class CrossSectionViewModel : ViewModelBase
 
     public string NeededText { get => Text(Field.Needed); set => SetText(Field.Needed, value); }
 
+    /// <summary>The optional needed width (D11); empty without one.</summary>
+    public string NeededWidthText { get => Text(Field.NeededWidth); set => SetText(Field.NeededWidth, value); }
+
+    public string? NeededWidthError => Error(Field.NeededWidth);
+
     public string? AError => Error(Field.A);
 
     public string? BError => Error(Field.B);
@@ -209,7 +220,12 @@ internal sealed class CrossSectionViewModel : ViewModelBase
             return;
         }
 
-        var error = field is Field.A or Field.B ? CommitEnd(field) : CommitDepth(field);
+        var error = field switch
+        {
+            Field.A or Field.B => CommitEnd(field),
+            Field.NeededWidth => CommitWidth(),
+            _ => CommitDepth(field),
+        };
         SetError(field, error);
         if (error is not null)
             _editing.Add(field); // keep what was typed
@@ -221,6 +237,23 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         if (!LatLonFormatter.TryParse(Text(field), out var latitude, out var longitude))
             return Strings.CrossSection_InvalidPosition;
         return _state.SetEnd(field == Field.A, new GeoPosition(latitude, longitude)) ? null : Strings.CrossSection_SamePosition;
+    }
+
+    private string? CommitWidth()
+    {
+        var text = Text(Field.NeededWidth).Trim();
+        if (text.EndsWith('m'))
+            text = text[..^1].TrimEnd();
+        if (text.Length == 0)
+        {
+            _service.OverDay.SetNeededWidth(null);
+            return null;
+        }
+
+        if (!double.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var metres) || !(metres > 0) || !double.IsFinite(metres))
+            return Strings.CrossSection_InvalidNeededWidth;
+        _service.OverDay.SetNeededWidth(Length.FromMetres(metres));
+        return null;
     }
 
     private string? CommitDepth(Field field)
@@ -303,6 +336,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         Show(Field.Squat, need is not null ? Depths(need.Squat) : string.Empty);
         Show(Field.Ukc, need?.RequiredUkc is { } ukc ? Depths(ukc) : string.Empty);
         Show(Field.Needed, need is not null ? Depths(need.Needed) : string.Empty);
+        Show(Field.NeededWidth, _service.OverDay.NeededWidth is { } width ? CrossSectionTideViewModel.WidthText(width) : string.Empty);
         LineText = _state.Line is { } line ? CrossSectionTool.LineText(line.A, line.B) : string.Empty;
 
         if (current is not null)
@@ -353,7 +387,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
             ? string.Format(CultureInfo.CurrentCulture, Strings.CrossSection_LevelAtFormat, TimeFormatting.Format(evaluation.Time, TimeFormat), level)
             : string.Format(CultureInfo.CurrentCulture, Strings.CrossSection_NoLevelAtFormat, TimeFormatting.Format(evaluation.Time, TimeFormat));
         SourceText = BuildSources(section, evaluation, unit);
-        Plot = BuildPlot(current, widest, unit);
+        Plot = BuildPlot(current, widest, unit) with { DayLevels = Tide.Levels };
 
         string? LevelText(CrossSectionEvaluation e)
         {
@@ -583,8 +617,8 @@ internal sealed class CrossSectionViewModel : ViewModelBase
                 ? string.Format(CultureInfo.CurrentCulture, Strings.CrossSection_SurfaceFormat, CrossSectionText.Height(level, unit))
                 : null,
             IsPredicted = evaluation.IsPredicted,
-            HighWater = Tide(current.HighWater, Strings.CrossSection_HighWaterFormat),
-            LowWater = Tide(current.LowWater, Strings.CrossSection_LowWaterFormat),
+            HighWater = DayLevel(current.HighWater, Strings.CrossSection_HighWaterFormat),
+            LowWater = DayLevel(current.LowWater, Strings.CrossSection_LowWaterFormat),
             // Outside the data there's no surface to hang them from (D19).
             Keel = need.Draft is null || evaluation.IsOutsideWaterLevelTime ? null : BelowSurface(keel, Strings.CrossSection_KeelFormat),
             Needed = evaluation.IsOutsideWaterLevelTime ? null : BelowSurface(need.Needed.TotalMetres, Strings.CrossSection_NeededLineFormat),
@@ -595,7 +629,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
             depth,
             string.Format(CultureInfo.CurrentCulture, format, CrossSectionText.Height((surface ?? 0) - depth, unit)));
 
-        CrossSectionPlotLevel? Tide(CrossSectionTide? tide, string format) => tide is null
+        CrossSectionPlotLevel? DayLevel(CrossSectionDayTide? tide, string format) => tide is null
             ? null
             : new CrossSectionPlotLevel(
                 tide.Height.TotalMetres,

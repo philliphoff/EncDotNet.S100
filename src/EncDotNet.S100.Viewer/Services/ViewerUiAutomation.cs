@@ -349,7 +349,16 @@ internal sealed partial class ViewerUiAutomation : IViewerUiAutomation
         {
             if (text.IsReadOnly)
                 throw new UiAutomationException(UiFailure.NotSupported, where, $"'{where}' is read-only.") { Patterns = PatternsOf(peer, ControlOf(peer)) };
-            text.SetValue(value ?? string.Empty);
+            try
+            {
+                text.SetValue(value ?? string.Empty);
+            }
+            catch (ArgumentException ex)
+            {
+                // A control that takes only some text says what it takes.
+                throw new UiAutomationException(UiFailure.InvalidValue, where, $"'{where}' refused the value: {ex.Message}");
+            }
+
             return;
         }
 

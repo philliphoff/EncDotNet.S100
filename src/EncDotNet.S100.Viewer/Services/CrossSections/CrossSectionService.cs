@@ -11,7 +11,7 @@ namespace EncDotNet.S100.Viewer.Services.CrossSections;
 /// <summary>High or low water at the section for the day shown (D5).</summary>
 /// <param name="Height">The level relative to chart datum.</param>
 /// <param name="Time">When it's reached.</param>
-internal sealed record CrossSectionTide(Length Height, DateTimeOffset Time);
+internal sealed record CrossSectionDayTide(Length Height, DateTimeOffset Time);
 
 /// <summary>One finished section: the built line and what it is at each map's time.</summary>
 /// <param name="Section">The line, sampled.</param>
@@ -20,13 +20,15 @@ internal sealed record CrossSectionTide(Length Height, DateTimeOffset Time);
 /// <param name="ByMap">The evaluation at each open map's own time.</param>
 /// <param name="HighWater">High water for the day shown, or <c>null</c> when the data doesn't cover the whole day.</param>
 /// <param name="LowWater">Low water for the day shown, or <c>null</c> when the data doesn't cover the whole day.</param>
+/// <param name="Day">The day shown (UTC): the calendar day of the active map's time, in the user's Local or UTC setting (D13).</param>
 internal sealed record CrossSectionSnapshot(
     CrossSection Section,
     CrossSectionNeed Need,
     CrossSectionEvaluation Active,
     IReadOnlyDictionary<MapViewId, CrossSectionEvaluation> ByMap,
-    CrossSectionTide? HighWater,
-    CrossSectionTide? LowWater)
+    CrossSectionDayTide? HighWater,
+    CrossSectionDayTide? LowWater,
+    (DateTime Start, DateTime End) Day)
 {
     /// <summary>The evaluation at a map's time, or the active map's for one that isn't known yet.</summary>
     public CrossSectionEvaluation For(MapViewId map) => ByMap.GetValueOrDefault(map, Active);
@@ -107,7 +109,11 @@ internal sealed class CrossSectionService : IDisposable
             _mariner.Changed += OnMarinerChanged;
         if (_timeFormat is not null)
             _timeFormat.TimeFormatChanged += OnTimeFormatChanged;
+        OverDay = new CrossSectionDayService(this, times, post);
     }
+
+    /// <summary>The same section over the day shown: the tide curve and the width (D11, D13).</summary>
+    public CrossSectionDayService OverDay { get; }
 
     /// <summary>The line this is the section of.</summary>
     public CrossSectionState State { get; }
@@ -171,6 +177,7 @@ internal sealed class CrossSectionService : IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        OverDay.Dispose();
         State.Changed -= OnLineChanged;
         _catalog.Changed -= OnCatalogChanged;
         _sources.Changed -= OnSourcesChanged;
@@ -342,7 +349,7 @@ internal sealed class CrossSectionService : IDisposable
         var byMap = job.MapTimes.ToDictionary(m => m.Key, m => At(m.Value));
         job.Token.ThrowIfCancellationRequested();
         var (high, low) = Tides(section, job.Day);
-        return new CrossSectionSnapshot(section, job.Need, active, byMap, high, low);
+        return new CrossSectionSnapshot(section, job.Need, active, byMap, high, low, job.Day);
 
         CrossSectionEvaluation At(DateTimeOffset time)
         {
@@ -358,22 +365,19 @@ internal sealed class CrossSectionService : IDisposable
     /// Neither is given unless the data covers the whole day, so a part of a
     /// day never reads as its range.
     /// </summary>
-    internal static (CrossSectionTide? High, CrossSectionTide? Low) Tides(CrossSection section, (DateTime Start, DateTime End) day)
+    internal static (CrossSectionDayTide? High, CrossSectionDayTide? Low) Tides(CrossSection section, (DateTime Start, DateTime End) day)
     {
-        var deepest = section.Samples
-            .Where(s => s.Series.Count > 0 && s.Depth is { Kind: not ChartedDepthKind.Sounding })
-            .MaxBy(s => s.Depth!.DepthMeters);
-        if (deepest is null)
+        if (section.DeepestSample is not { Depth: { } depth } deepest)
             return (null, null);
 
-        var datum = deepest.Depth!.VerticalDatum;
+        var datum = depth.VerticalDatum;
         return (
             Tide(WaterLevelPeriodMaximum.Resolve(deepest.Series, day.Start, day.End, datum)),
             Tide(WaterLevelPeriodMinimum.Resolve(deepest.Series, day.Start, day.End, datum)));
 
-        static CrossSectionTide? Tide(WaterLevelAtPoint level) =>
+        static CrossSectionDayTide? Tide(WaterLevelAtPoint level) =>
             level is { Status: WaterLevelStatus.Applied, Sample: { } sample }
-                ? new CrossSectionTide(Length.FromMetres(sample.HeightMeters), new DateTimeOffset(DateTime.SpecifyKind(sample.StepTime, DateTimeKind.Utc)))
+                ? new CrossSectionDayTide(Length.FromMetres(sample.HeightMeters), new DateTimeOffset(DateTime.SpecifyKind(sample.StepTime, DateTimeKind.Utc)))
                 : null;
     }
 

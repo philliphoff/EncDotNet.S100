@@ -96,12 +96,47 @@ with hatching down to its maximum.
 
 ## Change the time
 
-The section follows the view time. Step or drag the **Timeline** to see the
-width change with the water level. In a split map each map marks the width at
+The section follows the view time. Step or drag the **Timeline**, or use the
+tide curve beside the section, to see the width change with the water level. In a split map each map marks the width at
 its own time, and the tab shows the active map's.
 
 When the view time is outside the water level data there's no width. The tab
 says where the data starts or ends and has a button that goes there.
+
+### Use the tide curve
+
+The curve beside the section is the water level for the calendar day of the view
+time, in local time or UTC as you've set. It's read at the line's deepest
+charted point and has the section's height scale, so the water surface runs
+straight across to its point on the curve. It's dashed when it's predicted, and
+it stops where the data does. Without a water level that day there's no curve.
+
+Drag the curve, or click it, to move the view time. This is the time of the whole
+app, so the map and the **Timeline** move too, and it leaves Live. **Go live**
+returns. The buttons above the curve, such as **HW 12:40**, go to each high and
+low water.
+
+With the curve focused:
+
+| Key | Moves the time |
+|---|---|
+| Arrow keys | 10 minutes |
+| Page Up, Page Down | One hour later or earlier |
+| Home, End | To the start or end of the day |
+| N | Back to Live |
+
+### Find when it's wide enough
+
+The navigable width over the day is drawn under the curve. Enter a **Needed
+width** in metres to see when the line is at least that wide, such as
+`100 m or more 08:40–16:50`. When it isn't wide enough at the view time, a
+button such as **Next at 08:40** goes to the next time it is. If that isn't on
+the same day, the tab looks up to 15 days ahead, as far as there's a water
+level.
+
+The width is worked out at least every 10 minutes and at each step of the water
+level data. A listed time starts and ends at a time when the line was wide
+enough, so the real one can be a little longer.
 
 ## When the water level isn't used
 

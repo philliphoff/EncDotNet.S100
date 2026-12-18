@@ -82,6 +82,9 @@ internal sealed record CrossSectionPlot
     /// <summary>Low water for the day shown.</summary>
     public CrossSectionPlotLevel? LowWater { get; init; }
 
+    /// <summary>The day's lowest and highest level, where they're known: both are in view (D13).</summary>
+    public (double Lowest, double Highest)? DayLevels { get; init; }
+
     /// <summary>The keel's depth below the surface (draft and squat) and its label, or <c>null</c> without a draft.</summary>
     public CrossSectionPlotLevel? Keel { get; init; }
 
