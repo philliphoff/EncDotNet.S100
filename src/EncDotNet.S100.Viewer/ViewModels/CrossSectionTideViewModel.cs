@@ -317,7 +317,5 @@ internal sealed class CrossSectionTideViewModel : ViewModelBase
         return new DateTimeOffset(local.ToUniversalTime());
     }
 
-    private string Clock(DateTimeOffset time) => TimeFormat == TimeFormat.Utc
-        ? time.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture)
-        : time.LocalDateTime.ToString("t", CultureInfo.CurrentCulture);
+    private string Clock(DateTimeOffset time) => CrossSectionText.Clock(time, TimeFormat);
 }

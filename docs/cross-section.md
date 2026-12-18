@@ -97,8 +97,10 @@ with hatching down to its maximum.
 ## Change the time
 
 The section follows the view time. Step or drag the **Timeline**, or use the
-tide curve beside the section, to see the width change with the water level. In a split map each map marks the width at
-its own time, and the tab shows the active map's.
+tide curve beside the section, to see the width change with the water level.
+
+In a split map, each map marks the width at its own time. The tab shows the
+active map's section, and names the map in front of the time.
 
 When the view time is outside the water level data there's no width. The tab
 says where the data starts or ends and has a button that goes there.
@@ -137,6 +139,22 @@ level.
 The width is worked out at least every 10 minutes and at each step of the water
 level data. A listed time starts and ends at a time when the line was wide
 enough, so the real one can be a little longer.
+
+## When the chart shows something else
+
+The section always includes the water level it can use. The chart beside it
+may not, so the width can cross water that the chart shades as too shallow. The
+tab says so at its lower right:
+
+| The tab says | What it means |
+|---|---|
+| The section includes the water level, the chart doesn't | **Water level adjustment** is **Off**. **Show on chart** sets it to **At view time**. The section never changes the setting by itself. |
+| Chart still shows 09:40 | The section follows the view time at once, but redrawing the chart can take several seconds. The note goes when the chart catches up. |
+| Chart still shows charted depths | The setting was just turned on, and the chart isn't redrawn yet. |
+| The chart doesn't add the water level to S-57 depths | The setting doesn't apply to this product. |
+| The chart doesn't add the water level: a vertical datum isn't declared | The chart leaves these depths as charted unless **Apply anyway when datum is not declared** is on. |
+
+The **DEPTHS** indicator in the status bar always describes the chart.
 
 ## When the water level isn't used
 

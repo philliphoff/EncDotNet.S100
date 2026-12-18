@@ -10,6 +10,11 @@ namespace EncDotNet.S100.Viewer.Services.CrossSections;
 /// <summary>The wording the tab and the map share, so a width reads the same in both (D7).</summary>
 internal static class CrossSectionText
 {
+    /// <summary>A time without its date, in the user's Local or UTC setting.</summary>
+    public static string Clock(DateTimeOffset time, TimeFormat format) => format == TimeFormat.Utc
+        ? time.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture)
+        : time.LocalDateTime.ToString("t", CultureInfo.CurrentCulture);
+
     /// <summary>The stretches worth showing: one deep sample on its own has no width.</summary>
     public static IEnumerable<CrossSectionStretch> Shown(CrossSectionEvaluation evaluation) =>
         evaluation.Stretches.Where(s => s.Width.TotalMetres >= 1);

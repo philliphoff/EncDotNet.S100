@@ -21,6 +21,8 @@ internal sealed record CrossSectionDayTide(Length Height, DateTimeOffset Time);
 /// <param name="HighWater">High water for the day shown, or <c>null</c> when the data doesn't cover the whole day.</param>
 /// <param name="LowWater">Low water for the day shown, or <c>null</c> when the data doesn't cover the whole day.</param>
 /// <param name="Day">The day shown (UTC): the calendar day of the active map's time, in the user's Local or UTC setting (D13).</param>
+/// <param name="ActiveMap">The map <paramref name="Active"/> is for, or <c>null</c> while none is open.</param>
+/// <param name="DepthSpecs">The products the depths come from, such as <c>S-102</c>.</param>
 internal sealed record CrossSectionSnapshot(
     CrossSection Section,
     CrossSectionNeed Need,
@@ -28,7 +30,9 @@ internal sealed record CrossSectionSnapshot(
     IReadOnlyDictionary<MapViewId, CrossSectionEvaluation> ByMap,
     CrossSectionDayTide? HighWater,
     CrossSectionDayTide? LowWater,
-    (DateTime Start, DateTime End) Day)
+    (DateTime Start, DateTime End) Day,
+    MapViewId? ActiveMap,
+    IReadOnlyList<string> DepthSpecs)
 {
     /// <summary>The evaluation at a map's time, or the active map's for one that isn't known yet.</summary>
     public CrossSectionEvaluation For(MapViewId map) => ByMap.GetValueOrDefault(map, Active);
@@ -287,6 +291,7 @@ internal sealed class CrossSectionService : IDisposable
             active,
             _times.Views.All.ToDictionary(v => v.Id, v => _times.CurrentOf(v.Id)),
             DayOf(active),
+            _times.ActiveMap,
             _cancel.Token);
         _ = Task.Run(async () =>
         {
@@ -349,7 +354,7 @@ internal sealed class CrossSectionService : IDisposable
         var byMap = job.MapTimes.ToDictionary(m => m.Key, m => At(m.Value));
         job.Token.ThrowIfCancellationRequested();
         var (high, low) = Tides(section, job.Day);
-        return new CrossSectionSnapshot(section, job.Need, active, byMap, high, low, job.Day);
+        return new CrossSectionSnapshot(section, job.Need, active, byMap, high, low, job.Day, job.ActiveMap, DepthSpecs(section, job.Datasets));
 
         CrossSectionEvaluation At(DateTimeOffset time)
         {
@@ -358,6 +363,12 @@ internal sealed class CrossSectionService : IDisposable
                 byTime[time] = evaluation = section.Evaluate(time, job.Need.Needed);
             return evaluation;
         }
+    }
+
+    private static IReadOnlyList<string> DepthSpecs(CrossSection section, IReadOnlyList<LoadedDataset> datasets)
+    {
+        var ids = section.DepthDatasets.ToHashSet(StringComparer.Ordinal);
+        return [.. datasets.Where(d => ids.Contains(d.Id.Value)).Select(d => d.Spec.Name).Distinct(StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -411,5 +422,6 @@ internal sealed class CrossSectionService : IDisposable
         DateTimeOffset ActiveTime,
         IReadOnlyDictionary<MapViewId, DateTimeOffset> MapTimes,
         (DateTime Start, DateTime End) Day,
+        MapViewId? ActiveMap,
         CancellationToken Token);
 }

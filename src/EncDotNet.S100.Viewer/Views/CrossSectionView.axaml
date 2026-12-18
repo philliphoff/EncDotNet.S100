@@ -36,6 +36,11 @@
         </Style>
         <Style Selector="TextBlock.width.navigable"><Setter Property="Foreground" Value="{DynamicResource SuccessColor}" /></Style>
         <Style Selector="TextBlock.width.tooShallow"><Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" /></Style>
+        <Style Selector="TextBlock.chartNote">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.chartNote.catchingUp"><Setter Property="FontWeight" Value="SemiBold" /></Style>
         <Style Selector="TextBlock.error">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -204,6 +209,10 @@
                 <WrapPanel Margin="4,0,0,2">
                     <TextBlock Classes="mono" Margin="0,0,20,0"
                                AutomationProperties.AutomationId="CrossSection.Readout" Text="{Binding Readout}" />
+                    <!-- Which map of a split this is (D3). -->
+                    <TextBlock Classes="mono" Margin="0,0,10,0" FontWeight="SemiBold"
+                               AutomationProperties.AutomationId="CrossSection.Map"
+                               Text="{Binding Chart.MapName}" IsVisible="{Binding Chart.MapName, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <TextBlock Classes="mono" Foreground="{DynamicResource MutedColor}"
                                AutomationProperties.AutomationId="CrossSection.Time" Text="{Binding TimeText}" />
                 </WrapPanel>
@@ -259,9 +268,24 @@
                                            MutedColor="{DynamicResource MutedColor}"
                                            InkColor="{DynamicResource ForegroundColor}"
                                            SurfaceColor="{DynamicResource CardBackgroundColor}" />
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="4,2,0,0"
-                           AutomationProperties.AutomationId="CrossSection.Sources"
-                           ToolTip.Tip="{Binding SourceText}" Text="{Binding SourceText}" />
+                <!-- How the chart differs (D14, D15) shares the sources' line, so the
+                     plot doesn't move when the note comes and goes during a drag. -->
+                <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,Auto" Margin="4,2,0,0">
+                    <TextBlock Classes="muted" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="CrossSection.Sources"
+                               ToolTip.Tip="{Binding SourceText}" Text="{Binding SourceText}" />
+                    <TextBlock Grid.Column="1" Classes="chartNote" Classes.catchingUp="{Binding Chart.IsCatchingUp}" Margin="12,0,0,0"
+                               AutomationProperties.AutomationId="CrossSection.ChartNote"
+                               AutomationProperties.LiveSetting="Polite"
+                               Text="{Binding Chart.Note}" IsVisible="{Binding Chart.Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Grid.Column="2" Classes="Outline" Margin="8,0,0,0"
+                            AutomationProperties.AutomationId="CrossSection.ShowOnChart"
+                            Height="22" MinHeight="0" Padding="8,0" FontSize="11.5"
+                            IsVisible="{Binding Chart.CanShowOnChart}"
+                            Command="{Binding Chart.ShowOnChartCommand}"
+                            Content="{x:Static loc:Strings.CrossSection_ShowOnChart}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionShowOnChart}" />
+                </Grid>
             </Grid>
         </Panel>
     </Grid>

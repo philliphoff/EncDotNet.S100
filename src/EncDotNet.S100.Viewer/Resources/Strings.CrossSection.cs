@@ -123,4 +123,13 @@ internal static partial class Strings
     public static string Label_CrossSectionLowWaterFormat => Get(nameof(Label_CrossSectionLowWaterFormat));
     public static string Tooltip_CrossSectionNextWidth => Get(nameof(Tooltip_CrossSectionNextWidth));
     public static string Tooltip_CrossSectionNeededWidth => Get(nameof(Tooltip_CrossSectionNeededWidth));
+
+    // How the chart differs from the section (#2128).
+    public static string CrossSection_ChartStillShowsFormat => Get(nameof(CrossSection_ChartStillShowsFormat));
+    public static string CrossSection_ChartStillCharted => Get(nameof(CrossSection_ChartStillCharted));
+    public static string CrossSection_ChartNotAdjusted => Get(nameof(CrossSection_ChartNotAdjusted));
+    public static string CrossSection_ChartProductFormat => Get(nameof(CrossSection_ChartProductFormat));
+    public static string CrossSection_ChartUndeclaredDatum => Get(nameof(CrossSection_ChartUndeclaredDatum));
+    public static string CrossSection_ShowOnChart => Get(nameof(CrossSection_ShowOnChart));
+    public static string Tooltip_CrossSectionShowOnChart => Get(nameof(Tooltip_CrossSectionShowOnChart));
 }

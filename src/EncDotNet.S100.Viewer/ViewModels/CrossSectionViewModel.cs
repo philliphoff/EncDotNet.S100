@@ -40,10 +40,13 @@ internal sealed class CrossSectionViewModel : ViewModelBase
 
     public CrossSectionViewModel(
         CrossSectionService service,
+        CrossSectionChartViewModel chart,
         IMarinerSettingsProvider? mariner,
         ITimeFormatProvider? timeFormat)
     {
         ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(chart);
+        Chart = chart;
         _service = service;
         _state = service.State;
         _mariner = mariner;
@@ -75,6 +78,9 @@ internal sealed class CrossSectionViewModel : ViewModelBase
 
     /// <summary>The tide curve, the width over the day and the needed width's times (D11, D13).</summary>
     public CrossSectionTideViewModel Tide { get; }
+
+    /// <summary>How the chart differs from the section, and which map it's for (D3, D14, D15).</summary>
+    public CrossSectionChartViewModel Chart { get; }
 
     // ── The width (D7) ──────────────────────────────────────────────
 
@@ -151,20 +157,20 @@ internal sealed class CrossSectionViewModel : ViewModelBase
     /// <summary>Whether a typed value applies to this section.</summary>
     public bool IsNeedEdited { get; private set; }
 
-    public string AText { get => Text(Field.A); set => SetText(Field.A, value); }
+    public string AText { get => Text(Field.A); set => Typed(Field.A, value); }
 
-    public string BText { get => Text(Field.B); set => SetText(Field.B, value); }
+    public string BText { get => Text(Field.B); set => Typed(Field.B, value); }
 
-    public string DraftText { get => Text(Field.Draft); set => SetText(Field.Draft, value); }
+    public string DraftText { get => Text(Field.Draft); set => Typed(Field.Draft, value); }
 
-    public string SquatText { get => Text(Field.Squat); set => SetText(Field.Squat, value); }
+    public string SquatText { get => Text(Field.Squat); set => Typed(Field.Squat, value); }
 
-    public string UkcText { get => Text(Field.Ukc); set => SetText(Field.Ukc, value); }
+    public string UkcText { get => Text(Field.Ukc); set => Typed(Field.Ukc, value); }
 
-    public string NeededText { get => Text(Field.Needed); set => SetText(Field.Needed, value); }
+    public string NeededText { get => Text(Field.Needed); set => Typed(Field.Needed, value); }
 
     /// <summary>The optional needed width (D11); empty without one.</summary>
-    public string NeededWidthText { get => Text(Field.NeededWidth); set => SetText(Field.NeededWidth, value); }
+    public string NeededWidthText { get => Text(Field.NeededWidth); set => Typed(Field.NeededWidth, value); }
 
     public string? NeededWidthError => Error(Field.NeededWidth);
 
@@ -288,6 +294,14 @@ internal sealed class CrossSectionViewModel : ViewModelBase
     }
 
     private string Text(Field field) => _texts.GetValueOrDefault(field, string.Empty);
+
+    // From the view. Enter ends an edit but keeps the focus, so typing on starts one again.
+    private void Typed(Field field, string? value)
+    {
+        if (Text(field) != (value ?? string.Empty))
+            _editing.Add(field);
+        SetText(field, value);
+    }
 
     private void SetText(Field field, string? value)
     {

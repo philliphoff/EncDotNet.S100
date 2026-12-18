@@ -450,6 +450,27 @@ public sealed class CrossSectionTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Typing_again_after_Enter_survives_the_section_finishing()
+    {
+        using var fixture = new Fixture();
+        fixture.Place(AcrossA, AcrossB);
+        using var host = fixture.ShowTab();
+        var release = new TaskCompletionSource();
+        fixture.Service.HoldHook = token => release.Task.WaitAsync(token);
+        Type(host, "CrossSection.EndB", "0.004, 0.06");
+
+        // Enter kept the focus; the new section lands between two keys.
+        host.Find<TextBox>("CrossSection.EndB").SelectAll();
+        host.Type("0.004, 0.0");
+        release.SetResult();
+        fixture.Settle();
+        host.Type("7");
+        host.Press(PhysicalKey.Enter);
+
+        Assert.Equal(0.07, fixture.State.B!.Value.Longitude, 6);
+    }
+
+    [AvaloniaFact]
     public void Editing_keys_in_a_field_do_not_reach_the_map_tool()
     {
         using var fixture = new Fixture();
@@ -740,7 +761,7 @@ public sealed class CrossSectionTests : IDisposable
                 mariner: null,
                 new Utc(),
                 action => Dispatcher.UIThread.Post(action));
-            Tab = new CrossSectionViewModel(Service, mariner: null, new Utc());
+            Tab = new CrossSectionViewModel(Service, CrossSectionChartTests.Unadjusted(Service), mariner: null, new Utc());
         }
 
         public CrossSectionState State { get; } = new();
