@@ -39,6 +39,12 @@ public sealed class CrossSectionSample
     /// </summary>
     public ChartedDepth? Depth { get; }
 
+    /// <summary>
+    /// <c>true</c> when the sample has no depth to count and stands on a
+    /// charted <c>LandArea</c>, so its gap reads "Land" (D17).
+    /// </summary>
+    public bool IsLand { get; internal set; }
+
     /// <summary>The water-level series that cover the point, most preferred first.</summary>
     public IReadOnlyList<IWaterLevelSeries> Series { get; }
 }
@@ -286,7 +292,8 @@ public sealed class CrossSectionEvaluation
             if (water.Status == WaterLevelStatus.Applied)
             {
                 HasSurface = true;
-                IsDatumUnconfirmed |= water.Datum == DatumAgreement.Unknown;
+                // Without a charted depth there's no depth datum to confirm.
+                IsDatumUnconfirmed |= water.Datum == DatumAgreement.Unknown && point.Depth is not null;
                 IsPredicted |= water.Source?.IsPredicted == true;
             }
             else if (!reasons.Contains(water.Status))

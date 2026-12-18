@@ -1504,6 +1504,14 @@ topology, the skin of the earth and the attributes each object class needs.
 distance and bearing. Select points on the map; double-click or press Enter to
 finish. The status bar shows each leg and the total.
 
+**Cross Section Mode** (the cross section button on the map toolbar, **View** >
+**Appearance** > **Cross Section Mode**, or Ctrl+D, ⌘D on macOS) draws the
+depth along a line. Select A, then B. The **Cross section** tab shows the
+seabed, the water level at the view time, the keel and the needed depth, and
+the navigable width: the longest single stretch that's deep enough. The needed
+depth is the active route's draft, squat and required UKC, or **Safety Depth**.
+See [Depth cross sections](../../docs/cross-section.md).
+
 Routes are ordered waypoints joined by legs. They stay on the map and are saved
 between sessions. An agent can also create and change them over the
 [MCP server](#connect-ai-agents-over-mcp).

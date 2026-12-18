@@ -143,7 +143,7 @@ edited.
 | `warnings` | The navigational warnings panel and display | 9 tools, ~2,300 tokens | none |
 | `watch` | The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags | 7 tools, ~1,900 tokens | none |
 | `display` | Weather, bathymetry, AML and tide display, depth basis, display combinations, the legend and the chart reference | 15 tools, ~3,800 tokens | none |
-| `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure and range/bearing | 15 tools, ~5,200 tokens | none |
+| `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure, range/bearing and the cross section shown | 18 tools, ~5,800 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
 | `all` | Every toolset | 142 tools with test hooks, ~48,000 tokens | 43 tools, ~20,300 tokens |
@@ -681,6 +681,9 @@ reports this as the dataset's `viewingGroups`.
 | `set_measure` | Yes | Turns the measure tool on and sets its `points` (each a position string the card accepts, `{latitude, longitude}` (or `{lat, lon}`) or a `[lat, lon]` pair; an empty array clears the path), its `geometry` (`rhumb` or `greatCircle`, remembered per user) and the `selectedLeg` its card shows. Returns what `get_measure` returns. Frame the result with `set_viewport` for a capture. |
 | `set_range_bearing` | Yes | Turns the **Range & bearing** map tool on (any other map tool goes off) and sets what it's given, as typing on its card does. `origin` is a position string the card accepts (`32°35.224'S 061°17.710'E`, `-32.587, 61.295`), `{latitude, longitude}` (or `{lat, lon}`) or a `[lat, lon]` pair. `range` is metres as a number, or a string with a unit (`2,000 km`, `1079.9 NM`, `1.2 mi`, `500 m`; a bare `M` is refused); a string without a unit is in the Distance unit setting. `bearing` is degrees true. A given range or bearing is locked, and with an origin, range and bearing the end is fixed. `geometry` (`rhumb` or `greatCircle`, remembered) sets how the bearing line runs and the end is computed; the range ring and `rings` (`{interval, count}`, or `false` to turn them off) are geodesic circles either way. Returns what `get_range_bearing` returns. |
 | `get_range_bearing` | No | Returns the Range & bearing tool: `active`, `phase` (`placing_origin`, `following` or `fixed`), `geometry`, the `origin` and `end` (decimal degrees and the card's text), `rangeMetres`, `rangeNauticalMiles`, `bearingDegrees`, `rangeLocked`, `bearingLocked`, `reverseBearingDegrees` (on a great circle not the bearing + 180°), the `rings` and the `earthModel` with its `earthRadiusMetres`. Values are unrounded; the card shows them rounded. |
+| `set_cross_section` | Yes | Shows a depth cross section between `a` and `b` (each a position string, `{latitude, longitude}` (or `{lat, lon}`) or a `[lat, lon]` pair), or changes the one shown: draws the line on the map and opens the **Cross section** tab. An end you omit stays; the first call needs both. With an active route that has a draft, `draft`, `squat` and `required_ukc` (metres) replace the route's values for this section; without one, `needed_depth` replaces the Safety Depth. The wrong kind is refused and changes nothing. `reset` true drops the values set before. Doesn't turn the map tool on. Returns what `get_cross_section` returns. |
+| `get_cross_section` | No | Returns the cross section shown, once it's worked out: `shown`, `toolActive`, the ends `a` and `b`, `lengthMetres`, `bearingDegrees`, the `time` (the active map's view time), the `need` (`neededDepthMetres`, its `source`: `crossed_leg`, `deepest_leg` or `safety_depth`, and its parts), `navigableWidthMetres` (the longest single stretch; 0 when none is deep enough, null outside the water-level data), `isAtLeast`, `navigableWidthLessUncertaintyMetres`, `shortfallMetres`, `deepestDepthMetres`, the `stretches`, the `dangers` within 50 m of the line, the `waterLevel` (whether it's applied and why not, predicted, high and low water for the day), `sampleSpacingMetres` and `depthDatasets`. The line is a geodesic, so `sample` along the same two vertices, which runs on a rhumb line, can read neighbouring grid cells; `sample_cross_section` runs on the same geodesic. See [Depth cross sections](cross-section.md). |
+| `clear_cross_section` | Yes | Closes the cross section shown, as **Close section** does: removes its line and its tab. Does nothing without one. |
 
 A typical sequence:
 
@@ -1035,7 +1038,8 @@ reasons among the meeting departures, as the caveat on the window.
 `sample_cross_section` answers "how wide is the deep part, and when?" along a
 straight line, such as one across a channel. It reads charted depth and water
 level as `sample` and `check_route` do, so all three agree for the same point
-and time. It only reads: it doesn't draw a section on SoundCharts' map.
+and time. It only reads: to show a section in SoundCharts, use
+`set_cross_section`, which works out the same widths at its map's view time.
 
 Pass these arguments:
 

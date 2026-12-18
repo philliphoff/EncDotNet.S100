@@ -158,6 +158,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             _viewModel.RoutesService,
             IsMapKeyScope);
 
+        // Enter finishes and Backspace takes back the active tool's input; never while typing.
+        Tools.MapToolKeys.Attach(this, _viewModel.MapTools.ToolCommitCommand, _viewModel.MapTools.ToolBackstepCommand);
+
         // Measure keys (#1130, D20): G geometry, Delete clears, Ctrl+C (⌘C) copies.
         Tools.MeasureKeys.Attach(
             this,

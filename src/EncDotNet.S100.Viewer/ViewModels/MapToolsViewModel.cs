@@ -7,8 +7,8 @@ using EncDotNet.S100.Viewer.Tools;
 namespace EncDotNet.S100.Viewer.ViewModels;
 
 /// <summary>
-/// The map's interactive tools: Cursor Pick, Measure, Range &amp; bearing and
-/// the route editor. Owns the <see cref="MapToolController"/> that keeps one
+/// The map's interactive tools: Cursor Pick, Measure, Range &amp; bearing, Cross
+/// section and the route editor. Owns the <see cref="MapToolController"/> that keeps one
 /// tool active at a time, the commands and shortcuts that switch between
 /// them, and the cards and status-bar summary the active tool shows.
 /// </summary>
@@ -22,6 +22,7 @@ internal sealed class MapToolsViewModel : ViewModelBase
         MeasureSession measure,
         MeasureCardViewModel measureCard,
         RangeBearingState rangeBearing,
+        CrossSectionState crossSection,
         RoutesService routes,
         ViewerSettingsService settings,
         Services.Watch.WatchAreaEditor? watchEditor = null)
@@ -29,6 +30,7 @@ internal sealed class MapToolsViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(measure);
         ArgumentNullException.ThrowIfNull(measureCard);
         ArgumentNullException.ThrowIfNull(rangeBearing);
+        ArgumentNullException.ThrowIfNull(crossSection);
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(settings);
 
@@ -77,10 +79,15 @@ internal sealed class MapToolsViewModel : ViewModelBase
                 Tools.Activate(rangeBearing.IsToolActive ? RangeBearingTool.ToolId : null);
         };
 
+        // The line outlives the tool: only closing the section removes it (#2126).
+        CrossSection = crossSection;
+        Tools.Register(new CrossSectionTool(crossSection));
+
         TogglePickModeCommand = new RelayCommand(() => Tools.Toggle(PickTool.ToolId));
         ExitPickModeCommand = new RelayCommand(() => Tools.Activate(null));
         ToggleMeasureModeCommand = new RelayCommand(() => Tools.Toggle(MeasureTool.ToolId));
         ToggleRangeBearingModeCommand = new RelayCommand(() => Tools.Toggle(RangeBearingTool.ToolId));
+        ToggleCrossSectionModeCommand = new RelayCommand(() => Tools.Toggle(CrossSectionTool.ToolId));
         ToggleRouteEditModeCommand = new RelayCommand(() => Tools.Toggle(RouteEditTool.ToolId));
         EnterRouteEditModeCommand = new RelayCommand(() => Tools.Activate(RouteEditTool.ToolId));
         var promote = new RelayCommand(
@@ -99,9 +106,8 @@ internal sealed class MapToolsViewModel : ViewModelBase
 
         // Mirror the controller's active-tool changes onto the mode flags.
         // Also re-evaluate Commit/Backstep CanExecute so that the
-        // window-level Enter/Backspace key bindings only consume those
-        // keys while a tool is actually active — without this guard
-        // typing Backspace in any TextBox is swallowed by the binding.
+        // window's Enter and Backspace handler (MapToolKeys) only consumes
+        // those keys while a tool is actually active.
         Tools.ActiveToolChanged += _ =>
         {
             var newPick = Tools.IsActive(PickTool.ToolId);
@@ -113,12 +119,14 @@ internal sealed class MapToolsViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsMeasureModeActive));
             OnPropertyChanged(nameof(IsRouteEditModeActive));
             OnPropertyChanged(nameof(IsRangeBearingModeActive));
+            OnPropertyChanged(nameof(IsCrossSectionModeActive));
             OnPropertyChanged(nameof(IsWatchDrawActive));
             OnPropertyChanged(nameof(IsToolSummaryVisible));
             // Switching away clears the tool (D19).
             if (!IsRangeBearingModeActive && RangeBearing.State.IsToolActive)
                 RangeBearing.State.Reset();
             RangeBearing.State.IsToolActive = IsRangeBearingModeActive;
+            CrossSection.IsToolActive = IsCrossSectionModeActive;
             commit.NotifyCanExecuteChanged();
             backstep.NotifyCanExecuteChanged();
             promote.NotifyCanExecuteChanged();
@@ -217,6 +225,21 @@ internal sealed class MapToolsViewModel : ViewModelBase
         Strings.Tooltip_RangeBearingMode,
         ShortcutText.Command("R"));
 
+    /// <summary>The cross section's line, shared with its tab and the MCP tools.</summary>
+    internal CrossSectionState CrossSection { get; }
+
+    /// <summary>True when the Cross section tool is active (#2126).</summary>
+    public bool IsCrossSectionModeActive => Tools.IsActive(CrossSectionTool.ToolId);
+
+    /// <summary>Toggles the Cross section tool (Ctrl+D, or ⌘D on macOS).</summary>
+    public ICommand ToggleCrossSectionModeCommand { get; }
+
+    /// <summary>Tooltip on the map's Cross section button, naming its shortcut.</summary>
+    public string CrossSectionModeTooltip => string.Format(
+        System.Globalization.CultureInfo.CurrentCulture,
+        Strings.Tooltip_CrossSectionMode,
+        ShortcutText.Command("D"));
+
     /// <summary>
     /// True when the interactive route editor tool is active. Mirrors
     /// <see cref="MapToolController.ActiveToolId"/> like
@@ -235,9 +258,9 @@ internal sealed class MapToolsViewModel : ViewModelBase
 
     /// <summary>
     /// True when the tool-owned status summary should be shown — i.e. while
-    /// Measure, Range &amp; bearing or the route editor is active.
+    /// Measure, Range &amp; bearing, Cross section or the route editor is active.
     /// </summary>
-    public bool IsToolSummaryVisible => IsMeasureModeActive || IsRouteEditModeActive || IsRangeBearingModeActive;
+    public bool IsToolSummaryVisible => IsMeasureModeActive || IsRouteEditModeActive || IsRangeBearingModeActive || IsCrossSectionModeActive;
 
     /// <summary>Toggles the interactive route editor tool on/off.</summary>
     public ICommand ToggleRouteEditModeCommand { get; }

@@ -580,6 +580,8 @@ public partial class App : Application
             var routePersistence =
                 _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutePersistenceService>();
             routePersistence.Initialize();
+            // Opens the Cross section tab when a line is placed (#2126).
+            _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter>();
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.ReceivedRoutesService>();
             // RTZ files open at the last close come back (F8, #961).
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>().ReopenFilesAsync();
@@ -906,6 +908,7 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MeasureSession>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
                 settings),
         ];
     }
@@ -1523,6 +1526,18 @@ public partial class App : Application
         // the MCP tools; its geometry is kept per user (#1130 D15).
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Tools.RangeBearingState(
             sp.GetRequiredService<ViewerSettings>()));
+        // The cross section (#2126): its line, shared by the map tool, the tab and
+        // the MCP tools, and the section worked out off the UI thread.
+        services.AddSingleton<EncDotNet.S100.Viewer.Tools.CrossSectionState>();
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
+            sp.GetRequiredService<ViewerDatasetCatalog>(),
+            sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+            sp.GetService<IMarinerSettingsProvider>(),
+            sp.GetService<ITimeFormatProvider>(),
+            UiThread.RunOrPost));
         // Loads persisted routes at startup and writes them back (debounced)
         // on change, so user/agent routes survive a restart. Eagerly
         // initialized in OnFrameworkInitializationCompleted and flushed on
@@ -2691,6 +2706,7 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MeasureSession>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
             sp.GetRequiredService<ViewerSettingsService>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaEditor>()));
@@ -2977,6 +2993,30 @@ public partial class App : Application
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.CheckModeVisibilitySource(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>()));
+
+        // Cross section (#2126): shown only while there's a section; placing B opens it.
+        services.AddSingleton(sp => new CrossSectionViewModel(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+            sp.GetService<IMarinerSettingsProvider>(),
+            sp.GetService<ITimeFormatProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
+            sp.GetRequiredService<ShellLayoutViewModel>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
+            sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
+            UiThread.PostBackground));
+        services.AddActivityTab<CrossSectionViewModel, CrossSectionView>(
+            id: ShellLayoutViewModel.CrossSectionTabId,
+            order: 22,
+            title: Strings.CrossSection_Title,
+            name: Strings.Label_Activity_CrossSection,
+            tooltip: Strings.CrossSection_Title,
+            iconFactory: static () => new FluentIcon { Icon = Icon.DataArea, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            dock: TabDock.Bottom,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.CrossSectionVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>()));
 
         // Validation (validation-findings-ux D1): the selected dataset's
         // findings, between Clearance and Logs. It never opens by itself.

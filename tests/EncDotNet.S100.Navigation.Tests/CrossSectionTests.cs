@@ -179,6 +179,15 @@ public class CrossSectionTests
     }
 
     [Fact]
+    public void A_part_without_a_charted_depth_leaves_the_datum_confirmed()
+    {
+        var evaluation = Build(x => x is > 100 and < 130 ? null : FakeDepth.Bathymetry(15)).Evaluate(Time, Metres(10));
+
+        Assert.NotEmpty(evaluation.Gaps);
+        Assert.False(evaluation.IsDatumUnconfirmed);
+    }
+
+    [Fact]
     public void An_undeclared_datum_is_applied_and_flagged()
     {
         var evaluation = Build(Channel, FakeWater.Constant(1, datum: null)).Evaluate(Time, Metres(10));
@@ -338,6 +347,35 @@ public class CrossSectionTests
         Assert.True(found.StartDistance.TotalMetres is > 135 and <= 141);
         Assert.True(found.EndDistance.TotalMetres is >= 159 and < 165);
         Assert.Equal(2, evaluation.Stretches.Count);
+    }
+
+    [Fact]
+    public void A_sample_without_a_depth_on_charted_land_is_land()
+    {
+        var cell = new FakeCell("101TEST", 10_000);
+        var ring = FakeCharts.Ring(west: -10 / MetresPerDegree, east: 50 / MetresPerDegree, south: -0.0005, north: 0.0005);
+        var land = new RouteChartFeature(RouteChartFeatureKind.Land, cell, "5", "LandArea", [new SurfacePart(ring, [])], []);
+        var section = Build(
+            x => x is > 30 and < 180 ? FakeDepth.Bathymetry(15) : null,
+            charts: new FakeCharts([cell], [land]));
+
+        Assert.True(section.Samples[0].IsLand);
+        // Land with a depth (a drying height) keeps its depth, and water without one isn't land.
+        Assert.All(section.Samples, s => Assert.Equal(s.Distance.TotalMetres <= 30, s.IsLand));
+        Assert.Null(section.Samples[^1].Depth);
+        Assert.False(section.Samples[^1].IsLand);
+    }
+
+    [Fact]
+    public void Land_on_a_coarser_cell_than_the_finest_covering_is_left_out()
+    {
+        var fine = new FakeCell("101FINE", 10_000);
+        var coarse = new FakeCell("101COARSE", 50_000);
+        var ring = FakeCharts.Ring(west: -10 / MetresPerDegree, east: 50 / MetresPerDegree, south: -0.0005, north: 0.0005);
+        var land = new RouteChartFeature(RouteChartFeatureKind.Land, coarse, "5", "LandArea", [new SurfacePart(ring, [])], []);
+        var section = Build(_ => null, charts: new FakeCharts([fine, coarse], [land]));
+
+        Assert.DoesNotContain(section.Samples, s => s.IsLand);
     }
 
     [Fact]
