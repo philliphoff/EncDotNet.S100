@@ -21,6 +21,9 @@ internal sealed class WatchPanelActions
 
     /// <summary>Adds the reporting lines of the loaded charts' calling-in points in an area.</summary>
     public Func<WatchArea, WatchArea> AddChartLines { get; init; } = static area => area;
+
+    /// <summary>The navigational warnings in force in each area (#2050); <see langword="null"/> where the host has none.</summary>
+    public IWatchAreaWarnings? Warnings { get; init; }
 }
 
 /// <summary>
@@ -121,6 +124,8 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         _wasEmpty = state.Current.IsEmpty;
         _selectedTab = _wasEmpty ? AreasTab : EncountersTab;
         _state.Changed += (_, _) => _post(Refresh);
+        if (actions.Warnings is { } warnings)
+            warnings.InForceChanged += (_, _) => _post(RefreshWarnings);
         EncounterList.PropertyChanged += (_, _) => CountEncounters();
         CountEncounters();
         ReportList.PropertyChanged += (_, _) => Reports.Count = ReportList.OverdueCount;
@@ -207,6 +212,12 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         Refresh();
         if (Areas.Any(a => a.Id == areaId))
             SelectedTab = AreasTab;
+    }
+
+    private void RefreshWarnings()
+    {
+        foreach (var row in Areas)
+            row.RefreshWarnings();
     }
 
     private void Refresh()

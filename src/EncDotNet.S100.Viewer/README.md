@@ -1258,6 +1258,12 @@ and validity. A text-only part shows a document glyph and "No location".
   110/26", "Cancelled by NAVAREA X 104/26"). Cancellations and in-force bulletins count here, in
   the summary and in the rail badge, as they do on the Warning card and in
   route checks.
+- When you watch areas (see [Watch areas](#watch-areas)), the area box below
+  the search lists them. Choose one to list only the warnings in or crossing
+  it; the summary then reads "1 of 3 in force in Charleston Harbor". Text-only
+  parts are in no area. **Show warnings in all areas** (the cross beside the
+  box) clears it, and opening a warning outside the area from the map clears
+  it too.
 - When a series' latest in-force bulletin lists warnings that aren't loaded,
   its group says so: "Listed in NAVAREA X 110/26 but not received: 103/26,
   107/26" (S-124 §9.2.2).
@@ -2321,6 +2327,10 @@ Each row in **Areas** has:
   ticked, the whole area counts. **Draw a sector** adds one inside the area.
 - **Reporting lines**: the lines vessels report on (see
   [Reporting lines and reports](#reporting-lines-and-reports)).
+- How many navigational warnings are in force in it, at the **Navigational
+  warnings** panel's time (**Now** or **View time**): "2 navigational warnings
+  in force here". Select the line to open that panel filtered to the area.
+  Watch doesn't list warnings itself.
 - Buttons to zoom the map to the area, to **Edit** its corners (drag a corner
   to move it, drag a midpoint to add one, Delete removes the selected
   corner), and to stop watching it.
