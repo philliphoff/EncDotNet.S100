@@ -206,6 +206,133 @@ namespace EncDotNet.S100.Navigation
         WaterLevelFromLowestLow = 8,
         WaterLevelAtChartDatum = 16,
     }
+    public sealed class CrossSection
+    {
+        public const int MaxSamples = 2000;
+        public EncDotNet.S100.DataModel.GeoPosition A { get; }
+        public EncDotNet.S100.DataModel.GeoPosition B { get; }
+        public EncDotNet.S100.Quantities.Angle Bearing { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionDanger> Dangers { get; }
+        public System.Collections.Generic.IReadOnlyList<string> DepthDatasets { get; }
+        public bool IsSpacingLimited { get; }
+        public EncDotNet.S100.Quantities.Length Length { get; }
+        public EncDotNet.S100.Quantities.Length SampleSpacing { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionSample> Samples { get; }
+        public static EncDotNet.S100.Quantities.Length DangerReach { get; }
+        public static EncDotNet.S100.Quantities.Length DefaultSampleSpacing { get; }
+        public EncDotNet.S100.Navigation.CrossSectionEvaluation Evaluate(System.DateTimeOffset time, EncDotNet.S100.Quantities.Depth neededDepth) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionEvaluation> EvaluateOver(System.DateTimeOffset start, System.DateTimeOffset end, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, System.Threading.CancellationToken cancellationToken = default) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Start",
+                "End"})]
+        public System.ValueTuple<System.DateTime, System.DateTime>? WaterLevelTimeRange() { }
+        public static EncDotNet.S100.Navigation.CrossSection Build(EncDotNet.S100.DataModel.GeoPosition a, EncDotNet.S100.DataModel.GeoPosition b, EncDotNet.S100.Navigation.RouteCheckSources sources, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class CrossSectionDanger
+    {
+        public EncDotNet.S100.Quantities.Depth? ChartedDepth { get; }
+        public EncDotNet.S100.Quantities.Length Distance { get; }
+        public EncDotNet.S100.Quantities.Length EndDistance { get; }
+        public EncDotNet.S100.Navigation.RouteChartFeature Feature { get; }
+        public int NearestSample { get; }
+        public EncDotNet.S100.Quantities.Length Offset { get; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; }
+        public EncDotNet.S100.Quantities.Length StartDistance { get; }
+    }
+    public enum CrossSectionDangerJudgement
+    {
+        DeepEnough = 0,
+        TooShallow = 1,
+        UnknownDepth = 2,
+    }
+    public sealed class CrossSectionDangerState : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionDangerState>
+    {
+        public CrossSectionDangerState(EncDotNet.S100.Navigation.CrossSectionDangerJudgement Judgement, EncDotNet.S100.Quantities.Depth? Depth) { }
+        public EncDotNet.S100.Quantities.Depth? Depth { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionDangerJudgement Judgement { get; init; }
+    }
+    public sealed class CrossSectionEvaluation
+    {
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionDangerState> Dangers { get; }
+        public EncDotNet.S100.Quantities.Depth? DeepestDepth { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionGap> Gaps { get; }
+        public bool HasSurface { get; }
+        public bool IsDatumUnconfirmed { get; }
+        public bool IsOutsideWaterLevelTime { get; }
+        public bool IsPredicted { get; }
+        public EncDotNet.S100.Quantities.Length? NavigableWidth { get; }
+        public EncDotNet.S100.Quantities.Length? NavigableWidthLessUncertainty { get; }
+        public EncDotNet.S100.Quantities.Depth NeededDepth { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionPoint> Points { get; }
+        public EncDotNet.S100.Quantities.Depth? Shortfall { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionStretch> Stretches { get; }
+        public System.DateTimeOffset Time { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.WaterLevelStatus> WaterLevelReasons { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.WaterLevelSourceInfo> WaterLevelSources { get; }
+    }
+    public sealed class CrossSectionGap : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionGap>
+    {
+        public CrossSectionGap(EncDotNet.S100.Navigation.CrossSectionGapReason Reason, int FirstSample, int LastSample, EncDotNet.S100.Quantities.Length Start, EncDotNet.S100.Quantities.Length End, int? DangerIndex = default) { }
+        public int? DangerIndex { get; init; }
+        public EncDotNet.S100.Quantities.Length End { get; init; }
+        public int FirstSample { get; init; }
+        public int LastSample { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionGapReason Reason { get; init; }
+        public EncDotNet.S100.Quantities.Length Start { get; init; }
+    }
+    public enum CrossSectionGapReason
+    {
+        NoChartedDepth = 0,
+        SoundingOnly = 1,
+        OutsideWaterLevelTime = 2,
+        Danger = 3,
+    }
+    public enum CrossSectionLimit
+    {
+        TooShallow = 0,
+        Danger = 1,
+        Gap = 2,
+        LineEnd = 3,
+    }
+    public sealed class CrossSectionPoint : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionPoint>
+    {
+        public CrossSectionPoint(int SampleIndex, EncDotNet.S100.Navigation.WaterLevelAtPoint WaterLevel, EncDotNet.S100.Quantities.Length? WaterLevelHeight, EncDotNet.S100.Quantities.Depth? Depth, EncDotNet.S100.Navigation.CrossSectionPointState State, EncDotNet.S100.Navigation.CrossSectionGapReason? Gap = default, int? DangerIndex = default) { }
+        public int? DangerIndex { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Depth { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionGapReason? Gap { get; init; }
+        public int SampleIndex { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionPointState State { get; init; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint WaterLevel { get; init; }
+        public EncDotNet.S100.Quantities.Length? WaterLevelHeight { get; init; }
+    }
+    public enum CrossSectionPointState
+    {
+        Navigable = 0,
+        TooShallow = 1,
+        Gap = 2,
+    }
+    public sealed class CrossSectionSample
+    {
+        public EncDotNet.S100.Navigation.ChartedDepth? Depth { get; }
+        public EncDotNet.S100.Quantities.Length Distance { get; }
+        public int Index { get; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.IWaterLevelSeries> Series { get; }
+    }
+    public sealed class CrossSectionStretch : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionStretch>
+    {
+        public CrossSectionStretch(int FirstSample, int LastSample, EncDotNet.S100.Quantities.Length Start, EncDotNet.S100.Quantities.Length End, EncDotNet.S100.Quantities.Length Width, EncDotNet.S100.Navigation.CrossSectionLimit StartLimit, EncDotNet.S100.Navigation.CrossSectionLimit EndLimit, bool FromDepthAreas, EncDotNet.S100.Quantities.Depth ShallowestDepth) { }
+        public EncDotNet.S100.Quantities.Length End { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionLimit EndLimit { get; init; }
+        public int FirstSample { get; init; }
+        public bool FromDepthAreas { get; init; }
+        public bool IsAtLeast { get; }
+        public int LastSample { get; init; }
+        public EncDotNet.S100.Quantities.Depth ShallowestDepth { get; init; }
+        public EncDotNet.S100.Quantities.Length Start { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionLimit StartLimit { get; init; }
+        public EncDotNet.S100.Quantities.Length Width { get; init; }
+    }
     public sealed class CycloneCheckStorm : System.IEquatable<EncDotNet.S100.Navigation.CycloneCheckStorm>
     {
         public CycloneCheckStorm(EncDotNet.S100.Navigation.RouteCycloneInfo Info, System.DateTimeOffset ForecastEnd, EncDotNet.S100.Navigation.CycloneClosestApproach? ClosestApproach, EncDotNet.S100.Navigation.TropicalCycloneRadius? StrongestRadius, bool InCone, bool BeyondForecast) { }

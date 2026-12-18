@@ -4,7 +4,7 @@
 calculations that combine S-100 products and weather data: navigability grids
 (`NavigabilityGrid`), navigable-water snapping (`NavigableSnap`), A* route
 planning (`RoutePlanner`), leg distances and ETAs, tidal-gate timing checks
-(`TimingCheck`), and `RouteChecker`, which checks a route against the chart,
+(`TimingCheck`), depth cross sections (`CrossSection`), and `RouteChecker`, which checks a route against the chart,
 navigational warnings, restricted and protected areas, the under-keel
 clearance (UKC), and forecast wind, waves and tropical cyclones. The UKC check
 computes, at each sample's ETA:
@@ -888,6 +888,65 @@ Console.WriteLine($"{relation.AdjustedClearance(23.0, 3.2):F1} m"); // 24.4 m
 ```
 
 See [Water level adjustment of vertical clearances](../../docs/design/clearance-water-level-adjustment.md).
+
+## Cross section across a channel
+
+`CrossSection` gives the depth along a straight line between two points, the
+water surface at a time, and the navigable width: the longest single stretch
+where charted depth plus water level is at least a needed depth. It reads the
+same sources as the clearance check, so a sample's depth and water level are
+the clearance check's for the same point and time.
+
+The work is in two halves:
+
+1. `CrossSection.Build(a, b, sources)` reads the datasets once per line. It
+   samples the line at the finest S-102 cell size that overlaps it
+   (`IChartedDepthSource.FinestGridSpacingMeters`), otherwise every 5 m, with
+   at most 2,000 samples (`IsSpacingLimited` says when that makes it coarser
+   than the data). Each `CrossSectionSample` keeps its `ChartedDepth` and its
+   water-level series. Charted dangers within 50 m of the line
+   (`CrossSection.DangerReach`) are kept as `Dangers`, from the finest cell
+   that covers each, as the chart check finds them.
+2. `Evaluate(time, neededDepth)` reads no dataset. It resolves each sample's
+   water level with `WaterLevelSnapshot.Resolve` and returns a
+   `CrossSectionEvaluation`: a `CrossSectionPoint` per sample, the
+   `Stretches` deep enough, the `Gaps` with their reasons, each danger's
+   judgement, and `NavigableWidth`. `EvaluateOver(start, end, step, ...)`
+   gives one evaluation per step, for the width over a day.
+
+The rules never count what isn't known:
+
+- A stretch runs from its first deep-enough sample to its last, and its width
+  is rounded down to a whole metre. Stretches are never added together.
+- A stretch ends at a sample that's too shallow, at a gap, or at a danger
+  that's too shallow or of unknown depth. A danger's depth is the one the
+  chart check judges it by, plus the water level at its nearest sample.
+- S-101 depth and dredged areas give their minimum depth and are never
+  interpolated; a stretch from them has `FromDepthAreas` and reads "at least"
+  (`IsAtLeast`), as does one that ends at a gap or the end of the line. A
+  point whose only depth is a nearby sounding is a gap.
+- Without an applied water level (no coverage, NoData or a different datum)
+  the depth is at chart datum, for the same needed depth, and
+  `WaterLevelReasons` says why. An undeclared datum is applied and flagged
+  with `IsDatumUnconfirmed`, as in the clearance check.
+- A time outside the water-level data gives no surface and no width
+  (`IsOutsideWaterLevelTime`, `NavigableWidth` is `null`).
+  `WaterLevelTimeRange()` gives the range that has data.
+- `NavigableWidthLessUncertainty` is the width with each S-102 depth's
+  uncertainty taken off. The headline width doesn't allow for it.
+
+```csharp
+var section = CrossSection.Build(
+    new GeoPosition(47.600, -122.420),
+    new GeoPosition(47.601, -122.415),
+    sources);
+var now = section.Evaluate(DateTimeOffset.UtcNow, Depth.FromMetres(11));
+Console.WriteLine(now.NavigableWidth is { } width
+    ? $"{width.TotalMetres:F0} m at {now.NeededDepth.TotalMetres:F1} m"
+    : "No water level at this time");
+```
+
+The design is tracked in [#2124](https://github.com/philliphoff/EncDotNet.S100/issues/2124).
 
 ## Specification references
 
