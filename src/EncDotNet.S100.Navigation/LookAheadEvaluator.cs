@@ -209,6 +209,48 @@ public sealed record LookAheadReport(
 }
 
 /// <summary>
+/// What the live sonar says about one place, beside the official chart: the
+/// numbers a look-ahead finding there would carry.
+/// </summary>
+/// <param name="Position">The place, in WGS-84.</param>
+/// <param name="Sample">The live observation.</param>
+/// <param name="Age">How old the observation is.</param>
+public sealed record LiveDepthReading(GeoPosition Position, DynamicCoverageCellSample Sample, TimeSpan Age)
+{
+    /// <summary>
+    /// The depth that passed <see cref="LookAheadOptions.Gate"/>, or <c>null</c>
+    /// when the observation isn't confirmed, is too old or has too little
+    /// confidence. Only a trusted depth is compared or judged.
+    /// </summary>
+    public Depth? TrustedDepth { get; init; }
+
+    /// <summary>The official charted depth here, on its own datum, or <c>null</c> where there's none.</summary>
+    public ChartedDepth? Charted { get; init; }
+
+    /// <summary>
+    /// The charted depth brought to the observation's reference: plus the water
+    /// level for a depth below the waterline, unchanged for a depth reduced to
+    /// a datum. <c>null</c> when they can't be compared.
+    /// </summary>
+    public Depth? ReferenceDepth { get; init; }
+
+    /// <summary>The charted depth plus the water level, or <c>null</c> when no compatible water level applies.</summary>
+    public Depth? AdjustedChartedDepth { get; init; }
+
+    /// <summary>
+    /// The trusted depth less <see cref="ReferenceDepth"/>: negative where the
+    /// sonar reads shoaler. <c>null</c> when either is missing.
+    /// </summary>
+    public Length? Difference { get; init; }
+
+    /// <summary>The water level read for the comparison and why, if it doesn't apply; <c>null</c> without a charted depth to compare.</summary>
+    public WaterLevelAtPoint? WaterLevel { get; init; }
+
+    /// <summary>Whether the datums compared are the same, or <c>null</c> when nothing was compared.</summary>
+    public DatumAgreement? Datum { get; init; }
+}
+
+/// <summary>
 /// Judges the water ahead of the vessel from live sonar: where it gives too
 /// little under-keel clearance, and where it's shoaler than the chart.
 /// </summary>
@@ -292,6 +334,36 @@ public sealed class LookAheadEvaluator
         }
     }
 
+    /// <summary>
+    /// Reads the live depth at one place and compares it with the chart by the
+    /// rules <see cref="Evaluate"/> uses, for a pick or a map of differences.
+    /// </summary>
+    /// <param name="position">The place, in WGS-84.</param>
+    /// <param name="time">The present time.</param>
+    /// <returns>The reading, or <c>null</c> where the sonar has seen nothing.</returns>
+    public LiveDepthReading? ReadAt(GeoPosition position, DateTimeOffset time)
+    {
+        if (_live.Sample(position) is not { } sample)
+        {
+            return null;
+        }
+
+        var trusted = Options.Gate.Read(sample, _live.Metadata.ConfirmationPings, time);
+        var chart = new ChartPoint(_charted?.Sample(position), _waterLevel?.Locate(position) ?? []);
+        var comparison = Compare(sample, chart, time);
+        var age = time - sample.LastObservedUtc;
+        return new LiveDepthReading(position, sample, age < TimeSpan.Zero ? TimeSpan.Zero : age)
+        {
+            TrustedDepth = trusted is { } t ? Depth.FromMetres(t) : null,
+            Charted = chart.Depth,
+            ReferenceDepth = comparison.Reference is { } r ? Depth.FromMetres(r) : null,
+            AdjustedChartedDepth = comparison.Adjusted is { } a ? Depth.FromMetres(a) : null,
+            Difference = trusted is { } depth && comparison.Reference is { } reference ? Length.FromMetres(depth - reference) : null,
+            WaterLevel = comparison.Water,
+            Datum = comparison.Datum,
+        };
+    }
+
     private LookAheadReport EvaluateCorridor(LookAheadVessel vessel, LookAheadCorridor corridor, DateTimeOffset time, CancellationToken cancellationToken)
     {
         var metadata = _live.Metadata;
@@ -347,8 +419,8 @@ public sealed class LookAheadEvaluator
 
                 chartPoints[(row, column)] = chart;
                 var clearance = WaterDepth(sample, depth, chart, time) is { } water ? UkcRule.Clearance(water, draft, squat) : (double?)null;
-                var comparison = Compare(sample, depth, chart, time);
-                var place = new Place(position, along.TotalMetres, sample, depth, clearance, chart.Depth, comparison);
+                var comparison = Compare(sample, chart, time);
+                var place = new Place(position, along.TotalMetres, sample, depth, clearance, chart.Depth, comparison, depth - comparison.Reference);
                 if (clearance is { } c)
                 {
                     withClearance++;
@@ -359,7 +431,7 @@ public sealed class LookAheadEvaluator
                     }
                 }
 
-                if (comparison.Difference is { } difference)
+                if (place.Difference is { } difference)
                 {
                     compared++;
                     if (difference < -tolerance)
@@ -375,7 +447,7 @@ public sealed class LookAheadEvaluator
 
         var findings = new List<LookAheadFinding>();
         Report(LookAheadFindingKind.UkcBreach, breaches, p => p.Clearance ?? 0);
-        Report(LookAheadFindingKind.ChartDiscrepancy, discrepancies, p => p.Comparison.Difference ?? 0);
+        Report(LookAheadFindingKind.ChartDiscrepancy, discrepancies, p => p.Difference ?? 0);
         return new LookAheadReport(time, corridor, findings)
         {
             SampledPoints = sampled,
@@ -422,7 +494,7 @@ public sealed class LookAheadEvaluator
         return water is { Status: WaterLevelStatus.Applied, Sample: { } level } ? depth + level.HeightMeters : null;
     }
 
-    private static Comparison Compare(in DynamicCoverageCellSample sample, double depth, ChartPoint chart, DateTimeOffset time)
+    private static Comparison Compare(in DynamicCoverageCellSample sample, ChartPoint chart, DateTimeOffset time)
     {
         // One sounding up to a few hundred metres away doesn't describe the
         // seabed here, so the sonar can't contradict it.
@@ -439,11 +511,11 @@ public sealed class LookAheadEvaluator
         double? adjusted = water is { Status: WaterLevelStatus.Applied, Sample: { } level } ? charted.DepthMeters + level.HeightMeters : null;
         if (!reduced)
         {
-            return new Comparison(depth - adjusted, adjusted, water, water.Datum);
+            return new Comparison(adjusted, adjusted, water, water.Datum);
         }
 
         var agreement = VerticalDatumCheck.Compare(charted.VerticalDatum, sample.VerticalDatumCode);
-        return new Comparison(agreement == DatumAgreement.Different ? null : depth - charted.DepthMeters, adjusted, water, agreement);
+        return new Comparison(agreement == DatumAgreement.Different ? null : charted.DepthMeters, adjusted, water, agreement);
     }
 
     private static LookAheadFinding Finding(LookAheadFindingKind kind, Place place, LookAheadVessel vessel, LookAheadCorridor corridor, DateTimeOffset time)
@@ -469,7 +541,7 @@ public sealed class LookAheadEvaluator
             Clearance = place.Clearance is { } c ? Length.FromMetres(c) : null,
             Charted = place.Charted,
             AdjustedChartedDepth = place.Comparison.Adjusted is { } a ? Depth.FromMetres(a) : null,
-            Difference = place.Comparison.Difference is { } d ? Length.FromMetres(d) : null,
+            Difference = place.Difference is { } d ? Length.FromMetres(d) : null,
             WaterLevel = place.Comparison.Water,
             Datum = place.Comparison.Datum,
         };
@@ -508,7 +580,7 @@ public sealed class LookAheadEvaluator
 
     private readonly record struct ChartPoint(ChartedDepth? Depth, IReadOnlyList<IWaterLevelSeries> Series);
 
-    private readonly record struct Comparison(double? Difference, double? Adjusted, WaterLevelAtPoint? Water, DatumAgreement? Datum);
+    private readonly record struct Comparison(double? Reference, double? Adjusted, WaterLevelAtPoint? Water, DatumAgreement? Datum);
 
     private readonly record struct Place(
         GeoPosition Position,
@@ -517,5 +589,6 @@ public sealed class LookAheadEvaluator
         double Depth,
         double? Clearance,
         ChartedDepth? Charted,
-        Comparison Comparison);
+        Comparison Comparison,
+        double? Difference);
 }

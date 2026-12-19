@@ -387,6 +387,55 @@ public sealed class LookAheadEvaluatorTests
     }
 
     [Fact]
+    public void Reading_a_place_agrees_with_the_look_ahead()
+    {
+        var evaluator = new LookAheadEvaluator(
+            new FakeLive(p => Seabed(p, FakeLive.Cell(12), FakeLive.Cell(6, age: TimeSpan.FromSeconds(4))), cellSize: 4),
+            new FakeDepth((_, _) => FakeDepth.Bathymetry(10)),
+            FakeWater.Constant(2),
+            LookAheadOptions.Default);
+        var finding = evaluator.Evaluate(Vessel(), Fixture.Departure, TestContext.Current.CancellationToken).Findings[1];
+
+        var reading = evaluator.ReadAt(finding.Position, Fixture.Departure);
+
+        Assert.NotNull(reading);
+        Assert.Equal(finding.ObservedDepth, reading.TrustedDepth);
+        Assert.Equal(finding.Difference, reading.Difference);
+        Assert.Equal(finding.AdjustedChartedDepth, reading.AdjustedChartedDepth);
+        Assert.Equal(finding.Charted, reading.Charted);
+        Assert.Equal(DatumAgreement.Same, reading.Datum);
+        Assert.Equal(TimeSpan.FromSeconds(4), reading.Age);
+        Assert.Equal(12, reading.ReferenceDepth?.TotalMetres ?? 0, 4);
+    }
+
+    [Fact]
+    public void Reading_keeps_what_it_cannot_compare()
+    {
+        LiveDepthReading? Read(DynamicCoverageCellSample? live, ChartedDepth? charted, IWaterLevelSource? water) =>
+            new LookAheadEvaluator(new FakeLive(_ => live), new FakeDepth((_, _) => charted), water, LookAheadOptions.Default)
+                .ReadAt(Shoal, Fixture.Departure);
+
+        Assert.Null(Read(null, FakeDepth.Bathymetry(20), null));
+
+        var unconfirmed = Read(FakeLive.Cell(8, confirmed: false), FakeDepth.Bathymetry(20), FakeWater.Constant(2));
+        Assert.NotNull(unconfirmed);
+        Assert.Null(unconfirmed.TrustedDepth);
+        Assert.Null(unconfirmed.Difference);
+
+        var noWater = Read(FakeLive.Cell(8), FakeDepth.Bathymetry(20), null);
+        Assert.Equal(20, noWater?.Charted?.DepthMeters);
+        Assert.Null(noWater?.ReferenceDepth);
+        Assert.Null(noWater?.Difference);
+
+        var sounding = Read(FakeLive.Cell(8), new ChartedDepth(20, ChartedDepthKind.Sounding, VerticalDatum: Fixture.Lat), FakeWater.Constant(2));
+        Assert.NotNull(sounding?.Charted);
+        Assert.Null(sounding.Difference);
+
+        // Already on the chart's datum: no water level needed.
+        Assert.Equal(-12, Read(FakeLive.Cell(8, Fixture.Lat), FakeDepth.Bathymetry(20), null)?.Difference?.TotalMetres ?? 0, 4);
+    }
+
+    [Fact]
     public void Nearby_sounding_is_not_contradicted()
     {
         var sounding = new ChartedDepth(20, ChartedDepthKind.Sounding, VerticalDatum: Fixture.Lat);

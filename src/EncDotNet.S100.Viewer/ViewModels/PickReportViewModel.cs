@@ -561,6 +561,53 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             _locationDepth.ChartBasisLine = _chartBasisLine;
     }
 
+    /// <summary>
+    /// What the live sonar saw at the pick, under the depth card, or
+    /// <see langword="null"/> where it saw nothing. It never changes the card.
+    /// </summary>
+    public SonarDepthViewModel? SonarDepth
+    {
+        get => _sonarDepth;
+        private set
+        {
+            if (SetProperty(ref _sonarDepth, value))
+                OnPropertyChanged(nameof(HasSonarDepth));
+        }
+    }
+
+    private SonarDepthViewModel? _sonarDepth;
+    private Services.Sonar.ISonarDepths? _sonar;
+    private int _sonarRefreshPending;
+
+    /// <summary>Whether the sonar saw the seabed at the pick.</summary>
+    public bool HasSonarDepth => _sonarDepth is not null;
+
+    /// <summary>Shows the live sonar's depth at each pick, and keeps it current (#2139).</summary>
+    /// <param name="sonar">The sonar.</param>
+    internal void AttachSonar(Services.Sonar.ISonarDepths sonar)
+    {
+        ArgumentNullException.ThrowIfNull(sonar);
+        if (_sonar is not null)
+            return;
+        _sonar = sonar;
+        sonar.Changed += (_, _) =>
+        {
+            if (Interlocked.Exchange(ref _sonarRefreshPending, 1) != 0)
+                return;
+            Post(() =>
+            {
+                Volatile.Write(ref _sonarRefreshPending, 0);
+                RefreshSonarDepth();
+            });
+        };
+        RefreshSonarDepth();
+    }
+
+    private void RefreshSonarDepth() =>
+        SonarDepth = _location is { } at && _sonar?.ReadAt(new DataModel.GeoPosition(at.Latitude, at.Longitude)) is { } reading
+            ? new SonarDepthViewModel(reading, _sonar.IsSimulated, _charts.MarinerSettings.Current.DepthUnit)
+            : null;
+
     /// <summary>True when a depth-assimilation card is available for the pick.</summary>
     public bool HasLocationDepthSeries => _locationDepth is not null;
 
@@ -892,6 +939,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
         Location = result.Location;
         LocationDepthSeries = BuildDepthCard(result);
+        RefreshSonarDepth();
         var hadPick = _hasPick;
         HasPick = true;
         // Every pick shows Object information, even while the right dock is on
@@ -1015,6 +1063,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         PickedMap = null;
         Location = null;
         LocationDepthSeries = null;
+        RefreshSonarDepth();
         HasPick = false;
         OnPropertyChanged(nameof(HasAttributes));
         OnPropertyChanged(nameof(HasTextCards));

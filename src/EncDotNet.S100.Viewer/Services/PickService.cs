@@ -38,6 +38,7 @@ internal sealed class PickService : IPickService
     private readonly ViewerDatasetCatalog _catalog;
     private readonly EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache _routeSources;
     private readonly EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentSettings _waterLevelSettings;
+    private readonly EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths _sonar;
 
     /// <summary>Creates the pick service.</summary>
     /// <param name="loader">The loaded datasets, their processors and the engine pick.</param>
@@ -47,6 +48,7 @@ internal sealed class PickService : IPickService
     /// <param name="catalog">The loaded datasets the depth card's water level comes from.</param>
     /// <param name="routeSources">The passage check's sources, so the depth card and Check passage agree (#1132).</param>
     /// <param name="waterLevelSettings">Whether water level applies when the datum is not declared.</param>
+    /// <param name="sonar">The live sonar, whose swath can be picked where no chart is.</param>
     public PickService(
         IDatasetLoaderService loader,
         INotificationService notifications,
@@ -54,7 +56,8 @@ internal sealed class PickService : IPickService
         MapTimes times,
         ViewerDatasetCatalog catalog,
         EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache routeSources,
-        EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentSettings waterLevelSettings)
+        EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentSettings waterLevelSettings,
+        EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths sonar)
     {
         ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(notifications);
@@ -63,6 +66,7 @@ internal sealed class PickService : IPickService
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(routeSources);
         ArgumentNullException.ThrowIfNull(waterLevelSettings);
+        ArgumentNullException.ThrowIfNull(sonar);
         _loader = loader;
         _notifications = notifications;
         _selection = selection;
@@ -70,6 +74,7 @@ internal sealed class PickService : IPickService
         _catalog = catalog;
         _routeSources = routeSources;
         _waterLevelSettings = waterLevelSettings;
+        _sonar = sonar;
     }
 
     /// <inheritdoc />
@@ -113,6 +118,13 @@ internal sealed class PickService : IPickService
                 return;
             }
 
+            // Uncharted water the sonar has seen (#2139): its depth block has the rest.
+            if (_sonar.ReadAt(new EncDotNet.S100.DataModel.GeoPosition(lat, lon)) is not null)
+            {
+                Publish(new PickResult([SonarHit()], location, Map: map));
+                return;
+            }
+
             // An empty-map tap, or a hit on a dataset no loaded entry owns.
             // Either way, hide the panel so it doesn't keep showing stale state.
             Publish(PickResult.Empty);
@@ -123,6 +135,16 @@ internal sealed class PickService : IPickService
         // drawn on top, so it comes first.
         Publish(new PickResult([.. overlay, .. hits], location, BuildLocationDepth(map, hits, lat, lon), map));
     }
+
+    private static PickHit SonarHit() => new()
+    {
+        FeatureType = Strings.Pick_Sonar_Title,
+        FeatureTypeName = Strings.Pick_Sonar_Title,
+        FeatureRef = string.Empty,
+        DatasetFileName = null,
+        ProductSpec = null,
+        Attributes = [],
+    };
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<PickHit>> QueryAsync(MapViewId map, MPoint worldPosition, double resolution)
