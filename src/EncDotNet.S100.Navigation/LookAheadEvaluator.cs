@@ -376,7 +376,7 @@ public sealed class LookAheadEvaluator
         var lastColumn = (long)Math.Ceiling((corridor.Origin.Longitude + (east / metresEast)) / lattice.StepLongitude);
 
         var draft = vessel.Draft.TotalMetres;
-        var squat = vessel.Squat.TotalMetres;
+        var squat = vessel.AppliedSquat.Value.TotalMetres;
         var required = vessel.RequiredUkc?.TotalMetres ?? 0;
         var tolerance = Options.DiscrepancyTolerance.TotalMetres;
 

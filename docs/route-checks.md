@@ -336,7 +336,18 @@ and compares it with the required UKC (0 m when none is set).
   reach, there's no water level, and the stretch is a gap.
 - **Datums.** When the depth and water-level vertical datums differ, the
   water level is reported but not applied, and the stretch is a gap.
-- **Squat** is a fixed allowance. It isn't modelled from speed.
+- **Squat** is a fixed allowance by default. With a block coefficient
+  (`--block-coefficient`, `check_route` `vessel.blockCoefficient`), each leg
+  with a speed has its squat estimated from that speed with Barrass's
+  formula: `Cb × V² / 100` m in open water, twice that in a confined channel
+  (`--confined`, `vessel.confinedWater`), with `V` in knots. A leg without a
+  speed keeps the fixed allowance. The estimate also sets the keel the
+  chart check judges dangers against. Squat depends on speed through the
+  water, so with speeds over the ground the estimate is approximate in a
+  current. It suits depth-to-draft ratios of about 1.1 to 1.4, overestimates
+  in deep water, and gives one maximum sinkage without trim. `check_route`
+  reports each leg's `squatMeters` and `squatSource` (`fixed`,
+  `estimated_open_water` or `estimated_confined`).
 
 Each sample has a state:
 

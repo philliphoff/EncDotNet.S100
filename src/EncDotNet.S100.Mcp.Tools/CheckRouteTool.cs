@@ -167,6 +167,7 @@ public sealed class CheckRouteTool
                     Draft = vessel?.DraftMeters is { } draft ? Depth.FromMetres(draft) : null,
                     Speed = vessel?.SpeedKnots is { } speed ? Speed.FromKnots(speed) : null,
                     Squat = Depth.FromMetres(vessel?.SquatMeters ?? 0),
+                    SquatEstimate = vessel?.ToSquatEstimate(),
                     RequiredUkc = vessel?.RequiredUkcMeters is { } ukc ? Depth.FromMetres(ukc) : null,
                     Name = $"Leg {i} → {i + 1}",
                 });
@@ -195,7 +196,7 @@ public sealed class CheckRouteTool
 
             // The request's vessel values replace every leg's; anything it
             // leaves unset keeps the leg's own.
-            legs.AddRange(route.Legs.Select(l => l.ToPassageLeg(request.Vessel?.DraftMeters, request.Vessel?.SpeedKnots, request.Vessel?.SquatMeters, request.Vessel?.RequiredUkcMeters)));
+            legs.AddRange(route.Legs.Select(l => l.ToPassageLeg(request.Vessel?.DraftMeters, request.Vessel?.SpeedKnots, request.Vessel?.SquatMeters, request.Vessel?.RequiredUkcMeters, request.Vessel?.ToSquatEstimate())));
             routeId = route.RouteId;
             routeName = route.Name;
             vesselLimits = route.VesselLimits;

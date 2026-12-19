@@ -1840,7 +1840,9 @@ S-421 have no squat. These options replace the file's value on every leg:
 | Option | Default | Description |
 |---|---|---|
 | `--draft <metres>` | the file's | Draft for every leg. With a draft on every leg, the UKC check runs; each leg's dangers are also judged against its draft + squat + required UKC. |
-| `--squat <metres>` | `0` | Squat allowance. |
+| `--squat <metres>` | `0` | Squat allowance. With `--block-coefficient`, used only on legs without a speed. |
+| `--block-coefficient <cb>` | none | Block coefficient (greater than 0, at most 1). Estimates each leg's squat from its speed with Barrass's formula, `Cb × V² / 100` m (V in knots), instead of `--squat`. The speed is over the ground, so the estimate is approximate in a current. |
+| `--confined` | off | With `--block-coefficient`: the route runs in a confined channel, so the estimate is doubled (`Cb × V² / 50` m). |
 | `--speed <knots>` | the file's | Speed over ground. Speeds give the ETAs that warnings, seasonal areas and S-104 water levels are judged at. |
 | `--departure <iso8601>` | the file's, else now | Departure time. A time without an offset is UTC. |
 | `--required-ukc <metres>` | the file's | Required under-keel clearance. |

@@ -789,7 +789,13 @@ These `vessel` values override every leg's value:
   finding (info). The result's `currents` gives `applied`, the `sources`
   read (`origin` `s111` or `prediction`) and `withoutCurrentNm`; it's `null`
   with speeds over the ground. Set across the track isn't applied.
-- `squatMeters`: a fixed allowance; it isn't modelled from speed.
+- `squatMeters`: a fixed allowance.
+- `blockCoefficient`: estimates each leg's squat from its speed with
+  Barrass's formula, `Cb × V² / 100` m (V in knots), instead of
+  `squatMeters`, which stays for legs without a speed. `confinedWater` true
+  doubles it for a confined channel. Each `clearance.legs[]` entry reports
+  the `squatMeters` used and its `squatSource`: `fixed`,
+  `estimated_open_water` or `estimated_confined`.
 - `requiredUkcMeters`: when unset, the clearance check uses 0 m and sets
   `noMarginSet`.
 

@@ -167,8 +167,50 @@ skipped (`draft_missing`) without one; everything else is optional:
 - Without a speed, there are no ETAs, and every sample uses the departure
   time. Without a departure, the plan leaves at `RouteCheckSettings.At`.
 - Without a required UKC, the check uses 0 m and sets `NoMarginSet`.
-- Squat is a fixed allowance; it isn't modelled from speed.
+- Squat is the leg's fixed allowance (`Squat`) by default. Set
+  `SquatEstimate` to estimate it from the leg's speed instead (see
+  [Squat from speed](#squat-from-speed)).
 - The speed is the speed over ground. S-111 currents aren't applied.
+
+### Squat from speed
+
+`SquatEstimate` estimates the maximum squat with Barrass's simplified
+formula, where `Cb` is the block coefficient and `V` the speed in knots:
+
+| Waterway | Squat |
+|---|---|
+| `SquatWaterway.OpenWater` | `Cb × V² / 100` m |
+| `SquatWaterway.Confined` | `Cb × V² / 50` m |
+
+```csharp
+var leg = new PassageLeg
+{
+    Points = [new GeoPosition(50.80, -1.10), new GeoPosition(50.76, -1.05)],
+    Speed = Speed.FromKnots(10),
+    Draft = Depth.FromMetres(11.5),
+    Squat = Depth.FromMetres(0.3),                  // used when the leg has no speed
+    SquatEstimate = new SquatEstimate(0.8),         // 0.8 × 10² / 100 = 0.8 m
+};
+
+AppliedSquat squat = leg.AppliedSquat;              // 0.8 m, SquatSource.Estimated
+```
+
+- The estimate replaces the fixed `Squat` on a leg with a positive speed. A
+  leg without a speed keeps the fixed allowance. Without a `SquatEstimate`
+  (the default) every leg uses the fixed allowance, as before.
+- Both the clearance check (UKC) and the chart check's keel
+  (`Draft + squat + RequiredUkc`) use `PassageLeg.AppliedSquat`. Each
+  `UkcSample` reports the squat in `SquatMeters` and where it came from in
+  `SquatSource`.
+- `LookAheadVessel.SquatEstimate` does the same for the look-ahead, from the
+  speed over the ground.
+- Squat depends on speed through the water. The leg's speed is over the
+  ground unless the plan's speeds are through the water, so in a current the
+  estimate is approximate.
+- The formula suits depth-to-draft ratios of about 1.1 to 1.4 and
+  overestimates in deep water. It gives one maximum sinkage; trim (bow or
+  stern, by `Cb` above or below about 0.7) isn't modelled. Source: C. B.
+  Barrass, *Ship Squat and Interaction* (2009).
 
 ## What the result says
 

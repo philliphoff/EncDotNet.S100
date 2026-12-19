@@ -21,6 +21,8 @@ public enum LegGeometry
 /// </summary>
 public sealed class PassageLeg
 {
+    private AppliedSquat? _appliedSquat;
+
     /// <summary>
     /// The leg's positions in order: at least two (its waypoints), or more
     /// when the caller has already densified the leg.
@@ -59,8 +61,28 @@ public sealed class PassageLeg
     /// </summary>
     public Depth? Draft { get; init; }
 
-    /// <summary>A fixed squat allowance. It isn't modelled from speed. Zero when no allowance is set.</summary>
+    /// <summary>
+    /// The fixed squat allowance: used when there's no
+    /// <see cref="SquatEstimate"/>, or the leg has no speed. Zero when no
+    /// allowance is set.
+    /// </summary>
     public Depth Squat { get; init; }
+
+    /// <summary>
+    /// An optional speed-based squat estimate (Barrass), or <c>null</c> (the
+    /// default) to use the fixed <see cref="Squat"/>. With one, and a
+    /// positive <see cref="Speed"/>, the estimate at that speed replaces the
+    /// fixed allowance on this leg (<see cref="AppliedSquat"/>).
+    /// </summary>
+    public SquatEstimate? SquatEstimate { get; init; }
+
+    /// <summary>
+    /// The squat the checks use on this leg: estimated from
+    /// <see cref="Speed"/> with <see cref="SquatEstimate"/> when both are
+    /// set, otherwise the fixed <see cref="Squat"/>.
+    /// </summary>
+    /// <remarks>Worked out once per leg; the leg's values are fixed once it's built.</remarks>
+    public AppliedSquat AppliedSquat => _appliedSquat ??= AppliedSquat.Resolve(Squat, SquatEstimate, Speed);
 
     /// <summary>
     /// The required under-keel clearance, or <c>null</c> when unset; an
@@ -77,7 +99,7 @@ public sealed class PassageLeg
     /// this leg, or <c>null</c> without a draft.
     /// </summary>
     internal double? KeelMetres => Draft is { } draft
-        ? draft.TotalMetres + Squat.TotalMetres + (RequiredUkc?.TotalMetres ?? 0)
+        ? draft.TotalMetres + AppliedSquat.Value.TotalMetres + (RequiredUkc?.TotalMetres ?? 0)
         : null;
 
     /// <summary>The speed in metres per second, or <c>null</c> when there's no positive speed.</summary>

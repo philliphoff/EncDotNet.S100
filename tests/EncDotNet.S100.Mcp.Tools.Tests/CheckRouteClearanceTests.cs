@@ -48,6 +48,41 @@ public class CheckRouteClearanceTests
     }
 
     [Fact]
+    public async Task A_block_coefficient_estimates_each_legs_squat_from_its_speed()
+    {
+        Task<CheckRouteResult> Check(VesselArguments vessel) => Ok(CheckRouteTools.Create(Catalog()), new CheckRouteRequest(
+            Polyline: Polyline, Departure: Midnight, Vessel: vessel, Samples: new ClearanceSamplesArguments(Include: true)));
+
+        var fixedSquat = await Check(new VesselArguments(DraftMeters: 10, SpeedKnots: 6, SquatMeters: 0.1, RequiredUkcMeters: 3));
+        var estimated = await Check(new VesselArguments(DraftMeters: 10, SpeedKnots: 6, SquatMeters: 0.1, RequiredUkcMeters: 3, BlockCoefficient: 0.8));
+        var confined = await Check(new VesselArguments(DraftMeters: 10, SpeedKnots: 6, RequiredUkcMeters: 3, BlockCoefficient: 0.8, ConfinedWater: true));
+
+        var fixedLeg = Assert.Single(fixedSquat.Clearance!.Legs!);
+        Assert.Equal("fixed", fixedLeg.SquatSource);
+        Assert.Equal(0.1, fixedLeg.SquatMeters, 6);
+
+        // Barrass: 0,8 × 6² / 100 = 0,288 m in open water, twice that confined.
+        var estimatedLeg = Assert.Single(estimated.Clearance!.Legs!);
+        Assert.Equal("estimated_open_water", estimatedLeg.SquatSource);
+        Assert.Equal(0.288, estimatedLeg.SquatMeters, 6);
+        Assert.Equal(fixedSquat.Clearance!.Minimum!.UkcMeters - (0.288 - 0.1), estimated.Clearance!.Minimum!.UkcMeters, 2);
+        var confinedLeg = Assert.Single(confined.Clearance!.Legs!);
+        Assert.Equal("estimated_confined", confinedLeg.SquatSource);
+        Assert.Equal(0.576, confinedLeg.SquatMeters, 6);
+    }
+
+    [Theory]
+    [InlineData(1.2, null, "blockCoefficient")]
+    [InlineData(null, true, "confinedWater")]
+    public async Task An_invalid_squat_estimate_is_refused(double? blockCoefficient, bool? confined, string name)
+    {
+        var error = await Err(CheckRouteTools.Create(Catalog()), new CheckRouteRequest(
+            Polyline: Polyline, Departure: Midnight, Vessel: new VesselArguments(DraftMeters: 10, SpeedKnots: 6, BlockCoefficient: blockCoefficient, ConfinedWater: confined)));
+
+        Assert.Contains(name, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_polyline_and_draft_check_the_passage()
     {
         var value = await Ok(CheckRouteTools.Create(Catalog()), new CheckRouteRequest(
