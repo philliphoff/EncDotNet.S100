@@ -52,7 +52,7 @@ public partial class S58TestDatasetTests
 
     // The report for check 507's cell lists the FOID of each feature that
     // lacks a mandatory attribute ("AA 0530461915 00689"); the cell's other
-    // features have what they need.
+    // features have what they need. The report expects 220 findings.
     [Fact]
     public void Mandatory_attributes_are_only_reported_on_the_features_the_report_lists()
     {
@@ -64,7 +64,7 @@ public partial class S58TestDatasetTests
         var cell = Directory.EnumerateFiles(folder, "AA400002.000", SearchOption.AllDirectories).OrderBy(f => f.Length).First();
         var findings = S58Rules.Default.Run(S57DocumentReader.ReadFromFile(cell)).Findings.Where(f => f.RuleId == "S58-507").ToList();
 
-        Assert.Equal(115, findings.Count);
+        Assert.Equal(220, findings.Count);
         Assert.All(findings, f =>
         {
             var foid = FindingFoid().Match(f.Message);

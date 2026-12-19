@@ -957,6 +957,25 @@ public static class S158Part100Rules
     /// </summary>
     public static IReadOnlyDictionary<string, string> NotImplemented { get; } = BuildNotImplemented();
 
+    /// <summary>
+    /// How many of the S-158:100 Ed 1.0.0 checks that apply to S-101
+    /// (S-158:101 Ed 1.1.0 §5: the data checks of Parts 4a, 5, 5a, 7, 10a, 11
+    /// and 17, less arcs and splines) <see cref="Default"/> implements, by
+    /// class. A check in <see cref="CoveredBy"/> counts as implemented.
+    /// </summary>
+    public static ValidationCatalogueCoverage CheckCoverage => LazyCheckCoverage.Value;
+
+    private static readonly Lazy<ValidationCatalogueCoverage> LazyCheckCoverage = new(() => new(
+        Standard,
+        Edition,
+        nameof(S158Part100Rules),
+        S158Part100Checks.ForS101.Select(c => (c.CheckId, S158CheckRule.SeverityOf(c.Classification))),
+        Default.Rules.Select(r => r.SourceCheck)
+            .OfType<ValidationCheckReference>()
+            .Where(c => c.Standard == Standard)
+            .Select(c => c.CheckId)
+            .Concat(CoveredBy.Keys)));
+
     private static Dictionary<string, string> BuildNotImplemented()
     {
         var reasons = new Dictionary<string, string>(StringComparer.Ordinal);

@@ -22,6 +22,30 @@ public class S158Part101CatalogueTests
     }
 
     [Fact]
+    public void Coverage_counts_every_live_check_as_implemented()
+    {
+        var coverage = S101DatasetRules.S158Part101CheckCoverage;
+
+        Assert.Equal((S101DatasetRules.S158Part101Standard, "1.1.0"), (coverage.Standard, coverage.Edition));
+        Assert.Equal(S158Part101Checks.All.Count, coverage.Total);
+        Assert.Equal(coverage.Total, coverage.Implemented);
+        Assert.Empty(coverage.NotImplemented);
+    }
+
+    [Fact]
+    public void Part100_coverage_counts_the_rules_and_the_checks_they_cover()
+    {
+        var coverage = S158Part100Rules.CheckCoverage;
+        var implemented = S158Part100Rules.Default.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>()
+            .Concat(S158Part100Rules.CoveredBy.Keys).ToHashSet();
+
+        Assert.Equal(S158Part100Checks.ForS101.Count, coverage.Total);
+        Assert.Equal(implemented.Count, coverage.Implemented);
+        Assert.DoesNotContain(coverage.NotImplemented, implemented.Contains);
+        Assert.All(S158Part100Rules.NotImplemented.Keys, id => Assert.Contains(id, coverage.NotImplemented));
+    }
+
+    [Fact]
     public void Check_101_0001_IsCriticalWithS58Parent42()
     {
         var check = S158Part101Checks.Get("101_0001");

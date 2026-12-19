@@ -16,6 +16,23 @@ public static partial class S101DatasetRules
     /// <summary>The S-158:101 edition the <c>S158-101-*</c> rules implement.</summary>
     public const string S158Part101Edition = S158Part101Checks.Edition;
 
+    /// <summary>
+    /// How many of the live S-158:101 Ed 1.1.0 checks <see cref="Default"/>
+    /// implements, by class (Critical, Error, Warning). The S-158:100 checks
+    /// it also runs are <see cref="S158Part100Rules.CheckCoverage"/>.
+    /// </summary>
+    public static ValidationCatalogueCoverage S158Part101CheckCoverage => LazyS158Part101CheckCoverage.Value;
+
+    private static readonly Lazy<ValidationCatalogueCoverage> LazyS158Part101CheckCoverage = new(() => new(
+        S158Part101Standard,
+        S158Part101Edition,
+        nameof(S101DatasetRules),
+        S158Part101Checks.All.Select(c => (c.CheckId, S158CheckRule.SeverityOf(c.Classification))),
+        Default.Rules.Select(r => r.SourceCheck)
+            .OfType<ValidationCheckReference>()
+            .Where(c => c.Standard == S158Part101Standard)
+            .Select(c => c.CheckId)));
+
     // Skin of the earth features (S-101 PS §4.3.2.1.1).
     private static readonly string[] SkinOfTheEarth = ["DepthArea", "DredgedArea", "LandArea", "UnsurveyedArea"];
 

@@ -965,6 +965,12 @@ its text is a question and producers encode multi-surface features;
 `100_0135` and `100_0136` wait until the writer writes whole curve segments.
 Part 17 (exchange sets) is #1827.
 
+`S158Part100Rules.CheckCoverage` and
+`S101DatasetRules.S158Part101CheckCoverage` count each catalogue's
+implemented checks by class, and `s100 validate --list-checks` prints them.
+The S-158:100 counts take every check S-158:101 §5 applies to S-101, Part 17
+included, and count a check in `CoveredBy` as implemented.
+
 An update instruction of `None` marks a record built in memory, such as the
 S-57 translator's output; the checks on update instructions skip it.
 

@@ -1695,9 +1695,12 @@ plus `sampleTime` and the grid point's `cellCentreLatitude` and
 
 ```text
 s100 validate <dataset-or-exchange-set> [options]
+s100 validate --list-checks [--format json]
 ```
 
-`validate` does one of two checks, depending on what you pass it.
+`validate` does one of two checks, depending on what you pass it. With
+`--list-checks` and no dataset, it lists how much of each IHO check catalogue
+the rule packs implement instead (see [List the implemented checks](#list-the-implemented-checks)).
 
 **A dataset file** is checked against its product specification's rule pack.
 Each finding has a rule id that traces to the specification (for example
@@ -1739,6 +1742,7 @@ records.
 | Option | Default | Description |
 |---|---|---|
 | `--format <format>` | `text` | `text` prints a table. `json` prints a report for scripts and CI. |
+| `--list-checks` | off | Lists each IHO check catalogue's implemented and live checks instead of validating. Takes no dataset. |
 | `-o`, `--output <path>` | standard output | Writes the report to a file instead, in the `--format` you chose. See below. |
 | `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S158-101-101_1251,S158-100-100_0030` or `--suppress "S158-100-*"`. |
 | `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
@@ -1758,6 +1762,7 @@ s100 validate exchange-set.zip --format json
 s100 validate exchange-set.zip --format json --output reports/validation.json
 s100 validate s57-set/CATALOG.031
 s100 validate exchange-set --trust-root iho-sa.crt --strict
+s100 validate --list-checks
 ```
 
 A signature counts as verified only when its signer chains to a root you pass
@@ -1803,6 +1808,35 @@ counted as expected rather than by its severity, and it never fails
 `validate`, even with `--strict`. The summary line counts critical, error,
 warning, info and expected findings, and the JSON report gives the same counts
 in `counts`.
+
+### List the implemented checks
+
+`s100 validate --list-checks` reads no dataset. For each rule pack that
+follows a published IHO check catalogue, it prints how many of the
+catalogue's live checks the pack implements, by class:
+
+```text
+╭────────────────────┬──────────────────┬───────────┬───────────┬───────────┬───────────╮
+│ Catalogue          │ Rule pack        │  Critical │     Error │   Warning │       All │
+├────────────────────┼──────────────────┼───────────┼───────────┼───────────┼───────────┤
+│ S-58 Ed 8.0.0      │ S58Rules         │ 141 / 143 │ 296 / 296 │ 113 / 113 │ 550 / 552 │
+│ S-158:101 Ed 1.1.0 │ S101DatasetRules │   71 / 71 │ 214 / 214 │ 106 / 106 │ 391 / 391 │
+│ S-158:100 Ed 1.0.0 │ S158Part100Rules │  69 / 144 │    0 / 57 │     0 / 8 │  69 / 209 │
+╰────────────────────┴──────────────────┴───────────┴───────────┴───────────┴───────────╯
+Implemented / live checks of each class in the catalogue.
+Not implemented in S-58: 1518a, 1518b
+Not implemented in S-158:100: 140 checks (--format json lists them)
+```
+
+The S-58 row counts every S-58 pack: the per-cell checks, the exchange-set
+checks and the update and encoding checks. The S-158:100 row counts the
+checks S-158:101 §5 applies to S-101; a check another rule already reports
+counts as implemented. With `--format json` the report is a `catalogues`
+array with each catalogue's `standard`, `edition`, `rulePack`,
+`implemented`, `total`, `classes` (`severity`, `implemented`, `total`) and
+the ids in `notImplemented`. The counts come from the catalogue tables
+generated from the IHO documents. `--output` writes the list to a file, and
+the command exits with code `0`.
 
 ## route check
 

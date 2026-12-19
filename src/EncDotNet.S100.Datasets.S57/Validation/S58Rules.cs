@@ -174,7 +174,7 @@ public static partial class S58Rules
     /// doesn't have all of those (it stops <c>RESTRN</c> at 15), so a
     /// <c>*</c> row passes any value. An attribute the object class doesn't
     /// allow at all is check 547, and the mandatory markers <c>#</c> and
-    /// <c>(#)</c> are checks 507 and 509; those come in a later slice.
+    /// <c>(#)</c> are checks 507 and 509.
     /// </remarks>
     /// <param name="expected">
     /// The findings to mark <see cref="ValidationFinding.ExpectedBy"/>, such as
