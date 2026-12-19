@@ -35,7 +35,9 @@
 > Criticals 141 of 143, with 547 from the generated S-57 Appendix A table). `EncodingRules` also holds 28, 90b, 90c and 520f;
 > it runs on `S58EncodedFile`, a validation-only pass over the ISO 8211
 > encoding that keeps the DDR, the DSSI counts and the subfield problems.
-> Check 507 also covers the mandatory attributes that aren't enumerated.
+> Check 507 also covers the mandatory attributes that aren't enumerated,
+> and `s100 validate --list-checks` reports each pack's implemented and live
+> checks by class from the generated catalogues.
 > Still open on the S-57 side: 1518a/b
 > (S-62), and retiring `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
 > describes the state before slice 1. This note scopes the

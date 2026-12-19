@@ -824,8 +824,8 @@ The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); 26a, 27, 28, 29, 30, 32–36b,
 38, 90b, 90c, 520f, 536 and 540b count the update and encoding packs (see
 [Update and encoding checks](#update-and-encoding-checks)); the rest count
-`S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
-is the coverage report.
+`S58Rules.Default`. `S58Rules.CheckCoverage` gives the counts by class, and
+`s100 validate --list-checks` prints them with the S-158 packs'.
 
 Not implemented yet:
 

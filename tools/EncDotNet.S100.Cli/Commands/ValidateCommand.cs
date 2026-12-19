@@ -37,8 +37,21 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// <summary>Exit code returned when validation produced failing findings.</summary>
     private const int FindingsExitCode = 6;
 
-    internal sealed class Settings : DatasetCommandSettings
+    internal sealed class Settings : DatasetOptionsSettings
     {
+        [CommandArgument(0, "[dataset]")]
+        [Description(
+            "The dataset to validate (.h5, .000, or .gml), a cell of an NIS file geodatabase (<path>.gdb/<DSNM>), " +
+            "or an exchange set (a folder, CATALOG.XML, CATALOG.031 or .zip). Omit it with --list-checks.")]
+        public override string DatasetPath { get => DatasetPathValue; init => DatasetPathValue = value; }
+
+        [CommandOption("--list-checks")]
+        [Description(
+            "List the rule packs that follow a published check catalogue (S-58, S-158:101, S-158:100) with the " +
+            "number of its live checks each implements, by class, instead of validating a dataset.")]
+        [DefaultValue(false)]
+        public bool ListChecks { get; init; }
+
         [CommandOption("--format")]
         [Description("Output format: text or json (default text).")]
         [DefaultValue("text")]
@@ -75,8 +88,19 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
         public override ValidationResult Validate()
         {
+            if (ListChecks)
+            {
+                if (!string.IsNullOrWhiteSpace(DatasetPath))
+                    return ValidationResult.Error("--list-checks takes no dataset path.");
+                if (!TryParseFormat(Format, out _))
+                    return ValidationResult.Error($"Unknown format '{Format}'. Use text or json.");
+                if (Output is not null && (string.IsNullOrWhiteSpace(Output) || Directory.Exists(Output)))
+                    return ValidationResult.Error($"--output must name a file, not a folder: '{Output}'.");
+                return ValidationResult.Success();
+            }
+
             if (string.IsNullOrWhiteSpace(DatasetPath))
-                return ValidationResult.Error("A dataset or exchange set path is required.");
+                return ValidationResult.Error("A dataset or exchange set path is required (or use --list-checks).");
 
             // Accept a single dataset file, or an exchange set expressed as a
             // directory / CATALOG.XML / .zip (resolved later in Execute).
@@ -134,6 +158,9 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
     private static int Execute(Settings settings, OutputFormat format, ReportOutput output)
     {
+        if (settings.ListChecks)
+            return ListChecks(format, output);
+
         // An exchange set (folder / CATALOG.XML / .zip) is integrity-verified
         // rather than run through a single-dataset rule pack.
         if (ExchangeSetInput.LooksLikeExchangeSet(settings.DatasetPath))
@@ -746,6 +773,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     [System.Text.Json.Serialization.JsonSerializable(typeof(VerifyPayload))]
     [System.Text.Json.Serialization.JsonSerializable(typeof(ValidatePayload))]
     [System.Text.Json.Serialization.JsonSerializable(typeof(ErrorPayload))]
+    [System.Text.Json.Serialization.JsonSerializable(typeof(CheckListPayload))]
     private sealed partial class PayloadJsonContext : System.Text.Json.Serialization.JsonSerializerContext;
 
     /// <summary>

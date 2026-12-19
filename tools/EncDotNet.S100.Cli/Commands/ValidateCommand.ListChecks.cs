@@ -1,0 +1,105 @@
+using System.Globalization;
+using System.Text.Json;
+using EncDotNet.S100.Datasets.S101.Validation;
+using EncDotNet.S100.Datasets.S57.Validation;
+using EncDotNet.S100.Validation;
+using Spectre.Console;
+
+namespace EncDotNet.S100.Cli.Commands;
+
+// s100 validate --list-checks: how much of each published check catalogue
+// the rule packs implement (#1945).
+internal sealed partial class ValidateCommand
+{
+    // The most not-implemented check ids the text report lists for a catalogue.
+    private const int MaxListedChecks = 10;
+
+    // The severities the catalogues use, in column order.
+    private static readonly ValidationSeverity[] CatalogueClasses =
+        [ValidationSeverity.Critical, ValidationSeverity.Error, ValidationSeverity.Warning];
+
+    /// <summary>
+    /// The rule packs keyed to a published check catalogue: IHO S-58 Ed 8.0.0
+    /// for S-57, S-158:101 Ed 1.1.0 for S-101, and the S-158:100 Ed 1.0.0
+    /// checks S-158:101 §5 applies to S-101.
+    /// </summary>
+    internal static IReadOnlyList<ValidationCatalogueCoverage> CheckCatalogues =>
+    [
+        S58Rules.CheckCoverage,
+        S101DatasetRules.S158Part101CheckCoverage,
+        S158Part100Rules.CheckCoverage,
+    ];
+
+    private static int ListChecks(OutputFormat format, ReportOutput output)
+    {
+        var catalogues = CheckCatalogues;
+        if (format == OutputFormat.Json)
+        {
+            var payload = new CheckListPayload(
+            [
+                .. catalogues.Select(c => new CheckCataloguePayload(
+                    c.Standard,
+                    c.Edition,
+                    c.RulePack,
+                    c.Implemented,
+                    c.Total,
+                    [.. c.Classes.Select(k => new CheckCountPayload(k.Severity.ToString(), k.Implemented, k.Total))],
+                    c.NotImplemented)),
+            ]);
+            output.Json.WriteLine(JsonSerializer.Serialize(payload, Json.CheckListPayload));
+            return 0;
+        }
+
+        var table = new Table().Border(TableBorder.Rounded);
+        table.AddColumn("Catalogue");
+        table.AddColumn("Rule pack");
+        foreach (var severity in CatalogueClasses)
+            table.AddColumn(new TableColumn(severity.ToString()).RightAligned());
+        table.AddColumn(new TableColumn("All").RightAligned());
+
+        foreach (var catalogue in catalogues)
+        {
+            var cells = new List<string>
+            {
+                Markup.Escape($"{catalogue.Standard} Ed {catalogue.Edition}"),
+                Markup.Escape(catalogue.RulePack),
+            };
+            foreach (var severity in CatalogueClasses)
+            {
+                var count = catalogue.Classes.FirstOrDefault(c => c.Severity == severity);
+                cells.Add(count is null ? "—" : Fraction(count.Implemented, count.Total));
+            }
+
+            cells.Add(Fraction(catalogue.Implemented, catalogue.Total));
+            table.AddRow(cells.ToArray());
+        }
+
+        output.Console.Write(table);
+        output.Console.MarkupLine("[grey]Implemented / live checks of each class in the catalogue.[/]");
+        foreach (var catalogue in catalogues.Where(c => c.NotImplemented.Count > 0))
+        {
+            var missing = catalogue.NotImplemented.Count <= MaxListedChecks
+                ? string.Join(", ", catalogue.NotImplemented)
+                : $"{catalogue.NotImplemented.Count} checks (--format json lists them)";
+            output.Console.MarkupLineInterpolated($"[grey]Not implemented in {catalogue.Standard}:[/] {missing}");
+        }
+
+        return 0;
+    }
+
+    private static string Fraction(int implemented, int total)
+        => string.Create(CultureInfo.InvariantCulture, $"{implemented} / {total}");
+
+    private sealed record CheckListPayload(IReadOnlyList<CheckCataloguePayload> Catalogues);
+
+    private sealed record CheckCataloguePayload(
+        string Standard,
+        string Edition,
+        string RulePack,
+        int Implemented,
+        int Total,
+        IReadOnlyList<CheckCountPayload> Classes,
+        IReadOnlyList<string> NotImplemented);
+
+    private sealed record CheckCountPayload(string Severity, int Implemented, int Total);
+}

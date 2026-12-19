@@ -134,14 +134,15 @@ internal static class CliApp
             });
 
             config.AddCommand<ValidateCommand>("validate")
-                .WithDescription("Validate an S-100 dataset against its product specification's normative rule pack, or verify an exchange set's integrity (S-100 Part 15 signatures, or S-57 / S-63 CATALOG.031 CRCs).")
+                .WithDescription("Validate an S-100 dataset against its product specification's normative rule pack, or verify an exchange set's integrity (S-100 Part 15 signatures, or S-57 / S-63 CATALOG.031 CRCs). --list-checks reports how much of each IHO check catalogue the rule packs implement.")
                 .WithExample("validate", "warnings.gml")
                 .WithExample("validate", "route.gml", "--strict")
                 .WithExample("validate", "chart.000", "--suppress", "S158-101-101_1251,S158-100-100_0030")
                 .WithExample("validate", "currents.h5", "--format", "json")
                 .WithExample("validate", "exchangeset/CATALOG.XML")
                 .WithExample("validate", "exchangeset.zip", "--format", "json")
-                .WithExample("validate", "s57set/CATALOG.031");
+                .WithExample("validate", "s57set/CATALOG.031")
+                .WithExample("validate", "--list-checks");
 
             config.AddCommand<InfoCommand>("info")
                 .WithDescription("Show the detected spec, edition, and available time steps for a dataset.")

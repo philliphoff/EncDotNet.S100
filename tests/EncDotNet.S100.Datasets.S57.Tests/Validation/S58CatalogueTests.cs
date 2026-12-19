@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.S57.Validation;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
 
@@ -17,6 +18,21 @@ public class S58CatalogueTests
         Assert.Equal(143, S58Checks.All.Count(c => c.Class == S58CheckClass.Critical));
         Assert.Equal(296, S58Checks.All.Count(c => c.Class == S58CheckClass.Error));
         Assert.Equal(113, S58Checks.All.Count(c => c.Class == S58CheckClass.Warning));
+    }
+
+    // The README's coverage table: every live check but 1518a and 1518b, which
+    // need the S-62 agency list (#1945).
+    [Fact]
+    public void Coverage_counts_every_pack_against_the_live_checks()
+    {
+        var coverage = S58Rules.CheckCoverage;
+
+        Assert.Equal(("S-58", "8.0.0"), (coverage.Standard, coverage.Edition));
+        Assert.Equal(S58Checks.All.Count, coverage.Total);
+        Assert.Equal(["1518a", "1518b"], coverage.NotImplemented);
+        Assert.Equal(
+            [(ValidationSeverity.Critical, 141, 143), (ValidationSeverity.Error, 296, 296), (ValidationSeverity.Warning, 113, 113)],
+            coverage.Classes.Select(c => (c.Severity, c.Implemented, c.Total)));
     }
 
     [Theory]
