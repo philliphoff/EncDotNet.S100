@@ -281,6 +281,9 @@ The map tools take an optional `map`, an id from `list_maps`: `set_viewport`,
 and `get_render_stats` cover every map). They never change which map is active; `set_active_map` does. An unknown
 id returns `map_not_found` with the known ids. While the panes are linked
 (`set_map_link`), moving one with `set_viewport` or `fling` moves the others.
+Both report `map`, the id of the map they moved (the active map when `map` was
+omitted), and `linkedMaps`, the ids of the other maps that moved with it
+through the link (empty when the panes aren't linked).
 
 Each map draws its own subset of the Datasets list. `set_dataset_state` with
 `map` shows or hides a dataset in that map only; without `map`, `visible`
@@ -1444,7 +1447,9 @@ SoundCharts moves the live map. Pass exactly one of:
 
 `centerLat` and `centerLon` are accepted as older names for the centre.
 With the map split, `map` (an id from `list_maps`) names the map to move;
-without it, the active map moves.
+without it, the active map moves. The result reports the moved map's id as
+`map` and, in `linkedMaps`, the other maps that moved with it while the panes
+are linked (`set_map_link`); `linkedMaps` is empty when they aren't.
 
 Mixing forms, including `zoom` with `scaleDenominator`, is rejected.
 `scaleDenominator` is converted at the centre latitude with the same 0.28 mm

@@ -54,7 +54,7 @@ internal sealed class MapViewMcpToolGroup : IViewerMcpToolGroup
     private IEnumerable<McpServerTool> CreateGroupTools()
     {
         // set_viewport marks the settle trigger, so await_settled measures from it.
-        yield return SetViewportMcpAdapter.Create(new SetViewportTool(_viewport, _settle.MarkTrigger));
+        yield return SetViewportMcpAdapter.Create(new SetViewportTool(_viewport, _settle.MarkTrigger, _split));
         yield return PickFeaturesMcpAdapter.Create(
             new PickFeaturesTool(
                 _coordinates,

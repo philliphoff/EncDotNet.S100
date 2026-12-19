@@ -32,7 +32,8 @@ internal static class SetViewportMcpAdapter
         "Longitudes may run past ±180 (to ±540) to frame the world copy east or west of the antimeridian, where the viewer also draws " +
         "the chart data (e.g. centerLon 205, or a bbox west 190 east 220 for the Beaufort Sea of a dataset kept in a 175…225 frame); a bbox " +
         "with west > east crosses the antimeridian (west 170, east -140 frames 170…220). The echo reports the framed box in that continuous " +
-        "frame and the live centerLat/centerLon. Companion to render_to_image: " +
+        "frame and the live centerLat/centerLon, plus 'map', the id of the map it moved (the active map when 'map' is omitted), and " +
+        "'linkedMaps', the other maps that moved with it through the viewport link (empty when unlinked). Companion to render_to_image: " +
         "this tool drives the navigator, render_to_image then captures the resulting frame. " +
         "Viewer-injected tool — not available from a headless MCP host until that host supplies its own equivalent.";
 
@@ -120,6 +121,12 @@ internal static class SetViewportMcpAdapter
         {
             payload["centerLat"] = centerLat;
             payload["centerLon"] = centerLon;
+        }
+
+        if (value.Map is { } map)
+        {
+            payload["map"] = map;
+            payload["linkedMaps"] = new JsonArray([.. (value.LinkedMaps ?? []).Select(id => JsonValue.Create(id))]);
         }
 
         return new CallToolResult
