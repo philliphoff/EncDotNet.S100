@@ -1,13 +1,21 @@
 using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Portrayals.Application;
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.Notifications;
+using Mapsui;
+using Mapsui.Projections;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -71,6 +79,12 @@ internal sealed class VesselListViewModel : ViewModelBase
     private string? _closeLimitsText;
     private string _inputsText = string.Empty;
     private bool _hasInputProblem;
+    private string _scopeText = Strings.Fleet_Scope_AllTraffic;
+    private string _fleetStatusText = string.Empty;
+    private IReadOnlyList<FleetScopeOption> _scopeOptions = [];
+    private readonly List<GeoPosition> _fleetPositions = [];
+    private FleetEditorViewModel? _fleetEditor;
+    private FleetVesselAddViewModel? _addVesselEditor;
 
     /// <summary>Creates the panel's view model. <see cref="StartUpdating"/> keeps it up to date.</summary>
     /// <param name="sources">The dynamic sources, own ship's among them.</param>
@@ -95,12 +109,13 @@ internal sealed class VesselListViewModel : ViewModelBase
             ReleaseHelm = _services.Helm is null ? null : () => ReleaseHelmRequested?.Invoke(this, EventArgs.Empty),
             ShowInVessels = ShowVessel,
             Tags = _services.Tags,
+            Fleets = _services.Fleets,
         };
         Detail = new VesselDetailViewModel(_detailActions, "Vessels");
         Display = _services.Traffic is { } traffic ? new VesselDisplayViewModel(traffic, _services.EditLimits) : null;
         if (_services.Tags is { } tags)
         {
-            TagFilter = new VesselTagFilterViewModel(tags);
+            TagFilter = new VesselTagFilterViewModel(tags, _services.Fleets, _services.Dispatch);
             TagFilter.Changed += (_, _) => Arrange(isAsked: true);
         }
 
@@ -113,8 +128,16 @@ internal sealed class VesselListViewModel : ViewModelBase
         ShowOwnShipCommand = new RelayCommand(() => _services.ShowOwnShip?.Invoke(), () => _services.ShowOwnShip is not null);
         ShowInputsCommand = new RelayCommand(() => _services.ShowInputs?.Invoke(), () => _services.ShowInputs is not null);
         EditLimitsCommand = new RelayCommand(() => _services.EditLimits?.Invoke(), () => _services.EditLimits is not null);
+        ZoomToFleetCommand = new RelayCommand(ZoomToFleet, () => _fleetPositions.Count > 0);
+        NewFleetCommand = new RelayCommand(BeginNewFleet, () => _services.Fleets is not null);
+        EditActiveFleetCommand = new RelayCommand(BeginEditActiveFleet, () => CanManageActiveFleet);
+        DeleteActiveFleetCommand = new RelayCommand(DeleteActiveFleet, () => CanManageActiveFleet);
+        BeginAddFleetVesselCommand = new RelayCommand(BeginAddFleetVessel, () => CanManageActiveFleet);
+        ImportFleetCommand = new AsyncRelayCommand(ImportFleetAsync, () => _services.Fleets is not null && _services.PickFleetImportFile is not null);
+        ExportFleetJsonCommand = new AsyncRelayCommand(ExportFleetJsonAsync, () => _services.Fleets is not null && _services.PickFleetExportJsonFile is not null && HasFleets);
+        ExportFleetCsvCommand = new AsyncRelayCommand(ExportFleetCsvAsync, () => _services.Fleets is not null && _services.PickFleetExportCsvFile is not null && IsSingleFleetSelected);
 
-        // All three last as long as the panel and raise on the UI thread.
+        // All last as long as the panel and raise on the UI thread.
         if (_services.Alerts is { } alerts)
             alerts.Changed += (_, _) => RefreshIfNeeded();
         if (_services.Traffic is { } settings)
@@ -123,8 +146,19 @@ internal sealed class VesselListViewModel : ViewModelBase
             selection.Changed += (_, _) => FollowSelection(selection.Mmsi);
         if (_services.Tags is { } tagState)
             tagState.Changed += (_, _) => Refresh();
+        if (_services.Fleets is { } fleetState)
+        {
+            fleetState.Changed += (_, _) =>
+            {
+                if (_services.Dispatch is { } dispatch)
+                    dispatch(OnFleetsChanged);
+                else
+                    OnFleetsChanged();
+            };
+        }
 
         _context = CreateContext();
+        RebuildScopeOptions();
         Refresh();
     }
 
@@ -136,6 +170,12 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     /// <summary>Raised when the list should scroll to <see cref="SelectedRow"/>.</summary>
     public event EventHandler? ScrollToSelectedRequested;
+
+    /// <summary>Raised when the fleet scope flyout should close.</summary>
+    public event EventHandler? ScopeFlyoutCloseRequested;
+
+    /// <summary>Raised when the add-vessel flyout should close.</summary>
+    public event EventHandler? AddVesselFlyoutCloseRequested;
 
     /// <summary>The rows, in the order shown.</summary>
     public BulkObservableCollection<VesselListItem> Vessels { get; } = [];
@@ -163,6 +203,30 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     /// <summary>Opens Settings › Vessels.</summary>
     public RelayCommand EditLimitsCommand { get; }
+
+    /// <summary>Zooms the map viewport to fit all located vessels in the active fleet scope.</summary>
+    public RelayCommand ZoomToFleetCommand { get; }
+
+    /// <summary>Opens the inline editor to create a new managed fleet.</summary>
+    public RelayCommand NewFleetCommand { get; }
+
+    /// <summary>Opens the inline editor to rename or recolour the active fleet.</summary>
+    public RelayCommand EditActiveFleetCommand { get; }
+
+    /// <summary>Deletes the active fleet.</summary>
+    public RelayCommand DeleteActiveFleetCommand { get; }
+
+    /// <summary>Opens the add-vessel flyout for the active fleet.</summary>
+    public RelayCommand BeginAddFleetVesselCommand { get; }
+
+    /// <summary>Imports a JSON or CSV fleet file.</summary>
+    public IAsyncRelayCommand ImportFleetCommand { get; }
+
+    /// <summary>Exports the active fleet (or all fleets) as a JSON manifest.</summary>
+    public IAsyncRelayCommand ExportFleetJsonCommand { get; }
+
+    /// <summary>Exports the active fleet as a CSV table.</summary>
+    public IAsyncRelayCommand ExportFleetCsvCommand { get; }
 
     /// <summary>Whether the panel is on screen. The view sets it.</summary>
     public bool IsShown
@@ -326,6 +390,126 @@ internal sealed class VesselListViewModel : ViewModelBase
     /// <summary>Whether an AIS layer is loaded.</summary>
     public bool HasAis => _ais is not null;
 
+    /// <summary>Whether at least one managed fleet is defined.</summary>
+    public bool HasFleets => _services.Fleets?.HasFleets == true;
+
+    /// <summary>Whether the fleet scope bar is shown.</summary>
+    public bool ShowsScopeBar => _services.Fleets is not null && (HasAis || HasFleets);
+
+    /// <summary>Whether the search, filter, and sort controls are shown.</summary>
+    public bool ShowsControls => HasAis || IsFleetScopeActive;
+
+    /// <summary>Whether a managed fleet scope (all fleets or a specific fleet) is active.</summary>
+    public bool IsFleetScopeActive => _services.Fleets?.IsFleetScopeActive == true;
+
+    /// <summary>The active single fleet, or <see langword="null"/> in All traffic / All fleets mode.</summary>
+    public FleetDefinition? ActiveFleet =>
+        _services.Fleets is { ActiveScopeFleetId: { } scope } fleets
+        && !string.Equals(scope, FleetState.AllFleetsScopeId, StringComparison.Ordinal)
+            ? fleets.Monitor.GetFleet(scope)
+            : null;
+
+    /// <summary>Whether a single specific fleet is currently selected.</summary>
+    public bool IsSingleFleetSelected => ActiveFleet is not null;
+
+    /// <summary>Whether vessels can be added to or settings edited on the active fleet.</summary>
+    public bool CanManageActiveFleet => ActiveFleet is { IsReadOnly: false };
+
+    /// <summary>Current scope button label: "All traffic", "All fleets (5)", or "Pacific Tankers (3)".</summary>
+    public string ScopeText
+    {
+        get => _scopeText;
+        private set => SetProperty(ref _scopeText, value);
+    }
+
+    /// <summary>Status rollup text for the active fleet scope, e.g. "2 live · 1 silent · 1 waiting".</summary>
+    public string FleetStatusText
+    {
+        get => _fleetStatusText;
+        private set => SetProperty(ref _fleetStatusText, value);
+    }
+
+    /// <summary>Choices shown inside the scope selector flyout.</summary>
+    public IReadOnlyList<FleetScopeOption> ScopeOptions
+    {
+        get => _scopeOptions;
+        private set => SetProperty(ref _scopeOptions, value);
+    }
+
+    /// <summary>Whether non-fleet background traffic is dimmed on the map.</summary>
+    public bool DimOtherTraffic
+    {
+        get => _services.Fleets?.DimOtherTraffic == true;
+        set
+        {
+            if (_services.Fleets is { } fleets && fleets.DimOtherTraffic != value)
+            {
+                fleets.DimOtherTraffic = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Active inline fleet create/edit form, or <see langword="null"/> when closed.</summary>
+    public FleetEditorViewModel? FleetEditor
+    {
+        get => _fleetEditor;
+        private set
+        {
+            if (SetProperty(ref _fleetEditor, value))
+                OnPropertyChanged(nameof(IsFleetEditorOpen));
+        }
+    }
+
+    /// <summary>Whether the inline fleet create/edit form is open.</summary>
+    public bool IsFleetEditorOpen => FleetEditor is not null;
+
+    /// <summary>Active add-vessel flyout form for the selected fleet.</summary>
+    public FleetVesselAddViewModel? AddVesselEditor
+    {
+        get => _addVesselEditor;
+        private set => SetProperty(ref _addVesselEditor, value);
+    }
+
+    /// <summary>Sets the active scope (<see langword="null"/> for All traffic, <c>"*"</c> for All fleets, or a fleet id).</summary>
+    /// <param name="fleetId">The scope identifier.</param>
+    public void SetFleetScope(string? fleetId)
+    {
+        if (_services.Fleets is not { } fleets)
+            return;
+        fleets.ActiveScopeFleetId = fleetId;
+        ScopeFlyoutCloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Imports a JSON or CSV fleet file from disk and selects the imported fleet.</summary>
+    /// <param name="path">The file path to import.</param>
+    public void ImportFleetFromFile(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (_services.Fleets is not { } fleets)
+            return;
+
+        var content = File.ReadAllText(path);
+        if (string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            if (string.IsNullOrWhiteSpace(name))
+                name = Strings.Fleet_Scope_AllFleets;
+            var imported = fleets.ImportCsv(content, name);
+            fleets.ActiveScopeFleetId = imported.Id;
+            NotifyInfo(Strings.Fleet_Toast_ImportedTitle, VesselText.Format(Strings.Fleet_Toast_ImportedFormat, 1));
+        }
+        else
+        {
+            var imported = fleets.ImportJson(content);
+            if (imported.Count == 1)
+                fleets.ActiveScopeFleetId = imported[0].Id;
+            else if (imported.Count > 1)
+                fleets.ActiveScopeFleetId = FleetState.AllFleetsScopeId;
+            NotifyInfo(Strings.Fleet_Toast_ImportedTitle, VesselText.Format(Strings.Fleet_Toast_ImportedFormat, imported.Count));
+        }
+    }
+
     /// <summary>Whether own ship is on, which distances and closest approaches need.</summary>
     public bool IsOwnShipOn => _ownShip is not null;
 
@@ -461,6 +645,9 @@ internal sealed class VesselListViewModel : ViewModelBase
     /// <param name="mmsi">The vessel.</param>
     public void ShowVessel(uint mmsi)
     {
+        if (IsFleetScopeActive && _services.Fleets is { } fleets && !fleets.GetActiveScopeBoundMmsis().Contains(mmsi))
+            fleets.ActiveScopeFleetId = null;
+
         Refresh();
         if (Find(mmsi) is { } item)
         {
@@ -522,9 +709,24 @@ internal sealed class VesselListViewModel : ViewModelBase
         UpdateCounts();
         Arrange(isAsked: false);
         UpdateInputs();
+        RebuildScopeOptions();
         OnPropertyChanged(nameof(HasAis));
+        OnPropertyChanged(nameof(HasFleets));
+        OnPropertyChanged(nameof(ShowsScopeBar));
+        OnPropertyChanged(nameof(ShowsControls));
+        OnPropertyChanged(nameof(IsFleetScopeActive));
+        OnPropertyChanged(nameof(ActiveFleet));
+        OnPropertyChanged(nameof(IsSingleFleetSelected));
+        OnPropertyChanged(nameof(CanManageActiveFleet));
+        OnPropertyChanged(nameof(DimOtherTraffic));
         OnPropertyChanged(nameof(ShowsInputs));
         OnPropertyChanged(nameof(ShowsOwnShipOff));
+        ZoomToFleetCommand.NotifyCanExecuteChanged();
+        EditActiveFleetCommand.NotifyCanExecuteChanged();
+        DeleteActiveFleetCommand.NotifyCanExecuteChanged();
+        BeginAddFleetVesselCommand.NotifyCanExecuteChanged();
+        ExportFleetJsonCommand.NotifyCanExecuteChanged();
+        ExportFleetCsvCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Refreshes if anything shows the vessels, or an alert's vessel has to be remembered.</summary>
@@ -543,7 +745,7 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     private static bool IsIn(VesselListItem item, VesselFilter filter) => filter switch
     {
-        VesselFilter.UnderWay => item.Vessel is { IsStationary: false, IsOwnTransponder: false },
+        VesselFilter.UnderWay => !item.IsUnheard && !item.IsSilent && item.Vessel is { IsStationary: false, IsOwnTransponder: false },
         VesselFilter.Close => item.HasAlert,
         _ => true,
     };
@@ -601,13 +803,18 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     private void UpdateVessels()
     {
-        if (_ais is not { } ais)
+        var fleets = _services.Fleets;
+        var ais = _ais;
+
+        if (ais is null && !IsFleetScopeActive)
         {
             // Without the layer nothing is known about any vessel.
             foreach (var item in _items.Values)
                 item.Expire();
             Select(null);
             _services.Selection?.Select(null);
+            _fleetPositions.Clear();
+            FleetStatusText = string.Empty;
             return;
         }
 
@@ -619,41 +826,155 @@ internal sealed class VesselListViewModel : ViewModelBase
                 alerts.Add(AisDynamicFeatureSource.FeatureIdForMmsi(mmsi), own);
         }
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var feature in ais.CurrentFeatures)
+        var features = ais?.CurrentFeatures ?? [];
+        if (fleets is not null && features.Count > 0)
+            fleets.IngestStaticFromFeatures(features);
+
+        var liveById = new Dictionary<string, VesselSnapshot>(StringComparer.Ordinal);
+        var liveByMmsi = new Dictionary<uint, (string Id, VesselSnapshot Snapshot)>();
+        foreach (var feature in features)
         {
             if (VesselSnapshot.From(feature, _ownShip?.Position) is not { } vessel)
                 continue;
-            seen.Add(feature.Id);
-            var alert = alerts.GetValueOrDefault(feature.Id);
-            var mark = VesselAlertMark.None;
-            if (alert is not null)
-                mark = MarkOf(alert.Response);
-            else if (_services.Alerts is null && vessel.IsDangerous)
-                mark = VesselAlertMark.New;
-            var item = ItemFor(feature.Id);
-            item.Update(vessel, alert, mark, _context);
-            UpdateTags(item);
+            liveById[feature.Id] = vessel;
+            if (vessel.Mmsi is { } mmsi)
+                liveByMmsi[mmsi] = (feature.Id, vessel);
         }
 
-        // The layer drops a vessel two minutes after losing it, but its alert
-        // stays until something says the vessel is clear.
-        foreach (var (id, alert) in alerts)
+        var tracker = ResolveTracker();
+        var memberByMmsi = new Dictionary<uint, FleetMemberSnapshot>();
+        IReadOnlyList<FleetSnapshot> activeSnapshots = [];
+        if (fleets is not null && fleets.HasFleets)
         {
-            if (alert.Mmsi == FollowedMmsi || !seen.Add(id))
-                continue;
-            var vessel = _items.TryGetValue(id, out var known)
-                ? known.Vessel
-                : new VesselSnapshot
+            var allSnapshots = fleets.GetSnapshots(tracker, _context.Now);
+            foreach (var snapshot in allSnapshots)
+            {
+                foreach (var rawMember in snapshot.Members)
                 {
-                    Mmsi = alert.Mmsi,
-                    // The alert repeats the MMSI when the vessel has no name.
-                    Name = alert.Name.All(char.IsAsciiDigit) ? null : alert.Name,
-                    LastHeard = alert.Assessment.EvaluatedAt,
-                };
-            var lost = ItemFor(id);
-            lost.Update(vessel.AsLost(), alert, MarkOf(alert.Response), _context);
-            UpdateTags(lost);
+                    var member = ReconcileWithLive(rawMember, tracker, liveByMmsi, fleets);
+                    if (member.BoundMmsi is { } bound)
+                        memberByMmsi.TryAdd(bound, member);
+                }
+            }
+
+            if (IsFleetScopeActive)
+            {
+                var activeId = fleets.ActiveScopeFleetId;
+                activeSnapshots = string.Equals(activeId, FleetState.AllFleetsScopeId, StringComparison.Ordinal)
+                    ? allSnapshots
+                    : allSnapshots.Where(s => string.Equals(s.Fleet.Id, activeId, StringComparison.Ordinal)).ToArray();
+            }
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        _fleetPositions.Clear();
+
+        if (IsFleetScopeActive && fleets is not null)
+        {
+            var seenKeys = new HashSet<VesselKey>();
+            var liveCount = 0;
+            var staleCount = 0;
+            var silentCount = 0;
+            var waitingCount = 0;
+
+            foreach (var snapshot in activeSnapshots)
+            {
+                foreach (var rawMember in snapshot.Members)
+                {
+                    if (!seenKeys.Add(rawMember.Profile.Key))
+                        continue;
+
+                    var member = ReconcileWithLive(rawMember, tracker, liveByMmsi, fleets);
+                    switch (member.Presence)
+                    {
+                        case FleetVesselPresence.Live:
+                            liveCount++;
+                            break;
+                        case FleetVesselPresence.Stale:
+                            staleCount++;
+                            break;
+                        case FleetVesselPresence.Silent:
+                            silentCount++;
+                            break;
+                        case FleetVesselPresence.Unheard:
+                            waitingCount++;
+                            break;
+                    }
+
+                    var id = member.BoundMmsi is { } bound
+                        ? AisDynamicFeatureSource.FeatureIdForMmsi(bound)
+                        : "fleet:" + member.Profile.Key.Value;
+                    seen.Add(id);
+
+                    var item = ItemFor(id);
+                    var memberships = fleets.GetFleetMemberships(member.Profile.Key);
+                    if (member.BoundMmsi is { } boundMmsi
+                        && liveByMmsi.TryGetValue(boundMmsi, out var live)
+                        && member.Presence is FleetVesselPresence.Live or FleetVesselPresence.Stale)
+                    {
+                        var alert = alerts.GetValueOrDefault(id);
+                        var mark = VesselAlertMark.None;
+                        if (alert is not null)
+                            mark = MarkOf(alert.Response);
+                        else if (_services.Alerts is null && live.Snapshot.IsDangerous)
+                            mark = VesselAlertMark.New;
+                        item.Update(live.Snapshot, alert, mark, _context);
+                        item.SetFleets(memberships, member);
+                        if (live.Snapshot.Position is { } livePos)
+                            _fleetPositions.Add(livePos);
+                    }
+                    else
+                    {
+                        item.UpdateFleetMember(member, _context);
+                        item.SetFleets(memberships, member);
+                        if (member.LastKnown is { } lk)
+                            _fleetPositions.Add(lk.Position);
+                    }
+
+                    UpdateTags(item);
+                }
+            }
+
+            FleetStatusText = FormatFleetRollup(liveCount, staleCount, silentCount, waitingCount);
+        }
+        else
+        {
+            FleetStatusText = string.Empty;
+            foreach (var (id, vessel) in liveById)
+            {
+                seen.Add(id);
+                var alert = alerts.GetValueOrDefault(id);
+                var mark = VesselAlertMark.None;
+                if (alert is not null)
+                    mark = MarkOf(alert.Response);
+                else if (_services.Alerts is null && vessel.IsDangerous)
+                    mark = VesselAlertMark.New;
+                var item = ItemFor(id);
+                item.Update(vessel, alert, mark, _context);
+                UpdateTags(item);
+                UpdateFleets(item, fleets, memberByMmsi);
+            }
+
+            // The layer drops a vessel two minutes after losing it, but its alert
+            // stays until something says the vessel is clear.
+            foreach (var (id, alert) in alerts)
+            {
+                if (alert.Mmsi == FollowedMmsi || !seen.Add(id))
+                    continue;
+                var vessel = _items.TryGetValue(id, out var known)
+                    ? known.Vessel
+                    : new VesselSnapshot
+                    {
+                        Mmsi = alert.Mmsi,
+                        // The alert repeats the MMSI when the vessel has no name.
+                        Name = alert.Name.All(char.IsAsciiDigit) ? null : alert.Name,
+                        LastHeard = alert.Assessment.EvaluatedAt,
+                    };
+                var lost = ItemFor(id);
+                lost.Update(vessel.AsLost(), alert, MarkOf(alert.Response), _context);
+                UpdateTags(lost);
+                UpdateFleets(lost, fleets, memberByMmsi);
+            }
         }
 
         foreach (var (id, item) in _items)
@@ -661,6 +982,93 @@ internal sealed class VesselListViewModel : ViewModelBase
             if (!seen.Contains(id))
                 item.Expire();
         }
+    }
+
+    private TargetTracker? ResolveTracker() =>
+        _helmTargetSource as AggregatedAisFeatureSource is { } fromHelm ? fromHelm.Tracker
+        : _ais is ExcludingAisFeatureSource { Inner: AggregatedAisFeatureSource fromExcluding } ? fromExcluding.Tracker
+        : _ais is AggregatedAisFeatureSource direct ? direct.Tracker
+        : null;
+
+    private static FleetMemberSnapshot ReconcileWithLive(
+        FleetMemberSnapshot member,
+        TargetTracker? tracker,
+        Dictionary<uint, (string Id, VesselSnapshot Snapshot)> liveByMmsi,
+        FleetState fleets)
+    {
+        if (tracker is not null || member.BoundMmsi is not { } mmsi || !liveByMmsi.TryGetValue(mmsi, out var live))
+            return member;
+
+        var snap = live.Snapshot;
+        var presence = snap.State switch
+        {
+            TargetLifecycleState.Active or TargetLifecycleState.Sleeping => FleetVesselPresence.Live,
+            TargetLifecycleState.Coasting or TargetLifecycleState.Lost => FleetVesselPresence.Stale,
+            TargetLifecycleState.Silent => FleetVesselPresence.Silent,
+            _ => member.Presence,
+        };
+
+        VesselLastKnownState? lastKnown = member.LastKnown;
+        if (snap.Position is { } pos)
+        {
+            lastKnown = new VesselLastKnownState
+            {
+                Key = member.Profile.Key,
+                BoundMmsi = mmsi,
+                Position = pos,
+                ObservedAt = snap.LastHeard > DateTimeOffset.MinValue ? snap.LastHeard : fleets.Time.GetUtcNow(),
+                CourseOverGround = snap.CourseDegrees is { } cog ? Angle.FromDegrees(cog) : null,
+                Heading = snap.HeadingDegrees is { } hdg ? Angle.FromDegrees(hdg) : null,
+                SpeedOverGround = snap.SpeedKnots is { } sog ? Speed.FromKnots(sog) : null,
+            };
+            fleets.RecordLastKnown(lastKnown);
+        }
+
+        return new FleetMemberSnapshot
+        {
+            Profile = member.Profile,
+            BoundMmsi = member.BoundMmsi,
+            BindingStatus = member.BindingStatus,
+            Presence = presence,
+            TrackedTarget = member.TrackedTarget,
+            LastKnown = lastKnown,
+            LastSeenAt = snap.LastHeard > DateTimeOffset.MinValue ? snap.LastHeard : member.LastSeenAt,
+            SilenceDuration = member.SilenceDuration,
+            ReportedDraught = member.ReportedDraught ?? (snap.DraughtMetres is { } d ? Depth.FromMetres(d) : null),
+            HasDraftDiscrepancy = member.HasDraftDiscrepancy,
+            DraftDiscrepancy = member.DraftDiscrepancy,
+            LastBindingChange = member.LastBindingChange,
+        };
+    }
+
+    private static void UpdateFleets(
+        VesselListItem item,
+        FleetState? fleets,
+        Dictionary<uint, FleetMemberSnapshot> memberByMmsi)
+    {
+        if (fleets is null || item.Vessel.Mmsi is not { } mmsi)
+        {
+            item.SetFleets([]);
+            return;
+        }
+
+        var memberships = fleets.GetFleetMemberships(mmsi);
+        memberByMmsi.TryGetValue(mmsi, out var member);
+        item.SetFleets(memberships, member);
+    }
+
+    private static string FormatFleetRollup(int live, int stale, int silent, int waiting)
+    {
+        var parts = new List<string>(4);
+        if (live > 0)
+            parts.Add(VesselText.Format(Strings.Fleet_Rollup_LiveFormat, live));
+        if (stale > 0)
+            parts.Add(VesselText.Format(Strings.Fleet_Rollup_StaleFormat, stale));
+        if (silent > 0)
+            parts.Add(VesselText.Format(Strings.Fleet_Rollup_SilentFormat, silent));
+        if (waiting > 0)
+            parts.Add(VesselText.Format(Strings.Fleet_Rollup_WaitingFormat, waiting));
+        return parts.Count == 0 ? Strings.Fleet_Rollup_Empty : VesselText.Join(parts);
     }
 
     private void UpdateTags(VesselListItem item)
@@ -697,16 +1105,30 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     private bool Matches(VesselListItem item)
     {
-        if (!IsIn(item, Filter) || TagFilter?.Matches(item.Tags) == false)
+        if (!IsIn(item, Filter) || TagFilter?.Matches(item.Tags, item.FleetIds) == false)
             return false;
         var search = SearchText.Trim();
         if (search.Length == 0 || item.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))
             return true;
 
-        // An MMSI can be typed with or without the spaces the panel shows.
+        if (item.Vessel.CallSign is { } callSign
+            && callSign.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+        {
+            return true;
+        }
+
+        // An MMSI or IMO can be typed with or without spaces or an IMO prefix.
         var digits = search.Replace(" ", string.Empty, StringComparison.Ordinal);
-        return item.Vessel.Mmsi is { } mmsi
-            && mmsi.ToString("000000000", CultureInfo.InvariantCulture).Contains(digits, StringComparison.Ordinal);
+        if (item.Vessel.Mmsi is { } mmsi
+            && mmsi.ToString("000000000", CultureInfo.InvariantCulture).Contains(digits, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var imoDigits = digits.StartsWith("IMO", StringComparison.OrdinalIgnoreCase) ? digits[3..] : digits;
+        return imoDigits.Length > 0
+            && item.Vessel.Imo is { } imo
+            && imo.ToString(CultureInfo.InvariantCulture).Contains(imoDigits, StringComparison.Ordinal);
     }
 
     /// <summary>Brings the rows in order, and the detail and the empty state with them.</summary>
@@ -831,7 +1253,7 @@ internal sealed class VesselListViewModel : ViewModelBase
     {
         if (item.IsExpired)
             return Strings.Vessels_NoLongerTracked;
-        if (!IsIn(item, Filter) || TagFilter?.Matches(item.Tags) == false)
+        if (!IsIn(item, Filter) || TagFilter?.Matches(item.Tags, item.FleetIds) == false)
             return Strings.Vessels_NotInFilter;
         return Matches(item) ? null : Strings.Vessels_NotInSearch;
     }
@@ -853,7 +1275,11 @@ internal sealed class VesselListViewModel : ViewModelBase
                     minutes);
             }
         }
-        else if (!HasAis)
+        else if (IsFleetScopeActive && Count(VesselFilter.All) == 0)
+        {
+            SetEmpty(Strings.Fleet_Empty_NoVesselsTitle, Strings.Fleet_Empty_NoVesselsDescription);
+        }
+        else if (!HasAis && !IsFleetScopeActive)
         {
             SetEmpty(Strings.Vessels_Empty_DisabledTitle, Strings.Vessels_Empty_DisabledDescription);
         }
@@ -951,6 +1377,266 @@ internal sealed class VesselListViewModel : ViewModelBase
         if (isChosen && IsOwnShipOn)
             Sort = sort;
     }
+
+    private void OnFleetsChanged()
+    {
+        RebuildScopeOptions();
+        Refresh();
+        Arrange(isAsked: true);
+    }
+
+    private void RebuildScopeOptions()
+    {
+        if (_services.Fleets is not { } fleets)
+        {
+            ScopeOptions = [];
+            ScopeText = Strings.Fleet_Scope_AllTraffic;
+            return;
+        }
+
+        var allFleets = fleets.Fleets;
+        var active = fleets.ActiveScopeFleetId;
+        var options = new List<FleetScopeOption>(allFleets.Count + 2)
+        {
+            new(null, Strings.Fleet_Scope_AllTraffic, null, active is null, () => SetFleetScope(null)),
+        };
+
+        var totalUniqueVessels = allFleets
+            .SelectMany(f => f.Vessels)
+            .Select(v => v.Key)
+            .Distinct()
+            .Count();
+        if (allFleets.Count > 0)
+        {
+            var allLabel = VesselText.Format(Strings.Fleet_Scope_AllFleetsCountFormat, totalUniqueVessels);
+            options.Add(new FleetScopeOption(
+                FleetState.AllFleetsScopeId,
+                allLabel,
+                null,
+                string.Equals(active, FleetState.AllFleetsScopeId, StringComparison.Ordinal),
+                () => SetFleetScope(FleetState.AllFleetsScopeId)));
+        }
+
+        foreach (var fleet in allFleets)
+        {
+            var label = VesselText.Format(Strings.Fleet_Scope_FleetCountFormat, fleet.Name, fleet.Vessels.Count);
+            options.Add(new FleetScopeOption(
+                fleet.Id,
+                label,
+                FleetState.ColourOf(fleet),
+                string.Equals(active, fleet.Id, StringComparison.Ordinal),
+                () => SetFleetScope(fleet.Id)));
+        }
+
+        ScopeOptions = options;
+        ScopeText = options.FirstOrDefault(o => o.IsSelected)?.Name ?? Strings.Fleet_Scope_AllTraffic;
+    }
+
+    private void ZoomToFleet()
+    {
+        if (_fleetPositions.Count == 0 || _viewport.Current is not { } viewport)
+            return;
+        viewport.ZoomToExtent(ExtentOf(_fleetPositions));
+    }
+
+    /// <summary>Computes a padded EPSG:3857 extent covering all <paramref name="positions"/>.</summary>
+    internal static MRect ExtentOf(IReadOnlyList<GeoPosition> positions)
+    {
+        const double minHalfExtentMetres = 2_000.0;
+        var anchor = positions[0];
+        var points = positions
+            .Select(p => SphericalMercator.FromLonLat(
+                anchor.Longitude + Math.IEEERemainder(p.Longitude - anchor.Longitude, 360.0),
+                Math.Clamp(p.Latitude, -85.0, 85.0)))
+            .ToArray();
+        var (minX, maxX) = (points.Min(p => p.x), points.Max(p => p.x));
+        var (minY, maxY) = (points.Min(p => p.y), points.Max(p => p.y));
+        var halfX = Math.Max((maxX - minX) * 0.65, minHalfExtentMetres);
+        var halfY = Math.Max((maxY - minY) * 0.65, minHalfExtentMetres);
+        var (cx, cy) = ((minX + maxX) / 2.0, (minY + maxY) / 2.0);
+        return new MRect(cx - halfX, cy - halfY, cx + halfX, cy + halfY);
+    }
+
+    private void BeginNewFleet()
+    {
+        if (_services.Fleets is not { } fleets)
+            return;
+        ScopeFlyoutCloseRequested?.Invoke(this, EventArgs.Empty);
+        OpenFleetEditor(new FleetEditorViewModel(fleets, existing: null));
+    }
+
+    private void BeginEditActiveFleet()
+    {
+        if (_services.Fleets is not { } fleets || ActiveFleet is not { IsReadOnly: false } fleet)
+            return;
+        OpenFleetEditor(new FleetEditorViewModel(fleets, fleet));
+    }
+
+    private void OpenFleetEditor(FleetEditorViewModel editor)
+    {
+        if (FleetEditor is { } previous)
+            previous.Closed -= OnFleetEditorClosed;
+        editor.Closed += OnFleetEditorClosed;
+        FleetEditor = editor;
+    }
+
+    private void OnFleetEditorClosed(object? sender, FleetDefinition? saved)
+    {
+        if (sender is FleetEditorViewModel editor)
+            editor.Closed -= OnFleetEditorClosed;
+        FleetEditor = null;
+        if (saved is not null && _services.Fleets is { } fleets)
+            fleets.ActiveScopeFleetId = saved.Id;
+    }
+
+    private void DeleteActiveFleet()
+    {
+        if (_services.Fleets is not { } fleets || ActiveFleet is not { IsReadOnly: false } fleet)
+            return;
+        FleetEditor = null;
+        fleets.DeleteFleet(fleet.Id);
+    }
+
+    private void BeginAddFleetVessel()
+    {
+        if (_services.Fleets is not { } fleets || ActiveFleet is not { IsReadOnly: false } fleet)
+            return;
+        if (AddVesselEditor is { } previous)
+            previous.Closed -= OnAddVesselEditorClosed;
+        var editor = new FleetVesselAddViewModel(fleets, fleet);
+        editor.Closed += OnAddVesselEditorClosed;
+        AddVesselEditor = editor;
+    }
+
+    private void OnAddVesselEditorClosed(object? sender, VesselProfile? added)
+    {
+        if (sender is FleetVesselAddViewModel editor)
+            editor.Closed -= OnAddVesselEditorClosed;
+        AddVesselFlyoutCloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task ImportFleetAsync()
+    {
+        ScopeFlyoutCloseRequested?.Invoke(this, EventArgs.Empty);
+        if (_services.PickFleetImportFile is not { } pick)
+            return;
+
+        var path = await pick();
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            ImportFleetFromFile(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or NotSupportedException or System.Text.Json.JsonException)
+        {
+            NotifyError(Strings.Fleet_Toast_ErrorTitle, ex.Message);
+        }
+    }
+
+    private async Task ExportFleetJsonAsync()
+    {
+        if (_services.Fleets is not { } fleets || _services.PickFleetExportJsonFile is not { } pick)
+            return;
+
+        var active = ActiveFleet;
+        var suggested = SuggestedFileName(active?.Name ?? "fleets", ".json");
+        var path = await pick(suggested);
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            var json = fleets.ExportJson(active?.Id);
+            await File.WriteAllTextAsync(path, json);
+            NotifyInfo(Strings.Fleet_Toast_ExportedTitle, VesselText.Format(Strings.Fleet_Toast_ExportedFormat, Path.GetFileName(path)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or KeyNotFoundException)
+        {
+            NotifyError(Strings.Fleet_Toast_ErrorTitle, ex.Message);
+        }
+    }
+
+    private async Task ExportFleetCsvAsync()
+    {
+        if (_services.Fleets is not { } fleets
+            || ActiveFleet is not { } active
+            || _services.PickFleetExportCsvFile is not { } pick)
+        {
+            return;
+        }
+
+        var suggested = SuggestedFileName(active.Name, ".csv");
+        var path = await pick(suggested);
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            var csv = fleets.ExportCsv(active.Id);
+            await File.WriteAllTextAsync(path, csv);
+            NotifyInfo(Strings.Fleet_Toast_ExportedTitle, VesselText.Format(Strings.Fleet_Toast_ExportedFormat, Path.GetFileName(path)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or KeyNotFoundException)
+        {
+            NotifyError(Strings.Fleet_Toast_ErrorTitle, ex.Message);
+        }
+    }
+
+    private static string SuggestedFileName(string baseName, string extension)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = string.Concat(baseName.Trim().Select(c => invalid.Contains(c) || char.IsWhiteSpace(c) ? '-' : c));
+        return (string.IsNullOrWhiteSpace(cleaned) ? "fleet" : cleaned.ToLowerInvariant()) + extension;
+    }
+
+    private void NotifyInfo(string title, string message) =>
+        _services.Notifications?.Create(title)
+            .WithSeverity(NotificationSeverity.Info)
+            .WithContent(message)
+            .AutoDismiss(TimeSpan.FromSeconds(4))
+            .Show();
+
+    private void NotifyError(string title, string message) =>
+        _services.Notifications?.Create(title)
+            .WithSeverity(NotificationSeverity.Error)
+            .WithContent(message)
+            .AutoDismiss(TimeSpan.FromSeconds(6))
+            .Show();
+}
+
+/// <summary>One scope option in the Vessels panel's fleet scope flyout.</summary>
+internal sealed class FleetScopeOption(
+    string? fleetId,
+    string name,
+    VesselMarkColour? colour,
+    bool isSelected,
+    Action choose) : ViewModelBase
+{
+    private bool _isSelected = isSelected;
+
+    /// <summary>Scope id: <see langword="null"/> for All traffic, <c>"*"</c> for All fleets, or a fleet id.</summary>
+    public string? FleetId { get; } = fleetId;
+
+    /// <summary>Display label with optional member count.</summary>
+    public string Name { get; } = name;
+
+    /// <summary>Optional colour swatch for a specific fleet.</summary>
+    public VesselMarkColour? Colour { get; } = colour;
+
+    /// <summary>Whether a fleet colour swatch should show.</summary>
+    public bool HasColour => Colour.HasValue;
+
+    /// <summary>Whether this scope is currently active.</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+
+    /// <summary>Selects this scope.</summary>
+    public RelayCommand ChooseCommand { get; } = new(choose);
 }
 
 /// <summary>A request from the Vessels panel to start from or shadow a vessel.</summary>

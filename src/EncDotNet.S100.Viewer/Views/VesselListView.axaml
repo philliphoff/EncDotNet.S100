@@ -72,15 +72,208 @@
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+        <Style Selector="Grid.mutedRow">
+            <Setter Property="Opacity" Value="0.68" />
+        </Style>
+        <Style Selector="ToggleButton.fleetToggle:checked ic|FluentIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel LastChildFill="True">
+
+        <!-- Managed fleet scope bar, fleet toolbar, and inline fleet editor (#2149). -->
+        <StackPanel DockPanel.Dock="Top"
+                    Margin="12,8,12,0"
+                    Spacing="6"
+                    IsVisible="{Binding ShowsScopeBar}">
+            <Button Name="FleetScopeButton"
+                    Classes="Outline"
+                    Height="30" MinHeight="30" Padding="8,0"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="Vessels.Fleet.Scope"
+                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_Scope_Name}"
+                    AutomationProperties.HelpText="{Binding ScopeText}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetScope}">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel Width="240" Spacing="4" Margin="2">
+                            <ItemsControl ItemsSource="{Binding ScopeOptions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FleetScopeOption">
+                                        <RadioButton GroupName="VesselsFleetScope"
+                                                     Padding="6,4"
+                                                     HorizontalAlignment="Stretch"
+                                                     IsChecked="{Binding IsSelected}"
+                                                     Command="{Binding ChooseCommand}"
+                                                     AutomationProperties.AutomationId="Vessels.Fleet.ScopeOption"
+                                                     AutomationProperties.Name="{Binding Name}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Ellipse Width="8" Height="8"
+                                                         VerticalAlignment="Center"
+                                                         IsVisible="{Binding HasColour}"
+                                                         Fill="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}}" />
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Height="1"
+                                    Margin="0,4"
+                                    Background="{DynamicResource BorderColor}" />
+                            <Button Classes="Ghost"
+                                    Height="28" MinHeight="28" Padding="8,0"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    FontSize="12"
+                                    Content="{x:Static loc:Strings.Fleet_New}"
+                                    Command="{Binding NewFleetCommand}"
+                                    AutomationProperties.AutomationId="Vessels.Fleet.New"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_New}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetNew}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetNew}" />
+                            <Button Classes="Ghost"
+                                    Height="28" MinHeight="28" Padding="8,0"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    FontSize="12"
+                                    Content="{x:Static loc:Strings.Fleet_Import}"
+                                    Command="{Binding ImportFleetCommand}"
+                                    AutomationProperties.AutomationId="Vessels.Fleet.Import"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_Import}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetImport}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetImport}" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ic:FluentIcon Grid.Column="0"
+                                   Icon="VehicleShip"
+                                   FontSize="14"
+                                   Margin="0,0,6,0"
+                                   Opacity="0.8"
+                                   VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding ScopeText}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <ic:FluentIcon Grid.Column="2"
+                                   Icon="ChevronDown"
+                                   FontSize="12"
+                                   Opacity="0.6"
+                                   Margin="6,0,0,0"
+                                   VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+
+            <!-- Compact fleet toolbar strip shown when a fleet scope is active. -->
+            <Border Padding="8,4"
+                    CornerRadius="6"
+                    Background="{DynamicResource MutedBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1"
+                    IsVisible="{Binding IsFleetScopeActive}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding FleetStatusText}"
+                               AutomationProperties.AutomationId="Vessels.Fleet.Status"
+                               FontSize="11"
+                               Foreground="{DynamicResource MutedColor}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0">
+                        <Button Classes="Icon panelIcon"
+                                Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="0"
+                                Command="{Binding ZoomToFleetCommand}"
+                                AutomationProperties.AutomationId="Vessels.Fleet.Zoom"
+                                AutomationProperties.Name="{x:Static loc:Strings.Fleet_Zoom_Name}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetZoom}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetZoom}">
+                            <ic:FluentIcon Icon="ZoomFit" FontSize="15" />
+                        </Button>
+                        <ToggleButton Classes="Icon panelIcon fleetToggle"
+                                      Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="0"
+                                      IsChecked="{Binding DimOtherTraffic, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Vessels.Fleet.DimOthers"
+                                      AutomationProperties.Name="{x:Static loc:Strings.Fleet_DimOthers_Name}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetDimOthers}"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetDimOthers}">
+                            <ic:FluentIcon Icon="EyeOff" FontSize="15" />
+                        </ToggleButton>
+                        <Button Name="AddFleetVesselButton"
+                                Classes="Icon panelIcon"
+                                Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="0"
+                                IsVisible="{Binding CanManageActiveFleet}"
+                                Command="{Binding BeginAddFleetVesselCommand}"
+                                AutomationProperties.AutomationId="Vessels.Fleet.AddVessel"
+                                AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Name}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetAddVessel}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetAddVessel}">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <views:FleetVesselAddView DataContext="{Binding AddVesselEditor}" Margin="4" />
+                                </Flyout>
+                            </Button.Flyout>
+                            <ic:FluentIcon Icon="Add" FontSize="15" />
+                        </Button>
+                        <Button Classes="Icon panelIcon"
+                                Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="0"
+                                AutomationProperties.AutomationId="Vessels.Fleet.Manage"
+                                AutomationProperties.Name="{x:Static loc:Strings.Fleet_Manage_Name}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetManage}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetManage}">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_ExportJson}"
+                                              AutomationProperties.AutomationId="Vessels.Fleet.Manage.ExportJson"
+                                              Command="{Binding ExportFleetJsonCommand}" />
+                                    <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_ExportCsv}"
+                                              AutomationProperties.AutomationId="Vessels.Fleet.Manage.ExportCsv"
+                                              IsVisible="{Binding IsSingleFleetSelected}"
+                                              Command="{Binding ExportFleetCsvCommand}" />
+                                    <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_Import}"
+                                              AutomationProperties.AutomationId="Vessels.Fleet.Manage.Import"
+                                              Command="{Binding ImportFleetCommand}" />
+                                    <Separator IsVisible="{Binding CanManageActiveFleet}" />
+                                    <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_Edit}"
+                                              AutomationProperties.AutomationId="Vessels.Fleet.Manage.Edit"
+                                              IsVisible="{Binding CanManageActiveFleet}"
+                                              Command="{Binding EditActiveFleetCommand}" />
+                                    <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_Delete}"
+                                              AutomationProperties.AutomationId="Vessels.Fleet.Manage.Delete"
+                                              IsVisible="{Binding CanManageActiveFleet}"
+                                              Command="{Binding DeleteActiveFleetCommand}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                            <ic:FluentIcon Icon="MoreHorizontal" FontSize="15" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Inline fleet create/rename/colour card. -->
+            <Border Padding="10"
+                    CornerRadius="6"
+                    Background="{DynamicResource MutedBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1"
+                    IsVisible="{Binding IsFleetEditorOpen}">
+                <views:FleetEditorView DataContext="{Binding FleetEditor}" />
+            </Border>
+        </StackPanel>
 
         <!-- Search, filter and sort. -->
         <StackPanel DockPanel.Dock="Top"
                     Margin="12,8,12,6"
                     Spacing="8"
-                    IsVisible="{Binding HasAis}">
+                    IsVisible="{Binding ShowsControls}">
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBox Text="{Binding SearchText, Mode=TwoWay}"
                          AutomationProperties.AutomationId="Vessels.Search"
@@ -380,6 +573,7 @@
                                 <DataTemplate x:DataType="vm:VesselListItem">
                                     <!-- The note shows when the pointer rests on the row; the row's help text has it too. -->
                                     <Grid ColumnDefinitions="11,Auto,*,Auto"
+                                          Classes.mutedRow="{Binding IsMutedRow}"
                                           Background="Transparent"
                                           ToolTip.Tip="{Binding TagNote}">
                                         <Border Classes="alertBar"

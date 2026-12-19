@@ -72,4 +72,18 @@ internal interface IFileDialogService
     /// <param name="topLevel">The window.</param>
     /// <param name="suggestedName">The suggested file name, with its extension.</param>
     Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName);
+
+    /// <summary>Picks a JSON or CSV fleet file to import (#2149).</summary>
+    /// <param name="topLevel">The window.</param>
+    Task<string?> OpenFleetFileAsync(TopLevel? topLevel) => Task.FromResult<string?>(null);
+
+    /// <summary>Picks where to save an exported JSON fleet manifest (#2149).</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveFleetJsonAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
+
+    /// <summary>Picks where to save an exported CSV fleet table (#2149).</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveFleetCsvAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
 }

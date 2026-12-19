@@ -679,6 +679,7 @@ public partial class App : Application
                 routePersistence.Flush();
                 ownShipState.Flush();
                 ownShipState.Dispose();
+                _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()?.Dispose();
                 ownShipCoordinator.Dispose();
                 positionInputs.Dispose();
                 aisInputs.Dispose();
@@ -1668,6 +1669,13 @@ public partial class App : Application
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTagState(
             sp.GetRequiredService<ViewerSettings>(),
             sp.GetService<TimeProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState(
+            sp.GetRequiredService<ViewerSettingsService>(),
+            sp.GetService<TimeProvider>(),
+            UiThread.Post));
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
+            new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetWatchTargetsExtension(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>();
         services.AddSingleton(sp =>

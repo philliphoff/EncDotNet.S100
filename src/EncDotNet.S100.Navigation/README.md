@@ -1105,6 +1105,40 @@ An empty list of findings isn't an all-clear. `HasLiveData` and
 `ClearancePoints` and `ComparedPoints` how much could be judged. Show those
 next to the findings.
 
+## Ahead-of-ship voyage re-checks
+
+For a vessel already underway on a planned route, `PassagePlan.SliceFrom`
+builds a remaining-passage plan starting from the vessel's live position on
+`legIndex` with `Departure = now`, applying actual speed over ground on the
+current leg and optional `PassageVesselOverrides` (draft, squat, required UKC,
+air draft, required air gap, and weather limits).
+
+`VoyageRiskEvaluator` wraps `RouteChecker` with only the checks selected by
+`VoyageRiskCheckKinds` (default `VoyageRiskCheckKinds.Dynamic`: areas, S-124
+warnings, UKC clearance, and weather — skipping static `ChartCheck` runs) and
+diffs each run against the prior `RouteCheckReport` into a `VoyageRiskDelta`
+(`Added`, `Worsened`, and `Resolved` findings, matching findings across
+re-slices by code + feature, ID, or title so slicing passed legs away does not
+cause false churn):
+
+```csharp
+var evaluator = new VoyageRiskEvaluator(sources, VoyageRiskCheckKinds.Dynamic);
+var delta = evaluator.EvaluateFromPosition(
+    fullPlan,
+    legIndex: progress.NearestLegIndex,
+    currentPosition: vesselPosition,
+    now: DateTimeOffset.UtcNow,
+    settings: settings,
+    actualSog: vesselSog,
+    vesselOverrides: overrides,
+    previousReport: lastReport);
+
+if (delta.HasNewOrWorsenedRisks)
+{
+    Console.WriteLine($"+{delta.Added.Count} added, {delta.Worsened.Count} worsened");
+}
+```
+
 ## Specification references
 
 - S-102 Ed 3.0.0 §5.3 and §10.2.1 (Table 10-2): the vertical datum of S-102

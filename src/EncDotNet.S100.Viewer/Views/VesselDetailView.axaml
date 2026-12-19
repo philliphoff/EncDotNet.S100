@@ -44,6 +44,30 @@
                    FontWeight="SemiBold"
                    TextWrapping="Wrap" />
 
+        <!-- Managed fleet cues: draught discrepancy and non-urgent MMSI re-binding notice (#2149). -->
+        <Border Margin="0,4,0,0"
+                Padding="8,6"
+                CornerRadius="6"
+                Background="{DynamicResource DepthBasisCautionBackgroundBrush}"
+                IsVisible="{Binding DraftDiscrepancyText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.DraftDiscrepancy'}">
+            <TextBlock Text="{Binding DraftDiscrepancyText}"
+                       FontSize="12"
+                       Foreground="{DynamicResource DepthBasisCautionForegroundBrush}"
+                       TextWrapping="Wrap" />
+        </Border>
+        <Border Margin="0,4,0,0"
+                Padding="8,6"
+                CornerRadius="6"
+                Background="{DynamicResource MutedBackgroundColor}"
+                IsVisible="{Binding BindingChangeText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.BindingChange'}">
+            <TextBlock Text="{Binding BindingChangeText}"
+                       FontSize="12"
+                       Foreground="{DynamicResource MutedColor}"
+                       TextWrapping="Wrap" />
+        </Border>
+
         <!-- Tags and note (shore watch design C1): chips, the note, when they expire, and the editor. -->
         <Border Margin="0,6,0,0"
                 Padding="10,8"
@@ -67,21 +91,40 @@
                            TextWrapping="Wrap" />
             </StackPanel>
         </Border>
-        <Button Name="EditTagsButton"
-                Classes="panelLink"
-                HorizontalAlignment="Left"
-                IsVisible="{Binding CanEditTags}"
-                Content="{x:Static loc:Strings.VesselTag_Edit}"
-                Command="{Binding EditTagsCommand}"
-                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.EditTags'}"
-                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTagEdit}"
-                ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTagEdit}">
-            <Button.Flyout>
-                <Flyout Placement="BottomEdgeAlignedLeft">
-                    <views:VesselTagEditorView DataContext="{Binding Editor}" Margin="4" />
-                </Flyout>
-            </Button.Flyout>
-        </Button>
+        <WrapPanel Orientation="Horizontal">
+            <Button Name="EditTagsButton"
+                    Classes="panelLink"
+                    Margin="0,0,12,0"
+                    HorizontalAlignment="Left"
+                    IsVisible="{Binding CanEditTags}"
+                    Content="{x:Static loc:Strings.VesselTag_Edit}"
+                    Command="{Binding EditTagsCommand}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.EditTags'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTagEdit}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTagEdit}">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <views:VesselTagEditorView DataContext="{Binding Editor}" Margin="4" />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+            <Button Name="EditFleetProfileButton"
+                    Classes="panelLink"
+                    HorizontalAlignment="Left"
+                    IsVisible="{Binding CanEditFleetProfile}"
+                    Content="{Binding EditFleetProfileText}"
+                    Command="{Binding EditFleetProfileCommand}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.EditFleetProfile'}"
+                    AutomationProperties.Name="{Binding EditFleetProfileText}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetEditProfile}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetEditProfile}">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <views:FleetProfileEditorView DataContext="{Binding FleetProfileEditor}" Margin="4" />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </WrapPanel>
 
         <WrapPanel Classes="actions"
                    Orientation="Horizontal"
