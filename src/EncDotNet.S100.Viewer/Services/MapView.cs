@@ -512,14 +512,6 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         // Legends D8: its outline styles show as the Legend tab's Library
         // coverage section; the window adds the active map's (D27: one entry).
 
-        // Chart-wide water level adjustment (#1132): the edge of the adjusted area.
-        _adjustedAreaBoundary = new AdjustedAreaBoundaryController(
-            Host,
-            services.GetRequiredService<IWaterLevelAdjustmentState>(),
-            Id,
-            // D23: clipped to the loaded charts' water.
-            () => services.GetRequiredService<ViewerWaterLevelCatalog>().WaterMask);
-
         // The other panes of a split (#1733): the extent boxes of much smaller
         // panes (D15) and the cursor echo (D16).
         _splitOverlay = new SplitMapOverlayController(
@@ -558,6 +550,16 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             viewerSettingsService,
             UiThread.RunOrPost,
             UiThread.Post);
+
+        // Chart-wide water level adjustment (#1132): the edge of the adjusted
+        // area. Last, so no other overlay hides it.
+        _adjustedAreaBoundary = new AdjustedAreaBoundaryController(
+            Host,
+            services.GetRequiredService<IWaterLevelAdjustmentState>(),
+            Id,
+            UiThread.RunOrPost,
+            // D23: clipped to the loaded charts' water.
+            () => services.GetRequiredService<ViewerWaterLevelCatalog>().WaterMask);
     }
 
     /// <summary>
