@@ -73,9 +73,9 @@
                            AutomationProperties.AutomationId="Sonar.Status"
                            AutomationProperties.LiveSetting="Polite" />
                 <TextBlock Classes="sonarMuted" FontWeight="SemiBold"
-                           Text="{x:Static loc:Strings.Sonar_Status_Simulated}"
-                           IsVisible="{Binding ShowsSimulated}"
-                           AutomationProperties.AutomationId="Sonar.Simulated" />
+                           Text="{Binding NotLiveText}"
+                           IsVisible="{Binding IsNotLive}"
+                           AutomationProperties.AutomationId="Sonar.NotLive" />
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowsAhead}">
@@ -185,26 +185,34 @@
             </StackPanel>
 
             <StackPanel Spacing="8">
-                <TextBlock Classes="sonarHeader" Text="{x:Static loc:Strings.Sonar_Header_Input}" />
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="sonarLabel" Text="{x:Static loc:Strings.Sonar_Label_Input}" />
-                    <ComboBox SelectedIndex="{Binding InputIndex, Mode=TwoWay}"
-                              MinWidth="160" HorizontalAlignment="Left"
-                              AutomationProperties.AutomationId="Sonar.Input"
-                              AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Input}"
-                              ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Input}">
-                        <ComboBoxItem Content="{x:Static loc:Strings.Sonar_Input_Simulator}" AutomationProperties.AutomationId="Sonar.Input.Simulator" />
-                        <ComboBoxItem Content="{x:Static loc:Strings.Sonar_Input_Network}" AutomationProperties.AutomationId="Sonar.Input.Network" />
-                    </ComboBox>
-                </StackPanel>
-                <StackPanel Spacing="4" IsVisible="{Binding IsNetwork}">
-                    <TextBlock Classes="sonarLabel" Text="{x:Static loc:Strings.Sonar_Label_Port}" />
-                    <NumericUpDown Value="{Binding UdpPort, Mode=TwoWay}"
-                                   Minimum="1" Maximum="65535" Increment="1" FormatString="0"
-                                   MinWidth="130" HorizontalAlignment="Left"
-                                   AutomationProperties.AutomationId="Sonar.Port"
-                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Port}"
-                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Port}" />
+                <TextBlock Classes="sonarHeader" Text="{x:Static loc:Strings.Sonar_Header_Inputs}" />
+                <ItemsControl ItemsSource="{Binding Inputs.Items}" AutomationProperties.AutomationId="Sonar.Inputs">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SonarInputRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Classes="sonarLabel" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="sonarMuted" Text="{Binding StateText}"
+                                               AutomationProperties.AutomationId="Sonar.Input.State" />
+                                    <TextBlock Classes="sonarMuted" Text="{Binding ErrorText}" IsVisible="{Binding HasError}"
+                                               AutomationProperties.AutomationId="Sonar.Input.Error" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" Classes="setting"
+                                              IsChecked="{Binding IsOn, Mode=TwoWay}"
+                                              AutomationProperties.AutomationId="Sonar.Input.On"
+                                              AutomationProperties.Name="{Binding Name}"
+                                              ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_On}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="Outline"
+                            Command="{Binding Inputs.ShowListCommand}"
+                            Content="{x:Static loc:Strings.Sonar_SetUpInputs}"
+                            AutomationProperties.AutomationId="Sonar.SetUpInputs"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_Sonar_SetUpInputs}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_SetUpInputs}" />
                 </StackPanel>
                 <WrapPanel IsVisible="{Binding IsSimulator}" ItemSpacing="8" LineSpacing="6">
                     <Button Classes="Outline"
@@ -223,34 +231,7 @@
             </StackPanel>
 
             <StackPanel Spacing="8">
-                <TextBlock Classes="sonarHeader" Text="{x:Static loc:Strings.Sonar_Header_Transducer}" />
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="sonarLabel" Text="{x:Static loc:Strings.Sonar_Label_Aft}" />
-                    <NumericUpDown Value="{Binding TransducerAftOfBow, Mode=TwoWay}"
-                                   Minimum="0" Maximum="500" Increment="0.5" FormatString="0.##"
-                                   MinWidth="130" HorizontalAlignment="Left"
-                                   AutomationProperties.AutomationId="Sonar.Aft"
-                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Aft}"
-                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Aft}" />
-                </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="sonarLabel" Text="{x:Static loc:Strings.Sonar_Label_Starboard}" />
-                    <NumericUpDown Value="{Binding TransducerStarboard, Mode=TwoWay}"
-                                   Minimum="-50" Maximum="50" Increment="0.5" FormatString="0.##"
-                                   MinWidth="130" HorizontalAlignment="Left"
-                                   AutomationProperties.AutomationId="Sonar.Starboard"
-                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Starboard}"
-                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Starboard}" />
-                </StackPanel>
-                <StackPanel Spacing="4">
-                    <TextBlock Classes="sonarLabel" Text="{x:Static loc:Strings.Sonar_Label_Depth}" />
-                    <NumericUpDown Value="{Binding TransducerDepth, Mode=TwoWay}"
-                                   Minimum="0" Maximum="30" Increment="0.1" FormatString="0.##"
-                                   MinWidth="130" HorizontalAlignment="Left"
-                                   AutomationProperties.AutomationId="Sonar.TransducerDepth"
-                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Depth}"
-                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Depth}" />
-                </StackPanel>
+                <TextBlock Classes="sonarHeader" Text="{x:Static loc:Strings.Sonar_Header_Depths}" />
                 <StackPanel Spacing="4">
                     <TextBlock Classes="sonarLabel" Text="{x:Static loc:Strings.Sonar_Label_Vertical}" />
                     <ComboBox SelectedIndex="{Binding VerticalIndex, Mode=TwoWay}"
@@ -262,7 +243,7 @@
                         <ComboBoxItem Content="{x:Static loc:Strings.Sonar_Vertical_Datum}" AutomationProperties.AutomationId="Sonar.Vertical.Datum" />
                     </ComboBox>
                 </StackPanel>
-                <TextBlock Classes="sonarMuted" Text="{x:Static loc:Strings.Sonar_Transducer_Note}" />
+                <TextBlock Classes="sonarMuted" Text="{x:Static loc:Strings.Sonar_NewSwath_Note}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

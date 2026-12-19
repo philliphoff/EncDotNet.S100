@@ -278,9 +278,9 @@ them up from the loaded charts.
 
 | Tool | Changes state | Purpose |
 |---|---|---|
-| `get_sonar_status` | No | Reads the sonar. Takes no parameters. Returns the `time` read; `status` (`running`, or why not: `off`, `own_ship_off`, `no_position`, `waiting_for_pings`, `input_failed`, `no_charts` or `failed`) and `active`; `source` (`simulator` or `network`) and `inputError`; `lastPingAt`; the swath's `bounds`, `cellSize` in `horizontalCrs` units and `cellSizeOnGroundMeters`; and what depths are measured from: `verticalReference` (`waterline`, `vertical_datum` or `waterline_unreduced`), `verticalDatum` and, when depths are reduced to a datum, the `waterLevel` used. |
+| `get_sonar_status` | No | Reads the sonar. Takes no parameters. Returns the `time` read; `status` (`running`, or why not: `off`, `no_input`, `own_ship_off`, `no_position`, `waiting_for_pings`, `not_placed`, `input_failed`, `finished`, `no_charts` or `failed`) and `active`; `source` (`live`, `simulator` or `recording`); every one of the `inputs`, with its `id`, `name`, `kind`, `state`, `error` and `lastPingAt`; `lastPingAt`; the swath's `bounds`, `cellSize` in `horizontalCrs` units and `cellSizeOnGroundMeters`; and what depths are measured from: `verticalReference` (`waterline`, `vertical_datum` or `waterline_unreduced`), `verticalDatum` and, when depths are reduced to a datum, the `waterLevel` used. |
 | `sample_sonar_depth` | No | Reads the observed depth at `latitude` and `longitude` beside the charted one. See [Compare the sonar with the chart](#compare-the-sonar-with-the-chart). Returns `sonar_off`, `no_sonar_depth` where the sonar has seen nothing, or `invalid_argument`. |
-| `list_sonar_findings` | No | Lists what the sonar found in the water ahead of own ship, as **WATER AHEAD** does. Takes no parameters. Returns `status`, `simulated`, `checked` and `checkedAt`, `draughtMeters` and `requiredUkcMeters`, the `corridor` (`origin`, `directionDegrees`, `lengthMeters`, and the fractions of it with a confirmed depth, a clearance and a comparison), `minimumClearanceMeters` and `findings`. |
+| `list_sonar_findings` | No | Lists what the sonar found in the water ahead of own ship, as **WATER AHEAD** does. Takes no parameters. Returns `status`, `source`, `checked` and `checkedAt`, `draughtMeters` and `requiredUkcMeters`, the `corridor` (`origin`, `directionDegrees`, `lengthMeters`, and the fractions of it with a confirmed depth, a clearance and a comparison), `minimumClearanceMeters` and `findings`. |
 
 #### Compare the sonar with the chart
 
@@ -291,8 +291,9 @@ them up from the loaded charts.
 | `observedDepthMeters` | The confirmed depth, or the last one seen while `confirmed` is false. Measured from `verticalReference`. |
 | `uncertaintyMeters`, `confidence`, `confirmed`, `soundings` | How far to trust it. A depth is confirmed once enough recent pings agree on it. |
 | `observedAt`, `ageSeconds` | When the place was last observed. |
+| `source` | `live`, `simulator` (made up from the loaded charts: not an observation) or `recording` (measured earlier). |
 | `charted`, `waterLevel` | The charted depth and the water level, in the form `sample` returns them. |
-| `adjustedChartedDepthMeters`, `waterLevelTime` | The charted depth plus the water level at that time. `sample` with `quantity: "depth"` and `time` set to `waterLevelTime` returns the same value as `availableDepthMeters`. |
+| `adjustedChartedDepthMeters`, `waterLevelTime` | The charted depth plus the water level at that time, which for a recording is when it was recorded. `sample` with `quantity: "depth"` and `time` set to `waterLevelTime` returns the same value as `availableDepthMeters`. |
 | `differenceMeters` | The observed depth less the charted one on the same reference. Negative where the sonar reads shallower. |
 | `comparison` | `compared`, or why there's no difference: `not_confirmed`, `no_charted_depth`, `charted_sounding`, `datum_mismatch` or `no_water_level`. |
 | `datum` | `same`, `different`, or `unknown` when a dataset doesn't declare its datum, which makes the difference uncertain. |

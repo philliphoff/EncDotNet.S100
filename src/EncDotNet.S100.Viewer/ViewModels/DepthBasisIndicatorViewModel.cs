@@ -60,9 +60,8 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         SonarText.Reference(_sonar.VerticalReference, _sonar.VerticalDatum));
 
     /// <summary>Whether the sonar works, or why not.</summary>
-    public string SonarStatusLine => _sonar.IsSimulated && _sonar.Status == SonarStatus.Running
-        ? Resources.Strings.Sonar_Status_Simulated
-        : SonarText.Status(_sonar);
+    public string SonarStatusLine => (_sonar.Status == SonarStatus.Running ? SonarText.NotLive(_sonar.SourceKind) : null)
+        ?? SonarText.Status(_sonar);
 
     /// <summary>Shows the live sonar's state.</summary>
     /// <param name="sonar">What the sonar holds.</param>
@@ -70,9 +69,9 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(sonar);
         var before = _sonar;
-        if (before.Status == sonar.Status && before.IsSimulated == sonar.IsSimulated
+        if (before.Status == sonar.Status && before.SourceKind == sonar.SourceKind
             && before.VerticalReference == sonar.VerticalReference && before.VerticalDatum == sonar.VerticalDatum
-            && before.InputError == sonar.InputError && before.Configuration.UdpPort == sonar.Configuration.UdpPort)
+            && SonarText.Status(before) == SonarText.Status(sonar))
         {
             return;
         }

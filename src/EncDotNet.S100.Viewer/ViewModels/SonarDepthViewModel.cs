@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
@@ -23,12 +24,17 @@ internal sealed class SonarDepthViewModel
 {
     /// <summary>Creates the block.</summary>
     /// <param name="reading">The reading at the place.</param>
-    /// <param name="isSimulated">Whether it's made up by the simulator.</param>
+    /// <param name="kind">Whether it's measured now, made up by the simulator or played back.</param>
     /// <param name="unit">The mariner's depth unit.</param>
-    public SonarDepthViewModel(LiveDepthReading reading, bool isSimulated, DepthUnit unit)
+    public SonarDepthViewModel(LiveDepthReading reading, SonarSourceKind kind, DepthUnit unit)
     {
         ArgumentNullException.ThrowIfNull(reading);
-        IsSimulated = isSimulated;
+        NotLive = kind switch
+        {
+            SonarSourceKind.Simulated => Strings.Pick_Sonar_Simulated,
+            SonarSourceKind.Replayed => Strings.Pick_Sonar_Recording,
+            _ => null,
+        };
         var c = CultureInfo.CurrentCulture;
         var sample = reading.Sample;
         var depth = SonarText.Depth(reading.TrustedDepth?.TotalMetres ?? sample.Depth, unit);
@@ -78,8 +84,8 @@ internal sealed class SonarDepthViewModel
         Note = NoteFor(reading);
     }
 
-    /// <summary>Whether the depth is made up by the simulator.</summary>
-    public bool IsSimulated { get; }
+    /// <summary>That the depth isn't live, "Simulated" or "Recording"; <see langword="null"/> when it is.</summary>
+    public string? NotLive { get; }
 
     /// <summary>The lines.</summary>
     public IReadOnlyList<SonarDepthRow> Rows { get; }

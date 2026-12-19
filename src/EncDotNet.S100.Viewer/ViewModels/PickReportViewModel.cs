@@ -605,7 +605,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
     private void RefreshSonarDepth() =>
         SonarDepth = _location is { } at && _sonar?.ReadAt(new DataModel.GeoPosition(at.Latitude, at.Longitude)) is { } reading
-            ? new SonarDepthViewModel(reading, _sonar.IsSimulated, _charts.MarinerSettings.Current.DepthUnit)
+            ? new SonarDepthViewModel(reading, _sonar.SourceKind, _charts.MarinerSettings.Current.DepthUnit)
             : null;
 
     /// <summary>True when a depth-assimilation card is available for the pick.</summary>

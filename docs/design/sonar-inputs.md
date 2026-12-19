@@ -1,13 +1,14 @@
 # Sonar inputs
 
 > Status: **Partly built** ([#2161](https://github.com/philliphoff/EncDotNet.S100/issues/2161)).
-> Slice 1, the library, is built. Slices 2 and 3 are proposed.
+> Slices 1 and 2, the library and SoundCharts, are built. Slice 3, add-ins, is
+> proposed.
 > Follows the sonar epic [#2132](https://github.com/philliphoff/EncDotNet.S100/issues/2132)
 > and the input models in
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md) and
 > [Multi-source own-ship position inputs](own-ship-position-inputs.md).
 
-SoundCharts reads pings from its simulator or from one UDP port. This note
+SoundCharts read pings from its simulator or from one UDP port. This note
 describes a list of sonar inputs that the user adds and manages like AIS and
 position inputs, and a way for a manufacturer's software to supply pings from
 its own process.
@@ -28,7 +29,7 @@ its own process.
 | `ISonarPingTransport`, `ISonarPacketDecoder`, `SonarIngestPipeline` | UDP, TCP and other streams, captures; the ping frame and NMEA `DPT`/`DBT`; reconnection and pose lookup | A source that already decodes its pings, such as an add-in, has to encode them again |
 | `ForwardSonarSource` | Takes posed pings from any thread into one grid | One set of `SonarTransducerOffsets` for all pings. `CurrentFeatures` and `LastPose` hold only the last ping, whichever source sent it |
 | `LiveBathymetryGrid` | Keeps the shoalest depth that three separate pings agree on | Doesn't record which source a cell came from |
-| `SonarConfiguration` | `Input`, `UdpPort` and one transducer position | No list |
+| `SonarConfiguration` | `Input`, `UdpPort` and one transducer position | No list of inputs |
 | Add-in host | `ais.provider.v1` and `position.provider.v1`, with review, secrets and shared processes | No sonar capability |
 
 ## Combine live inputs
@@ -119,18 +120,20 @@ used by the tests. Remote providers use the same service over HTTPS.
 
 ## SoundCharts
 
-`SonarInputService` follows `PositionInputService`: saved inputs, add-in
-discovery and review, and a state and error for each input. `SonarService` asks
-it for the sources that are on.
+`SonarConfiguration` holds the list of `SonarInput`s, and `SonarService` runs a
+`SonarInputRun` for each one that's on, with its state and error. A change of
+name or of another input leaves a run connected. Add-in discovery and review
+come with slice 3.
 
 The list goes in **Settings** > **Vessels**, below **Position inputs**, because
 each input has a transducer position on the hull. The **Sonar** panel shows each
-input's name, state and switch, with a link to the list. It keeps the swath,
+input's name, state and switch, with a button that opens the list. It keeps the
+swath,
 vertical reference, draught and clearance settings, which aren't per input.
 
 Each input has:
 
-- a name and its address, file or add-in options
+- a name and its address or file, and later add-in options
 - the transducer's distance behind the bow, right of the centerline and below
   the waterline
 - a clock offset, added to ping times
@@ -140,8 +143,9 @@ network input with the saved port when it was in use. Both get the saved
 transducer position.
 
 `get_sonar_status` gains `inputs`, with each one's id, name, kind, state, error
-and last ping. `source` gains `recording`. `--sonar-input <SPEC>` adds an input
-for one run, like `--own-ship-input`.
+and last ping. `source` is `live`, `simulator` or `recording`.
+`--sonar-input <SPEC>` adds an input for one run, like `--own-ship-input`. Neither it nor the
+switches as they are during that run are saved.
 
 ## Slices
 

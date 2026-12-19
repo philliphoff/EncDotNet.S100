@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Resources;
@@ -99,7 +100,7 @@ internal sealed class SonarAlertService : IDisposable
 
         alert.GoneSince = null;
         var message = SonarText.Detail(worst, sonar.Configuration.RequiredUkc, _mariner.Current.DepthUnit);
-        if (sonar.IsSimulated)
+        if (sonar.SourceKind == SonarSourceKind.Simulated)
             message = string.Format(CultureInfo.CurrentCulture, Strings.Sonar_Alert_SimulatedFormat, message);
 
         if (alert.Handle is { IsDismissed: false } shown)

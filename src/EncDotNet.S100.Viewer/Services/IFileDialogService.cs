@@ -58,6 +58,9 @@ internal interface IFileDialogService
     /// <summary>Picks a route file for Import route… (#960), filtered to <paramref name="patterns"/>.</summary>
     Task<string?> OpenRouteAsync(TopLevel? topLevel, IReadOnlyList<string> patterns);
 
+    /// <summary>Opens a file picker for a recording of sonar pings (#2161).</summary>
+    Task<string?> OpenSonarRecordingAsync(TopLevel? topLevel);
+
     /// <summary>Picks where Export… writes a route, suggesting <paramref name="suggestedName"/> (#960).</summary>
     /// <param name="topLevel">The window.</param>
     /// <param name="suggestedName">The suggested file name, with its extension.</param>

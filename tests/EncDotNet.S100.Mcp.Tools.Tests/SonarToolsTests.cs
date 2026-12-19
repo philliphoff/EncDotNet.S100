@@ -91,7 +91,7 @@ public class SonarToolsTests
         Assert.Equal((6, "waterline", 0.3, true), (sonar.ObservedDepthMeters, sonar.VerticalReference, sonar.UncertaintyMeters, sonar.Confirmed));
         Assert.Equal((10, Seen, 3), (sonar.AgeSeconds, sonar.ObservedAt, sonar.Soundings));
         Assert.Equal(("compared", -5.55, "same"), (sonar.Comparison, sonar.DifferenceMeters, sonar.Datum));
-        Assert.True(sonar.Simulated);
+        Assert.Equal("simulator", sonar.Source);
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public class SonarToolsTests
 
         Assert.Equal(["ukc_breach", "chart_discrepancy"], listed.Findings.Select(f => f.Kind));
         Assert.Equal(sonar.Report.Findings.Count, listed.Findings.Count);
-        Assert.Equal((true, true, Now), (listed.Checked, listed.Simulated, listed.CheckedAt));
+        Assert.Equal((true, "simulator", Now), (listed.Checked, listed.Source, listed.CheckedAt));
         Assert.Equal((5, 2, 1), (listed.DraughtMeters, listed.RequiredUkcMeters, listed.MinimumClearanceMeters));
         Assert.Equal(1, listed.Corridor?.ConfirmedFraction);
         Assert.Equal(sonar.Report.Corridor.Length.TotalMetres, listed.Corridor?.LengthMeters ?? 0, 3);
@@ -221,10 +221,30 @@ public class SonarToolsTests
         Assert.Equal("waterline", status.VerticalReference);
         Assert.Equal("no_coverage", status.WaterLevel?.Status);
 
+        Assert.Equal(
+            [
+                new SonarInputDto("simulator", "Simulator", "simulator", "receiving", null, Now),
+                new SonarInputDto("bow", "Bow sonar", "live", "failed", "Port in use", null),
+            ],
+            status.Inputs);
+
         sonar.Status = LiveSonarStatus.Off;
         var off = Status(sonar);
         Assert.Equal(("off", false), (off.Status, off.Active));
         Assert.Null(off.CellSize);
         Assert.Null(off.VerticalReference);
+    }
+
+    [Fact]
+    public void A_recording_says_so_and_gives_the_water_level_time_it_was_recorded_at()
+    {
+        var sonar = Sonar(Catalog());
+        sonar.SourceKind = LiveSonarSourceKind.Replayed;
+        sonar.RecordingTimeOffset = TimeSpan.FromDays(3);
+
+        var sample = Sample(sonar, Shoal);
+
+        Assert.Equal(("recording", "recording", "recording"), (Status(sonar).Source, Findings(sonar).Source, sample.Source));
+        Assert.Equal((Seen, Seen.AddDays(-3)), (sample.ObservedAt, sample.WaterLevelTime));
     }
 }

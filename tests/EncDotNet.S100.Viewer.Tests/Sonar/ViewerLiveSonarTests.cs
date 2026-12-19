@@ -50,11 +50,11 @@ public sealed class ViewerLiveSonarTests
         Assert.Equal("off", Value(new GetSonarStatusTool(Adapter(rig)).Invoke()).Status);
 
         rig.ReportPosition();
-        rig.State.Update(c => c with { IsOn = true, Input = Services.Sonar.SonarInput.Network });
+        rig.State.Update(c => c.WithInput(SonarRig.Sonar("1") with { Address = "somewhere" }) with { IsOn = true });
         rig.Run(1);
 
         var failed = Value(new GetSonarStatusTool(Adapter(rig)).Invoke());
-        Assert.Equal(("failed", "network"), (failed.Status, failed.Source));
+        Assert.Equal(("input_failed", "live"), (failed.Status, failed.Source));
         Assert.Null(failed.LastPingAt);
     }
 

@@ -42,7 +42,8 @@ public class SonarMcpToolsTests
         using (var json = JsonDocument.Parse(Text(status)))
         {
             Assert.Equal("waiting_for_pings", json.RootElement.GetProperty("status").GetString());
-            Assert.Equal("network", json.RootElement.GetProperty("source").GetString());
+            Assert.Equal("live", json.RootElement.GetProperty("source").GetString());
+            Assert.Equal("waiting", json.RootElement.GetProperty("inputs")[0].GetProperty("state").GetString());
             Assert.Equal(49, json.RootElement.GetProperty("bounds").GetProperty("southLatitude").GetDouble());
         }
 
@@ -82,6 +83,8 @@ public class SonarMcpToolsTests
         {
             Time = Now,
             Status = LiveSonarStatus.WaitingForPings,
+            SourceKind = LiveSonarSourceKind.Live,
+            Inputs = [new("bow", "Bow sonar", LiveSonarSourceKind.Live, LiveSonarInputState.Waiting)],
             Extent = new BoundingBox(49, -2, 51, 0),
             Draught = Depth.FromMetres(6.5),
         };

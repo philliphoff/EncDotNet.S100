@@ -1,4 +1,5 @@
 using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
@@ -12,13 +13,22 @@ internal enum SonarStatus
     /// <summary>Own ship is off, so there's no position to sound from.</summary>
     OwnShipOff,
 
+    /// <summary>No input is switched on.</summary>
+    NoInput,
+
     /// <summary>There's no current position and heading.</summary>
     NoPosition,
 
-    /// <summary>The network input is open but no usable ping has arrived lately.</summary>
+    /// <summary>No input has had a usable ping lately.</summary>
     WaitingForPings,
 
-    /// <summary>The network input can't be opened.</summary>
+    /// <summary>Pings arrive, but own ship's position and heading at their times aren't known.</summary>
+    NotPlaced,
+
+    /// <summary>The recording has been played to its end.</summary>
+    Finished,
+
+    /// <summary>No input that's on can be opened.</summary>
     InputFailed,
 
     /// <summary>The simulator has no charted depth to sound here.</summary>
@@ -40,8 +50,11 @@ internal sealed record SonarSnapshot(SonarConfiguration Configuration, SonarStat
     /// <summary>Whether the sonar is switched on, working or not.</summary>
     public bool IsOn => Status != SonarStatus.Off;
 
-    /// <summary>Whether pings come from the simulator, not a sonar.</summary>
-    public bool IsSimulated => Configuration.Input == SonarInput.Simulator;
+    /// <summary>Whether depths are measured now, made up by the simulator or played back.</summary>
+    public SonarSourceKind SourceKind => Configuration.SourceKind;
+
+    /// <summary>Every input, and what it's doing.</summary>
+    public IReadOnlyList<SonarInputStatus> Inputs { get; init; } = [];
 
     /// <summary>The look-ahead's result, or <see langword="null"/> while the sonar isn't working.</summary>
     public LookAheadReport? Report { get; init; }
@@ -61,8 +74,8 @@ internal sealed record SonarSnapshot(SonarConfiguration Configuration, SonarStat
     /// <summary>The sector the sonar sees, and targets in the water, for the map.</summary>
     public IReadOnlyList<DynamicFeature> Features { get; init; } = [];
 
-    /// <summary>Why the network input failed, or <see langword="null"/>.</summary>
-    public string? InputError { get; init; }
+    /// <summary>What was added to a recording's times to play it now; zero when it's not a recording.</summary>
+    public TimeSpan TimeOffset { get; init; }
 
     /// <summary>How many simulated shoals there are.</summary>
     public int SimulatedShoals { get; init; }
@@ -71,8 +84,8 @@ internal sealed record SonarSnapshot(SonarConfiguration Configuration, SonarStat
 /// <summary>What Object information reads the live sonar through.</summary>
 internal interface ISonarDepths
 {
-    /// <summary>Whether the depths are made up by the simulator.</summary>
-    bool IsSimulated { get; }
+    /// <summary>Whether the depths are measured now, made up by the simulator or played back.</summary>
+    SonarSourceKind SourceKind { get; }
 
     /// <summary>The live depth at a place beside the chart's, by the rules the look-ahead uses.</summary>
     /// <param name="position">The place.</param>

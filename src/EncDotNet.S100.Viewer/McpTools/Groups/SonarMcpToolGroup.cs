@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Mcp;
 using EncDotNet.S100.Mcp.Sonar;
 using EncDotNet.S100.Mcp.Tools.Sonar;
@@ -60,6 +61,9 @@ internal sealed class ViewerLiveSonar : ILiveSonar
             Status = now.Status switch
             {
                 SonarStatus.Off => LiveSonarStatus.Off,
+                SonarStatus.NoInput => LiveSonarStatus.NoInput,
+                SonarStatus.NotPlaced => LiveSonarStatus.NotPlaced,
+                SonarStatus.Finished => LiveSonarStatus.Finished,
                 SonarStatus.OwnShipOff => LiveSonarStatus.OwnShipOff,
                 SonarStatus.NoPosition => LiveSonarStatus.NoPosition,
                 SonarStatus.WaitingForPings => LiveSonarStatus.WaitingForPings,
@@ -68,8 +72,13 @@ internal sealed class ViewerLiveSonar : ILiveSonar
                 SonarStatus.Running => LiveSonarStatus.Running,
                 _ => LiveSonarStatus.Failed,
             },
-            IsSimulated = _sonar.IsSimulated,
-            InputError = now.InputError,
+            SourceKind = Kind(now.SourceKind),
+            Inputs =
+            [
+                .. now.Inputs.Select(static i => new LiveSonarInput(
+                    i.Input.Id, i.Input.DisplayName, Kind(i.Input.SourceKind), State(i.State), i.Error, i.LastPing)),
+            ],
+            RecordingTimeOffset = now.TimeOffset,
             Coverage = now.IsOn ? _sonar.Coverage.Metadata : null,
             Extent = now.IsOn ? _sonar.Coverage.GeographicExtent : null,
             LastPing = now.LastPing,
@@ -83,4 +92,23 @@ internal sealed class ViewerLiveSonar : ILiveSonar
 
     /// <inheritdoc />
     public LiveDepthReading? ReadAt(GeoPosition position) => _sonar.ReadAt(position);
+
+    private static LiveSonarSourceKind Kind(SonarSourceKind kind) => kind switch
+    {
+        SonarSourceKind.Simulated => LiveSonarSourceKind.Simulated,
+        SonarSourceKind.Replayed => LiveSonarSourceKind.Replayed,
+        _ => LiveSonarSourceKind.Live,
+    };
+
+    private static LiveSonarInputState State(SonarInputState state) => state switch
+    {
+        SonarInputState.Off => LiveSonarInputState.Off,
+        SonarInputState.Ready => LiveSonarInputState.Ready,
+        SonarInputState.Connecting => LiveSonarInputState.Connecting,
+        SonarInputState.Waiting => LiveSonarInputState.Waiting,
+        SonarInputState.NotPlaced => LiveSonarInputState.NotPlaced,
+        SonarInputState.Receiving => LiveSonarInputState.Receiving,
+        SonarInputState.Finished => LiveSonarInputState.Finished,
+        _ => LiveSonarInputState.Failed,
+    };
 }

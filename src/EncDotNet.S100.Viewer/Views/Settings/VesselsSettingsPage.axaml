@@ -81,6 +81,14 @@
                 <views:PositionInputsView DataContext="{Binding PositionInputs}" />
             </StackPanel>
 
+            <StackPanel Spacing="8" IsVisible="{Binding HasSonarInputs}">
+                <Separator Margin="0,8,0,0" />
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_SonarInputs_Section}" />
+                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_SonarInputs_Help}" />
+                <views:SonarInputsView DataContext="{Binding SonarInputs}"
+                                       AutomationProperties.AutomationId="Settings.SonarInputs" />
+            </StackPanel>
+
             <!-- Own-ship UX design Q7: the engine orders' speeds and the turn rates belong to the vessel. -->
             <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_OwnVessel_EngineOrders}" />
             <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_OwnVessel_EngineOrders_Help}" />

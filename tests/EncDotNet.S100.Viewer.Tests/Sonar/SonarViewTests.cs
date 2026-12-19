@@ -27,10 +27,11 @@ public sealed class SonarViewTests
     {
         using var rig = new SonarRig();
         rig.ReportPosition();
-        using var panel = rig.Panel();
+        using var list = rig.List();
+        using var panel = rig.Panel(list);
         using var host = ViewHost.Show(new SonarPanelView { DataContext = panel }, width: 340, height: 1500);
         Assert.Equal("Off", Text(host, "Sonar.Status"));
-        Assert.False(host.IsShown("Sonar.Simulated"));
+        Assert.False(host.IsShown("Sonar.NotLive"));
         Assert.False(host.IsShown("Sonar.Findings"));
 
         host.Click(host.Find<ToggleSwitch>("Sonar.On"));
@@ -39,7 +40,7 @@ public sealed class SonarViewTests
 
         Assert.True(rig.State.Current.IsOn);
         Assert.Equal("Running", Text(host, "Sonar.Status"));
-        Assert.True(host.IsShown("Sonar.Simulated"));
+        Assert.True(host.IsShown("Sonar.NotLive"));
         Assert.StartsWith("The sonar has seen ", Text(host, "Sonar.Ahead.Coverage"), StringComparison.Ordinal);
         Assert.Contains("Nothing found in the water the sonar has seen", Text(host, "Sonar.Ahead.Summary"), StringComparison.Ordinal);
 
@@ -49,22 +50,120 @@ public sealed class SonarViewTests
 
         host.Find<NumericUpDown>("Sonar.Draught").Value = 6.5m;
         host.Find<NumericUpDown>("Sonar.RequiredUkc").Value = 2m;
-        host.Find<NumericUpDown>("Sonar.TransducerDepth").Value = 4m;
         host.Find<Slider>("Sonar.Opacity").Value = 0.5;
         host.Find<ComboBox>("Sonar.Vertical").SelectedIndex = 1;
         Assert.Equal(
-            (6.5, 2, 4, 0.5, EncDotNet.S100.DynamicSources.Sonar.SonarVerticalReductionMode.ReduceToChartDatum),
-            (rig.State.Current.Draught, rig.State.Current.RequiredUkc, rig.State.Current.TransducerDepth, rig.State.Current.Opacity, rig.State.Current.Vertical));
+            (6.5, 2, 0.5, EncDotNet.S100.DynamicSources.Sonar.SonarVerticalReductionMode.ReduceToChartDatum),
+            (rig.State.Current.Draught, rig.State.Current.RequiredUkc, rig.State.Current.Opacity, rig.State.Current.Vertical));
 
         // An emptied box keeps the last value.
         host.Find<NumericUpDown>("Sonar.Draught").Value = null;
         Assert.Equal(6.5, rig.State.Current.Draught);
 
-        Assert.False(host.IsShown("Sonar.Port"));
-        host.Find<ComboBox>("Sonar.Input").SelectedIndex = 1;
         host.Settle();
-        Assert.True(host.IsShown("Sonar.Port"));
+
+        // The only input is the simulator; with it off there's nothing to sound.
+        var simulator = Assert.Single(host.FindAll<ToggleSwitch>("Sonar.Input.On"));
+        Assert.Equal("Receiving pings", Text(host, "Sonar.Input.State"));
+        host.Click(simulator);
+        rig.Run(1);
+        host.Settle();
+        Assert.Equal("No sonar input is on", Text(host, "Sonar.Status"));
+        Assert.Equal("Off", Text(host, "Sonar.Input.State"));
         Assert.False(host.IsShown("Sonar.AddShoal"));
+        Assert.False(host.IsShown("Sonar.NotLive"));
+
+        host.Click(host.Find<Button>("Sonar.SetUpInputs"));
+        Assert.Equal(1, rig.ListsShown);
+    }
+
+    [AvaloniaFact]
+    public void Settings_list_adds_changes_and_removes_a_sonar()
+    {
+        using var rig = new SonarRig();
+        using var list = rig.List();
+        using var host = ViewHost.Show(new SonarInputsView { DataContext = list }, width: 560, height: 1200);
+        Assert.False(host.IsShown("SonarInputs.Editor"));
+        Assert.False(host.IsShown("SonarInputs.Row.Remove"));
+
+        host.Click(host.Find<Button>("SonarInputs.AddNetwork"));
+        host.Settle();
+        host.Find<TextBox>("SonarInputs.Editor.Address").Text = "boat";
+        host.Click(host.Find<Button>("SonarInputs.Editor.Save"));
+        host.Settle();
+        Assert.StartsWith("Enter udp:PORT", Text(host, "SonarInputs.Editor.Error"), StringComparison.Ordinal);
+        Assert.Single(rig.State.Current.Inputs);
+
+        host.Find<TextBox>("SonarInputs.Editor.Address").Text = " tcp://boat:10120 ";
+        host.Find<TextBox>("SonarInputs.Editor.Name").Text = "Bow sonar";
+        host.Find<NumericUpDown>("SonarInputs.Editor.Aft").Value = 1.5m;
+        host.Find<NumericUpDown>("SonarInputs.Editor.Clock").Value = -0.2m;
+        host.Settle();
+        host.Click(host.Find<Button>("SonarInputs.Editor.Save"));
+        host.Settle();
+
+        Assert.False(host.IsShown("SonarInputs.Editor"));
+        var added = Assert.Single(rig.State.Current.InputsOn);
+        Assert.Equal(("Bow sonar", "tcp://boat:10120", 1.5, -0.2), (added.DisplayName, added.Address, added.TransducerAftOfBow, added.ClockCorrection));
+        Assert.Equal([false, true], host.FindAll<ToggleSwitch>("SonarInputs.Row.On").Select(t => t.IsChecked));
+        Assert.Equal(["Off", "Ready: starts with the sonar"], host.FindAll<TextBlock>("SonarInputs.Row.State").Select(t => t.Text));
+
+        // The simulator's switch takes the sonar's with it, and back.
+        host.Click(host.FindAll<ToggleSwitch>("SonarInputs.Row.On")[0]);
+        host.Settle();
+        Assert.Equal([true, false], host.FindAll<ToggleSwitch>("SonarInputs.Row.On").Select(t => t.IsChecked));
+
+        host.Click(host.FindAll<Button>("SonarInputs.Row.Edit")[1]);
+        host.Settle();
+        Assert.Equal("Edit Bow sonar", Text(host, "SonarInputs.Editor.Title"));
+        host.Find<TextBox>("SonarInputs.Editor.Name").Text = string.Empty;
+        host.Click(host.Find<Button>("SonarInputs.Editor.Save"));
+        host.Settle();
+        Assert.Equal(("tcp://boat:10120", false), (rig.State.Current.Inputs[1].DisplayName, rig.State.Current.Inputs[1].IsOn));
+
+        var remove = Assert.Single(host.FindAll<Button>("SonarInputs.Row.Remove"), b => b.IsEffectivelyVisible);
+        Assert.Equal("Remove tcp://boat:10120", AutomationProperties.GetName(remove));
+        host.Click(remove);
+        host.Settle();
+        Assert.Equal([SonarInput.SimulatorId], rig.State.Current.Inputs.Select(i => i.Id));
+    }
+
+    [AvaloniaFact]
+    public void Settings_list_picks_a_recording_and_edits_the_simulators_transducer()
+    {
+        using var rig = new SonarRig();
+        using var list = rig.List();
+        using var host = ViewHost.Show(new SonarInputsView { DataContext = list }, width: 560, height: 1200);
+
+        host.Click(host.Find<Button>("SonarInputs.Row.Edit"));
+        host.Settle();
+        Assert.False(host.IsShown("SonarInputs.Editor.Address"));
+        Assert.False(host.IsShown("SonarInputs.Editor.Clock"));
+        host.Find<NumericUpDown>("SonarInputs.Editor.Depth").Value = 4m;
+        host.Click(host.Find<Button>("SonarInputs.Editor.Save"));
+        Assert.Equal(4, rig.State.Current.Inputs[0].TransducerDepth);
+
+        var path = Path.GetTempFileName();
+        try
+        {
+            rig.Picks.Enqueue(null);
+            rig.Picks.Enqueue(path);
+            host.Click(host.Find<Button>("SonarInputs.AddRecording"));
+            host.Settle();
+            host.Click(host.Find<Button>("SonarInputs.Editor.Browse"));
+            host.Click(host.Find<Button>("SonarInputs.Editor.Save"));
+            host.Settle();
+            Assert.Equal("This file doesn't exist.", Text(host, "SonarInputs.Editor.Error"));
+
+            host.Click(host.Find<Button>("SonarInputs.Editor.Browse"));
+            host.Click(host.Find<Button>("SonarInputs.Editor.Save"));
+            var recording = Assert.Single(rig.State.Current.InputsOn);
+            Assert.Equal((SonarInputKind.Recording, path, Path.GetFileName(path)), (recording.Kind, recording.Address, recording.DisplayName));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [AvaloniaFact]
@@ -72,7 +171,8 @@ public sealed class SonarViewTests
     {
         using var rig = SonarRig.Running();
         GeoPosition? centred = null;
-        using var panel = rig.Panel(p => centred = p);
+        using var list = rig.List();
+        using var panel = rig.Panel(list, p => centred = p);
         using var host = ViewHost.Show(new SonarPanelView { DataContext = panel }, width: 340, height: 1500);
 
         host.Click(host.Find<Button>("Sonar.AddShoal"));
@@ -118,7 +218,7 @@ public sealed class SonarViewTests
         host.Settle();
 
         Assert.True(host.IsShown("Pick.Sonar"));
-        Assert.True(host.IsShown("Pick.Sonar.Simulated"));
+        Assert.True(host.IsShown("Pick.Sonar.NotLive"));
         Assert.Equal("below the waterline", Text(host, "Pick.Sonar.Basis"));
         Assert.Equal("20.0 m on Mean Lower Low Water", Text(host, "Pick.Sonar.Charted"));
         Assert.Equal("22.0 m", Text(host, "Pick.Sonar.Adjusted"));

@@ -220,6 +220,25 @@ public class ViewerCommandSettingsTests
         Assert.False(Ok(new ViewerCommandSettings { OwnShipInput = "gpsd:localhost:2947", OwnShipCourse = 90 }));
     }
 
+    [Theory]
+    [InlineData("simulator", true)]
+    [InlineData("udp:10120", true)]
+    [InlineData("tcp://boat.local:10120", true)]
+    [InlineData("nmea:udp:10110", true)]
+    [InlineData("nmea:tcp://boat.local:10110", true)]
+    [InlineData("nmea:udp:abc", false)]
+    [InlineData("nmea:file:///log.nmea", false)]
+    [InlineData("nmea:log.nmea", false)]
+    [InlineData("recording:not-there.s1sc", false)]
+    [InlineData("recording:", false)]
+    [InlineData("serial://COM3", false)]
+    [InlineData("udp:0", false)]
+    [InlineData("", false)]
+    public void SonarInput_is_validated(string spec, bool expected)
+    {
+        Assert.Equal(expected, Ok(new ViewerCommandSettings { SonarInput = spec }));
+    }
+
     [Fact]
     public void ResolveOwnShipInput_prefers_cli_over_env_and_defers_env_to_cli_sim_position()
     {

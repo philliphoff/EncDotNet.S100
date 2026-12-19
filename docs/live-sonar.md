@@ -40,14 +40,62 @@ can't be compared with the chart.
 
 ## Connect a sonar
 
-Set **Pings from** to **Network (UDP)** and enter the **UDP port**. SoundCharts
-reads its own ping message, which
-[Sonar transports and ingest](design/sonar-transports.md) describes. No
-manufacturer's protocol is decoded, so a sonar needs a bridge that sends this
-message. Own ship must have a live position and heading to place the pings.
+1. Open **Settings** > **Vessels** and go to **Sonar inputs**, or select
+   **Set up inputs…** in the **Sonar** panel.
+2. Select what to add, and enter its address or file:
+
+   | Button | What it reads | Example |
+   |---|---|---|
+   | **Add network sonar** | SoundCharts' own ping message, over UDP or TCP | `udp:10120` to listen, `tcp://192.168.1.50:10120` to connect |
+   | **Add NMEA 0183 sounder** | The depth sentences `DPT` and `DBT` | `udp:10110` to listen, `tcp://192.168.1.50:10110` to connect |
+   | **Add recording** | A file of recorded pings. See [Play a recording](#play-a-recording). | |
+
+3. Set [where the transducer is](#set-up-the-transducer), and select **Save**.
+
+The **Sonar** panel shows what each input is doing, and has its switch.
+
+No manufacturer's protocol is decoded, so a forward-looking sonar needs a bridge
+that sends the ping message, which
+[Sonar transports and ingest](design/sonar-transports.md) describes. Own ship
+must have a live position and heading to place the pings. If an input says that
+pings arrive but own ship's position isn't known at their times, the sonar's
+clock may be wrong: set **Clock correction (s)**.
 
 Anything that can send to the port can add depths to the swath, so use a network
 you trust.
+
+To use an input for one run only, start SoundCharts with `--sonar-input`, for
+example `--sonar-input udp:10120`. The other forms are `simulator`,
+`nmea:udp:10110` and `recording:PATH`. The input, and which switches are on
+during that run, aren't saved.
+
+### Use several sonars
+
+Every live input that's on adds to the same swath. Where two of them overlap,
+the shallower confirmed depth counts. The order of the list has no meaning.
+
+The simulator and recordings are used on their own, so their depths never mix
+with live ones. Turning one on turns the other inputs off, and turning a live
+input on turns the simulator and recordings off.
+
+When an input fails, the others go on, and the panel says what's wrong with it.
+
+### Play a recording
+
+A recording has the pings with own ship's position and heading at the time. It's
+drawn where it was recorded, and compared with the chart at the water level of
+that time. The S-104 data or tide predictions must cover it. Own ship doesn't
+need to be on.
+
+The panel, the **DEPTHS** pill and **Object information** say that the depths
+are a recording. The water ahead of own ship isn't checked, because the depths
+weren't measured there now. A recording plays once; turn it off and on to play
+it again.
+
+SoundCharts plays recordings but doesn't make them. `SonarCaptureWriter` and
+`CapturingSonarTransport` in
+[EncDotNet.S100.DynamicSources.Sonar](../src/EncDotNet.S100.DynamicSources.Sonar/README.md)
+write them.
 
 ## Read the swath
 
@@ -133,15 +181,20 @@ corridor the sonar has seen. Only depths that several recent pings confirm count
 
 ## Set up the transducer
 
-Set where the transducer is, so that soundings land in the right place:
+Each input has its own transducer. Select **Edit…** beside the input in
+**Settings** > **Vessels** > **Sonar inputs**, and set where it is, so that
+soundings land in the right place:
 
 - **Behind the bow (m)**
 - **Right of centreline (m)**, negative to port
 - **Below waterline (m)**
 
-The bow's position comes from own ship's dimensions in **Settings** >
-**Vessels**. A new transducer position, input or vertical reference starts a new
-swath, because the old soundings can't be mixed with the new ones.
+The bow's position comes from own ship's dimensions, also in **Settings** >
+**Vessels**.
+
+A new transducer position, address or vertical reference starts a new swath, and
+so does turning an input off or removing it, because one input's soundings can't
+be taken out of the swath.
 
 ## Use it from an agent
 

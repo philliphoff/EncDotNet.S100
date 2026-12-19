@@ -33,26 +33,30 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
     /// <param name="state">The sonar's set-up.</param>
     /// <param name="sonar">The sonar.</param>
     /// <param name="mariner">The depth unit.</param>
+    /// <param name="inputs">The list of sonars.</param>
     /// <param name="centreOn">Centres the active map on a place.</param>
     /// <param name="post">Runs work on the UI thread.</param>
     public SonarPanelViewModel(
         SonarState state,
         SonarService sonar,
         IMarinerSettingsProvider mariner,
+        SonarInputsViewModel inputs,
         Action<GeoPosition> centreOn,
         Action<Action> post)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(sonar);
         ArgumentNullException.ThrowIfNull(mariner);
+        ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(centreOn);
         ArgumentNullException.ThrowIfNull(post);
         _state = state;
         _sonar = sonar;
         _mariner = mariner;
+        Inputs = inputs;
         _centreOn = centreOn;
         _post = post;
-        _addShoal = new RelayCommand(() => _sonar.AddSimulatedShoal(), () => _sonar.Current is { IsSimulated: true, Status: SonarStatus.Running });
+        _addShoal = new RelayCommand(() => _sonar.AddSimulatedShoal(), () => _sonar.Current is { SourceKind: SonarSourceKind.Simulated, Status: SonarStatus.Running });
         _clearShoals = new RelayCommand(_sonar.ClearSimulatedShoals, () => _sonar.Current.SimulatedShoals > 0);
         _clearSwath = new RelayCommand(_sonar.ClearSwath, () => IsOn);
         _state.Changed += OnStateChanged;
@@ -72,8 +76,17 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Whether the sonar works, or why not.</summary>
     public string StatusText => SonarText.Status(_sonar.Current);
 
-    /// <summary>Whether what's shown is made up by the simulator.</summary>
-    public bool ShowsSimulated => IsOn && IsSimulator;
+    /// <summary>That what's shown is made up by the simulator or played back; <see langword="null"/> when it's live.</summary>
+    public string? NotLiveText => IsOn ? SonarText.NotLive(Configuration.SourceKind) : null;
+
+    /// <summary>Whether what's shown isn't live.</summary>
+    public bool IsNotLive => NotLiveText is not null;
+
+    /// <summary>The list of sonars.</summary>
+    public SonarInputsViewModel Inputs { get; }
+
+    /// <summary>Whether pings come from the simulator.</summary>
+    public bool IsSimulator => Configuration.SourceKind == SonarSourceKind.Simulated;
 
     /// <summary>The swath's mode: the index of Depth, Difference and Off.</summary>
     public int SwathIndex
@@ -124,27 +137,6 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
         set => Set(value, (c, v) => c with { RequiredUkc = v });
     }
 
-    /// <summary>How far the transducer is behind the bow.</summary>
-    public decimal? TransducerAftOfBow
-    {
-        get => (decimal)Configuration.TransducerAftOfBow;
-        set => Set(value, (c, v) => c with { TransducerAftOfBow = v });
-    }
-
-    /// <summary>How far the transducer is to starboard of the centreline.</summary>
-    public decimal? TransducerStarboard
-    {
-        get => (decimal)Configuration.TransducerStarboard;
-        set => Set(value, (c, v) => c with { TransducerStarboard = v });
-    }
-
-    /// <summary>How deep the transducer is below the waterline.</summary>
-    public decimal? TransducerDepth
-    {
-        get => (decimal)Configuration.TransducerDepth;
-        set => Set(value, (c, v) => c with { TransducerDepth = v });
-    }
-
     /// <summary>What depths are measured from: the index of Waterline now and Chart datum.</summary>
     public int VerticalIndex
     {
@@ -159,30 +151,6 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
                 });
             }
         }
-    }
-
-    /// <summary>Where pings come from: the index of Simulator and Network.</summary>
-    public int InputIndex
-    {
-        get => (int)Configuration.Input;
-        set
-        {
-            if (Enum.IsDefined((SonarInput)value))
-                _state.Update(c => c with { Input = (SonarInput)value });
-        }
-    }
-
-    /// <summary>Whether pings come from the simulator.</summary>
-    public bool IsSimulator => Configuration.Input == SonarInput.Simulator;
-
-    /// <summary>Whether pings come from the network.</summary>
-    public bool IsNetwork => Configuration.Input == SonarInput.Network;
-
-    /// <summary>The UDP port.</summary>
-    public decimal? UdpPort
-    {
-        get => Configuration.UdpPort;
-        set => Set(value, (c, v) => c with { UdpPort = (int)v });
     }
 
     /// <summary>Whether the water ahead is being checked.</summary>

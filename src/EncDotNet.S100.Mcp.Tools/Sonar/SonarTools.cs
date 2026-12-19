@@ -24,8 +24,8 @@ public sealed class GetSonarStatusTool(ILiveSonar sonar)
             now.Time,
             SonarDtos.Status(now.Status),
             now.Status == LiveSonarStatus.Running,
-            now.IsSimulated ? "simulator" : "network",
-            now.InputError,
+            SonarDtos.Source(now.SourceKind),
+            [.. now.Inputs.Select(SonarDtos.Input)],
             now.LastPing,
             now.Extent,
             coverage?.CellSize,
@@ -72,10 +72,11 @@ public sealed class SampleSonarDepthTool(ILiveSonar sonar)
             : sample.VerticalReference == DynamicCoverageVerticalReferenceKind.VerticalDatum
                 ? sample.LastObservedUtc + reading.Age
                 : sample.LastObservedUtc;
+        levelTime -= now.RecordingTimeOffset;
         return ToolResult<SampleSonarDepthResult>.Ok(new SampleSonarDepthResult(
             at.Latitude,
             at.Longitude,
-            now.IsSimulated,
+            SonarDtos.Source(now.SourceKind),
             SonarDtos.Round(reading.TrustedDepth?.TotalMetres ?? sample.Depth),
             SonarDtos.Reference(sample.VerticalReference),
             SonarDtos.Datum(sample.VerticalDatumCode),
@@ -114,7 +115,7 @@ public sealed class ListSonarFindingsTool(ILiveSonar sonar)
         var report = now.Report;
         return ToolResult<ListSonarFindingsResult>.Ok(new ListSonarFindingsResult(
             SonarDtos.Status(now.Status),
-            now.IsSimulated,
+            SonarDtos.Source(now.SourceKind),
             report?.HasLiveData ?? false,
             report?.Time,
             now.Draught.TotalMetres,
@@ -139,6 +140,9 @@ internal static class SonarDtos
     public static string Status(LiveSonarStatus status) => status switch
     {
         LiveSonarStatus.Off => "off",
+        LiveSonarStatus.NoInput => "no_input",
+        LiveSonarStatus.NotPlaced => "not_placed",
+        LiveSonarStatus.Finished => "finished",
         LiveSonarStatus.OwnShipOff => "own_ship_off",
         LiveSonarStatus.NoPosition => "no_position",
         LiveSonarStatus.WaitingForPings => "waiting_for_pings",
@@ -147,6 +151,31 @@ internal static class SonarDtos
         LiveSonarStatus.Running => "running",
         _ => "failed",
     };
+
+    public static string Source(LiveSonarSourceKind kind) => kind switch
+    {
+        LiveSonarSourceKind.Simulated => "simulator",
+        LiveSonarSourceKind.Replayed => "recording",
+        _ => "live",
+    };
+
+    public static SonarInputDto Input(LiveSonarInput input) => new(
+        input.Id,
+        input.Name,
+        Source(input.Kind),
+        input.State switch
+        {
+            LiveSonarInputState.Off => "off",
+            LiveSonarInputState.Ready => "ready",
+            LiveSonarInputState.Connecting => "connecting",
+            LiveSonarInputState.Waiting => "waiting",
+            LiveSonarInputState.NotPlaced => "not_placed",
+            LiveSonarInputState.Receiving => "receiving",
+            LiveSonarInputState.Finished => "finished",
+            _ => "failed",
+        },
+        input.Error,
+        input.LastPing);
 
     public static string Reference(DynamicCoverageVerticalReferenceKind reference) => reference switch
     {

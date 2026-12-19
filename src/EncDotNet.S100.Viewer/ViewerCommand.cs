@@ -126,6 +126,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [Description("Turn on own ship in live Position input mode using this input for this run only (also via SOUNDCHARTS_POSITION_INPUT): e.g. nmea:udp://0.0.0.0:10110, udp:10110, tcp://host:10110, gpsd:localhost:2947, or https://host:port.")]
     public string? OwnShipInput { get; set; }
 
+    [CommandOption("--sonar-input <SPEC>")]
+    [Description("Turn on the forward-looking sonar with this input for this run only: simulator, udp:PORT, udp://ADDRESS:PORT or tcp://HOST:PORT for ping messages, nmea:udp:PORT or nmea:tcp://HOST:PORT for an echo sounder, or recording:PATH.")]
+    public string? SonarInput { get; set; }
+
     // ── Logging / diagnostics ────────────────────────────────────────
 
     [CommandOption("--log-file <PATH>")]
@@ -268,6 +272,9 @@ internal sealed class ViewerCommandSettings : CommandSettings
             if (!PositionInputService.TryParseStartupSpec(OwnShipInput, out _, out var inputError))
                 return Spectre.Console.ValidationResult.Error($"--own-ship-input: {inputError}");
         }
+
+        if (SonarInput is not null && Services.Sonar.SonarInput.FromStartupValue(SonarInput, out var sonarError) is null)
+            return Spectre.Console.ValidationResult.Error($"--sonar-input: {sonarError}");
 
         if (CatalogueVersion is not null && CatalogueVersionError(CatalogueVersion) is { } versionError)
             return Spectre.Console.ValidationResult.Error(versionError);
