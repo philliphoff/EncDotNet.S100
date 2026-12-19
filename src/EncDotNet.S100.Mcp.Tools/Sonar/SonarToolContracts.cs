@@ -54,7 +54,7 @@ public enum LiveSonarSourceKind
     /// <summary>Measured now by a sonar.</summary>
     Live,
 
-    /// <summary>Made up by a simulator from the loaded charts.</summary>
+    /// <summary>Made up, by SoundCharts from the loaded charts or by an add-in.</summary>
     Simulated,
 
     /// <summary>Measured earlier, and played back.</summary>
@@ -183,7 +183,7 @@ public sealed record GetSonarStatusResult(
     [property: Description("When this was read, UTC.")] DateTimeOffset Time,
     [property: Description("'running', or why it isn't: 'off', 'no_input' (none is switched on), 'own_ship_off', 'no_position', 'waiting_for_pings', 'not_placed' (pings arrive, but own ship's position and heading at their times aren't known), 'input_failed' (see inputs), 'finished' (a recording has ended), 'no_charts' (the simulator has no charted depth here) or 'failed' (the last look went wrong; the next one tries again).")] string Status,
     [property: Description("True while pings arrive and the water ahead is checked (status 'running').")] bool Active,
-    [property: Description("'live' (measured now by the inputs that are on), 'simulator' (pings made up from the loaded charts: not observations) or 'recording' (measured earlier and played back as if now: the water ahead isn't checked). What's set, also while the sonar is off.")] string Source,
+    [property: Description("'live' (measured now by the inputs that are on), 'simulator' (pings made up, by SoundCharts from the loaded charts or by an add-in: not observations) or 'recording' (measured earlier and played back as if now: the water ahead isn't checked). What's set, also while the sonar is off.")] string Source,
     [property: Description("Every input, switched on or not. All the live ones that are on add to one swath.")] IReadOnlyList<SonarInputDto> Inputs,
     [property: Description("When the last ping in the swath was taken, UTC; null for none.")] DateTimeOffset? LastPingAt,
     [property: Description("The box round the swath, which reaches past the soundings; null when nothing has been observed.")] BoundingBox? Bounds,
@@ -199,7 +199,7 @@ public sealed record GetSonarStatusResult(
 public sealed record SampleSonarDepthResult(
     [property: Description("The place's latitude, decimal degrees.")] double Latitude,
     [property: Description("The place's longitude, decimal degrees.")] double Longitude,
-    [property: Description("'live', 'simulator' (made up from the loaded charts: not an observation) or 'recording' (measured earlier), as get_sonar_status gives it.")] string Source,
+    [property: Description("'live', 'simulator' (made up: not an observation) or 'recording' (measured earlier), as get_sonar_status gives it.")] string Source,
     [property: Description("The observed depth in metres, positive down, measured from verticalReference: the confirmed depth, or the last one seen while confirmed is false.")] double ObservedDepthMeters,
     [property: Description("'waterline', 'vertical_datum' or 'waterline_unreduced', as get_sonar_status gives it.")] string VerticalReference,
     [property: Description("The datum the observed depth is reduced to, or null.")] CheckRouteDatum? VerticalDatum,
@@ -253,7 +253,7 @@ public sealed record SonarFindingDto(
 [Description("What the live sonar found in the water ahead. No findings isn't an all-clear: see checked and corridor.")]
 public sealed record ListSonarFindingsResult(
     [property: Description("The sonar's status, as get_sonar_status gives it.")] string Status,
-    [property: Description("'live', 'simulator' (depths made up from the loaded charts: not observations) or 'recording' (nothing is checked), as get_sonar_status gives it.")] string Source,
+    [property: Description("'live', 'simulator' (depths made up: not observations) or 'recording' (nothing is checked), as get_sonar_status gives it.")] string Source,
     [property: Description("False when nothing ahead has a confirmed depth, or the sonar isn't running: the water ahead was not checked.")] bool Checked,
     [property: Description("When the water ahead was last checked, UTC; null when the sonar isn't running.")] DateTimeOffset? CheckedAt,
     [property: Description("The draught used, metres.")] double DraughtMeters,

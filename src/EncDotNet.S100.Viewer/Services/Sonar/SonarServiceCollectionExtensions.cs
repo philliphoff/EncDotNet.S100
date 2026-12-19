@@ -1,13 +1,16 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Nmea;
+using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -27,8 +30,17 @@ internal static class SonarServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(sp => new SonarState(sp.GetRequiredService<ViewerSettings>()));
+        services.AddSingleton(sp => new SonarAddins(
+            sp.GetRequiredService<SonarState>(),
+            sp.GetRequiredService<AddinHostManager>(),
+            sp.GetService<ISecretStore>(),
+            sp.GetRequiredService<ViewerDataPaths>().AddinsDirectory,
+            UiThread.Post,
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton(sp =>
         {
+            var addins = sp.GetRequiredService<SonarAddins>();
             var ownShip = sp.GetRequiredService<OwnShipSource>();
             var catalog = sp.GetRequiredService<ViewerDatasetCatalog>();
             var sources = sp.GetRequiredService<RouteCheckSourceCache>();
@@ -43,7 +55,8 @@ internal static class SonarServiceCollectionExtensions
                     IsOwnShipOn = () => ownShip.IsEnabled,
                     Charts = () => sources.Get(catalog.Datasets),
                     ApplyUndeclaredDatum = () => waterLevel.WaterLevelApplyUndeclaredDatum,
-                    OpenSource = input => Open(input, sp.GetRequiredService<NmeaLineHub>(), time, sp.GetRequiredService<ILoggerFactory>()),
+                    SourceVersion = addins.Version,
+                    OpenSource = input => Open(input, addins, sp.GetRequiredService<NmeaLineHub>(), time, sp.GetRequiredService<ILoggerFactory>()),
                     Time = time,
                     Logger = sp.GetRequiredService<ILogger<SonarService>>(),
                 });
@@ -59,6 +72,8 @@ internal static class SonarServiceCollectionExtensions
         services.AddSingleton(sp => new SonarInputsViewModel(
             sp.GetRequiredService<SonarState>(),
             sp.GetRequiredService<SonarService>(),
+            sp.GetRequiredService<SonarAddins>(),
+            sp.GetRequiredService<IAddinReviewShell>(),
             () => sp.GetRequiredService<IFileDialogService>().OpenSonarRecordingAsync(MainTopLevel()),
             () => ShowInputs(sp),
             UiThread.Post));
@@ -74,11 +89,13 @@ internal static class SonarServiceCollectionExtensions
 
     /// <summary>Makes the source of a live input.</summary>
     /// <param name="input">The input.</param>
+    /// <param name="addins">The add-ins and remote endpoints.</param>
     /// <param name="lines">The NMEA 0183 connections, shared with AIS and position.</param>
     /// <param name="time">The clock.</param>
     /// <param name="loggers">Makes the loggers.</param>
     /// <returns>The source, or <see langword="null"/> when its address isn't understood.</returns>
-    internal static ISonarSource? Open(SonarInput input, NmeaLineHub lines, TimeProvider time, ILoggerFactory loggers)
+    /// <exception cref="InvalidOperationException">An add-in can't be used as it is; the message is for the user.</exception>
+    internal static ISonarSource? Open(SonarInput input, SonarAddins addins, NmeaLineHub lines, TimeProvider time, ILoggerFactory loggers)
     {
         if (SonarInput.AddressError(input.Kind, input.Address) is not null)
             return null;
@@ -88,6 +105,7 @@ internal static class SonarServiceCollectionExtensions
                 input.Id, input.DisplayName, input.Address, time, logger: loggers.CreateLogger<PacketSonarSource>()),
             SonarInputKind.Nmea when lines.GetOrCreate(input.Address) is { } source => new NmeaDepthSonarSource(
                 input.Id, input.DisplayName, source, time, logger: loggers.CreateLogger<NmeaDepthSonarSource>()),
+            SonarInputKind.Addin or SonarInputKind.Remote => addins.Open(input),
             _ => null,
         };
     }

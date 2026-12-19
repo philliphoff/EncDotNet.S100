@@ -56,7 +56,7 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
         Inputs = inputs;
         _centreOn = centreOn;
         _post = post;
-        _addShoal = new RelayCommand(() => _sonar.AddSimulatedShoal(), () => _sonar.Current is { SourceKind: SonarSourceKind.Simulated, Status: SonarStatus.Running });
+        _addShoal = new RelayCommand(() => _sonar.AddSimulatedShoal(), () => IsSimulator && _sonar.Current is { Status: SonarStatus.Running });
         _clearShoals = new RelayCommand(_sonar.ClearSimulatedShoals, () => _sonar.Current.SimulatedShoals > 0);
         _clearSwath = new RelayCommand(_sonar.ClearSwath, () => IsOn);
         _state.Changed += OnStateChanged;
@@ -86,7 +86,7 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
     public SonarInputsViewModel Inputs { get; }
 
     /// <summary>Whether pings come from the simulator.</summary>
-    public bool IsSimulator => Configuration.SourceKind == SonarSourceKind.Simulated;
+    public bool IsSimulator => Configuration.InputsOn.Any(static i => i.Kind == SonarInputKind.Simulator);
 
     /// <summary>The swath's mode: the index of Depth, Difference and Off.</summary>
     public int SwathIndex

@@ -175,6 +175,17 @@ internal static partial class Strings
     public static string SonarInputs_State_Receiving => Get(nameof(SonarInputs_State_Receiving));
     public static string SonarInputs_State_Failed => Get(nameof(SonarInputs_State_Failed));
     public static string SonarInputs_State_Finished => Get(nameof(SonarInputs_State_Finished));
+    public static string SonarInputs_AddRemote => Get(nameof(SonarInputs_AddRemote));
+    public static string Tooltip_SonarInputs_AddRemote => Get(nameof(Tooltip_SonarInputs_AddRemote));
+    public static string Tooltip_SonarInputs_FindAddins => Get(nameof(Tooltip_SonarInputs_FindAddins));
+    public static string SonarInputs_NoNewAddinsFormat => Get(nameof(SonarInputs_NoNewAddinsFormat));
+    public static string SonarInputs_Hint_Remote => Get(nameof(SonarInputs_Hint_Remote));
+    public static string SonarInputs_Error_Remote => Get(nameof(SonarInputs_Error_Remote));
+    public static string SonarInputs_Error_NoSecretStore => Get(nameof(SonarInputs_Error_NoSecretStore));
+    public static string SonarInputs_Tested_SimulatedFormat => Get(nameof(SonarInputs_Tested_SimulatedFormat));
+    public static string SonarInputs_Simulated => Get(nameof(SonarInputs_Simulated));
+    public static string SonarInputs_ReviewName => Get(nameof(SonarInputs_ReviewName));
+    public static string Tooltip_SonarInputs_Review => Get(nameof(Tooltip_SonarInputs_Review));
     public static string FilePicker_SonarRecordingTitle => Get(nameof(FilePicker_SonarRecordingTitle));
     public static string FilePicker_SonarRecordingType => Get(nameof(FilePicker_SonarRecordingType));
 }

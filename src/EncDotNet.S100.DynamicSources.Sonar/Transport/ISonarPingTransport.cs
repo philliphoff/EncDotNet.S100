@@ -1,3 +1,5 @@
+using EncDotNet.S100.Quantities;
+
 namespace EncDotNet.S100.DynamicSources.Sonar.Transport;
 
 /// <summary>One message from a sonar, undecoded: a datagram, or a frame cut from a byte stream.</summary>
@@ -80,4 +82,19 @@ public sealed class DecodedSonarPing
 
     /// <summary>The returns, in the transducer's frame.</summary>
     public IReadOnlyList<SonarBeamReturn> Returns { get; }
+
+    /// <summary>
+    /// The motion at the time of the ping when the sonar knows it, used for this
+    /// ping in place of own ship's.
+    /// </summary>
+    public SonarPingMotion? Motion { get; init; }
 }
+
+/// <summary>
+/// A sonar's own roll, pitch and heave for one ping. What's <c>null</c> comes
+/// from own ship's motion sensor, if there is one.
+/// </summary>
+/// <param name="Pitch">The pitch, positive bow up. Zero when the returns are already corrected for it.</param>
+/// <param name="Roll">The roll, positive starboard down. Zero when the returns are already corrected for it.</param>
+/// <param name="HeaveMetres">The heave in metres, positive up.</param>
+public sealed record SonarPingMotion(Angle? Pitch = null, Angle? Roll = null, double? HeaveMetres = null);

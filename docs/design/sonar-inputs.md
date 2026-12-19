@@ -1,8 +1,6 @@
 # Sonar inputs
 
-> Status: **Partly built** ([#2161](https://github.com/philliphoff/EncDotNet.S100/issues/2161)).
-> Slices 1 and 2, the library and SoundCharts, are built. Slice 3, add-ins, is
-> proposed.
+> Status: **Built** ([#2161](https://github.com/philliphoff/EncDotNet.S100/issues/2161)).
 > Follows the sonar epic [#2132](https://github.com/philliphoff/EncDotNet.S100/issues/2132)
 > and the input models in
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md) and
@@ -100,10 +98,12 @@ Built-in sources:
 `sonar.provider.v1` is a third capability on the same host, in
 `Protos/sonar/v1/sonar_provider.proto`:
 
-- `GetCapabilities`: the sonar's model, range, sector width, ping rate, and
+- `GetCapabilities`: the sonar's model, whether its pings are made up, and
   whether its output is already corrected for roll and pitch.
-- `Stream`: the host sends `Subscribe` with the options, and heartbeats. The
-  add-in sends pings and status.
+- `Stream`: the host sends the options once, and the add-in sends pings and
+  status until the host stops reading. The host has nothing more to say, so the
+  stream goes one way, unlike the other two capabilities, and has no heartbeats.
+  A quiet sonar is told from a working one by the time of its last ping.
 
 A ping has its time, range, sector width and returns as packed arrays, one for
 each field of the [ping frame](sonar-transports.md#ping-frame-layout). 5,000
@@ -114,6 +114,12 @@ heave when the sonar has its own motion sensor. That motion belongs to that
 input only. An output that's already corrected must not be corrected again, so
 the flag in `GetCapabilities` turns the correction off.
 
+The host asks for the capabilities at each connection. A source made for live
+pings fails before its first ping when the add-in says they're made up, and the
+other way round. SoundCharts then marks the input as simulated. If another sonar
+is on, the input is switched off: an add-in must not be able to switch a real
+sonar off.
+
 `EncDotNet.S100.Addins.Sonar` holds `GrpcSonarSource` and an endpoint probe, as
 for position. A sample add-in under `tools/` sends a synthetic seabed and is
 used by the tests. Remote providers use the same service over HTTPS.
@@ -122,8 +128,13 @@ used by the tests. Remote providers use the same service over HTTPS.
 
 `SonarConfiguration` holds the list of `SonarInput`s, and `SonarService` runs a
 `SonarInputRun` for each one that's on, with its state and error. A change of
-name or of another input leaves a run connected. Add-in discovery and review
-come with slice 3.
+name or of another input leaves a run connected.
+
+`SonarAddins` puts each add-in that offers `sonar.provider.v1` on the list,
+switched off, and opens add-ins and remote endpoints. A run is opened again when
+its add-in is allowed, blocked or changed. An endpoint's secrets are kept under
+the input's own name and deleted with it, and aren't sent to a new address. An
+add-in's secrets are shared with its AIS and position inputs, so they stay.
 
 The list goes in **Settings** > **Vessels**, below **Position inputs**, because
 each input has a transducer position on the hull. The **Sonar** panel shows each
@@ -133,7 +144,7 @@ vertical reference, draught and clearance settings, which aren't per input.
 
 Each input has:
 
-- a name and its address or file, and later add-in options
+- a name and its address or file, or its add-in's options
 - the transducer's distance behind the bow, right of the centerline and below
   the waterline
 - a clock offset, added to ping times

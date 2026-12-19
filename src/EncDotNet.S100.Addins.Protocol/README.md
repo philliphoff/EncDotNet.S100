@@ -16,6 +16,10 @@ Protobuf and gRPC contracts for EncDotNet.S100 out-of-process add-ins.
   capability `"position.provider.v1"`): Bi-directional streaming and optional
   one-shot own-ship position/heading provider contract emitting WGS-84 fixes,
   quality/accuracy metadata, standalone heading/ROT readings, and stream status.
+- **`encdotnet.s100.addins.sonar.v1.SonarProvider`** (`Protos/sonar/v1/sonar_provider.proto`,
+  capability `"sonar.provider.v1"`): Server-streaming sonar provider contract
+  sending pings in the transducer's frame, with optional motion, and stream
+  status. The host places the pings.
 
 ## Child-process handshake
 

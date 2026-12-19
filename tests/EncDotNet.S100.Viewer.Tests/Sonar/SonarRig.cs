@@ -6,6 +6,7 @@ using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Sonar;
 using EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -26,6 +27,8 @@ internal sealed class SonarRig : IDisposable
 
     public static readonly DateTimeOffset T0 = new(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
 
+    private SonarAddinFolder? _noAddins;
+
     public SonarRig(Func<SonarConfiguration, SonarConfiguration>? setUp = null)
     {
         Charts = new RouteCheckSources { Depth = new Seabed(() => Charted), WaterLevel = new Tide() };
@@ -38,6 +41,7 @@ internal sealed class SonarRig : IDisposable
             Charts = () => Charts,
             ApplyUndeclaredDatum = () => false,
             OpenSource = input => OpenSource(input),
+            SourceVersion = input => SourceVersion(input),
             Time = Time,
             Logger = NullLogger<SonarService>.Instance,
         });
@@ -60,6 +64,9 @@ internal sealed class SonarRig : IDisposable
     /// <summary>Makes a live input's source; none is understood until a test sets it.</summary>
     public Func<SonarInput, ISonarSource?> OpenSource { get; set; } = static _ => null;
 
+    /// <summary>What says that a live input must be opened again.</summary>
+    public Func<SonarInput, object?> SourceVersion { get; set; } = static _ => null;
+
     public Queue<string?> Picks { get; } = new();
 
     public int ListsShown { get; private set; }
@@ -71,7 +78,11 @@ internal sealed class SonarRig : IDisposable
     public SonarService Service { get; }
 
     public SonarInputsViewModel List() =>
-        new(State, Service, () => Task.FromResult(Picks.Dequeue()), () => ListsShown++, static a => a());
+        List(_noAddins ??= new SonarAddinFolder(this), new InMemorySecretStore());
+
+    /// <summary>The list, with the add-ins of a folder.</summary>
+    public SonarInputsViewModel List(SonarAddinFolder folder, ISecretStore secrets) =>
+        new(State, Service, folder.Open(secrets), folder, () => Task.FromResult(Picks.Dequeue()), () => ListsShown++, static a => a());
 
     public SonarPanelViewModel Panel(SonarInputsViewModel list, Action<GeoPosition>? centreOn = null) =>
         new(State, Service, MarinerSettings, list, centreOn ?? (static _ => { }), static a => a());
@@ -115,7 +126,11 @@ internal sealed class SonarRig : IDisposable
         return rig;
     }
 
-    public void Dispose() => Service.Dispose();
+    public void Dispose()
+    {
+        Service.Dispose();
+        _noAddins?.Dispose();
+    }
 
     internal sealed class Mariner : IMarinerSettingsProvider
     {

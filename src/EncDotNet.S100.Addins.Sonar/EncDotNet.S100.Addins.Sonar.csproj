@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>gRPC sonar add-in adapter (GrpcSonarSource and SonarEndpointProbe) bridging out-of-process and remote gRPC SonarProvider services into EncDotNet.S100.DynamicSources.Sonar. Not for navigation.</Description>
+    <PackageTags>S-100;addins;gRPC;sonar;forward-looking-sonar;bathymetry;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Sonar\EncDotNet.S100.DynamicSources.Sonar.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>

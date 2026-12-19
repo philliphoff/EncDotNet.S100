@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.sonar.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Sonar.V1";
+
+// Sonar provider capability service ("sonar.provider.v1"). Sends the pings of a
+// forward-looking sonar or echo sounder. The host places them: it knows own
+// ship's position and heading, and where the transducer is on the hull.
+service SonarProvider {
+  // Describes the sonar. The host asks before every Stream, without options, so
+  // answer even when the sonar isn't connected.
+  rpc GetCapabilities(GetSonarCapabilitiesRequest) returns (SonarProviderCapabilities);
+
+  // Sends pings until the host cancels the call. Send a status first, so the
+  // host can tell a quiet sonar from an add-in that doesn't answer. When the
+  // sonar is lost, send ERROR and try again: there's no need to end the stream.
+  rpc Stream(SonarSubscribeRequest) returns (stream SonarServerEvent);
+}
+
+message GetSonarCapabilitiesRequest {}
+
+message SonarProviderCapabilities {
+  // The sonar's make and model.
+  string model = 1;
+  // Set when the pings are made up, for a demonstration or a test. The host
+  // labels them and never mixes them with real ones.
+  bool is_simulated = 2;
+  // Set when the returns are already level: corrected for roll and pitch. The
+  // host then doesn't correct them again. Heave is separate; see SonarMotion.
+  bool is_motion_compensated = 3;
+}
+
+message SonarSubscribeRequest {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+}
+
+message SonarServerEvent {
+  repeated SonarPingProto pings = 1;
+  optional SonarStreamStatusProto status = 2;
+}
+
+// One ping. The arrays hold one value for each return, in the same order.
+// Distances are in metres in the transducer's frame, which points to the bow
+// and tilts with the vessel unless the returns are motion compensated.
+message SonarPingProto {
+  // When the sonar measured it, in microseconds since 1970-01-01 UTC. Use the
+  // time of the sounding, not of its arrival: the host places the ping with own
+  // ship's position and heading at that time.
+  int64 timestamp_unix_us = 1;
+  // The sonar's range setting; more than 0.
+  float max_range_metres = 2;
+  // The width of the sector; more than 0 and at most 360.
+  float sector_width_deg = 3;
+  // Ahead of the transducer.
+  repeated float forward_metres = 4;
+  // To starboard of the transducer; negative to port.
+  repeated float starboard_metres = 5;
+  // Below the transducer.
+  repeated float depth_metres = 6;
+  // The vertical uncertainty; NaN where it isn't known. Leave the array empty
+  // when it's never known.
+  repeated float uncertainty_metres = 7;
+  // From 0 to 1. Leave the array empty when the sonar doesn't give it.
+  repeated float confidence = 8;
+  // Set for an object in the water rather than the seabed. Leave the array
+  // empty when there's none.
+  repeated bool is_in_water_target = 9;
+  // The motion at the time of the ping, when the sonar has its own sensor.
+  optional SonarMotionProto motion = 10;
+}
+
+// What's left out is taken from own ship's motion sensor, if there is one.
+message SonarMotionProto {
+  // Positive bow up.
+  optional double pitch_deg = 1;
+  // Positive starboard down.
+  optional double roll_deg = 2;
+  // Positive up, from the mean waterline.
+  optional double heave_metres = 3;
+}
+
+enum SonarStreamState {
+  SONAR_STREAM_STATE_UNKNOWN = 0;
+  // Connecting to the sonar.
+  SONAR_STREAM_STATE_CONNECTING = 1;
+  // Connected, whether or not it's pinging.
+  SONAR_STREAM_STATE_STREAMING = 2;
+  // The sonar can't be reached or used; the message says why.
+  SONAR_STREAM_STATE_ERROR = 3;
+}
+
+message SonarStreamStatusProto {
+  SonarStreamState state = 1;
+  string message = 2;
+}

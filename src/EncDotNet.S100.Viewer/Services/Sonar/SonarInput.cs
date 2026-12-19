@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
@@ -20,6 +21,12 @@ internal enum SonarInputKind
 
     /// <summary>A capture file, played back where and as it was recorded.</summary>
     Recording,
+
+    /// <summary>An add-in: a program on this computer that offers <c>sonar.provider.v1</c>.</summary>
+    Addin,
+
+    /// <summary>A <c>sonar.provider.v1</c> service at an address.</summary>
+    Remote,
 }
 
 /// <summary>One sonar in the list: where its pings come from and where its transducer is. Lengths are in metres.</summary>
@@ -43,10 +50,13 @@ internal sealed record SonarInput
     /// <summary>Where its pings come from.</summary>
     public required SonarInputKind Kind { get; init; }
 
+    /// <summary>No options.</summary>
+    public static IReadOnlyDictionary<string, string> NoOptions { get; } = new Dictionary<string, string>();
+
     /// <summary>The user's name for it, or <see langword="null"/> for the default.</summary>
     public string? Name { get; init; }
 
-    /// <summary>Its address, or a recording's file; empty for the simulator.</summary>
+    /// <summary>Its address, or a recording's file, or an add-in's id; empty for the simulator.</summary>
     public string Address { get; init; } = string.Empty;
 
     /// <summary>Whether it's used while the sonar is on.</summary>
@@ -64,10 +74,20 @@ internal sealed record SonarInput
     /// <summary>Seconds added to the time of each ping, to put it on own ship's clock.</summary>
     public double ClockCorrection { get; init; }
 
+    /// <summary>
+    /// An add-in's or endpoint's options, with a reference in place of each
+    /// secret. The same object until the options change.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? Options { get; init; }
+
+    /// <summary>Whether an add-in or endpoint said, when it was last connected, that its pings are made up.</summary>
+    public bool IsSimulated { get; init; }
+
     /// <summary>Whether its soundings are taken now, made up or played back.</summary>
     public SonarSourceKind SourceKind => Kind switch
     {
         SonarInputKind.Simulator => SonarSourceKind.Simulated,
+        SonarInputKind.Addin or SonarInputKind.Remote when IsSimulated => SonarSourceKind.Simulated,
         SonarInputKind.Recording => SonarSourceKind.Replayed,
         _ => SonarSourceKind.Live,
     };
@@ -111,16 +131,26 @@ internal sealed record SonarInput
                     : Strings.SonarInputs_Error_NmeaAddress;
             case SonarInputKind.Recording:
                 return File.Exists(address) ? null : Strings.SonarInputs_Error_File;
+            case SonarInputKind.Remote:
+                return RemoteAddress(address) is null ? Strings.SonarInputs_Error_Remote : null;
             default:
                 return null;
         }
     }
 
+    /// <summary>Reads a remote endpoint's address: https, or http on this computer, with no user name, password or path.</summary>
+    /// <param name="address">The address.</param>
+    /// <returns>The address, or <see langword="null"/> when it can't be used.</returns>
+    public static Uri? RemoteAddress(string address) =>
+        Uri.TryCreate(address.Trim(), UriKind.Absolute, out var uri) && AddinChannelFactory.IsAllowedRemoteAddress(uri)
+            && uri.UserInfo.Length == 0 && uri.PathAndQuery == "/" && uri.Fragment.Length == 0 ? uri : null;
+
     /// <summary>Reads a <c>--sonar-input</c> value.</summary>
     /// <param name="value">
     /// <c>simulator</c>; <c>udp:PORT</c>, <c>udp://ADDRESS:PORT</c> or
     /// <c>tcp://HOST:PORT</c> for ping messages; <c>nmea:</c> before any of
-    /// those for an echo sounder; or <c>recording:PATH</c>.
+    /// those for an echo sounder; <c>recording:PATH</c>; or
+    /// <c>https://HOST:PORT</c> for a remote endpoint.
     /// </param>
     /// <param name="error">What's wrong with the value, in English, or <see langword="null"/>.</param>
     /// <returns>The input, switched on, or <see langword="null"/> when the value is wrong.</returns>
@@ -135,12 +165,13 @@ internal sealed record SonarInput
             return Simulator;
         var (kind, address) = value.StartsWith(nmea, StringComparison.OrdinalIgnoreCase) ? (SonarInputKind.Nmea, value[nmea.Length..].Trim())
             : value.StartsWith(recording, StringComparison.OrdinalIgnoreCase) ? (SonarInputKind.Recording, FullPath(value[recording.Length..].Trim()))
+            : value.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? (SonarInputKind.Remote, value)
             : (SonarInputKind.PingFrames, value);
         if (AddressError(kind, address) is null)
             return new SonarInput { Id = StartupId, Kind = kind, Address = address, IsOn = true };
         error = kind == SonarInputKind.Recording
             ? $"the recording '{address}' doesn't exist."
-            : $"'{value}' isn't a sonar input. Use simulator, udp:PORT, udp://ADDRESS:PORT, tcp://HOST:PORT, nmea:udp:PORT, nmea:tcp://HOST:PORT or recording:PATH.";
+            : $"'{value}' isn't a sonar input. Use simulator, udp:PORT, udp://ADDRESS:PORT, tcp://HOST:PORT, nmea:udp:PORT, nmea:tcp://HOST:PORT, recording:PATH or https://HOST:PORT.";
         return null;
     }
 

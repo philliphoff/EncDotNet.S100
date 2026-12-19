@@ -103,6 +103,8 @@ says which a source is.
 | `ISonarSource`, `ISonarSubscription` | A producer of pings and one reading of it, with its connection state. Implement it for a sonar whose software already decodes the pings. |
 | `PacketSonarSource` | A source made of a transport and a decoder. `ForPingFrames` takes a UDP or TCP address. |
 | `NmeaDepthSonarSource` | An echo sounder on an NMEA 0183 input. Take the lines from an `NmeaLineHub` to share the connection with AIS and position. |
+| [`GrpcSonarSource`](../EncDotNet.S100.Addins.Sonar/README.md) | An add-in, or a service on another computer. In its own package. |
+| `ReconnectingSonarSubscription` | The base of these sources' subscriptions: reads, waits and opens again. |
 | `SonarReplay` | A recording, replayed as if it were now. |
 | `ISonarPingTransport` | Where messages come from: `UdpSonarTransport`, `StreamSonarTransport` (`ForTcp`, or any stream, such as a serial port's) and `SonarCaptureTransport` (a capture file). |
 | `ISonarPacketDecoder` | What they mean: `SonarPingFrame` or `NmeaDepthDecoder`. Write your own for a vendor's protocol. |
