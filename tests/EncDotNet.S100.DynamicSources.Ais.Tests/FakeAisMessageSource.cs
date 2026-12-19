@@ -14,11 +14,19 @@ internal sealed class FakeAisMessageSource : IAisMessageSource
         Description = "Test fake.",
     };
 
+    public bool SupportsAreaUpdate { get; set; } = true;
+
+    public bool SupportsMmsiUpdate { get; set; } = true;
+
     public List<FakeAisSubscription> Subscriptions { get; } = new();
 
     public IAisSubscription Subscribe(AisSubscriptionRequest request)
     {
-        var sub = new FakeAisSubscription(request);
+        var sub = new FakeAisSubscription(request)
+        {
+            SupportsAreaUpdate = SupportsAreaUpdate,
+            SupportsMmsiUpdate = SupportsMmsiUpdate,
+        };
         Subscriptions.Add(sub);
         return sub;
     }
@@ -39,7 +47,11 @@ internal sealed class FakeAisSubscription : IAisSubscription
 
     public bool SupportsAreaUpdate { get; set; } = true;
 
+    public bool SupportsMmsiUpdate { get; set; } = true;
+
     public List<IReadOnlyList<BoundingBox>?> AreaUpdates { get; } = new();
+
+    public List<IReadOnlyCollection<uint>?> MmsiUpdates { get; } = new();
 
     public AisConnectionStatus ConnectionStatus { get; private set; } = AisConnectionStatus.Connected;
 
@@ -72,6 +84,15 @@ internal sealed class FakeAisSubscription : IAisSubscription
         if (!SupportsAreaUpdate) return false;
         AreaUpdates.Add(areas);
         _active = _active with { Areas = areas };
+        return true;
+    }
+
+    public bool TryUpdateMmsis(IReadOnlyCollection<uint>? mmsis)
+    {
+        if (!SupportsMmsiUpdate) return false;
+        var copy = mmsis is null ? null : mmsis.ToArray();
+        MmsiUpdates.Add(copy);
+        _active = _active with { Mmsis = copy };
         return true;
     }
 

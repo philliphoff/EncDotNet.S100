@@ -209,6 +209,79 @@ public sealed class SourceDatasetTests
     }
 
     [Fact]
+    public async Task Target_watches_keep_a_source_running_in_WatchOnly_and_clear_the_area_when_zoomed_out_or_hidden()
+    {
+        var views = new FakeViewportSet { View = Ocean };
+        var processor = new FakeHostedProcessor();
+        var watch = new FakeWatchTargets();
+        var shown = true;
+        using var activator = new HostedSourceActivator(
+            processor,
+            SourceActivation.BelowViewportSpan(5),
+            views,
+            isShownIn: _ => shown,
+            debounce: TimeSpan.Zero,
+            targetWatches: [watch]);
+
+        Assert.Equal(SourceRunState.WaitingForZoom, activator.State);
+        Assert.False(processor.IsActive);
+        Assert.Equal(0, processor.Starts);
+
+        // Pinning a vessel while zoomed out activates WatchOnly, clears area, and pushes pinned MMSIs.
+        watch.Set([366000001u]);
+        Assert.Equal(SourceRunState.WatchOnly, activator.State);
+        Assert.True(activator.IsRunning);
+        Assert.True(processor.IsActive);
+        Assert.Equal(1, processor.Starts);
+        Assert.Null(processor.Area);
+        Assert.Equal([366000001u], processor.PinnedMmsis);
+
+        // Zooming in transitions to Running and tells the view area while keeping pinned MMSIs.
+        views.Publish(Harbour);
+        await WaitUntilAsync(() => activator.State == SourceRunState.Running);
+        Assert.Equal(ToBounds(Harbour), processor.Area);
+        Assert.Equal([366000001u], processor.PinnedMmsis);
+
+        // Hiding the layer while pinned stays in WatchOnly and clears the area.
+        shown = false;
+        activator.Refresh();
+        Assert.Equal(SourceRunState.WatchOnly, activator.State);
+        Assert.True(processor.IsActive);
+        Assert.Null(processor.Area);
+
+        // Clearing the pinned targets pauses the hidden source and pushes the empty set.
+        watch.Set([]);
+        Assert.Equal(SourceRunState.Hidden, activator.State);
+        Assert.False(processor.IsActive);
+        Assert.Empty(processor.PinnedMmsis);
+    }
+
+    [Fact]
+    public void The_service_wires_ISourceWatchTargets_extensions_into_the_activator()
+    {
+        var registry = new SourceRegistry();
+        registry.Register(Registration(SourceActivation.BelowViewportSpan(5)));
+        var views = new FakeViewportSet { View = Ocean };
+        var watchExtension = new TargetWatchExtension("test.feed");
+        using var service = new SourceDatasetService(registry, views, extensions: [watchExtension]);
+        var entry = DatasetEntry.ForSource(registry.Resolve("test.feed"));
+        var processor = (FakeHostedProcessor)service.CreateProcessor("test.feed", options: null);
+
+        service.Attach(entry, processor);
+        Assert.False(service.IsRunning(entry.Id));
+
+        watchExtension.Set([366000123u]);
+        Assert.True(service.IsRunning(entry.Id));
+        Assert.True(processor.IsActive);
+        Assert.Null(processor.Area);
+        Assert.Equal([366000123u], processor.PinnedMmsis);
+
+        watchExtension.Set([]);
+        Assert.False(service.IsRunning(entry.Id));
+        Assert.Empty(processor.PinnedMmsis);
+    }
+
+    [Fact]
     public void The_service_runs_a_source_while_a_map_that_shows_it_is_in_range()
     {
         var second = new MapViewId("map-2");
@@ -563,6 +636,44 @@ public sealed class SourceDatasetTests
         }
     }
 
+    private sealed class FakeWatchTargets : ISourceWatchTargets
+    {
+        private HashSet<uint> _mmsis = [];
+
+        public IReadOnlySet<uint> Mmsis => _mmsis;
+
+        public event EventHandler? TargetsChanged;
+
+        public void Set(IEnumerable<uint> mmsis)
+        {
+            _mmsis = [.. mmsis];
+            TargetsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private sealed class TargetWatchExtension(string sourceId) : ISourceHostExtension, ISourceWatchTargets, IDisposable
+    {
+        private HashSet<uint> _mmsis = [];
+
+        public string SourceId => sourceId;
+
+        public IReadOnlySet<uint> Mmsis => _mmsis;
+
+        public event EventHandler? TargetsChanged;
+
+        public void Set(IEnumerable<uint> mmsis)
+        {
+            _mmsis = [.. mmsis];
+            TargetsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public IDisposable? Attach(DatasetEntry entry, IDatasetProcessor processor) => this;
+
+        public void Dispose()
+        {
+        }
+    }
+
     private sealed class FakeHostedProcessor : IHostedDatasetProcessor, ILiveDatasetProcessor
     {
         public DateTimeOffset? LastUpdated { get; set; }
@@ -581,6 +692,8 @@ public sealed class SourceDatasetTests
 
         public GeographicBounds? Area { get; private set; }
 
+        public IReadOnlyCollection<uint> PinnedMmsis { get; private set; } = [];
+
         public bool IsActive
         {
             get => _isActive;
@@ -592,6 +705,8 @@ public sealed class SourceDatasetTests
         public void Start() => Interlocked.Increment(ref _starts);
 
         public void UpdateArea(GeographicBounds? area) => Area = area;
+
+        public void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis) => PinnedMmsis = [.. mmsis];
 
         public FeatureInfo? GetFeatureInfo(string featureRef) => null;
 

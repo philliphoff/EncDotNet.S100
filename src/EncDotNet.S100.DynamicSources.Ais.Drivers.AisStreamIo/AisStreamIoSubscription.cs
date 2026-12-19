@@ -23,8 +23,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private IWebSocketTextTransport? _transport;
     private Task? _loop;
     private bool _disposed;
-    // Completed when the areas change, so they're sent without waiting for a message.
-    private TaskCompletionSource _areasChanged = NewSignal();
+    // Completed when the filter (areas or MMSIs) changes, so it's resent without waiting for a message.
+    private TaskCompletionSource _filterChanged = NewSignal();
     private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
     private string? _serverError;
     private bool _receivedMessage;
@@ -66,7 +66,21 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         lock (_stateLock)
         {
             _activeRequest = _activeRequest with { Areas = areas };
-            _areasChanged.TrySetResult();
+            _filterChanged.TrySetResult();
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces <see cref="AisSubscriptionRequest.Mmsis"/> in place and signals
+    /// the receive loop to resend the subscribe frame immediately.
+    /// </summary>
+    public bool TryUpdateMmsis(IReadOnlyCollection<uint>? mmsis)
+    {
+        lock (_stateLock)
+        {
+            _activeRequest = _activeRequest with { Mmsis = mmsis is null ? null : [.. mmsis] };
+            _filterChanged.TrySetResult();
         }
         return true;
     }
@@ -176,14 +190,14 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                Task areasChanged;
-                lock (_stateLock) areasChanged = _areasChanged.Task;
+                Task filterChanged;
+                lock (_stateLock) filterChanged = _filterChanged.Task;
 
                 receive ??= transport.ReceiveTextAsync(cancellationToken);
-                await Task.WhenAny(areasChanged, receive).ConfigureAwait(false);
-                if (areasChanged.IsCompleted)
+                await Task.WhenAny(filterChanged, receive).ConfigureAwait(false);
+                if (filterChanged.IsCompleted)
                 {
-                    lock (_stateLock) _areasChanged = NewSignal();
+                    lock (_stateLock) _filterChanged = NewSignal();
                     await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
                     continue;
                 }

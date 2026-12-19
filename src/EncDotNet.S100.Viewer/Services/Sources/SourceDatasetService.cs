@@ -121,7 +121,8 @@ internal sealed class SourceDatasetService : IDisposable
                 map => map is { } view ? entry.IsVisibleIn(view) : entry.IsVisibleAnywhere,
                 logger: _logger,
                 timeProvider: _time,
-                watches: [.. attached.OfType<ISourceWatchArea>()]);
+                watches: [.. attached.OfType<ISourceWatchArea>()],
+                targetWatches: [.. attached.OfType<ISourceWatchTargets>()]);
             onChanged = (_, _) => running.Refresh();
             entry.VisibilityChanged += onChanged;
 

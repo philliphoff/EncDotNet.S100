@@ -225,11 +225,11 @@ Console.WriteLine($"{anchored.IsDragging}, {anchored.OutsideBy?.TotalNauticalMil
 
 | Type | Purpose |
 | --- | --- |
-| `TargetTracker` | Thread-safe target tracker with `Ingest`, `IngestBatch`, `Sweep`, `GetSnapshot`, `ProjectAll`, and `GetHistory`. `SetSourcePriorities` ranks sources while it runs. |
-| `TargetTrackerOptions` | Plausibility limits, source priorities, deduplication window, thinning thresholds, CTRV decay, and lifecycle timeouts. |
+| `TargetTracker` | Thread-safe target tracker with `Ingest`, `IngestBatch`, `Sweep`, `GetSnapshot`, `ProjectAll`, `GetHistory`, and `SetPinnedTargets` (pinned targets transition to `TargetLifecycleState.Silent` instead of expiring and keep `PinnedHistoryRetention` history). `SetSourcePriorities` ranks sources while it runs. |
+| `TargetTrackerOptions` | Plausibility limits, source priorities, deduplication window, thinning thresholds, CTRV decay, lifecycle timeouts, and `PinnedHistoryRetention`. |
 | `TargetObservation` | Inbound kinematic fix tagged with `TargetId` and `SourceId`. |
 | `TrackedTargetSnapshot` | Immutable snapshot of fused kinematics, provenance, anomalies, and `History`. |
-| `TargetKinematics` | Pure WGS-84 dead reckoning (`Project`, `SamplePredictedPath`) and historical interpolation. |
+| `TargetKinematics` | Pure WGS-84 dead reckoning (`Project`, `SamplePredictedPath`) and historical interpolation. Holds `TargetLifecycleState.Silent` targets at their last-known position. |
 | `TrackSegment` / `TrackSample` | Gap-segmented, online-thinned past-track history. |
 | `EncounterAnalyzer` | Pairwise, reference-vs-all, spatial-grid all-pairs, and route-vs-targets CPA/TCPA, BCR/TBCR, ray crossing, and COLREGs analysis. |
 | `RouteProgress` / `EncounterRouteLeg` | Where a vessel is on the route it follows, by position and course, for `EncounterAnalyzer.EvaluateAgainstRoute`, which predicts whom it meets on the rest of it. |
@@ -253,6 +253,10 @@ Console.WriteLine($"{anchored.IsDragging}, {anchored.OutsideBy?.TotalNauticalMil
 | `Watch.AnchorWatch` | The vessels at anchor in watch areas: their anchor position and swing circle, whether they drag, and the anchorage or fairway they're in. `Update` returns them as `AnchoredVessel`s. |
 | `Watch.AnchorWatchVessel` / `Watch.AnchorWatchOptions` | A vessel as the anchor watch sees it (last report, speed, whether it reports At anchor or fast), and the watch's limits. |
 | `Watch.AnchorGrounds` | The charted `Anchorages`, `Fairways` (`AnchorGround`) and `Berths` (`AnchorBerth`) an anchor watch compares positions with. |
+| `Fleet.ImoNumber` / `Fleet.VesselKey` | Validated 7-digit IMO number (IMO check-digit rule) and durable vessel key preferring IMO with provisional MMSI fallback. |
+| `Fleet.VesselProfile` / `Fleet.FleetDefinition` | Managed vessel particulars (draft, air draft, UKC, weather limits, metadata) and named fleet rosters, serializable via `FleetManifestJson` and `FleetCsv`. |
+| `Fleet.FleetMonitor` / `Fleet.IVesselLastKnownStore` | Reconciles fleet rosters against `TargetTracker` snapshots and static metadata: IMO ↔ MMSI auto-binding and reflag re-binding, AIS vs. profile draft discrepancies, `Live`/`Stale`/`Silent`/`Unheard` presence, and last-known persistence. |
+| `Voyage.VoyageAssignment` / `Voyage.VoyageMonitor` | Binds a vessel to a sequence of `VoyageLeg`s and evaluates live adherence (`BeforeStart`, `OnTrack`, `OffTrack`, `Diverted`, `Arrived`, `SignalLost`) with Schmitt-trigger hysteresis, signed cross-track, live ETA, and schedule variance. |
 
 ## See also
 

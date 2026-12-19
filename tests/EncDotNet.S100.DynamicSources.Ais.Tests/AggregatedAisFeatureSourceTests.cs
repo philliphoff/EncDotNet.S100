@@ -312,9 +312,10 @@ public sealed class AggregatedAisFeatureSourceTests
     }
 
     [Fact]
-    public async Task A_provider_that_needs_an_area_waits_for_one_and_then_keeps_the_last()
+    public async Task A_provider_that_needs_an_area_waits_for_one_and_pauses_when_cleared()
     {
         var area = new EncDotNet.S100.Pipelines.BoundingBox(47, -123, 48, -122);
+        var nextArea = new EncDotNet.S100.Pipelines.BoundingBox(37, -123, 38, -122);
         var worldwide = new FakeAisMessageSource();
         await using var source = new AggregatedAisFeatureSource(
             "ais",
@@ -325,10 +326,18 @@ public sealed class AggregatedAisFeatureSourceTests
         Assert.Equal(AisConnectionState.NotStarted, Assert.Single(source.ProviderStatuses).Connection.State);
 
         source.UpdateArea(area);
-        Assert.Equal([area], Assert.Single(worldwide.Subscriptions).ActiveRequest.Areas);
+        var first = Assert.Single(worldwide.Subscriptions);
+        Assert.Equal([area], first.ActiveRequest.Areas);
+        Assert.False(first.Disposed);
 
         source.UpdateArea(null);
-        Assert.Equal([area], Assert.Single(worldwide.Subscriptions).ActiveRequest.Areas);
+        Assert.True(first.Disposed);
+        Assert.Equal(AisConnectionState.NotStarted, Assert.Single(source.ProviderStatuses).Connection.State);
+
+        source.UpdateArea(nextArea);
+        Assert.Equal(2, worldwide.Subscriptions.Count);
+        Assert.Equal([nextArea], worldwide.Subscriptions[1].ActiveRequest.Areas);
+        Assert.False(worldwide.Subscriptions[1].Disposed);
     }
 
     [Fact]

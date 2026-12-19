@@ -19,6 +19,7 @@ public sealed class TargetTracker
     private readonly TimeProvider _timeProvider;
     private readonly Lock _lock = new();
     private readonly Dictionary<TargetId, TrackState> _targets = [];
+    private HashSet<TargetId> _pinnedTargets = [];
     private TrackedTargetSnapshot[]? _cachedSnapshot;
 
     /// <summary>Creates a target tracker.</summary>
@@ -45,6 +46,45 @@ public sealed class TargetTracker
         lock (_lock)
         {
             _options = _options with { SourcePriorities = priorities };
+        }
+    }
+
+    /// <summary>
+    /// Replaces the set of pinned target identifiers. Pinned targets are never
+    /// evicted on <see cref="Sweep(DateTimeOffset)"/>; once past the lost-expiry
+    /// window they transition to <see cref="TargetLifecycleState.Silent"/> and
+    /// retain history up to <see cref="TargetTrackerOptions.PinnedHistoryRetention"/>.
+    /// </summary>
+    /// <param name="pinned">Target identifiers to keep pinned.</param>
+    public void SetPinnedTargets(IEnumerable<TargetId> pinned)
+    {
+        ArgumentNullException.ThrowIfNull(pinned);
+        var next = new HashSet<TargetId>(pinned);
+        lock (_lock)
+        {
+            _pinnedTargets = next;
+        }
+    }
+
+    /// <summary>Returns a snapshot of the currently pinned target identifiers.</summary>
+    public IReadOnlySet<TargetId> PinnedTargets
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return new HashSet<TargetId>(_pinnedTargets);
+            }
+        }
+    }
+
+    /// <summary>Returns whether <paramref name="id"/> is currently pinned.</summary>
+    /// <param name="id">Target identifier.</param>
+    public bool IsPinned(TargetId id)
+    {
+        lock (_lock)
+        {
+            return _pinnedTargets.Contains(id);
         }
     }
 
@@ -96,7 +136,8 @@ public sealed class TargetTracker
                 };
             }
 
-            var result = state.Ingest(observation, _options);
+            var isPinned = _pinnedTargets.Contains(observation.Id);
+            var result = state.Ingest(observation, _options, isPinned);
             if (result.Status is ObservationIngestStatus.Updated
                 or ObservationIngestStatus.BackfilledHistory
                 or ObservationIngestStatus.Deduplicated)
@@ -178,12 +219,26 @@ public sealed class TargetTracker
                     continue;
                 }
 
+                var isPinned = _pinnedTargets.Contains(id);
                 var lostThreshold = state.IsStationary
                     ? _options.StationaryLostAfter
                     : _options.MovingLostAfter;
 
                 if (silence >= lostThreshold + _options.ExpireAfterLost)
                 {
+                    if (isPinned)
+                    {
+                        if (state.LifecycleState != TargetLifecycleState.Silent)
+                        {
+                            state.LifecycleState = TargetLifecycleState.Silent;
+                            state.InvalidateSnapshot();
+                            (transitioned ??= []).Add(id);
+                        }
+
+                        state.PruneHistory(now, _options, isPinned: true);
+                        continue;
+                    }
+
                     (expired ??= []).Add(id);
                     continue;
                 }
@@ -196,7 +251,7 @@ public sealed class TargetTracker
                     (transitioned ??= []).Add(id);
                 }
 
-                state.PruneHistory(now, _options);
+                state.PruneHistory(now, _options, isPinned);
             }
 
             if (expired is not null)
@@ -448,7 +503,7 @@ public sealed class TargetTracker
             return _snapshot;
         }
 
-        public ObservationIngestResult Ingest(TargetObservation obs, TargetTrackerOptions options)
+        public ObservationIngestResult Ingest(TargetObservation obs, TargetTrackerOptions options, bool isPinned = false)
         {
             var newPriority = options.GetSourcePriority(obs.SourceId);
             var lastPriority = options.GetSourcePriority(LastSourceId);
@@ -487,7 +542,8 @@ public sealed class TargetTracker
             if (obs.Timestamp < LastObserved)
             {
                 Anomalies |= TargetAnomaly.OutOfOrderTimestamp;
-                if (LastObserved - obs.Timestamp > options.HistoryRetention)
+                var retention = EffectiveHistoryRetention(options, isPinned);
+                if (LastObserved - obs.Timestamp > retention)
                 {
                     return new ObservationIngestResult
                     {
@@ -507,7 +563,7 @@ public sealed class TargetTracker
                     }
 
                     ObservationCount++;
-                    EnforceHistoryLimits(LastObserved, options);
+                    EnforceHistoryLimits(LastObserved, options, isPinned);
                     _snapshot = null;
                     return new ObservationIngestResult
                     {
@@ -534,7 +590,7 @@ public sealed class TargetTracker
 
             if (distanceMetres > maxAllowedMetres)
             {
-                return HandleImplausibleJump(obs, options);
+                return HandleImplausibleJump(obs, options, isPinned);
             }
 
             // Plausible normal observation: clear any pending jump candidates.
@@ -559,7 +615,7 @@ public sealed class TargetTracker
                 _segments[^1].Append(sample, options);
             }
 
-            EnforceHistoryLimits(LastObserved, options);
+            EnforceHistoryLimits(LastObserved, options, isPinned);
             _snapshot = null;
 
             return new ObservationIngestResult
@@ -569,15 +625,15 @@ public sealed class TargetTracker
             };
         }
 
-        public void PruneHistory(DateTimeOffset now, TargetTrackerOptions options)
+        public void PruneHistory(DateTimeOffset now, TargetTrackerOptions options, bool isPinned = false)
         {
-            if (EnforceHistoryLimits(now, options))
+            if (EnforceHistoryLimits(now, options, isPinned))
             {
                 _snapshot = null;
             }
         }
 
-        private ObservationIngestResult HandleImplausibleJump(TargetObservation obs, TargetTrackerOptions options)
+        private ObservationIngestResult HandleImplausibleJump(TargetObservation obs, TargetTrackerOptions options, bool isPinned)
         {
             Anomalies |= TargetAnomaly.ImplausibleJump;
 
@@ -651,7 +707,7 @@ public sealed class TargetTracker
 
             _segments.Add(newSegment);
             _pendingJump.Clear();
-            EnforceHistoryLimits(LastObserved, options);
+            EnforceHistoryLimits(LastObserved, options, isPinned);
             _snapshot = null;
 
             return new ObservationIngestResult
@@ -755,10 +811,15 @@ public sealed class TargetTracker
             }
         }
 
-        private bool EnforceHistoryLimits(DateTimeOffset referenceNow, TargetTrackerOptions options)
+        private static TimeSpan EffectiveHistoryRetention(TargetTrackerOptions options, bool isPinned) =>
+            isPinned && options.PinnedHistoryRetention > options.HistoryRetention
+                ? options.PinnedHistoryRetention
+                : options.HistoryRetention;
+
+        private bool EnforceHistoryLimits(DateTimeOffset referenceNow, TargetTrackerOptions options, bool isPinned)
         {
             var changed = false;
-            var cutoff = referenceNow - options.HistoryRetention;
+            var cutoff = referenceNow - EffectiveHistoryRetention(options, isPinned);
 
             for (var i = _segments.Count - 1; i >= 0; i--)
             {

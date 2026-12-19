@@ -18,8 +18,8 @@ namespace EncDotNet.S100.Viewer.Services.Sources;
 /// §2.5) is within its activation range, and the area it's told is the box
 /// around those maps' views, so a map the user isn't working in still gets
 /// its traffic, and a map that hides the source doesn't widen the area.
-/// An <see cref="ISourceWatchArea"/> keeps it running beyond that, for its
-/// own areas only.
+/// An <see cref="ISourceWatchArea"/> or <see cref="ISourceWatchTargets"/> keeps
+/// it running beyond that, for its own areas or watched vessels only.
 /// </remarks>
 internal sealed class HostedSourceActivator : IDisposable
 {
@@ -34,7 +34,9 @@ internal sealed class HostedSourceActivator : IDisposable
     private readonly object _lock = new();
     private readonly Func<MapViewId?, bool> _isShownIn;
     private readonly IReadOnlyList<ISourceWatchArea> _watches;
+    private readonly IReadOnlyList<ISourceWatchTargets> _targetWatches;
     private GeographicBounds[]? _toldAreas;
+    private HashSet<uint>? _toldPinned;
     private IReadOnlyList<(MapViewId View, GeographicBounds Bounds)> _views = [];
     private bool _started;
     private bool _disposed;
@@ -57,6 +59,7 @@ internal sealed class HostedSourceActivator : IDisposable
     /// <param name="logger">The logger.</param>
     /// <param name="timeProvider">Clock for any local debounce timer; defaults to <see cref="TimeProvider.System"/>.</param>
     /// <param name="watches">Areas the source is wanted for whatever the maps show.</param>
+    /// <param name="targetWatches">Vessels (by MMSI) the source is wanted for whatever the maps show.</param>
     public HostedSourceActivator(
         IHostedDatasetProcessor processor,
         SourceActivation activation,
@@ -65,7 +68,8 @@ internal sealed class HostedSourceActivator : IDisposable
         TimeSpan? debounce = null,
         ILogger? logger = null,
         TimeProvider? timeProvider = null,
-        IReadOnlyList<ISourceWatchArea>? watches = null)
+        IReadOnlyList<ISourceWatchArea>? watches = null,
+        IReadOnlyList<ISourceWatchTargets>? targetWatches = null)
     {
         ArgumentNullException.ThrowIfNull(processor);
         ArgumentNullException.ThrowIfNull(activation);
@@ -76,6 +80,7 @@ internal sealed class HostedSourceActivator : IDisposable
         _logger = logger ?? NullLogger.Instance;
         _isShownIn = isShownIn;
         _watches = watches ?? [];
+        _targetWatches = targetWatches ?? [];
         _views = viewports is null ? [] : ToBounds(viewports.Current);
 
         var effectiveDebounce = debounce ?? (viewports is ISettledMapViewportSet ? TimeSpan.Zero : DefaultDebounce);
@@ -91,6 +96,8 @@ internal sealed class HostedSourceActivator : IDisposable
             _viewports.ViewportsChanged += OnViewportsChanged;
         foreach (var watch in _watches)
             watch.AreasChanged += OnWatchChanged;
+        foreach (var watch in _targetWatches)
+            watch.TargetsChanged += OnWatchChanged;
         Apply(updateArea: true);
     }
 
@@ -152,7 +159,9 @@ internal sealed class HostedSourceActivator : IDisposable
                 var area = AreaInRange(_activation, shown, out var inRange);
                 var forView = anyShown && inRange;
                 var watched = _watches.SelectMany(w => w.Areas).ToArray();
-                var active = forView || watched.Length > 0;
+                var pinned = CollectPinnedTargets();
+                var active = forView || watched.Length > 0 || pinned.Count > 0;
+                TellPinned(pinned);
                 if (updateArea && active)
                     TellArea(forView, area, watched);
                 else if (!active)
@@ -184,21 +193,53 @@ internal sealed class HostedSourceActivator : IDisposable
     }
 
     /// <summary>
+    /// Collects the union of watched MMSIs across all <see cref="_targetWatches"/>.
+    /// Called under <see cref="_lock"/>.
+    /// </summary>
+    private HashSet<uint> CollectPinnedTargets()
+    {
+        var pinned = new HashSet<uint>();
+        foreach (var watch in _targetWatches)
+        {
+            foreach (var mmsi in watch.Mmsis)
+                pinned.Add(mmsi);
+        }
+
+        return pinned;
+    }
+
+    /// <summary>
+    /// Pushes the watched vessel MMSIs to the processor when they change.
+    /// Called under <see cref="_lock"/>.
+    /// </summary>
+    private void TellPinned(HashSet<uint> pinned)
+    {
+        if (_targetWatches.Count == 0)
+            return;
+        if (_toldPinned is null ? pinned.Count == 0 : _toldPinned.SetEquals(pinned))
+            return;
+        _processor.UpdatePinnedMmsis([.. pinned]);
+        _toldPinned = pinned;
+    }
+
+    /// <summary>
     /// Tells the source the area in view, if it runs for one, and the watched
     /// areas. They stay separate: a box around a distant own ship and view
     /// could span an ocean. Called under <see cref="_lock"/>.
     /// </summary>
     private void TellArea(bool forView, GeographicBounds? view, GeographicBounds[] watched)
     {
-        // An unknown view asks for everything, watched areas included.
-        if (watched.Length == 0 || (forView && view is null))
+        var viewArea = forView ? view : null;
+        // An unknown view asks for everything, watched areas included; when running
+        // only for watched targets (!forView && watched.Length == 0), clear the area.
+        if (watched.Length == 0 || (forView && viewArea is null))
         {
             _toldAreas = null;
-            _processor.UpdateArea(view);
+            _processor.UpdateArea(viewArea);
             return;
         }
 
-        GeographicBounds[] areas = forView && view is { } inView ? [inView, .. watched] : watched;
+        GeographicBounds[] areas = forView && viewArea is { } inView ? [inView, .. watched] : watched;
         // Panning while zoomed out leaves the watched areas as they were.
         if (_toldAreas is not null && areas.AsSpan().SequenceEqual(_toldAreas))
             return;
@@ -289,6 +330,8 @@ internal sealed class HostedSourceActivator : IDisposable
             _viewports.ViewportsChanged -= OnViewportsChanged;
         foreach (var watch in _watches)
             watch.AreasChanged -= OnWatchChanged;
+        foreach (var watch in _targetWatches)
+            watch.TargetsChanged -= OnWatchChanged;
     }
 }
 
@@ -304,6 +347,9 @@ internal enum SourceRunState
     /// <summary>It's running.</summary>
     Running,
 
-    /// <summary>Hidden or zoomed out too far, it's running only for an <see cref="ISourceWatchArea"/>.</summary>
+    /// <summary>
+    /// Hidden or zoomed out too far, it's running only for an
+    /// <see cref="ISourceWatchArea"/> or <see cref="ISourceWatchTargets"/>.
+    /// </summary>
     WatchOnly,
 }

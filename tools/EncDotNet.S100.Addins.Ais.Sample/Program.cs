@@ -182,6 +182,7 @@ internal sealed class SampleAisProviderService(IHostApplicationLifetime lifetime
             SupportsMmsiFilter = true,
             SupportsTargetLost = true,
             MaxViewportSpanDegrees = 0,
+            SupportsLiveMmsiUpdate = true,
         });
 
     public override async Task Stream(
@@ -205,10 +206,10 @@ internal sealed class SampleAisProviderService(IHostApplicationLifetime lifetime
             : 200;
 
         var currentAreas = AreasOf(subscribe.Areas, subscribe.Area);
-        var areaGate = new Lock();
-        var mmsiFilter = subscribe.Mmsis.Count > 0 ? new HashSet<uint>(subscribe.Mmsis) : null;
+        var filterGate = new Lock();
+        var currentMmsis = subscribe.Mmsis.Count > 0 ? new HashSet<uint>(subscribe.Mmsis) : null;
 
-        // Read live area updates concurrently while streaming batches.
+        // Read live area and MMSI filter updates concurrently while streaming batches.
         var readerTask = Task.Run(async () =>
         {
             try
@@ -217,10 +218,18 @@ internal sealed class SampleAisProviderService(IHostApplicationLifetime lifetime
                 {
                     if (requestStream.Current.CommandCase == AisClientCommand.CommandOneofCase.UpdateArea)
                     {
-                        lock (areaGate)
+                        lock (filterGate)
                         {
                             var update = requestStream.Current.UpdateArea;
                             currentAreas = AreasOf(update.Areas, update.Area);
+                        }
+                    }
+                    else if (requestStream.Current.CommandCase == AisClientCommand.CommandOneofCase.UpdateMmsis)
+                    {
+                        lock (filterGate)
+                        {
+                            var update = requestStream.Current.UpdateMmsis;
+                            currentMmsis = update.Mmsis.Count > 0 ? new HashSet<uint>(update.Mmsis) : null;
                         }
                     }
                 }
@@ -247,9 +256,11 @@ internal sealed class SampleAisProviderService(IHostApplicationLifetime lifetime
                 };
 
                 IReadOnlyList<GeoBoundingBox> areas;
-                lock (areaGate)
+                HashSet<uint>? mmsiFilter;
+                lock (filterGate)
                 {
                     areas = currentAreas;
+                    mmsiFilter = currentMmsis;
                 }
 
                 // Vessel 1 in Puget Sound (47.60, -122.40) moving north.

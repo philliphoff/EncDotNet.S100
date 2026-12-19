@@ -54,7 +54,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     public bool IsExpired { get; private set; }
 
     /// <summary>Whether it stopped reporting.</summary>
-    public bool IsLost => Vessel.State == TargetLifecycleState.Lost || Alert?.IsSignalLost == true;
+    public bool IsLost => Vessel.State is TargetLifecycleState.Lost or TargetLifecycleState.Silent || Alert?.IsSignalLost == true;
 
     /// <summary>Its encounter while it's heard and either alerts or is under way and approaching.</summary>
     public VesselEncounter? Approach =>

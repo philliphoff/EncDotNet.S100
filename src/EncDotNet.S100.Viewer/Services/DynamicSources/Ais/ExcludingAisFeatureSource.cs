@@ -52,6 +52,7 @@ internal sealed class ExcludingAisFeatureSource :
     IStartableDynamicSource,
     IMultiAreaDynamicSource,
     IAreaFilteredDynamicSource,
+    IPinnedTargetsDynamicSource,
     IPausableDynamicSource,
     IDynamicSourceHealth,
     IAsyncDisposable
@@ -173,11 +174,16 @@ internal sealed class ExcludingAisFeatureSource :
             UpdateArea(areas[0]);
     }
 
+    /// <summary>Passes the pinned vessel MMSIs to the wrapped source, when it supports pinned targets.</summary>
+    public void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis) =>
+        (_inner as IPinnedTargetsDynamicSource)?.UpdatePinnedMmsis(mmsis);
+
     /// <summary>
     /// Whether some map shows the targets in a view narrow enough to send on.
     /// The inputs don't pause: while it's <see langword="false"/> there's no
     /// area, so a receiver or an add-in reports everything it has, and a
-    /// worldwide feed keeps the last area it was given.
+    /// worldwide feed pauses its area subscription while keeping any pinned
+    /// target subscription running.
     /// </summary>
     public bool IsActive
     {

@@ -11,7 +11,8 @@ public enum AisAreaUse
 
     /// <summary>
     /// It isn't connected until there's an area, such as a worldwide feed.
-    /// Once connected it keeps the last area it was given.
+    /// When the area is cleared (<see langword="null"/>), the area subscription
+    /// is paused until another area is supplied.
     /// </summary>
     Required,
 }

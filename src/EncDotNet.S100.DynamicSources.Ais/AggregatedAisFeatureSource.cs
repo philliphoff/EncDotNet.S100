@@ -36,6 +36,7 @@ public sealed class AggregatedAisFeatureSource :
     ITimeDependentDynamicSource,
     IStartableDynamicSource,
     IMultiAreaDynamicSource,
+    IPinnedTargetsDynamicSource,
     IDynamicSourceHealth,
     IAsyncDisposable
 {
@@ -57,6 +58,7 @@ public sealed class AggregatedAisFeatureSource :
     private readonly Dictionary<uint, AisNavigationStatus> _navigationStatusByMmsi = [];
     private readonly Dictionary<uint, Dictionary<string, DateTimeOffset>> _receivedByMmsi = [];
     private readonly HashSet<uint> _ownVesselMmsis = [];
+    private HashSet<uint> _pinnedMmsis = [];
     private HashSet<uint> _encounterExclusions = [];
     private AisTrafficOptions _trafficOptions;
     private AisSubscriptionRequest _request;
@@ -167,6 +169,18 @@ public sealed class AggregatedAisFeatureSource :
             lock (_gate)
             {
                 return _lastError;
+            }
+        }
+    }
+
+    /// <summary>Returns a snapshot of the currently pinned vessel MMSIs.</summary>
+    public IReadOnlySet<uint> PinnedMmsis
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return new HashSet<uint>(_pinnedMmsis);
             }
         }
     }
@@ -299,6 +313,7 @@ public sealed class AggregatedAisFeatureSource :
         if (shouldSubscribe)
         {
             SubscribeSlot(slot);
+            SyncPinnedSubscription(slot);
         }
 
         ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
@@ -373,6 +388,7 @@ public sealed class AggregatedAisFeatureSource :
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ProviderSlot? slot;
         IAisSubscription? subscription;
+        IAisSubscription? pinnedSubscription;
         lock (_gate)
         {
             if (!_providers.TryGetValue(providerId, out slot))
@@ -383,11 +399,17 @@ public sealed class AggregatedAisFeatureSource :
             _providers.Remove(providerId);
             ApplyPrioritiesLocked();
             subscription = slot.DetachSubscription();
+            pinnedSubscription = slot.DetachPinnedSubscription();
         }
 
         if (subscription is not null)
         {
             await subscription.DisposeAsync().ConfigureAwait(false);
+        }
+
+        if (pinnedSubscription is not null)
+        {
+            await pinnedSubscription.DisposeAsync().ConfigureAwait(false);
         }
 
         ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
@@ -413,6 +435,7 @@ public sealed class AggregatedAisFeatureSource :
         foreach (var slot in toSubscribe)
         {
             SubscribeSlot(slot);
+            SyncPinnedSubscription(slot);
         }
     }
 
@@ -439,6 +462,39 @@ public sealed class AggregatedAisFeatureSource :
         SetAreas(areas);
     }
 
+    /// <inheritdoc />
+    public void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis)
+    {
+        ArgumentNullException.ThrowIfNull(mmsis);
+        var next = new HashSet<uint>(mmsis);
+        List<ProviderSlot> slots;
+        bool started;
+
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            if (_pinnedMmsis.SetEquals(next))
+            {
+                return;
+            }
+
+            _pinnedMmsis = next;
+            _tracker.SetPinnedTargets(next.Select(TargetId.ForMmsi));
+            started = _started;
+            slots = [.. _providers.Values];
+        }
+
+        if (!started)
+        {
+            return;
+        }
+
+        foreach (var slot in slots)
+        {
+            SyncPinnedSubscription(slot);
+        }
+    }
+
     private void SetAreas(IReadOnlyList<BoundingBox>? areas)
     {
         List<ProviderSlot> slots;
@@ -458,9 +514,25 @@ public sealed class AggregatedAisFeatureSource :
 
         foreach (var slot in slots)
         {
-            if (slot.Entry.AreaUse == AisAreaUse.Ignore
-                || (slot.Entry.AreaUse == AisAreaUse.Required && _request.Areas is null))
+            if (slot.Entry.AreaUse == AisAreaUse.Ignore)
             {
+                continue;
+            }
+
+            if (slot.Entry.AreaUse == AisAreaUse.Required && areas is null)
+            {
+                IAisSubscription? pausedPrimary;
+                lock (_gate)
+                {
+                    pausedPrimary = slot.DetachSubscription();
+                }
+
+                if (pausedPrimary is not null)
+                {
+                    DisposeInBackground(pausedPrimary);
+                    ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
+                }
+
                 continue;
             }
 
@@ -481,7 +553,7 @@ public sealed class AggregatedAisFeatureSource :
 
             if (toDispose is not null)
             {
-                _ = toDispose.DisposeAsync().AsTask();
+                DisposeInBackground(toDispose);
             }
 
             if (needSubscribe)
@@ -657,6 +729,11 @@ public sealed class AggregatedAisFeatureSource :
                 {
                     subscriptions.Add(sub);
                 }
+
+                if (slot.DetachPinnedSubscription() is { } pinnedSub)
+                {
+                    subscriptions.Add(pinnedSub);
+                }
             }
 
             _providers.Clear();
@@ -686,13 +763,14 @@ public sealed class AggregatedAisFeatureSource :
             var subscription = slot.Entry.MessageSource.Subscribe(request);
             lock (_gate)
             {
-                // Removed, replaced or already subscribed meanwhile.
+                // Removed, replaced, paused or already subscribed meanwhile.
                 if (_disposed
                     || slot.Subscription is not null
+                    || (slot.Entry.AreaUse == AisAreaUse.Required && _request.Areas is null)
                     || !_providers.TryGetValue(slot.Entry.ProviderId, out var current)
                     || !ReferenceEquals(current, slot))
                 {
-                    _ = subscription.DisposeAsync().AsTask();
+                    DisposeInBackground(subscription);
                     return;
                 }
 
@@ -727,6 +805,166 @@ public sealed class AggregatedAisFeatureSource :
 
         // The connection may have moved on before its handler was attached.
         ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SyncPinnedSubscription(ProviderSlot slot)
+    {
+        if (slot.Entry.AreaUse == AisAreaUse.Ignore)
+        {
+            return;
+        }
+
+        IAisSubscription? toDispose = null;
+        uint[]? toSubscribe = null;
+        var statusChanged = false;
+
+        lock (_gate)
+        {
+            if (_disposed
+                || !_started
+                || !_providers.TryGetValue(slot.Entry.ProviderId, out var current)
+                || !ReferenceEquals(current, slot))
+            {
+                return;
+            }
+
+            if (_pinnedMmsis.Count == 0)
+            {
+                toDispose = slot.DetachPinnedSubscription();
+                slot.PinnedSubscribeError = null;
+                statusChanged = toDispose is not null;
+            }
+            else
+            {
+                uint[] snapshot = [.. _pinnedMmsis];
+                if (slot.PinnedSubscription is { } existing)
+                {
+                    if (!existing.TryUpdateMmsis(snapshot))
+                    {
+                        toDispose = slot.DetachPinnedSubscription();
+                        toSubscribe = snapshot;
+                    }
+                }
+                else
+                {
+                    toSubscribe = snapshot;
+                }
+            }
+        }
+
+        if (toDispose is not null)
+        {
+            DisposeInBackground(toDispose);
+        }
+
+        if (toSubscribe is not null)
+        {
+            SubscribePinnedSlot(slot, toSubscribe);
+        }
+        else if (statusChanged)
+        {
+            ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void SubscribePinnedSlot(ProviderSlot slot, uint[] mmsis)
+    {
+        if (slot.Entry.AreaUse == AisAreaUse.Ignore || mmsis.Length == 0)
+        {
+            return;
+        }
+
+        AisSubscriptionRequest request;
+        lock (_gate)
+        {
+            request = new AisSubscriptionRequest
+            {
+                Areas = null,
+                Mmsis = mmsis,
+                Include = _request.Include,
+            };
+        }
+
+        IAisSubscription? toDispose = null;
+        var needResync = false;
+        try
+        {
+            var subscription = slot.Entry.MessageSource.Subscribe(request);
+            lock (_gate)
+            {
+                // Removed, disposed, cleared, or already subscribed meanwhile.
+                if (_disposed
+                    || !_started
+                    || _pinnedMmsis.Count == 0
+                    || slot.PinnedSubscription is not null
+                    || !_providers.TryGetValue(slot.Entry.ProviderId, out var current)
+                    || !ReferenceEquals(current, slot))
+                {
+                    toDispose = subscription;
+                }
+                else
+                {
+                    slot.AttachPinnedSubscription(
+                        subscription,
+                        (_, report) => OnPositionReport(slot, report),
+                        (_, data) => OnStaticVoyageData(slot, data),
+                        (_, lost) => OnTargetLost(slot, lost),
+                        (_, _) => ProviderStatusesChanged?.Invoke(this, EventArgs.Empty));
+                    slot.PinnedSubscribeError = null;
+
+                    // The pinned set may have changed while it subscribed.
+                    if (!_pinnedMmsis.SetEquals(mmsis))
+                    {
+                        uint[] latest = [.. _pinnedMmsis];
+                        if (!subscription.TryUpdateMmsis(latest))
+                        {
+                            toDispose = slot.DetachPinnedSubscription();
+                            needResync = true;
+                        }
+                    }
+
+                    if (!needResync)
+                    {
+                        // Only now that the handlers are attached may the driver raise reports.
+                        subscription.Start();
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            lock (_gate)
+            {
+                slot.PinnedSubscribeError = ex.Message;
+                _lastError = ex;
+            }
+        }
+
+        if (toDispose is not null)
+        {
+            DisposeInBackground(toDispose);
+        }
+
+        if (needResync)
+        {
+            SyncPinnedSubscription(slot);
+            return;
+        }
+
+        ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static void DisposeInBackground(IAisSubscription subscription)
+    {
+        var task = subscription.DisposeAsync();
+        if (!task.IsCompletedSuccessfully)
+        {
+            _ = task.AsTask().ContinueWith(
+                static t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
     }
 
     private void OnPositionReport(ProviderSlot slot, AisPositionReport report)
@@ -952,7 +1190,8 @@ public sealed class AggregatedAisFeatureSource :
         TryParseMmsi(snap.Id, out mmsi)
         && IsClassAllowedLocked(mmsi)
         && !_ownVesselMmsis.Contains(mmsi)
-        && !_encounterExclusions.Contains(mmsi);
+        && !_encounterExclusions.Contains(mmsi)
+        && snap.LifecycleState != TargetLifecycleState.Silent;
 
     // The vessels that take part in close approaches, projected to a time.
     private List<WatchVessel> WatchVesselsLocked(DateTimeOffset now)
@@ -1042,6 +1281,7 @@ public sealed class AggregatedAisFeatureSource :
             }
         }
 
+        var hadEncounters = _encountersByMmsi.Count > 0;
         _encountersByMmsi.Clear();
         foreach (var assessment in assessments)
         {
@@ -1058,7 +1298,7 @@ public sealed class AggregatedAisFeatureSource :
             _alertingMmsis.Add(mmsi);
         }
 
-        return (assessments, alertsChanged || assessments.Count > 0);
+        return (assessments, alertsChanged || assessments.Count > 0 || hadEncounters);
     }
 
     private void RebuildSnapshotLocked(DateTimeOffset referenceTime)
@@ -1155,6 +1395,7 @@ public sealed class AggregatedAisFeatureSource :
 
             // Curved CTRV or straight predicted path from the evaluated position.
             if (!snap.IsStationary
+                && projected.LifecycleState != TargetLifecycleState.Silent
                 && _trafficOptions.PredictionHorizon > TimeSpan.Zero
                 && projected.SpeedOverGround is { TotalKnots: > 0.0 }
                 && (projected.CourseOverGround ?? projected.Heading) is not null)
@@ -1357,6 +1598,10 @@ public sealed class AggregatedAisFeatureSource :
         private EventHandler<AisStaticVoyageData>? _staticHandler;
         private EventHandler<AisTargetLost>? _lostHandler;
         private EventHandler? _statusHandler;
+        private EventHandler<AisPositionReport>? _pinnedPosHandler;
+        private EventHandler<AisStaticVoyageData>? _pinnedStaticHandler;
+        private EventHandler<AisTargetLost>? _pinnedLostHandler;
+        private EventHandler? _pinnedStatusHandler;
 
         // Arrivals per second over the last minute: a busy feed sends hundreds a second.
         private readonly int[] _arrivals = new int[60];
@@ -1364,9 +1609,11 @@ public sealed class AggregatedAisFeatureSource :
 
         public AisProviderEntry Entry { get; } = entry;
         public IAisSubscription? Subscription { get; private set; }
+        public IAisSubscription? PinnedSubscription { get; private set; }
         public long MessageCount { get; private set; }
         public DateTimeOffset? LastReceivedAt { get; private set; }
         public string? SubscribeError { get; set; }
+        public string? PinnedSubscribeError { get; set; }
         public int Priority { get; set; } = entry.Priority;
 
         public void AttachSubscription(
@@ -1407,6 +1654,44 @@ public sealed class AggregatedAisFeatureSource :
             return sub;
         }
 
+        public void AttachPinnedSubscription(
+            IAisSubscription subscription,
+            EventHandler<AisPositionReport> posHandler,
+            EventHandler<AisStaticVoyageData> staticHandler,
+            EventHandler<AisTargetLost> lostHandler,
+            EventHandler statusHandler)
+        {
+            PinnedSubscription = subscription;
+            _pinnedPosHandler = posHandler;
+            _pinnedStaticHandler = staticHandler;
+            _pinnedLostHandler = lostHandler;
+            _pinnedStatusHandler = statusHandler;
+            subscription.PositionReportReceived += posHandler;
+            subscription.StaticVoyageDataReceived += staticHandler;
+            subscription.TargetLost += lostHandler;
+            subscription.ConnectionStatusChanged += statusHandler;
+        }
+
+        public IAisSubscription? DetachPinnedSubscription()
+        {
+            var sub = PinnedSubscription;
+            if (sub is null)
+            {
+                return null;
+            }
+
+            if (_pinnedPosHandler is not null) sub.PositionReportReceived -= _pinnedPosHandler;
+            if (_pinnedStaticHandler is not null) sub.StaticVoyageDataReceived -= _pinnedStaticHandler;
+            if (_pinnedLostHandler is not null) sub.TargetLost -= _pinnedLostHandler;
+            if (_pinnedStatusHandler is not null) sub.ConnectionStatusChanged -= _pinnedStatusHandler;
+            PinnedSubscription = null;
+            _pinnedPosHandler = null;
+            _pinnedStaticHandler = null;
+            _pinnedLostHandler = null;
+            _pinnedStatusHandler = null;
+            return sub;
+        }
+
         public void RecordMessage(DateTimeOffset receivedAt)
         {
             MessageCount++;
@@ -1442,13 +1727,17 @@ public sealed class AggregatedAisFeatureSource :
                 ProviderId = Entry.ProviderId,
                 DisplayName = Entry.MessageSource.Metadata.DisplayName,
                 Priority = Priority,
-                IsSubscribed = Subscription is not null,
+                IsSubscribed = Subscription is not null || PinnedSubscription is not null,
                 MessageCount = MessageCount,
                 MessagesInLastMinute = _arrivals.Sum(),
                 LastReceivedAt = LastReceivedAt,
                 Connection = SubscribeError is { } error
                     ? new AisConnectionStatus { State = AisConnectionState.Stopped, Error = error }
-                    : Subscription?.ConnectionStatus ?? AisConnectionStatus.NotStarted,
+                    : Subscription?.ConnectionStatus
+                        ?? PinnedSubscription?.ConnectionStatus
+                        ?? (PinnedSubscribeError is { } pinnedError
+                            ? new AisConnectionStatus { State = AisConnectionState.Stopped, Error = pinnedError }
+                            : AisConnectionStatus.NotStarted),
             };
         }
     }
