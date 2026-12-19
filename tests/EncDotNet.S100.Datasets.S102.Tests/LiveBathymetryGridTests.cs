@@ -264,4 +264,57 @@ public sealed class LiveBathymetryGridTests
         Assert.True(grid.TotalAcceptedObservations > 0);
         Assert.True(grid.TileCount <= 32);
     }
+
+    [Fact]
+    public void ConfirmedDepth_NeedsSeparatePingsAtOrAboveIt()
+    {
+        var grid = new LiveBathymetryGrid(new LiveBathymetryGridOptions { CellSize = 1.0, TileSize = 8 });
+        void Ping(int second, params float[] depths) =>
+            grid.Ingest(depths.Select(d => new LiveBathymetryObservation(1, 1, d, 0.2f, 0.9f, BaseTime.AddSeconds(second))).ToArray());
+
+        // Several beams of one ping are one observation.
+        Ping(0, 10.2f, 10.1f, 10.4f);
+        Assert.Null(grid.TrySampleNative(1, 1)?.ConfirmedDepth);
+
+        // A single false echo takes over Depth, but is never confirmed.
+        Ping(1, 1.0f);
+        Ping(2, 10.0f);
+        Ping(3, 10.3f);
+        Ping(4, 10.3f);
+        Assert.Equal(1.0f, grid.TrySampleNative(1, 1)?.Depth);
+        Assert.Equal(10.1f, grid.TrySampleNative(1, 1)?.ConfirmedDepth);
+
+        // A real shoal is confirmed by its third ping, despite the false echo.
+        Ping(5, 4.2f);
+        Assert.Equal(10.0f, grid.TrySampleNative(1, 1)?.ConfirmedDepth);
+        Ping(6, 4.1f, 4.0f);
+        Assert.Equal(4.2f, grid.TrySampleNative(1, 1)?.ConfirmedDepth);
+    }
+
+    [Fact]
+    public void ConfirmedDepth_CanBeTurnedOff()
+    {
+        var grid = new LiveBathymetryGrid(new LiveBathymetryGridOptions { CellSize = 1.0, TileSize = 8, ConfirmationPings = 0 });
+        for (var i = 0; i < 5; i++)
+        {
+            grid.Ingest([new LiveBathymetryObservation(1, 1, 5f, 0.2f, 0.9f, BaseTime.AddSeconds(i))]);
+        }
+
+        Assert.Null(grid.TrySampleNative(1, 1)?.ConfirmedDepth);
+        Assert.Equal(5, grid.TrySampleNative(1, 1)?.HitCount);
+    }
+
+    [Fact]
+    public void ChangedVerticalReference_RestartsTheTileInsteadOfRelabellingIt()
+    {
+        var grid = new LiveBathymetryGrid(new LiveBathymetryGridOptions { CellSize = 1.0, TileSize = 8 });
+        grid.Ingest([new LiveBathymetryObservation(1, 1, 5f, 0.2f, 0.9f, BaseTime)], DynamicCoverageVerticalReferenceKind.Unreduced);
+
+        var batch = grid.Ingest([new LiveBathymetryObservation(3, 3, 4f, 0.2f, 0.9f, BaseTime.AddSeconds(1))], DynamicCoverageVerticalReferenceKind.VerticalDatum, 12);
+
+        Assert.Single(batch.DirtyTiles);
+        Assert.Null(grid.TrySampleNative(1, 1));
+        Assert.Equal(12, grid.TrySampleNative(3, 3)?.VerticalDatumCode);
+        Assert.Equal(1, grid.GetTileSnapshot(new DynamicCoverageTileKey(0, 0))?.PopulatedCellCount);
+    }
 }

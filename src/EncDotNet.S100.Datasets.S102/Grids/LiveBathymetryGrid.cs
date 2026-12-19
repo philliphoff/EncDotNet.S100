@@ -24,16 +24,33 @@ namespace EncDotNet.S100.Datasets.S102.Grids;
 /// samples, filtering single-ping water-column noise (fish, kelp, wake).
 /// </para>
 /// <para>
+/// <b>Confirmed depth.</b> A hit count alone can't confirm a shoal: in
+/// <see cref="LiveBathymetryUpdateMode.Shoalest"/> mode one false echo followed
+/// by clean pings keeps the false depth while the count rises. The grid
+/// therefore also keeps the shoalest depths of separate pings, and reports as
+/// <see cref="DynamicCoverageCellSample.ConfirmedDepth"/> the depth that
+/// <see cref="ConfirmationPings"/> of them measured at or above.
+/// </para>
+/// <para>
+/// <b>One vertical basis per tile.</b> Depths on different vertical references
+/// can't be combined. When an observation arrives on another reference (for
+/// example, when the water level used for the reduction stops covering the
+/// vessel), the tile drops its earlier cells and starts again on the new one.
+/// </para>
+/// <para>
 /// <b>Memory bound.</b> Resident tiles are tracked in an LRU order and evicted
 /// once the active count exceeds <see cref="MaxTiles"/>.
 /// </para>
 /// </remarks>
 public sealed class LiveBathymetryGrid
 {
+    private const int MaxConfirmationPings = 16;
+
     private readonly Lock _gate = new();
     private readonly Dictionary<DynamicCoverageTileKey, TileState> _tiles = [];
     private readonly LinkedList<DynamicCoverageTileKey> _lru = [];
     private readonly int _minPersistenceHits;
+    private readonly int _confirmationPings;
     private readonly float _minConfidence;
     private readonly DynamicCoverageVerticalReferenceKind _defaultVerticalReference;
     private readonly int? _defaultVerticalDatumCode;
@@ -53,6 +70,8 @@ public sealed class LiveBathymetryGrid
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(resolved.TileSize);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(resolved.MaxTiles);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(resolved.MinPersistenceHits);
+        ArgumentOutOfRangeException.ThrowIfNegative(resolved.ConfirmationPings);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(resolved.ConfirmationPings, MaxConfirmationPings);
         if (!float.IsFinite(resolved.MinConfidence) || resolved.MinConfidence < 0f || resolved.MinConfidence > 1f)
         {
             throw new ArgumentOutOfRangeException(nameof(options), resolved.MinConfidence, "MinConfidence must be in [0, 1].");
@@ -66,6 +85,7 @@ public sealed class LiveBathymetryGrid
         UpdateMode = resolved.UpdateMode;
         HorizontalCrs = resolved.HorizontalCrs;
         _minPersistenceHits = resolved.MinPersistenceHits;
+        _confirmationPings = resolved.ConfirmationPings;
         _minConfidence = resolved.MinConfidence;
         _defaultVerticalReference = resolved.VerticalReference;
         _defaultVerticalDatumCode = resolved.VerticalDatumCode;
@@ -85,6 +105,13 @@ public sealed class LiveBathymetryGrid
 
     /// <summary>Minimum number of observations required before a cell is committed.</summary>
     public int MinPersistenceHits => _minPersistenceHits;
+
+    /// <summary>
+    /// Number of separate pings a depth needs before it's reported as
+    /// <see cref="DynamicCoverageCellSample.ConfirmedDepth"/>; <c>0</c> when
+    /// confirmation is off.
+    /// </summary>
+    public int ConfirmationPings => _confirmationPings;
 
     /// <summary>Native horizontal CRS identifier.</summary>
     public string HorizontalCrs { get; }
@@ -528,7 +555,7 @@ public sealed class LiveBathymetryGrid
         }
 
         var node = _lru.AddFirst(key);
-        var created = new TileState(TileSize * TileSize, UpdateMode, node, verticalReference, verticalDatumCode);
+        var created = new TileState(TileSize * TileSize, UpdateMode, _confirmationPings, node, verticalReference, verticalDatumCode);
         _tiles[key] = created;
         return created;
     }
@@ -576,6 +603,13 @@ public sealed class LiveBathymetryGrid
         private readonly long[] _committedTicks;
         private readonly int[] _committedHits;
 
+        // The shoalest depths of separate pings, ascending, _confirmationPings
+        // slots per cell, with each ping's time (milliseconds, wrapped) beside it.
+        private readonly int _confirmationPings;
+        private readonly LiveBathymetryUpdateMode _mode;
+        private readonly float[]? _pingDepth;
+        private readonly int[]? _pingTime;
+
         private long _revision;
         private long _latestTicks;
         private DynamicCoverageVerticalReferenceKind _verticalReference;
@@ -585,6 +619,7 @@ public sealed class LiveBathymetryGrid
         public TileState(
             int cellCount,
             LiveBathymetryUpdateMode mode,
+            int confirmationPings,
             LinkedListNode<DynamicCoverageTileKey> lruNode,
             DynamicCoverageVerticalReferenceKind verticalReference,
             int? verticalDatumCode)
@@ -592,6 +627,14 @@ public sealed class LiveBathymetryGrid
             LruNode = lruNode;
             _verticalReference = verticalReference;
             _verticalDatumCode = verticalDatumCode;
+            _mode = mode;
+            _confirmationPings = confirmationPings;
+            if (confirmationPings > 0)
+            {
+                _pingDepth = new float[cellCount * confirmationPings];
+                _pingTime = new int[cellCount * confirmationPings];
+                Array.Fill(_pingDepth, float.NaN);
+            }
 
             _rawDepth = new float[cellCount];
             _rawUncertainty = new float[cellCount];
@@ -631,12 +674,21 @@ public sealed class LiveBathymetryGrid
             DynamicCoverageVerticalReferenceKind verticalReference,
             int? verticalDatumCode)
         {
+            // Depths on another reference can't be combined or relabelled.
+            var restarted = verticalReference != _verticalReference || verticalDatumCode != _verticalDatumCode;
+            if (restarted)
+            {
+                Reset();
+                _verticalReference = verticalReference;
+                _verticalDatumCode = verticalDatumCode;
+            }
+
+            RecordPing(index, depth, ticks);
+
             var prevHits = _rawHits[index];
             var newHits = prevHits + 1;
             _rawHits[index] = newHits;
             _rawTicks[index] = Math.Max(_rawTicks[index], ticks);
-            _verticalReference = verticalReference;
-            _verticalDatumCode = verticalDatumCode;
 
             switch (mode)
             {
@@ -685,7 +737,8 @@ public sealed class LiveBathymetryGrid
 
             if (newHits < minPersistenceHits)
             {
-                return false;
+                // The cells a restart dropped still need repainting.
+                return restarted;
             }
 
             if (float.IsNaN(_committedDepth[index]))
@@ -719,7 +772,97 @@ public sealed class LiveBathymetryGrid
                 new DateTimeOffset(_committedTicks[index], TimeSpan.Zero),
                 _committedHits[index],
                 _verticalReference,
-                _verticalDatumCode);
+                _verticalDatumCode,
+                ConfirmedDepth(index));
+        }
+
+        /// <summary>The depth enough separate pings measured at or above, or null.</summary>
+        private float? ConfirmedDepth(int index)
+        {
+            if (_pingDepth is null)
+            {
+                return null;
+            }
+
+            var last = _pingDepth[((index + 1) * _confirmationPings) - 1];
+            if (float.IsNaN(last))
+            {
+                return null;
+            }
+
+            // An average already weighs every ping; it only needs enough of them.
+            return _mode == LiveBathymetryUpdateMode.Shoalest ? last : _committedDepth[index];
+        }
+
+        /// <summary>
+        /// Keeps the shoalest depths of separate pings, so several beams of one
+        /// ping in a cell count as one observation.
+        /// </summary>
+        private void RecordPing(int index, float depth, long ticks)
+        {
+            if (_pingDepth is null || _pingTime is null)
+            {
+                return;
+            }
+
+            var time = unchecked((int)(ticks / TimeSpan.TicksPerMillisecond));
+            var depths = _pingDepth.AsSpan(index * _confirmationPings, _confirmationPings);
+            var times = _pingTime.AsSpan(index * _confirmationPings, _confirmationPings);
+
+            // Take this ping's own slot, else the deepest (or an empty) one.
+            var slot = _confirmationPings - 1;
+            for (var i = 0; i < _confirmationPings && !float.IsNaN(depths[i]); i++)
+            {
+                if (times[i] == time)
+                {
+                    slot = i;
+                    break;
+                }
+            }
+
+            if (!float.IsNaN(depths[slot]) && depth >= depths[slot])
+            {
+                return;
+            }
+
+            while (slot > 0 && (float.IsNaN(depths[slot - 1]) || depths[slot - 1] > depth))
+            {
+                depths[slot] = depths[slot - 1];
+                times[slot] = times[slot - 1];
+                slot--;
+            }
+
+            depths[slot] = depth;
+            times[slot] = time;
+        }
+
+        private void Reset()
+        {
+            Array.Fill(_rawDepth, float.NaN);
+            Array.Fill(_rawUncertainty, float.NaN);
+            Array.Clear(_rawConfidence);
+            Array.Clear(_rawTicks);
+            Array.Clear(_rawHits);
+            if (_weightedSum is not null && _weightTotal is not null)
+            {
+                Array.Clear(_weightedSum);
+                Array.Clear(_weightTotal);
+            }
+
+            if (_pingDepth is not null)
+            {
+                Array.Fill(_pingDepth, float.NaN);
+            }
+
+            Array.Fill(_committedDepth, float.NaN);
+            Array.Fill(_committedUncertainty, float.NaN);
+            Array.Clear(_committedConfidence);
+            Array.Clear(_committedTicks);
+            Array.Clear(_committedHits);
+            PopulatedCellCount = 0;
+            _latestTicks = 0;
+            _revision++;
+            _cachedSnapshot = null;
         }
 
         public DynamicCoverageTileSnapshot GetOrBuildSnapshot(

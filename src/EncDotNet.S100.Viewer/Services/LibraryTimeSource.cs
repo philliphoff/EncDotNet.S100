@@ -96,7 +96,7 @@ internal interface ILibraryTimeSource
 /// state is exactly what the Library shows. Entries are rebuilt lazily after
 /// a change.
 /// </summary>
-internal sealed class LibraryTimeSource : ILibraryTimeSource
+internal sealed class LibraryTimeSource : ILibraryTimeSource, IDisposable
 {
     private readonly LibraryRows _libraryRows;
     private readonly OpenLibraryItemsWorkflow _open;
@@ -146,6 +146,9 @@ internal sealed class LibraryTimeSource : ILibraryTimeSource
 
     /// <inheritdoc />
     public event Action? ProgressChanged;
+
+    /// <summary>Stops the minute clock.</summary>
+    public void Dispose() => _clock.Dispose();
 
     /// <inheritdoc />
     public IReadOnlyList<LibraryTimedEntry> Entries => _entries ??= Build();

@@ -89,6 +89,12 @@ public enum ConfidenceReasons
     /// judged at chart datum (0 m), which may be above the real low.
     /// </summary>
     WaterLevelAtChartDatum = 16,
+
+    /// <summary>
+    /// The depth is a live sonar observation
+    /// (<see cref="ChartedDepthKind.LiveSonar"/>), not a charted one.
+    /// </summary>
+    DepthFromLiveSonar = 32,
 }
 
 /// <summary>How the clearance compares with the required UKC, ignoring confidence.</summary>
@@ -342,7 +348,14 @@ public sealed record PassageSources(
     IReadOnlyList<WaterLevelSourceInfo> WaterLevelSources,
     IReadOnlyList<int> DepthDatums,
     IReadOnlyList<int> WaterLevelDatums,
-    double? MaxUncertaintyMeters);
+    double? MaxUncertaintyMeters)
+{
+    /// <summary>
+    /// The live sonar sources that supplied depth, when the check read a
+    /// <see cref="CompositeChartedDepthSource"/>; otherwise empty.
+    /// </summary>
+    public IReadOnlyList<string> LiveDepthSources { get; init; } = [];
+}
 
 /// <summary>The result of a passage check.</summary>
 /// <param name="Departure">The departure time.</param>

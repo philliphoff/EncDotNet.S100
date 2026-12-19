@@ -61,3 +61,81 @@ var pose = new SonarVesselPose(
 
 simulator.EmitPing(sonar, pose);
 ```
+
+## Connect a sonar
+
+`SonarIngestPipeline` reads a sonar in the background, gives each ping the
+vessel's pose at the time it was measured, and passes it to the source:
+
+```csharp
+using EncDotNet.S100.DynamicSources.Sonar.Transport;
+
+// Keep adding to this from the GNSS, compass and motion sensor.
+var poses = new SonarPoseHistory();
+poses.AddPosition(fixTimeUtc, position, speedOverGround);
+poses.AddHeading(headingTimeUtc, trueHeading);
+
+var pipeline = new SonarIngestPipeline(
+    new UdpSonarTransport(port: 50100, TimeProvider.System),
+    new SonarPingFrame(),
+    poses,
+    ping => sonar.IngestPing(ping),
+    TimeProvider.System);
+
+await pipeline.RunAsync(cancellationToken); // until cancelled
+```
+
+| Type | Purpose |
+| --- | --- |
+| `ISonarPingTransport` | Where messages come from: `UdpSonarTransport`, `StreamSonarTransport` (`ForTcp`, or any stream, such as a serial port's) and `SonarCaptureTransport` (a capture file). |
+| `ISonarPacketDecoder` | What they mean: `SonarPingFrame` or `NmeaDepthDecoder`. Write your own for a vendor's protocol. |
+| `ISonarStreamFramer` | Cuts a byte stream into messages: `SonarPingFrame` or `LineSonarFramer`. |
+| `SonarPoseHistory` | Position, heading and attitude, each at its own rate, interpolated to a ping's time. |
+| `SonarIngestPipeline` | Runs the feed. `Status` has the connection state and the counts of pings delivered, dropped, rejected and without a pose. |
+| `SonarCaptureWriter`, `CapturingSonarTransport` | Write the raw messages and the vessel's motion to a file. |
+
+- A live input that fails is opened again, after 1 s at first and up to 30 s.
+- When the consumer falls behind, the oldest messages are dropped.
+- A ping whose pose isn't known is discarded, not placed at the latest fix.
+  If nothing appears on the chart, check `Status.PingsWithoutPose`: either the
+  position or heading is missing, or the sonar's clock and the pose's differ.
+  `SonarIngestOptions.TimeOffset` corrects a known difference.
+
+### Supported protocols
+
+- **`SonarPingFrame`**: this library's own open message for a swath ping.
+  Vendor protocols differ and most are licensed, so a small bridge program
+  that uses the vendor's SDK sends these instead.
+- **NMEA 0183 `DPT` and `DBT`** (`NmeaDepthDecoder`): an ordinary echo
+  sounder. It records the depth under the vessel and sees nothing ahead. Use
+  `LineSonarFramer` for a stream.
+
+No vendor's sonar protocol is decoded directly, and none of this has been
+tested with sonar hardware. [Sonar transports and
+ingest](../../docs/design/sonar-transports.md) has the message layouts and
+the reasons.
+
+### Capture and replay
+
+A capture holds the messages byte for byte, so a problem at sea can be
+replayed ashore with the same result:
+
+```csharp
+var poses = await SonarCapture.ReadPosesAsync("session.s1sc");
+var replay = new SonarIngestPipeline(
+    new SonarCaptureTransport("session.s1sc"), // pass a TimeProvider to replay at the recorded pace
+    new SonarPingFrame(),
+    poses,
+    ping => sonar.IngestPing(ping),
+    TimeProvider.System);
+await replay.RunAsync();
+```
+
+A capture records where the vessel was. Treat it like a voyage log.
+
+## See also
+
+- [EncDotNet.S100.Datasets.S102](../EncDotNet.S100.Datasets.S102/README.md#record-a-live-survey-as-s-102):
+  save a session as S-102.
+- [EncDotNet.S100.Navigation](../EncDotNet.S100.Navigation/README.md#watch-the-water-ahead):
+  compare the sonar with the vessel's draft and the chart.

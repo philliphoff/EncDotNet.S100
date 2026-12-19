@@ -4,7 +4,8 @@
 calculations that combine S-100 products and weather data: navigability grids
 (`NavigabilityGrid`), navigable-water snapping (`NavigableSnap`), A* route
 planning (`RoutePlanner`), leg distances and ETAs, tidal-gate timing checks
-(`TimingCheck`), depth cross sections (`CrossSection`), and `RouteChecker`, which checks a route against the chart,
+(`TimingCheck`), depth cross sections (`CrossSection`), live sonar ahead of the
+vessel (`LookAheadEvaluator`), and `RouteChecker`, which checks a route against the chart,
 navigational warnings, restricted and protected areas, the under-keel
 clearance (UKC), and forecast wind, waves and tropical cyclones. The UKC check
 computes, at each sample's ETA:
@@ -967,6 +968,84 @@ Console.WriteLine(now.NavigableWidth is { } width
 ```
 
 The design is tracked in [#2124](https://github.com/philliphoff/EncDotNet.S100/issues/2124).
+
+## Combine charted depth with live sonar
+
+`CompositeChartedDepthSource` puts a live coverage
+(`IDynamicCoverageSource`, such as
+[forward-looking sonar](../EncDotNet.S100.DynamicSources.Sonar/README.md))
+behind `IChartedDepthSource`, so the clearance check, cross sections and
+navigability grids can read it. The official datasets are only read. You
+choose the policy; the default never reads live data:
+
+| `DepthFusionPolicy` | Depth used |
+|---|---|
+| `ChartOnly` (default) | The charted depth. For planning a passage. |
+| `ShoalBiased` | The shoaler of the charted depth and a trusted live one. |
+| `LiveSensorPriority` | A trusted live depth wherever there is one, even when it's deeper than the chart. For survey and dredging work. |
+
+```csharp
+var depth = new CompositeChartedDepthSource(
+    charted,      // S-102, then S-101
+    sonar,        // IDynamicCoverageSource
+    waterLevel,   // IWaterLevelSource
+    new CompositeDepthOptions { Policy = DepthFusionPolicy.ShoalBiased },
+    TimeProvider.System);
+```
+
+- **Datum.** A depth below the waterline is reduced with the water level at
+  the time it was observed, on the charted depth's datum. Without a compatible
+  water level the charted depth is returned. Undeclared datums aren't combined
+  unless you set `AllowUndeclaredDatum`.
+- **Trust.** `LiveDepthGate` takes observations with a confidence of at least
+  0.5, no older than 5 minutes, and the depth three separate pings agree on.
+- **Labels.** A live depth has the kind `LiveSonar`. The clearance check
+  reports its stretches as lower confidence
+  (`ConfidenceReasons.DepthFromLiveSonar`) and lists the source in
+  `PassageSources.LiveDepthSources`.
+- **Official S-102.** `SampleBathymetry` always returns the official S-102
+  depth, whatever the policy.
+- **Caching.** Checks keep results while a route is unchanged, but live data
+  changes by the second. Build a new check when you need it to read new
+  soundings, or use the look-ahead evaluator below.
+
+## Watch the water ahead
+
+`LookAheadEvaluator` compares what the sonar sees now with the vessel's draft
+and with the chart, in a corridor along its expected path:
+
+```csharp
+var evaluator = new LookAheadEvaluator(sonar, charted, waterLevel, LookAheadOptions.Default);
+var report = evaluator.Evaluate(
+    new LookAheadVessel(new GeoPosition(47.62, -122.36), Angle.FromDegrees(10), Depth.FromMetres(8))
+    {
+        SpeedOverGround = Speed.FromKnots(8),
+        TurnRateDegreesPerMinute = 5,
+        Beam = Length.FromMetres(20),
+        RequiredUkc = Depth.FromMetres(1),
+    },
+    DateTimeOffset.UtcNow);
+
+foreach (var finding in report.Findings)
+{
+    Console.WriteLine($"{finding.Kind} {finding.Range.TotalMetres:F0} m ahead, {finding.ObservedDepth.TotalMetres:F1} m");
+}
+```
+
+The corridor starts at the bow and follows the course over the ground, or the
+arc of the present turn. It reaches as far as the vessel goes in
+`LookAheadTime` (3 minutes), from 100 m to 1,000 m, and is half the beam plus
+a margin on each side, widening with distance.
+
+| `LookAheadFindingKind` | When |
+|---|---|
+| `UkcBreach` | The observed water leaves less than the required under-keel clearance, by the clearance check's rule. A depth below the waterline needs no water level for this; a reduced one does. |
+| `ChartDiscrepancy` | The sonar reads shoaler than the chart at the present water level by more than `DiscrepancyTolerance` (1 m). Needs a compatible water level. |
+
+An empty list of findings isn't an all-clear. `HasLiveData` and
+`TrustedFraction` say how much of the corridor the sonar has seen, and
+`ClearancePoints` and `ComparedPoints` how much could be judged. Show those
+next to the findings.
 
 ## Specification references
 

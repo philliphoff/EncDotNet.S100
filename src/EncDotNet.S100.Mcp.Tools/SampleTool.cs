@@ -911,6 +911,7 @@ public sealed class SampleTool
         ChartedDepthKind.Bathymetry => "bathymetry",
         ChartedDepthKind.DredgedArea => "dredged_area",
         ChartedDepthKind.DepthArea => "depth_area",
+        ChartedDepthKind.LiveSonar => "live_sonar",
         _ => "sounding",
     };
 

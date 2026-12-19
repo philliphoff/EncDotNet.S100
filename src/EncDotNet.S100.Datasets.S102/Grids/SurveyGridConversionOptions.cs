@@ -18,4 +18,7 @@ public sealed class SurveyGridConversionOptions
 
     /// <summary>The issue date (<c>yyyyMMdd</c>). Required: these formats don't state one.</summary>
     public string? IssueDate { get; init; }
+
+    /// <summary>The issue time (<c>HHmmssZ</c>), or <c>null</c> to leave it out.</summary>
+    public string? IssueTime { get; init; }
 }

@@ -40,6 +40,15 @@ public sealed record LiveBathymetryGridOptions
     public int MinPersistenceHits { get; init; } = 1;
 
     /// <summary>
+    /// How many separate pings (distinct observation times) must have
+    /// measured a cell at or above a depth for that depth to be reported as
+    /// <see cref="DynamicCoverageCellSample.ConfirmedDepth"/>. Several beams of
+    /// one ping count once. <c>0</c> turns confirmation off and saves 8 bytes
+    /// per cell for each ping. Defaults to <c>3</c>; at most <c>16</c>.
+    /// </summary>
+    public int ConfirmationPings { get; init; } = 3;
+
+    /// <summary>
     /// Minimum observation confidence in <c>[0, 1]</c> required for a sounding
     /// to be accepted. Observations below this threshold are ignored.
     /// Defaults to <c>0</c>.

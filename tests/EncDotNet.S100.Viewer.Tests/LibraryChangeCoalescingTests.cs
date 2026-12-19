@@ -69,7 +69,7 @@ public sealed class LibraryChangeCoalescingTests : IDisposable
             timeFormat: null,
             sync: null);
         var library = new TestLibrary(_library, _loader, _downloader);
-        var source = new LibraryTimeSource(library.Rows, library.Open, library.Download, (_, _) => { }, TimeProvider.System, Post);
+        using var source = new LibraryTimeSource(library.Rows, library.Open, library.Download, (_, _) => { }, TimeProvider.System, Post);
         var changes = 0;
         source.Changed += () => changes++;
 
@@ -94,7 +94,7 @@ public sealed class LibraryChangeCoalescingTests : IDisposable
             timeFormat: null,
             sync: null);
         var library = new TestLibrary(_library, _loader, _downloader);
-        var source = new LibraryTimeSource(library.Rows, library.Open, library.Download, (_, _) => { }, TimeProvider.System, dispatch: EncDotNet.S100.Viewer.Services.UiThread.Post);
+        using var source = new LibraryTimeSource(library.Rows, library.Open, library.Download, (_, _) => { }, TimeProvider.System, dispatch: EncDotNet.S100.Viewer.Services.UiThread.Post);
         var changes = 0;
         source.Changed += () => changes++;
 

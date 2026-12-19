@@ -31,6 +31,13 @@ public enum ChartedDepthKind
 
     /// <summary>The nearest S-101 <c>Sounding</c>.</summary>
     Sounding,
+
+    /// <summary>
+    /// A live sonar depth reduced to a vertical datum. It isn't charted: only
+    /// a <see cref="CompositeChartedDepthSource"/> with a fusion policy
+    /// returns it.
+    /// </summary>
+    LiveSonar,
 }
 
 /// <summary>A charted depth at a point and where it came from.</summary>
@@ -57,9 +64,9 @@ public sealed record ChartedDepth(
     double? SoundingDistanceMeters = null)
 {
     /// <summary>
-    /// <c>true</c> when the depth comes from S-101 rather than an S-102
-    /// surface. A vector depth is a band minimum or a single sounding, not a
-    /// surveyed surface, so the check marks it low confidence.
+    /// <c>true</c> when the depth doesn't come from an S-102 surface. An S-101
+    /// depth is a band minimum or a single sounding, and a live sonar depth
+    /// isn't surveyed, so the check marks them low confidence.
     /// </summary>
     public bool IsLowConfidence => Kind != ChartedDepthKind.Bathymetry;
 
