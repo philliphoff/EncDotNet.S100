@@ -22,9 +22,6 @@ public sealed record ForwardSonarSourceOptions
     /// </summary>
     public string FeatureRendererKey { get; init; } = "sonar.forward";
 
-    /// <summary>Transducer lever-arm offsets relative to the vessel CCRP and waterline.</summary>
-    public SonarTransducerOffsets TransducerOffsets { get; init; } = new();
-
     /// <summary>Vertical reference handling mode. Defaults to instantaneous waterline depth.</summary>
     public SonarVerticalReductionMode VerticalReductionMode { get; init; } =
         SonarVerticalReductionMode.InstantaneousWaterline;

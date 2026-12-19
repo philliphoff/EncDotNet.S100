@@ -171,7 +171,9 @@ public sealed class ForwardSonarSimulator
         }
 
         return new SonarPing(
+            _options.SourceId,
             pose,
+            _transducerOffsets,
             _options.MaxRangeMetres,
             _options.HorizontalFieldOfViewDegrees,
             returns);

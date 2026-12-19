@@ -5,6 +5,9 @@ namespace EncDotNet.S100.DynamicSources.Sonar;
 /// </summary>
 public sealed class ForwardSonarSimulatorOptions
 {
+    /// <summary>The <see cref="SonarPing.SourceId"/> of the simulated pings. Defaults to <c>"simulator"</c>.</summary>
+    public string SourceId { get; init; } = "simulator";
+
     /// <summary>Maximum detection range ahead of the transducer, in metres. Defaults to <c>150</c>.</summary>
     public double MaxRangeMetres { get; init; } = 150.0;
 

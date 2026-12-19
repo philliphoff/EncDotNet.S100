@@ -38,7 +38,7 @@ public sealed class LiveSonarExportTests : IDisposable
                 OmitUnchartedReturns = false,
                 FallbackDepthMetres = 15,
             });
-        using var sonar = new ForwardSonarSource(new ForwardSonarSourceOptions { TransducerOffsets = offsets });
+        using var sonar = new ForwardSonarSource();
         using var recorder = new LiveBathymetryRecorder(sonar);
         for (var i = 0; i < 5; i++)
         {

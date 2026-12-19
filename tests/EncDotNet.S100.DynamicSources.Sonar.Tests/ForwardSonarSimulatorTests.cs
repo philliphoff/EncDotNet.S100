@@ -44,7 +44,6 @@ public sealed class ForwardSonarSimulatorTests
         using var source = new ForwardSonarSource(
             new ForwardSonarSourceOptions
             {
-                TransducerOffsets = offsets,
                 VerticalReductionMode = SonarVerticalReductionMode.ReduceToChartDatum,
                 TargetVerticalDatumCode = mllw,
                 GridOptions = new LiveBathymetryGridOptions { CellSize = 2.0, TileSize = 64 },
@@ -91,7 +90,6 @@ public sealed class ForwardSonarSimulatorTests
 
         using var source = new ForwardSonarSource(new ForwardSonarSourceOptions
         {
-            TransducerOffsets = new SonarTransducerOffsets { DepthBelowWaterlineMetres = 1.0 },
             GridOptions = new LiveBathymetryGridOptions { CellSize = 1.5, TileSize = 64 },
         });
 

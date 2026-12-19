@@ -13,7 +13,7 @@ public readonly record struct SonarPacket(ReadOnlyMemory<byte> Payload, DateTime
 /// <remarks>
 /// Each enumeration opens the input, and closes it when the enumeration ends or
 /// is disposed. An exception means the input failed and can be opened again;
-/// <see cref="SonarIngestPipeline"/> does that for a live input.
+/// <see cref="PacketSonarSource"/> does that for a live input.
 /// </remarks>
 public interface ISonarPingTransport
 {

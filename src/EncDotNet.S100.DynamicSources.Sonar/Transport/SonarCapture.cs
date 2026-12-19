@@ -121,26 +121,30 @@ public static class SonarCapture
     /// <param name="cancellationToken">Cancels the reading.</param>
     /// <returns>The motion.</returns>
     /// <exception cref="InvalidDataException">The file isn't a capture.</exception>
-    public static async Task<SonarPoseHistory> ReadPosesAsync(string path, SonarPoseHistoryOptions? options = null, CancellationToken cancellationToken = default)
+    public static Task<SonarPoseHistory> ReadPosesAsync(string path, SonarPoseHistoryOptions? options = null, CancellationToken cancellationToken = default) =>
+        ReadPosesAsync(path, TimeSpan.Zero, options, cancellationToken);
+
+    internal static async Task<SonarPoseHistory> ReadPosesAsync(string path, TimeSpan timeOffset, SonarPoseHistoryOptions? options, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var history = new SonarPoseHistory((options ?? new SonarPoseHistoryOptions()) with { Retention = null });
         await foreach (var record in ReadRecordsAsync(path, null, cancellationToken).ConfigureAwait(false))
         {
+            var time = record.TimestampUtc + timeOffset;
             switch (record.Kind)
             {
                 case SonarCaptureKind.Position when record.Payload.Length == 24:
                     var speed = Value(record, 2);
                     history.AddPosition(
-                        record.TimestampUtc,
+                        time,
                         new GeoPosition(Value(record, 0), Value(record, 1)),
                         double.IsNaN(speed) ? null : Speed.FromMetresPerSecond(speed));
                     break;
                 case SonarCaptureKind.Heading when record.Payload.Length == 8:
-                    history.AddHeading(record.TimestampUtc, Angle.FromDegrees(Value(record, 0)));
+                    history.AddHeading(time, Angle.FromDegrees(Value(record, 0)));
                     break;
                 case SonarCaptureKind.Attitude when record.Payload.Length == 24:
-                    history.AddAttitude(record.TimestampUtc, Angle.FromDegrees(Value(record, 0)), Angle.FromDegrees(Value(record, 1)), Value(record, 2));
+                    history.AddAttitude(time, Angle.FromDegrees(Value(record, 0)), Angle.FromDegrees(Value(record, 1)), Value(record, 2));
                     break;
             }
         }

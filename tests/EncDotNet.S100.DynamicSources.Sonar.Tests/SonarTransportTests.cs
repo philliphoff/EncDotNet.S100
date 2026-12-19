@@ -284,7 +284,7 @@ public sealed class SonarTransportTests : IDisposable
                 writer.Write(packet);
                 var ping = Assert.Single(Decode(packet.Payload.ToArray()));
                 Assert.True(poses.TryGetPose(ping.TimestampUtc, out var pose));
-                live.IngestPing(new SonarPing(pose, ping.MaxRangeMetres, ping.HorizontalFieldOfViewDegrees, ping.Returns));
+                live.IngestPing(new SonarPing("bow", pose, new SonarTransducerOffsets(), ping.MaxRangeMetres, ping.HorizontalFieldOfViewDegrees, ping.Returns));
             }
         }
 
@@ -298,16 +298,16 @@ public sealed class SonarTransportTests : IDisposable
         var options = new SonarPoseHistoryOptions { MaximumAttitudeGap = TimeSpan.FromSeconds(2) };
         using var replayed = new ForwardSonarSource();
         var pipeline = new SonarIngestPipeline(
-            new SonarCaptureTransport(path),
-            new SonarPingFrame(),
+            FrameSource(new SonarCaptureTransport(path)),
             await SonarCapture.ReadPosesAsync(path, options, Cancel),
+            new SonarTransducerOffsets(),
             p => replayed.IngestPing(p),
             TimeProvider.System,
             new SonarIngestOptions { QueueCapacity = 1 });
         await pipeline.RunAsync(Cancel);
 
-        Assert.Equal((5, 0, 0, 0), (pipeline.Status.PingsDelivered, pipeline.Status.PacketsDropped, pipeline.Status.PacketsRejected, pipeline.Status.PingsWithoutPose));
-        Assert.Equal(SonarConnectionState.Stopped, pipeline.Status.State);
+        Assert.Equal((5, 0, 0, 0), (pipeline.Status.PingsDelivered, pipeline.Status.PingsDropped, pipeline.Status.Source.MessagesRejected, pipeline.Status.PingsWithoutPose));
+        Assert.Equal(SonarConnectionState.Stopped, pipeline.Status.Source.State);
         Assert.NotEmpty(live.ActiveTileKeys);
         Assert.Equal(live.ActiveTileKeys.ToHashSet(), replayed.ActiveTileKeys.ToHashSet());
         foreach (var key in live.ActiveTileKeys)
@@ -321,7 +321,7 @@ public sealed class SonarTransportTests : IDisposable
     {
         var path = Path.Combine(_directory, "other.bin");
         await File.WriteAllTextAsync(path, "not a capture", Cancel);
-        var pipeline = new SonarIngestPipeline(new SonarCaptureTransport(path), new SonarPingFrame(), new SonarPoseHistory(), _ => { }, TimeProvider.System);
+        var pipeline = new SonarIngestPipeline(FrameSource(new SonarCaptureTransport(path)), new SonarPoseHistory(), new SonarTransducerOffsets(), _ => { }, TimeProvider.System);
 
         await Assert.ThrowsAsync<InvalidDataException>(() => pipeline.RunAsync(Cancel));
     }
@@ -363,13 +363,13 @@ public sealed class SonarTransportTests : IDisposable
                 ? throw new IOException("refused")
                 : Packets("rubbish"u8.ToArray(), Frame(1, 10), Frame(500, 20));
         });
-        var pipeline = new SonarIngestPipeline(transport, new SonarPingFrame(), StillVessel(), delivered.Add, time, new SonarIngestOptions { MaximumPoseWait = TimeSpan.Zero });
+        var pipeline = new SonarIngestPipeline(FrameSource(transport, time), StillVessel(), new SonarTransducerOffsets(), delivered.Add, time, new SonarIngestOptions { MaximumPoseWait = TimeSpan.Zero });
         var states = new List<SonarConnectionState>();
-        pipeline.StateChanged += (_, _) => states.Add(pipeline.Status.State);
+        pipeline.StateChanged += (_, _) => states.Add(pipeline.Status.Source.State);
 
         var run = pipeline.RunAsync(stop.Token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => pipeline.RunAsync(Cancel));
-        await AdvanceUntil(time, TimeSpan.FromMilliseconds(100), () => pipeline.Status is { PingsWithoutPose: > 0, State: SonarConnectionState.Waiting });
+        await AdvanceUntil(time, TimeSpan.FromMilliseconds(100), () => pipeline.Status is { PingsWithoutPose: > 0, Source.State: SonarConnectionState.Waiting });
         stop.Cancel();
         await run;
 
@@ -379,9 +379,9 @@ public sealed class SonarTransportTests : IDisposable
         Assert.InRange((opened[3] - opened[2]).TotalSeconds, 4, 4.9);
         Assert.Equal(10, delivered[0].Returns[0].ForwardMetres);
         Assert.Equal(T0.AddSeconds(1), delivered[0].Pose.TimestampUtc);
-        Assert.True(pipeline.Status.PacketsRejected >= 1);
+        Assert.True(pipeline.Status.Source.MessagesRejected >= 1);
         Assert.Contains(SonarConnectionState.Connected, states);
-        Assert.Equal(SonarConnectionState.Stopped, pipeline.Status.State);
+        Assert.Equal(SonarConnectionState.Stopped, pipeline.Status.Source.State);
     }
 
     [Fact]
@@ -394,9 +394,9 @@ public sealed class SonarTransportTests : IDisposable
         var delivered = new List<double>();
         var transport = new ScriptedTransport(isLive: true, (_, token) => Send(token));
         var pipeline = new SonarIngestPipeline(
-            transport,
-            new SonarPingFrame(),
+            FrameSource(transport),
             StillVessel(),
+            new SonarTransducerOffsets(),
             ping =>
             {
                 first.TrySetResult();
@@ -412,7 +412,7 @@ public sealed class SonarTransportTests : IDisposable
 
         var run = pipeline.RunAsync(stop.Token);
         await allSent.Task.WaitAsync(Cancel);
-        Assert.Equal(7, pipeline.Status.PacketsDropped);
+        Assert.Equal(7, pipeline.Status.PingsDropped);
         release.Set();
         await run;
 
@@ -442,7 +442,7 @@ public sealed class SonarTransportTests : IDisposable
         var delivered = new TaskCompletionSource<SonarPing>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var transport = new ScriptedTransport(isLive: true, (_, token) => Hold(token, new SonarPacket(Frame(0.5, 10), T0.AddSeconds(0.5))));
-        var pipeline = new SonarIngestPipeline(transport, new SonarPingFrame(), poses, ping => delivered.TrySetResult(ping), time);
+        var pipeline = new SonarIngestPipeline(FrameSource(transport, time), poses, new SonarTransducerOffsets(), ping => delivered.TrySetResult(ping), time);
 
         var run = pipeline.RunAsync(stop.Token);
         poses.AddHeading(T0.AddSeconds(1), Angle.FromDegrees(20));
@@ -459,9 +459,9 @@ public sealed class SonarTransportTests : IDisposable
     {
         var times = new List<DateTimeOffset>();
         var pipeline = new SonarIngestPipeline(
-            new ScriptedTransport(isLive: false, (_, _) => Packets(Frame(2, 10), Frame(3, 10))),
-            new SonarPingFrame(),
+            FrameSource(new ScriptedTransport(isLive: false, (_, _) => Packets(Frame(2, 10), Frame(3, 10)))),
             StillVessel(),
+            new SonarTransducerOffsets(),
             ping =>
             {
                 times.Add(ping.Pose.TimestampUtc);
@@ -475,6 +475,12 @@ public sealed class SonarTransportTests : IDisposable
     }
 
     // ---- Helpers ------------------------------------------------------------
+
+    private static PacketSonarSource FrameSource(ISonarPingTransport transport, TimeProvider? time = null) => new(
+        new SonarSourceMetadata { Id = "bow", DisplayName = "Bow", Kind = transport.IsLive ? SonarSourceKind.Live : SonarSourceKind.Replayed },
+        transport,
+        () => new SonarPingFrame(),
+        time ?? TimeProvider.System);
 
     private static byte[] Frame(double second, double forward) =>
         SonarPingFrame.Encode(new DecodedSonarPing(T0.AddSeconds(second), 100, 90, [new SonarBeamReturn(forward, 0, 5f)]));

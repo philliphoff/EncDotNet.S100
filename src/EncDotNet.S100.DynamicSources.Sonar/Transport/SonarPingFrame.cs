@@ -34,6 +34,8 @@ public sealed class SonarPingFrame : ISonarPacketDecoder, ISonarStreamFramer
     /// </summary>
     public const int MaxReturnsPerDatagram = (65_507 - HeaderLength - ChecksumLength) / ReturnLength;
 
+    internal static bool IsFrame(ReadOnlySpan<byte> payload) => payload.StartsWith(Magic);
+
     /// <summary>Encodes a ping as one message.</summary>
     /// <param name="ping">The ping, with at most 65,535 returns.</param>
     /// <returns>The message.</returns>

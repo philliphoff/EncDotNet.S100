@@ -41,18 +41,17 @@ using EncDotNet.S100.Quantities;
 
 using var sonar = new ForwardSonarSource(new ForwardSonarSourceOptions
 {
-    TransducerOffsets = new SonarTransducerOffsets
-    {
-        ForwardMetres = 12.0,
-        DepthBelowWaterlineMetres = 2.5,
-    },
     HazardDepthThresholdMetres = 5.0,
 });
 
 var simulator = new ForwardSonarSimulator(
     depthSource: chartedDepthSource,
     waterLevelFieldProvider: () => waterLevelField,
-    transducerOffsets: sonar.Options.TransducerOffsets);
+    transducerOffsets: new SonarTransducerOffsets
+    {
+        ForwardMetres = 12.0,
+        DepthBelowWaterlineMetres = 2.5,
+    });
 
 var pose = new SonarVesselPose(
     new GeoPosition(47.6062, -122.3450),
@@ -64,8 +63,9 @@ simulator.EmitPing(sonar, pose);
 
 ## Connect a sonar
 
-`SonarIngestPipeline` reads a sonar in the background, gives each ping the
-vessel's pose at the time it was measured, and passes it to the source:
+`SonarIngestPipeline` reads an `ISonarSource` in the background, gives each
+ping the vessel's pose at the time it was measured and the transducer's place
+on the hull, and passes it to the swath:
 
 ```csharp
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
@@ -75,27 +75,44 @@ var poses = new SonarPoseHistory();
 poses.AddPosition(fixTimeUtc, position, speedOverGround);
 poses.AddHeading(headingTimeUtc, trueHeading);
 
+var bow = PacketSonarSource.ForPingFrames("bow", "Bow sonar", "udp:10120", TimeProvider.System)
+    ?? throw new FormatException("The address isn't understood.");
+
 var pipeline = new SonarIngestPipeline(
-    new UdpSonarTransport(port: 50100, TimeProvider.System),
-    new SonarPingFrame(),
+    bow,
     poses,
+    new SonarTransducerOffsets { ForwardMetres = 12.0, DepthBelowWaterlineMetres = 2.5 },
     ping => sonar.IngestPing(ping),
     TimeProvider.System);
 
 await pipeline.RunAsync(cancellationToken); // until cancelled
 ```
 
+To combine several sonars in one swath, give each its own source id and
+pipeline, and share the `SonarPoseHistory` and the `ForwardSonarSource`. Where
+they overlap, the shoaler confirmed depth is kept. Each sonar has its own fan
+and hazard features; `ForwardSonarSource.ClearFeatures` removes those of a
+sonar that has gone quiet. The swath can't take out one sonar's soundings, so
+call `Clear` when you remove a sonar or move its transducer.
+
+Never put live, simulated and recorded pings in one swath. `SonarSourceKind`
+says which a source is.
+
 | Type | Purpose |
 | --- | --- |
+| `ISonarSource`, `ISonarSubscription` | A producer of pings and one reading of it, with its connection state. Implement it for a sonar whose software already decodes the pings. |
+| `PacketSonarSource` | A source made of a transport and a decoder. `ForPingFrames` takes a UDP or TCP address. |
+| `NmeaDepthSonarSource` | An echo sounder on an NMEA 0183 input. Take the lines from an `NmeaLineHub` to share the connection with AIS and position. |
+| `SonarReplay` | A recording, replayed as if it were now. |
 | `ISonarPingTransport` | Where messages come from: `UdpSonarTransport`, `StreamSonarTransport` (`ForTcp`, or any stream, such as a serial port's) and `SonarCaptureTransport` (a capture file). |
 | `ISonarPacketDecoder` | What they mean: `SonarPingFrame` or `NmeaDepthDecoder`. Write your own for a vendor's protocol. |
 | `ISonarStreamFramer` | Cuts a byte stream into messages: `SonarPingFrame` or `LineSonarFramer`. |
 | `SonarPoseHistory` | Position, heading and attitude, each at its own rate, interpolated to a ping's time. |
-| `SonarIngestPipeline` | Runs the feed. `Status` has the connection state and the counts of pings delivered, dropped, rejected and without a pose. |
+| `SonarIngestPipeline` | Runs the feed. `Status` has the source's connection state and the counts of pings delivered, dropped and without a pose. |
 | `SonarCaptureWriter`, `CapturingSonarTransport` | Write the raw messages and the vessel's motion to a file. |
 
 - A live input that fails is opened again, after 1 s at first and up to 30 s.
-- When the consumer falls behind, the oldest messages are dropped.
+- When the consumer falls behind, the oldest pings are dropped.
 - A ping whose pose isn't known is discarded, not placed at the latest fix.
   If nothing appears on the chart, check `Status.PingsWithoutPose`: either the
   position or heading is missing, or the sonar's clock and the pose's differ.
@@ -121,15 +138,25 @@ A capture holds the messages byte for byte, so a problem at sea can be
 replayed ashore with the same result:
 
 ```csharp
-var poses = await SonarCapture.ReadPosesAsync("session.s1sc");
-var replay = new SonarIngestPipeline(
-    new SonarCaptureTransport("session.s1sc"), // pass a TimeProvider to replay at the recorded pace
-    new SonarPingFrame(),
-    poses,
+var replay = await SonarReplay.OpenAsync("recording", "Session", "session.s1sc", TimeProvider.System);
+var pipeline = new SonarIngestPipeline(
+    replay.Source,
+    replay.Poses,
+    new SonarTransducerOffsets { ForwardMetres = 12.0, DepthBelowWaterlineMetres = 2.5 },
     ping => sonar.IngestPing(ping),
-    TimeProvider.System);
-await replay.RunAsync();
+    TimeProvider.System,
+    new SonarIngestOptions { TimeOffset = replay.TimeOffset });
+await pipeline.RunAsync();
 ```
+
+The replay runs at the recorded pace, and its times are moved so that the
+first ping is now. To reduce the depths to chart datum, use the water level at
+the recorded time: subtract `replay.TimeOffset` from the current time. A
+capture doesn't hold the transducer's position, so keep a note of it.
+
+To read a capture as fast as possible with its recorded times, as a test
+wants, use `SonarCaptureTransport` in a `PacketSonarSource` and
+`SonarCapture.ReadPosesAsync`.
 
 A capture records where the vessel was. Treat it like a voyage log.
 
