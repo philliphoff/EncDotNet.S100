@@ -39,12 +39,6 @@ public sealed class ForwardSonarSourceTests
     {
         using var source = new ForwardSonarSource(new ForwardSonarSourceOptions
         {
-            TransducerOffsets = new SonarTransducerOffsets
-            {
-                ForwardMetres = 10.0,
-                StarboardMetres = 0.0,
-                DepthBelowWaterlineMetres = 2.0,
-            },
             VerticalReductionMode = SonarVerticalReductionMode.InstantaneousWaterline,
             GridOptions = new LiveBathymetryGridOptions { CellSize = 1.0, TileSize = 64 },
         });
@@ -57,7 +51,9 @@ public sealed class ForwardSonarSourceTests
         // Vessel heading due North (0°), heave +0.5 m (vessel lifted 0.5 m above mean waterline).
         var pose = new SonarVesselPose(PugetSound, Angle.FromDegrees(0), PingTime, HeaveMetres: 0.5);
         var ping = new SonarPing(
+            "bow",
             pose,
+            new SonarTransducerOffsets { ForwardMetres = 10.0, StarboardMetres = 0.0, DepthBelowWaterlineMetres = 2.0 },
             maxRangeMetres: 100.0,
             horizontalFieldOfViewDegrees: 90.0,
             returns: [new SonarBeamReturn(ForwardMetres: 40.0, StarboardMetres: 0.0, DepthBelowTransducerMetres: 10.5f, UncertaintyMetres: 0.3f)]);
@@ -92,7 +88,6 @@ public sealed class ForwardSonarSourceTests
         using var source = new ForwardSonarSource(
             new ForwardSonarSourceOptions
             {
-                TransducerOffsets = new SonarTransducerOffsets { DepthBelowWaterlineMetres = 1.5 },
                 VerticalReductionMode = SonarVerticalReductionMode.ReduceToChartDatum,
                 TargetVerticalDatumCode = mllwDatumCode,
                 GridOptions = new LiveBathymetryGridOptions { CellSize = 1.0, TileSize = 64 },
@@ -101,7 +96,9 @@ public sealed class ForwardSonarSourceTests
 
         var pose = new SonarVesselPose(PugetSound, Angle.FromDegrees(90), PingTime);
         var ping = new SonarPing(
+            "bow",
             pose,
+            new SonarTransducerOffsets { DepthBelowWaterlineMetres = 1.5 },
             100.0,
             90.0,
             [new SonarBeamReturn(30.0, 0.0, DepthBelowTransducerMetres: 10.5f, UncertaintyMetres: 0.3f)]);
@@ -135,7 +132,6 @@ public sealed class ForwardSonarSourceTests
         using var source = new ForwardSonarSource(
             new ForwardSonarSourceOptions
             {
-                TransducerOffsets = new SonarTransducerOffsets { DepthBelowWaterlineMetres = 1.0 },
                 VerticalReductionMode = SonarVerticalReductionMode.ReduceToChartDatum,
                 TargetVerticalDatumCode = mllw,
                 GridOptions = new LiveBathymetryGridOptions { CellSize = 1.0, TileSize = 64 },
@@ -144,7 +140,9 @@ public sealed class ForwardSonarSourceTests
 
         var pose = new SonarVesselPose(PugetSound, Angle.FromDegrees(0), PingTime);
         var ping = new SonarPing(
+            "bow",
             pose,
+            new SonarTransducerOffsets { DepthBelowWaterlineMetres = 1.0 },
             100.0,
             90.0,
             [new SonarBeamReturn(20.0, 0.0, DepthBelowTransducerMetres: 9.0f)]);
@@ -172,7 +170,9 @@ public sealed class ForwardSonarSourceTests
 
         var pose = new SonarVesselPose(PugetSound, Angle.FromDegrees(45), PingTime);
         var ping = new SonarPing(
+            "bow",
             pose,
+            new SonarTransducerOffsets(),
             maxRangeMetres: 120.0,
             horizontalFieldOfViewDegrees: 90.0,
             returns:

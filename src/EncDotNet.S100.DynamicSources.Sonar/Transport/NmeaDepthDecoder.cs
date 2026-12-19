@@ -16,7 +16,7 @@ namespace EncDotNet.S100.DynamicSources.Sonar.Transport;
 /// The sentences carry no time, so a ping takes the time its message arrived;
 /// <see cref="SonarIngestOptions.TimeOffset"/> corrects a known delay. The
 /// transducer's depth comes from
-/// <see cref="ForwardSonarSourceOptions.TransducerOffsets"/>, and the offset in
+/// <see cref="SonarPing.TransducerOffsets"/>, and the offset in
 /// <c>DPT</c> isn't added as well. Many sounders send both sentences for one
 /// sounding; once a <c>DPT</c> has been seen, <c>DBT</c> is ignored so a
 /// sounding isn't counted twice. A depth of 0, which sounders send when they've
@@ -38,34 +38,40 @@ public sealed class NmeaDepthDecoder : ISonarPacketDecoder
         var understood = false;
         foreach (var line in NmeaLineReader.SplitLines(Encoding.Latin1.GetString(packet.Payload.Span)))
         {
-            if (!NmeaSentence.TryParse(line, out var sentence, out _))
-            {
-                continue;
-            }
-
-            understood = true;
-            if (!NmeaDecoder.TryDecode(sentence, out var message))
-            {
-                continue;
-            }
-
-            _hasDpt |= message is DptSentence { BelowTransducer: not null };
-            var depth = message switch
-            {
-                DptSentence dpt => dpt.BelowTransducer,
-                DbtSentence dbt when !_hasDpt => dbt.BelowTransducer,
-                _ => null,
-            };
-            if (depth is { TotalMetres: > 0 } d)
-            {
-                pings.Add(new DecodedSonarPing(
-                    packet.ReceivedUtc,
-                    TokenRangeMetres,
-                    TokenSectorDegrees,
-                    [new SonarBeamReturn(0, 0, (float)d.TotalMetres)]));
-            }
+            understood |= TryDecodeLine(line, packet.ReceivedUtc, pings);
         }
 
         return understood;
+    }
+
+    internal bool TryDecodeLine(string line, DateTimeOffset receivedUtc, ICollection<DecodedSonarPing> pings)
+    {
+        if (!NmeaSentence.TryParse(line, out var sentence, out _))
+        {
+            return false;
+        }
+
+        if (!NmeaDecoder.TryDecode(sentence, out var message))
+        {
+            return true;
+        }
+
+        _hasDpt |= message is DptSentence { BelowTransducer: not null };
+        var depth = message switch
+        {
+            DptSentence dpt => dpt.BelowTransducer,
+            DbtSentence dbt when !_hasDpt => dbt.BelowTransducer,
+            _ => null,
+        };
+        if (depth is { TotalMetres: > 0 } d)
+        {
+            pings.Add(new DecodedSonarPing(
+                receivedUtc,
+                TokenRangeMetres,
+                TokenSectorDegrees,
+                [new SonarBeamReturn(0, 0, (float)d.TotalMetres)]));
+        }
+
+        return true;
     }
 }

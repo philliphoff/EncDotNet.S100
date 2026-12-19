@@ -35,7 +35,9 @@ public sealed class MapsuiDynamicCoverageTests
 
         // First ping north of origin populates tile set A.
         var batch1 = source.IngestPing(new SonarPing(
+            "bow",
             new SonarVesselPose(PugetSound, Angle.FromDegrees(0), BaseTime),
+            new SonarTransducerOffsets(),
             60.0,
             60.0,
             [new SonarBeamReturn(10.0, 0.0, 12.0f)]));
@@ -46,7 +48,9 @@ public sealed class MapsuiDynamicCoverageTests
         // Second ping 100 m east populates a distinct tile B without touching tile A.
         var eastPos = GeodesicHelper.DirectProblem(PugetSound.Latitude, PugetSound.Longitude, 90.0, 100.0);
         var batch2 = source.IngestPing(new SonarPing(
+            "bow",
             new SonarVesselPose(eastPos, Angle.FromDegrees(0), BaseTime.AddSeconds(1)),
+            new SonarTransducerOffsets(),
             60.0,
             60.0,
             [new SonarBeamReturn(10.0, 0.0, 14.0f)]));
@@ -83,7 +87,9 @@ public sealed class MapsuiDynamicCoverageTests
         }
 
         source.IngestPing(new SonarPing(
+            "bow",
             new SonarVesselPose(PugetSound, Angle.FromDegrees(0), BaseTime),
+            new SonarTransducerOffsets(),
             40.0,
             90.0,
             returns));
@@ -143,7 +149,9 @@ public sealed class MapsuiDynamicCoverageTests
         }
 
         source.IngestPing(new SonarPing(
+            "bow",
             new SonarVesselPose(PugetSound, Angle.FromDegrees(0), BaseTime),
+            new SonarTransducerOffsets(),
             30.0,
             90.0,
             returns));
@@ -292,7 +300,9 @@ public sealed class MapsuiDynamicCoverageTests
         using var reg = host.Register(source);
 
         source.IngestPing(new SonarPing(
+            "bow",
             new SonarVesselPose(PugetSound, Angle.FromDegrees(30), BaseTime),
+            new SonarTransducerOffsets(),
             100.0,
             90.0,
             [

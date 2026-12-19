@@ -313,7 +313,6 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             _source = new ForwardSonarSource(
                 LiveSonarCoverage.Options() with
                 {
-                    TransducerOffsets = offsets,
                     VerticalReductionMode = configuration.Vertical,
                     TargetVerticalDatumCode = datum,
                     AllowUndeclaredWaterLevelDatum = undeclared,
@@ -353,7 +352,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         {
             _network?.Dispose();
             _network = configuration.Input == SonarInput.Network && _source is { } source
-                ? new NetworkInput(configuration.UdpPort, _inputs, source)
+                ? new NetworkInput(configuration.UdpPort, offsets, _inputs, source)
                 : null;
         }
 
@@ -421,14 +420,18 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         private readonly SonarIngestPipeline _pipeline;
         private readonly CancellationTokenSource _stop = new();
 
-        public NetworkInput(int port, SonarInputs inputs, ForwardSonarSource source)
+        public NetworkInput(int port, SonarTransducerOffsets offsets, SonarInputs inputs, ForwardSonarSource source)
         {
             Port = port;
             _inputs = inputs;
             _pipeline = new SonarIngestPipeline(
-                inputs.OpenPort(port),
-                new SonarPingFrame(),
+                new PacketSonarSource(
+                    new SonarSourceMetadata { Id = "network", DisplayName = "Network", Kind = SonarSourceKind.Live },
+                    inputs.OpenPort(port),
+                    static () => new SonarPingFrame(),
+                    inputs.Time),
                 _poses,
+                offsets,
                 ping =>
                 {
                     try
@@ -449,12 +452,12 @@ internal sealed class SonarService : ISonarDepths, IDisposable
 
         public int Port { get; }
 
-        public string? Error => _pipeline.Status.Error;
+        public string? Error => _pipeline.Status.Source.Error;
 
         public SonarStatus StatusAt(DateTimeOffset now)
         {
             var status = _pipeline.Status;
-            if (status.State == SonarConnectionState.Waiting)
+            if (status.Source.State == SonarConnectionState.Waiting)
                 return SonarStatus.InputFailed;
             return status.LastPingUtc is { } last && now - last <= PingTimeout ? SonarStatus.Running : SonarStatus.WaitingForPings;
         }

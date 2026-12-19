@@ -19,7 +19,7 @@ namespace EncDotNet.S100.DynamicSources.Sonar;
 /// <para>
 /// Vessel-frame beam returns are georeferenced against the ping's
 /// <see cref="SonarVesselPose"/> and
-/// <see cref="ForwardSonarSourceOptions.TransducerOffsets"/> using a single
+/// <see cref="SonarPing.TransducerOffsets"/> using a single
 /// origin projection and local-frame affine transform per ping.
 /// </para>
 /// <para>
@@ -35,9 +35,6 @@ namespace EncDotNet.S100.DynamicSources.Sonar;
 /// </remarks>
 public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeatureSource, IDisposable
 {
-    /// <summary>Stable <see cref="DynamicFeature.Id"/> for the active sonar sector polygon.</summary>
-    public const string FanFeatureId = "sonar.fan";
-
     /// <summary><see cref="DynamicFeature.Kind"/> for the active sonar sector polygon.</summary>
     public const string FanFeatureKind = "sonar.fan";
 
@@ -67,6 +64,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
     private readonly LiveBathymetryGrid _grid;
     private readonly Lock _stateLock = new();
 
+    private readonly Dictionary<string, IReadOnlyList<DynamicFeature>> _featuresBySource = new(StringComparer.Ordinal);
     private IReadOnlyList<DynamicFeature> _currentFeatures = [];
     private DynamicCoverageVerticalReferenceKind _currentVerticalReference;
     private int? _currentVerticalDatumCode;
@@ -122,7 +120,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
     /// <summary>The source configuration.</summary>
     public ForwardSonarSourceOptions Options => _options;
 
-    /// <summary>Most recent vessel pose processed, or <see langword="null"/> before the first ping.</summary>
+    /// <summary>Most recent vessel pose processed, from any sonar, or <see langword="null"/> before the first ping.</summary>
     public SonarVesselPose? LastPose
     {
         get
@@ -270,7 +268,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
         var (scaleX, scaleY) = SonarMercator.MetresToMercatorScale(pose.Position.Latitude);
         var sinH = Math.Sin(headingRad);
         var cosH = Math.Cos(headingRad);
-        var offsets = _options.TransducerOffsets;
+        var offsets = ping.TransducerOffsets;
         var txX = ccrpX + (offsets.ForwardMetres * sinH + offsets.StarboardMetres * cosH) * scaleX;
         var txY = ccrpY + (offsets.ForwardMetres * cosH - offsets.StarboardMetres * sinH) * scaleY;
         var transducerPos = SonarMercator.ToGeoPosition(txX, txY);
@@ -354,7 +352,8 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
             _currentVerticalReference = verticalRef;
             _currentVerticalDatumCode = verticalDatum;
             _lastWaterLevelResolution = waterLevelResolution;
-            _currentFeatures = features;
+            _featuresBySource[ping.SourceId] = features;
+            _currentFeatures = [.. _featuresBySource.Values.SelectMany(static f => f)];
         }
 
         var changedIds = features.Select(f => f.Id).ToArray();
@@ -379,6 +378,32 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
     }
 
     /// <summary>
+    /// Removes one sonar's fan and hazard features and keeps the swath, for a
+    /// sonar that has gone quiet while others run.
+    /// </summary>
+    /// <param name="sourceId">The sonar's <see cref="SonarPing.SourceId"/>.</param>
+    public void ClearFeatures(string sourceId)
+    {
+        ArgumentNullException.ThrowIfNull(sourceId);
+        IReadOnlyList<DynamicFeature>? removed;
+        lock (_stateLock)
+        {
+            if (!_featuresBySource.Remove(sourceId, out removed))
+            {
+                return;
+            }
+
+            _currentFeatures = [.. _featuresBySource.Values.SelectMany(static f => f)];
+        }
+
+        FeaturesChanged?.Invoke(this, new DynamicFeaturesChanged
+        {
+            Kind = DynamicSourceChangeKind.Removed,
+            ChangedIds = [.. removed.Select(static f => f.Id)],
+        });
+    }
+
+    /// <summary>
     /// Clears all accumulated bathymetry tiles and active vector features.
     /// </summary>
     public void Clear()
@@ -386,6 +411,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
         var removedTiles = _grid.Clear();
         lock (_stateLock)
         {
+            _featuresBySource.Clear();
             _currentFeatures = [];
             _lastPose = null;
             _lastWaterLevelResolution = null;
@@ -483,7 +509,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
 
         features.Add(new DynamicFeature
         {
-            Id = FanFeatureId,
+            Id = $"{FanFeatureKind}.{ping.SourceId}",
             Kind = FanFeatureKind,
             GeometryType = GeometryType.Surface,
             Coordinates = ring,
@@ -508,7 +534,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
                 var h = hazards[i];
                 features.Add(new DynamicFeature
                 {
-                    Id = $"sonar.hazard.{i}",
+                    Id = $"{HazardFeatureKind}.{ping.SourceId}.{i}",
                     Kind = HazardFeatureKind,
                     GeometryType = GeometryType.Point,
                     Coordinates = [h.Position],
