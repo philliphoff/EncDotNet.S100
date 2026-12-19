@@ -5,9 +5,11 @@ using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Mcp.Library;
 using EncDotNet.S100.Mcp.MutableTools;
+using EncDotNet.S100.Mcp.Sonar;
 using EncDotNet.S100.Mcp.Tides;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
+using EncDotNet.S100.Mcp.Tools.Sonar;
 using EncDotNet.S100.Mcp.Tools.Tides;
 using EncDotNet.S100.Mcp.Tools.Watch;
 using EncDotNet.S100.Mcp.Watch;
@@ -73,6 +75,9 @@ public class McpToolsetsTests
         ["answer_report"] = McpToolsets.Watch,
         ["list_anchored"] = McpToolsets.Watch,
         ["tag_vessel"] = McpToolsets.Watch,
+        ["get_sonar_status"] = McpToolsets.Map,
+        ["sample_sonar_depth"] = McpToolsets.Map,
+        ["list_sonar_findings"] = McpToolsets.Map,
     };
 
     [Fact]
@@ -200,7 +205,8 @@ public class McpToolsetsTests
                 new SecomServerTrust(),
                 Null<ISecomIdentityReferences>()))
             .Concat(TideMcpTools.Create(Null<ITideCatalogueSource>(), TimeProvider.System))
-            .Concat(WatchMcpTools.Create(Null<IShoreWatch>(), Null<IVesselTagging>()));
+            .Concat(WatchMcpTools.Create(Null<IShoreWatch>(), Null<IVesselTagging>()))
+            .Concat(SonarMcpTools.Create(Null<ILiveSonar>()));
     }
 
     /// <summary>An implementation of <typeparamref name="T"/> that is never called: the tools are only created here.</summary>

@@ -13,6 +13,10 @@ month. For package versions and release assets, see
   what live depths are measured from. A simulator lets you try it without
   hardware. In the library, `LookAheadEvaluator.ReadAt` compares the sonar with
   the chart at one place. See [Forward-looking sonar](live-sonar.md).
+- **Sonar tools for agents.** SoundCharts' MCP server has `get_sonar_status`,
+  `sample_sonar_depth` and `list_sonar_findings`. They give what the **Sonar**
+  panel and **Object information** show. See
+  [Sonar tools](mcp-server.md#sonar-tools).
 - **The Cross section tab says when the chart differs.** While the chart is
   still being redrawn for a new time, the tab shows the time it's at, such as
   `Chart still shows 09:40`. With **Water level adjustment** off, **Show on

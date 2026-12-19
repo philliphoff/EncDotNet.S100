@@ -87,23 +87,16 @@ internal sealed class SonarDepthViewModel
     /// <summary>Why the depths aren't compared, or that the charted depth stands.</summary>
     public string Note { get; }
 
-    private static string NoteFor(LiveDepthReading reading)
+    private static string NoteFor(LiveDepthReading reading) => reading.Comparison switch
     {
-        if (reading.TrustedDepth is null)
-            return Strings.Pick_Sonar_Unconfirmed;
-        if (reading.Charted is not { } charted)
-            return Strings.Pick_Sonar_NoCharted;
-        if (reading.Difference is not null)
-        {
-            return reading.Datum == DatumAgreement.Unknown
-                ? Strings.Sonar_Finding_DatumUnconfirmed + " " + Strings.Pick_Sonar_Note
-                : Strings.Pick_Sonar_Note;
-        }
-
-        if (charted.Kind == ChartedDepthKind.Sounding)
-            return Strings.Pick_Sonar_SoundingOnly;
-        return reading.Datum == DatumAgreement.Different ? Strings.Pick_Sonar_DatumMismatch : Strings.Pick_Sonar_NoWaterLevel;
-    }
+        LiveDepthComparison.NotConfirmed => Strings.Pick_Sonar_Unconfirmed,
+        LiveDepthComparison.NoChartedDepth => Strings.Pick_Sonar_NoCharted,
+        LiveDepthComparison.ChartedSounding => Strings.Pick_Sonar_SoundingOnly,
+        LiveDepthComparison.DatumMismatch => Strings.Pick_Sonar_DatumMismatch,
+        LiveDepthComparison.NoWaterLevel => Strings.Pick_Sonar_NoWaterLevel,
+        _ when reading.Datum == DatumAgreement.Unknown => Strings.Sonar_Finding_DatumUnconfirmed + " " + Strings.Pick_Sonar_Note,
+        _ => Strings.Pick_Sonar_Note,
+    };
 
     private static string Age(TimeSpan age) => age < TimeSpan.FromMinutes(2)
         ? string.Format(CultureInfo.CurrentCulture, Strings.Pick_Sonar_SecondsAgo, (int)age.TotalSeconds)

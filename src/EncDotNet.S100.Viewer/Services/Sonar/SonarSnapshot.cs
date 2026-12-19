@@ -52,6 +52,12 @@ internal sealed record SonarSnapshot(SonarConfiguration Configuration, SonarStat
     /// <summary>The S-100 code of the datum depths are reduced to, or <see langword="null"/>.</summary>
     public int? VerticalDatum { get; init; }
 
+    /// <summary>When the last ping in the swath was taken, or <see langword="null"/> for none.</summary>
+    public DateTimeOffset? LastPing { get; init; }
+
+    /// <summary>The water level used to reduce the last ping to a datum, and why if it doesn't apply; <see langword="null"/> when depths aren't reduced.</summary>
+    public WaterLevelAtPoint? WaterLevel { get; init; }
+
     /// <summary>The sector the sonar sees, and targets in the water, for the map.</summary>
     public IReadOnlyList<DynamicFeature> Features { get; init; } = [];
 

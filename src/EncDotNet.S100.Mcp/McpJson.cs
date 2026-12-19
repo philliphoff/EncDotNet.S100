@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
+using EncDotNet.S100.Mcp.Tools.Sonar;
 using EncDotNet.S100.Mcp.Tools.Tides;
 using EncDotNet.S100.Mcp.Tools.Watch;
 using ModelContextProtocol;
@@ -125,6 +126,10 @@ public static class McpJson
 [JsonSerializable(typeof(AnswerReportResult))]
 [JsonSerializable(typeof(ListAnchoredResult))]
 [JsonSerializable(typeof(TagVesselResult))]
+// Live sonar tool results (#2140).
+[JsonSerializable(typeof(GetSonarStatusResult))]
+[JsonSerializable(typeof(SampleSonarDepthResult))]
+[JsonSerializable(typeof(ListSonarFindingsResult))]
 // Tide prediction tool results (#1452).
 [JsonSerializable(typeof(ListTideStationsResult))]
 [JsonSerializable(typeof(PredictTideResult))]
@@ -172,6 +177,8 @@ public static class McpJson
 [JsonSerializable(typeof(LibraryChangeRejected))]
 [JsonSerializable(typeof(WatchFeatureNotFound))]
 [JsonSerializable(typeof(ReportNotFound))]
+[JsonSerializable(typeof(SonarOff))]
+[JsonSerializable(typeof(NoSonarDepth))]
 [JsonSerializable(typeof(TideCatalogueNotAvailable))]
 [JsonSerializable(typeof(TideStationNotFound))]
 [JsonSerializable(typeof(NoTideStationNear))]

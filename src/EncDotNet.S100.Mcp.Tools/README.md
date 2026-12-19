@@ -202,6 +202,25 @@ tools, use `WatchMcpTools` in
 [`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
 [Watch tools](../../docs/mcp-server.md#watch-tools) describes them.
 
+### Sonar tools
+
+These are in the `Sonar/` folder and read a live forward-looking sonar through
+one host seam, `ILiveSonar`: `Read` returns a `LiveSonarSnapshot` with the
+swath's metadata and the last `LookAheadReport`, and `ReadAt` a
+`LiveDepthReading` from the host's `LookAheadEvaluator`. The tools only
+translate, so they agree with the evaluator and, for the charted depth and
+water level, with `SampleTool`.
+
+| Type | MCP name | What it does |
+|---|---|---|
+| `GetSonarStatusTool` | `get_sonar_status` | Reads the sonar's status, source, swath and vertical reference. |
+| `SampleSonarDepthTool` | `sample_sonar_depth` | Reads the observed depth at a place beside the charted depth. |
+| `ListSonarFindingsTool` | `list_sonar_findings` | Lists too little water and differences from the chart ahead. |
+
+To build them as MCP tools, use `SonarMcpTools` in
+[`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
+[Sonar tools](../../docs/mcp-server.md#sonar-tools) describes them.
+
 ### Viewer-only tools
 
 Some tools need the live viewer UI, such as `pick_features`,

@@ -130,7 +130,8 @@ internal sealed class SonarRig : IDisposable
 
             public WaterLevelReading? ValueAt(DateTime utc) => new WaterLevelReading(2, utc);
 
-            public IReadOnlyList<DateTime> StepsWithin(DateTime start, DateTime end) => [];
+            public IReadOnlyList<DateTime> StepsWithin(DateTime start, DateTime end) =>
+                [.. Enumerable.Range(0, 49).Select(h => Start.AddHours(h)).Where(t => t >= start && t <= end)];
         }
     }
 }

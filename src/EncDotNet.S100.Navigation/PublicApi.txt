@@ -642,6 +642,19 @@ namespace EncDotNet.S100.Navigation
         public double StartDistanceMeters { get; init; }
         public EncDotNet.S100.Navigation.UkcState WorstState { get; init; }
     }
+    public static class LiveCoverageCells
+    {
+        public static double SizeMeters(EncDotNet.S100.DynamicSources.DynamicCoverageMetadata metadata, double latitude) { }
+    }
+    public enum LiveDepthComparison
+    {
+        Compared = 0,
+        NotConfirmed = 1,
+        NoChartedDepth = 2,
+        ChartedSounding = 3,
+        DatumMismatch = 4,
+        NoWaterLevel = 5,
+    }
     public sealed class LiveDepthGate : System.IEquatable<EncDotNet.S100.Navigation.LiveDepthGate>
     {
         public LiveDepthGate() { }
@@ -656,6 +669,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Depth? AdjustedChartedDepth { get; init; }
         public System.TimeSpan Age { get; init; }
         public EncDotNet.S100.Navigation.ChartedDepth? Charted { get; init; }
+        public EncDotNet.S100.Navigation.LiveDepthComparison Comparison { get; }
         public EncDotNet.S100.Navigation.DatumAgreement? Datum { get; init; }
         public EncDotNet.S100.Quantities.Length? Difference { get; init; }
         public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
