@@ -1056,6 +1056,7 @@ if (evaluator.ReadAt(new GeoPosition(47.621, -122.36), DateTimeOffset.UtcNow) is
 `TrustedDepth` is `null` until enough recent pings confirm the depth, and
 `Difference` is `null` where the chart can't be compared: there's no water level
 on its datum, or the nearest charted depth is a sounding some distance away.
+`Comparison` says which.
 
 An empty list of findings isn't an all-clear. `HasLiveData` and
 `TrustedFraction` say how much of the corridor the sonar has seen, and

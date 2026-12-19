@@ -183,6 +183,11 @@ watch tools, in the `watch` toolset, over an `IShoreWatch` and an
 `IVesselTagging`; either may be null to leave its tools out. SoundCharts
 serves them. [Watch tools](../../docs/mcp-server.md#watch-tools) describes them.
 
+`SonarMcpTools.Create` (namespace `EncDotNet.S100.Mcp.Sonar`) builds the
+read-only live sonar tools, in the `map` toolset, over an `ILiveSonar`.
+SoundCharts serves them.
+[Sonar tools](../../docs/mcp-server.md#sonar-tools) describes them.
+
 ## Security
 
 - The server listens on the loopback address by default, so other machines

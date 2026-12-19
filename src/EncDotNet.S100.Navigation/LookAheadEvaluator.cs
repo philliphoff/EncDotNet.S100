@@ -208,6 +208,28 @@ public sealed record LookAheadReport(
     public double TrustedFraction => SampledPoints == 0 ? 0 : TrustedPoints / (double)SampledPoints;
 }
 
+/// <summary>Whether a <see cref="LiveDepthReading"/> was compared with the chart, and if not, why.</summary>
+public enum LiveDepthComparison
+{
+    /// <summary>The two were compared: <see cref="LiveDepthReading.Difference"/> is set.</summary>
+    Compared,
+
+    /// <summary>The observation didn't pass <see cref="LookAheadOptions.Gate"/>.</summary>
+    NotConfirmed,
+
+    /// <summary>The chart has no depth here.</summary>
+    NoChartedDepth,
+
+    /// <summary>The only charted depth is a nearby sounding, which doesn't describe the seabed here.</summary>
+    ChartedSounding,
+
+    /// <summary>The datums to compare on differ.</summary>
+    DatumMismatch,
+
+    /// <summary>No water level applies, so the waterline can't be related to the chart's datum.</summary>
+    NoWaterLevel,
+}
+
 /// <summary>
 /// What the live sonar says about one place, beside the official chart: the
 /// numbers a look-ahead finding there would carry.
@@ -248,6 +270,17 @@ public sealed record LiveDepthReading(GeoPosition Position, DynamicCoverageCellS
 
     /// <summary>Whether the datums compared are the same, or <c>null</c> when nothing was compared.</summary>
     public DatumAgreement? Datum { get; init; }
+
+    /// <summary>Whether the depth was compared with the chart, and if not, why.</summary>
+    public LiveDepthComparison Comparison => this switch
+    {
+        { TrustedDepth: null } => LiveDepthComparison.NotConfirmed,
+        { Charted: null } => LiveDepthComparison.NoChartedDepth,
+        { Difference: not null } => LiveDepthComparison.Compared,
+        { Charted.Kind: ChartedDepthKind.Sounding } => LiveDepthComparison.ChartedSounding,
+        { Datum: DatumAgreement.Different } => LiveDepthComparison.DatumMismatch,
+        _ => LiveDepthComparison.NoWaterLevel,
+    };
 }
 
 /// <summary>

@@ -421,15 +421,21 @@ public sealed class LookAheadEvaluatorTests
         Assert.NotNull(unconfirmed);
         Assert.Null(unconfirmed.TrustedDepth);
         Assert.Null(unconfirmed.Difference);
+        Assert.Equal(LiveDepthComparison.NotConfirmed, unconfirmed.Comparison);
+        Assert.Equal(LiveDepthComparison.NoChartedDepth, Read(FakeLive.Cell(8), null, FakeWater.Constant(2))?.Comparison);
+        Assert.Equal(LiveDepthComparison.Compared, Read(FakeLive.Cell(8), FakeDepth.Bathymetry(20), FakeWater.Constant(2))?.Comparison);
+        Assert.Equal(LiveDepthComparison.DatumMismatch, Read(FakeLive.Cell(8), FakeDepth.Bathymetry(20), FakeWater.Constant(2, Fixture.Mllw))?.Comparison);
 
         var noWater = Read(FakeLive.Cell(8), FakeDepth.Bathymetry(20), null);
         Assert.Equal(20, noWater?.Charted?.DepthMeters);
         Assert.Null(noWater?.ReferenceDepth);
         Assert.Null(noWater?.Difference);
+        Assert.Equal(LiveDepthComparison.NoWaterLevel, noWater?.Comparison);
 
         var sounding = Read(FakeLive.Cell(8), new ChartedDepth(20, ChartedDepthKind.Sounding, VerticalDatum: Fixture.Lat), FakeWater.Constant(2));
         Assert.NotNull(sounding?.Charted);
         Assert.Null(sounding.Difference);
+        Assert.Equal(LiveDepthComparison.ChartedSounding, sounding.Comparison);
 
         // Already on the chart's datum: no water level needed.
         Assert.Equal(-12, Read(FakeLive.Cell(8, Fixture.Lat), FakeDepth.Bathymetry(20), null)?.Difference?.TotalMetres ?? 0, 4);

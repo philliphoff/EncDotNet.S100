@@ -699,7 +699,7 @@ public sealed class SampleTool
 
         var series = sources.WaterLevel?.Locate(position) ?? [];
         var level = WaterLevelSnapshot.Resolve(series, at.UtcDateTime, depth.VerticalDatum);
-        var waterLevel = ToWaterLevel(level);
+        var waterLevel = ToWaterLevel(level, _sources.TidePredictions?.Retrieved);
         double? available = level is { Status: WaterLevelStatus.Applied, Sample: { } applied }
             ? Math.Round(depth.DepthMeters + applied.HeightMeters, 3)
             : null;
@@ -724,7 +724,10 @@ public sealed class SampleTool
             depth.IsLowConfidence);
     }
 
-    private SampleWaterLevel ToWaterLevel(WaterLevelAtPoint level)
+    /// <summary>A water level as the sampling tools report it.</summary>
+    /// <param name="level">What was found.</param>
+    /// <param name="catalogueDate">The date of the tide station data, for a prediction's source.</param>
+    internal static SampleWaterLevel ToWaterLevel(WaterLevelAtPoint level, DateTimeOffset? catalogueDate)
     {
         var status = Snake(level.Status);
 
@@ -742,14 +745,8 @@ public sealed class SampleTool
             info.DatasetId,
             Snake(info.Kind),
             info.VerticalDatum,
-            level.Datum switch
-            {
-                DatumAgreement.Same => "same",
-                DatumAgreement.Different => "different",
-                DatumAgreement.Unknown => "unknown",
-                _ => null,
-            },
-            info.Kind == WaterLevelSourceKind.Prediction ? PredictionSource(info, _sources.TidePredictions?.Retrieved) : null);
+            level.Datum is { } datum ? Snake(datum) : null,
+            info.Kind == WaterLevelSourceKind.Prediction ? PredictionSource(info, catalogueDate) : null);
     }
 
     /// <summary>A prediction's station and caveat, as the sampling tools report them.</summary>
@@ -923,6 +920,13 @@ public sealed class SampleTool
         WaterLevelStatus.AfterEnd => "after_end",
         WaterLevelStatus.NoData => "no_data",
         _ => "no_coverage",
+    };
+
+    internal static string Snake(DatumAgreement datum) => datum switch
+    {
+        DatumAgreement.Same => "same",
+        DatumAgreement.Different => "different",
+        _ => "unknown",
     };
 
     internal static string Snake(WaterLevelSourceKind kind) => kind switch

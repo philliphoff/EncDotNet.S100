@@ -157,6 +157,7 @@ Core read-only/mutating tools (full table in `docs/mcp-server.md`):
 | `set_palette {palette}` | Day / Dusk / Night — full re-render. |
 | `set_display_category {category}` | DisplayBase / Standard / OtherInformation / All. |
 | `set_time_step {index|timestamp}` | S-104 / S-111 / S-411 time-aware datasets. |
+| `get_sonar_status` / `sample_sonar_depth {latitude,longitude}` / `list_sonar_findings` | Read-only: the forward-looking sonar's status and swath, the observed depth beside the charted one, and what it found ahead. Turn it on with `set_panel Sonar` and `ui_toggle` (test hooks). |
 | `get_own_ship` | Read-only — on/off, source (`simulated`/`ais`), steerBy, position, actual and ordered cog/sog (m/s + knots), engine order, held, turn rate/preset, followed route (leg, next WP, XTE, DTG/TTG) or vessel (mmsi, mode, lost). |
 | `set_own_ship {latitude,longitude,cog,sog\|sogKnots\|order,heading,hold,turn,steerBy,routeId,join}` | Position/steer simulated own ship. `order`: stop/dead_slow/slow/half/full. `routeId` (or `steerBy: track` = active route) follows a route by Track; outside the cross-track limit pass `join: nearest\|first_waypoint` or get `join_required`. Fails `own_ship_shadowing` while shadowing. |
 | `show_own_ship {visible, atCentre?, centreMap?}` | Turn own ship on/off; `atCentre` puts it held at the view centre, `centreMap` centres the map on it. |

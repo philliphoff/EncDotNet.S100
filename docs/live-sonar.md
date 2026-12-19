@@ -143,6 +143,13 @@ The bow's position comes from own ship's dimensions in **Settings** >
 **Vessels**. A new transducer position, input or vertical reference starts a new
 swath, because the old soundings can't be mixed with the new ones.
 
+## Use it from an agent
+
+With SoundCharts' [MCP server](mcp-server.md) on, an agent can read the sonar's
+status, sample the observed depth at a place, and list what the sonar found
+ahead. The answers match the **Sonar** panel and **Object information**. See
+[Sonar tools](mcp-server.md#sonar-tools).
+
 ## Use it from code
 
 - [Ingest, simulate and render forward-looking sonar](../src/EncDotNet.S100.DynamicSources.Sonar/README.md)

@@ -31,6 +31,7 @@ public class McpToolsetsViewerTests
         [typeof(PresentationMcpToolGroup)] = McpToolsets.Presentation,
         [typeof(RouteMcpToolGroup)] = McpToolsets.Routes,
         [typeof(ShellMcpToolGroup)] = McpToolsets.Ui,
+        [typeof(SonarMcpToolGroup)] = McpToolsets.Map,
         [typeof(TestHooksMcpToolGroup)] = McpToolsets.Ui,
         [typeof(TideDisplayMcpToolGroup)] = McpToolsets.Display,
         [typeof(TidesMcpToolGroup)] = McpToolsets.Tides,

@@ -875,6 +875,11 @@ public partial class App : Application
                 new McpTools.Groups.ViewerVesselTagging(
                     sp.GetRequiredService<Services.DynamicSources.Ais.VesselTagState>(),
                     UiThread.InvokeAsync)),
+            new McpTools.Groups.SonarMcpToolGroup(
+                new McpTools.Groups.ViewerLiveSonar(
+                    sp.GetRequiredService<Services.Sonar.SonarService>(),
+                    sp.GetRequiredService<TimeProvider>(),
+                    () => sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>().TidePredictions?.Retrieved)),
             new McpTools.Groups.RouteMcpToolGroup(
                 routes,
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>(),

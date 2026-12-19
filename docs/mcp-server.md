@@ -143,17 +143,17 @@ edited.
 | `warnings` | The navigational warnings panel and display | 9 tools, ~2,300 tokens | none |
 | `watch` | The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags | 7 tools, ~1,900 tokens | none |
 | `display` | Weather, bathymetry, AML and tide display, depth basis, display combinations, the legend and the chart reference | 15 tools, ~3,800 tokens | none |
-| `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure, range/bearing and the cross section shown | 18 tools, ~5,800 tokens | none |
+| `map` | Viewport, pick, timeline, dataset state, notifications, own ship, live sonar, measure, range/bearing and the cross section shown | 21 tools, ~6,300 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
-| `all` | Every toolset | 142 tools with test hooks, ~48,000 tokens | 43 tools, ~20,300 tokens |
+| `all` | Every toolset | 145 tools with test hooks, ~48,500 tokens | 43 tools, ~20,300 tokens |
 
 Profiles name a set of toolsets for a kind of task:
 
 | Profile | Toolsets | SoundCharts | `s100 mcp serve` |
 |---|---|---|---|
 | `route-planning` | `query`, `datasets`, `routes`, `passage`, `tides` | 55 tools, ~21,800 tokens | 24 tools, ~14,500 tokens |
-| `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 63 tools, ~20,900 tokens | 24 tools, ~8,900 tokens |
+| `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 66 tools, ~21,400 tokens | 24 tools, ~8,900 tokens |
 
 Over HTTP, `s100 mcp serve` still leaves out the tools that open datasets by
 path and change the Library unless you pass `--allow-changes`, whatever the
@@ -267,6 +267,51 @@ SoundCharts only.
 | `get_chart_reference_entry` | No | Reads one chart reference entry by the `key` `search_chart_reference` returns; the code matches without regard to case, and the kind can be written `FeatureType` or `feature_type`. It returns the `key`, `spec`, `kind`, `code`, `name`, `alias`, `definition` and `summary`, and one of: `featureType` (`isAbstract`, `primitives`, `ruleFile`, `portrayed`, `displayCategory` and `chart1Section` from its most visible viewing group, `attributes`, `draws` and `viewingGroups`); `item` for a symbol, line style, area fill or family (`fileName`, `source` (the symbol's `iho:source`), `isFamily`, `members`, `family`, `usedBy`, `namedByRules`, `usedIn` (the keys of the line styles and area fills that place a symbol), `places` (the symbols a line style or fill places), `unreached` (no rule names it, and no line style or fill a rule names places it)); `attribute` (`valueType`, `listedValues` with `code`, `label` and `definition`, `conditionedFeatureTypes`); or `displaySetting` (`type`, `default`, `conditionedFeatureTypes`). Each of `draws` and `viewingGroups` says `what` (`symbol`, `line_style`, `area_fill`, `family`, `color_fill`, `pen` or `viewing_group`), the `item`, its `key` when it has an entry, a `detail` (a pen's dash and width, a viewing group's name and category), the `conditions` that choose it, the `ruleFile` and `line`, and the shared rule it comes through (`viaRule`, `rulePath`). A condition is data: `kind` (`attribute`, `context_parameter`, `feature_type`, `primitive`, `expression` for text the reader can't break down, or `otherwise`), `operator`, `subject`, `index`, `value`, the rule's `text` and its `line`; `colour[1] == 3` is `attribute` `colour`, index 1, `equal`, `3`. `links` name the related entries once each, with a `relation` (`draws`, `used_by`, `used_in` (a line style or fill that places the symbol), `places` (a symbol the line style or fill places), `member`, `family`, `attribute`, `setting` or `conditioned_feature_type`), `key` and `name`. Returns `chart_reference_entry_not_found` for a key that names no entry. |
 | `open_chart_reference` | Yes | Opens a chart reference entry in the Reference tab of the right dock and switches the dock to that tab, as selecting a row in Chart reference does; Object information keeps its pick. `key` is a key from `search_chart_reference` (`S-101/FeatureType/LateralBeacon`) or the link `soundcharts://reference/S-101/Symbol/BCNLAT21`; the code matches without regard to case. Opening adds the entry to the tab's back/forward history, unless it is already shown. Omit `key` to report the entry shown without changing it. Returns the entry shown: its `key`, `name`, `kind` and `link` (all null before any entry is opened), `canGoBack`, `canGoForward`, and the `trail` (the breadcrumb's keys, the shown one last). Returns `chart_reference_entry_not_found` for a key that names no entry and `chart_reference_product_not_found` for a product without a portrayal catalogue. |
 | `list_catalogues` | No | Lists the feature and portrayal catalogues SoundCharts draws each product with: every product it knows (bundled, custom, and from `--feature-catalogue` / `--portrayal-catalogue`), by spec number. Each product gives its `spec`, `name` (the feature catalogue's declared name), `builtInProduct` (false for a product SoundCharts doesn't include), `changed` (anything not built in), `problem` (a catalogue in error or missing), `loadedDatasets` (the loaded datasets its catalogues draw; S-57 cells count for S-101), and a `feature` and `portrayal` catalogue. Each catalogue gives its `status` (`in_use`; `error` when the configured catalogue failed to load and `drawing` is the one used instead, usually the built-in; `missing` when there's none, so datasets of the product won't open; `not_required` for a product SoundCharts draws itself, such as S-104), the `source` configured (precedence: command line > custom > built-in), the one `drawing`, what it `overrides`, the `error`, and `keptAfterRestart`. A source gives its `origin` (`built_in`, `custom` or `command_line`), `path`, `name`, `version` and `versionDate`. `spec` limits the list to one product; an unknown one returns `catalogue_product_not_found`. |
+
+### Sonar tools
+
+These are in the `map` toolset. They read SoundCharts'
+[forward-looking sonar](live-sonar.md), so they give what the **Sonar** panel
+and **Object information** show. None of them turns the sonar on or changes its
+settings. All three say when the depths come from the simulator, which makes
+them up from the loaded charts.
+
+| Tool | Changes state | Purpose |
+|---|---|---|
+| `get_sonar_status` | No | Reads the sonar. Takes no parameters. Returns the `time` read; `status` (`running`, or why not: `off`, `own_ship_off`, `no_position`, `waiting_for_pings`, `input_failed`, `no_charts` or `failed`) and `active`; `source` (`simulator` or `network`) and `inputError`; `lastPingAt`; the swath's `bounds`, `cellSize` in `horizontalCrs` units and `cellSizeOnGroundMeters`; and what depths are measured from: `verticalReference` (`waterline`, `vertical_datum` or `waterline_unreduced`), `verticalDatum` and, when depths are reduced to a datum, the `waterLevel` used. |
+| `sample_sonar_depth` | No | Reads the observed depth at `latitude` and `longitude` beside the charted one. See [Compare the sonar with the chart](#compare-the-sonar-with-the-chart). Returns `sonar_off`, `no_sonar_depth` where the sonar has seen nothing, or `invalid_argument`. |
+| `list_sonar_findings` | No | Lists what the sonar found in the water ahead of own ship, as **WATER AHEAD** does. Takes no parameters. Returns `status`, `simulated`, `checked` and `checkedAt`, `draughtMeters` and `requiredUkcMeters`, the `corridor` (`origin`, `directionDegrees`, `lengthMeters`, and the fractions of it with a confirmed depth, a clearance and a comparison), `minimumClearanceMeters` and `findings`. |
+
+#### Compare the sonar with the chart
+
+`sample_sonar_depth` returns:
+
+| Field | Meaning |
+|---|---|
+| `observedDepthMeters` | The confirmed depth, or the last one seen while `confirmed` is false. Measured from `verticalReference`. |
+| `uncertaintyMeters`, `confidence`, `confirmed`, `soundings` | How far to trust it. A depth is confirmed once enough recent pings agree on it. |
+| `observedAt`, `ageSeconds` | When the place was last observed. |
+| `charted`, `waterLevel` | The charted depth and the water level, in the form `sample` returns them. |
+| `adjustedChartedDepthMeters`, `waterLevelTime` | The charted depth plus the water level at that time. `sample` with `quantity: "depth"` and `time` set to `waterLevelTime` returns the same value as `availableDepthMeters`. |
+| `differenceMeters` | The observed depth less the charted one on the same reference. Negative where the sonar reads shallower. |
+| `comparison` | `compared`, or why there's no difference: `not_confirmed`, `no_charted_depth`, `charted_sounding`, `datum_mismatch` or `no_water_level`. |
+| `datum` | `same`, `different`, or `unknown` when a dataset doesn't declare its datum, which makes the difference uncertain. |
+
+The charted depth stays the official one.
+
+#### Read the findings
+
+Each finding is a `ukc_breach` (less than the required under-keel clearance) or
+a `chart_discrepancy` (more than 1 m shallower than the chart). It has the
+worst point's `position`, its `bearingDegrees`, `rangeMeters` and
+`distanceAlongMeters` from the bow, `timeToReachSeconds`, `clearanceMeters`,
+and the same depth fields as `sample_sonar_depth`. Too little water comes first,
+then each kind is worst first, with at most 10 of each.
+
+> [!IMPORTANT]
+> An empty list doesn't mean the water ahead is clear. `checked` is false when
+> no depth ahead is confirmed, and `corridor.confirmedFraction` says how much of
+> it is.
 
 ### Split map tools
 
@@ -1487,7 +1532,8 @@ previous one.
 dataset-state, display combination, notification, log, navigational warning, Library, SECOM and route tools, and the render
 statistics tools need the app's UI, so `s100 mcp serve` doesn't provide them.
 The [watch tools](#watch-tools) need the shore watch's areas and monitors,
-which `s100 mcp serve` doesn't run.
+which `s100 mcp serve` doesn't run, and the [sonar tools](#sonar-tools) need
+SoundCharts' live sonar.
 
 ## Example prompts
 

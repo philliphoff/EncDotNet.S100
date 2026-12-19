@@ -280,6 +280,8 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             VerticalReference = metadata.VerticalReference,
             VerticalDatum = metadata.VerticalDatumCode,
             Features = status == SonarStatus.Running ? _source?.CurrentFeatures ?? [] : [],
+            LastPing = _source?.LastPose?.TimestampUtc,
+            WaterLevel = _source?.LastWaterLevelResolution,
             InputError = _network?.Error,
             SimulatedShoals = _simulator is null ? 0 : _simulatedShoals.Count,
         };

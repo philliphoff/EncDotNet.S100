@@ -58,11 +58,19 @@ public sealed record LiveDepthGate
 }
 
 /// <summary>Geometry of a live coverage's cells.</summary>
-internal static class LiveCoverageCells
+public static class LiveCoverageCells
 {
-    /// <summary>The shorter side of a cell on the ground, in metres.</summary>
+    /// <summary>
+    /// The shorter side of a cell on the ground, in metres. A Web Mercator
+    /// cell's <see cref="DynamicCoverageMetadata.CellSize"/> overstates it away
+    /// from the equator.
+    /// </summary>
+    /// <param name="metadata">The coverage's metadata.</param>
+    /// <param name="latitude">The cell's latitude, in degrees.</param>
+    /// <returns>The size in metres.</returns>
     public static double SizeMeters(DynamicCoverageMetadata metadata, double latitude)
     {
+        ArgumentNullException.ThrowIfNull(metadata);
         var (north, east) = Wgs84Geodesy.MetresPerDegree(latitude);
         return metadata.HorizontalCrs switch
         {
