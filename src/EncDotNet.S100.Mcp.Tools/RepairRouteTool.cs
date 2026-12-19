@@ -396,7 +396,9 @@ public sealed class RepairRouteTool
             SafetyDepthMeters: supplied?.SafetyDepthMeters,
             SpeedThroughWater: supplied?.SpeedThroughWater ?? false,
             AirDraftMeters: supplied?.AirDraftMeters ?? route.AirDraftMeters,
-            RequiredAirGapMeters: supplied?.RequiredAirGapMeters ?? route.RequiredAirGapMeters);
+            RequiredAirGapMeters: supplied?.RequiredAirGapMeters ?? route.RequiredAirGapMeters,
+            BlockCoefficient: supplied?.BlockCoefficient,
+            ConfinedWater: supplied?.ConfinedWater);
     }
 
     private static List<PlanRouteWaypoint> Waypoints(IReadOnlyList<GeoPosition> points)

@@ -173,7 +173,9 @@ route's) and, without one, now. `s100 route check` always has a departure:
 ## Keel
 
 The vessel's values are per leg. A leg's keel is its
-`Draft + Squat + RequiredUkc`.
+`Draft + Squat + RequiredUkc`, where the squat is the leg's
+`AppliedSquat`: the fixed allowance, or with a `SquatEstimate` and a speed,
+the Barrass estimate at that speed.
 
 - **Dangers.** A wreck, obstruction or rock on a leg is judged against the
   safety depth and, when that leg has a draft, also against that leg's keel,

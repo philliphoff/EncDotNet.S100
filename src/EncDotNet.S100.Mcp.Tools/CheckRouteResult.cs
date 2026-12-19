@@ -380,7 +380,8 @@ public sealed record CheckRouteClearance(
                 l.End,
                 legs[l.LegIndex].Draft!.Value.TotalMetres,
                 legs[l.LegIndex].Speed?.TotalKnots,
-                legs[l.LegIndex].Squat.TotalMetres,
+                legs[l.LegIndex].AppliedSquat.Value.TotalMetres,
+                SquatSourceCode(legs[l.LegIndex].AppliedSquat),
                 legs[l.LegIndex].RequiredUkc?.TotalMetres,
                 MinimumOf(l.Minimum),
                 CheckRouteResult.StateCode(l.WorstState),
@@ -476,6 +477,14 @@ public sealed record CheckRouteClearance(
 
         static double Margin(UkcSample s) => s.ClearanceMeters is { } c ? c - s.RequiredUkcMeters : double.PositiveInfinity;
     }
+
+    /// <summary>How a leg's squat was found: fixed, estimated_open_water or estimated_confined.</summary>
+    private static string SquatSourceCode(AppliedSquat squat) => squat switch
+    {
+        { Source: SquatSource.Estimated, Estimate.Waterway: SquatWaterway.Confined } => "estimated_confined",
+        { Source: SquatSource.Estimated } => "estimated_open_water",
+        _ => "fixed",
+    };
 
     private static CheckRouteSample Sample(UkcSample s) => new(
         s.Index,
@@ -613,7 +622,8 @@ public sealed record CheckRouteClearanceLeg(
     [property: Description("ETA at the end of the leg, UTC; null when unknown.")] DateTimeOffset? End,
     [property: Description("Draft used on the leg, metres.")] double DraftMeters,
     [property: Description("Speed used on the leg, knots; null when unknown.")] double? SpeedKnots,
-    [property: Description("Squat allowance used on the leg, metres.")] double SquatMeters,
+    [property: Description("Squat used on the leg, metres: the fixed allowance, or the estimate at the leg's speed (squatSource).")] double SquatMeters,
+    [property: Description("Where squatMeters came from: fixed (the allowance; also for a leg without a speed), estimated_open_water (Cb × V² / 100) or estimated_confined (Cb × V² / 50), from vessel.blockCoefficient and the leg's speed.")] string SquatSource,
     [property: Description("Required UKC on the leg, metres; null when unset (checked against 0 m).")] double? RequiredUkcMeters,
     [property: Description("Smallest UKC margin on the leg; null when no sample has a clearance.")] CheckRouteMinimum? Minimum,
     [property: Description("Worst state on the leg (see samples[].state); tints the leg chip, whatever the confidence.")] string WorstState,

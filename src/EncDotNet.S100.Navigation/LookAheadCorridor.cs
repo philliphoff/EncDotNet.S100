@@ -30,8 +30,23 @@ public sealed record LookAheadVessel(GeoPosition Position, Angle Heading, Depth 
     /// <summary>The vessel's beam.</summary>
     public Length Beam { get; init; }
 
-    /// <summary>The squat at the present speed.</summary>
+    /// <summary>
+    /// The squat at the present speed, as a fixed allowance: used when
+    /// there's no <see cref="SquatEstimate"/> or no
+    /// <see cref="SpeedOverGround"/>.
+    /// </summary>
     public Depth Squat { get; init; }
+
+    /// <summary>
+    /// An optional speed-based squat estimate, or <c>null</c> (the default)
+    /// to use <see cref="Squat"/>. With one, the squat is estimated from
+    /// <see cref="SpeedOverGround"/> (an approximation of the speed through
+    /// the water).
+    /// </summary>
+    public SquatEstimate? SquatEstimate { get; init; }
+
+    /// <summary>The squat the look-ahead uses: estimated from the speed over the ground when it can be, otherwise <see cref="Squat"/>.</summary>
+    public AppliedSquat AppliedSquat => AppliedSquat.Resolve(Squat, SquatEstimate, SpeedOverGround);
 
     /// <summary>The required under-keel clearance; <c>null</c> is 0 m, as in the passage check.</summary>
     public Depth? RequiredUkc { get; init; }

@@ -176,12 +176,15 @@ public sealed partial class ClearanceCheck
                     point.Depth,
                     new UkcWaterLevel(eval.Status, eval.Height, eval.Source, eval.StepTime, eval.Agreement),
                     leg.Draft!.Value.TotalMetres,
-                    leg.Squat.TotalMetres,
+                    leg.AppliedSquat.Value.TotalMetres,
                     eval.Required,
                     eval.Clearance,
                     eval.Band,
                     eval.State,
-                    eval.Confidence);
+                    eval.Confidence)
+                {
+                    SquatSource = leg.AppliedSquat.Source,
+                };
             }
 
             return Summarise(profile, plan, schedule, samples);
@@ -479,7 +482,7 @@ public sealed partial class ClearanceCheck
             }
 
             var charted = depth.DepthMeters - (_options.SubtractDepthUncertainty ? depth.UncertaintyMeters ?? 0 : 0);
-            var clearance = UkcRule.Clearance(charted + h, leg.Draft!.Value.TotalMetres, leg.Squat.TotalMetres);
+            var clearance = UkcRule.Clearance(charted + h, leg.Draft!.Value.TotalMetres, leg.AppliedSquat.Value.TotalMetres);
             var band = UkcRule.Band(clearance, required, _options.TightMarginMeters);
             var state = band switch
             {
@@ -512,7 +515,7 @@ public sealed partial class ClearanceCheck
 
             var level = Math.Min(0, lowest ?? 0);
             var charted = depth.DepthMeters - (_options.SubtractDepthUncertainty ? depth.UncertaintyMeters ?? 0 : 0);
-            var clearance = charted + level - leg.Draft!.Value.TotalMetres - leg.Squat.TotalMetres;
+            var clearance = charted + level - leg.Draft!.Value.TotalMetres - leg.AppliedSquat.Value.TotalMetres;
             if (clearance < eval.Required)
             {
                 return eval;
