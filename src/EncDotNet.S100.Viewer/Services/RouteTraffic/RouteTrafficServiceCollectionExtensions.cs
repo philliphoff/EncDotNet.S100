@@ -21,7 +21,8 @@ internal static class RouteTrafficServiceCollectionExtensions
             sp.GetKeyedService<IDynamicFeatureRenderer>(OwnShipSource.FeatureKind) as PortrayedDynamicFeatureRenderer,
             sp.GetRequiredService<OwnShipSource>(),
             sp.GetService<VesselTagState>(),
-            sp.GetRequiredService<Watch.WatchEncounterDrawing>()));
+            sp.GetRequiredService<Watch.WatchEncounterDrawing>(),
+            sp.GetService<FleetState>()));
         services.AddSingleton(sp =>
         {
             var helm = sp.GetService<PirateModeController>();

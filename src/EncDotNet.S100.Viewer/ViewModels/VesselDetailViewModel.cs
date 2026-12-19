@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -63,6 +64,9 @@ internal sealed record VesselDetailActions
 
     /// <summary>The tags and notes, to edit a vessel's.</summary>
     public VesselTagState? Tags { get; init; }
+
+    /// <summary>Managed fleets, to add/edit a vessel's fleet memberships and operational profile.</summary>
+    public FleetState? Fleets { get; init; }
 }
 
 /// <summary>
@@ -92,6 +96,13 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     private bool _canEditTags;
     private VesselTagEditorViewModel? _editor;
     private VesselTagFacts _facts;
+    private FleetMemberSnapshot? _fleetMember;
+    private VesselSnapshot? _lastVessel;
+    private bool _isFleetMember;
+    private bool _canEditFleetProfile;
+    private string? _draftDiscrepancyText;
+    private string? _bindingChangeText;
+    private FleetProfileEditorViewModel? _fleetProfileEditor;
 
     /// <summary>Creates an empty detail.</summary>
     /// <param name="actions">What it can do.</param>
@@ -116,10 +127,14 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         ReleaseHelmCommand = new RelayCommand(() => _actions.ReleaseHelm?.Invoke());
         ShowInVesselsCommand = new RelayCommand(() => WithMmsi(m => _actions.ShowInVessels?.Invoke(m)));
         EditTagsCommand = new RelayCommand(BeginEditTags);
+        EditFleetProfileCommand = new RelayCommand(BeginEditFleetProfile);
     }
 
     /// <summary>Raised when the Tags and note editor is done, so the view closes it.</summary>
     public event EventHandler? EditorClosed;
+
+    /// <summary>Raised when the Fleet profile editor is done, so the view closes it.</summary>
+    public event EventHandler? FleetProfileEditorClosed;
 
     /// <summary>What its controls' automation ids start with: the panel and the pick report can show at once.</summary>
     public string IdPrefix { get; }
@@ -211,6 +226,40 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     /// <summary>Opens the Tags and note editor on the vessel's tags as they are now.</summary>
     public RelayCommand EditTagsCommand { get; }
 
+    /// <summary>Whether the vessel can be added to a fleet or have its fleet profile edited.</summary>
+    public bool CanEditFleetProfile
+    {
+        get => _canEditFleetProfile;
+        private set => SetProperty(ref _canEditFleetProfile, value);
+    }
+
+    /// <summary>"Add to fleet…" or "Fleet profile…".</summary>
+    public string EditFleetProfileText => _isFleetMember ? Strings.Fleet_EditProfile : Strings.Fleet_AddToFleet;
+
+    /// <summary>Draught discrepancy cue when AIS draught differs from profile draft.</summary>
+    public string? DraftDiscrepancyText
+    {
+        get => _draftDiscrepancyText;
+        private set => SetProperty(ref _draftDiscrepancyText, value);
+    }
+
+    /// <summary>Informational notice when an IMO-matched vessel was bound or re-bound to a new MMSI.</summary>
+    public string? BindingChangeText
+    {
+        get => _bindingChangeText;
+        private set => SetProperty(ref _bindingChangeText, value);
+    }
+
+    /// <summary>The Fleet profile editor while it's open.</summary>
+    public FleetProfileEditorViewModel? FleetProfileEditor
+    {
+        get => _fleetProfileEditor;
+        private set => SetProperty(ref _fleetProfileEditor, value);
+    }
+
+    /// <summary>Opens the Fleet profile editor flyout.</summary>
+    public RelayCommand EditFleetProfileCommand { get; }
+
     /// <summary>The sections. A new list only when a row comes or goes; otherwise the rows' values change.</summary>
     public IReadOnlyList<VesselDetailSection> Sections
     {
@@ -299,64 +348,113 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(context);
         var vessel = item.Vessel;
+        var member = item.FleetMember;
         _mmsi = vessel.Mmsi;
+        _fleetMember = member;
+        _lastVessel = vessel;
         Name = item.Name;
-        var lastHeard = VesselText.LastHeard(vessel.LastHeard, context.Now);
+        var lastHeard = vessel.LastHeard > DateTimeOffset.MinValue
+            ? VesselText.LastHeard(vessel.LastHeard, context.Now)
+            : null;
         var type = VesselText.ShipType(vessel.ShipType);
-        if (item.IsLost)
+        if (item.IsUnheard && member is not null)
+        {
+            Subtitle = member.BindingStatus == VesselBindingStatus.Unbound && member.Profile.Imo.HasValue
+                ? Strings.Fleet_Presence_WaitingImo
+                : Strings.Fleet_Presence_WaitingAis;
+        }
+        else if (item.IsSilent && member is not null)
+        {
+            Subtitle = VesselText.Join(
+                Strings.Fleet_Presence_Silent,
+                member.LastSeenAt is { } seen ? VesselText.LastHeard(seen, context.Now) : lastHeard);
+        }
+        else if (item.IsLost)
+        {
             Subtitle = VesselText.Join(type, Strings.Vessels_SignalLost, lastHeard);
+        }
         else if (vessel.State == TargetLifecycleState.Coasting)
+        {
             Subtitle = VesselText.Join(type, Strings.Vessels_Estimated, lastHeard);
+        }
         else
+        {
             Subtitle = VesselText.Join(type, VesselText.Activity(vessel));
+        }
+
         Notice = notice;
         ShowTags(item, context);
+        ShowFleetCues(item);
 
         // A vessel can be muted before it alerts, such as one that keeps company.
         var mutedUntil = vessel.Mmsi is { } mmsi ? _actions.Alerts?.MutedUntil(mmsi) : null;
-        var canRespond = _actions.Alerts is not null && vessel.Mmsi is not null && !item.IsExpired;
+        var canRespond = _actions.Alerts is not null && vessel.Mmsi is not null && !item.IsExpired && !item.IsUnheard && !item.IsSilent;
         CanAcknowledge = canRespond && item.IsNew;
         CanMute = canRespond && mutedUntil is null;
         CanUnmute = canRespond && mutedUntil is not null;
-        CanTakeHelm = _actions.TakeHelm is not null && vessel.Mmsi is not null && !item.IsLost;
+        CanTakeHelm = _actions.TakeHelm is not null && vessel.Mmsi is not null && !item.IsLost && !item.IsUnheard && !item.IsSilent;
         CanShadow = CanTakeHelm;
         CanReleaseHelm = false;
         ResponseText = ResponseOf(item, mutedUntil, context);
 
-        SetSections(
-            Section(Strings.Vessels_Detail_Encounter, EncounterRows(item, context)),
-            Section(Strings.Vessels_Detail_Motion, MotionRows(vessel)),
-            Section(Strings.Vessels_Detail_HeardFrom, vessel.Reports
-                .OrderByDescending(r => r.IsUsed)
-                .Select(r => Row(
-                    context.Inputs.FirstOrDefault(i => i.ProviderId == r.ProviderId)?.DisplayName ?? r.ProviderId,
-                    VesselText.Join(
-                        VesselText.Ago(r.LastReceivedAt, context.Now),
-                        r.IsUsed ? Strings.Vessels_InputUsed : null)))),
-            Section(Strings.Vessels_Detail_Identity,
-            [
-                Row(Strings.Vessels_Label_Mmsi, vessel.Mmsi is { } m ? VesselText.Mmsi(m) : null, isNumeric: true),
-                Row(Strings.Vessels_Label_CallSign, vessel.CallSign, isNumeric: true),
-                Row(Strings.Vessels_Label_Imo, vessel.Imo?.ToString(CultureInfo.InvariantCulture), isNumeric: true),
-            ]),
-            Section(Strings.Vessels_Detail_Voyage,
-            [
-                Row(Strings.Vessels_Label_Destination, vessel.Destination),
-                Row(Strings.Vessels_Label_Eta, vessel.Eta is { } eta
-                    ? VesselText.Format(Strings.Vessels_EtaFormat, eta.UtcDateTime)
-                    : null),
-            ]),
-            Section(Strings.Vessels_Detail_Dimensions,
-            [
-                Row(Strings.Vessels_Label_Dimensions, vessel is { LengthMetres: { } length, BeamMetres: { } beam }
-                    ? VesselText.Format(Strings.Vessels_DimensionsFormat, length, beam)
-                    : null, isNumeric: true),
-                Row(Strings.Vessels_Label_Draught, vessel.DraughtMetres is { } draught
-                    ? VesselText.Format(Strings.Vessels_DraughtFormat, draught)
-                    : null, isNumeric: true),
-            ]));
+        var profile = member?.Profile;
+        var effectiveCallSign = vessel.CallSign ?? profile?.CallSign;
+        var effectiveImo = vessel.Imo?.ToString(CultureInfo.InvariantCulture) ?? profile?.Imo?.ToString();
+        var effectiveLength = vessel.LengthMetres ?? profile?.Length?.TotalMetres;
+        var effectiveBeam = vessel.BeamMetres ?? profile?.Beam?.TotalMetres;
 
-        var isPredicted = !item.IsLost && vessel.Encounter is { IsApproaching: true };
+        var sections = new List<VesselDetailSection>();
+        if (!item.IsUnheard && !(item.IsSilent && member is not null))
+        {
+            sections.Add(Section(Strings.Vessels_Detail_Encounter, EncounterRows(item, context)));
+            sections.Add(Section(Strings.Vessels_Detail_Motion, MotionRows(vessel)));
+        }
+        else if (item.IsSilent && member?.LastKnown is { } lastKnown)
+        {
+            sections.Add(Section(Strings.Fleet_Detail_LastKnown, LastKnownRows(lastKnown, context)));
+        }
+
+        sections.Add(Section(Strings.Vessels_Detail_HeardFrom, vessel.Reports
+            .OrderByDescending(r => r.IsUsed)
+            .Select(r => Row(
+                context.Inputs.FirstOrDefault(i => i.ProviderId == r.ProviderId)?.DisplayName ?? r.ProviderId,
+                VesselText.Join(
+                    VesselText.Ago(r.LastReceivedAt, context.Now),
+                    r.IsUsed ? Strings.Vessels_InputUsed : null)))));
+
+        sections.Add(Section(Strings.Vessels_Detail_Identity,
+        [
+            Row(Strings.Vessels_Label_Mmsi, vessel.Mmsi is { } m ? VesselText.Mmsi(m) : null, isNumeric: true),
+            Row(Strings.Vessels_Label_CallSign, effectiveCallSign, isNumeric: true),
+            Row(Strings.Vessels_Label_Imo, effectiveImo, isNumeric: true),
+        ]));
+
+        sections.Add(Section(Strings.Vessels_Detail_Voyage,
+        [
+            Row(Strings.Vessels_Label_Destination, vessel.Destination),
+            Row(Strings.Vessels_Label_Eta, vessel.Eta is { } eta
+                ? VesselText.Format(Strings.Vessels_EtaFormat, eta.UtcDateTime)
+                : null),
+        ]));
+
+        sections.Add(Section(Strings.Vessels_Detail_Dimensions,
+        [
+            Row(Strings.Vessels_Label_Dimensions, effectiveLength is { } length && effectiveBeam is { } beam
+                ? VesselText.Format(Strings.Vessels_DimensionsFormat, length, beam)
+                : null, isNumeric: true),
+            Row(Strings.Vessels_Label_Draught, vessel.DraughtMetres is { } draught
+                ? VesselText.Format(Strings.Vessels_DraughtFormat, draught)
+                : null, isNumeric: true),
+        ]));
+
+        if (profile is not null)
+        {
+            sections.Add(Section(Strings.Fleet_Detail_Profile, FleetProfileRows(profile)));
+        }
+
+        SetSections(sections);
+
+        var isPredicted = !item.IsLost && !item.IsUnheard && vessel.Encounter is { IsApproaching: true };
         Note = JoinSentences(
             isPredicted ? Strings.Vessels_Note_Assumes : null,
             context.IsOwnShipSimulated && vessel.RangeMetres is not null ? Strings.Vessels_Note_Simulated : null);
@@ -370,11 +468,21 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     {
         ArgumentNullException.ThrowIfNull(own);
         _mmsi = null;
+        _fleetMember = null;
+        _lastVessel = null;
         Name = Strings.Vessels_OwnShip_Name;
         Chips = [];
         TagNote = null;
         TagExpiryText = null;
         CanEditTags = false;
+        CanEditFleetProfile = false;
+        DraftDiscrepancyText = null;
+        BindingChangeText = null;
+        if (_isFleetMember)
+        {
+            _isFleetMember = false;
+            OnPropertyChanged(nameof(EditFleetProfileText));
+        }
         Subtitle = subtitle;
         Notice = null;
         ResponseText = null;
@@ -421,6 +529,90 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
             editor.Closed -= OnEditorClosed;
         EditorClosed?.Invoke(this, EventArgs.Empty);
     }
+
+    private void ShowFleetCues(VesselListItem item)
+    {
+        var member = item.FleetMember;
+        var isMember = item.FleetIds.Count > 0 || member is not null;
+        if (_isFleetMember != isMember)
+        {
+            _isFleetMember = isMember;
+            OnPropertyChanged(nameof(EditFleetProfileText));
+        }
+
+        CanEditFleetProfile = _actions.Fleets is not null && (_mmsi is not null || member is not null);
+
+        DraftDiscrepancyText = member is { HasDraftDiscrepancy: true, Profile.Draft: { } profileDraft, ReportedDraught: { } reported }
+            ? VesselText.Format(Strings.Fleet_DraftDiscrepancyFormat, profileDraft.TotalMetres, reported.TotalMetres)
+            : null;
+
+        BindingChangeText = member?.LastBindingChange switch
+        {
+            { IsReflag: true, PreviousMmsi: { } previous } change =>
+                VesselText.Format(Strings.Fleet_MmsiReboundFormat, VesselText.Mmsi(previous), VesselText.Mmsi(change.NewMmsi)),
+            { } boundChange =>
+                VesselText.Format(Strings.Fleet_MmsiBoundFormat, VesselText.Mmsi(boundChange.NewMmsi)),
+            _ => null,
+        };
+    }
+
+    private void BeginEditFleetProfile()
+    {
+        if (_actions.Fleets is not { } fleets)
+            return;
+
+        var existing = _fleetMember?.Profile
+            ?? (_mmsi is { } m ? fleets.FindProfile(m) : null);
+        if (existing is null && _mmsi is null)
+            return;
+
+        ImoNumber? observedImo = existing?.Imo;
+        if (observedImo is null && _lastVessel?.Imo is { } rawImo && rawImo <= int.MaxValue && ImoNumber.TryCreate((int)rawImo, out var parsed))
+            observedImo = parsed;
+
+        if (FleetProfileEditor is { } previous)
+            previous.Closed -= OnFleetProfileEditorClosed;
+
+        var editor = new FleetProfileEditorViewModel(
+            fleets,
+            existing,
+            _mmsi,
+            observedImo,
+            Name,
+            _lastVessel?.CallSign,
+            _lastVessel?.DraughtMetres,
+            _lastVessel?.LengthMetres,
+            _lastVessel?.BeamMetres);
+        editor.Closed += OnFleetProfileEditorClosed;
+        FleetProfileEditor = editor;
+    }
+
+    private void OnFleetProfileEditorClosed(object? sender, EventArgs e)
+    {
+        if (sender is FleetProfileEditorViewModel editor)
+            editor.Closed -= OnFleetProfileEditorClosed;
+        FleetProfileEditorClosed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static IEnumerable<VesselDetailRow?> LastKnownRows(VesselLastKnownState lastKnown, VesselTextContext context) =>
+    [
+        Row(Strings.Fleet_Label_Position, VesselText.Position(lastKnown.Position.Latitude, lastKnown.Position.Longitude), isNumeric: true),
+        Row(Strings.Fleet_Label_LastHeard, VesselText.Ago(lastKnown.ObservedAt, context.Now)),
+        Row(Strings.Vessels_Label_CourseSpeed, VesselText.CourseAndSpeed(lastKnown.CourseOverGround?.TotalDegrees, lastKnown.SpeedOverGround?.TotalKnots), isNumeric: true),
+        Row(Strings.Vessels_Label_Heading, lastKnown.Heading is { } hdg ? VesselText.Degrees(hdg.TotalDegrees) : null, isNumeric: true),
+    ];
+
+    private static IEnumerable<VesselDetailRow?> FleetProfileRows(VesselProfile profile) =>
+    [
+        Row(Strings.Fleet_Label_Draft, profile.Draft is { } draft ? VesselText.Format(Strings.Fleet_MetresFormat, draft.TotalMetres) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_Squat, profile.Squat is { } squat ? VesselText.Format(Strings.Fleet_MetresFormat, squat.TotalMetres) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_RequiredUkc, profile.RequiredUkc is { } ukc ? VesselText.Format(Strings.Fleet_MetresFormat, ukc.TotalMetres) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_AirDraft, profile.AirDraft is { } air ? VesselText.Format(Strings.Fleet_MetresFormat, air.TotalMetres) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_RequiredAirGap, profile.RequiredAirGap is { } gap ? VesselText.Format(Strings.Fleet_MetresFormat, gap.TotalMetres) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_MaxWind, profile.MaxWindSpeed is { } wind ? VesselText.Format(Strings.Fleet_KnotsFormat, wind.TotalKnots) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_MaxWave, profile.MaxWaveHeight is { } wave ? VesselText.Format(Strings.Fleet_MetresFormat, wave.TotalMetres) : null, isNumeric: true),
+        Row(Strings.Fleet_Label_Notes, profile.Notes),
+    ];
 
     private static IEnumerable<VesselDetailRow?> EncounterRows(VesselListItem item, VesselTextContext context)
     {

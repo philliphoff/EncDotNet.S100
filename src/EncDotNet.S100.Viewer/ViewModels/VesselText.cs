@@ -42,6 +42,16 @@ internal static class VesselText
     /// <param name="mmsi">The MMSI.</param>
     public static string Mmsi(uint mmsi) => mmsi.ToString("000 000 000", CultureInfo.InvariantCulture);
 
+    /// <summary>"47.61°N 122.34°W".</summary>
+    /// <param name="latitude">Latitude in decimal degrees.</param>
+    /// <param name="longitude">Longitude in decimal degrees.</param>
+    public static string Position(double latitude, double longitude) => Format(
+        Strings.Vessels_PositionFormat,
+        Math.Abs(latitude),
+        latitude >= 0 ? "N" : "S",
+        Math.Abs(longitude),
+        longitude >= 0 ? "E" : "W");
+
     /// <summary>A range: "2.9 NM".</summary>
     /// <param name="metres">The range.</param>
     public static string Range(double metres) =>

@@ -15199,4 +15199,355 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
     <value>Add the water level to the chart's depths: sets Water level adjustment to At view time</value>
   </data>
+  <data name="FilePicker_ExportFleetCsvTitle" xml:space="preserve">
+    <value>Export fleet CSV</value>
+  </data>
+  <data name="FilePicker_ExportFleetJsonTitle" xml:space="preserve">
+    <value>Export fleet manifest</value>
+  </data>
+  <data name="FilePicker_FleetType" xml:space="preserve">
+    <value>Fleet files (JSON, CSV)</value>
+  </data>
+  <data name="FilePicker_JsonType" xml:space="preserve">
+    <value>JSON files</value>
+  </data>
+  <data name="FilePicker_OpenFleetTitle" xml:space="preserve">
+    <value>Import fleet</value>
+  </data>
+  <data name="Fleet_AddToFleet" xml:space="preserve">
+    <value>Add to fleet…</value>
+  </data>
+  <data name="Fleet_AddVessel_AirDraft" xml:space="preserve">
+    <value>Air draft (m)</value>
+  </data>
+  <data name="Fleet_AddVessel_Draft" xml:space="preserve">
+    <value>Draft (m)</value>
+  </data>
+  <data name="Fleet_AddVessel_Imo" xml:space="preserve">
+    <value>IMO number</value>
+  </data>
+  <data name="Fleet_AddVessel_ImoPlaceholder" xml:space="preserve">
+    <value>7-digit IMO (preferred)</value>
+  </data>
+  <data name="Fleet_AddVessel_Mmsi" xml:space="preserve">
+    <value>MMSI</value>
+  </data>
+  <data name="Fleet_AddVessel_MmsiPlaceholder" xml:space="preserve">
+    <value>9-digit MMSI</value>
+  </data>
+  <data name="Fleet_AddVessel_Name" xml:space="preserve">
+    <value>Add vessel</value>
+  </data>
+  <data name="Fleet_AddVessel_Save" xml:space="preserve">
+    <value>Add vessel</value>
+  </data>
+  <data name="Fleet_AddVessel_TitleFormat" xml:space="preserve">
+    <value>Add vessel · {0}</value>
+  </data>
+  <data name="Fleet_AddVessel_VesselName" xml:space="preserve">
+    <value>Vessel name</value>
+  </data>
+  <data name="Fleet_AddVessel_VesselNamePlaceholder" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Fleet_Chip_ToolTipFormat" xml:space="preserve">
+    <value>Fleet: {0}</value>
+  </data>
+  <data name="Fleet_Colour_Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Fleet_Colour_Olive" xml:space="preserve">
+    <value>Olive</value>
+  </data>
+  <data name="Fleet_Colour_Sky" xml:space="preserve">
+    <value>Sky</value>
+  </data>
+  <data name="Fleet_Colour_Slate" xml:space="preserve">
+    <value>Slate</value>
+  </data>
+  <data name="Fleet_Colour_Teal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="Fleet_Colour_Violet" xml:space="preserve">
+    <value>Violet</value>
+  </data>
+  <data name="Fleet_Detail_LastKnown" xml:space="preserve">
+    <value>Last known</value>
+  </data>
+  <data name="Fleet_Detail_Profile" xml:space="preserve">
+    <value>Fleet profile</value>
+  </data>
+  <data name="Fleet_DimOthers_Name" xml:space="preserve">
+    <value>Dim other traffic</value>
+  </data>
+  <data name="Fleet_DraftDiscrepancyFormat" xml:space="preserve">
+    <value>Profile {0:0.0} m · AIS reports {1:0.0} m</value>
+  </data>
+  <data name="Fleet_EditProfile" xml:space="preserve">
+    <value>Fleet profile…</value>
+  </data>
+  <data name="Fleet_Editor_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Fleet_Editor_Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="Fleet_Editor_EditTitle" xml:space="preserve">
+    <value>Edit fleet</value>
+  </data>
+  <data name="Fleet_Editor_Name" xml:space="preserve">
+    <value>Fleet name</value>
+  </data>
+  <data name="Fleet_Editor_NamePlaceholder" xml:space="preserve">
+    <value>e.g. Pacific Tankers</value>
+  </data>
+  <data name="Fleet_Editor_NewTitle" xml:space="preserve">
+    <value>New fleet</value>
+  </data>
+  <data name="Fleet_Editor_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Fleet_Editor_ShortLabel" xml:space="preserve">
+    <value>Short label</value>
+  </data>
+  <data name="Fleet_Editor_ShortLabelPlaceholder" xml:space="preserve">
+    <value>Optional, e.g. PAC</value>
+  </data>
+  <data name="Fleet_Empty_NoVesselsDescription" xml:space="preserve">
+    <value>Add a vessel by IMO or MMSI, or import a fleet list.</value>
+  </data>
+  <data name="Fleet_Empty_NoVesselsTitle" xml:space="preserve">
+    <value>No vessels in this fleet</value>
+  </data>
+  <data name="Fleet_Import" xml:space="preserve">
+    <value>Import fleet…</value>
+  </data>
+  <data name="Fleet_KnotsFormat" xml:space="preserve">
+    <value>{0:0} kn</value>
+  </data>
+  <data name="Fleet_Label_AirDraft" xml:space="preserve">
+    <value>Air draft</value>
+  </data>
+  <data name="Fleet_Label_Draft" xml:space="preserve">
+    <value>Profile draft</value>
+  </data>
+  <data name="Fleet_Label_LastHeard" xml:space="preserve">
+    <value>Last heard</value>
+  </data>
+  <data name="Fleet_Label_MaxWave" xml:space="preserve">
+    <value>Max wave</value>
+  </data>
+  <data name="Fleet_Label_MaxWind" xml:space="preserve">
+    <value>Max wind</value>
+  </data>
+  <data name="Fleet_Label_Notes" xml:space="preserve">
+    <value>Profile notes</value>
+  </data>
+  <data name="Fleet_Label_Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Fleet_Label_RequiredAirGap" xml:space="preserve">
+    <value>Required air gap</value>
+  </data>
+  <data name="Fleet_Label_RequiredUkc" xml:space="preserve">
+    <value>Required UKC</value>
+  </data>
+  <data name="Fleet_Label_Squat" xml:space="preserve">
+    <value>Squat</value>
+  </data>
+  <data name="Fleet_Manage_Delete" xml:space="preserve">
+    <value>Delete fleet</value>
+  </data>
+  <data name="Fleet_Manage_Edit" xml:space="preserve">
+    <value>Rename or change colour…</value>
+  </data>
+  <data name="Fleet_Manage_ExportCsv" xml:space="preserve">
+    <value>Export CSV…</value>
+  </data>
+  <data name="Fleet_Manage_ExportJson" xml:space="preserve">
+    <value>Export JSON…</value>
+  </data>
+  <data name="Fleet_Manage_Import" xml:space="preserve">
+    <value>Import CSV or JSON…</value>
+  </data>
+  <data name="Fleet_Manage_Name" xml:space="preserve">
+    <value>Fleet actions</value>
+  </data>
+  <data name="Fleet_MetresFormat" xml:space="preserve">
+    <value>{0:0.0} m</value>
+  </data>
+  <data name="Fleet_MmsiBoundFormat" xml:space="preserve">
+    <value>Bound to MMSI {0} by IMO</value>
+  </data>
+  <data name="Fleet_MmsiReboundFormat" xml:space="preserve">
+    <value>MMSI changed {0} → {1}</value>
+  </data>
+  <data name="Fleet_New" xml:space="preserve">
+    <value>New fleet…</value>
+  </data>
+  <data name="Fleet_Presence_Silent" xml:space="preserve">
+    <value>Silent</value>
+  </data>
+  <data name="Fleet_Presence_WaitingAis" xml:space="preserve">
+    <value>Waiting for AIS</value>
+  </data>
+  <data name="Fleet_Presence_WaitingImo" xml:space="preserve">
+    <value>Waiting for IMO binding</value>
+  </data>
+  <data name="Fleet_Profile_CallSign" xml:space="preserve">
+    <value>Call sign</value>
+  </data>
+  <data name="Fleet_Profile_Fleets" xml:space="preserve">
+    <value>Fleets</value>
+  </data>
+  <data name="Fleet_Profile_MaxWave" xml:space="preserve">
+    <value>Max wave (m)</value>
+  </data>
+  <data name="Fleet_Profile_MaxWind" xml:space="preserve">
+    <value>Max wind (kn)</value>
+  </data>
+  <data name="Fleet_Profile_NewFleet" xml:space="preserve">
+    <value>New fleet name</value>
+  </data>
+  <data name="Fleet_Profile_NewFleetPlaceholder" xml:space="preserve">
+    <value>Create a fleet to add this vessel</value>
+  </data>
+  <data name="Fleet_Profile_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Fleet_Profile_Remove" xml:space="preserve">
+    <value>Remove from fleets</value>
+  </data>
+  <data name="Fleet_Profile_RequiredUkc" xml:space="preserve">
+    <value>Required UKC (m)</value>
+  </data>
+  <data name="Fleet_Profile_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Fleet_Profile_TitleFormat" xml:space="preserve">
+    <value>Fleet profile · {0}</value>
+  </data>
+  <data name="Fleet_Rollup_Empty" xml:space="preserve">
+    <value>No vessels in fleet</value>
+  </data>
+  <data name="Fleet_Rollup_LiveFormat" xml:space="preserve">
+    <value>{0} live</value>
+  </data>
+  <data name="Fleet_Rollup_SilentFormat" xml:space="preserve">
+    <value>{0} silent</value>
+  </data>
+  <data name="Fleet_Rollup_StaleFormat" xml:space="preserve">
+    <value>{0} stale</value>
+  </data>
+  <data name="Fleet_Rollup_WaitingFormat" xml:space="preserve">
+    <value>{0} waiting</value>
+  </data>
+  <data name="Fleet_Row_SilentFormat" xml:space="preserve">
+    <value>Silent · {0} · {1}</value>
+  </data>
+  <data name="Fleet_Row_SilentNoPosFormat" xml:space="preserve">
+    <value>Silent · {0}</value>
+  </data>
+  <data name="Fleet_Scope_AllFleets" xml:space="preserve">
+    <value>All fleets</value>
+  </data>
+  <data name="Fleet_Scope_AllFleetsCountFormat" xml:space="preserve">
+    <value>All fleets ({0})</value>
+  </data>
+  <data name="Fleet_Scope_AllTraffic" xml:space="preserve">
+    <value>All traffic</value>
+  </data>
+  <data name="Fleet_Scope_FleetCountFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Fleet_Scope_Name" xml:space="preserve">
+    <value>Fleet scope</value>
+  </data>
+  <data name="Fleet_TagFilterFormat" xml:space="preserve">
+    <value>Fleet: {0}</value>
+  </data>
+  <data name="Fleet_Toast_ErrorTitle" xml:space="preserve">
+    <value>Fleet import or export failed</value>
+  </data>
+  <data name="Fleet_Toast_ExportedFormat" xml:space="preserve">
+    <value>Saved to {0}.</value>
+  </data>
+  <data name="Fleet_Toast_ExportedTitle" xml:space="preserve">
+    <value>Fleet exported</value>
+  </data>
+  <data name="Fleet_Toast_ImportedFormat" xml:space="preserve">
+    <value>Imported {0} fleet(s).</value>
+  </data>
+  <data name="Fleet_Toast_ImportedTitle" xml:space="preserve">
+    <value>Fleet imported</value>
+  </data>
+  <data name="Fleet_Validation_FleetRequired" xml:space="preserve">
+    <value>Select at least one fleet or enter a new fleet name.</value>
+  </data>
+  <data name="Fleet_Validation_IdentityRequired" xml:space="preserve">
+    <value>Enter a valid 7-digit IMO number or MMSI.</value>
+  </data>
+  <data name="Fleet_Validation_ImoInvalid" xml:space="preserve">
+    <value>IMO number must be a valid 7-digit IMO.</value>
+  </data>
+  <data name="Fleet_Validation_MmsiInvalid" xml:space="preserve">
+    <value>MMSI must be a positive number.</value>
+  </data>
+  <data name="Fleet_Validation_NameRequired" xml:space="preserve">
+    <value>Enter a fleet name.</value>
+  </data>
+  <data name="Fleet_Validation_NumberInvalidFormat" xml:space="preserve">
+    <value>Enter a non-negative number for {0}.</value>
+  </data>
+  <data name="Fleet_Zoom_Name" xml:space="preserve">
+    <value>Zoom to fleet</value>
+  </data>
+  <data name="Tooltip_FleetAddVessel" xml:space="preserve">
+    <value>Add a vessel to the active fleet by IMO or MMSI</value>
+  </data>
+  <data name="Tooltip_FleetAddVesselCancel" xml:space="preserve">
+    <value>Cancel adding vessel</value>
+  </data>
+  <data name="Tooltip_FleetAddVesselSave" xml:space="preserve">
+    <value>Add this vessel to the fleet</value>
+  </data>
+  <data name="Tooltip_FleetDimOthers" xml:space="preserve">
+    <value>Dim non-fleet vessels on the map</value>
+  </data>
+  <data name="Tooltip_FleetEditProfile" xml:space="preserve">
+    <value>Edit this vessel's fleet memberships and operational profile</value>
+  </data>
+  <data name="Tooltip_FleetEditorCancel" xml:space="preserve">
+    <value>Close without saving</value>
+  </data>
+  <data name="Tooltip_FleetEditorSave" xml:space="preserve">
+    <value>Save fleet changes</value>
+  </data>
+  <data name="Tooltip_FleetImport" xml:space="preserve">
+    <value>Import a fleet from JSON or CSV</value>
+  </data>
+  <data name="Tooltip_FleetManage" xml:space="preserve">
+    <value>Export, import, rename, or delete this fleet</value>
+  </data>
+  <data name="Tooltip_FleetNew" xml:space="preserve">
+    <value>Create a new managed fleet</value>
+  </data>
+  <data name="Tooltip_FleetProfileCancel" xml:space="preserve">
+    <value>Discard profile changes</value>
+  </data>
+  <data name="Tooltip_FleetProfileRemove" xml:space="preserve">
+    <value>Remove this vessel from all fleets</value>
+  </data>
+  <data name="Tooltip_FleetProfileSave" xml:space="preserve">
+    <value>Save fleet memberships and profile</value>
+  </data>
+  <data name="Tooltip_FleetScope" xml:space="preserve">
+    <value>Switch between all AIS traffic and managed fleets</value>
+  </data>
+  <data name="Tooltip_FleetZoom" xml:space="preserve">
+    <value>Zoom the map to fit all located vessels in the active fleet</value>
+  </data>
+  <data name="Vessels_PositionFormat" xml:space="preserve">
+    <value>{0:0.00}°{1} {2:0.00}°{3}</value>
+  </data>
 </root>

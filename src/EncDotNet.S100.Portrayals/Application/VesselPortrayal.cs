@@ -116,6 +116,15 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private const string SubduedToken = "VSLOTHER";
     private const string SubduedRingSymbol = "VSLRING_OTHER";
     private const string SubduedPositionSymbol = "VSLPRED_OTHER";
+    private const string SilentStrokeToken = "VSLSILENT";
+    private const string SilentFillToken = "VSLSILENTF";
+    private const string SilentDiscSymbol = "VSLDISC_SILENT";
+    private const string SilentCcrpSymbol = "VSLCCRP_SILENT";
+    private const string DimStrokeToken = "VSLDIM";
+    private const string DimFillToken = "VSLDIMF";
+    private const string DimDiscSymbol = "VSLDISC_DIM";
+    private const string DimArrowSymbol = "VSLARRW_DIM";
+    private const string DimCcrpSymbol = "VSLCCRP_DIM";
     private const string MarkTokenPrefix = "VSLMK";
     private const string MarkSymbolPrefix = "VSLMARK_";
 
@@ -171,6 +180,12 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private static readonly TextInstructionStyle MarkStyle = NameStyle with
     {
         FontWeight = TextFontWeight.Medium,
+    };
+
+    private static readonly TextInstructionStyle SilentStyle = MarkStyle with
+    {
+        FontSize = 10,
+        FontColor = SilentStrokeToken,
     };
 
     private static readonly TextInstructionStyle LinkStyle = NameStyle with
@@ -240,18 +255,26 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         if (!CanPortray(feature) || _classOf(feature) is not { } cls)
             return [];
 
+        var isOwnShip = cls == OwnShipClass;
         var isAlerting = Flag(feature, "isDangerous");
-        var isStale = cls == OwnShipClass && Flag(feature, "isStale");
-        var isEstimated = IsEstimated(feature) || isStale;
-        var stroke = isStale ? OwnShipStaleStrokeToken : "VSL" + cls;
-        var discSymbol = isStale ? OwnShipStaleDiscSymbol : "VSLDISC_" + cls;
-        var arrowSymbol = isStale ? OwnShipStaleArrowSymbol : "VSLARRW_" + cls;
-        var ccrpSymbol = isStale ? OwnShipStaleCcrpSymbol : "VSLCCRP_" + cls;
+        var approaches = Options.Approaches?.Invoke(feature) ?? [];
+        var hasAlert = isAlerting || approaches.Any(e => !e.IsSubdued);
+        var isStale = isOwnShip && Flag(feature, "isStale");
+        var isSilent = !isOwnShip && IsSilent(feature);
+        var isDimmed = !isOwnShip && !hasAlert && Options.Emphasize is { } emphasize && !emphasize(feature);
+        var isEstimated = isSilent || IsEstimated(feature) || isStale;
+        var (stroke, discSymbol, arrowSymbol, ccrpSymbol) = (isStale, isSilent, isDimmed) switch
+        {
+            (true, _, _) => (OwnShipStaleStrokeToken, OwnShipStaleDiscSymbol, OwnShipStaleArrowSymbol, OwnShipStaleCcrpSymbol),
+            (_, true, _) => (SilentStrokeToken, SilentDiscSymbol, DimArrowSymbol, SilentCcrpSymbol),
+            (_, _, true) => (DimStrokeToken, DimDiscSymbol, DimArrowSymbol, DimCcrpSymbol),
+            _ => ("VSL" + cls, "VSLDISC_" + cls, "VSLARRW_" + cls, "VSLCCRP_" + cls),
+        };
         var position = feature.Coordinates[0];
         var heading = (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees;
         var instructions = new List<DrawingInstruction>(8);
 
-        if (cls == OwnShipClass
+        if (isOwnShip
             && Number(feature, "horizontalAccuracyMetres") is { } accuracyMetres
             && accuracyMetres > 0.0)
         {
@@ -288,32 +311,45 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         var dashLength = isEstimated ? 1.4 : 0.0;
         var gapLength = isEstimated ? 1.0 : 0.0;
-        var approaches = Options.Approaches?.Invoke(feature) ?? [];
-        var vector = approaches.FirstOrDefault(e => e.IsSelected) is { } selected
-            ? [position, selected.PredictedPosition]
-            : CourseVector(feature);
+        IReadOnlyList<GeoPosition> vector = isSilent
+            ? []
+            : approaches.FirstOrDefault(e => e.IsSelected) is { } selected
+                ? [position, selected.PredictedPosition]
+                : CourseVector(feature);
         if (vector.Count >= 2)
         {
             var bearing = InitialBearingDegrees(vector[^2], vector[^1]);
-            instructions.Add(_vector.Path(feature.Id, vector, stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
-            instructions.Add(_vector.PointAt(feature.Id, arrowSymbol, vector[^1], bearing, SymbolRotationCrs.Geographic));
+            var vectorWidth = (isDimmed ? 1.0 : 1.5) * DisplayPixelMillimetres;
+            instructions.Add(_vector.Path(feature.Id, vector, stroke, vectorWidth, dashLength, gapLength));
+            if (!isDimmed)
+                instructions.Add(_vector.PointAt(feature.Id, arrowSymbol, vector[^1], bearing, SymbolRotationCrs.Geographic));
         }
 
         if (isAlerting)
             AddAlert(instructions, feature, vector, stroke);
         if (approaches.Count > 0)
             AddApproaches(instructions, feature, approaches, isAlerting);
-        if (Options.Marks?.Invoke(feature) is { } mark)
-            AddMark(instructions, feature, mark, hasName: isAlerting || approaches.Count > 0);
+        if (!isDimmed)
+        {
+            var mark = Options.Marks?.Invoke(feature);
+            if (isSilent)
+            {
+                AddSilentMarkAndLabel(instructions, feature, mark, hasName: isAlerting || approaches.Count > 0);
+            }
+            else if (mark is not null)
+            {
+                AddMark(instructions, feature, mark, hasName: isAlerting || approaches.Count > 0);
+            }
+        }
 
         if (feature.VesselGeometry is { LengthMetres: > 0, BeamMetres: > 0 } geometry)
         {
             var hullScale = geometry.LengthMetres / MinVesselPixels / ScalePixelMetres;
             var hull = _vessel with { ScaleMinimum = hullScale };
             var outline = Outline(position, geometry, heading ?? 0.0);
-            if (cls == OwnShipClass)
+            if (isOwnShip)
                 instructions.Add(hull.Path(feature.Id, outline, OwnShipHaloToken, 3.5 * DisplayPixelMillimetres, dashLength, gapLength));
-            instructions.Add(hull.Path(feature.Id, outline, stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
+            instructions.Add(hull.Path(feature.Id, outline, stroke, (isDimmed ? 1.1 : 1.5) * DisplayPixelMillimetres, dashLength, gapLength));
             instructions.Add(hull.Point(feature.Id, ccrpSymbol, heading ?? 0.0, SymbolRotationCrs.Geographic));
             instructions.Add((_vessel with { ScaleMaximum = hullScale }).Point(feature.Id, discSymbol));
         }
@@ -328,7 +364,9 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private bool DrawsPastTrack(DynamicFeature feature, bool isAlerting) => Options.PastTracks switch
     {
         VesselPastTracks.All => true,
-        VesselPastTracks.SelectedAndAlerts => isAlerting || feature.Id == Options.SelectedFeatureId,
+        VesselPastTracks.SelectedAndAlerts => isAlerting
+            || feature.Id == Options.SelectedFeatureId
+            || (Options.ExtraTrackFeatureIds is { } extra && extra.Contains(feature.Id)),
         _ => false,
     };
 
@@ -461,6 +499,81 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             instructions.Add(labels.Text(feature.Id, text, style));
         }
     }
+
+    private void AddSilentMarkAndLabel(
+        List<DrawingInstruction> instructions,
+        DynamicFeature feature,
+        VesselMark? mark,
+        bool hasName)
+    {
+        if (mark is not null)
+        {
+            instructions.Add(_vessel.Point(feature.Id, MarkSymbolPrefix + Name(mark.Colour)));
+        }
+
+        if (hasName)
+            return;
+
+        var name = NameOf(feature);
+        var age = FormatSilentAge(feature);
+        var label = (name, mark?.Label, age) switch
+        {
+            ({ } n, { Length: > 0 } m, { } a) => $"{n}  {m} ({a})",
+            ({ } n, { Length: > 0 } m, null) => $"{n}  {m}",
+            ({ } n, _, { } a) => $"{n} ({a})",
+            ({ } n, _, null) => n,
+            (null, { Length: > 0 } m, { } a) => $"{m} ({a})",
+            (null, { Length: > 0 } m, null) => m,
+            _ => age,
+        };
+
+        if (!string.IsNullOrWhiteSpace(label))
+        {
+            var labels = _vessel with { DrawingPriority = MarkLabelPriority };
+            instructions.Add(labels.Text(feature.Id, label, SilentStyle));
+        }
+    }
+
+    private static string? FormatSilentAge(DynamicFeature feature)
+    {
+        if (feature.Attributes.TryGetValue("silentAge", out var ageObj)
+            && ageObj is string ageText
+            && !string.IsNullOrWhiteSpace(ageText))
+        {
+            return ageText.Trim();
+        }
+
+        DateTimeOffset? observed = null;
+        if (feature.Attributes.TryGetValue("lastUpdated", out var attrObj)
+            && attrObj is DateTimeOffset attrTime
+            && attrTime > DateTimeOffset.UnixEpoch)
+        {
+            observed = attrTime;
+        }
+        else if (feature.LastUpdated > DateTimeOffset.UnixEpoch)
+        {
+            observed = feature.LastUpdated;
+        }
+
+        if (observed is not { } then)
+            return null;
+
+        var age = DateTimeOffset.UtcNow - then;
+        if (age < TimeSpan.Zero || age >= TimeSpan.FromDays(365))
+            return then.UtcDateTime.ToString("HH:mm'Z'", CultureInfo.InvariantCulture);
+        if (age.TotalMinutes < 1)
+            return "<1m";
+        if (age.TotalHours < 1)
+            return string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Floor(age.TotalMinutes)}m");
+        if (age.TotalDays < 1)
+            return string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Floor(age.TotalHours)}h");
+        return string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Floor(age.TotalDays)}d");
+    }
+
+    private static bool IsSilent(DynamicFeature feature) =>
+        feature.Attributes.TryGetValue("lifecycleState", out var stateObj)
+        && stateObj is not null
+        && string.Equals(stateObj.ToString(), "Silent", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The palette token of a mark colour, <c>VSLMK{COLOUR}</c>, for a host that shows the same colour elsewhere.</summary>
     /// <param name="colour">The colour.</param>
@@ -632,6 +745,11 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         tokens[OwnShipAccuracyToken] = PaletteColors.FromHex(day: "#D89A6A", dusk: "#B87846", night: "#6E4627");
         tokens[OwnShipStaleStrokeToken] = PaletteColors.FromHex(day: "#9A8575", dusk: "#9C8A7C", night: "#584C44");
         tokens[OwnShipStaleFillToken] = PaletteColors.FromHex(day: "#DFD6CE", dusk: "#5D534C", night: "#36302C");
+        // Muted tokens for silent pinned vessels (dashed, no course vector) and dimmed background traffic.
+        tokens[SilentStrokeToken] = PaletteColors.FromHex(day: "#64748B", dusk: "#94A3B8", night: "#5A6675");
+        tokens[SilentFillToken] = PaletteColors.FromHex(day: "#CBD5E1", dusk: "#475569", night: "#2C3540");
+        tokens[DimStrokeToken] = PaletteColors.FromHex(day: "#94A3B8", dusk: "#64748B", night: "#3F4A59");
+        tokens[DimFillToken] = PaletteColors.FromHex(day: "#E2E8F0", dusk: "#334155", night: "#1E2631");
         return new ApplicationPalette("VESSEL", tokens);
     }
 
@@ -664,6 +782,16 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
                 return Svg(name, 3, $"""<path class="f{OwnShipStaleStrokeToken} s{OwnShipStaleStrokeToken}" stroke-width="0.32" d="M 0 -1.6 L 1.1 0.8 L -1.1 0.8 Z"/>""");
             case OwnShipStaleCcrpSymbol:
                 return Svg(name, 3, $"""<path class="s{OwnShipStaleStrokeToken}" fill="none" stroke-width="0.48" d="M -1.9 0 L 1.9 0 M 0 -1.9 L 0 1.9"/>""");
+            case SilentDiscSymbol:
+                return Svg(name, 3, $"""<circle class="f{SilentFillToken} s{SilentStrokeToken}" stroke-width="0.48" stroke-dasharray="1.1 0.8" cx="0" cy="0" r="2.2"/>""");
+            case SilentCcrpSymbol:
+                return Svg(name, 3, $"""<path class="s{SilentStrokeToken}" fill="none" stroke-width="0.48" d="M -1.9 0 L 1.9 0 M 0 -1.9 L 0 1.9"/>""");
+            case DimDiscSymbol:
+                return Svg(name, 3, $"""<circle class="f{DimFillToken} s{DimStrokeToken}" stroke-width="0.42" cx="0" cy="0" r="2.0"/>""");
+            case DimArrowSymbol:
+                return Svg(name, 3, $"""<path class="f{DimStrokeToken} s{DimStrokeToken}" stroke-width="0.28" d="M 0 -1.4 L 0.9 0.7 L -0.9 0.7 Z"/>""");
+            case DimCcrpSymbol:
+                return Svg(name, 3, $"""<path class="s{DimStrokeToken}" fill="none" stroke-width="0.42" d="M -1.7 0 L 1.7 0 M 0 -1.7 L 0 1.7"/>""");
         }
 
         if (name.StartsWith(MarkSymbolPrefix, StringComparison.Ordinal))

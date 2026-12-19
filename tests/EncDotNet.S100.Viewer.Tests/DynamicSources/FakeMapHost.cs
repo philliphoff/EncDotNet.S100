@@ -24,7 +24,10 @@ internal sealed class FakeMapHost :
     public void AddToolLayer(ILayer layer) { }
     public void RemoveToolLayer(ILayer layer) { }
 
-    public void ZoomToExtent(MRect extent) { }
+    /// <summary>Records every <see cref="ZoomToExtent"/> call.</summary>
+    public List<MRect> ZoomToExtentCalls { get; } = new();
+
+    public void ZoomToExtent(MRect extent) => ZoomToExtentCalls.Add(extent);
     public void SetViewportToExtent(MRect mercatorExtent) { }
     public void SetViewportToCenterAndResolution(MPoint mercatorCenter, double resolution) { }
 

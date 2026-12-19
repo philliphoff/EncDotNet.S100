@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Navigation;
@@ -87,6 +88,10 @@ public sealed class PassageLeg
 /// <summary>A passage to check: its legs in order and, when known, the departure time.</summary>
 public sealed class PassagePlan
 {
+    // Points within this distance of the vessel's current position are treated
+    // as coincident so slicing does not emit a zero-length stub segment.
+    private const double CoincidentPointMeters = 1.0;
+
     /// <summary>Creates the plan.</summary>
     /// <param name="legs">The legs in route order. Each leg starts where the previous one ends.</param>
     /// <param name="departure">
@@ -158,4 +163,190 @@ public sealed class PassagePlan
     /// <returns>The plan.</returns>
     public PassagePlan WithDeparture(DateTimeOffset? departure) =>
         new(Legs, departure) { VesselLimits = VesselLimits, AirDraft = AirDraft, RequiredAirGap = RequiredAirGap };
+
+    /// <summary>
+    /// Builds a remaining-route plan starting from <paramref name="currentPosition"/>
+    /// on <see cref="Legs"/>[<paramref name="legIndex"/>] departing at
+    /// <paramref name="now"/>, with optional live speed over ground and vessel
+    /// parameter overrides.
+    /// </summary>
+    /// <param name="legIndex">Zero-based index of the active leg in <see cref="Legs"/>.</param>
+    /// <param name="currentPosition">The vessel's current WGS-84 position.</param>
+    /// <param name="now">The current time, set as <see cref="Departure"/> on the returned plan.</param>
+    /// <param name="actualSog">
+    /// The vessel's actual speed over ground, or <c>null</c>. When positive, it
+    /// is used on the sliced first leg (falling back to the leg's planned
+    /// <see cref="PassageLeg.Speed"/>) and fills omitted speeds on subsequent
+    /// legs.
+    /// </param>
+    /// <param name="vesselOverrides">Optional vessel overrides applied to remaining legs and plan-level parameters.</param>
+    /// <returns>A new <see cref="PassagePlan"/> covering the remaining route from <paramref name="currentPosition"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="legIndex"/> is outside <see cref="Legs"/>,
+    /// <paramref name="currentPosition"/> has non-finite or out-of-range coordinates,
+    /// or <paramref name="actualSog"/> is negative or non-finite.
+    /// </exception>
+    /// <exception cref="ArgumentException">A remaining leg is null or has fewer than two points.</exception>
+    public PassagePlan SliceFrom(
+        int legIndex,
+        GeoPosition currentPosition,
+        DateTimeOffset now,
+        Speed? actualSog = null,
+        PassageVesselOverrides? vesselOverrides = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(legIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(legIndex, Legs.Count);
+
+        if (!double.IsFinite(currentPosition.Latitude) || !double.IsFinite(currentPosition.Longitude)
+            || currentPosition.Latitude < -90 || currentPosition.Latitude > 90
+            || currentPosition.Longitude < -180 || currentPosition.Longitude > 180)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(currentPosition),
+                currentPosition,
+                "Position must have finite latitude in [-90, 90] and longitude in [-180, 180].");
+        }
+
+        if (actualSog is { } sog && (!double.IsFinite(sog.TotalMetresPerSecond) || sog.TotalMetresPerSecond < 0))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(actualSog),
+                sog,
+                "Speed over ground must be finite and non-negative.");
+        }
+
+        var currentLeg = Legs[legIndex] ?? throw new ArgumentException($"Leg {legIndex} is null.", nameof(legIndex));
+        if (currentLeg.Points is null || currentLeg.Points.Count < 2)
+        {
+            throw new ArgumentException($"Leg {legIndex} needs at least two points.", nameof(legIndex));
+        }
+
+        var positiveSog = actualSog is { TotalMetresPerSecond: > 0 } ? actualSog : null;
+        var bestSegment = FindNearestSegment(currentLeg.Points, currentLeg.Geometry, currentPosition);
+        var slicedPoints = new List<GeoPosition>(currentLeg.Points.Count - bestSegment) { currentPosition };
+        for (var p = bestSegment + 1; p < currentLeg.Points.Count; p++)
+        {
+            if (slicedPoints.Count == 1
+                && Wgs84Geodesy.GeodesicDistanceMetres(currentPosition, currentLeg.Points[p]) <= CoincidentPointMeters)
+            {
+                continue;
+            }
+
+            slicedPoints.Add(currentLeg.Points[p]);
+        }
+
+        var remainingLegs = new List<PassageLeg>(Legs.Count - legIndex);
+        if (slicedPoints.Count >= 2)
+        {
+            remainingLegs.Add(ApplyOverrides(currentLeg, slicedPoints.ToArray(), positiveSog ?? currentLeg.Speed, vesselOverrides));
+        }
+        else if (legIndex + 1 == Legs.Count)
+        {
+            slicedPoints.Add(currentLeg.Points[^1]);
+            remainingLegs.Add(ApplyOverrides(currentLeg, slicedPoints.ToArray(), positiveSog ?? currentLeg.Speed, vesselOverrides));
+        }
+
+        for (var i = legIndex + 1; i < Legs.Count; i++)
+        {
+            var leg = Legs[i] ?? throw new ArgumentException($"Leg {i} is null.", nameof(legIndex));
+            if (leg.Points is null || leg.Points.Count < 2)
+            {
+                throw new ArgumentException($"Leg {i} needs at least two points.", nameof(legIndex));
+            }
+
+            var speed = remainingLegs.Count == 0
+                ? positiveSog ?? leg.Speed
+                : leg.Speed ?? positiveSog;
+            remainingLegs.Add(ApplyOverrides(leg, leg.Points, speed, vesselOverrides));
+        }
+
+        var replace = vesselOverrides?.ReplaceExisting ?? false;
+        return new PassagePlan(remainingLegs.ToArray(), now)
+        {
+            VesselLimits = MergeWeatherLimits(VesselLimits, vesselOverrides),
+            AirDraft = MergeValue(AirDraft, vesselOverrides?.AirDraft, replace),
+            RequiredAirGap = MergeValue(RequiredAirGap, vesselOverrides?.RequiredAirGap, replace),
+        };
+    }
+
+    private static int FindNearestSegment(IReadOnlyList<GeoPosition> points, LegGeometry geometry, GeoPosition position)
+    {
+        if (points.Count <= 2)
+        {
+            return 0;
+        }
+
+        var bestSegment = 0;
+        var bestDistance = double.PositiveInfinity;
+        for (var i = 0; i < points.Count - 1; i++)
+        {
+            var distance = DistanceToSegmentMeters(points[i], points[i + 1], geometry, position);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestSegment = i;
+            }
+        }
+
+        return bestSegment;
+    }
+
+    private static double DistanceToSegmentMeters(GeoPosition a, GeoPosition b, LegGeometry geometry, GeoPosition position)
+    {
+        var frame = new RouteCorridor.LocalFrame(position);
+        var aLocal = frame.ToLocal(a);
+        var bLocal = frame.ToLocal(b);
+        var dx = bLocal.X - aLocal.X;
+        var dy = bLocal.Y - aLocal.Y;
+        var lengthSquared = (dx * dx) + (dy * dy);
+        var fraction = lengthSquared > 0
+            ? Math.Clamp(((-aLocal.X * dx) + (-aLocal.Y * dy)) / lengthSquared, 0.0, 1.0)
+            : 0.0;
+        var projected = PassageGeodesy.Interpolate(a, b, fraction, geometry);
+        return Wgs84Geodesy.GeodesicDistanceMetres(position, projected);
+    }
+
+    private static PassageLeg ApplyOverrides(
+        PassageLeg leg,
+        IReadOnlyList<GeoPosition> points,
+        Speed? speed,
+        PassageVesselOverrides? overrides)
+    {
+        var replace = overrides?.ReplaceExisting ?? false;
+        var squat = overrides?.Squat is { } squatOverride && (replace || leg.Squat == Depth.Zero)
+            ? squatOverride
+            : leg.Squat;
+        return new PassageLeg
+        {
+            Points = points,
+            Geometry = leg.Geometry,
+            PortLimit = leg.PortLimit,
+            StarboardLimit = leg.StarboardLimit,
+            Speed = speed,
+            Draft = MergeValue(leg.Draft, overrides?.Draft, replace),
+            Squat = squat,
+            RequiredUkc = MergeValue(leg.RequiredUkc, overrides?.RequiredUkc, replace),
+            Name = leg.Name,
+        };
+    }
+
+    private static T? MergeValue<T>(T? existing, T? overrideValue, bool replaceExisting)
+        where T : struct =>
+        overrideValue is { } value && (replaceExisting || existing is null)
+            ? value
+            : existing;
+
+    private static WeatherLimits? MergeWeatherLimits(WeatherLimits? existing, PassageVesselOverrides? overrides)
+    {
+        if (overrides?.WeatherLimits is not { IsEmpty: false } limits)
+        {
+            return existing;
+        }
+
+        return new WeatherLimits
+        {
+            MaxWind = MergeValue(existing?.MaxWind, limits.MaxWind, overrides.ReplaceExisting),
+            MaxWaveHeight = MergeValue(existing?.MaxWaveHeight, limits.MaxWaveHeight, overrides.ReplaceExisting),
+        };
+    }
 }

@@ -714,6 +714,12 @@ internal sealed partial class ViewerSettings
     public VesselTagSettings? VesselTags { get; set; }
 
     /// <summary>
+    /// Managed vessel fleets and their last-known positions across silence and
+    /// restarts (#2149); <see langword="null"/> until a fleet is created or imported.
+    /// </summary>
+    public FleetSettings? Fleets { get; set; }
+
+    /// <summary>
     /// The shore watch's areas, sectors and My sectors (shore watch design
     /// note P1); <see langword="null"/> until the user watches an area.
     /// </summary>
