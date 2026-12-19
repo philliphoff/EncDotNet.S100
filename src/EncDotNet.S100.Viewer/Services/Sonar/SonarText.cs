@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
@@ -26,13 +27,46 @@ internal static class SonarText
     {
         SonarStatus.OwnShipOff => Strings.Sonar_Status_OwnShipOff,
         SonarStatus.NoPosition => Strings.Sonar_Status_NoPosition,
-        SonarStatus.WaitingForPings => string.Format(Culture, Strings.Sonar_Status_WaitingForPings, sonar.Configuration.UdpPort),
-        SonarStatus.InputFailed => string.Format(Culture, Strings.Sonar_Status_InputFailed, sonar.Configuration.UdpPort, sonar.InputError),
+        SonarStatus.NoInput => Strings.Sonar_Status_NoInput,
+        SonarStatus.WaitingForPings => string.Format(Culture, Strings.Sonar_Status_WaitingForPings, Names(sonar.Inputs.Where(static i => i.Input.IsOn))),
+        SonarStatus.NotPlaced => Strings.Sonar_Status_NotPlaced,
+        SonarStatus.Finished => Strings.Sonar_Status_Finished,
+        SonarStatus.InputFailed => Failure(sonar),
         SonarStatus.NoCharts => Strings.Sonar_Status_NoCharts,
         SonarStatus.Failed => Strings.Sonar_Status_Failed,
         SonarStatus.Running => Strings.Sonar_Status_Running,
         _ => Strings.Sonar_Status_Off,
     };
+
+    /// <summary>A line that says soundings aren't live: made up, or played back. <see langword="null"/> when they're live.</summary>
+    public static string? NotLive(SonarSourceKind kind) => kind switch
+    {
+        SonarSourceKind.Simulated => Strings.Sonar_Status_Simulated,
+        SonarSourceKind.Replayed => Strings.Sonar_Status_Recording,
+        _ => null,
+    };
+
+    /// <summary>What an input is doing.</summary>
+    public static string State(SonarInputState state) => state switch
+    {
+        SonarInputState.Ready => Strings.SonarInputs_State_Ready,
+        SonarInputState.Connecting => Strings.SonarInputs_State_Connecting,
+        SonarInputState.Waiting => Strings.SonarInputs_State_Waiting,
+        SonarInputState.NotPlaced => Strings.SonarInputs_State_NotPlaced,
+        SonarInputState.Receiving => Strings.SonarInputs_State_Receiving,
+        SonarInputState.Failed => Strings.SonarInputs_State_Failed,
+        SonarInputState.Finished => Strings.SonarInputs_State_Finished,
+        _ => Strings.SonarInputs_State_Off,
+    };
+
+    private static string Names(IEnumerable<SonarInputStatus> inputs) =>
+        string.Join(Strings.Sonar_Status_InputSeparator, inputs.Select(static i => i.Input.DisplayName));
+
+    private static string Failure(SonarSnapshot sonar)
+    {
+        var failed = sonar.Inputs.FirstOrDefault(static i => i.State == SonarInputState.Failed);
+        return string.Format(Culture, Strings.Sonar_Status_InputFailed, failed?.Input.DisplayName, failed?.Error);
+    }
 
     /// <summary>A finding in a few words: "Too little water: 0.3 m under the keel".</summary>
     public static string Title(LookAheadFinding finding, DepthUnit unit) => finding.Kind == LookAheadFindingKind.UkcBreach
@@ -94,7 +128,12 @@ internal static class SonarText
     public static string Basis(SonarSnapshot sonar) => string.Format(
         Culture,
         Strings.Status_DepthBasis_SonarFull,
-        sonar.IsSimulated ? Strings.Status_DepthBasis_SonarSimulated : Strings.Status_DepthBasis_Sonar,
+        sonar.SourceKind switch
+        {
+            SonarSourceKind.Simulated => Strings.Status_DepthBasis_SonarSimulated,
+            SonarSourceKind.Replayed => Strings.Status_DepthBasis_SonarRecorded,
+            _ => Strings.Status_DepthBasis_Sonar,
+        },
         sonar.Status != SonarStatus.Running
             ? Strings.Status_DepthBasis_SonarWaiting
             : sonar.VerticalReference switch
@@ -108,7 +147,12 @@ internal static class SonarText
     /// <summary><see cref="Basis"/> for a short status bar: "Sim WL".</summary>
     public static string CompactBasis(SonarSnapshot sonar) => string.Format(
         Culture,
-        sonar.IsSimulated ? Strings.Status_DepthBasis_SonarCompactSimulated : Strings.Status_DepthBasis_SonarCompact,
+        sonar.SourceKind switch
+        {
+            SonarSourceKind.Simulated => Strings.Status_DepthBasis_SonarCompactSimulated,
+            SonarSourceKind.Replayed => Strings.Status_DepthBasis_SonarCompactRecorded,
+            _ => Strings.Status_DepthBasis_SonarCompact,
+        },
         sonar.Status != SonarStatus.Running
             ? Strings.Status_DepthBasis_SonarCompactWaiting
             : sonar.VerticalReference switch

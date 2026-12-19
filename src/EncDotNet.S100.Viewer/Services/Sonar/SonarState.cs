@@ -2,16 +2,6 @@ using EncDotNet.S100.DynamicSources.Sonar;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
 
-/// <summary>Where the sonar's pings come from.</summary>
-internal enum SonarInput
-{
-    /// <summary>Made up from the loaded charts at own ship's position, for demonstration and testing.</summary>
-    Simulator,
-
-    /// <summary>A sonar, or a bridge to one, sending ping messages to a UDP port.</summary>
-    Network,
-}
-
 /// <summary>What the swath on the map shows.</summary>
 internal enum SonarSwathMode
 {
@@ -34,11 +24,17 @@ internal sealed record SonarConfiguration
     /// <summary>Whether the sonar runs.</summary>
     public bool IsOn { get; init; }
 
-    /// <summary>Where pings come from.</summary>
-    public SonarInput Input { get; init; }
+    /// <summary>
+    /// The sonars, the simulator first. At most one of the simulator and the
+    /// recordings is on, and then no live sonar is.
+    /// </summary>
+    public IReadOnlyList<SonarInput> Inputs { get; init; } = [SonarInput.Simulator];
 
-    /// <summary>The UDP port a network sonar sends to.</summary>
-    public int UdpPort { get; init; } = 10120;
+    /// <summary>The inputs that are switched on.</summary>
+    public IEnumerable<SonarInput> InputsOn => Inputs.Where(static i => i.IsOn);
+
+    /// <summary>Whether depths are measured now, made up by the simulator or played back.</summary>
+    public SonarSourceKind SourceKind => InputsOn.FirstOrDefault()?.SourceKind ?? SonarSourceKind.Live;
 
     /// <summary>What the swath shows.</summary>
     public SonarSwathMode Swath { get; init; }
@@ -48,15 +44,6 @@ internal sealed record SonarConfiguration
 
     /// <summary>The age in minutes at which old soundings are faintest; 0 for no fade.</summary>
     public double FadeMinutes { get; init; } = 10;
-
-    /// <summary>How far the transducer is behind the bow.</summary>
-    public double TransducerAftOfBow { get; init; } = 2;
-
-    /// <summary>How far the transducer is to starboard of the centreline; negative to port.</summary>
-    public double TransducerStarboard { get; init; }
-
-    /// <summary>How deep the transducer is below the waterline.</summary>
-    public double TransducerDepth { get; init; } = 2;
 
     /// <summary>What depths are measured from.</summary>
     public SonarVerticalReductionMode Vertical { get; init; }
@@ -77,14 +64,10 @@ internal sealed record SonarConfiguration
         return new SonarConfiguration
         {
             IsOn = saved.IsOn,
-            Input = Name(saved.Input, Default.Input),
-            UdpPort = saved.UdpPort is >= 1 and <= 65535 ? saved.UdpPort.Value : Default.UdpPort,
+            Inputs = Saved(saved),
             Swath = Name(saved.Swath, Default.Swath),
             Opacity = Within(saved.Opacity, 0.1, 1, Default.Opacity),
             FadeMinutes = Within(saved.FadeMinutes, 0, 120, Default.FadeMinutes),
-            TransducerAftOfBow = Within(saved.TransducerAftOfBowMetres, 0, 500, Default.TransducerAftOfBow),
-            TransducerStarboard = Within(saved.TransducerStarboardMetres, -50, 50, Default.TransducerStarboard),
-            TransducerDepth = Within(saved.TransducerDepthMetres, 0, 30, Default.TransducerDepth),
             Vertical = saved.ReduceToChartDatum ? SonarVerticalReductionMode.ReduceToChartDatum : SonarVerticalReductionMode.InstantaneousWaterline,
             Draught = Within(saved.DraughtMetres, 0.1, 30, Default.Draught),
             RequiredUkc = Within(saved.RequiredUkcMetres, 0, 20, Default.RequiredUkc),
@@ -96,17 +79,117 @@ internal sealed record SonarConfiguration
     public SonarSettings ToSaved() => new()
     {
         IsOn = IsOn,
-        Input = Input.ToString(),
-        UdpPort = UdpPort,
+        Inputs = [.. Inputs.Select(ToSaved)],
         Swath = Swath.ToString(),
         Opacity = Opacity,
         FadeMinutes = FadeMinutes,
-        TransducerAftOfBowMetres = TransducerAftOfBow,
-        TransducerStarboardMetres = TransducerStarboard,
-        TransducerDepthMetres = TransducerDepth,
         ReduceToChartDatum = Vertical == SonarVerticalReductionMode.ReduceToChartDatum,
         DraughtMetres = Draught,
         RequiredUkcMetres = RequiredUkc,
+    };
+
+    /// <summary>Switches an input on or off, and switches off what it can't be mixed with.</summary>
+    /// <param name="id">The input.</param>
+    /// <param name="isOn">Whether to use it.</param>
+    /// <returns>The new set-up.</returns>
+    public SonarConfiguration WithInputOn(string id, bool isOn)
+    {
+        var index = IndexOf(id);
+        if (index < 0 || Inputs[index].IsOn == isOn)
+            return this;
+        var changed = Inputs[index] with { IsOn = isOn };
+        return this with { Inputs = [.. Inputs.Select((input, i) => i == index ? changed : isOn && !CanMix(input, changed) ? input with { IsOn = false } : input)] };
+    }
+
+    /// <summary>Adds an input, or replaces the one with its id.</summary>
+    /// <param name="input">The input.</param>
+    /// <returns>The new set-up.</returns>
+    public SonarConfiguration WithInput(SonarInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var index = IndexOf(input.Id);
+        var off = input with { IsOn = false };
+        var replaced = this with { Inputs = index < 0 ? [.. Inputs, off] : [.. Inputs.Select((i, at) => at == index ? off : i)] };
+        return replaced.WithInputOn(input.Id, input.IsOn);
+    }
+
+    /// <summary>Removes an input. The simulator stays.</summary>
+    /// <param name="id">The input.</param>
+    /// <returns>The new set-up.</returns>
+    public SonarConfiguration WithoutInput(string id) =>
+        id == SonarInput.SimulatorId ? this : this with { Inputs = [.. Inputs.Where(i => i.Id != id)] };
+
+    private int IndexOf(string id)
+    {
+        for (var i = 0; i < Inputs.Count; i++)
+        {
+            if (Inputs[i].Id == id)
+                return i;
+        }
+
+        return -1;
+    }
+
+    // Made-up and recorded depths must never be taken for live ones.
+    private static bool CanMix(SonarInput one, SonarInput other) =>
+        one.SourceKind == SonarSourceKind.Live && other.SourceKind == SonarSourceKind.Live;
+
+    private static IReadOnlyList<SonarInput> Saved(SonarSettings saved)
+    {
+        var simulator = SonarInput.Simulator;
+        if (saved.Inputs is null)
+        {
+            // Before there was a list: one input, and one transducer position for both kinds.
+            var usesNetwork = "Network".Equals(saved.Input, StringComparison.OrdinalIgnoreCase);
+            simulator = Placed(simulator, saved.TransducerAftOfBowMetres, saved.TransducerStarboardMetres, saved.TransducerDepthMetres);
+            var port = saved.UdpPort is >= 1 and <= 65535 ? saved.UdpPort.Value : 10120;
+            return usesNetwork
+                ? [simulator with { IsOn = false }, simulator with { Id = "network", Kind = SonarInputKind.PingFrames, Address = FormattableString.Invariant($"udp:{port}") }]
+                : [simulator];
+        }
+
+        var read = new SonarConfiguration { Inputs = [simulator with { IsOn = false }] };
+        foreach (var input in saved.Inputs)
+        {
+            if (input is null || string.IsNullOrWhiteSpace(input.Id) || !Enum.TryParse<SonarInputKind>(input.Kind, ignoreCase: true, out var kind)
+                || !Enum.IsDefined(kind) || (kind == SonarInputKind.Simulator) != (input.Id == SonarInput.SimulatorId))
+            {
+                continue;
+            }
+
+            var clock = Within(input.ClockCorrectionSeconds, -SonarInput.MaximumClockCorrection, SonarInput.MaximumClockCorrection, 0);
+            var next = new SonarInput
+            {
+                Id = input.Id,
+                Kind = kind,
+                Name = string.IsNullOrWhiteSpace(input.Name) ? null : input.Name,
+                Address = input.Address ?? string.Empty,
+                ClockCorrection = clock,
+            };
+            read = read.WithInput(Placed(next, input.TransducerAftOfBowMetres, input.TransducerStarboardMetres, input.TransducerDepthMetres) with { IsOn = input.IsOn });
+        }
+
+        return read.Inputs;
+    }
+
+    private static SonarInput Placed(SonarInput input, double? aft, double? starboard, double? depth) => input with
+    {
+        TransducerAftOfBow = Within(aft, 0, 500, input.TransducerAftOfBow),
+        TransducerStarboard = Within(starboard, -50, 50, input.TransducerStarboard),
+        TransducerDepth = Within(depth, 0, 30, input.TransducerDepth),
+    };
+
+    private static SonarInputSettings ToSaved(SonarInput input) => new()
+    {
+        Id = input.Id,
+        Kind = input.Kind.ToString(),
+        Name = input.Name,
+        Address = input.Address.Length == 0 ? null : input.Address,
+        IsOn = input.IsOn,
+        TransducerAftOfBowMetres = input.TransducerAftOfBow,
+        TransducerStarboardMetres = input.TransducerStarboard,
+        TransducerDepthMetres = input.TransducerDepth,
+        ClockCorrectionSeconds = input.ClockCorrection,
     };
 
     private static T Name<T>(string? name, T fallback)
@@ -121,6 +204,7 @@ internal sealed record SonarConfiguration
 internal sealed class SonarState
 {
     private readonly ViewerSettings _settings;
+    private SonarConfiguration? _beforeStartupInput;
     private volatile SonarConfiguration _current;
 
     /// <summary>Creates the state from the saved settings.</summary>
@@ -147,7 +231,7 @@ internal sealed class SonarState
         if (next == _current)
             return;
         _current = next;
-        _settings.Sonar = next.ToSaved();
+        _settings.Sonar = ToKeep(next).ToSaved();
         try
         {
             _settings.Save();
@@ -158,5 +242,37 @@ internal sealed class SonarState
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Turns the sonar on with an input for this run only
+    /// (<c>--sonar-input</c>). Nothing is saved, and until the next start
+    /// neither are the switches of the sonar and its inputs.
+    /// </summary>
+    /// <param name="input">The input, switched on.</param>
+    public void UseForThisRun(SonarInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        _beforeStartupInput ??= _current;
+
+        // The simulator keeps the transducer it has.
+        var next = input.Kind == SonarInputKind.Simulator ? _current.WithInputOn(input.Id, true) : _current.WithInput(input);
+        _current = next with { IsOn = true };
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private SonarConfiguration ToKeep(SonarConfiguration now)
+    {
+        if (_beforeStartupInput is not { } before)
+            return now;
+        return now with
+        {
+            IsOn = before.IsOn,
+            Inputs =
+            [
+                .. now.Inputs.Where(static i => i.Id != SonarInput.StartupId)
+                    .Select(i => i with { IsOn = before.Inputs.FirstOrDefault(b => b.Id == i.Id)?.IsOn ?? false }),
+            ],
+        };
     }
 }

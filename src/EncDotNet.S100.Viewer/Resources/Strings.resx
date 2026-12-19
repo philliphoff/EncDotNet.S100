@@ -15224,10 +15224,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Waiting: no current position and heading</value>
   </data>
   <data name="Sonar_Status_WaitingForPings" xml:space="preserve">
-    <value>Waiting: no pings on UDP port {0}</value>
+    <value>Waiting: no pings from {0}</value>
   </data>
   <data name="Sonar_Status_InputFailed" xml:space="preserve">
-    <value>Can't open UDP port {0}: {1}</value>
+    <value>Can't read {0}: {1}</value>
   </data>
   <data name="Sonar_Status_NoCharts" xml:space="preserve">
     <value>Waiting: the simulator has no charted depths here</value>
@@ -15364,12 +15364,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_Sonar_RequiredUkc" xml:space="preserve">
     <value>Less clearance than this ahead raises an alert</value>
   </data>
-  <data name="Sonar_Header_Transducer" xml:space="preserve">
-    <value>TRANSDUCER</value>
-  </data>
-  <data name="Sonar_Transducer_Note" xml:space="preserve">
-    <value>Changing the transducer, the input or what depths are measured from starts a new swath.</value>
-  </data>
   <data name="Sonar_Label_Aft" xml:space="preserve">
     <value>Behind the bow (m)</value>
   </data>
@@ -15400,26 +15394,8 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Sonar_Vertical_Datum" xml:space="preserve">
     <value>Chart datum</value>
   </data>
-  <data name="Sonar_Header_Input" xml:space="preserve">
-    <value>INPUT</value>
-  </data>
-  <data name="Sonar_Label_Input" xml:space="preserve">
-    <value>Pings from</value>
-  </data>
-  <data name="Tooltip_Sonar_Input" xml:space="preserve">
-    <value>The simulator makes pings from the loaded charts; a network sonar sends them to a UDP port</value>
-  </data>
   <data name="Sonar_Input_Simulator" xml:space="preserve">
     <value>Simulator</value>
-  </data>
-  <data name="Sonar_Input_Network" xml:space="preserve">
-    <value>Network (UDP)</value>
-  </data>
-  <data name="Sonar_Label_Port" xml:space="preserve">
-    <value>UDP port</value>
-  </data>
-  <data name="Tooltip_Sonar_Port" xml:space="preserve">
-    <value>The port a sonar, or a bridge to one, sends ping messages to</value>
   </data>
   <data name="Sonar_AddShoal" xml:space="preserve">
     <value>Add shoal ahead</value>
@@ -15573,5 +15549,176 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="Status_DepthBasis_SonarDatumUndeclared" xml:space="preserve">
     <value>on an undeclared datum</value>
+  </data>
+  <data name="Sonar_Status_InputSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Sonar_Status_NoInput" xml:space="preserve">
+    <value>No sonar input is on</value>
+  </data>
+  <data name="Sonar_Status_NotPlaced" xml:space="preserve">
+    <value>Pings arrive, but own ship's position and heading at their times aren't known</value>
+  </data>
+  <data name="Sonar_Status_Finished" xml:space="preserve">
+    <value>The recording has ended. Turn it off and on to play it again.</value>
+  </data>
+  <data name="Sonar_Status_Recording" xml:space="preserve">
+    <value>Recording: measured earlier, not now. The water ahead of own ship isn't checked.</value>
+  </data>
+  <data name="Sonar_Header_Inputs" xml:space="preserve">
+    <value>INPUTS</value>
+  </data>
+  <data name="Sonar_Header_Depths" xml:space="preserve">
+    <value>DEPTHS</value>
+  </data>
+  <data name="Sonar_NewSwath_Note" xml:space="preserve">
+    <value>Changing this starts a new swath. So does turning an input off, changing it or removing it.</value>
+  </data>
+  <data name="Sonar_SetUpInputs" xml:space="preserve">
+    <value>Set up inputs…</value>
+  </data>
+  <data name="Label_Sonar_SetUpInputs" xml:space="preserve">
+    <value>Set up inputs</value>
+  </data>
+  <data name="Tooltip_Sonar_SetUpInputs" xml:space="preserve">
+    <value>Open the list of sonars in Settings to add, change or remove one</value>
+  </data>
+  <data name="Pick_Sonar_Recording" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="Status_DepthBasis_SonarRecorded" xml:space="preserve">
+    <value>Recorded sonar</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompactRecorded" xml:space="preserve">
+    <value>Rec {0}</value>
+  </data>
+  <data name="Settings_SonarInputs_Section" xml:space="preserve">
+    <value>Sonar inputs</value>
+  </data>
+  <data name="Settings_SonarInputs_Help" xml:space="preserve">
+    <value>Sonars for the Sonar panel. Every live sonar that's on adds to one swath. The simulator and recordings are used on their own: turning one on turns the others off.</value>
+  </data>
+  <data name="SonarInputs_AddNetwork" xml:space="preserve">
+    <value>Add network sonar</value>
+  </data>
+  <data name="Tooltip_SonarInputs_AddNetwork" xml:space="preserve">
+    <value>Add a sonar, or a bridge to one, that sends ping messages over the network</value>
+  </data>
+  <data name="SonarInputs_AddNmea" xml:space="preserve">
+    <value>Add NMEA 0183 sounder</value>
+  </data>
+  <data name="Tooltip_SonarInputs_AddNmea" xml:space="preserve">
+    <value>Add an echo sounder that sends depth sentences (DPT or DBT)</value>
+  </data>
+  <data name="SonarInputs_AddRecording" xml:space="preserve">
+    <value>Add recording</value>
+  </data>
+  <data name="Tooltip_SonarInputs_AddRecording" xml:space="preserve">
+    <value>Add a recording of sonar pings to play back</value>
+  </data>
+  <data name="SonarInputs_Edit" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Edit" xml:space="preserve">
+    <value>Change the name, the address or where the transducer is</value>
+  </data>
+  <data name="SonarInputs_EditTitle" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="SonarInputs_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Remove" xml:space="preserve">
+    <value>Take this sonar off the list</value>
+  </data>
+  <data name="SonarInputs_RemoveName" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="SonarInputs_Label_Name" xml:space="preserve">
+    <value>Name (optional)</value>
+  </data>
+  <data name="SonarInputs_Label_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="SonarInputs_Label_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="SonarInputs_Label_Transducer" xml:space="preserve">
+    <value>Transducer</value>
+  </data>
+  <data name="SonarInputs_Label_Clock" xml:space="preserve">
+    <value>Clock correction (s)</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Clock" xml:space="preserve">
+    <value>Seconds added to the time of each ping. Negative when the sonar's clock is fast or its messages come late.</value>
+  </data>
+  <data name="SonarInputs_Hint_PingAddress" xml:space="preserve">
+    <value>udp:10120 to listen, or tcp://192.168.1.50:10120 to connect</value>
+  </data>
+  <data name="SonarInputs_Hint_NmeaAddress" xml:space="preserve">
+    <value>udp:10110 to listen, or tcp://192.168.1.50:10110 to connect</value>
+  </data>
+  <data name="SonarInputs_Hint_File" xml:space="preserve">
+    <value>Path of the recording</value>
+  </data>
+  <data name="SonarInputs_Browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Browse" xml:space="preserve">
+    <value>Pick the recording</value>
+  </data>
+  <data name="SonarInputs_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Save" xml:space="preserve">
+    <value>Keep these settings</value>
+  </data>
+  <data name="SonarInputs_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Cancel" xml:space="preserve">
+    <value>Close without changing anything</value>
+  </data>
+  <data name="SonarInputs_Error_PingAddress" xml:space="preserve">
+    <value>Enter udp:PORT, udp://ADDRESS:PORT or tcp://HOST:PORT.</value>
+  </data>
+  <data name="SonarInputs_Error_NmeaAddress" xml:space="preserve">
+    <value>Enter udp:PORT, udp://ADDRESS:PORT or tcp://HOST:PORT. A recorded NMEA file can't be used: its depths would be put where own ship is now.</value>
+  </data>
+  <data name="SonarInputs_Error_File" xml:space="preserve">
+    <value>This file doesn't exist.</value>
+  </data>
+  <data name="Tooltip_SonarInputs_On" xml:space="preserve">
+    <value>Use this sonar. The simulator and recordings are used on their own.</value>
+  </data>
+  <data name="SonarInputs_State_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SonarInputs_State_Ready" xml:space="preserve">
+    <value>Ready: starts with the sonar</value>
+  </data>
+  <data name="SonarInputs_State_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="SonarInputs_State_Waiting" xml:space="preserve">
+    <value>Waiting for pings</value>
+  </data>
+  <data name="SonarInputs_State_NotPlaced" xml:space="preserve">
+    <value>Pings arrive, but own ship's position and heading at their times aren't known</value>
+  </data>
+  <data name="SonarInputs_State_Receiving" xml:space="preserve">
+    <value>Receiving pings</value>
+  </data>
+  <data name="SonarInputs_State_Failed" xml:space="preserve">
+    <value>Not working</value>
+  </data>
+  <data name="SonarInputs_State_Finished" xml:space="preserve">
+    <value>The recording has ended</value>
+  </data>
+  <data name="FilePicker_SonarRecordingTitle" xml:space="preserve">
+    <value>Pick a sonar recording</value>
+  </data>
+  <data name="FilePicker_SonarRecordingType" xml:space="preserve">
+    <value>Sonar recordings</value>
   </data>
 </root>

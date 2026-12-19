@@ -1,6 +1,6 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
-using EncDotNet.S100.DynamicSources.Sonar.Transport;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
@@ -30,14 +30,14 @@ internal sealed class SonarRig : IDisposable
     {
         Charts = new RouteCheckSources { Depth = new Seabed(() => Charted), WaterLevel = new Tide() };
         State = new SonarState(Settings);
-        Service = new SonarService(State, new SonarInputs
+        Service = new SonarService(State, new SonarEnvironment
         {
             Position = Position,
             Geometry = new Hull(),
             IsOwnShipOn = () => IsOwnShipOn,
             Charts = () => Charts,
             ApplyUndeclaredDatum = () => false,
-            OpenPort = port => OpenPort(port),
+            OpenSource = input => OpenSource(input),
             Time = Time,
             Logger = NullLogger<SonarService>.Instance,
         });
@@ -57,7 +57,12 @@ internal sealed class SonarRig : IDisposable
 
     public RouteCheckSources Charts { get; set; }
 
-    public Func<int, ISonarPingTransport> OpenPort { get; set; } = _ => throw new InvalidOperationException("No port.");
+    /// <summary>Makes a live input's source; none is understood until a test sets it.</summary>
+    public Func<SonarInput, ISonarSource?> OpenSource { get; set; } = static _ => null;
+
+    public Queue<string?> Picks { get; } = new();
+
+    public int ListsShown { get; private set; }
 
     public Mariner MarinerSettings { get; } = new();
 
@@ -65,8 +70,27 @@ internal sealed class SonarRig : IDisposable
 
     public SonarService Service { get; }
 
-    public SonarPanelViewModel Panel(Action<GeoPosition>? centreOn = null) =>
-        new(State, Service, MarinerSettings, centreOn ?? (static _ => { }), static a => a());
+    public SonarInputsViewModel List() =>
+        new(State, Service, () => Task.FromResult(Picks.Dequeue()), () => ListsShown++, static a => a());
+
+    public SonarPanelViewModel Panel(SonarInputsViewModel list, Action<GeoPosition>? centreOn = null) =>
+        new(State, Service, MarinerSettings, list, centreOn ?? (static _ => { }), static a => a());
+
+    /// <summary>A live sonar on the network, switched on.</summary>
+    public static SonarInput Sonar(string id) => new() { Id = id, Kind = SonarInputKind.PingFrames, Address = "udp:" + id, IsOn = true };
+
+    /// <summary>Looks until <paramref name="done"/>, for what happens on other threads.</summary>
+    public async Task LookUntil(Func<bool> done, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (!done() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10, cancellationToken);
+            Time.Advance(TimeSpan.FromMilliseconds(100));
+        }
+
+        Assert.True(done());
+    }
 
     public void ReportPosition(GeoPosition? position = null, bool isStale = false)
     {
@@ -116,6 +140,7 @@ internal sealed class SonarRig : IDisposable
         public ChartedDepth? SampleBathymetry(GeoPosition position) => depth() is { Kind: ChartedDepthKind.Bathymetry } d ? d : null;
     }
 
+    /// <summary>Two metres of water now, and five a week earlier.</summary>
     private sealed class Tide : IWaterLevelSource
     {
         public IReadOnlyList<IWaterLevelSeries> Locate(GeoPosition position) => [new Series()];
@@ -124,14 +149,14 @@ internal sealed class SonarRig : IDisposable
         {
             public WaterLevelSourceInfo Source { get; } = new("104TEST", WaterLevelSourceKind.Grid, Mllw);
 
-            public DateTime Start => T0.UtcDateTime.AddDays(-1);
+            public DateTime Start => T0.UtcDateTime.AddDays(-8);
 
             public DateTime End => T0.UtcDateTime.AddDays(1);
 
-            public WaterLevelReading? ValueAt(DateTime utc) => new WaterLevelReading(2, utc);
+            public WaterLevelReading? ValueAt(DateTime utc) => new WaterLevelReading(utc < T0.UtcDateTime.AddDays(-1) ? 5 : 2, utc);
 
             public IReadOnlyList<DateTime> StepsWithin(DateTime start, DateTime end) =>
-                [.. Enumerable.Range(0, 49).Select(h => Start.AddHours(h)).Where(t => t >= start && t <= end)];
+                [.. Enumerable.Range(0, 9 * 24 + 1).Select(h => Start.AddHours(h)).Where(t => t >= start && t <= end)];
         }
     }
 }

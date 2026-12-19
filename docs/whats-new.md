@@ -13,6 +13,11 @@ month. For package versions and release assets, see
   what live depths are measured from. A simulator lets you try it without
   hardware. In the library, `LookAheadEvaluator.ReadAt` compares the sonar with
   the chart at one place. See [Forward-looking sonar](live-sonar.md).
+- **Several sonars, and recordings.** **Settings** > **Vessels** has a list of
+  sonar inputs: sonars and echo sounders on the network, recordings and the
+  simulator, each with its own transducer position and clock correction. All
+  live ones that are on add to one swath. See
+  [Connect a sonar](live-sonar.md#connect-a-sonar).
 - **Sonar tools for agents.** SoundCharts' MCP server has `get_sonar_status`,
   `sample_sonar_depth` and `list_sonar_findings`. They give what the **Sonar**
   panel and **Object information** show. See

@@ -1,5 +1,10 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
+using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
+using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
@@ -31,14 +36,14 @@ internal static class SonarServiceCollectionExtensions
             var time = sp.GetRequiredService<TimeProvider>();
             return new SonarService(
                 sp.GetRequiredService<SonarState>(),
-                new SonarInputs
+                new SonarEnvironment
                 {
                     Position = sp.GetRequiredService<IOwnShipPositionProvider>(),
                     Geometry = sp.GetRequiredService<IOwnShipVesselGeometryProvider>(),
                     IsOwnShipOn = () => ownShip.IsEnabled,
                     Charts = () => sources.Get(catalog.Datasets),
                     ApplyUndeclaredDatum = () => waterLevel.WaterLevelApplyUndeclaredDatum,
-                    OpenPort = port => new UdpSonarTransport(port, time),
+                    OpenSource = input => Open(input, sp.GetRequiredService<NmeaLineHub>(), time, sp.GetRequiredService<ILoggerFactory>()),
                     Time = time,
                     Logger = sp.GetRequiredService<ILogger<SonarService>>(),
                 });
@@ -51,14 +56,51 @@ internal static class SonarServiceCollectionExtensions
             position => CentreOn(sp, position),
             UiThread.Post,
             sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new SonarInputsViewModel(
+            sp.GetRequiredService<SonarState>(),
+            sp.GetRequiredService<SonarService>(),
+            () => sp.GetRequiredService<IFileDialogService>().OpenSonarRecordingAsync(MainTopLevel()),
+            () => ShowInputs(sp),
+            UiThread.Post));
         services.AddSingleton(sp => new SonarPanelViewModel(
             sp.GetRequiredService<SonarState>(),
             sp.GetRequiredService<SonarService>(),
             sp.GetRequiredService<IMarinerSettingsProvider>(),
+            sp.GetRequiredService<SonarInputsViewModel>(),
             position => CentreOn(sp, position),
             UiThread.Post));
         return services;
     }
+
+    /// <summary>Makes the source of a live input.</summary>
+    /// <param name="input">The input.</param>
+    /// <param name="lines">The NMEA 0183 connections, shared with AIS and position.</param>
+    /// <param name="time">The clock.</param>
+    /// <param name="loggers">Makes the loggers.</param>
+    /// <returns>The source, or <see langword="null"/> when its address isn't understood.</returns>
+    internal static ISonarSource? Open(SonarInput input, NmeaLineHub lines, TimeProvider time, ILoggerFactory loggers)
+    {
+        if (SonarInput.AddressError(input.Kind, input.Address) is not null)
+            return null;
+        return input.Kind switch
+        {
+            SonarInputKind.PingFrames => PacketSonarSource.ForPingFrames(
+                input.Id, input.DisplayName, input.Address, time, logger: loggers.CreateLogger<PacketSonarSource>()),
+            SonarInputKind.Nmea when lines.GetOrCreate(input.Address) is { } source => new NmeaDepthSonarSource(
+                input.Id, input.DisplayName, source, time, logger: loggers.CreateLogger<NmeaDepthSonarSource>()),
+            _ => null,
+        };
+    }
+
+    // Opens Settings > Vessels at the list.
+    private static void ShowInputs(IServiceProvider services)
+    {
+        services.GetRequiredService<ShellLayoutViewModel>().SelectTab("Settings");
+        services.GetRequiredService<SettingsViewModel>().ShowSetting(SettingsCategory.Vessels, "SonarInputs");
+    }
+
+    private static TopLevel? MainTopLevel() =>
+        Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window } ? window : null;
 
     private static void CentreOn(IServiceProvider services, DataModel.GeoPosition position) =>
         services.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current

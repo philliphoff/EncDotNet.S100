@@ -174,6 +174,9 @@ internal sealed class FileDialogService : IFileDialogService
     public Task<string?> OpenRouteAsync(TopLevel? topLevel, IReadOnlyList<string> patterns) =>
         OpenOneAsync(topLevel, Strings.FilePicker_RouteTitle, Strings.FilePicker_RouteType, patterns.ToArray());
 
+    public Task<string?> OpenSonarRecordingAsync(TopLevel? topLevel) =>
+        OpenOneAsync(topLevel, Strings.FilePicker_SonarRecordingTitle, Strings.FilePicker_SonarRecordingType, ["*.s1sc"]);
+
     public async Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName)
     {
         if (topLevel?.StorageProvider is not { } picker)

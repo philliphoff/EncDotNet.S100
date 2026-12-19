@@ -1,0 +1,162 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.SonarInputsView"
+             x:DataType="vm:SonarInputsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton#PART_IncreaseButton">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static loc:Strings.Label_Watch_Increase}" />
+        </Style>
+        <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton#PART_DecreaseButton">
+            <Setter Property="AutomationProperties.Name" Value="{x:Static loc:Strings.Label_Watch_Decrease}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+        <WrapPanel Orientation="Horizontal">
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.SonarInputs_AddNetwork}"
+                    Command="{Binding AddNetworkCommand}"
+                    AutomationProperties.AutomationId="SonarInputs.AddNetwork"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_AddNetwork}" />
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.SonarInputs_AddNmea}"
+                    Command="{Binding AddNmeaCommand}"
+                    AutomationProperties.AutomationId="SonarInputs.AddNmea"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_AddNmea}" />
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.SonarInputs_AddRecording}"
+                    Command="{Binding AddRecordingCommand}"
+                    AutomationProperties.AutomationId="SonarInputs.AddRecording"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_AddRecording}" />
+        </WrapPanel>
+
+        <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12"
+                IsVisible="{Binding IsEditing}"
+                AutomationProperties.AutomationId="SonarInputs.Editor">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding EditorTitle}" FontWeight="SemiBold" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="SonarInputs.Editor.Title" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.SonarInputs_Label_Name}" FontSize="12" />
+                    <TextBox Text="{Binding EditorName}"
+                             AutomationProperties.Name="{x:Static loc:Strings.SonarInputs_Label_Name}"
+                             AutomationProperties.AutomationId="SonarInputs.Editor.Name" />
+                </StackPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding HasAddress}">
+                    <TextBlock Text="{Binding AddressLabel}" FontSize="12" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBox Text="{Binding EditorAddress}"
+                                 PlaceholderText="{Binding AddressHint}"
+                                 AutomationProperties.Name="{Binding AddressLabel}"
+                                 AutomationProperties.HelpText="{Binding AddressHint}"
+                                 AutomationProperties.AutomationId="SonarInputs.Editor.Address" />
+                        <Button Grid.Column="1" Classes="Outline"
+                                Content="{x:Static loc:Strings.SonarInputs_Browse}"
+                                Command="{Binding BrowseCommand}"
+                                IsVisible="{Binding IsRecording}"
+                                AutomationProperties.AutomationId="SonarInputs.Editor.Browse"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_Browse}" />
+                    </Grid>
+                </StackPanel>
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorColor}"
+                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasError}"
+                           AutomationProperties.LiveSetting="Polite"
+                           AutomationProperties.AutomationId="SonarInputs.Editor.Error" />
+                <TextBlock Text="{x:Static loc:Strings.SonarInputs_Label_Transducer}" FontSize="12" FontWeight="SemiBold" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Sonar_Label_Aft}" FontSize="12" />
+                    <NumericUpDown Value="{Binding EditorAft, Mode=TwoWay}"
+                                   Minimum="0" Maximum="500" Increment="0.5" FormatString="0.##"
+                                   MinWidth="130" HorizontalAlignment="Left"
+                                   AutomationProperties.AutomationId="SonarInputs.Editor.Aft"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Aft}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Aft}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Sonar_Label_Starboard}" FontSize="12" />
+                    <NumericUpDown Value="{Binding EditorStarboard, Mode=TwoWay}"
+                                   Minimum="-50" Maximum="50" Increment="0.5" FormatString="0.##"
+                                   MinWidth="130" HorizontalAlignment="Left"
+                                   AutomationProperties.AutomationId="SonarInputs.Editor.Starboard"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Starboard}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Starboard}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Sonar_Label_Depth}" FontSize="12" />
+                    <NumericUpDown Value="{Binding EditorDepth, Mode=TwoWay}"
+                                   Minimum="0" Maximum="30" Increment="0.1" FormatString="0.##"
+                                   MinWidth="130" HorizontalAlignment="Left"
+                                   AutomationProperties.AutomationId="SonarInputs.Editor.Depth"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Sonar_Label_Depth}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Sonar_Depth}" />
+                </StackPanel>
+                <StackPanel Spacing="4" IsVisible="{Binding HasAddress}">
+                    <TextBlock Text="{x:Static loc:Strings.SonarInputs_Label_Clock}" FontSize="12" />
+                    <NumericUpDown Value="{Binding EditorClock, Mode=TwoWay}"
+                                   Minimum="-3600" Maximum="3600" Increment="0.1" FormatString="0.##"
+                                   MinWidth="130" HorizontalAlignment="Left"
+                                   AutomationProperties.AutomationId="SonarInputs.Editor.Clock"
+                                   AutomationProperties.Name="{x:Static loc:Strings.SonarInputs_Label_Clock}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_Clock}" />
+                </StackPanel>
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="Primary" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.SonarInputs_Save}"
+                    Command="{Binding SaveCommand}"
+                    AutomationProperties.AutomationId="SonarInputs.Editor.Save"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_Save}" />
+                    <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.SonarInputs_Cancel}"
+                    Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="SonarInputs.Editor.Cancel"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_Cancel}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.AutomationId="SonarInputs.List">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SonarInputRow">
+                    <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4" ColumnSpacing="8">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="SonarInputs.Row.Name" />
+                            <ToggleSwitch Grid.Column="1" Classes="setting"
+                                          IsChecked="{Binding IsOn, Mode=TwoWay}"
+                                          AutomationProperties.AutomationId="SonarInputs.Row.On"
+                                          AutomationProperties.Name="{Binding Name}"
+                                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_On}" />
+                            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Spacing="2">
+                                <TextBlock Text="{Binding Address}" FontSize="12" Opacity="0.7" TextWrapping="Wrap"
+                                           IsVisible="{Binding HasAddress}" />
+                                <TextBlock Text="{Binding StateText}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="SonarInputs.Row.State" />
+                                <TextBlock Text="{Binding ErrorText}" FontSize="12" Foreground="{DynamicResource ErrorColor}"
+                                           IsVisible="{Binding HasError}" TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="SonarInputs.Row.Error" />
+                            </StackPanel>
+                            <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal">
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.SonarInputs_Edit}"
+                                        Command="{Binding EditCommand}"
+                                        AutomationProperties.AutomationId="SonarInputs.Row.Edit"
+                                        AutomationProperties.Name="{Binding EditName}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_Edit}" />
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.SonarInputs_Remove}"
+                                        Command="{Binding RemoveCommand}"
+                                        IsVisible="{Binding CanRemove}"
+                                        AutomationProperties.AutomationId="SonarInputs.Row.Remove"
+                                        AutomationProperties.Name="{Binding RemoveName}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_Remove}" />
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

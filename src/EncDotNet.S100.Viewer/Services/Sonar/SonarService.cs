@@ -1,7 +1,6 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
-using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Quantities;
@@ -11,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace EncDotNet.S100.Viewer.Services.Sonar;
 
 /// <summary>What <see cref="SonarService"/> reads: own ship, the charts and the clock.</summary>
-internal sealed record SonarInputs
+internal sealed record SonarEnvironment
 {
     /// <summary>Own ship's position and heading.</summary>
     public required IOwnShipPositionProvider Position { get; init; }
@@ -28,8 +27,8 @@ internal sealed record SonarInputs
     /// <summary>Whether a water level with no declared datum is applied anyway. Called on any thread.</summary>
     public required Func<bool> ApplyUndeclaredDatum { get; init; }
 
-    /// <summary>Opens a network sonar's UDP port.</summary>
-    public required Func<int, ISonarPingTransport> OpenPort { get; init; }
+    /// <summary>Makes the source of a live input, or gives <see langword="null"/> when its address isn't understood.</summary>
+    public required Func<SonarInput, ISonarSource?> OpenSource { get; init; }
 
     /// <summary>The clock.</summary>
     public required TimeProvider Time { get; init; }
@@ -39,9 +38,10 @@ internal sealed record SonarInputs
 }
 
 /// <summary>
-/// Runs the forward-looking sonar: pings once a second from the simulator, or
-/// takes them from the network, gathers the swath, and checks the water ahead
-/// of own ship after each look. It all happens off the UI thread.
+/// Runs the forward-looking sonar: takes pings from every input that's on, or
+/// makes them up once a second for the simulator, gathers them in one swath,
+/// and checks the water ahead of own ship after each look. It all happens off
+/// the UI thread.
 /// </summary>
 /// <remarks>
 /// The sonar never changes the chart's depths. The swath, the look-ahead and
@@ -52,7 +52,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     /// <summary>How often the simulator pings and the water ahead is checked.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
-    /// <summary>With no ping for this long, a network sonar is taken to have stopped.</summary>
+    /// <summary>With no ping for this long, a sonar is taken to have stopped.</summary>
     public static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(10);
 
     /// <summary>How far ahead of the transducer a simulated shoal is put, in metres.</summary>
@@ -64,36 +64,39 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     private static readonly TimeSpan ReferenceLifetime = TimeSpan.FromMinutes(5);
 
     private readonly SonarState _state;
-    private readonly SonarInputs _inputs;
+    private readonly SonarEnvironment _environment;
     private readonly Lock _work = new();
     private readonly Lock _shoalGate = new();
     private readonly ITimer _timer;
     private readonly List<SimulatedSonarHazard> _shoals = [];
+    private readonly List<SonarInputRun> _runs = [];
     private SonarConfiguration? _applied;
     private bool _appliedUndeclared;
     private int? _appliedDatum;
     private DynamicVesselGeometry? _appliedGeometry;
     private RouteCheckSources? _charts;
-    private ForwardSonarSource? _source;
+    private IWaterLevelSource? _waterLevel;
+    private TimeSpan _appliedTimeOffset;
+    private volatile ForwardSonarSource? _source;
     private ForwardSonarSimulator? _simulator;
     private IReadOnlyList<SimulatedSonarHazard> _simulatedShoals = [];
     private volatile LookAheadEvaluator? _evaluator;
     private DateTimeOffset _referencesReadAt;
-    private NetworkInput? _network;
+    private OwnShipPoses? _poses;
     private volatile SonarSnapshot _current = SonarSnapshot.Off;
     private volatile bool _clearRequested;
     private volatile bool _disposed;
 
     /// <summary>Creates the service, and starts the sonar if it was left on.</summary>
     /// <param name="state">The sonar's set-up.</param>
-    /// <param name="inputs">What it reads.</param>
-    public SonarService(SonarState state, SonarInputs inputs)
+    /// <param name="environment">What it reads.</param>
+    public SonarService(SonarState state, SonarEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(environment);
         _state = state;
-        _inputs = inputs;
-        _timer = inputs.Time.CreateTimer(_ => Look(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _environment = environment;
+        _timer = environment.Time.CreateTimer(_ => Look(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _state.Changed += OnStateChanged;
         if (_state.Current.IsOn)
             _timer.Change(Interval, Interval);
@@ -106,14 +109,14 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     public SonarSnapshot Current => _current;
 
     /// <inheritdoc />
-    public bool IsSimulated => _state.Current.Input == SonarInput.Simulator;
+    public SonarSourceKind SourceKind => _state.Current.SourceKind;
 
     /// <inheritdoc cref="ISonarDepths.Changed" />
     public event EventHandler? Changed;
 
     /// <inheritdoc />
     public LiveDepthReading? ReadAt(GeoPosition position) =>
-        _state.Current.IsOn ? _evaluator?.ReadAt(position, _inputs.Time.GetUtcNow()) : null;
+        _state.Current.IsOn ? _evaluator?.ReadAt(position, _environment.Time.GetUtcNow()) : null;
 
     /// <summary>
     /// Puts an uncharted shoal ahead of own ship in the simulated seabed,
@@ -123,14 +126,14 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     public bool AddSimulatedShoal()
     {
         var configuration = _state.Current;
-        if (!configuration.IsOn || configuration.Input != SonarInput.Simulator || !_inputs.IsOwnShipOn() || Fix() is not { } fix)
+        if (!configuration.IsOn || Simulator(configuration) is not { } simulator || !_environment.IsOwnShipOn() || Fix() is not { } fix)
             return false;
-        var bow = _inputs.Geometry.Current?.BowOffsetMetres ?? 0;
+        var bow = _environment.Geometry.Current?.BowOffsetMetres ?? 0;
         var at = Wgs84Geodesy.GeodesicDestination(
-            fix.Position, fix.Heading.TotalDegrees, bow - configuration.TransducerAftOfBow + SimulatedShoalDistance);
+            fix.Position, fix.Heading.TotalDegrees, bow - simulator.TransducerAftOfBow + SimulatedShoalDistance);
 
         // Shoals are in the charts' depths; the sonar sees them with the water level on top.
-        var water = Water(_inputs.Charts(), _inputs.Time.GetUtcNow())?.Sample(at)?.HeightMeters ?? 0;
+        var water = Water(_environment.Charts().WaterLevel, _environment.Time.GetUtcNow())?.Sample(at)?.HeightMeters ?? 0;
         var depth = configuration.Draught + (0.25 * configuration.RequiredUkc) - water;
         lock (_shoalGate)
         {
@@ -201,9 +204,10 @@ internal sealed class SonarService : ISonarDepths, IDisposable
                 // Switched on again while this look was stopping it.
                 if (_state.Current.IsOn)
                     Wake();
-                if (!_current.IsOn)
-                    return;
-                _current = SonarSnapshot.Off with { Configuration = configuration };
+                _current = new SonarSnapshot(configuration, SonarStatus.Off)
+                {
+                    Inputs = [.. configuration.Inputs.Select(static i => new SonarInputStatus(i, i.IsOn ? SonarInputState.Ready : SonarInputState.Off))],
+                };
             }
             else
             {
@@ -220,7 +224,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // A dataset can close while it's being read; the next look has the new ones.
-            _inputs.Logger.LogWarning(ex, "The sonar look failed.");
+            _environment.Logger.LogWarning(ex, "The sonar look failed.");
             _current = new SonarSnapshot(_state.Current, SonarStatus.Failed);
         }
         finally
@@ -233,83 +237,132 @@ internal sealed class SonarService : ISonarDepths, IDisposable
 
     private SonarSnapshot Sound(SonarConfiguration configuration)
     {
-        var now = _inputs.Time.GetUtcNow();
-        var status = SonarStatus.Running;
+        var now = _environment.Time.GetUtcNow();
         var fix = Fix();
-        if (!_inputs.IsOwnShipOn())
-            status = SonarStatus.OwnShipOff;
-        else if (fix is null)
-            status = SonarStatus.NoPosition;
+        var kind = configuration.SourceKind;
+        var status = !configuration.InputsOn.Any() ? SonarStatus.NoInput
+
+            // A recording has its own positions.
+            : kind == SonarSourceKind.Replayed ? SonarStatus.Running
+            : !_environment.IsOwnShipOn() ? SonarStatus.OwnShipOff
+            : fix is null ? SonarStatus.NoPosition
+            : SonarStatus.Running;
+
+        if (status == SonarStatus.Running && fix is { } here && _simulator is { } simulator && _source is { } swath)
+        {
+            var ping = simulator.GeneratePing(new SonarVesselPose(here.Position, here.Heading, now) { SpeedOverGround = here.Speed });
+            if (ping.Returns.Count == 0)
+                status = SonarStatus.NoCharts;
+            swath.IngestPing(ping);
+        }
+
+        var inputs = StatusOfInputs(configuration, status, now);
+        if (status == SonarStatus.Running && _simulator is null)
+            status = Overall(inputs);
+
+        // A quiet sonar loses its sector; what it saw ages in the swath.
+        foreach (var quiet in inputs.Where(static i => i.State != SonarInputState.Receiving))
+            _source?.ClearFeatures(quiet.Input.Id);
 
         LookAheadReport? report = null;
-        if (status == SonarStatus.Running && fix is { } at && _source is { } source && _evaluator is { } evaluator)
+        if (status == SonarStatus.Running && kind != SonarSourceKind.Replayed && fix is { } at && _evaluator is { } evaluator)
         {
-            if (_simulator is { } simulator)
-            {
-                var ping = simulator.GeneratePing(new SonarVesselPose(at.Position, at.Heading, now) { SpeedOverGround = at.Speed });
-                if (ping.Returns.Count == 0)
-                    status = SonarStatus.NoCharts;
-                source.IngestPing(ping);
-            }
-            else if (_network is { } network)
-            {
-                status = network.StatusAt(now);
-            }
-
-            if (status == SonarStatus.Running)
-            {
-                var geometry = _inputs.Geometry.Current;
-                report = evaluator.Evaluate(
-                    new LookAheadVessel(at.Position, at.Heading, Quantities.Depth.FromMetres(configuration.Draught))
-                    {
-                        CourseOverGround = at.Course,
-                        SpeedOverGround = at.Speed,
-                        TurnRateDegreesPerMinute = at.TurnRate,
-                        BowOffset = Length.FromMetres(geometry?.BowOffsetMetres ?? 0),
-                        Beam = Length.FromMetres(geometry?.BeamMetres ?? 0),
-                        RequiredUkc = Quantities.Depth.FromMetres(configuration.RequiredUkc),
-                    },
-                    now);
-            }
+            var geometry = _environment.Geometry.Current;
+            report = evaluator.Evaluate(
+                new LookAheadVessel(at.Position, at.Heading, Quantities.Depth.FromMetres(configuration.Draught))
+                {
+                    CourseOverGround = at.Course,
+                    SpeedOverGround = at.Speed,
+                    TurnRateDegreesPerMinute = at.TurnRate,
+                    BowOffset = Length.FromMetres(geometry?.BowOffsetMetres ?? 0),
+                    Beam = Length.FromMetres(geometry?.BeamMetres ?? 0),
+                    RequiredUkc = Quantities.Depth.FromMetres(configuration.RequiredUkc),
+                },
+                now);
         }
 
         var metadata = Coverage.Metadata;
         return new SonarSnapshot(configuration, status)
         {
+            Inputs = inputs,
             Report = report,
             VerticalReference = metadata.VerticalReference,
             VerticalDatum = metadata.VerticalDatumCode,
             Features = status == SonarStatus.Running ? _source?.CurrentFeatures ?? [] : [],
             LastPing = _source?.LastPose?.TimestampUtc,
+            TimeOffset = _appliedTimeOffset,
             WaterLevel = _source?.LastWaterLevelResolution,
-            InputError = _network?.Error,
             SimulatedShoals = _simulator is null ? 0 : _simulatedShoals.Count,
         };
     }
 
+    private List<SonarInputStatus> StatusOfInputs(SonarConfiguration configuration, SonarStatus status, DateTimeOffset now) =>
+    [
+        .. configuration.Inputs.Select(input =>
+            !input.IsOn ? new SonarInputStatus(input, SonarInputState.Off)
+            : input.Kind == SonarInputKind.Simulator
+                ? new SonarInputStatus(
+                    input, status == SonarStatus.Running ? SonarInputState.Receiving : SonarInputState.Waiting, LastPing: _source?.LastPose?.TimestampUtc)
+            : _runs.Find(r => r.Input.Id == input.Id) is { } run ? run.StatusAt(now) with { Input = input }
+            : new SonarInputStatus(input, SonarInputState.Connecting)),
+    ];
+
+    // Any sonar that works is enough; all must have failed for the sonar to have failed.
+    private static SonarStatus Overall(List<SonarInputStatus> inputs)
+    {
+        var used = inputs.FindAll(static i => i.Input.IsOn);
+        return used.Exists(static i => i.State == SonarInputState.Receiving) ? SonarStatus.Running
+            : used.TrueForAll(static i => i.State == SonarInputState.Failed) ? SonarStatus.InputFailed
+            : used.Exists(static i => i.State == SonarInputState.Finished) ? SonarStatus.Finished
+            : used.Exists(static i => i.State == SonarInputState.NotPlaced) ? SonarStatus.NotPlaced
+            : SonarStatus.WaitingForPings;
+    }
+
     private void Apply(SonarConfiguration configuration)
     {
-        var charts = _inputs.Charts();
-        var geometry = _inputs.Geometry.Current;
-        var undeclared = _inputs.ApplyUndeclaredDatum();
+        var charts = _environment.Charts();
+        var geometry = _environment.Geometry.Current;
+        var undeclared = _environment.ApplyUndeclaredDatum();
         var before = _applied;
-        var offsets = Offsets(configuration, geometry);
+        var kind = configuration.SourceKind;
+        var simulatorInput = Simulator(configuration);
 
-        // Depths are reduced to the datum of the chart own ship is on; where that isn't known, to the last one.
+        // Depths are reduced to the datum of the chart the soundings are on; where that isn't known, to the last one.
+        var place = kind == SonarSourceKind.Replayed ? _source?.LastPose?.Position : Fix()?.Position;
         var datum = configuration.Vertical == SonarVerticalReductionMode.ReduceToChartDatum
-            ? (Fix() is { } fix ? charts.Depth?.Sample(fix.Position)?.VerticalDatum : null) ?? _appliedDatum
+            ? (place is { } at ? charts.Depth?.Sample(at)?.VerticalDatum : null) ?? _appliedDatum
             : null;
 
-        // Soundings taken from another place on the hull, or on another reference, can't be mixed.
+        // Soundings can't be taken out of the swath one input at a time, and those from
+        // another place on the hull or on another reference can't be mixed.
+        var ended = _runs.FindAll(run => !configuration.InputsOn.Any(i => i.SoundsLike(run.Input)) || run.Offsets != run.Input.Offsets(geometry));
         var newSonar = _source is null || before is null
-            || before.Input != configuration.Input
+            || ended.Count > 0
+            || before.SourceKind != kind
+            || Simulator(before)?.Offsets(_appliedGeometry) != simulatorInput?.Offsets(geometry)
             || before.Vertical != configuration.Vertical
-            || offsets != Offsets(before, _appliedGeometry)
             || datum != _appliedDatum
             || undeclared != _appliedUndeclared;
+        foreach (var run in ended)
+        {
+            run.Dispose();
+            _runs.Remove(run);
+        }
+
+        // The depths of a recording were measured with the water level at that time.
+        var timeOffset = _runs.Find(static r => r.Input.Kind == SonarInputKind.Recording)?.TimeOffset ?? TimeSpan.Zero;
+        var newCharts = !ReferenceEquals(charts, _charts);
+        var newWater = newCharts || timeOffset != _appliedTimeOffset;
+        if (newWater)
+        {
+            _waterLevel = charts.WaterLevel is { } level && timeOffset != TimeSpan.Zero ? new RecordedWaterLevel(level, timeOffset) : charts.WaterLevel;
+        }
+
+        _charts = charts;
+        _appliedTimeOffset = timeOffset;
         if (newSonar)
         {
-            _source?.Dispose();
+            var old = _source;
             _source = new ForwardSonarSource(
                 LiveSonarCoverage.Options() with
                 {
@@ -318,6 +371,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
                     AllowUndeclaredWaterLevelDatum = undeclared,
                 },
                 WaterNow);
+            old?.Dispose();
             Coverage.SetSource(_source);
         }
 
@@ -327,14 +381,11 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             shoals = _shoals.SequenceEqual(_simulatedShoals) ? _simulatedShoals : [.. _shoals];
         }
 
-        var newCharts = !ReferenceEquals(charts, _charts);
-        _charts = charts;
-
         // The simulated seabed is made up from the charts, so soundings of the
         // earlier ones would show as differences from the new ones.
-        if (newCharts && !newSonar && configuration.Input == SonarInput.Simulator)
+        if (newCharts && !newSonar && simulatorInput is not null)
             _source?.Clear();
-        if (configuration.Input != SonarInput.Simulator)
+        if (simulatorInput is null)
         {
             _simulator = null;
         }
@@ -343,31 +394,31 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             _simulator = new ForwardSonarSimulator(
                 charts.Depth,
                 WaterNow,
-                offsets,
-                new ForwardSonarSimulatorOptions { BeamCount = 61, RangeStepMetres = 2.5, InjectedHazards = shoals });
+                simulatorInput.Offsets(geometry),
+                new ForwardSonarSimulatorOptions
+                {
+                    SourceId = simulatorInput.Id,
+                    BeamCount = 61,
+                    RangeStepMetres = 2.5,
+                    InjectedHazards = shoals,
+                });
         }
 
         _simulatedShoals = shoals;
-        if (configuration.Input != SonarInput.Network || _network?.Port != configuration.UdpPort || newSonar)
-        {
-            _network?.Dispose();
-            _network = configuration.Input == SonarInput.Network && _source is { } source
-                ? new NetworkInput(configuration.UdpPort, offsets, _inputs, source)
-                : null;
-        }
+        if (newSonar || newWater || _evaluator is null)
+            _evaluator = new LookAheadEvaluator(Coverage, charts.Depth, _waterLevel, LookAheadOptions.Default);
 
-        if (newSonar || newCharts || _evaluator is null)
-            _evaluator = new LookAheadEvaluator(Coverage, charts.Depth, charts.WaterLevel, LookAheadOptions.Default);
+        StartInputs(configuration, geometry);
 
-        var now = _inputs.Time.GetUtcNow();
+        var now = _environment.Time.GetUtcNow();
         var difference = configuration.Swath == SonarSwathMode.Difference;
-        if (newSonar || newCharts || before is null || difference != (before.Swath == SonarSwathMode.Difference)
+        if (newSonar || newWater || before is null || difference != (before.Swath == SonarSwathMode.Difference)
             || (difference && now - _referencesReadAt >= ReferenceLifetime))
         {
             _referencesReadAt = now;
             var evaluator = _evaluator;
             Coverage.SetReferences(
-                position => evaluator.ReadAt(position, _inputs.Time.GetUtcNow())?.ReferenceDepth is { } depth ? (float)depth.TotalMetres : null,
+                position => evaluator.ReadAt(position, _environment.Time.GetUtcNow())?.ReferenceDepth is { } depth ? (float)depth.TotalMetres : null,
                 difference);
         }
 
@@ -377,13 +428,61 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         _appliedDatum = datum;
     }
 
+    private void StartInputs(SonarConfiguration configuration, DynamicVesselGeometry? geometry)
+    {
+        if (configuration.SourceKind != SonarSourceKind.Live)
+        {
+            _poses?.Dispose();
+            _poses = null;
+        }
+
+        foreach (var input in configuration.InputsOn.Where(static i => i.Kind != SonarInputKind.Simulator))
+        {
+            if (_runs.Find(r => r.Input.Id == input.Id) is { } run)
+            {
+                // A recording plays once the swath has the water level for its time.
+                if (run.TimeOffset == _appliedTimeOffset)
+                    run.Play();
+            }
+            else if (input.Kind == SonarInputKind.Recording)
+            {
+                _runs.Add(SonarInputRun.Recording(input, input.Offsets(geometry), _environment, Ingest, Wake));
+            }
+            else
+            {
+                _poses ??= new OwnShipPoses(_environment.Position);
+                _runs.Add(SonarInputRun.Live(input, input.Offsets(geometry), _environment, _poses.History, Ingest));
+            }
+        }
+    }
+
+    private void Ingest(SonarPing ping)
+    {
+        try
+        {
+            _source?.IngestPing(ping);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The set-up changed as the ping arrived.
+        }
+    }
+
+    private static SonarInput? Simulator(SonarConfiguration configuration) =>
+        configuration.InputsOn.FirstOrDefault(static i => i.Kind == SonarInputKind.Simulator);
+
     private void Stop()
     {
-        _network?.Dispose();
-        _network = null;
+        foreach (var run in _runs)
+            run.Dispose();
+        _runs.Clear();
+        _poses?.Dispose();
+        _poses = null;
         _simulator = null;
         _evaluator = null;
         _charts = null;
+        _waterLevel = null;
+        _appliedTimeOffset = TimeSpan.Zero;
         _applied = null;
         _appliedDatum = null;
         Coverage.SetReferences(null, needed: false);
@@ -392,101 +491,18 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         _source = null;
     }
 
-    private IWaterLevelField? WaterNow() => Water(_charts, _inputs.Time.GetUtcNow());
+    private IWaterLevelField? WaterNow() => Water(_waterLevel, _environment.Time.GetUtcNow());
 
-    private static WaterLevelSnapshot? Water(RouteCheckSources? charts, DateTimeOffset time) =>
-        charts?.WaterLevel is { } level ? new WaterLevelSnapshot(level, time.UtcDateTime) : null;
-
-    private static SonarTransducerOffsets Offsets(SonarConfiguration configuration, DynamicVesselGeometry? geometry) =>
-        geometry is null
-            ? new SonarTransducerOffsets { StarboardMetres = configuration.TransducerStarboard, DepthBelowWaterlineMetres = configuration.TransducerDepth }
-            : SonarTransducerOffsets.FromHull(geometry, configuration.TransducerAftOfBow, configuration.TransducerStarboard, configuration.TransducerDepth);
+    private static WaterLevelSnapshot? Water(IWaterLevelSource? level, DateTimeOffset time) =>
+        level is not null ? new WaterLevelSnapshot(level, time.UtcDateTime) : null;
 
     private OwnShipFix? Fix()
     {
-        if (_inputs.Position.Current is not { IsStale: false } fix || (fix.Heading ?? fix.CourseOverGround) is not { } heading)
+        if (_environment.Position.Current is not { IsStale: false } fix || (fix.Heading ?? fix.CourseOverGround) is not { } heading)
             return null;
         return new OwnShipFix(
             new GeoPosition(fix.Latitude, fix.Longitude), heading, fix.CourseOverGround, fix.SpeedOverGround, fix.RateOfTurnDegPerMin ?? 0);
     }
 
     private readonly record struct OwnShipFix(GeoPosition Position, Angle Heading, Angle? Course, Speed? Speed, double TurnRate);
-
-    /// <summary>A network sonar: its port, and own ship's motion for placing each ping.</summary>
-    private sealed class NetworkInput : IDisposable
-    {
-        private readonly SonarInputs _inputs;
-        private readonly SonarPoseHistory _poses = new();
-        private readonly SonarIngestPipeline _pipeline;
-        private readonly CancellationTokenSource _stop = new();
-
-        public NetworkInput(int port, SonarTransducerOffsets offsets, SonarInputs inputs, ForwardSonarSource source)
-        {
-            Port = port;
-            _inputs = inputs;
-            _pipeline = new SonarIngestPipeline(
-                new PacketSonarSource(
-                    new SonarSourceMetadata { Id = "network", DisplayName = "Network", Kind = SonarSourceKind.Live },
-                    inputs.OpenPort(port),
-                    static () => new SonarPingFrame(),
-                    inputs.Time),
-                _poses,
-                offsets,
-                ping =>
-                {
-                    try
-                    {
-                        source.IngestPing(ping);
-                    }
-                    catch (ObjectDisposedException)
-                    {
-                        // The set-up changed as the ping arrived.
-                    }
-                },
-                inputs.Time);
-            inputs.Position.Updated += OnFix;
-            if (inputs.Position.Current is { } fix)
-                OnFix(this, fix);
-            _ = RunAsync();
-        }
-
-        public int Port { get; }
-
-        public string? Error => _pipeline.Status.Source.Error;
-
-        public SonarStatus StatusAt(DateTimeOffset now)
-        {
-            var status = _pipeline.Status;
-            if (status.Source.State == SonarConnectionState.Waiting)
-                return SonarStatus.InputFailed;
-            return status.LastPingUtc is { } last && now - last <= PingTimeout ? SonarStatus.Running : SonarStatus.WaitingForPings;
-        }
-
-        public void Dispose()
-        {
-            _inputs.Position.Updated -= OnFix;
-            _stop.Cancel();
-        }
-
-        private async Task RunAsync()
-        {
-            try
-            {
-                await _pipeline.RunAsync(_stop.Token).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _inputs.Logger.LogWarning(ex, "The sonar input stopped.");
-            }
-        }
-
-        private void OnFix(object? sender, OwnShipPosition fix)
-        {
-            if (fix.IsStale)
-                return;
-            _poses.AddPosition(fix.Timestamp, new GeoPosition(fix.Latitude, fix.Longitude), fix.SpeedOverGround);
-            if ((fix.Heading ?? fix.CourseOverGround) is { } heading)
-                _poses.AddHeading(fix.Timestamp, heading);
-        }
-    }
 }

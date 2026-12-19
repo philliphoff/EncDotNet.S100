@@ -1080,15 +1080,15 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="{x:Static loc:Strings.Pick_Sonar_Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <Border Grid.Column="1"
-                                IsVisible="{Binding IsSimulated, FallbackValue=False}"
+                                IsVisible="{Binding NotLive, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
                                 Background="{DynamicResource DepthWarningSubtleBrush}"
                                 BorderBrush="{DynamicResource DepthWarningBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
                                 Padding="6,1">
-                            <TextBlock Text="{x:Static loc:Strings.Pick_Sonar_Simulated}"
+                            <TextBlock Text="{Binding NotLive}"
                                        FontSize="11"
-                                       AutomationProperties.AutomationId="Pick.Sonar.Simulated" />
+                                       AutomationProperties.AutomationId="Pick.Sonar.NotLive" />
                         </Border>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Rows}">

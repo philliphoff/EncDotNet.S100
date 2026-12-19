@@ -35,6 +35,10 @@ internal sealed class FakeLiveSonar : ILiveSonar
 
     public LookAheadReport Report { get; }
 
+    public LiveSonarSourceKind SourceKind { get; set; } = LiveSonarSourceKind.Simulated;
+
+    public TimeSpan RecordingTimeOffset { get; set; }
+
     public WaterLevelAtPoint? WaterLevel { get; set; }
 
     private IDynamicCoverageSource Coverage { get; }
@@ -45,7 +49,13 @@ internal sealed class FakeLiveSonar : ILiveSonar
     {
         Time = _now,
         Status = Status,
-        IsSimulated = true,
+        SourceKind = SourceKind,
+        Inputs =
+        [
+            new("simulator", "Simulator", LiveSonarSourceKind.Simulated, LiveSonarInputState.Receiving, LastPing: _now),
+            new("bow", "Bow sonar", LiveSonarSourceKind.Live, LiveSonarInputState.Failed, "Port in use"),
+        ],
+        RecordingTimeOffset = RecordingTimeOffset,
         Coverage = Coverage.Metadata,
         Extent = Coverage.GeographicExtent,
         LastPing = _now,

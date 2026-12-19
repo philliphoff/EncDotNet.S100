@@ -14,6 +14,7 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
     private readonly ITrafficAlertService? _alerts;
     private readonly VesselTagState? _tags;
     private readonly PositionInputsViewModel? _positionInputs;
+    private readonly SonarInputsViewModel? _sonarInputs;
 
     /// <summary>Creates the page.</summary>
     /// <param name="settings">The settings service.</param>
@@ -21,12 +22,14 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
     /// <param name="alerts">The alerts, to say how many the limits give now.</param>
     /// <param name="tags">The tags on vessels, for which ones are automatic.</param>
     /// <param name="positionInputs">The own-ship position inputs view model.</param>
+    /// <param name="sonarInputs">The list of sonars.</param>
     public VesselsSettingsPageViewModel(
         ViewerSettingsService settings,
         VesselTrafficState traffic,
         ITrafficAlertService? alerts = null,
         VesselTagState? tags = null,
-        PositionInputsViewModel? positionInputs = null)
+        PositionInputsViewModel? positionInputs = null,
+        SonarInputsViewModel? sonarInputs = null)
         : base(settings)
     {
         ArgumentNullException.ThrowIfNull(traffic);
@@ -34,6 +37,7 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         _alerts = alerts;
         _tags = tags;
         _positionInputs = positionInputs;
+        _sonarInputs = sonarInputs;
         if (_tags is not null)
             _tags.Changed += (_, _) => OnTagsChanged();
         _traffic.Changed += (_, _) => OnCloseApproachChanged();
@@ -61,6 +65,12 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
 
     /// <summary>The own-ship position inputs view model.</summary>
     public PositionInputsViewModel? PositionInputs => _positionInputs;
+
+    /// <summary>Whether the page shows the Sonar inputs section.</summary>
+    public bool HasSonarInputs => _sonarInputs is not null;
+
+    /// <summary>The list of sonars.</summary>
+    public SonarInputsViewModel? SonarInputs => _sonarInputs;
 
     /// <summary>The shallowest deep-draught setting the page takes, in metres.</summary>
     public static decimal MinDeepDraughtMetres => (decimal)VesselTagSettings.MinDeepDraughtMetres;

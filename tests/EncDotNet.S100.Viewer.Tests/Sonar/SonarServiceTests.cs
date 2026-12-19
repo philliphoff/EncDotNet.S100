@@ -13,7 +13,7 @@ using EncDotNet.S100.Viewer.Tests.Notifications;
 namespace EncDotNet.S100.Viewer.Tests.Sonar;
 
 /// <summary>The forward-looking sonar in SoundCharts (#2139): its settings, looks, readings and alerts.</summary>
-public sealed class SonarServiceTests
+public sealed partial class SonarServiceTests
 {
     private static GeoPosition Ahead(double metres) => Wgs84Geodesy.GeodesicDestination(SonarRig.Start, 0, metres);
 
@@ -24,14 +24,15 @@ public sealed class SonarServiceTests
         new SonarState(settings).Update(c => c with
         {
             IsOn = true,
-            Input = SonarInput.Network,
-            UdpPort = 4000,
+            Inputs =
+            [
+                SonarInput.Simulator with { IsOn = false, TransducerDepth = 1 },
+                SonarRig.Sonar("4000") with { Name = "Bow", TransducerAftOfBow = 7, TransducerStarboard = -1.5, TransducerDepth = 3, ClockCorrection = -0.5 },
+                new SonarInput { Id = "keel", Kind = SonarInputKind.Nmea, Address = "tcp://boat:10110" },
+            ],
             Swath = SonarSwathMode.Difference,
             Opacity = 0.5,
             FadeMinutes = 0,
-            TransducerAftOfBow = 7,
-            TransducerStarboard = -1.5,
-            TransducerDepth = 3,
             Vertical = SonarVerticalReductionMode.ReduceToChartDatum,
             Draught = 8.5,
             RequiredUkc = 0,
@@ -41,8 +42,10 @@ public sealed class SonarServiceTests
         var saved = JsonSerializer.Deserialize<ViewerSettings>(JsonSerializer.Serialize(settings));
 
         Assert.NotNull(saved?.Sonar);
-        Assert.Equal(expected, SonarConfiguration.From(saved.Sonar));
-        Assert.Equal(4000, expected.UdpPort);
+        var read = SonarConfiguration.From(saved.Sonar);
+        Assert.Equal(expected.Inputs, read.Inputs);
+        Assert.Equal(expected, read with { Inputs = expected.Inputs });
+        Assert.Equal((3, "Bow"), (read.Inputs.Count, Assert.Single(read.InputsOn).DisplayName));
         Assert.Equal(SonarSwathMode.Difference, expected.Swath);
     }
 
@@ -51,17 +54,22 @@ public sealed class SonarServiceTests
     {
         var read = SonarConfiguration.From(new SonarSettings
         {
-            Input = "7",
+            Inputs =
+            [
+                new SonarInputSettings { Id = "simulator", Kind = "Simulator", IsOn = true, TransducerAftOfBowMetres = 900, TransducerStarboardMetres = -51, TransducerDepthMetres = -1 },
+                new SonarInputSettings { Id = "other", Kind = "7" },
+                new SonarInputSettings { Kind = "Nmea", Address = "udp:1" },
+                new SonarInputSettings { Id = "second", Kind = "Simulator" },
+            ],
             Swath = "Contours",
-            UdpPort = 70000,
             Opacity = 0,
             FadeMinutes = -1,
             DraughtMetres = double.NaN,
             RequiredUkcMetres = 400,
-            TransducerStarboardMetres = -51,
         });
 
-        Assert.Equal(SonarConfiguration.Default, read);
+        Assert.Equal(SonarConfiguration.Default.Inputs, read.Inputs);
+        Assert.Equal(SonarConfiguration.Default, read with { Inputs = SonarConfiguration.Default.Inputs });
     }
 
     [Fact]
@@ -194,7 +202,7 @@ public sealed class SonarServiceTests
         Assert.Equal(0, resets);
         Assert.NotNull(rig.Service.ReadAt(Ahead(80))?.TrustedDepth);
 
-        rig.State.Update(c => c with { TransducerDepth = 4 });
+        rig.State.Update(c => c.WithInput(c.Inputs[0] with { TransducerDepth = 4 }));
         rig.Time.Advance(TimeSpan.Zero);
         Assert.NotEqual(0, resets);
         Assert.Null(rig.Service.ReadAt(Ahead(80))?.TrustedDepth);
@@ -219,17 +227,15 @@ public sealed class SonarServiceTests
     {
         using var rig = new SonarRig();
         var transport = new Script();
-        rig.OpenPort = _ => transport;
+        rig.OpenSource = input => Source(input, transport);
         rig.ReportPosition();
-        rig.State.Update(c => c with { IsOn = true, Input = SonarInput.Network });
+        rig.State.Update(c => c.WithInput(SonarRig.Sonar("1")) with { IsOn = true });
         rig.Run(1);
         Assert.Equal(SonarStatus.WaitingForPings, rig.Service.Current.Status);
-        Assert.False(rig.Service.IsSimulated);
+        Assert.Equal(SonarSourceKind.Live, rig.Service.SourceKind);
 
         rig.ReportPosition();
-        SonarBeamReturn[] returns = [new(60, 0, 9), new(60, 4, 9)];
-        var sent = new DecodedSonarPing(rig.Time.GetUtcNow(), 150, 90, returns);
-        transport.Send(new SonarPacket(SonarPingFrame.Encode(sent), rig.Time.GetUtcNow()));
+        transport.Send(Ping(rig.Time.GetUtcNow()));
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (rig.Service.Coverage.ActiveTileKeys.Count == 0 && DateTime.UtcNow < deadline)
             await Task.Delay(10, TestContext.Current.CancellationToken);
@@ -311,6 +317,15 @@ public sealed class SonarServiceTests
 
         Assert.Empty(notifications.Active);
     }
+
+    private static PacketSonarSource Source(SonarInput input, ISonarPingTransport transport) => new(
+        new SonarSourceMetadata { Id = input.Id, DisplayName = input.DisplayName, Kind = SonarSourceKind.Live },
+        transport,
+        static () => new SonarPingFrame(),
+        TimeProvider.System);
+
+    private static SonarPacket Ping(DateTimeOffset at, double starboard = 0) =>
+        new(SonarPingFrame.Encode(new DecodedSonarPing(at, 150, 90, [new(60, starboard, 9), new(60, starboard + 4, 9)])), at);
 
     private sealed class Script : ISonarPingTransport
     {

@@ -213,7 +213,7 @@ water level, with `SampleTool`.
 
 | Type | MCP name | What it does |
 |---|---|---|
-| `GetSonarStatusTool` | `get_sonar_status` | Reads the sonar's status, source, swath and vertical reference. |
+| `GetSonarStatusTool` | `get_sonar_status` | Reads the sonar's status, source, inputs, swath and vertical reference. |
 | `SampleSonarDepthTool` | `sample_sonar_depth` | Reads the observed depth at a place beside the charted depth. |
 | `ListSonarFindingsTool` | `list_sonar_findings` | Lists too little water and differences from the chart ahead. |
 

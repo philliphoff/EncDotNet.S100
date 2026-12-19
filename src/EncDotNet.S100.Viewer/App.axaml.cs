@@ -644,6 +644,11 @@ public partial class App : Application
                 ownShipCoordinator.RestoreFromSettings();
             }
             aisInputs.Start();
+            if (StartupOptions?.SonarInput is { } sonarValue
+                && EncDotNet.S100.Viewer.Services.Sonar.SonarInput.FromStartupValue(sonarValue, out _) is { } sonarInput)
+            {
+                _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarState>().UseForThisRun(sonarInput);
+            }
 
             // Drain the tiled renderer's background Skia workers before the
             // process tears down. Avalonia raises ShutdownRequested on every
