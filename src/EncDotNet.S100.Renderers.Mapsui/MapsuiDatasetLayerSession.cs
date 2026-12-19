@@ -1784,6 +1784,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                 DetachLive(entry);
             _entries.Clear();
             _order.Clear();
+            _dynamicCoverages.Clear();
             _stackEntries = [];
             _stackedLayers = [];
             _time = MapsuiMapTimeSnapshot.Empty;
@@ -2144,6 +2145,19 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             perDataset.Add(syntheticItems);
         }
 
+        foreach (var dynamicCoverage in input.DynamicCoverages)
+        {
+            const string layerKey = "__dynamic_coverage__";
+            var item = new SubLayerStackItem(
+                new SyntheticStackPayload(layerKey),
+                dynamicCoverage.Plane,
+                WithinPlanePriority: dynamicCoverage.WithinPlanePriority,
+                SourceDatasetId: dynamicCoverage.SourceId);
+            prebuilt[(dynamicCoverage.SourceId, layerKey)] =
+                new LayerStackEntry(dynamicCoverage.Layer, item);
+            perDataset.Add([item]);
+        }
+
         var topFirst = perDataset.AsEnumerable().Reverse().ToArray();
         var sorted = LayerStackBuilder.Build(authority, topFirst);
         var loaded = BuildLoadedDatasetInfos(snapshots);
@@ -2157,6 +2171,10 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             snapshot => snapshot.Dataset.Id.Value,
             snapshot => snapshot.Dataset.IsActive,
             StringComparer.Ordinal);
+        foreach (var dynamicCoverage in input.DynamicCoverages)
+        {
+            activeById[dynamicCoverage.SourceId] = true;
+        }
         var activeEntries = stackEntries
             .Where(entry => activeById.GetValueOrDefault(entry.SourceDatasetId))
             .ToArray();
@@ -2219,10 +2237,15 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
     private static void ValidateProjection(
         IReadOnlyList<MapsuiProjectedDatasetLayer> projected,
-        IReadOnlyList<MapsuiMapDatasetSnapshot> snapshots)
+        IReadOnlyList<MapsuiMapDatasetSnapshot> snapshots,
+        IReadOnlyList<DynamicCoveragePlaneEntry> dynamicCoverages)
     {
         ArgumentNullException.ThrowIfNull(projected);
         var known = snapshots.Select(snapshot => snapshot.Dataset.Id).ToHashSet();
+        foreach (var dynamicCoverage in dynamicCoverages)
+        {
+            known.Add(new MapDatasetId(dynamicCoverage.SourceId));
+        }
         var layers = new HashSet<ILayer>();
         foreach (var item in projected)
         {
