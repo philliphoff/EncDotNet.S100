@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// loaded range (<see cref="TimelineRange"/>) and the active map's time
 /// (<see cref="ActiveViewTime"/>, D6), and forwards user scrubs back to it.
 /// </summary>
-internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.Viewer.ViewModels.Activities.IActivityTabContentSignal
+internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.Viewer.ViewModels.Activities.IActivityTabContentSignal, IDisposable
 {
     private readonly TimelineRange _service;
     private readonly ActiveViewTime _view;
@@ -119,6 +119,9 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
             };
         }
     }
+
+    /// <summary>Stops the minute clock.</summary>
+    public void Dispose() => _clock?.Dispose();
 
     /// <summary>
     /// Raised when the user activates <see cref="CloseCommand"/>.
