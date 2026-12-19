@@ -480,6 +480,23 @@ foreach (var finding in report.Findings)
 For the validation API and your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).
 
+## Streaming tiled bathymetry grid
+
+For live sensor feeds such as forward-looking sonar, `LiveBathymetryGrid` in
+`EncDotNet.S100.Datasets.S102.Grids` generalizes `SoundingBinner` to an
+unbounded vessel track:
+
+- Uses the same cell-snapping rule as `SoundingBinner` (`floor(x / size + 0.5)`)
+  partitioned into fixed `TileSize × TileSize` spatial chunks with bounded
+  memory via LRU eviction (`MaxTiles`).
+- Supports `LiveBathymetryUpdateMode.Shoalest`, `Mean`, and
+  `ConfidenceWeighted`, optional confidence gating (`MinConfidence`), and
+  multi-ping persistence (`MinPersistenceHits`) to suppress single-ping
+  water-column noise.
+- Exposes thread-safe `Ingest`, fast affine `IngestLocalFrame`, point sampling
+  (`TrySampleNative`), and revision-cached immutable
+  `DynamicCoverageTileSnapshot` reads.
+
 ## See also
 
 - [Reading product data](../../docs/reading-product-data.md): read the depth

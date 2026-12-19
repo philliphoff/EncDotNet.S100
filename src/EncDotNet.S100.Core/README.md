@@ -602,3 +602,22 @@ types don't depend on any graphics library.
 
 [Dynamic feature sources](../../docs/design/dynamic-feature-source.md)
 explains the design.
+
+### Dynamic coverage sources
+
+Also in `EncDotNet.S100.DynamicSources`, the graphics-agnostic live coverage
+contract supports high-rate gridded sensor feeds (such as forward-looking sonar
+bathymetry swaths) with incremental dirty-tile updates:
+
+- `IDynamicCoverageSource` exposes tiled grid snapshots (`GetTileSnapshot`),
+  point sampling (`Sample`), resident tile keys (`ActiveTileKeys`), and an
+  incremental `Changed` event.
+- `DynamicCoverageMetadata` and `DynamicCoverageVerticalReferenceKind` describe
+  the grid CRS, cell/tile geometry, S-98 display plane (defaulting to
+  `S98DisplayPlane.Bathymetry`, priority `100`), and vertical reference basis
+  (`InstantaneousWaterline`, `VerticalDatum`, or `Unreduced`).
+- `DynamicCoverageTileKey`, `DynamicCoverageTileSnapshot`,
+  `DynamicCoverageCellSample`, and `DynamicCoverageChangedEventArgs` carry
+  immutable per-tile depth/uncertainty/confidence/timestamp arrays and
+  dirty/evicted tile notifications.
+

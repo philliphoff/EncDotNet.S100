@@ -113,6 +113,7 @@ public sealed partial class MapsuiDatasetLayerSession
         long Version,
         IReadOnlyList<MapsuiMapDatasetSnapshot> Snapshots,
         IReadOnlyDictionary<MapDatasetId, StackEntryInfo> Entries,
+        IReadOnlyList<DynamicCoveragePlaneEntry> DynamicCoverages,
         IInteroperabilityAuthority Authority,
         MarinerSettings Mariner,
         bool IgnoreScaleMinimum);
@@ -141,6 +142,7 @@ public sealed partial class MapsuiDatasetLayerSession
             version,
             snapshots,
             entries,
+            _dynamicCoverages.Count > 0 ? [.. _dynamicCoverages] : [],
             _authorityProvider.Current,
             _mariner,
             _ignoreScaleMinimum);
@@ -155,7 +157,7 @@ public sealed partial class MapsuiDatasetLayerSession
         using var activity = Rendering.Engine.Diagnostics.Telemetry.ActivitySource.StartActivity("s100.cell.compose");
         Interlocked.Increment(ref _stackComputes);
         var (projected, stackEntries, stackedLayers) = ProjectLayerStack(input);
-        ValidateProjection(projected, input.Snapshots);
+        ValidateProjection(projected, input.Snapshots, input.DynamicCoverages);
         PrepareChartSuppression(projected);
         var suppression = ComputeOverlapSuppression(input, projected);
         return new StackPlan(input, projected, stackEntries, stackedLayers, suppression);

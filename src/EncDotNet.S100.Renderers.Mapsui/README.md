@@ -884,3 +884,28 @@ repaints the layer when the engine asks. For how the compositors work, their
 options and their instruments, see the engine's
 [Internals](../EncDotNet.S100.Rendering.Engine/README.md#internals).
 
+### Dynamic coverage layers (live bathymetry swaths)
+
+`EncDotNet.S100.Renderers.Mapsui.DynamicSources` hosts high-rate
+`IDynamicCoverageSource` feeds without triggering full dataset re-renders:
+
+- `MapsuiDynamicCoverageLayer` maintains a cache of Web Mercator `SKImage`
+  tiles drawn through `SmoothRasterStyle`, repainting only dirty tiles on
+  `ApplyUpdates`. It supports `DynamicCoverageRenderMode.Bathymetry` (S-102
+  depth bands via `DynamicCoverageColorSchemes` or `S102PortrayalCatalogue`,
+  optional `ReliefShading`, age fade, swath perimeter border, and localized
+  `IsolineTracer` safety contours) and `DynamicCoverageRenderMode.ChartDifference`
+  (`Δ = d_observed - d_reference` anomaly shading with non-colour diagonal
+  hatching for shoaler-than-charted discrepancies).
+- `MapsuiDynamicCoverageHost` coalesces burst dirty/evicted tile updates onto
+  the map thread. When attached to an `IS100DynamicCoveragePlaneHost` (implemented
+  by `MapsuiDatasetLayerSession`), the layer joins the S-98 stack at its
+  declared plane (`S98DisplayPlane.Bathymetry`, priority `100` — above static
+  S-102 and strictly below `BaseChartOver`) without triggering S-98
+  `R-101-102-B` suppression of S-101 contours, and subsequent pings repaint
+  in-place with zero stack recomposes.
+- `ForwardSonarFeatureRenderer` renders paired `sonar.fan` sectors and
+  `sonar.hazard` markers (distinct shapes for in-water targets vs. shallow
+  seabed peaks) through `S100DynamicSourceHost`.
+
+
