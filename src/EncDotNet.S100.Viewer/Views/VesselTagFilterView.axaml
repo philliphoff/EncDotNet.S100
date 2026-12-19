@@ -7,9 +7,8 @@
              x:DataType="vm:VesselTagFilterViewModel">
 
     <!--
-      The tag filter (shore watch design C1): a tag icon beside a panel's
-      search, accented while it hides vessels. Vessels has one; Watch can
-      put one beside its own search.
+      The tag and fleet filter (shore watch design C1, #2149): a tag icon
+      beside a panel's search, accented while it hides vessels.
     -->
     <UserControl.Styles>
         <Style Selector="Button.tagFilter.active ic|FluentIcon">
@@ -17,27 +16,15 @@
         </Style>
     </UserControl.Styles>
 
-    <Button Classes="Icon panelIcon tagFilter"
+    <Button Name="FilterButton"
+            Classes="Icon panelIcon tagFilter"
             Classes.active="{Binding IsActive}"
             AutomationProperties.AutomationId="Tags.Filter"
             AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Filter_Name}"
             AutomationProperties.HelpText="{Binding Text}"
             ToolTip.Tip="{Binding Text}">
         <Button.Flyout>
-            <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding Options}">
-                <MenuFlyout.ItemContainerTheme>
-                    <ControlTheme TargetType="MenuItem"
-                                  BasedOn="{StaticResource {x:Type MenuItem}}"
-                                  x:DataType="vm:VesselTagFilterOption">
-                        <Setter Property="Header" Value="{Binding Name}" />
-                        <Setter Property="ToggleType" Value="Radio" />
-                        <Setter Property="IsChecked" Value="{Binding IsChosen}" />
-                        <Setter Property="Command" Value="{Binding ChooseCommand}" />
-                        <Setter Property="AutomationProperties.AutomationId" Value="Tags.Filter.Option" />
-                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                    </ControlTheme>
-                </MenuFlyout.ItemContainerTheme>
-            </MenuFlyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight" />
         </Button.Flyout>
         <ic:FluentIcon Icon="Tag" IconVariant="Regular" FontSize="18" />
     </Button>

@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:conv="using:EncDotNet.S100.Viewer"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.FleetProfileEditorView"
+             x:DataType="vm:FleetProfileEditorViewModel"
+             Width="320">
+
+    <ScrollViewer MaxHeight="520"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="10">
+            <TextBlock Text="{Binding Title}"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" />
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Fleet_Profile_Fleets}" FontSize="12" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding FleetOptions}" IsVisible="{Binding HasExistingFleets}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FleetMembershipOption">
+                            <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                      Margin="0,1"
+                                      AutomationProperties.AutomationId="Fleet.Profile.Fleet"
+                                      AutomationProperties.Name="{Binding Name}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="8" Height="8"
+                                             VerticalAlignment="Center"
+                                             Fill="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}}" />
+                                    <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox Text="{Binding NewFleetName, Mode=TwoWay}"
+                         PlaceholderText="{x:Static loc:Strings.Fleet_Profile_NewFleetPlaceholder}"
+                         AutomationProperties.AutomationId="Fleet.Profile.NewFleet"
+                         AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_NewFleet}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_Imo}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding ImoText, Mode=TwoWay}"
+                             PlaceholderText="{x:Static loc:Strings.Fleet_AddVessel_ImoPlaceholder}"
+                             AutomationProperties.AutomationId="Fleet.Profile.Imo"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Imo}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_Mmsi}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding MmsiText, Mode=TwoWay}"
+                             PlaceholderText="{x:Static loc:Strings.Fleet_AddVessel_MmsiPlaceholder}"
+                             AutomationProperties.AutomationId="Fleet.Profile.Mmsi"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Mmsi}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_VesselName}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding VesselName, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.Name"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_VesselName}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_Profile_CallSign}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding CallSign, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.CallSign"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_CallSign}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_Draft}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding DraftText, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.Draft"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Draft}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_AirDraft}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding AirDraftText, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.AirDraft"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_AirDraft}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_Profile_RequiredUkc}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding RequiredUkcText, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.RequiredUkc"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_RequiredUkc}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_Profile_MaxWind}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding MaxWindText, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.MaxWind"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_MaxWind}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Fleet_Profile_MaxWave}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding MaxWaveText, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Fleet.Profile.MaxWave"
+                             AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_MaxWave}" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Fleet_Profile_Notes}" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding Notes, Mode=TwoWay}"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         MinHeight="48"
+                         MaxLength="500"
+                         AutomationProperties.AutomationId="Fleet.Profile.Notes"
+                         AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_Notes}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding ErrorText}"
+                       IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       AutomationProperties.AutomationId="Fleet.Profile.Error"
+                       FontSize="12"
+                       Foreground="{DynamicResource DestructiveColor}"
+                       TextWrapping="Wrap" />
+
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Grid.Column="0"
+                        Classes="Ghost"
+                        Height="28" MinHeight="28" Padding="8,0" FontSize="12"
+                        Foreground="{DynamicResource DestructiveColor}"
+                        IsVisible="{Binding CanRemove}"
+                        Content="{x:Static loc:Strings.Fleet_Profile_Remove}"
+                        Command="{Binding RemoveCommand}"
+                        AutomationProperties.AutomationId="Fleet.Profile.Remove"
+                        AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_Remove}"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetProfileRemove}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetProfileRemove}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button Classes="Outline"
+                            Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                            Content="{x:Static loc:Strings.Fleet_Editor_Cancel}"
+                            Command="{Binding CancelCommand}"
+                            AutomationProperties.AutomationId="Fleet.Profile.Cancel"
+                            AutomationProperties.Name="{x:Static loc:Strings.Fleet_Editor_Cancel}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetProfileCancel}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetProfileCancel}" />
+                    <Button Classes="Primary"
+                            Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                            Content="{x:Static loc:Strings.Fleet_Profile_Save}"
+                            Command="{Binding SaveCommand}"
+                            AutomationProperties.AutomationId="Fleet.Profile.Save"
+                            AutomationProperties.Name="{x:Static loc:Strings.Fleet_Profile_Save}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetProfileSave}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetProfileSave}" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

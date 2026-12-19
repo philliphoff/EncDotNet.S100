@@ -170,6 +170,8 @@ catalogue does:
   line, as S-52 draws it. The vector and outline are solid while reports
   keep coming, and dashed when the position is an estimate: the target is
   `Coasting` or `Lost`, or `isPrediction` says the map's time is ahead of now.
+  A pinned target that has gone `Silent` draws a muted dashed outline or disc
+  with no course vector and a compact last-known age label.
   Own-ship is orange (the S-52 orange by day, dimmed at night), with a white
   halo by day and a dark one at dusk and night under its outline and disc. An
   alerting target (`isDangerous`) keeps its colour
@@ -180,7 +182,11 @@ catalogue does:
   one of them the labelled link: red, or grey when the pair is subdued.
 - `VesselPortrayalOptions` sets the length of the course vectors (six minutes
   by default, zero for none), which vessels have a past track
-  (`VesselPastTracks`), the alert texts (`VesselAlertText`) and the marked
+  (`VesselPastTracks`, plus `ExtraTrackFeatureIds` to keep trails on for
+  additional targets such as fleet members in `SelectedAndAlerts` mode),
+  optional background-traffic dimming (`Emphasize`, dimming non-matching
+  non-alert targets and suppressing their non-alert labels), the alert texts
+  (`VesselAlertText`) and the marked
   vessels (`Marks`, a `VesselMarkProvider` that returns a `VesselMark`: one
   of the `VesselMarkColour` values, none of which is the alert red or amber,
   and a short label). `VesselPortrayal.MarkColourToken` names a mark colour's

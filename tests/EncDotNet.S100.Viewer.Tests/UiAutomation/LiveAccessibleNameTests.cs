@@ -96,6 +96,56 @@ public sealed partial class LiveAccessibleNameTests
     }
 
     [AvaloniaFact]
+    public async Task Fleet_controls_and_rows_have_real_names()
+    {
+        using var fixture = new VesselsPanelFixture();
+        using var fleets = new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState(
+            new ViewerSettings { IsReadOnly = true }, fixture.Clock, lastKnownSaveDelayMs: 0);
+        fixture.Fleets = fleets;
+        var fleet = fleets.CreateFleet("Pacific Tankers", "PAC", EncDotNet.S100.Portrayals.Application.VesselMarkColour.Blue);
+        fleets.AddOrUpdateVessel(fleet.Id, new EncDotNet.S100.Tracking.Fleet.VesselProfile
+        {
+            Key = EncDotNet.S100.Tracking.Fleet.VesselKey.ForMmsi(1),
+            BoundMmsi = 1,
+            Name = "ONE",
+        });
+        fleets.AddOrUpdateVessel(fleet.Id, new EncDotNet.S100.Tracking.Fleet.VesselProfile
+        {
+            Key = EncDotNet.S100.Tracking.Fleet.VesselKey.ForMmsi(2),
+            BoundMmsi = 2,
+            Name = "SILENT TWO",
+        });
+        fleets.RecordLastKnown(new EncDotNet.S100.Tracking.Fleet.VesselLastKnownState
+        {
+            Key = EncDotNet.S100.Tracking.Fleet.VesselKey.ForMmsi(2),
+            BoundMmsi = 2,
+            Position = new GeoPosition(47.61, -122.34),
+            ObservedAt = VesselsPanelFixture.Start.AddHours(-1),
+        });
+        fleets.ActiveScopeFleetId = fleet.Id;
+
+        var panel = fixture.Create(VesselsPanelFixture.Vessel(1, "ONE", 1));
+        using var host = ViewHost.Show(new VesselListView { DataContext = panel }, width: 360, height: 900);
+        host.Click(host.Find<Avalonia.Controls.ListBoxItem>(r => ReferenceEquals(r.DataContext, panel.Vessels[0])));
+
+        await AssertRealNamesAsync(host, minimumRows: 2);
+
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Fleet.Scope"));
+        await AssertRealNamesAsync(host, minimumRows: 2);
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Fleet.New"));
+        await AssertRealNamesAsync(host, minimumRows: 2);
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Fleet.Editor.Cancel"));
+
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Fleet.AddVessel"));
+        await AssertRealNamesAsync(host, minimumRows: 2);
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Fleet.AddVessel.Cancel"));
+
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.EditFleetProfile"));
+        await AssertRealNamesAsync(host, minimumRows: 2);
+        host.Click(host.Find<Avalonia.Controls.Button>("Fleet.Profile.Cancel"));
+    }
+
+    [AvaloniaFact]
     public async Task Exchange_set_tree_items_have_real_names()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());

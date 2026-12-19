@@ -1,6 +1,8 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
+using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Portrayals.Application;
 using EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 using EncDotNet.S100.Tracking;
@@ -27,10 +29,13 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     private readonly OwnShipSource? _ownShip;
     private readonly VesselTagState? _tags;
     private readonly WatchEncounterDrawing? _encounters;
+    private readonly FleetState? _fleets;
     private readonly Lock _gate = new();
     private readonly List<DynamicSourceProcessor> _layers = [];
     private VesselPortrayalOptions _options;
     private VesselMarkProvider? _marks;
+    private Func<DynamicFeature, bool>? _emphasize;
+    private IReadOnlySet<string>? _extraTrackFeatureIds;
 
     /// <summary>Creates the link and draws own ship as the settings ask for.</summary>
     /// <param name="traffic">The user's vessel settings.</param>
@@ -39,13 +44,15 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     /// <param name="ownShip">The own ship layer.</param>
     /// <param name="tags">The tags on vessels, which the map marks; none without them.</param>
     /// <param name="encounters">The close approaches in the watch areas; none without them.</param>
+    /// <param name="fleets">Managed fleets, for fleet marks, dimming, and extra past tracks; none without them.</param>
     public VesselPortrayalLink(
         VesselTrafficState traffic,
         SelectedVessel selected,
         PortrayedDynamicFeatureRenderer? ownShipRenderer = null,
         OwnShipSource? ownShip = null,
         VesselTagState? tags = null,
-        WatchEncounterDrawing? encounters = null)
+        WatchEncounterDrawing? encounters = null,
+        FleetState? fleets = null)
     {
         ArgumentNullException.ThrowIfNull(traffic);
         ArgumentNullException.ThrowIfNull(selected);
@@ -55,15 +62,18 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
         _ownShip = ownShip;
         _tags = tags;
         _encounters = encounters;
-        _marks = tags?.Current.ToMarkProvider(tags.Time);
+        _fleets = fleets;
+        RebuildMarkAndFleetOptions();
         _options = ToOptions();
         DrawOwnShip(_options);
         _traffic.Changed += OnChanged;
         _selected.Changed += OnChanged;
         if (_tags is not null)
-            _tags.Changed += OnTagsChanged;
+            _tags.Changed += OnMarksOrFleetsChanged;
         if (_encounters is not null)
             _encounters.Changed += OnChanged;
+        if (_fleets is not null)
+            _fleets.Changed += OnMarksOrFleetsChanged;
     }
 
     /// <inheritdoc />
@@ -91,12 +101,43 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
         return new Attachment(this, layer);
     }
 
-    // A new provider reads the new tags, and redraws every vessel.
-    private void OnTagsChanged(object? sender, EventArgs e)
+    // A new provider reads the new tags/fleets, and redraws every vessel.
+    private void OnMarksOrFleetsChanged(object? sender, EventArgs e)
     {
-        if (_tags is not null)
-            _marks = _tags.Current.ToMarkProvider(_tags.Time);
+        RebuildMarkAndFleetOptions();
         OnChanged(sender, e);
+    }
+
+    private void RebuildMarkAndFleetOptions()
+    {
+        var time = _tags?.Time ?? _fleets?.Time ?? TimeProvider.System;
+        _marks = _tags is not null || _fleets is not null
+            ? FleetState.CreateCompositeMarkProvider(_tags?.Current, _fleets, time)
+            : null;
+
+        if (_fleets is { IsFleetScopeActive: true } fleets)
+        {
+            if (fleets.DimOtherTraffic)
+            {
+                var activeMmsis = fleets.GetActiveScopeBoundMmsis();
+                _emphasize = feature =>
+                    feature.Attributes.TryGetValue(AisTargetAttributes.Mmsi, out var value)
+                    && value is uint mmsi
+                    && activeMmsis.Contains(mmsi);
+            }
+            else
+            {
+                _emphasize = null;
+            }
+
+            var trackIds = fleets.GetActiveTrackFeatureIds();
+            _extraTrackFeatureIds = trackIds.Count > 0 ? trackIds : null;
+        }
+        else
+        {
+            _emphasize = null;
+            _extraTrackFeatureIds = null;
+        }
     }
 
     private void OnChanged(object? sender, EventArgs e)
@@ -148,6 +189,8 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
                 : null,
             Marks = _marks,
             Approaches = _encounters?.Provider,
+            Emphasize = _emphasize,
+            ExtraTrackFeatureIds = tracks == VesselPastTracks.SelectedAndAlerts ? _extraTrackFeatureIds : null,
             AlertText = new VesselAlertText
             {
                 MmsiFormat = Strings.RouteTraffic_MmsiFormat,
@@ -165,9 +208,11 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
         _traffic.Changed -= OnChanged;
         _selected.Changed -= OnChanged;
         if (_tags is not null)
-            _tags.Changed -= OnTagsChanged;
+            _tags.Changed -= OnMarksOrFleetsChanged;
         if (_encounters is not null)
             _encounters.Changed -= OnChanged;
+        if (_fleets is not null)
+            _fleets.Changed -= OnMarksOrFleetsChanged;
     }
 
     private sealed class Attachment(VesselPortrayalLink link, DynamicSourceProcessor layer) : IDisposable

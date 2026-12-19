@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
@@ -38,8 +39,11 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     private string? _noteText;
     private VesselAlertMark _mark;
     private IReadOnlyList<VesselTag> _tags = [];
+    private IReadOnlyList<VesselTagChip> _fleetChips = [];
+    private IReadOnlyList<string> _fleetIds = [];
     private IReadOnlyList<VesselTagChip> _chips = [];
     private string? _tagNote;
+    private bool _isMutedRow;
 
     /// <summary>The vessel's feature id, <c>ais:&lt;mmsi&gt;</c>.</summary>
     public string Id { get; } = id;
@@ -50,11 +54,27 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     /// <summary>Its alert from <see cref="ITrafficAlertService"/>, if it has one.</summary>
     public TrafficAlert? Alert { get; private set; }
 
+    /// <summary>Evaluated fleet member snapshot when this vessel belongs to a managed fleet.</summary>
+    public FleetMemberSnapshot? FleetMember { get; private set; }
+
     /// <summary>Whether it's no longer tracked: it leaves the list when the order next changes.</summary>
     public bool IsExpired { get; private set; }
 
     /// <summary>Whether it stopped reporting.</summary>
     public bool IsLost => Vessel.State is TargetLifecycleState.Lost or TargetLifecycleState.Silent || Alert?.IsSignalLost == true;
+
+    /// <summary>Whether this is a fleet vessel not yet heard over AIS and with no last-known fix.</summary>
+    public bool IsUnheard => FleetMember?.Presence == FleetVesselPresence.Unheard;
+
+    /// <summary>Whether this is a fleet vessel in silent presence.</summary>
+    public bool IsSilent => FleetMember?.Presence == FleetVesselPresence.Silent || Vessel.State == TargetLifecycleState.Silent;
+
+    /// <summary>Whether the row should render with muted styling (silent, unheard, or lost).</summary>
+    public bool IsMutedRow
+    {
+        get => _isMutedRow;
+        private set => SetProperty(ref _isMutedRow, value);
+    }
 
     /// <summary>Its encounter while it's heard and either alerts or is under way and approaching.</summary>
     public VesselEncounter? Approach =>
@@ -129,9 +149,12 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         private set
         {
             _tags = value;
-            Chips = VesselTagChip.From(value);
+            RebuildChips();
         }
     }
+
+    /// <summary>Ids of the managed fleets this vessel belongs to.</summary>
+    public IReadOnlyList<string> FleetIds => _fleetIds;
 
     /// <summary>The chips after the name. A new list only when a tag comes, goes or changes.</summary>
     public IReadOnlyList<VesselTagChip> Chips
@@ -195,11 +218,13 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         ArgumentNullException.ThrowIfNull(context);
         Vessel = vessel;
         Alert = alert;
+        FleetMember = null;
         IsExpired = false;
         Mark = mark;
         Name = VesselText.Name(vessel.Name, vessel.Mmsi);
         ShipType = vessel.ShipType;
         Summary = SummaryOf(vessel, context.Now);
+        IsMutedRow = IsLost;
 
         // At the horizon the prediction stops short of the closest approach.
         var approach = Approach;
@@ -214,6 +239,77 @@ internal sealed class VesselListItem(string id) : ViewModelBase
             NoteText = NoteOf(vessel);
     }
 
+    /// <summary>Shows a silent or unheard managed fleet vessel that is not currently live in the AIS feed.</summary>
+    /// <param name="member">The evaluated fleet member snapshot.</param>
+    /// <param name="context">Formatting context.</param>
+    public void UpdateFleetMember(FleetMemberSnapshot member, VesselTextContext context)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentNullException.ThrowIfNull(context);
+        FleetMember = member;
+        Alert = null;
+        IsExpired = false;
+        Mark = VesselAlertMark.None;
+
+        var profile = member.Profile;
+        Vessel = new VesselSnapshot
+        {
+            Mmsi = member.BoundMmsi,
+            Name = profile.Name,
+            Imo = profile.Imo is { } imo ? (uint)imo.Value : null,
+            CallSign = profile.CallSign,
+            DraughtMetres = member.ReportedDraught?.TotalMetres,
+            LengthMetres = profile.Length?.TotalMetres,
+            BeamMetres = profile.Beam?.TotalMetres,
+            Position = member.LastKnown?.Position,
+            CourseDegrees = member.LastKnown?.CourseOverGround?.TotalDegrees,
+            HeadingDegrees = member.LastKnown?.Heading?.TotalDegrees,
+            SpeedKnots = member.LastKnown?.SpeedOverGround?.TotalKnots,
+            LastHeard = member.LastSeenAt ?? DateTimeOffset.MinValue,
+            IsStationary = true,
+            State = member.Presence == FleetVesselPresence.Silent
+                ? TargetLifecycleState.Silent
+                : TargetLifecycleState.Lost,
+        };
+
+        Name = !string.IsNullOrWhiteSpace(profile.Name)
+            ? profile.Name.Trim()
+            : member.BoundMmsi is { } bound
+                ? VesselText.Name(null, bound)
+                : profile.Imo is { } vesselImo
+                    ? vesselImo.ToPrefixedString()
+                    : Strings.Vessels_Unnamed;
+        ShipType = AisShipTypeClass.Unknown;
+        Summary = FleetSummaryOf(member, context.Now);
+        ClosestText = null;
+        TimeText = null;
+        NoteText = null;
+        IsMutedRow = true;
+    }
+
+    /// <summary>Attaches fleet membership chips and optional evaluated fleet snapshot to this row.</summary>
+    /// <param name="fleets">The fleets this vessel belongs to.</param>
+    /// <param name="member">Optional evaluated fleet member snapshot.</param>
+    public void SetFleets(IReadOnlyList<FleetDefinition> fleets, FleetMemberSnapshot? member = null)
+    {
+        ArgumentNullException.ThrowIfNull(fleets);
+        if (member is not null)
+            FleetMember = member;
+
+        _fleetIds = fleets.Count == 0 ? [] : [.. fleets.Select(f => f.Id)];
+        _fleetChips = fleets.Count == 0
+            ? []
+            :
+            [
+                .. fleets.Select(f => new VesselTagChip(
+                    FleetState.ShortLabelOf(f),
+                    f.Name,
+                    FleetState.ColourOf(f),
+                    VesselText.Format(Strings.Fleet_Chip_ToolTipFormat, f.Name))),
+            ];
+        RebuildChips();
+    }
+
     /// <summary>Shows the vessel's tags and the user's note.</summary>
     /// <param name="tags">The tags, in order of importance.</param>
     /// <param name="note">The note.</param>
@@ -222,6 +318,39 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         ArgumentNullException.ThrowIfNull(tags);
         Tags = tags;
         TagNote = note;
+    }
+
+    private void RebuildChips()
+    {
+        var tagChips = VesselTagChip.From(_tags);
+        if (_fleetChips.Count == 0)
+            Chips = tagChips;
+        else if (tagChips.Count == 0)
+            Chips = _fleetChips;
+        else
+            Chips = [.. tagChips, .. _fleetChips];
+    }
+
+    private static string FleetSummaryOf(FleetMemberSnapshot member, DateTimeOffset now)
+    {
+        if (member.Presence == FleetVesselPresence.Silent)
+        {
+            var ago = member.LastSeenAt is { } seen ? VesselText.Ago(seen, now) : null;
+            var pos = member.LastKnown is { } lk
+                ? VesselText.Position(lk.Position.Latitude, lk.Position.Longitude)
+                : null;
+            return (ago, pos) switch
+            {
+                ({ } a, { } p) => VesselText.Format(Strings.Fleet_Row_SilentFormat, a, p),
+                ({ } a, null) => VesselText.Format(Strings.Fleet_Row_SilentNoPosFormat, a),
+                (null, { } p) => VesselText.Format(Strings.Fleet_Row_SilentNoPosFormat, p),
+                _ => Strings.Fleet_Presence_Silent,
+            };
+        }
+
+        return member.BindingStatus == VesselBindingStatus.Unbound && member.Profile.Imo.HasValue
+            ? Strings.Fleet_Presence_WaitingImo
+            : Strings.Fleet_Presence_WaitingAis;
     }
 
     /// <summary>Says the vessel is no longer tracked.</summary>

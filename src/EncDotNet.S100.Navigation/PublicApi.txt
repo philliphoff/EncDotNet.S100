@@ -965,6 +965,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
         public EncDotNet.S100.Navigation.WeatherLimits? VesselLimits { get; init; }
         public System.DateTimeOffset EffectiveDeparture(EncDotNet.S100.Navigation.RouteCheckSettings settings) { }
+        public EncDotNet.S100.Navigation.PassagePlan SliceFrom(int legIndex, EncDotNet.S100.DataModel.GeoPosition currentPosition, System.DateTimeOffset now, EncDotNet.S100.Quantities.Speed? actualSog = default, EncDotNet.S100.Navigation.PassageVesselOverrides? vesselOverrides = null) { }
         public EncDotNet.S100.Navigation.PassagePlan WithDeparture(System.DateTimeOffset? departure) { }
     }
     public sealed class PassageSchedule
@@ -1050,6 +1051,18 @@ namespace EncDotNet.S100.Navigation
         IncompleteData = 2,
         BelowSetting = 3,
         WaterLevelEndsBeforeArrival = 4,
+    }
+    public sealed class PassageVesselOverrides
+    {
+        public PassageVesselOverrides() { }
+        public EncDotNet.S100.Quantities.Length? AirDraft { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Draft { get; init; }
+        public bool HasAny { get; }
+        public bool ReplaceExisting { get; init; }
+        public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Squat { get; init; }
+        public EncDotNet.S100.Navigation.WeatherLimits? WeatherLimits { get; init; }
     }
     public sealed class RouteArea : System.IEquatable<EncDotNet.S100.Navigation.RouteArea>
     {
@@ -2260,6 +2273,47 @@ namespace EncDotNet.S100.Navigation
     public static class VerticalDatumCheck
     {
         public static EncDotNet.S100.Navigation.DatumAgreement Compare(int? depthDatum, int? waterLevelDatum) { }
+    }
+    [System.Flags]
+    public enum VoyageRiskCheckKinds
+    {
+        None = 0,
+        Chart = 1,
+        Areas = 2,
+        Warnings = 4,
+        Clearance = 8,
+        Weather = 16,
+        Dynamic = 30,
+        All = 31,
+    }
+    public sealed class VoyageRiskDelta
+    {
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Added { get; }
+        public EncDotNet.S100.Navigation.RouteCheckReport CurrentReport { get; }
+        public EncDotNet.S100.Navigation.RouteCheckVerdict CurrentVerdict { get; }
+        public bool HasNewOrWorsenedRisks { get; }
+        public EncDotNet.S100.Navigation.RouteCheckReport? PreviousReport { get; }
+        public EncDotNet.S100.Navigation.RouteCheckVerdict? PreviousVerdict { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Resolved { get; }
+        public bool VerdictWorsened { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.VoyageRiskFindingChange> Worsened { get; }
+        public static EncDotNet.S100.Navigation.VoyageRiskDelta Diff(EncDotNet.S100.Navigation.RouteCheckReport current, EncDotNet.S100.Navigation.RouteCheckReport? previous) { }
+    }
+    public sealed class VoyageRiskEvaluator
+    {
+        public VoyageRiskEvaluator(EncDotNet.S100.Navigation.RouteCheckSources sources, EncDotNet.S100.Navigation.VoyageRiskCheckKinds checkKinds = 30, EncDotNet.S100.Navigation.RouteCheckOptions? options = null, System.Collections.Generic.IEnumerable<EncDotNet.S100.Navigation.IRouteCheck>? additionalChecks = null) { }
+        public EncDotNet.S100.Navigation.VoyageRiskCheckKinds CheckKinds { get; }
+        public EncDotNet.S100.Navigation.RouteChecker Checker { get; }
+        public EncDotNet.S100.Navigation.VoyageRiskDelta Evaluate(EncDotNet.S100.Navigation.PassagePlan slicedPlan, EncDotNet.S100.Navigation.RouteCheckSettings settings, EncDotNet.S100.Navigation.RouteCheckReport? previousReport = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Navigation.VoyageRiskDelta EvaluateFromPosition(EncDotNet.S100.Navigation.PassagePlan fullPlan, int legIndex, EncDotNet.S100.DataModel.GeoPosition currentPosition, System.DateTimeOffset now, EncDotNet.S100.Navigation.RouteCheckSettings settings, EncDotNet.S100.Quantities.Speed? actualSog = default, EncDotNet.S100.Navigation.PassageVesselOverrides? vesselOverrides = null, EncDotNet.S100.Navigation.RouteCheckReport? previousReport = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class VoyageRiskFindingChange
+    {
+        public VoyageRiskFindingChange(EncDotNet.S100.Navigation.RouteFinding previous, EncDotNet.S100.Navigation.RouteFinding current) { }
+        public EncDotNet.S100.Navigation.RouteFinding Current { get; }
+        public EncDotNet.S100.Navigation.RouteFindingGroup CurrentGroup { get; }
+        public EncDotNet.S100.Navigation.RouteFinding Previous { get; }
+        public EncDotNet.S100.Navigation.RouteFindingGroup PreviousGroup { get; }
     }
     public sealed class WarningCheck : EncDotNet.S100.Navigation.IRouteCheck, EncDotNet.S100.Navigation.IRouteCheck<EncDotNet.S100.Navigation.WarningCheckResult>
     {
