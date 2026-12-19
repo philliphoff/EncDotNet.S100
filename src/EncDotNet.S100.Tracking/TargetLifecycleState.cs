@@ -26,4 +26,11 @@ public enum TargetLifecycleState
     /// lost-target alerting before expiry.
     /// </summary>
     Lost = 3,
+
+    /// <summary>
+    /// Pinned target (for example a managed fleet vessel) that has exceeded its
+    /// lost-target expiry window and is retained at its last-known position
+    /// rather than evicted.
+    /// </summary>
+    Silent = 4,
 }

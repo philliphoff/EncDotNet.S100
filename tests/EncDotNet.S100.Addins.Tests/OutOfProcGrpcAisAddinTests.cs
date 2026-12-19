@@ -142,6 +142,36 @@ public sealed class OutOfProcGrpcAisAddinTests
             aggregate.UpdateAreas([new BoundingBox(47.0, -123.0, 48.0, -122.0), new BoundingBox(37.0, -123.0, 38.5, -122.0)]);
             await WaitUntilAsync(aggregate, () => LastUpdated(aggregate, "ais:366900002") > sfAfter, ct);
 
+            // Live MMSI filter update sends AisUpdateMmsisCommand over the gRPC stream.
+            var channel = host.Channel;
+            Assert.NotNull(channel);
+            var capabilities = await new EncDotNet.S100.Addins.Protocol.Ais.V1.AisProvider.AisProviderClient(channel)
+                .GetCapabilitiesAsync(new EncDotNet.S100.Addins.Protocol.Ais.V1.GetAisCapabilitiesRequest(), cancellationToken: ct);
+            Assert.True(capabilities.SupportsLiveMmsiUpdate);
+
+            await using var mmsiSub = entry.MessageSource.Subscribe(new AisSubscriptionRequest { Mmsis = [366900001u] });
+            var sawFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var sawSecond = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            mmsiSub.PositionReportReceived += (_, report) =>
+            {
+                if (report.Mmsi == 366900001u)
+                {
+                    sawFirst.TrySetResult();
+                }
+                else if (report.Mmsi == 366900002u)
+                {
+                    sawSecond.TrySetResult();
+                }
+            };
+            mmsiSub.Start();
+
+            await sawFirst.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+            Assert.False(sawSecond.Task.IsCompleted);
+
+            Assert.True(mmsiSub.TryUpdateMmsis([366900002u]));
+            Assert.Equal([366900002u], mmsiSub.ActiveRequest.Mmsis);
+            await sawSecond.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+
             var socketPath = host.SocketPath;
             await host.DisposeAsync();
             Assert.False(host.IsRunning);

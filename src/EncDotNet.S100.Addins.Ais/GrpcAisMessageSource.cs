@@ -226,6 +226,22 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             return true;
         }
 
+        public bool TryUpdateMmsis(IReadOnlyCollection<uint>? mmsis)
+        {
+            var update = new AisUpdateMmsisCommand();
+            lock (_requestLock)
+            {
+                _activeRequest = _activeRequest with { Mmsis = mmsis is null ? null : [.. mmsis] };
+                if (_activeRequest.Mmsis is { Count: > 0 } requested)
+                {
+                    update.Mmsis.AddRange(requested);
+                }
+            }
+
+            _outbound.Writer.TryWrite(new AisClientCommand { UpdateMmsis = update });
+            return true;
+        }
+
         private async Task RunStreamLoopAsync(CancellationToken ct)
         {
             var attempt = 0;

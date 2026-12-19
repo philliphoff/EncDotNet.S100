@@ -43,6 +43,26 @@ public static class TargetKinematics
         var sog = target.SpeedOverGround;
         var cog = target.CourseOverGround ?? target.Heading;
 
+        if (target.LifecycleState == TargetLifecycleState.Silent)
+        {
+            var baseUncertainty = target.PositionAccuracy ?? opts.BasePositionUncertainty;
+            return new ProjectedTargetState
+            {
+                Id = target.Id,
+                Time = time,
+                Position = target.LastPosition,
+                CourseOverGround = target.CourseOverGround,
+                Heading = target.Heading,
+                SpeedOverGround = target.SpeedOverGround,
+                RateOfTurnDegPerMin = target.RateOfTurnDegPerMin,
+                LifecycleState = TargetLifecycleState.Silent,
+                CoastingDuration = coasting,
+                UncertaintyRadius = baseUncertainty,
+                IsExtrapolated = false,
+                IsTurnProjected = false,
+            };
+        }
+
         if (target.IsStationary
             || sog is null
             || cog is null
@@ -163,7 +183,8 @@ public static class TargetKinematics
 
         var sog = target.SpeedOverGround;
         var cog = target.CourseOverGround ?? target.Heading;
-        if (target.IsStationary
+        if (target.LifecycleState == TargetLifecycleState.Silent
+            || target.IsStationary
             || sog is null
             || cog is null
             || sog.Value.TotalMetresPerSecond <= opts.StationarySpeedThreshold.TotalMetresPerSecond)
@@ -256,9 +277,9 @@ public static class TargetKinematics
         TimeSpan coasting,
         TargetTrackerOptions options)
     {
-        if (target.LifecycleState == TargetLifecycleState.Lost)
+        if (target.LifecycleState is TargetLifecycleState.Lost or TargetLifecycleState.Silent)
         {
-            return TargetLifecycleState.Lost;
+            return target.LifecycleState;
         }
 
         return ComputeEffectiveLifecycleState(target.IsStationary, coasting, options);

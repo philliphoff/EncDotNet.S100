@@ -26,6 +26,7 @@ message AisProviderCapabilities {
   bool supports_target_lost = 4;
   // 0 means unrestricted viewport span.
   double max_viewport_span_degrees = 5;
+  bool supports_live_mmsi_update = 6;
 }
 
 message GeoBoundingBox {
@@ -40,6 +41,7 @@ message AisClientCommand {
     AisSubscribeCommand subscribe = 1;
     AisUpdateAreaCommand update_area = 2;
     AisHeartbeatCommand heartbeat = 3;
+    AisUpdateMmsisCommand update_mmsis = 4;
   }
 }
 
@@ -63,6 +65,11 @@ message AisUpdateAreaCommand {
   optional GeoBoundingBox area = 1;
   // As AisSubscribeCommand.areas; these replace the previous ones.
   repeated GeoBoundingBox areas = 2;
+}
+
+message AisUpdateMmsisCommand {
+  // Replaces the active MMSI allow-list; empty removes the MMSI filter.
+  repeated uint32 mmsis = 1;
 }
 
 message AisHeartbeatCommand {

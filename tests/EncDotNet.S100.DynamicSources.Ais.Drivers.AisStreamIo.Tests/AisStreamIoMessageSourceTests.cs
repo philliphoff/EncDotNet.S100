@@ -115,6 +115,44 @@ public class AisStreamIoMessageSourceTests
     }
 
     [Fact]
+    public async Task TryUpdateMmsis_resends_subscribe_frame_in_place_with_world_box_when_areas_null()
+    {
+        var factory = new FakeWebSocketTextTransportFactory();
+        var source = new AisStreamIoMessageSource(Options(), factory.Create);
+
+        await using var sub = source.Subscribe(new AisSubscriptionRequest
+        {
+            Areas = null,
+            Mmsis = [111u],
+        });
+        sub.Start();
+        var transport = await factory.NextAsync();
+        var initialFrames = await transport.WaitForOutboundFramesAsync(1);
+        Assert.Contains("\"BoundingBoxes\":[[[-90,-180],[90,180]]]", initialFrames[0]);
+        Assert.Contains("\"FiltersShipMMSI\":[\"111\"]", initialFrames[0]);
+
+        Assert.True(sub.TryUpdateMmsis([222u, 333u]));
+
+        var frames = await transport.WaitForOutboundFramesAsync(2);
+        var second = frames[1];
+        Assert.Contains("\"BoundingBoxes\":[[[-90,-180],[90,180]]]", second);
+        Assert.Contains("\"FiltersShipMMSI\":[\"222\",\"333\"]", second);
+
+        var positions = CapturePositions(sub);
+        transport.EnqueueInbound("""
+        {"MessageType":"PositionReport","MetaData":{"MMSI":111,"time_utc":"2026-01-01 00:00:00 +0000 UTC"},
+        "Message":{"PositionReport":{"Latitude":15,"Longitude":25,"Cog":90,"TrueHeading":92,"Sog":10,"NavigationalStatus":0}}}
+        """);
+        transport.EnqueueInbound("""
+        {"MessageType":"PositionReport","MetaData":{"MMSI":222,"time_utc":"2026-01-01 00:00:00 +0000 UTC"},
+        "Message":{"PositionReport":{"Latitude":16,"Longitude":26,"Cog":90,"TrueHeading":92,"Sog":10,"NavigationalStatus":0}}}
+        """);
+
+        // MMSI 111 is filtered out after the live update; MMSI 222 arrives first.
+        Assert.Equal(222u, (await NextAsync(positions)).Mmsi);
+    }
+
+    [Fact]
     public async Task Driver_reconnects_after_peer_close()
     {
         var factory = new FakeWebSocketTextTransportFactory();

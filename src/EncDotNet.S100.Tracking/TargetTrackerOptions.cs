@@ -78,6 +78,12 @@ public sealed record TargetTrackerOptions
     /// <summary>Maximum age of retained past-track history samples. Defaults to 30 minutes.</summary>
     public TimeSpan HistoryRetention { get; init; } = TimeSpan.FromMinutes(30);
 
+    /// <summary>
+    /// Maximum age of retained past-track history samples for pinned targets
+    /// (for example managed fleet vessels). Defaults to 24 hours.
+    /// </summary>
+    public TimeSpan PinnedHistoryRetention { get; init; } = TimeSpan.FromHours(24);
+
     /// <summary>Maximum number of retained past-track samples per target. Defaults to 256.</summary>
     public int MaxHistorySamplesPerTarget { get; init; } = 256;
 

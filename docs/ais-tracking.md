@@ -222,7 +222,8 @@ foreach (var status in aggregated.ProviderStatuses)
 
 You can also add or remove providers at runtime (`AddProvider`,
 `RemoveProviderAsync`), change trust ranking on the fly
-(`SetProviderPriority`), exclude own vessel's MMSI from encounters
+(`SetProviderPriority`), pin specific MMSIs regardless of the viewed area
+(`UpdatePinnedMmsis`), exclude own vessel's MMSI from encounters
 (`SetEncounterExclusions`) and adjust limits live via `TrafficOptions`.
 
 To find close approaches between vessels in an area, with no own ship, pass

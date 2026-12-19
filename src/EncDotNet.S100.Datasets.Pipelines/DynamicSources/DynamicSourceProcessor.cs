@@ -301,6 +301,14 @@ public sealed class DynamicSourceProcessor :
             UpdateArea(areas[0]);
     }
 
+    /// <inheritdoc />
+    public void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis)
+    {
+        ArgumentNullException.ThrowIfNull(mmsis);
+        if (_source is IPinnedTargetsDynamicSource pinned)
+            pinned.UpdatePinnedMmsis(mmsis);
+    }
+
     private static BoundingBox ToBoundingBox(GeographicBounds bounds) => new(
         southLatitude: bounds.MinLatitude,
         westLongitude: bounds.MinLongitude,

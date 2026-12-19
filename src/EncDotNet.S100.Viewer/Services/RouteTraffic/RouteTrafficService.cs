@@ -261,7 +261,7 @@ internal sealed class RouteTrafficService : IDisposable
             }
 
             var projected = TargetKinematics.Project(target, now, layer.Tracker.Options);
-            if (projected.LifecycleState == TargetLifecycleState.Lost)
+            if (projected.LifecycleState is TargetLifecycleState.Lost or TargetLifecycleState.Silent)
                 continue;
             var participant = EncounterParticipant.FromProjected(projected);
             vessels[target.Id] = new Candidate(

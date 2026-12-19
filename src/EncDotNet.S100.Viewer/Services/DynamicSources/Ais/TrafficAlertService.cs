@@ -323,7 +323,7 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         foreach (var (subject, record) in _records)
         {
             record.IsSignalLost = subject.Targets.Any(id => !source.Tracker.TryGetTarget(id, out var target)
-                || target is null or { LifecycleState: TargetLifecycleState.Lost });
+                || target is null or { LifecycleState: TargetLifecycleState.Lost or TargetLifecycleState.Silent });
             var alert = active.GetValueOrDefault(subject);
             if (record.IsSignalLost)
             {

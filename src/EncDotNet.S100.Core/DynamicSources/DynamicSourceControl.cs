@@ -45,6 +45,20 @@ public interface IMultiAreaDynamicSource : IAreaFilteredDynamicSource
 }
 
 /// <summary>
+/// A source that tracks specific vessels by MMSI regardless of the area in
+/// view, so pinned targets keep updating even when panned away or zoomed out.
+/// </summary>
+public interface IPinnedTargetsDynamicSource : IDynamicFeatureSource
+{
+    /// <summary>
+    /// Sets the pinned vessel MMSIs, replacing the previous set. Pass an empty
+    /// collection to clear all pinned targets.
+    /// </summary>
+    /// <param name="mmsis">The MMSIs to keep pinned.</param>
+    void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis);
+}
+
+/// <summary>
 /// A source that reports its last failure, such as a feed whose last fetch
 /// failed, so a host can say it's failing rather than only quiet.
 /// </summary>

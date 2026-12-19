@@ -80,4 +80,20 @@ public interface IAisSubscription : IAsyncDisposable
     /// support in-place updates.
     /// </returns>
     bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas);
+
+    /// <summary>
+    /// Replaces <see cref="AisSubscriptionRequest.Mmsis"/> without tearing the
+    /// subscription down. A driver that cannot update in-place returns
+    /// <see langword="false"/>; the caller should then dispose this
+    /// subscription and open a new one.
+    /// </summary>
+    /// <param name="mmsis">
+    /// The new MMSI allow-list, or <see langword="null"/> / empty for all vessels.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when the active filter has been updated;
+    /// <see langword="false"/> when the driver does not support in-place MMSI
+    /// updates.
+    /// </returns>
+    bool TryUpdateMmsis(IReadOnlyCollection<uint>? mmsis) => false;
 }
