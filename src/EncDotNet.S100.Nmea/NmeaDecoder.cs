@@ -10,7 +10,7 @@ namespace EncDotNet.S100.Nmea;
 /// <see cref="NmeaMessage"/> records, by formatter and whatever the talker:
 /// <c>MWV</c>, <c>MWD</c>, <c>MTW</c>, <c>XDR</c>, <c>HDT</c>, <c>HDG</c>,
 /// <c>VHW</c>, <c>RMC</c>, <c>VTG</c>, <c>GGA</c>, <c>GLL</c>, <c>GST</c>,
-/// <c>ROT</c>, <c>GSA</c> and <c>ZDA</c>.
+/// <c>ROT</c>, <c>GSA</c>, <c>ZDA</c>, <c>DBT</c> and <c>DPT</c>.
 /// </summary>
 /// <remarks>
 /// Field layouts follow NMEA 0183 v4.11. Sentences from older versions
@@ -23,7 +23,7 @@ public static class NmeaDecoder
 
     /// <summary>The formatters <see cref="TryDecode(NmeaSentence, out NmeaMessage?)"/> decodes.</summary>
     public static IReadOnlySet<string> SupportedFormatters { get; } =
-        new HashSet<string>(["MWV", "MWD", "MTW", "XDR", "HDT", "HDG", "VHW", "RMC", "VTG", "GGA", "GLL", "GST", "ROT", "GSA", "ZDA"], StringComparer.Ordinal);
+        new HashSet<string>(["MWV", "MWD", "MTW", "XDR", "HDT", "HDG", "VHW", "RMC", "VTG", "GGA", "GLL", "GST", "ROT", "GSA", "ZDA", "DBT", "DPT"], StringComparer.Ordinal);
 
     /// <summary>Decodes <paramref name="sentence"/>.</summary>
     /// <param name="sentence">A parsed sentence.</param>
@@ -53,6 +53,8 @@ public static class NmeaDecoder
             "ROT" => DecodeRot(sentence),
             "GSA" => DecodeGsa(sentence),
             "ZDA" => DecodeZda(sentence),
+            "DBT" => DecodeDbt(sentence),
+            "DPT" => DecodeDpt(sentence),
             _ => null,
         };
         return message is not null;
@@ -274,6 +276,32 @@ public static class NmeaDecoder
         }
 
         return new ZdaSentence(timestamp) { Talker = s.Talker };
+    }
+
+    private static DbtSentence DecodeDbt(NmeaSentence s)
+    {
+        // $--DBT,x.x,f,x.x,M,x.x,F: feet, metres, fathoms. Some sounders fill
+        // in only one of them.
+        Depth? depth = null;
+        if (NonNegative(s.Number(2)) is { } metres && s.Letter(3) == 'M')
+            depth = Depth.FromMetres(metres);
+        else if (NonNegative(s.Number(0)) is { } feet && s.Letter(1) == 'F')
+            depth = Depth.FromFeet(feet);
+        else if (NonNegative(s.Number(4)) is { } fathoms && s.Letter(5) == 'F')
+            depth = Depth.FromFathoms(fathoms);
+        return new DbtSentence(depth) { Talker = s.Talker };
+    }
+
+    private static DptSentence DecodeDpt(NmeaSentence s)
+    {
+        // $--DPT,x.x,x.x[,x.x]: depth, offset, maximum range scale (v3.0 on).
+        return new DptSentence(
+            NonNegative(s.Number(0)) is { } depth ? Depth.FromMetres(depth) : null,
+            s.Number(1) is { } offset ? Length.FromMetres(offset) : null,
+            NonNegative(s.Number(2)) is { } range ? Depth.FromMetres(range) : null)
+        {
+            Talker = s.Talker,
+        };
     }
 
     private static double? NonNegative(double? value) => value is >= 0 ? value : null;

@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S102\EncDotNet.S100.Datasets.S102.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Nmea\EncDotNet.S100.Nmea.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Navigation\EncDotNet.S100.Navigation.csproj" />
   </ItemGroup>
 

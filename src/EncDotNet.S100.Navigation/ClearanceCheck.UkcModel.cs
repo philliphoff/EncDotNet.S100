@@ -431,7 +431,13 @@ public sealed partial class ClearanceCheck
         }
 
         private static DepthClass Classify(ChartedDepth? depth) =>
-            depth is null ? DepthClass.None : depth.IsLowConfidence ? DepthClass.Fallback : DepthClass.Bathymetry;
+            depth?.Kind switch
+            {
+                null => DepthClass.None,
+                ChartedDepthKind.Bathymetry => DepthClass.Bathymetry,
+                ChartedDepthKind.LiveSonar => DepthClass.LiveSonar,
+                _ => DepthClass.Fallback,
+            };
 
         private PointEvaluation EvaluatePoint(ProfilePoint point, PassageLeg leg, DateTimeOffset time)
         {
@@ -452,7 +458,9 @@ public sealed partial class ClearanceCheck
             var confidence = ConfidenceReasons.None;
             if (depth?.IsLowConfidence == true)
             {
-                confidence |= ConfidenceReasons.ChartedDepthFromS101;
+                confidence |= depth.Kind == ChartedDepthKind.LiveSonar
+                    ? ConfidenceReasons.DepthFromLiveSonar
+                    : ConfidenceReasons.ChartedDepthFromS101;
             }
 
             if (status == WaterLevelStatus.Applied && agreement == DatumAgreement.Unknown)
@@ -471,10 +479,8 @@ public sealed partial class ClearanceCheck
             }
 
             var charted = depth.DepthMeters - (_options.SubtractDepthUncertainty ? depth.UncertaintyMeters ?? 0 : 0);
-            var clearance = charted + h - leg.Draft!.Value.TotalMetres - leg.Squat.TotalMetres;
-            var band = clearance < required
-                ? ClearanceBand.Below
-                : clearance < required + _options.TightMarginMeters ? ClearanceBand.Tight : ClearanceBand.Meets;
+            var clearance = UkcRule.Clearance(charted + h, leg.Draft!.Value.TotalMetres, leg.Squat.TotalMetres);
+            var band = UkcRule.Band(clearance, required, _options.TightMarginMeters);
             var state = band switch
             {
                 ClearanceBand.Below => UkcState.BelowSetting,
@@ -696,6 +702,7 @@ public sealed partial class ClearanceCheck
         {
             var bathymetry = new List<string>();
             var vector = new List<string>();
+            var live = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var waterLevels = new List<WaterLevelSourceInfo>();
             var waterSeen = new HashSet<(string, WaterLevelSourceKind, string?)>();
@@ -708,7 +715,12 @@ public sealed partial class ClearanceCheck
                 {
                     if (depth.DatasetId is { } id && seen.Add(id))
                     {
-                        (depth.Kind == ChartedDepthKind.Bathymetry ? bathymetry : vector).Add(id);
+                        (depth.Kind switch
+                        {
+                            ChartedDepthKind.Bathymetry => bathymetry,
+                            ChartedDepthKind.LiveSonar => live,
+                            _ => vector,
+                        }).Add(id);
                     }
 
                     if (depth.VerticalDatum is { } d)
@@ -736,7 +748,10 @@ public sealed partial class ClearanceCheck
                 }
             }
 
-            return new PassageSources(bathymetry, vector, waterLevels, [.. depthDatums], [.. waterDatums], maxUncertainty);
+            return new PassageSources(bathymetry, vector, waterLevels, [.. depthDatums], [.. waterDatums], maxUncertainty)
+            {
+                LiveDepthSources = live,
+            };
         }
 
         private enum DepthClass
@@ -744,6 +759,7 @@ public sealed partial class ClearanceCheck
             None,
             Bathymetry,
             Fallback,
+            LiveSonar,
         }
 
         private readonly record struct PointEvaluation(

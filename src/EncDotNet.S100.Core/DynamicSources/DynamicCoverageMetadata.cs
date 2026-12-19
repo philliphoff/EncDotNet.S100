@@ -67,6 +67,13 @@ public sealed class DynamicCoverageMetadata
     public int? VerticalDatumCode { get; init; }
 
     /// <summary>
+    /// How many separate pings must agree before
+    /// <see cref="DynamicCoverageCellSample.ConfirmedDepth"/> is set, or
+    /// <see langword="null"/> when the source doesn't track confirmation.
+    /// </summary>
+    public int? ConfirmationPings { get; init; }
+
+    /// <summary>
     /// Sentinel value marking unobserved cells. Defaults to
     /// <see cref="float.NaN"/>.
     /// </summary>

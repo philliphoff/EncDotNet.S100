@@ -177,6 +177,7 @@ public sealed class ForwardSonarSource : IDynamicCoverageSource, IDynamicFeature
                     TileSize = _grid.TileSize,
                     VerticalReference = _currentVerticalReference,
                     VerticalDatumCode = _currentVerticalDatumCode,
+                    ConfirmationPings = _grid.ConfirmationPings > 0 ? _grid.ConfirmationPings : null,
                     NoDataValue = float.NaN,
                     ValueFields = DefaultValueFields,
                 };

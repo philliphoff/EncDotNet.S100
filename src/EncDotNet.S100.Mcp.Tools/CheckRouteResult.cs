@@ -127,7 +127,8 @@ public sealed record CheckRouteResult(
 
     /// <summary>
     /// The wire codes for lower-confidence reasons, in a fixed order:
-    /// <c>charted_depth_from_s101</c>, <c>datum_unconfirmed</c>, then
+    /// <c>charted_depth_from_s101</c>, <c>depth_from_live_sonar</c>,
+    /// <c>datum_unconfirmed</c>, then
     /// <c>water_level_predicted</c>, then <c>water_level_from_lowest_low</c>
     /// and <c>water_level_at_chart_datum</c> (departure options only: no water
     /// level covers part of the route, and the charted depth at the passage's
@@ -137,10 +138,15 @@ public sealed record CheckRouteResult(
     /// <returns>The codes; empty at full confidence.</returns>
     public static IReadOnlyList<string> ConfidenceCodes(ConfidenceReasons reasons)
     {
-        var codes = new List<string>(5);
+        var codes = new List<string>(6);
         if (reasons.HasFlag(ConfidenceReasons.ChartedDepthFromS101))
         {
             codes.Add("charted_depth_from_s101");
+        }
+
+        if (reasons.HasFlag(ConfidenceReasons.DepthFromLiveSonar))
+        {
+            codes.Add("depth_from_live_sonar");
         }
 
         if (reasons.HasFlag(ConfidenceReasons.DatumUnconfirmed))
@@ -485,6 +491,7 @@ public sealed record CheckRouteClearance(
             ChartedDepthKind.DredgedArea => "s101_dredged_area",
             ChartedDepthKind.DepthArea => "s101_depth_area",
             ChartedDepthKind.Sounding => "s101_sounding",
+            ChartedDepthKind.LiveSonar => "live_sonar",
             _ => null,
         },
         s.Depth?.DatasetId,

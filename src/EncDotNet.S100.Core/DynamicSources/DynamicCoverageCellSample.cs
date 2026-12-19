@@ -28,6 +28,15 @@ namespace EncDotNet.S100.DynamicSources;
 /// <see cref="DynamicCoverageVerticalReferenceKind.VerticalDatum"/>;
 /// otherwise <see langword="null"/>.
 /// </param>
+/// <param name="ConfirmedDepth">
+/// Depth in metres that at least
+/// <see cref="DynamicCoverageMetadata.ConfirmationPings"/> separate pings
+/// measured at or above, on the same basis as <paramref name="Depth"/>; or
+/// <see langword="null"/> when too few pings have reached the cell, or the
+/// source doesn't track confirmation. A single false echo (fish, wake,
+/// aeration) changes <paramref name="Depth"/> but not this value, so alerts
+/// read this one.
+/// </param>
 public readonly record struct DynamicCoverageCellSample(
     float Depth,
     float Uncertainty,
@@ -35,4 +44,5 @@ public readonly record struct DynamicCoverageCellSample(
     DateTimeOffset LastObservedUtc,
     int HitCount,
     DynamicCoverageVerticalReferenceKind VerticalReference,
-    int? VerticalDatumCode = null);
+    int? VerticalDatumCode = null,
+    float? ConfirmedDepth = null);

@@ -213,7 +213,7 @@ public sealed class NmeaDecoderTests
     }
 
     [Theory]
-    [InlineData("$IIDBT,012.3,f,003.7,M,002.0,F*17")]
+    [InlineData("$IIDBK,012.3,f,003.7,M,002.0,F*08")]
     [InlineData("$PGRMZ,7,f,3*1C")]
     [InlineData("!AIVDM,1,1,,A,15MgK45P3@G?fl0E`JbR0OwT0@MS,0*4E")]
     public void Other_sentences_are_not_decoded(string line)

@@ -122,6 +122,8 @@
           href: design/vts-watch-ux.md
         - name: AIS dynamic feature source
           href: design/ais-source.md
+        - name: Sonar transports and ingest
+          href: design/sonar-transports.md
         - name: Dynamic source pick
           href: design/dynamic-source-pick.md
         - name: Data source and pick extensions

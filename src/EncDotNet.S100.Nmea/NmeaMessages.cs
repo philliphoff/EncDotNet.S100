@@ -306,3 +306,26 @@ public sealed record GsaSentence(
 /// <summary><c>ZDA</c>, time and date.</summary>
 /// <param name="Time">UTC instant built from time, day, month, and year fields, or <see langword="null"/> when incomplete.</param>
 public sealed record ZdaSentence(DateTimeOffset? Time) : NmeaMessage;
+
+/// <summary><c>DBT</c>, depth below transducer, from an echo sounder.</summary>
+/// <param name="BelowTransducer">
+/// The depth of water below the transducer, from the metres field, or the feet
+/// or fathoms one when that's all there is; <see langword="null"/> when null.
+/// </param>
+public sealed record DbtSentence(Depth? BelowTransducer) : NmeaMessage;
+
+/// <summary><c>DPT</c>, depth below the transducer with its offset.</summary>
+/// <param name="BelowTransducer">The depth of water below the transducer; <see langword="null"/> when null.</param>
+/// <param name="Offset">
+/// Positive: the distance from the transducer up to the waterline. Negative:
+/// from the transducer down to the keel. <see langword="null"/> when null.
+/// </param>
+/// <param name="MaximumRange">The sounder's range scale in use; <see langword="null"/> when null or before NMEA 0183 v3.0.</param>
+public sealed record DptSentence(Depth? BelowTransducer, Length? Offset, Depth? MaximumRange) : NmeaMessage
+{
+    /// <summary>The depth below the waterline, when the offset gives the transducer's depth.</summary>
+    public Depth? BelowSurface => BelowTransducer is { } d && Offset is { TotalMetres: > 0 } o ? Depth.FromLength(d.AsLength() + o) : null;
+
+    /// <summary>The depth below the keel, when the offset gives the keel's depth below the transducer.</summary>
+    public Depth? BelowKeel => BelowTransducer is { } d && Offset is { TotalMetres: < 0 } o ? Depth.FromLength(d.AsLength() + o) : null;
+}
