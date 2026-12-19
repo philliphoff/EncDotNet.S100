@@ -18,12 +18,21 @@ public partial class VesselDetailView : UserControl
     private void Follow(VesselDetailViewModel? detail)
     {
         if (_detail is not null)
+        {
             _detail.EditorClosed -= OnEditorClosed;
+            _detail.FleetProfileEditorClosed -= OnFleetProfileEditorClosed;
+        }
+
         _detail = detail;
         if (_detail is not null)
+        {
             _detail.EditorClosed += OnEditorClosed;
+            _detail.FleetProfileEditorClosed += OnFleetProfileEditorClosed;
+        }
     }
 
     // Save and Cancel are in the flyout; the flyout belongs to the view.
     private void OnEditorClosed(object? sender, EventArgs e) => EditTagsButton.Flyout?.Hide();
+
+    private void OnFleetProfileEditorClosed(object? sender, EventArgs e) => EditFleetProfileButton.Flyout?.Hide();
 }

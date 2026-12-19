@@ -1,6 +1,7 @@
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.Notifications;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -19,6 +20,9 @@ internal sealed record VesselListServices
     /// <summary>The tags and notes on vessels. Without them, rows have no chips and there's no tag filter.</summary>
     public VesselTagState? Tags { get; init; }
 
+    /// <summary>Managed vessel fleets (#2149). Without them, the fleet scope bar and profile editor don't show.</summary>
+    public FleetState? Fleets { get; init; }
+
     /// <summary>The vessel the map draws the past track of.</summary>
     public SelectedVessel? Selection { get; init; }
 
@@ -30,6 +34,12 @@ internal sealed record VesselListServices
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>Notifications for fleet import/export feedback.</summary>
+    public INotificationService? Notifications { get; init; }
+
+    /// <summary>Dispatches background callbacks onto the UI thread; runs inline when <see langword="null"/>.</summary>
+    public Action<Action>? Dispatch { get; init; }
 
     /// <summary>Whether own ship's position is simulated.</summary>
     public bool IsOwnShipSimulated { get; init; }
@@ -51,4 +61,13 @@ internal sealed record VesselListServices
 
     /// <summary>Opens the Vessels panel.</summary>
     public Action? ShowPanel { get; init; }
+
+    /// <summary>Prompts for a JSON or CSV fleet file path to import.</summary>
+    public Func<Task<string?>>? PickFleetImportFile { get; init; }
+
+    /// <summary>Prompts for a JSON file path to export a fleet manifest.</summary>
+    public Func<string, Task<string?>>? PickFleetExportJsonFile { get; init; }
+
+    /// <summary>Prompts for a CSV file path to export a fleet table.</summary>
+    public Func<string, Task<string?>>? PickFleetExportCsvFile { get; init; }
 }

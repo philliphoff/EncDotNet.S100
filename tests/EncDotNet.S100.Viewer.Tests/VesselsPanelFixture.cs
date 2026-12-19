@@ -53,6 +53,9 @@ internal sealed class VesselsPanelFixture : IDisposable
     /// <summary>The tags, on <see cref="Clock"/> in UTC.</summary>
     public VesselTagState Tags => _tags ??= new VesselTagState(TagSettings, Clock, TimeZoneInfo.Utc);
 
+    /// <summary>Optional managed fleet state attached to the panel.</summary>
+    public FleetState? Fleets { get; set; }
+
     public FakeMapHost Map { get; } = new();
 
     /// <summary>What the panel asked the app to do.</summary>
@@ -76,6 +79,7 @@ internal sealed class VesselsPanelFixture : IDisposable
                 Inputs = Inputs,
                 Traffic = Traffic,
                 Tags = Tags,
+                Fleets = Fleets,
                 Selection = Selection,
                 Helm = Helm,
                 TimeFormat = new TestStationCharts.FixedTimeFormat(TimeFormat.Utc),

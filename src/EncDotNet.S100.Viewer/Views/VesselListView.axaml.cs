@@ -67,6 +67,8 @@ public partial class VesselListView : UserControl
         {
             old.PropertyChanged -= OnViewModelPropertyChanged;
             old.ScrollToSelectedRequested -= OnScrollToSelectedRequested;
+            old.ScopeFlyoutCloseRequested -= OnScopeFlyoutCloseRequested;
+            old.AddVesselFlyoutCloseRequested -= OnAddVesselFlyoutCloseRequested;
             old.IsOrderHeld = false;
             old.IsShown = false;
         }
@@ -76,6 +78,8 @@ public partial class VesselListView : UserControl
             return;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ScrollToSelectedRequested += OnScrollToSelectedRequested;
+        viewModel.ScopeFlyoutCloseRequested += OnScopeFlyoutCloseRequested;
+        viewModel.AddVesselFlyoutCloseRequested += OnAddVesselFlyoutCloseRequested;
         viewModel.IsShown = true;
         UpdateHold();
         UpdateDetailPane();
@@ -94,6 +98,10 @@ public partial class VesselListView : UserControl
     }
 
     private void OnScrollToSelectedRequested(object? sender, EventArgs e) => ScrollToSelected();
+
+    private void OnScopeFlyoutCloseRequested(object? sender, EventArgs e) => FleetScopeButton.Flyout?.Hide();
+
+    private void OnAddVesselFlyoutCloseRequested(object? sender, EventArgs e) => AddFleetVesselButton.Flyout?.Hide();
 
     // The rows may have changed just now, so scroll after their layout.
     private void ScrollToSelected() => Dispatcher.UIThread.Post(

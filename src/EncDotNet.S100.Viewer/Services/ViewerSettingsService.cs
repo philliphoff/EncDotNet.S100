@@ -1691,4 +1691,26 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
             }
         }
     }
+
+    /// <summary>
+    /// Managed vessel fleets and last-known positions persisted in settings
+    /// (#2149); <see langword="null"/> until a fleet is saved.
+    /// </summary>
+    public FleetSettings? Fleets => _settings.Fleets;
+
+    /// <summary>Persists <paramref name="fleets"/> to the settings file.</summary>
+    /// <param name="fleets">The fleet settings snapshot to save.</param>
+    public void SaveFleets(FleetSettings fleets)
+    {
+        ArgumentNullException.ThrowIfNull(fleets);
+        _settings.Fleets = fleets;
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
+        }
+    }
 }
