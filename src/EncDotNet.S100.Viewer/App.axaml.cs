@@ -788,7 +788,8 @@ public partial class App : Application
                 settings,
                 viewport,
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Diagnostics.LogBuffer>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>()),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapSplitControllerAccessor>()),
             new McpTools.Groups.ShellMcpToolGroup(
                 sp.GetRequiredService<IViewerUiControllerAccessor>(),
                 sp.GetRequiredService<IAppScreenshotProvider>(),

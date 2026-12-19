@@ -51,8 +51,9 @@ public sealed record PassageRouteLeg(
     /// <param name="speedKnots">A speed that replaces the leg's, or <c>null</c> to keep it.</param>
     /// <param name="squatMeters">A squat allowance that replaces the leg's, or <c>null</c> to keep it.</param>
     /// <param name="requiredUkcMeters">A required UKC that replaces the leg's, or <c>null</c> to keep it.</param>
+    /// <param name="squatEstimate">A speed-based squat estimate for the leg, or <c>null</c> for the fixed allowance.</param>
     /// <returns>The leg.</returns>
-    public PassageLeg ToPassageLeg(double? draftMeters = null, double? speedKnots = null, double? squatMeters = null, double? requiredUkcMeters = null) => new()
+    public PassageLeg ToPassageLeg(double? draftMeters = null, double? speedKnots = null, double? squatMeters = null, double? requiredUkcMeters = null, SquatEstimate? squatEstimate = null) => new()
     {
         Points = Points,
         Geometry = Geometry,
@@ -61,6 +62,7 @@ public sealed record PassageRouteLeg(
         Speed = (speedKnots ?? SpeedKnots) is { } knots ? Speed.FromKnots(knots) : null,
         Draft = (draftMeters ?? DraftMeters) is { } draft ? Depth.FromMetres(draft) : null,
         Squat = Depth.FromMetres(squatMeters ?? SquatMeters ?? 0),
+        SquatEstimate = squatEstimate,
         RequiredUkc = (requiredUkcMeters ?? RequiredUkcMeters) is { } ukc ? Depth.FromMetres(ukc) : null,
         Name = Name,
     };

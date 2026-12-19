@@ -14,6 +14,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private readonly Func<IWebSocketTextTransport> _transportFactory;
     private readonly string _service;
     private readonly ILogger _logger;
+    private readonly TimeProvider _timeProvider;
     private readonly CancellationTokenSource _cts = new();
     private readonly object _stateLock = new();
 
@@ -34,8 +35,10 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         Func<IWebSocketTextTransport> transportFactory,
         string service,
         AisSubscriptionRequest initialRequest,
+        TimeProvider timeProvider,
         ILogger logger)
     {
+        _timeProvider = timeProvider;
         _options = options;
         _transportFactory = transportFactory;
         _service = service;
@@ -107,15 +110,15 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             SetStatus(_connectionStatus with { State = AisConnectionState.Connecting, RetryAt = null });
             try
             {
-                using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
                 var transport = _transportFactory();
                 lock (_stateLock) _transport = transport;
                 try
                 {
-                    await transport.ConnectAsync(_options.Endpoint, NoHeaders, connectCts.Token).ConfigureAwait(false);
+                    await transport.ConnectWithTimeoutAsync(
+                        _options.Endpoint, NoHeaders, _options.ConnectTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
 
-                    await SendSubscribeAsync(transport, connectCts.Token).ConfigureAwait(false);
+                    // Sends the current filter, so a reconnect restores the areas and MMSIs.
+                    await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
                     // A refused key connects and is then closed, so only a message proves it works again.
                     if (!_connectionStatus.IsAuthenticationFailure)
                         SetStatus(AisConnectionStatus.Connected);
@@ -138,6 +141,12 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             {
                 return;
             }
+            catch (TimeoutException ex)
+            {
+                // A connect or idle timeout: say which, without a stack trace.
+                error = ex;
+                _logger.LogWarning("{Service} timed out: {Cause} Reconnecting after {Backoff}.", _service, ex.Message, backoff);
+            }
             catch (Exception ex)
             {
                 error = ex;
@@ -154,11 +163,11 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 Error = _serverError ?? error?.Message,
                 Failure = AisConnectionFailures.Classify(error),
                 IsAuthenticationFailure = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true,
-                RetryAt = DateTimeOffset.UtcNow + backoff,
+                RetryAt = _timeProvider.GetUtcNow() + backoff,
             });
             try
             {
-                await Task.Delay(backoff, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(backoff, _timeProvider, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { return; }
 
@@ -173,8 +182,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         lock (_stateLock) snapshot = _activeRequest;
 
         var frame = AisStreamIoJson.BuildSubscribeFrame(_options.ApiKey, snapshot);
-        using var deadlineCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadlineCts.CancelAfter(_options.SubscribeDeadline);
+        using var timeoutCts = new CancellationTokenSource(_options.SubscribeDeadline, _timeProvider);
+        using var deadlineCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
         await transport.SendTextAsync(frame, deadlineCts.Token).ConfigureAwait(false);
 
         if (_logger.IsEnabled(LogLevel.Debug))
@@ -186,6 +195,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private async Task ReceiveUntilDoneAsync(IWebSocketTextTransport transport, CancellationToken cancellationToken)
     {
         Task<string?>? receive = null;
+        // Started before the first receive, so it covers the whole connection.
+        using var watchdog = _options.IdleTimeout is { } idleTimeout ? new ReceiveIdleWatchdog(idleTimeout, _timeProvider) : null;
         try
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -194,7 +205,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 lock (_stateLock) filterChanged = _filterChanged.Task;
 
                 receive ??= transport.ReceiveTextAsync(cancellationToken);
-                await Task.WhenAny(filterChanged, receive).ConfigureAwait(false);
+                var idle = watchdog?.Expired ?? Never;
+                await Task.WhenAny(filterChanged, receive, idle).ConfigureAwait(false);
                 if (filterChanged.IsCompleted)
                 {
                     lock (_stateLock) _filterChanged = NewSignal();
@@ -202,10 +214,27 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                     continue;
                 }
 
-                var frame = await receive.ConfigureAwait(false);
-                receive = null;
-                if (frame is null) return; // peer closed
-                DispatchFrame(frame);
+                if (receive.IsCompleted)
+                {
+                    var frame = await receive.ConfigureAwait(false);
+                    receive = null;
+                    if (frame is null) return; // peer closed
+                    watchdog?.FrameReceived();
+                    DispatchFrame(frame);
+                    continue;
+                }
+
+                if (watchdog is not null && idle.IsCompleted)
+                {
+                    // Pinned vessels may rightly stay quiet; the socket's keep-alive covers those.
+                    if (ActiveRequest.Mmsis is { Count: > 0 })
+                    {
+                        watchdog.Restart();
+                        continue;
+                    }
+
+                    throw new TimeoutException($"Received nothing for {watchdog.Timeout.TotalSeconds:0.###} s.");
+                }
             }
         }
         finally
@@ -218,6 +247,9 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 TaskScheduler.Default);
         }
     }
+
+    // Stands in for the watchdog when there's no idle timeout.
+    private static readonly Task Never = new TaskCompletionSource().Task;
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 

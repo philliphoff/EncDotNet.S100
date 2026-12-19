@@ -509,13 +509,25 @@ internal sealed class PortrayalPrewarmTool(
 internal sealed record FlingDto(
     [property: Description("Whether a fling started and was predicted; a release under 100 px/s doesn't fling.")] bool Started,
     [property: Description("Predicted resting centre latitude, or null when nothing predicts it.")] double? TargetLat,
-    [property: Description("Predicted resting centre longitude, or null.")] double? TargetLon);
+    [property: Description("Predicted resting centre longitude, or null.")] double? TargetLon,
+    [property: Description("The id of the map that was flung (as list_maps reports it): the one named by the map argument, or the active map when none was named. Null when the host has no map ids.")] string? Map = null,
+    [property: Description("The ids of the other maps that move with it through the viewport link (set_map_link); empty when the views aren't linked. Null when map is null.")] IReadOnlyList<string>? LinkedMaps = null);
 
 /// <summary>
 /// Flings the map as releasing a drag at a velocity does (MCP <c>fling</c>,
 /// map rendering slice 9): the harness's fling scenario.
 /// </summary>
-internal sealed class FlingTool(ICapabilityAccessor<IMapViewportController> accessor, Action? onApplied)
+/// <param name="accessor">Reaches the map's viewport.</param>
+/// <param name="onApplied">Called after a fling starts; the viewer marks the settle trigger with it.</param>
+/// <param name="split">
+/// The window's split, which says which map was flung and which move with it
+/// through the viewport link (#1762); null leaves <see cref="FlingDto.Map"/>
+/// and <see cref="FlingDto.LinkedMaps"/> unset.
+/// </param>
+internal sealed class FlingTool(
+    ICapabilityAccessor<IMapViewportController> accessor,
+    Action? onApplied,
+    ICapabilityAccessor<MapSplitController>? split = null)
 {
     /// <summary>The MCP tool name.</summary>
     public const string Name = "fling";
@@ -542,13 +554,14 @@ internal sealed class FlingTool(ICapabilityAccessor<IMapViewportController> acce
 
         var target = host.Fling(velocityX, velocityY);
         onApplied?.Invoke();
+        var moved = split?.Current?.MoveTargets(map);
         if (target is { } t)
         {
             var (lon, lat) = Mapsui.Projections.SphericalMercator.ToLonLat(t.CenterX, t.CenterY);
-            return ToolResult<FlingDto>.Ok(new FlingDto(true, lat, lon));
+            return ToolResult<FlingDto>.Ok(new FlingDto(true, lat, lon, moved?.Map, moved?.Linked));
         }
 
-        return ToolResult<FlingDto>.Ok(new FlingDto(false, null, null));
+        return ToolResult<FlingDto>.Ok(new FlingDto(false, null, null, moved?.Map, moved?.Linked));
     }
 }
 
@@ -662,7 +675,9 @@ internal static class PerfHarnessMcpAdapters
             Name = FlingTool.Name,
             Description =
                 "Flings the map as releasing a drag at this velocity does: the view coasts and decelerates to a stop, "
-                + "over up to a second. Returns where the viewer predicts it comes to rest. Marks the settle trigger, so "
+                + "over up to a second. Returns where the viewer predicts it comes to rest, 'map' (the id of the map it flung, "
+                + "the active map when 'map' is omitted) and 'linkedMaps' (the other maps that move with it through the viewport "
+                + "link; empty when unlinked). Marks the settle trigger, so "
                 + "await_settled measures from the release. With the map split, 'map' names the map to fling; a linked "
                 + "split moves the other maps with it. Viewer-injected tool.",
             SerializerOptions = McpAdapterShared.Options,

@@ -79,7 +79,9 @@ public sealed class SkillOutputTests
         var document = SkillDocumentRenderer.Render(model);
 
         Assert.Contains("s100 render [input] [output] [options]", document);
-        Assert.Contains("s100 validate <dataset> [options]", document);
+        Assert.Contains("s100 validate [dataset] [options]", document);
+        Assert.Contains("s100 info <dataset> [options]", document);
+        Assert.Contains("--list-checks", document);
         Assert.DoesNotContain("[[input]]", document);
         Assert.DoesNotContain("<<dataset>>", document);
 

@@ -30,3 +30,11 @@ file is overwritten and standard output stays empty. The exit code is
 unchanged, and one `Wrote validation report to <PATH>` line goes to standard
 error. A file that can't be created exits `1` with the reason on standard
 error.
+
+`--list-checks` takes no dataset. It reports, for each rule pack keyed to an
+IHO check catalogue (S-58 Ed 8.0.0, S-158:101 Ed 1.1.0, and the S-158:100
+Ed 1.0.0 checks S-158:101 §5 applies to S-101), how many of the catalogue's
+live checks the pack implements, by class. Use `--format json` to get a
+`catalogues` array with `standard`, `edition`, `rulePack`, `implemented`,
+`total`, per-class `classes`, and the `notImplemented` check ids. It exits
+`0`; passing a dataset with it is a usage error.

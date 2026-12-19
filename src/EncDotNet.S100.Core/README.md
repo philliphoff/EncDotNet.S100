@@ -408,6 +408,12 @@ for checking normative clauses against the typed data models:
   is `true` for an unexpected `Critical` or `Error` finding (or `Warning`,
   with `strict`). Its `Rules` (`ValidationRuleInfo`: id, description and
   source check) describe the rules that had findings, each once.
+- `ValidationCatalogueCoverage` counts how many of a check catalogue's live
+  checks a rule pack implements, by class (`ValidationCheckCount`), and lists
+  the ids it doesn't. `S58Rules.CheckCoverage`,
+  `S101DatasetRules.S158Part101CheckCoverage` and
+  `S158Part100Rules.CheckCoverage` build one from the generated catalogues;
+  `s100 validate --list-checks` prints them.
 - `ValidationContext` carries `ReferenceTime` and an optional
   `IServiceProvider` for rules that look across datasets.
 - `ValidationRuleBuilder` builds rules fluently:

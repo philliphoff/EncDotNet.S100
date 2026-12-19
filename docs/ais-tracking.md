@@ -740,8 +740,18 @@ Use them from these hosts:
   frame within `AisStreamIoOptions.SubscribeDeadline` (default 3 seconds). On
   disconnect or transport error it reconnects with truncated exponential
   backoff from `InitialReconnectBackoff` (250 ms) up to
-  `MaxReconnectBackoff` (30 s), keeping the same `IAisSubscription` instance
-  and reporting state through `ConnectionStatus`.
+  `MaxReconnectBackoff` (30 s), keeping the same `IAisSubscription` instance,
+  sending its current areas and MMSIs again, and reporting state through
+  `ConnectionStatus`.
+- **Stalled connections:** both WebSocket drivers give up on a connect after
+  `ConnectTimeout` (15 seconds) and drop a connection that delivers nothing
+  for `IdleTimeout` (60 seconds for aisstream.io, 2 minutes for Open Waters),
+  then reconnect as above with the failure reported as `TimedOut`. The idle
+  check is skipped for subscriptions with an MMSI filter, such as pinned
+  vessels, which can be quiet for long periods; for those, the default
+  `ClientWebSocketTextTransport` socket fails the connection when the peer
+  stops answering keep-alive pings. Set either timeout to `null` to turn it
+  off.
 - **Area limits:** Open Waters states each connection's limits when it
   connects: without a token, 100 square degrees and 10 MMSIs. The driver
   shrinks larger areas about their centres to fit.

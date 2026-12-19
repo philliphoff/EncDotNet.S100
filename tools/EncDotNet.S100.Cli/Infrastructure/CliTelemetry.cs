@@ -243,7 +243,7 @@ internal sealed class CliTelemetry : IDisposable
             Activity.SetTag("s100.cli.command", _command);
             switch (settings)
             {
-                case DatasetCommandSettings dataset:
+                case DatasetOptionsSettings dataset:
                     Activity.SetTag("s100.cli.dataset", dataset.DatasetPath);
                     break;
                 case S57ConvertCommandSettings convert:

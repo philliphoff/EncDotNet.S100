@@ -26,7 +26,7 @@ internal static class DatasetProcessorLoader
     public static IDatasetProcessor Create(
         DatasetPipelineFactory factory,
         string spec,
-        DatasetCommandSettings settings,
+        DatasetOptionsSettings settings,
         IAnsiConsole? console = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
