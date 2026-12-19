@@ -14,12 +14,17 @@ public sealed class ClientWebSocketTextTransport : IWebSocketTextTransport
     private ClientWebSocket? _socket;
 
     /// <summary>
-    /// Creates a transport that produces a new
-    /// <see cref="ClientWebSocket"/> on each
-    /// <see cref="ConnectAsync"/>.
+    /// How long the default socket waits for the peer to answer a keep-alive
+    /// ping before it fails the connection: 30 s.
+    /// </summary>
+    public static TimeSpan DefaultKeepAliveTimeout { get; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Creates a transport that produces a new socket from
+    /// <see cref="CreateDefaultSocket"/> on each <see cref="ConnectAsync"/>.
     /// </summary>
     public ClientWebSocketTextTransport()
-        : this(() => new ClientWebSocket())
+        : this(CreateDefaultSocket)
     {
     }
 
@@ -32,6 +37,22 @@ public sealed class ClientWebSocketTextTransport : IWebSocketTextTransport
     {
         ArgumentNullException.ThrowIfNull(factory);
         _factory = factory;
+    }
+
+    /// <summary>
+    /// Creates the socket a transport uses by default: a
+    /// <see cref="ClientWebSocket"/> that pings the peer every 30 s and
+    /// fails the connection if a ping goes unanswered for
+    /// <see cref="DefaultKeepAliveTimeout"/>, so a half-open connection
+    /// ends a pending receive instead of leaving it waiting forever. A custom
+    /// factory can start from this socket.
+    /// </summary>
+    public static ClientWebSocket CreateDefaultSocket()
+    {
+        var socket = new ClientWebSocket();
+        socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(30);
+        socket.Options.KeepAliveTimeout = DefaultKeepAliveTimeout;
+        return socket;
     }
 
     /// <inheritdoc />

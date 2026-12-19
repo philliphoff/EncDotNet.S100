@@ -40,7 +40,7 @@ uses this driver when no aisstream.io key is set.
 | Type | Purpose |
 | --- | --- |
 | `OpenWatersMessageSource` | The `IAisMessageSource` backed by the Open Waters stream. `Attribution` is the credit to show with its data. |
-| `OpenWatersOptions` | The optional token, the endpoint, whether to ask for a snapshot, the welcome wait and reconnect backoff. |
+| `OpenWatersOptions` | The optional token, the endpoint, whether to ask for a snapshot, the welcome wait, connect and idle timeouts, and reconnect backoff. |
 
 The transport, `IWebSocketTextTransport` and `ClientWebSocketTextTransport`,
 is in `EncDotNet.S100.DynamicSources.Ais`, shared with the aisstream.io driver.
@@ -66,6 +66,13 @@ is in `EncDotNet.S100.DynamicSources.Ais`, shared with the aisstream.io driver.
 - When the service refuses a subscription or closes the connection, the driver
   reconnects with backoff from 1 second to 1 minute. A refused token is
   reported with `AisConnectionStatus.IsAuthenticationFailure`.
+- A connect that takes longer than `ConnectTimeout` (15 seconds by default) is
+  abandoned and retried. A connection that delivers no frame for
+  `IdleTimeout` (2 minutes by default; `null` turns it off) is dropped and
+  reconnected, unless the subscription has an MMSI filter, since a few pinned
+  vessels can rightly be quiet for longer. Both count as
+  `AisConnectionFailure.TimedOut`. `OpenWatersMessageSource` takes an
+  optional `TimeProvider` for the timeouts and backoff.
 
 ## The Open Waters service
 

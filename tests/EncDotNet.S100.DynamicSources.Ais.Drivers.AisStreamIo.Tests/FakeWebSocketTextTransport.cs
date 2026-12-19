@@ -28,6 +28,26 @@ internal sealed class FakeWebSocketTextTransport : IWebSocketTextTransport
     private readonly List<string> _outbound = new();
     private readonly List<(int Count, TaskCompletionSource Signal)> _outboundWaiters = new();
     private readonly TaskCompletionSource _disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _connectStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly List<(int Count, TaskCompletionSource Signal)> _receiveWaiters = new();
+    private readonly bool _hangConnect;
+    private int _receiveCalls;
+
+    /// <summary>Creates a transport whose connect succeeds at once.</summary>
+    public FakeWebSocketTextTransport()
+        : this(hangConnect: false)
+    {
+    }
+
+    /// <summary>Creates a transport.</summary>
+    /// <param name="hangConnect">
+    /// Whether <see cref="ConnectAsync"/> never completes, even when
+    /// cancelled, like a peer that never answers the handshake.
+    /// </param>
+    public FakeWebSocketTextTransport(bool hangConnect)
+    {
+        _hangConnect = hangConnect;
+    }
 
     /// <summary>Snapshot of the frames sent so far.</summary>
     public IReadOnlyList<string> OutboundFrames
@@ -47,7 +67,8 @@ internal sealed class FakeWebSocketTextTransport : IWebSocketTextTransport
     {
         Endpoint = endpoint;
         Headers = headers;
-        return Task.CompletedTask;
+        _connectStarted.TrySetResult();
+        return _hangConnect ? new TaskCompletionSource().Task : Task.CompletedTask;
     }
 
     public Task SendTextAsync(string payload, CancellationToken cancellationToken)
@@ -69,6 +90,19 @@ internal sealed class FakeWebSocketTextTransport : IWebSocketTextTransport
 
     public async Task<string?> ReceiveTextAsync(CancellationToken cancellationToken)
     {
+        lock (_gate)
+        {
+            _receiveCalls++;
+            for (var i = _receiveWaiters.Count - 1; i >= 0; i--)
+            {
+                if (_receiveCalls >= _receiveWaiters[i].Count)
+                {
+                    _receiveWaiters[i].Signal.TrySetResult();
+                    _receiveWaiters.RemoveAt(i);
+                }
+            }
+        }
+
         try
         {
             return await _inbound.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -101,6 +135,24 @@ internal sealed class FakeWebSocketTextTransport : IWebSocketTextTransport
         return OutboundFrames;
     }
 
+    /// <summary>Completes once <see cref="ConnectAsync"/> has been called.</summary>
+    public Task WaitForConnectStartedAsync() => _connectStarted.Task.WaitAsync(WaitTimeout);
+
+    /// <summary>
+    /// Completes once <see cref="ReceiveTextAsync"/> has been called at least
+    /// <paramref name="count"/> times, so the caller is waiting for a frame.
+    /// </summary>
+    public Task WaitForReceiveCallsAsync(int count)
+    {
+        lock (_gate)
+        {
+            if (_receiveCalls >= count) return Task.CompletedTask;
+            var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _receiveWaiters.Add((count, signal));
+            return signal.Task.WaitAsync(WaitTimeout);
+        }
+    }
+
     /// <summary>Completes once the transport has been disposed.</summary>
     public Task WaitForDisposedAsync() => _disposed.Task.WaitAsync(WaitTimeout);
 
@@ -120,13 +172,35 @@ internal sealed class FakeWebSocketTextTransport : IWebSocketTextTransport
 internal sealed class FakeWebSocketTextTransportFactory
 {
     private readonly Channel<FakeWebSocketTextTransport> _created = Channel.CreateUnbounded<FakeWebSocketTextTransport>();
+    private readonly object _gate = new();
+    private int _hangingConnects;
+
+    /// <summary>
+    /// How many of the next transports hang on connect
+    /// (<see cref="FakeWebSocketTextTransport(bool)"/>); set before the source connects.
+    /// </summary>
+    public int HangingConnects
+    {
+        get { lock (_gate) return _hangingConnects; }
+        set { lock (_gate) _hangingConnects = value; }
+    }
 
     public IWebSocketTextTransport Create()
     {
-        var transport = new FakeWebSocketTextTransport();
+        bool hang;
+        lock (_gate)
+        {
+            hang = _hangingConnects > 0;
+            if (hang) _hangingConnects--;
+        }
+
+        var transport = new FakeWebSocketTextTransport(hang);
         _created.Writer.TryWrite(transport);
         return transport;
     }
+
+    /// <summary>Takes the next transport the source has created, if there is one, without waiting.</summary>
+    public bool TryNext(out FakeWebSocketTextTransport? transport) => _created.Reader.TryRead(out transport);
 
     /// <summary>Returns the next transport the source creates, in creation order.</summary>
     public async Task<FakeWebSocketTextTransport> NextAsync() =>

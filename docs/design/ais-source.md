@@ -647,6 +647,12 @@ close, network error), the driver:
 4. Re-sends the subscribe frame for the most recent active request
    within the 3 s deadline.
 
+A connect that takes longer than `ConnectTimeout` (15 s) and a
+connection that delivers no frame for `IdleTimeout` (60 s) count as
+disconnects too (#819). The idle check is skipped while the request
+has an MMSI filter, since pinned vessels can be quiet for long
+periods; the default socket's keep-alive timeout covers those.
+
 Active subscriptions remain valid across reconnects from the
 caller's perspective — the `IAisSubscription` instance does not
 change, only its underlying socket.

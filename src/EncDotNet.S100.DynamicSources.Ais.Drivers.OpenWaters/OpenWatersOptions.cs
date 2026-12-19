@@ -32,6 +32,29 @@ public sealed record OpenWatersOptions
     public TimeSpan WelcomeTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
+    /// How long a connect may take before the driver gives up on it and goes
+    /// through its reconnect backoff, or <see langword="null"/> for no limit.
+    /// Defaults to 15 s.
+    /// </summary>
+    public TimeSpan? ConnectTimeout { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// How long a connection may go without an inbound frame before the
+    /// driver treats it as stalled, drops it and reconnects, or
+    /// <see langword="null"/> to never do so. Defaults to 2 minutes, which
+    /// leaves room for a small area under the anonymous limits to be quiet
+    /// for a while.
+    /// </summary>
+    /// <remarks>
+    /// The watchdog applies only while the subscription has no MMSI filter
+    /// (<see cref="AisSubscriptionRequest.Mmsis"/>): a few pinned vessels can
+    /// rightly stay quiet for much longer. Those connections rely on the
+    /// socket's keep-alive (<see cref="ClientWebSocketTextTransport.DefaultKeepAliveTimeout"/>)
+    /// to notice a dead peer.
+    /// </remarks>
+    public TimeSpan? IdleTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
     /// The first wait between reconnects. It doubles up to
     /// <see cref="MaxReconnectBackoff"/> while connections keep failing.
     /// </summary>

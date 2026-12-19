@@ -31,6 +31,7 @@ public sealed class OpenWatersMessageSource : IAisMessageSource
     private readonly OpenWatersOptions _options;
     private readonly Func<IWebSocketTextTransport> _transportFactory;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>Creates the source.</summary>
     /// <param name="options">The connection options.</param>
@@ -39,18 +40,31 @@ public sealed class OpenWatersMessageSource : IAisMessageSource
     /// <see cref="ClientWebSocketTextTransport"/>).
     /// </param>
     /// <param name="loggerFactory">Creates loggers; <see langword="null"/> for none.</param>
-    /// <exception cref="ArgumentException">The endpoint isn't a <c>ws://</c> or <c>wss://</c> address.</exception>
+    /// <param name="timeProvider">
+    /// The clock for timeouts and reconnect backoff; <see langword="null"/>
+    /// for <see cref="TimeProvider.System"/>.
+    /// </param>
+    /// <exception cref="ArgumentException">
+    /// The endpoint isn't a <c>ws://</c> or <c>wss://</c> address, or a
+    /// timeout isn't positive.
+    /// </exception>
     public OpenWatersMessageSource(
         OpenWatersOptions options,
         Func<IWebSocketTextTransport> transportFactory,
-        ILoggerFactory? loggerFactory = null)
+        ILoggerFactory? loggerFactory = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(options.Endpoint);
         if (!options.Endpoint.IsAbsoluteUri || options.Endpoint.Scheme is not ("ws" or "wss"))
             throw new ArgumentException($"The endpoint '{options.Endpoint}' isn't a ws:// or wss:// address.", nameof(options));
+        if (options.ConnectTimeout is { } connect && connect <= TimeSpan.Zero)
+            throw new ArgumentException("ConnectTimeout must be positive, or null for no limit.", nameof(options));
+        if (options.IdleTimeout is { } idle && idle <= TimeSpan.Zero)
+            throw new ArgumentException("IdleTimeout must be positive, or null for no limit.", nameof(options));
         ArgumentNullException.ThrowIfNull(transportFactory);
         _options = options;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _transportFactory = transportFactory;
         _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
     }
@@ -70,6 +84,7 @@ public sealed class OpenWatersMessageSource : IAisMessageSource
             _options,
             _transportFactory,
             request,
+            _timeProvider,
             _loggerFactory.CreateLogger<OpenWatersSubscription>());
         return subscription;
     }

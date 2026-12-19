@@ -14,6 +14,7 @@ internal sealed class OpenWatersSubscription : IAisSubscription
     private readonly Func<IWebSocketTextTransport> _transportFactory;
     private readonly IReadOnlyDictionary<string, string> _headers;
     private readonly ILogger _logger;
+    private readonly TimeProvider _timeProvider;
     private readonly CancellationTokenSource _cts = new();
     private readonly object _stateLock = new();
     // Multi-part messages may in principle span events, so one decoder serves the subscription.
@@ -34,8 +35,10 @@ internal sealed class OpenWatersSubscription : IAisSubscription
         OpenWatersOptions options,
         Func<IWebSocketTextTransport> transportFactory,
         AisSubscriptionRequest initialRequest,
+        TimeProvider timeProvider,
         ILogger logger)
     {
+        _timeProvider = timeProvider;
         _options = options;
         _transportFactory = transportFactory;
         _logger = logger;
@@ -104,7 +107,8 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                 lock (_stateLock) _transport = transport;
                 try
                 {
-                    await transport.ConnectAsync(_options.Endpoint, _headers, cancellationToken).ConfigureAwait(false);
+                    await transport.ConnectWithTimeoutAsync(
+                        _options.Endpoint, _headers, _options.ConnectTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
                     _logger.LogInformation("Connected to Open Waters at {Endpoint}.", _options.Endpoint);
                     await ReceiveUntilDoneAsync(transport, cancellationToken).ConfigureAwait(false);
                     if (!cancellationToken.IsCancellationRequested)
@@ -122,6 +126,12 @@ internal sealed class OpenWatersSubscription : IAisSubscription
             {
                 return;
             }
+            catch (TimeoutException ex)
+            {
+                // A connect or idle timeout: say which, without a stack trace.
+                error = ex;
+                _logger.LogWarning("Open Waters timed out: {Cause} Reconnecting after {Backoff}.", ex.Message, backoff);
+            }
             catch (Exception ex)
             {
                 error = ex;
@@ -138,11 +148,11 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                 Error = _serverError ?? error?.Message,
                 Failure = AisConnectionFailures.Classify(error),
                 IsAuthenticationFailure = IsAuthenticationError(_serverError),
-                RetryAt = DateTimeOffset.UtcNow + backoff,
+                RetryAt = _timeProvider.GetUtcNow() + backoff,
             });
             try
             {
-                await Task.Delay(backoff, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(backoff, _timeProvider, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { return; }
 
@@ -160,13 +170,15 @@ internal sealed class OpenWatersSubscription : IAisSubscription
     private async Task ReceiveUntilDoneAsync(IWebSocketTextTransport transport, CancellationToken cancellationToken)
     {
         Task<string?>? receive = null;
+        // Started before the first receive, so it covers the whole connection.
+        using var watchdog = _options.IdleTimeout is { } idleTimeout ? new ReceiveIdleWatchdog(idleTimeout, _timeProvider) : null;
         try
         {
             // The service greets each connection with its limits; fit the first subscribe to them.
             receive = transport.ReceiveTextAsync(cancellationToken);
             using (var welcomeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                var timeout = Task.Delay(_options.WelcomeTimeout, welcomeCts.Token);
+                var timeout = Task.Delay(_options.WelcomeTimeout, _timeProvider, welcomeCts.Token);
                 await Task.WhenAny(receive, timeout).ConfigureAwait(false);
                 await welcomeCts.CancelAsync().ConfigureAwait(false);
             }
@@ -178,6 +190,7 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                 receive = null;
                 if (first is null || !Dispatch(first))
                     return;
+                watchdog?.FrameReceived();
             }
 
             await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
@@ -191,7 +204,8 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                 lock (_stateLock) areasChanged = _areasChanged.Task;
 
                 receive ??= transport.ReceiveTextAsync(cancellationToken);
-                await Task.WhenAny(areasChanged, receive).ConfigureAwait(false);
+                var idle = watchdog?.Expired ?? Never;
+                await Task.WhenAny(areasChanged, receive, idle).ConfigureAwait(false);
                 if (areasChanged.IsCompleted)
                 {
                     lock (_stateLock) _areasChanged = NewSignal();
@@ -199,10 +213,27 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                     continue;
                 }
 
-                var frame = await receive.ConfigureAwait(false);
-                receive = null;
-                if (frame is null || !Dispatch(frame))
-                    return;
+                if (receive.IsCompleted)
+                {
+                    var frame = await receive.ConfigureAwait(false);
+                    receive = null;
+                    if (frame is null || !Dispatch(frame))
+                        return;
+                    watchdog?.FrameReceived();
+                    continue;
+                }
+
+                if (watchdog is not null && idle.IsCompleted)
+                {
+                    // Pinned vessels may rightly stay quiet; the socket's keep-alive covers those.
+                    if (ActiveRequest.Mmsis is { Count: > 0 })
+                    {
+                        watchdog.Restart();
+                        continue;
+                    }
+
+                    throw new TimeoutException($"Received nothing for {watchdog.Timeout.TotalSeconds:0.###} s.");
+                }
             }
         }
         finally
@@ -227,6 +258,9 @@ internal sealed class OpenWatersSubscription : IAisSubscription
         await transport.SendTextAsync(frame, cancellationToken).ConfigureAwait(false);
         _logger.LogDebug("Open Waters subscribe sent: {Frame}", frame);
     }
+
+    // Stands in for the watchdog when there's no idle timeout.
+    private static readonly Task Never = new TaskCompletionSource().Task;
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
