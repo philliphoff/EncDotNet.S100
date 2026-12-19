@@ -37,7 +37,7 @@ internal sealed record SetViewportRequest(
     [property: Description("With the map split: the map to move (an id from list_maps). Null moves the active map; the call doesn't change the active map.")] string? Map = null);
 
 /// <summary>Result of <see cref="SetViewportTool"/>.</summary>
-[Description("Result of set_viewport: the request mode that was applied (bbox or center) plus an echo of the resolved WGS-84 viewport and its map scale. The echo is the precise frame the navigator was set to and is suitable for verification in scripted runs. Longitudes are in the continuous frame that was framed: west < east, and past ±180 for a frame on or across the antimeridian.")]
+[Description("Result of set_viewport: the request mode that was applied (bbox or center) plus an echo of the resolved WGS-84 viewport and its map scale, the map that moved and the maps that moved with it through the viewport link. The echo is the precise frame the navigator was set to and is suitable for verification in scripted runs. Longitudes are in the continuous frame that was framed: west < east, and past ±180 for a frame on or across the antimeridian.")]
 internal sealed record SetViewportResult(
     [property: Description("\"bbox\" when the call resolved through the south/west/north/east form; \"center\" when it resolved through a centre form (centerLatitude/centerLongitude with zoom or scaleDenominator).")] string Mode,
     [property: Description("Echoed south edge of the resolved viewport in decimal degrees, WGS-84.")] double South,
@@ -47,7 +47,9 @@ internal sealed record SetViewportResult(
     [property: Description("Clockwise viewport rotation in degrees that was applied (0 = north-up), normalised to [0, 360).")] double Rotation,
     [property: Description("Unrounded 1:N scale denominator of the applied viewport, as the status bar computes it. Read from the live map after the change (so it reflects zoom limits and, for a bbox, the fit to the control); for the centre forms it falls back to the requested scale when the map is not laid out yet. Null for a bbox when the map is not laid out.")] double? ScaleDenominator = null,
     [property: Description("Latitude of the live map centre after the change, decimal degrees; null when the map is not laid out.")] double? CenterLat = null,
-    [property: Description("Longitude of the live map centre after the change, in the continuous frame (e.g. 205 on the world copy east of the antimeridian); null when the map is not laid out.")] double? CenterLon = null);
+    [property: Description("Longitude of the live map centre after the change, in the continuous frame (e.g. 205 on the world copy east of the antimeridian); null when the map is not laid out.")] double? CenterLon = null,
+    [property: Description("The id of the map that was moved (as list_maps reports it): the one named by the map argument, or the active map when none was named. Null when the host has no map ids.")] string? Map = null,
+    [property: Description("The ids of the other maps that moved with it through the viewport link (set_map_link); empty when the views aren't linked. Null when map is null.")] IReadOnlyList<string>? LinkedMaps = null);
 
 /// <summary>
 /// Mutates the live viewer's navigator to a specific WGS-84 viewport
@@ -99,6 +101,7 @@ internal sealed class SetViewportTool
 
     private readonly ICapabilityAccessor<IMapViewportController> _accessor;
     private readonly Action? _onApplied;
+    private readonly ICapabilityAccessor<MapSplitController>? _split;
 
     /// <summary>Creates a new <see cref="SetViewportTool"/>.</summary>
     /// <param name="accessor">Reaches the map's viewport.</param>
@@ -106,11 +109,20 @@ internal sealed class SetViewportTool
     /// Called after a viewport is applied; the viewer marks the settle
     /// trigger with it (<c>await_settled</c>).
     /// </param>
-    public SetViewportTool(ICapabilityAccessor<IMapViewportController> accessor, Action? onApplied)
+    /// <param name="split">
+    /// The window's split, which says which map moved and which moved with it
+    /// through the viewport link (#1762); null leaves <see cref="SetViewportResult.Map"/>
+    /// and <see cref="SetViewportResult.LinkedMaps"/> unset.
+    /// </param>
+    public SetViewportTool(
+        ICapabilityAccessor<IMapViewportController> accessor,
+        Action? onApplied,
+        ICapabilityAccessor<MapSplitController>? split = null)
     {
         ArgumentNullException.ThrowIfNull(accessor);
         _accessor = accessor;
         _onApplied = onApplied;
+        _split = split;
     }
 
     /// <summary>Executes the tool.</summary>
@@ -179,9 +191,13 @@ internal sealed class SetViewportTool
         var result = hasBboxAny
             ? ApplyBbox(request, host, rotation)
             : ApplyCenter(request, host, rotation);
-        if (_onApplied is not null && result.IsCompletedSuccessfully && result.Result.TryGetValue(out _))
+        if (result.IsCompletedSuccessfully && result.Result.TryGetValue(out var applied))
         {
-            _onApplied();
+            _onApplied?.Invoke();
+            if (_split?.Current?.MoveTargets(request.Map) is { } moved)
+            {
+                return Ok(applied with { Map = moved.Map, LinkedMaps = moved.Linked });
+            }
         }
 
         return result;

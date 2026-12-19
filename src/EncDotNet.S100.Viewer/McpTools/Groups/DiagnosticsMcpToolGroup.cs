@@ -16,6 +16,7 @@ internal sealed class DiagnosticsMcpToolGroup : IViewerMcpToolGroup
     private readonly ICapabilityAccessor<IMapViewportController> _viewport;
     private readonly EncDotNet.S100.Viewer.Diagnostics.LogBuffer _logBuffer;
     private readonly MapViews _views;
+    private readonly ICapabilityAccessor<MapSplitController> _split;
 
     public DiagnosticsMcpToolGroup(
         IRenderActivityMonitor renderActivity,
@@ -23,7 +24,8 @@ internal sealed class DiagnosticsMcpToolGroup : IViewerMcpToolGroup
         ViewerSettings settings,
         ICapabilityAccessor<IMapViewportController> viewport,
         EncDotNet.S100.Viewer.Diagnostics.LogBuffer logBuffer,
-        MapViews views)
+        MapViews views,
+        ICapabilityAccessor<MapSplitController> split)
     {
         ArgumentNullException.ThrowIfNull(renderActivity);
         ArgumentNullException.ThrowIfNull(perfHarness);
@@ -31,6 +33,7 @@ internal sealed class DiagnosticsMcpToolGroup : IViewerMcpToolGroup
         ArgumentNullException.ThrowIfNull(viewport);
         ArgumentNullException.ThrowIfNull(logBuffer);
         ArgumentNullException.ThrowIfNull(views);
+        ArgumentNullException.ThrowIfNull(split);
 
         _renderActivity = renderActivity;
         _perfHarness = perfHarness;
@@ -38,6 +41,7 @@ internal sealed class DiagnosticsMcpToolGroup : IViewerMcpToolGroup
         _viewport = viewport;
         _logBuffer = logBuffer;
         _views = views;
+        _split = split;
     }
 
     /// <inheritdoc />
@@ -61,7 +65,7 @@ internal sealed class DiagnosticsMcpToolGroup : IViewerMcpToolGroup
             EncDotNet.S100.Rendering.Engine.S100VectorTileRenderer.GetTileCacheMemory,
             () => EncDotNet.S100.Core.Scheduling.WorkScheduler.Shared.GetStats(),
             harness.Planner is { } planner ? planner.Stats.Snapshot : null));
-        yield return PerfHarnessMcpAdapters.Create(new FlingTool(_viewport, harness.Settle.MarkTrigger));
+        yield return PerfHarnessMcpAdapters.Create(new FlingTool(_viewport, harness.Settle.MarkTrigger, _split));
         yield return PerfHarnessMcpAdapters.Create(new PortrayalPrewarmTool(
             harness.PrewarmStatus,
             harness.PrewarmOverride,

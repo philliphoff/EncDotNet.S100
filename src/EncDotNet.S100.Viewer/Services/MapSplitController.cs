@@ -57,6 +57,15 @@ internal sealed record MapSplitState(
 internal sealed record MapShownIn(string Map, bool Shown, string? Reason);
 
 /// <summary>
+/// The maps a move of one map moves (#1762): the map itself and, while the
+/// views are linked (D13), the others, which follow it through the viewport
+/// link.
+/// </summary>
+/// <param name="Map">The id of the map the move acts on.</param>
+/// <param name="Linked">The ids of the other maps that move with it, in the order the maps were added; empty when unlinked.</param>
+internal sealed record MapMoveTargets(string Map, IReadOnlyList<string> Linked);
+
+/// <summary>
 /// Drives the window's split for MCP (split map D28, #1735): lists the maps,
 /// opens and closes the split, makes a map active, links the views and names
 /// a pane, and says which maps draw a dataset (step 2 §2.7, #1773). The
@@ -222,6 +231,25 @@ internal sealed class MapSplitController
                 byId.TryAdd(entry.DisplayName, entry);
             return [.. datasetIds.Select(id => byId.TryGetValue(id, out var entry) ? ShownIn(entry) : null)];
         });
+    }
+
+    /// <summary>
+    /// The maps a move of <paramref name="map"/> (or of the active map) moves:
+    /// the map and, while the views are linked, every other map (#1762). Safe
+    /// to call off the UI thread.
+    /// </summary>
+    /// <param name="map">A map id from <c>list_maps</c>, or <see langword="null"/> for the active map.</param>
+    /// <returns>The maps, or <see langword="null"/> when no map is open yet.</returns>
+    public MapMoveTargets? MoveTargets(string? map)
+    {
+        var id = string.IsNullOrWhiteSpace(map) ? _views.ActiveId?.Value : map;
+        if (id is null)
+            return null;
+
+        IReadOnlyList<string> linked = _split.IsLinked
+            ? [.. _views.MapIds().Where(other => !string.Equals(other, id, StringComparison.Ordinal))]
+            : [];
+        return new MapMoveTargets(id, linked);
     }
 
     /// <summary>The map with id <paramref name="map"/>, or <see langword="null"/>. Call on the UI thread.</summary>
