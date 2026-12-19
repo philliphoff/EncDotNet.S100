@@ -171,6 +171,8 @@ public partial class App : Application
         };
 
         _services = ConfigureServices();
+        // The sonar's alerts (#2139) show with its panel closed, so they start with the app.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarAlertService>();
         _services.GetRequiredService<AmlDisplayService>().Attach(
             _services.GetRequiredService<DatasetsViewModel>(),
             _services.GetRequiredService<IDatasetLoaderService>());
@@ -1936,6 +1938,7 @@ public partial class App : Application
         EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertsServiceCollectionExtensions.AddTrafficAlerts(services);
         // Shore watch (#2043): watch areas, their drawing and the Watch panel.
         EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.AddWatch(services);
+        EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.AddSonar(services);
         EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
             .AddVesselPortrayalAndRouteTraffic(services);
 
@@ -2323,6 +2326,8 @@ public partial class App : Application
             // and F1 / Open in reference open the feature type's entry.
             pick.Terms = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ChartReference.ReferenceTerms>();
             pick.Post = UiThread.RunOrPost;
+            // What the live sonar saw at the pick, under the depth card (#2139).
+            pick.AttachSonar(sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarService>());
             // Object information reads the picked map's time (split map step 3 D11).
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PickedViewTime>().Follow(pick);
             // The depth card's "The chart shows charted depths" line (#1191).
@@ -2881,6 +2886,15 @@ public partial class App : Application
             name: Strings.Label_Activity_OwnShip,
             tooltip: Strings.Tooltip_OwnShip,
             iconFactory: static () => new FluentIcon { Icon = Icon.TopSpeed, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false);
+        // Forward-looking sonar (#2139): next to the ship that carries it.
+        services.AddActivityTab<SonarPanelViewModel, SonarPanelView>(
+            id: EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.PanelId,
+            order: 72,
+            title: Strings.Pane_Sonar,
+            name: Strings.Label_Activity_Sonar,
+            tooltip: Strings.Tooltip_Sonar,
+            iconFactory: static () => new FluentIcon { Icon = Icon.SoundWaveCircle, IconVariant = IconVariant.Regular, FontSize = 22 },
             persistAsLastSelected: false);
         // Catalogues (catalogue-panels D1): both of each product's catalogues,
         // replacing the Feature and Portrayal Catalogues activities. Links

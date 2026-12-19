@@ -1455,6 +1455,14 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             PushRelief();
         }
 
+        // The live sonar is always named beside the chart's basis (#2139).
+        if (App.Services.GetService<EncDotNet.S100.Viewer.Services.Sonar.SonarService>() is { } sonar)
+        {
+            void PushSonar() => _viewModel.StatusBar.DepthBasis.SetSonar(sonar.Current);
+            sonar.Changed += (_, _) => Dispatcher.UIThread.Post(PushSonar);
+            PushSonar();
+        }
+
         // Tide predictions (#1453, D2, D15): the flyout's offer and stale notice.
         if (App.Services.GetService<ViewerSettingsService>() is { } viewerSettings
             && App.Services.GetService<EncDotNet.S100.Viewer.Services.Tides.TideStationListService>() is { } tideList)

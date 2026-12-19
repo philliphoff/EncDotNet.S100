@@ -650,6 +650,20 @@ namespace EncDotNet.S100.Navigation
         public int MinimumHits { get; init; }
         public static EncDotNet.S100.Navigation.LiveDepthGate Default { get; }
     }
+    public sealed class LiveDepthReading : System.IEquatable<EncDotNet.S100.Navigation.LiveDepthReading>
+    {
+        public LiveDepthReading(EncDotNet.S100.DataModel.GeoPosition Position, EncDotNet.S100.DynamicSources.DynamicCoverageCellSample Sample, System.TimeSpan Age) { }
+        public EncDotNet.S100.Quantities.Depth? AdjustedChartedDepth { get; init; }
+        public System.TimeSpan Age { get; init; }
+        public EncDotNet.S100.Navigation.ChartedDepth? Charted { get; init; }
+        public EncDotNet.S100.Navigation.DatumAgreement? Datum { get; init; }
+        public EncDotNet.S100.Quantities.Length? Difference { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Depth? ReferenceDepth { get; init; }
+        public EncDotNet.S100.DynamicSources.DynamicCoverageCellSample Sample { get; init; }
+        public EncDotNet.S100.Quantities.Depth? TrustedDepth { get; init; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint? WaterLevel { get; init; }
+    }
     public sealed class LookAheadCorridor
     {
         public EncDotNet.S100.Quantities.Angle Direction { get; }
@@ -666,6 +680,7 @@ namespace EncDotNet.S100.Navigation
         public LookAheadEvaluator(EncDotNet.S100.DynamicSources.IDynamicCoverageSource live, EncDotNet.S100.Navigation.IChartedDepthSource? charted, EncDotNet.S100.Navigation.IWaterLevelSource? waterLevel, EncDotNet.S100.Navigation.LookAheadOptions options) { }
         public EncDotNet.S100.Navigation.LookAheadOptions Options { get; }
         public EncDotNet.S100.Navigation.LookAheadReport Evaluate(EncDotNet.S100.Navigation.LookAheadVessel vessel, System.DateTimeOffset time, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Navigation.LiveDepthReading? ReadAt(EncDotNet.S100.DataModel.GeoPosition position, System.DateTimeOffset time) { }
     }
     public sealed class LookAheadFinding : System.IEquatable<EncDotNet.S100.Navigation.LookAheadFinding>
     {

@@ -8,6 +8,7 @@ using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
 using Mapsui;
 using Mapsui.Layers;
+using Mapsui.Projections;
 
 namespace EncDotNet.S100.Viewer.Tests;
 
@@ -19,7 +20,8 @@ public class PickServiceTests
     private static PickService CreatePickService(
         IDatasetLoaderService loader,
         MainViewModel viewModel,
-        out NotificationService notifications)
+        out NotificationService notifications,
+        EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths? sonar = null)
     {
         // The pick service publishes its picks, which the view-model's shared
         // PickReport shows; failed reference navigations surface as notifications.
@@ -31,10 +33,19 @@ public class PickServiceTests
             new TestTime(),
             new ViewerDatasetCatalog(loader),
             new EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache(new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory()),
-            new NoWaterLevelSettings());
+            new NoWaterLevelSettings(),
+            sonar ?? new NoSonar());
         Assert.True(LatePicks.TryGetValue(viewModel, out var late));
         late.Inner = service;
         return service;
+    }
+
+    /// <summary>A sonar that has seen nothing.</summary>
+    private sealed class NoSonar : EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths
+    {
+        public bool IsSimulated => false;
+        public event EventHandler? Changed { add { } remove { } }
+        public EncDotNet.S100.Navigation.LiveDepthReading? ReadAt(EncDotNet.S100.DataModel.GeoPosition position) => null;
     }
 
     // The pick report of each view-model, over a pick service made later.
@@ -149,6 +160,27 @@ public class PickServiceTests
         await service.HandlePickAsync(new MapViewId("map-1"), null, 1.0);
 
         Assert.False(viewModel.PickReport.HasPick);
+    }
+
+    [Fact]
+    public async Task HandlePick_in_the_sonar_swath_off_the_chart_shows_the_sonar_depth()
+    {
+        var viewModel = CreateMainViewModel();
+        using var rig = Sonar.SonarRig.Running();
+        viewModel.PickReport.AttachSonar(rig.Service);
+        var service = CreatePickService(new StubLoader(), viewModel, out _, rig.Service);
+        var seen = EncDotNet.S100.Geodesy.Wgs84Geodesy.GeodesicDestination(Sonar.SonarRig.Start, 0, 80);
+        var (x, y) = SphericalMercator.FromLonLat(seen.Longitude, seen.Latitude);
+
+        await service.HandlePickAsync(new MapViewId("map-1"), new MPoint(x, y), 1.0);
+
+        Assert.True(viewModel.PickReport.HasSonarDepth);
+        Assert.Equal("Observed sonar depth", Assert.Single(viewModel.PickReport.Hits).FeatureTypeName);
+
+        // Off the swath too, there's nothing to show.
+        await service.HandlePickAsync(new MapViewId("map-1"), new MPoint(x + 5000, y), 1.0);
+        Assert.False(viewModel.PickReport.HasPick);
+        Assert.False(viewModel.PickReport.HasSonarDepth);
     }
 
     private sealed class StubProcessor : IDatasetProcessor

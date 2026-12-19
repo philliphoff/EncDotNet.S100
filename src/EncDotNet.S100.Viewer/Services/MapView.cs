@@ -73,6 +73,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private ToolOverlayController? _toolOverlay;
     private CrossSections.CrossSectionOverlayController? _crossSectionOverlay;
     private Watch.WatchAreaOverlayController? _watchOverlay;
+    private Sonar.SonarOverlayController? _sonarOverlay;
     private OwnShipSelectionOverlayController? _ownShipOverlay;
     private SplitMapOverlayController? _splitOverlay;
     private Navigator? _linkNavigator;
@@ -540,6 +541,20 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 Host.RequestRedraw);
         }
 
+        // The live sonar (#2139): every map draws its swath and what it found ahead.
+        if (services.GetService<Sonar.SonarService>() is { } sonar)
+        {
+            _sonarOverlay = new Sonar.SonarOverlayController(
+                Host.DatasetSession,
+                Host,
+                sonar,
+                appearance,
+                services.GetRequiredService<IMarinerSettingsProvider>(),
+                services.GetRequiredService<TimeProvider>(),
+                UiThread.RunOrPost,
+                Host.RequestRedraw);
+        }
+
         // On-chart overscale curtain: paint a subtle vertical-line pattern over
         // the region of each cell displayed beyond its compilation scale (#441).
         // Each pane's from its own session: the cells it draws (step 2 §2.6).
@@ -961,6 +976,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _toolOverlay = null;
         _crossSectionOverlay?.Dispose();
         _crossSectionOverlay = null;
+        _sonarOverlay?.Dispose();
+        _sonarOverlay = null;
         _watchOverlay?.Dispose();
         _watchOverlay = null;
         _ownShipOverlay?.Dispose();

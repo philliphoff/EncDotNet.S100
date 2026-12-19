@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
+  swath of the seabed ahead of own ship, or how it differs from the chart, and
+  warns of too little water or an uncharted shoal ahead. **Object information**
+  shows the observed depth beside the charted one, and the **DEPTHS** pill says
+  what live depths are measured from. A simulator lets you try it without
+  hardware. In the library, `LookAheadEvaluator.ReadAt` compares the sonar with
+  the chart at one place. See [Forward-looking sonar](live-sonar.md).
 - **The Cross section tab says when the chart differs.** While the chart is
   still being redrawn for a new time, the tab shows the time it's at, such as
   `Chart still shows 09:40`. With **Water level adjustment** off, **Show on

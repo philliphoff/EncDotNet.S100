@@ -135,6 +135,7 @@
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ndbc\EncDotNet.S100.DynamicSources.Ndbc.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Nmea\EncDotNet.S100.DynamicSources.Nmea.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Position\EncDotNet.S100.DynamicSources.Position.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Sonar\EncDotNet.S100.DynamicSources.Sonar.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Collections\EncDotNet.S100.Collections.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.ExchangeSets\EncDotNet.S100.ExchangeSets.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Features\EncDotNet.S100.Features.csproj" />
