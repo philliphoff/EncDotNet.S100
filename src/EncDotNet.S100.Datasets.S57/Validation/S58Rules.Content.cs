@@ -59,25 +59,104 @@ public static partial class S58Rules
             .Where(c => c >= 0),
     ];
 
-    private static readonly Dictionary<int, S58AllowedValues[]> MandatoryByClass = S58Check2000.All
-        .Where(r => r.Mandatory != S58MandatoryMarker.None)
-        .GroupBy(r => r.ObjectClassCode)
-        .ToDictionary(g => g.Key, g => g.ToArray());
+    // Check 507's mandatory attributes that aren't list or enumerated
+    // attributes, so the check 2000 table doesn't mark them (S-57 ENC PS
+    // §3.5.2; Supplement No. 3 Ch. 4 §3.5.2.1). The rows are the non-enumerated
+    // attributes the IHO report for check 507's test cell (AA400002) lists as
+    // missing. Applies() holds the conditions (lights, bridges and overhead
+    // clearances, soundings on dry objects).
+    private static readonly (string ObjectClass, string[] Attributes)[] NonEnumeratedMandatory =
+    [
+        ("ARCSLN", ["NATION"]),
+        ("ASLXIS", ["NATION"]),
+        ("BERTHS", ["OBJNAM"]),
+        ("BRIDGE", ["VERCLR", "VERCCL"]),
+        ("CBLOHD", ["VERCSA"]),
+        ("CONVYR", ["VERCLR"]),
+        ("CONZNE", ["NATION"]),
+        ("COSARE", ["NATION"]),
+        ("CURENT", ["CURVEL", "ORIENT"]),
+        ("CUSZNE", ["NATION"]),
+        ("DEPARE", ["DRVAL1", "DRVAL2"]),
+        ("DEPCNT", ["VALDCO"]),
+        ("DRGARE", ["DRVAL1"]),
+        ("DWRTCL", ["ORIENT"]),
+        ("DWRTPT", ["DRVAL1", "ORIENT"]),
+        ("EXEZNE", ["NATION"]),
+        ("FSHZNE", ["NATION"]),
+        ("GATCON", ["HORCLR"]),
+        ("LIGHTS", ["ORIENT", "SECTR1", "SECTR2", "SIGGRP", "SIGPER"]),
+        ("LNDELV", ["ELEVAT"]),
+        ("LOCMAG", ["VALLMA"]),
+        ("MAGVAR", ["RYRMGV", "VALACM", "VALMAG"]),
+        ("MARCUL", ["VALSOU"]),
+        ("M_CSCL", ["CSCALE"]),
+        ("M_HOPA", ["SHIPAM"]),
+        ("NAVLNE", ["ORIENT"]),
+        ("NEWOBJ", ["CLSDEF", "CLSNAM"]),
+        ("OBSTRN", ["VALSOU"]),
+        ("PIPOHD", ["VERCLR"]),
+        ("RADLNE", ["ORIENT"]),
+        ("RCTLPT", ["ORIENT"]),
+        ("RDOCAL", ["ORIENT"]),
+        ("RECTRC", ["ORIENT"]),
+        ("STSLNE", ["NATION"]),
+        ("SWPARE", ["DRVAL1"]),
+        ("TESARE", ["NATION"]),
+        ("TSSLPT", ["ORIENT"]),
+        ("TS_FEB", ["CURVEL", "ORIENT"]),
+        ("TS_PAD", ["TS_TSP"]),
+        ("TS_PNH", ["T_THDF"]),
+        ("TS_PRH", ["T_VAHC"]),
+        ("TS_TIS", ["TIMEND", "TIMSTA", "TS_TSV", "T_TINT"]),
+        ("TWRTPT", ["ORIENT"]),
+        ("T_HMON", ["T_VAHC"]),
+        ("T_NHMN", ["T_THDF"]),
+        ("T_TIMS", ["TIMEND", "TIMSTA", "T_HWLW"]),
+        ("UWTROC", ["VALSOU"]),
+    ];
 
-    // Object classes that need one of two attributes, not both (S-57 ENC PS
-    // §3.5.2). The check 2000 table marks each enumerated one on its own. The
-    // pairs are the ones the IHO report for check 507's test cell (AA400002)
-    // lists as "A or B"; the UOC clause shows when one of them is left out.
-    private static readonly Dictionary<string, (string First, string Second)> MandatoryAlternatives = new()
+    // Object classes that need one of several attributes, not all of them
+    // (S-57 ENC PS §3.5.2). The check 2000 table marks each enumerated one on
+    // its own. The groups are the ones the IHO report for check 507's test
+    // cell (AA400002) lists as "A or B"; where there is one, the UOC clause
+    // shows when one of them is left out.
+    private static readonly Dictionary<string, string[]> MandatoryAlternatives = new()
     {
-        ["LIGHTS"] = ("CATLIT", "LITCHR"), // UOC §12.8.1; see AppliesToLight
-        ["LNDRGN"] = ("CATLND", "OBJNAM"), // UOC §4.7.1
-        ["M_NSYS"] = ("MARSYS", "ORIENT"), // UOC §12.2
-        ["RESARE"] = ("CATREA", "RESTRN"), // UOC §11.1; S-58 check 509
-        ["SBDARE"] = ("NATSUR", "NATQUA"), // UOC §7.1
-        ["SEAARE"] = ("CATSEA", "OBJNAM"), // UOC §8
-        ["WRECKS"] = ("CATWRK", "VALSOU"), // UOC §6.2.1
+        ["CTNARE"] = ["INFORM", "TXTDSC"], // S-58 check 509
+        ["LIGHTS"] = ["CATLIT", "LITCHR"], // UOC §12.8.1; see AppliesToLight
+        ["LNDRGN"] = ["CATLND", "OBJNAM"], // UOC §4.7.1
+        ["M_ACCY"] = ["HORACC", "POSACC", "SOUACC", "VERACC"],
+        ["M_NSYS"] = ["MARSYS", "ORIENT"], // UOC §12.2
+        ["PRCARE"] = ["INFORM", "TXTDSC"],
+        ["RESARE"] = ["CATREA", "RESTRN"], // UOC §11.1; S-58 check 509
+        ["SBDARE"] = ["NATSUR", "NATQUA"], // UOC §7.1
+        ["SEAARE"] = ["CATSEA", "OBJNAM"], // UOC §8
+        ["WRECKS"] = ["CATWRK", "VALSOU"], // UOC §6.2.1
     };
+
+    // Every mandatory (object class, attribute) pair of check 507 by object
+    // class code: the # and (#) rows of the check 2000 table, the
+    // non-enumerated ones, and one attribute of each alternative group so
+    // that its class is listed. Pairs the object catalogue doesn't know are
+    // left out.
+    private static readonly Dictionary<int, (string ObjectClass, string Attribute)[]> MandatoryByClass = S58Check2000.All
+        .Where(r => r.Mandatory != S58MandatoryMarker.None)
+        .Select(r => (Code: r.ObjectClassCode, r.ObjectClass, r.Attribute))
+        .Concat(NonEnumeratedMandatory
+            .SelectMany(r => r.Attributes.Select(a => (r.ObjectClass, Attribute: a)))
+            .Where(r => S57ObjectCatalogue.Iho.TryGetAttribute(r.Attribute, out _))
+            .Select(r => (Code: S57ObjectCatalogue.Iho.TryGetObjectClass(r.ObjectClass, out var c) ? c.Code : -1, r.ObjectClass, r.Attribute))
+            .Where(r => r.Code >= 0))
+        .Concat(MandatoryAlternatives
+            .Select(r => (Code: S57ObjectCatalogue.Iho.TryGetObjectClass(r.Key, out var c) ? c.Code : -1, ObjectClass: r.Key, Attribute: r.Value[0]))
+            .Where(r => r.Code >= 0))
+        .GroupBy(r => r.Code)
+        .ToDictionary(g => g.Key, g => g.Select(r => (r.ObjectClass, r.Attribute)).Distinct().ToArray());
+
+    // CATBRG values for bridges that open: opening, swing, lifting, bascule
+    // and draw bridges (S-57 Appendix A, Attribute CATBRG).
+    private static readonly HashSet<string> OpeningBridgeCategories = ["2", "3", "4", "5", "7"];
 
     // S-57 Appendix B.1 Annex A §12.14.1.1: the virtual AtoN encodings.
     private const string VirtualAtonText = "TX('V-AIS',3,2,2,'15110',2,0,CHMGD,11)";
@@ -210,19 +289,27 @@ public static partial class S58Rules
             .Select(f => rule.Finding(doc, $"{Describe(f)} is an object class an ENC must not use.", FeatureId(f))));
 
     /// <summary>
-    /// <c>S58-507</c> (C): a feature has the attributes S-58 marks mandatory
-    /// for its object class (the <c>#</c> and <c>(#)</c> rows of the check
-    /// 2000 table) (S-57 ENC PS §3.5.2).
+    /// <c>S58-507</c> (C): a feature has the attributes S-57 ENC PS §3.5.2
+    /// (Supplement No. 3 Ch. 4 §3.5.2.1) makes mandatory for its object class:
+    /// the list and enumerated ones the check 2000 table marks <c>#</c> and
+    /// <c>(#)</c>, and the others (such as DRVAL1 on DEPARE, VALSOU on OBSTRN
+    /// or NATION on EXEZNE).
     /// </summary>
     /// <remarks>
-    /// Some markers are conditional. LNDRGN, M_NSYS, RESARE, SBDARE, SEAARE
-    /// and WRECKS need one of two attributes. An air obstruction or fog
-    /// detector light needs CATLIT, and any other light COLOUR and LITCHR
-    /// (S-57 UOC §12.8.1). CATBRG is only required on a BRIDGE over a DEPARE
-    /// or DRGARE (S-57 UOC §4.8.10), and COLPAT when COLOUR has more than one
+    /// Some markers are conditional. CTNARE, LNDRGN, M_ACCY, M_NSYS, PRCARE,
+    /// RESARE, SBDARE, SEAARE and WRECKS need one of several attributes. An
+    /// air obstruction or fog detector light needs CATLIT, and any other light
+    /// COLOUR and LITCHR (S-57 UOC §12.8.1), and SIGGRP and SIGPER unless it
+    /// is fixed. A directional or moiré effect light needs ORIENT, and a light
+    /// with one sector limit the other. CATBRG is only required on a BRIDGE
+    /// over a DEPARE or DRGARE (S-57 UOC §4.8.10), and then VERCLR on a fixed
+    /// bridge and VERCCL on one that opens; the clearances of CBLOHD, CONVYR
+    /// and PIPOHD are only required over those areas too. VALSOU isn't
+    /// required on an object that is partly submerged at high water or always
+    /// dry (WATLEV 1 or 2). COLPAT is required when COLOUR has more than one
     /// value (S-57 UOC §2.4). An attribute encoded with no value is present.
-    /// The mandatory attributes that aren't list or enumerated attributes (such
-    /// as VALSOU on OBSTRN) aren't in the check 2000 table and aren't checked yet.
+    /// The non-enumerated attributes and the conditions match the IHO report
+    /// for check 507's test cell (AA400002).
     /// </remarks>
     public static IValidationRule<S57Document> MandatoryAttributes { get; } = Rule("507", (doc, rule) =>
     {
@@ -645,49 +732,80 @@ public static partial class S58Rules
         => doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.M_NSYS && f.Primitive == S57GeometricPrimitive.Area
             && S58Cell.Attribute(f, "MARSYS") is not null);
 
-    // What check 507 reports for a feature: the attribute, or null when either
-    // of two would do, and the problem as the end of "<feature> has …".
+    // What check 507 reports for a feature: the attribute, or null when one
+    // of several would do, and the problem as the end of "<feature> has …".
     private static IEnumerable<(string? Attribute, string Problem)> MissingMandatory(S58Cell cell, S57FeatureRecord f)
     {
         if (!MandatoryByClass.TryGetValue((int)f.ObjectCode, out var rows)) yield break;
         var objectClass = rows[0].ObjectClass;
-        if (MandatoryAlternatives.TryGetValue(objectClass, out var pair) && !HasAttribute(f, pair.First) && !HasAttribute(f, pair.Second))
-            yield return (null, $"neither {pair.First} nor {pair.Second}; one of them is mandatory on {objectClass}");
-        foreach (var row in rows)
+        if (MandatoryAlternatives.TryGetValue(objectClass, out var group) && !group.Any(a => HasAttribute(f, a)))
+            yield return (null, $"{DescribeAlternatives(group)}; one of them is mandatory on {objectClass}");
+        foreach (var (rowClass, attribute) in rows)
         {
-            if (!f.Attributes.Any(a => a.AttributeCode == row.AttributeCode) && Applies(row, cell, f))
-                yield return (row.Attribute, $"no {row.Attribute}, which is mandatory on {DescribeCondition(row)}");
+            if (!HasAttribute(f, attribute) && Applies(rowClass, attribute, cell, f))
+                yield return (attribute, $"no {attribute}, which is mandatory on {DescribeCondition(rowClass, attribute)}");
         }
     }
 
-    // Whether the row's attribute is mandatory by itself on this feature.
-    private static bool Applies(S58AllowedValues row, S58Cell cell, S57FeatureRecord f) => row switch
+    private static string DescribeAlternatives(string[] group) => group.Length == 2
+        ? $"neither {group[0]} nor {group[1]}"
+        : $"none of {string.Join(", ", group[..^1])} or {group[^1]}";
+
+    // Whether the attribute is mandatory by itself on this feature.
+    private static bool Applies(string objectClass, string attribute, S58Cell cell, S57FeatureRecord f) => (objectClass, attribute) switch
     {
         // COLPAT describes how several colours are arranged (S-57 UOC §2.4).
-        { Attribute: "COLPAT" } => S58Cell.Attribute(f, "COLOUR") is { } colour && colour.Contains(','),
-        { ObjectClass: "LIGHTS" } => AppliesToLight(row.Attribute, f),
-        { ObjectClass: "BRIDGE", Attribute: "CATBRG" } => CrossesDepthArea(cell, f),
-        _ => !MandatoryAlternatives.TryGetValue(row.ObjectClass, out var pair) || (row.Attribute != pair.First && row.Attribute != pair.Second),
+        (_, "COLPAT") => S58Cell.Attribute(f, "COLOUR") is { } colour && colour.Contains(','),
+        ("LIGHTS", _) => AppliesToLight(attribute, f),
+        // S-57 UOC §4.8.10: the clearances that matter depend on whether the
+        // bridge opens; a bridge with no CATBRG is reported for that.
+        ("BRIDGE", "CATBRG") => CrossesDepthArea(cell, f),
+        ("BRIDGE", "VERCLR") => Values(f, "CATBRG") is { Count: > 0 } c && !c.Any(OpeningBridgeCategories.Contains) && CrossesDepthArea(cell, f),
+        ("BRIDGE", "VERCCL") => Values(f, "CATBRG").Any(OpeningBridgeCategories.Contains) && CrossesDepthArea(cell, f),
+        // Like a bridge's, an overhead clearance only matters over navigable water.
+        ("CBLOHD" or "CONVYR" or "PIPOHD", _) => CrossesDepthArea(cell, f),
+        // A depth doesn't apply to an object that is partly submerged at high
+        // water or always dry (WATLEV 1 and 2).
+        (_, "VALSOU") => !Values(f, "WATLEV").Any(v => v is "1" or "2"),
+        _ => !MandatoryAlternatives.TryGetValue(objectClass, out var group) || !group.Contains(attribute),
     };
 
-    private static string DescribeCondition(S58AllowedValues row) => row switch
+    private static string DescribeCondition(string objectClass, string attribute) => (objectClass, attribute) switch
     {
-        { Attribute: "COLPAT" } => $"a {row.ObjectClass} with several colours",
-        { ObjectClass: "LIGHTS" } => "LIGHTS other than air obstruction and fog detector lights",
-        { ObjectClass: "BRIDGE" } => "a BRIDGE over navigable water",
-        _ => row.ObjectClass,
+        (_, "COLPAT") => $"a {objectClass} with several colours",
+        ("LIGHTS", "ORIENT") => "a directional or moiré effect light (CATLIT 1 or 16)",
+        ("LIGHTS", "SECTR1" or "SECTR2") => "a sector light",
+        ("LIGHTS", "SIGGRP" or "SIGPER") => "LIGHTS other than fixed (LITCHR 1), air obstruction and fog detector lights",
+        ("LIGHTS", _) => "LIGHTS other than air obstruction and fog detector lights",
+        ("BRIDGE", "VERCLR") => "a fixed BRIDGE over navigable water",
+        ("BRIDGE", "VERCCL") => "an opening BRIDGE over navigable water",
+        ("BRIDGE" or "CBLOHD" or "CONVYR" or "PIPOHD", _) => $"a {objectClass} over navigable water",
+        (_, "VALSOU") => $"a {objectClass} that isn't always dry",
+        _ => objectClass,
     };
 
     // S-57 UOC §12.8.1: air obstruction (CATLIT 6) and fog detector (7) lights
-    // need CATLIT but not COLOUR or LITCHR; other lights need both of those
-    // but not CATLIT. A light with neither CATLIT nor LITCHR could be either,
-    // so MandatoryAlternatives covers it and LITCHR isn't reported again.
-    private static bool AppliesToLight(string attribute, S57FeatureRecord f) => attribute switch
+    // need CATLIT but not COLOUR, LITCHR or the signal; other lights need
+    // COLOUR and LITCHR but not CATLIT. A light with neither CATLIT
+    // nor LITCHR could be either, so MandatoryAlternatives covers it and
+    // LITCHR isn't reported again. ORIENT is for directional and moiré effect
+    // lights (CATLIT 1 and 16), SECTR1 and SECTR2 come together on a sector
+    // light, and SIGGRP and SIGPER are for a light that isn't known to be
+    // fixed (LITCHR 1); that matches the IHO report for check 507's test cell.
+    private static bool AppliesToLight(string attribute, S57FeatureRecord f)
     {
-        "CATLIT" => false,
-        "LITCHR" when !HasAttribute(f, "CATLIT") => false,
-        _ => !Values(f, "CATLIT").Any(v => v is "6" or "7"),
-    };
+        var obstructionOrFog = Values(f, "CATLIT").Any(v => v is "6" or "7");
+        return attribute switch
+        {
+            "CATLIT" => false,
+            "LITCHR" when !HasAttribute(f, "CATLIT") => false,
+            "ORIENT" => Values(f, "CATLIT").Any(v => v is "1" or "16"),
+            "SECTR1" => HasAttribute(f, "SECTR2"),
+            "SECTR2" => HasAttribute(f, "SECTR1"),
+            "SIGGRP" or "SIGPER" => !obstructionOrFog && S58Cell.Attribute(f, "LITCHR") != "1",
+            _ => !obstructionOrFog,
+        };
+    }
 
     // S-57 UOC §4.8.10: a BRIDGE only has mandatory attributes over navigable
     // water, which has DEPARE or DRGARE under it. UNSARE is used for both

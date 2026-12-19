@@ -462,8 +462,8 @@ translating the cell are reported in the translation diagnostics, not as
 findings. Findings about a feature or spatial record carry its location (a
 point, or the envelope of its geometry), so the viewer's validation overlay can
 mark them. Findings about one attribute also carry the object class and
-attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that either of
-two attributes would fix has only the class. `S58RuleDescriptions` describes
+attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that any of
+several attributes would fix has only the class. `S58RuleDescriptions` describes
 the most common checks in our own words; other rules have an empty
 `Description`.
 
@@ -536,9 +536,12 @@ AML), whose catalogues extend the IHO attribute sets. On the NOAA corpus
 neither fires; on the IHO test cell AA400012 they report the same 24 and 2
 findings as the reference validator's log.
 
-Check 507 uses the `#` and `(#)` markers of the check 2000 table, so it covers
-the list and enumerated attributes S-58 marks mandatory. An attribute encoded
-with no value counts as present. Some markers only apply under a condition:
+Check 507 covers the attributes S-57 ENC PS §3.5.2 (Supplement No. 3 Ch. 4
+§3.5.2.1) makes mandatory. The list and enumerated ones come from the `#` and
+`(#)` markers of the check 2000 table. The others, such as DRVAL1 on DEPARE,
+VALSOU on OBSTRN, NATION on EXEZNE or TIMSTA on T_TIMS, aren't in that table;
+`S58Rules` lists them. An attribute encoded with no value counts as present.
+Some attributes are only mandatory under a condition:
 
 | Object class | Mandatory | Clause |
 |--------------|-----------|--------|
@@ -548,15 +551,20 @@ with no value counts as present. Some markers only apply under a condition:
 | `RESARE` | CATREA or RESTRN | UOC §11.1, S-58 check 509 |
 | `WRECKS` | CATWRK or VALSOU (and always WATLEV) | UOC §6.2.1 |
 | `M_NSYS` | MARSYS or ORIENT | UOC §12.2, S-58 check 509 |
-| `LIGHTS` | CATLIT on air obstruction and fog detector lights (CATLIT 6 and 7); COLOUR and LITCHR on all others | UOC §12.8.1 |
-| `BRIDGE` | CATBRG over navigable water (a DEPARE or DRGARE) | UOC §4.8.10 |
+| `CTNARE`, `PRCARE` | INFORM or TXTDSC | S-58 check 509 |
+| `M_ACCY` | HORACC, POSACC, SOUACC or VERACC | |
+| `LIGHTS` | CATLIT on air obstruction and fog detector lights (CATLIT 6 and 7); COLOUR and LITCHR on all others, and SIGGRP and SIGPER unless the light is fixed (LITCHR 1); ORIENT on directional and moiré effect lights (CATLIT 1 and 16); SECTR1 and SECTR2 together | UOC §12.8.1 |
+| `BRIDGE` | CATBRG over navigable water (a DEPARE or DRGARE); then VERCLR on a fixed bridge and VERCCL on one that opens (CATBRG 2, 3, 4, 5 or 7) | UOC §4.8.10 |
+| `CBLOHD`, `CONVYR`, `PIPOHD` | VERCSA or VERCLR over navigable water | |
+| `OBSTRN`, `UWTROC`, `MARCUL` | VALSOU unless the object is partly submerged at high water or always dry (WATLEV 1 or 2) | |
 | Classes with COLPAT | COLPAT when COLOUR has more than one value | UOC §2.4 |
 
-UOC is S-57 Appendix B.1 Annex A, Ed 4.4.0. The "or" pairs are the ones in the
-IHO report for the check's test cell, AA400002, where 507 only reports features
-the report lists. A light with neither CATLIT nor LITCHR gets one finding for
-the pair. The mandatory attributes that aren't list or enumerated attributes,
-such as VALSOU on OBSTRN, aren't checked yet.
+UOC is S-57 Appendix B.1 Annex A, Ed 4.4.0. The non-enumerated attributes, the
+"or" groups and the conditions follow the IHO report for the check's test
+cell, AA400002: 507 reports the 220 findings it lists there, and nothing
+else. A light with neither CATLIT nor LITCHR gets one finding for the pair.
+The S-101 → S-57 converter only writes the mandatory attributes its Annex C
+clauses name, so its output can have 507 findings for the others.
 
 The §3.2 Error checks look at attribute values, relationships and the
 data set's text, and are reported as `Error`.
