@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Services.Depth;
+using EncDotNet.S100.Viewer.Services.Sonar;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -38,17 +39,64 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
     /// <summary>The basis shown.</summary>
     public DepthBasis Basis => _basis;
 
+    /// <summary>True when a depth-bearing dataset is loaded and active, or the live sonar is on.</summary>
+    public bool IsVisible => HasBasis || IsSonarOn;
+
     /// <summary>True when a depth-bearing dataset is loaded and active.</summary>
-    public bool IsVisible => _basis.Kind != DepthBasisKind.None;
+    public bool HasBasis => _basis.Kind != DepthBasisKind.None;
+
+    private SonarSnapshot _sonar = SonarSnapshot.Off;
+
+    /// <summary>
+    /// True while the live sonar is on (#2139): the pill then always says so,
+    /// and what the sonar's depths are measured from.
+    /// </summary>
+    public bool IsSonarOn => _sonar.IsOn;
+
+    /// <summary>The flyout's line on the sonar's depths.</summary>
+    public string SonarLine => string.Format(
+        System.Globalization.CultureInfo.CurrentCulture,
+        Resources.Strings.Status_DepthBasisPopup_SonarLine,
+        SonarText.Reference(_sonar.VerticalReference, _sonar.VerticalDatum));
+
+    /// <summary>Whether the sonar works, or why not.</summary>
+    public string SonarStatusLine => _sonar.IsSimulated && _sonar.Status == SonarStatus.Running
+        ? Resources.Strings.Sonar_Status_Simulated
+        : SonarText.Status(_sonar);
+
+    /// <summary>Shows the live sonar's state.</summary>
+    /// <param name="sonar">What the sonar holds.</param>
+    public void SetSonar(SonarSnapshot sonar)
+    {
+        ArgumentNullException.ThrowIfNull(sonar);
+        var before = _sonar;
+        if (before.Status == sonar.Status && before.IsSimulated == sonar.IsSimulated
+            && before.VerticalReference == sonar.VerticalReference && before.VerticalDatum == sonar.VerticalDatum
+            && before.InputError == sonar.InputError && before.Configuration.UdpPort == sonar.Configuration.UdpPort)
+        {
+            return;
+        }
+
+        _sonar = sonar;
+        RaiseRelief();
+        OnPropertyChanged(nameof(IsSonarOn));
+        OnPropertyChanged(nameof(SonarLine));
+        OnPropertyChanged(nameof(SonarStatusLine));
+        OnPropertyChanged(nameof(IsVisible));
+    }
+
+    private string WithSonar(string basis, string sonar) => !IsSonarOn
+        ? basis
+        : HasBasis ? basis + Resources.Strings.Status_DepthBasis_SonarSeparator + sonar : sonar;
 
     /// <summary>The full form: the tooltip, the flyout's first line and <c>get_depth_basis</c>'s <c>display</c>.</summary>
-    public string FullText => _forms.Full + ReliefSuffix;
+    public string FullText => WithSonar(_forms.Full + ReliefSuffix, SonarText.Basis(_sonar));
 
     /// <summary>The short form.</summary>
-    public string ShortText => _forms.Short + ReliefSuffix;
+    public string ShortText => WithSonar(_forms.Short + ReliefSuffix, SonarText.Basis(_sonar));
 
     /// <summary>The compact form.</summary>
-    public string CompactText => _forms.Compact + ReliefCompactSuffix;
+    public string CompactText => WithSonar(_forms.Compact + ReliefCompactSuffix, SonarText.CompactBasis(_sonar));
 
     /// <summary>The forms, longest first, for the view to measure.</summary>
     public IReadOnlyList<string> FormTexts => [FullText, ShortText, CompactText];
@@ -260,9 +308,18 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         OnPropertyChanged(nameof(CompactText));
         OnPropertyChanged(nameof(FormTexts));
         OnPropertyChanged(nameof(DisplayedText));
-        AccessibleName = IsReliefShown
+        var name = IsReliefShown
             ? _plainAccessibleName + Resources.Strings.Status_DepthBasis_ReliefAccessibleSuffix
             : _plainAccessibleName;
+        if (IsSonarOn)
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            name = HasBasis
+                ? name + string.Format(culture, Resources.Strings.Status_DepthBasis_SonarAccessible, SonarText.Basis(_sonar))
+                : string.Format(culture, Resources.Strings.Status_DepthBasis_SonarOnlyAccessible, SonarText.Basis(_sonar));
+        }
+
+        AccessibleName = name;
     }
 
     /// <summary>Shows a basis.</summary>
@@ -276,6 +333,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         _basis = basis;
         _forms = DepthBasisText.Pill(basis, format);
         OnPropertyChanged(nameof(Basis));
+        OnPropertyChanged(nameof(HasBasis));
         OnPropertyChanged(nameof(FullText));
         OnPropertyChanged(nameof(ShortText));
         OnPropertyChanged(nameof(CompactText));

@@ -34,6 +34,8 @@
       href: cross-section.md
     - name: AIS vessel tracking
       href: ais-tracking.md
+    - name: Forward-looking sonar
+      href: live-sonar.md
 - name: Tasks
   items:
     - name: Render S-102 to PNG

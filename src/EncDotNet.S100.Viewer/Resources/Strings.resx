@@ -15199,4 +15199,379 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
     <value>Add the water level to the chart's depths: sets Water level adjustment to At view time</value>
   </data>
+  <data name="Pane_Sonar" xml:space="preserve">
+    <value>SONAR</value>
+  </data>
+  <data name="Label_Activity_Sonar" xml:space="preserve">
+    <value>Sonar</value>
+  </data>
+  <data name="Tooltip_Sonar" xml:space="preserve">
+    <value>Forward-looking sonar: the seabed ahead of own ship</value>
+  </data>
+  <data name="Sonar_Label_On" xml:space="preserve">
+    <value>Forward-looking sonar</value>
+  </data>
+  <data name="Tooltip_Sonar_On" xml:space="preserve">
+    <value>Turn the forward-looking sonar on or off. What it sees is shown beside the chart and never replaces charted depths.</value>
+  </data>
+  <data name="Sonar_Status_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Sonar_Status_OwnShipOff" xml:space="preserve">
+    <value>Waiting: own ship is off</value>
+  </data>
+  <data name="Sonar_Status_NoPosition" xml:space="preserve">
+    <value>Waiting: no current position and heading</value>
+  </data>
+  <data name="Sonar_Status_WaitingForPings" xml:space="preserve">
+    <value>Waiting: no pings on UDP port {0}</value>
+  </data>
+  <data name="Sonar_Status_InputFailed" xml:space="preserve">
+    <value>Can't open UDP port {0}: {1}</value>
+  </data>
+  <data name="Sonar_Status_NoCharts" xml:space="preserve">
+    <value>Waiting: the simulator has no charted depths here</value>
+  </data>
+  <data name="Sonar_Status_Failed" xml:space="preserve">
+    <value>The last look failed; trying again</value>
+  </data>
+  <data name="Sonar_Status_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Sonar_Status_Simulated" xml:space="preserve">
+    <value>Simulated: made up from the loaded charts, not measured</value>
+  </data>
+  <data name="Sonar_Header_Swath" xml:space="preserve">
+    <value>SWATH</value>
+  </data>
+  <data name="Sonar_Swath_Name" xml:space="preserve">
+    <value>Swath shows</value>
+  </data>
+  <data name="Sonar_Swath_Depth" xml:space="preserve">
+    <value>Depth</value>
+  </data>
+  <data name="Tooltip_Sonar_Swath_Depth" xml:space="preserve">
+    <value>Draw the observed depths in the chart's depth colours</value>
+  </data>
+  <data name="Sonar_Swath_Difference" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="Tooltip_Sonar_Swath_Difference" xml:space="preserve">
+    <value>Draw how the observed depths differ from the charted ones</value>
+  </data>
+  <data name="Sonar_Swath_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Tooltip_Sonar_Swath_Off" xml:space="preserve">
+    <value>Hide the swath. The sonar still runs and still checks the water ahead.</value>
+  </data>
+  <data name="Sonar_Swath_DifferenceKey" xml:space="preserve">
+    <value>Red and amber hatching: shallower than the chart. Green: within {0}. Teal: deeper. Grey: nothing to compare with.</value>
+  </data>
+  <data name="Sonar_Label_Opacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
+  <data name="Tooltip_Sonar_Opacity" xml:space="preserve">
+    <value>How solid the swath is</value>
+  </data>
+  <data name="Sonar_Label_Fade" xml:space="preserve">
+    <value>Fade after (min)</value>
+  </data>
+  <data name="Tooltip_Sonar_Fade" xml:space="preserve">
+    <value>Minutes until old soundings are faintest. 0 turns fading off.</value>
+  </data>
+  <data name="Sonar_ClearSwath" xml:space="preserve">
+    <value>Clear swath</value>
+  </data>
+  <data name="Tooltip_Sonar_ClearSwath" xml:space="preserve">
+    <value>Forget every sounding taken so far</value>
+  </data>
+  <data name="Sonar_Header_Ahead" xml:space="preserve">
+    <value>WATER AHEAD</value>
+  </data>
+  <data name="Sonar_Ahead_Coverage" xml:space="preserve">
+    <value>The sonar has seen {0} of the next {1}</value>
+  </data>
+  <data name="Sonar_Ahead_NoData" xml:space="preserve">
+    <value>The sonar hasn't confirmed any of the water ahead</value>
+  </data>
+  <data name="Sonar_Ahead_MinimumClearance" xml:space="preserve">
+    <value>Least under-keel clearance seen: {0}</value>
+  </data>
+  <data name="Sonar_Ahead_NotCompared" xml:space="preserve">
+    <value>Not compared with the chart: there's no charted depth area or no water level here</value>
+  </data>
+  <data name="Sonar_Ahead_NoFindings" xml:space="preserve">
+    <value>Nothing found in the water the sonar has seen</value>
+  </data>
+  <data name="Tooltip_Sonar_Finding" xml:space="preserve">
+    <value>Centre the map on this place</value>
+  </data>
+  <data name="Sonar_Finding_Breach" xml:space="preserve">
+    <value>Too little water: {0} under the keel</value>
+  </data>
+  <data name="Sonar_Finding_Discrepancy" xml:space="preserve">
+    <value>{0} shallower than the chart</value>
+  </data>
+  <data name="Sonar_Finding_Detail" xml:space="preserve">
+    <value>Bearing {0}, {1}. Sonar depth {2}.</value>
+  </data>
+  <data name="Sonar_Finding_Charted" xml:space="preserve">
+    <value>Charted {0} on {1}.</value>
+  </data>
+  <data name="Sonar_Finding_Uncharted" xml:space="preserve">
+    <value>No charted depth there.</value>
+  </data>
+  <data name="Sonar_Finding_Shallower" xml:space="preserve">
+    <value>{0} shallower than the chart.</value>
+  </data>
+  <data name="Sonar_Finding_Clearance" xml:space="preserve">
+    <value>Under-keel clearance {0}, {1} required.</value>
+  </data>
+  <data name="Sonar_Finding_DatumUnconfirmed" xml:space="preserve">
+    <value>A datum isn't declared, so the comparison is uncertain.</value>
+  </data>
+  <data name="Sonar_Alert_Breach" xml:space="preserve">
+    <value>Sonar: too little water ahead</value>
+  </data>
+  <data name="Sonar_Alert_Discrepancy" xml:space="preserve">
+    <value>Sonar: shallower than the chart ahead</value>
+  </data>
+  <data name="Sonar_Alert_SimulatedFormat" xml:space="preserve">
+    <value>Simulated. {0}</value>
+  </data>
+  <data name="Sonar_Alert_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Sonar_Map_Clearance" xml:space="preserve">
+    <value>UKC {0}</value>
+  </data>
+  <data name="Sonar_Map_Difference" xml:space="preserve">
+    <value>−{0}</value>
+  </data>
+  <data name="Sonar_Header_Vessel" xml:space="preserve">
+    <value>VESSEL</value>
+  </data>
+  <data name="Sonar_Label_Draught" xml:space="preserve">
+    <value>Draught (m)</value>
+  </data>
+  <data name="Tooltip_Sonar_Draught" xml:space="preserve">
+    <value>Own ship's draught, for the under-keel clearance ahead</value>
+  </data>
+  <data name="Sonar_Label_RequiredUkc" xml:space="preserve">
+    <value>Required under-keel clearance (m)</value>
+  </data>
+  <data name="Tooltip_Sonar_RequiredUkc" xml:space="preserve">
+    <value>Less clearance than this ahead raises an alert</value>
+  </data>
+  <data name="Sonar_Header_Transducer" xml:space="preserve">
+    <value>TRANSDUCER</value>
+  </data>
+  <data name="Sonar_Transducer_Note" xml:space="preserve">
+    <value>Changing the transducer, the input or what depths are measured from starts a new swath.</value>
+  </data>
+  <data name="Sonar_Label_Aft" xml:space="preserve">
+    <value>Behind the bow (m)</value>
+  </data>
+  <data name="Tooltip_Sonar_Aft" xml:space="preserve">
+    <value>Distance from the bow back to the transducer</value>
+  </data>
+  <data name="Sonar_Label_Starboard" xml:space="preserve">
+    <value>Right of centreline (m)</value>
+  </data>
+  <data name="Tooltip_Sonar_Starboard" xml:space="preserve">
+    <value>Distance from the centreline to starboard; negative to port</value>
+  </data>
+  <data name="Sonar_Label_Depth" xml:space="preserve">
+    <value>Below waterline (m)</value>
+  </data>
+  <data name="Tooltip_Sonar_Depth" xml:space="preserve">
+    <value>Depth of the transducer below the waterline</value>
+  </data>
+  <data name="Sonar_Label_Vertical" xml:space="preserve">
+    <value>Depths measured from</value>
+  </data>
+  <data name="Tooltip_Sonar_Vertical" xml:space="preserve">
+    <value>Leave depths as measured, or take off the water level to match the chart's datum</value>
+  </data>
+  <data name="Sonar_Vertical_Waterline" xml:space="preserve">
+    <value>Waterline now</value>
+  </data>
+  <data name="Sonar_Vertical_Datum" xml:space="preserve">
+    <value>Chart datum</value>
+  </data>
+  <data name="Sonar_Header_Input" xml:space="preserve">
+    <value>INPUT</value>
+  </data>
+  <data name="Sonar_Label_Input" xml:space="preserve">
+    <value>Pings from</value>
+  </data>
+  <data name="Tooltip_Sonar_Input" xml:space="preserve">
+    <value>The simulator makes pings from the loaded charts; a network sonar sends them to a UDP port</value>
+  </data>
+  <data name="Sonar_Input_Simulator" xml:space="preserve">
+    <value>Simulator</value>
+  </data>
+  <data name="Sonar_Input_Network" xml:space="preserve">
+    <value>Network (UDP)</value>
+  </data>
+  <data name="Sonar_Label_Port" xml:space="preserve">
+    <value>UDP port</value>
+  </data>
+  <data name="Tooltip_Sonar_Port" xml:space="preserve">
+    <value>The port a sonar, or a bridge to one, sends ping messages to</value>
+  </data>
+  <data name="Sonar_AddShoal" xml:space="preserve">
+    <value>Add shoal ahead</value>
+  </data>
+  <data name="Tooltip_Sonar_AddShoal" xml:space="preserve">
+    <value>Put an uncharted shoal in front of own ship in the simulated seabed</value>
+  </data>
+  <data name="Sonar_ClearShoals" xml:space="preserve">
+    <value>Remove shoals</value>
+  </data>
+  <data name="Tooltip_Sonar_ClearShoals" xml:space="preserve">
+    <value>Take the simulated shoals away and clear the swath</value>
+  </data>
+  <data name="Sonar_Reference_Waterline" xml:space="preserve">
+    <value>below the waterline</value>
+  </data>
+  <data name="Sonar_Reference_Datum" xml:space="preserve">
+    <value>below {0}</value>
+  </data>
+  <data name="Sonar_Reference_Unreduced" xml:space="preserve">
+    <value>below the waterline, as no water level applies here</value>
+  </data>
+  <data name="Pick_Sonar_Title" xml:space="preserve">
+    <value>Observed sonar depth</value>
+  </data>
+  <data name="Pick_Sonar_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="Pick_Sonar_Note" xml:space="preserve">
+    <value>The charted depth is still the official one.</value>
+  </data>
+  <data name="Pick_Sonar_Unconfirmed" xml:space="preserve">
+    <value>Not confirmed by enough recent pings, so it isn't compared with the chart.</value>
+  </data>
+  <data name="Pick_Sonar_NoCharted" xml:space="preserve">
+    <value>There's no charted depth here to compare with.</value>
+  </data>
+  <data name="Pick_Sonar_SoundingOnly" xml:space="preserve">
+    <value>The nearest charted depth is a sounding some distance away, so it isn't compared.</value>
+  </data>
+  <data name="Pick_Sonar_NoWaterLevel" xml:space="preserve">
+    <value>Not compared: no water level brings the chart's datum to the waterline.</value>
+  </data>
+  <data name="Pick_Sonar_DatumMismatch" xml:space="preserve">
+    <value>Not compared: the sonar and chart depths are on different datums.</value>
+  </data>
+  <data name="Pick_Sonar_Row_Observed" xml:space="preserve">
+    <value>Sonar</value>
+  </data>
+  <data name="Pick_Sonar_Row_Basis" xml:space="preserve">
+    <value>Measured</value>
+  </data>
+  <data name="Pick_Sonar_Row_Charted" xml:space="preserve">
+    <value>Charted</value>
+  </data>
+  <data name="Pick_Sonar_Row_Adjusted" xml:space="preserve">
+    <value>Charted plus water level</value>
+  </data>
+  <data name="Pick_Sonar_Row_Difference" xml:space="preserve">
+    <value>Difference</value>
+  </data>
+  <data name="Pick_Sonar_Row_Confidence" xml:space="preserve">
+    <value>Confidence</value>
+  </data>
+  <data name="Pick_Sonar_Row_Age" xml:space="preserve">
+    <value>Last seen</value>
+  </data>
+  <data name="Pick_Sonar_WithUncertainty" xml:space="preserve">
+    <value>{0} ± {1}</value>
+  </data>
+  <data name="Pick_Sonar_OnDatum" xml:space="preserve">
+    <value>{0} on {1}</value>
+  </data>
+  <data name="Pick_Sonar_Shallower" xml:space="preserve">
+    <value>{0} shallower than the chart</value>
+  </data>
+  <data name="Pick_Sonar_Deeper" xml:space="preserve">
+    <value>{0} deeper than the chart</value>
+  </data>
+  <data name="Pick_Sonar_Confirmed" xml:space="preserve">
+    <value>{0}, confirmed</value>
+  </data>
+  <data name="Pick_Sonar_NotConfirmed" xml:space="preserve">
+    <value>{0}, not confirmed</value>
+  </data>
+  <data name="Pick_Sonar_SecondsAgo" xml:space="preserve">
+    <value>{0} s ago</value>
+  </data>
+  <data name="Pick_Sonar_MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="Status_DepthBasis_SonarFull" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="Status_DepthBasis_Sonar" xml:space="preserve">
+    <value>Sonar</value>
+  </data>
+  <data name="Status_DepthBasis_SonarSimulated" xml:space="preserve">
+    <value>Simulated sonar</value>
+  </data>
+  <data name="Status_DepthBasis_SonarWaterline" xml:space="preserve">
+    <value>from waterline</value>
+  </data>
+  <data name="Status_DepthBasis_SonarWaterlineUnreduced" xml:space="preserve">
+    <value>from waterline, not reduced</value>
+  </data>
+  <data name="Status_DepthBasis_SonarDatum" xml:space="preserve">
+    <value>on {0}</value>
+  </data>
+  <data name="Status_DepthBasis_SonarWaiting" xml:space="preserve">
+    <value>waiting</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompact" xml:space="preserve">
+    <value>Sonar {0}</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompactSimulated" xml:space="preserve">
+    <value>Sim {0}</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompactWaterline" xml:space="preserve">
+    <value>WL</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompactDatum" xml:space="preserve">
+    <value>CD</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompactUnreduced" xml:space="preserve">
+    <value>WL!</value>
+  </data>
+  <data name="Status_DepthBasis_SonarCompactWaiting" xml:space="preserve">
+    <value>–</value>
+  </data>
+  <data name="Status_DepthBasis_SonarSeparator" xml:space="preserve">
+    <value> · </value>
+  </data>
+  <data name="Status_DepthBasis_SonarAccessible" xml:space="preserve">
+    <value>, live depths: {0}</value>
+  </data>
+  <data name="Status_DepthBasis_SonarOnlyAccessible" xml:space="preserve">
+    <value>Depth basis: {0}</value>
+  </data>
+  <data name="Status_DepthBasisPopup_SonarHeader" xml:space="preserve">
+    <value>LIVE SONAR</value>
+  </data>
+  <data name="Status_DepthBasisPopup_SonarLine" xml:space="preserve">
+    <value>Sonar depths are {0}. They're drawn over the chart's depths and don't change them.</value>
+  </data>
+  <data name="Sonar_Finding_ChartedNoDatum" xml:space="preserve">
+    <value>Charted {0}.</value>
+  </data>
+  <data name="Sonar_Reference_DatumUndeclared" xml:space="preserve">
+    <value>below an undeclared datum</value>
+  </data>
+  <data name="Status_DepthBasis_SonarDatumUndeclared" xml:space="preserve">
+    <value>on an undeclared datum</value>
+  </data>
 </root>

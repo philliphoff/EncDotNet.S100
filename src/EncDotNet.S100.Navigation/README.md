@@ -1042,6 +1042,21 @@ a margin on each side, widening with distance.
 | `UkcBreach` | The observed water leaves less than the required under-keel clearance, by the clearance check's rule. A depth below the waterline needs no water level for this; a reduced one does. |
 | `ChartDiscrepancy` | The sonar reads shoaler than the chart at the present water level by more than `DiscrepancyTolerance` (1 m). Needs a compatible water level. |
 
+To show the sonar beside the chart at one place, such as where the user clicks,
+call `ReadAt`. It compares the two by the same rules, so it agrees with the
+findings:
+
+```csharp
+if (evaluator.ReadAt(new GeoPosition(47.621, -122.36), DateTimeOffset.UtcNow) is { } reading)
+{
+    Console.WriteLine($"Seen {reading.Age.TotalSeconds:F0} s ago: {reading.TrustedDepth}, {reading.Difference} from the chart");
+}
+```
+
+`TrustedDepth` is `null` until enough recent pings confirm the depth, and
+`Difference` is `null` where the chart can't be compared: there's no water level
+on its datum, or the nearest charted depth is a sounding some distance away.
+
 An empty list of findings isn't an all-clear. `HasLiveData` and
 `TrustedFraction` say how much of the corridor the sonar has seen, and
 `ClearancePoints` and `ComparedPoints` how much could be judged. Show those

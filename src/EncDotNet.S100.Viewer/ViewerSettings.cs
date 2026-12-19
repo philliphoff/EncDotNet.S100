@@ -720,6 +720,12 @@ internal sealed partial class ViewerSettings
     public WatchAreaSettings? Watch { get; set; }
 
     /// <summary>
+    /// The forward-looking sonar's settings; <see langword="null"/> until the
+    /// user changes one.
+    /// </summary>
+    public SonarSettings? Sonar { get; set; }
+
+    /// <summary>
     /// User preference for whether the bottom timeline panel is shown.
     /// When true the panel surfaces (in either an empty state or with
     /// a global slider, depending on whether any time-varying dataset

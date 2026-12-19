@@ -741,6 +741,10 @@ and safety contour on the chart are relative to:
   adjustment is on, but no water level applies in view at that time, or every
   depth source in view is on another datum. The pill has a caution icon.
 
+While the [forward-looking sonar](#forward-looking-sonar) is on, the pill also
+names it and what its depths are measured from, such as
+**· Simulated sonar from waterline**, even with no chart loaded.
+
 ### Water level adjustment
 
 In **Settings** > **Chart display** > **Mariner Settings**, **Water level
@@ -2510,6 +2514,29 @@ While own ship starts from or shadows a vessel:
 
 See [Steerable own ship](../../docs/design/steerable-own-ship.md).
 
+### Forward-looking sonar
+
+The **Sonar** panel draws what a forward-looking sonar sees of the seabed ahead
+of own ship, and checks the water ahead. Its depths are shown beside the charted
+ones and never replace them.
+
+- Turn **Forward-looking sonar** on. Pings come from a simulator over the loaded
+  charts, or from the network (**Pings from**). Own ship must be on.
+- **Swath shows** draws observed depths, their difference from the chart, or
+  nothing. Every pane of a split map draws the same swath, under the chart's
+  lines and symbols.
+- **WATER AHEAD** says how much of the water ahead the sonar has seen and what it
+  found there. Too little water, or a seabed more than 1 m shallower than the
+  chart, also raises an alert with the bearing, range and depths.
+- Selecting a place in the swath shows **Observed sonar depth** in **Object
+  information**, with the charted depth, the difference, the confidence and the
+  age.
+- **Add shoal ahead** puts a simulated shoal in front of own ship, to try the
+  alerts.
+
+Sonar support hasn't been tested with sonar hardware, and no manufacturer's
+protocol is decoded. See [Forward-looking sonar](../../docs/live-sonar.md).
+
 ### Pick vessels and other live features
 
 Select (or, on touch, press and hold) an own-ship or AIS symbol to identify it.
@@ -2672,6 +2699,8 @@ folder in your per-user application-data folder. Saved settings include:
 - Whether own ship is on, its position, ordered course and speed, turn rate,
   vessel dimensions and any AIS vessel it started from.
 - Close approach alert limits.
+- The forward-looking sonar's settings, and whether it's on. Simulated shoals and
+  the swath aren't saved.
 - Tags and notes on vessels until they expire, tags you made, and which tags
   are automatic.
 - The basemap and the base-plane rendering settings.
