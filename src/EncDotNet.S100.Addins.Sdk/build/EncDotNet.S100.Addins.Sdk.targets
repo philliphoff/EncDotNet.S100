@@ -1,0 +1,53 @@
+<Project>
+
+  <!--
+    The add-in's identity, from the project's properties:
+
+      AddinId           required; ASCII letters, digits, '.', '-' and '_'
+      AddinVersion      defaults to Version
+      AddinDisplayName  optional
+      AddinDescription  optional
+      AddinPublisher    optional
+
+    They're written into the assembly as AssemblyMetadata attributes, where
+    AddinIdentity.FromAssembly reads them at startup. Nothing is written
+    unless AddinId is set, so a library that references the SDK isn't affected.
+  -->
+  <PropertyGroup Condition="'$(AddinId)' != ''">
+    <AddinVersion Condition="'$(AddinVersion)' == ''">$(Version)</AddinVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AddinId)' != ''">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EncDotNet.S100.AddinId</_Parameter1>
+      <_Parameter2>$(AddinId)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EncDotNet.S100.AddinVersion</_Parameter1>
+      <_Parameter2>$(AddinVersion)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(AddinDisplayName)' != ''">
+      <_Parameter1>EncDotNet.S100.AddinDisplayName</_Parameter1>
+      <_Parameter2>$(AddinDisplayName)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(AddinDescription)' != ''">
+      <_Parameter1>EncDotNet.S100.AddinDescription</_Parameter1>
+      <_Parameter2>$(AddinDescription)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(AddinPublisher)' != ''">
+      <_Parameter1>EncDotNet.S100.AddinPublisher</_Parameter1>
+      <_Parameter2>$(AddinPublisher)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!-- The host's rule for an identifier (AddinIdentifiers.IsValid), checked at build time. -->
+  <Target Name="ValidateAddinIdentity" BeforeTargets="CoreCompile" Condition="'$(AddinId)' != ''">
+    <Error Code="S100ADDIN100"
+           Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(AddinId)', '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$')) Or $(AddinId.Contains('..'))"
+           Text="AddinId '$(AddinId)' isn't a valid add-in identifier: use 1 to 128 ASCII letters, digits, '.', '-' and '_', starting with a letter or digit, with no '..'." />
+    <Error Code="S100ADDIN101"
+           Condition="'$(AddinVersion)' == ''"
+           Text="Add-in '$(AddinId)' has no version: set AddinVersion or Version." />
+  </Target>
+
+</Project>

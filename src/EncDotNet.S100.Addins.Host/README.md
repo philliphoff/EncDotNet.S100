@@ -1,6 +1,8 @@
 # EncDotNet.S100.Addins.Host
 
 General, capability-agnostic out-of-process gRPC add-in host runtime for `EncDotNet.S100`.
+For how add-ins work, see [Add-ins](../../docs/addins.md); to write one, see
+[`EncDotNet.S100.Addins.Sdk`](../EncDotNet.S100.Addins.Sdk/README.md).
 
 ## Features
 

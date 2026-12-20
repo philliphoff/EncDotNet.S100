@@ -10,6 +10,12 @@ month. For package versions and release assets, see
   or ⌃⌘F on macOS) gives the chart the whole screen: no title bar, menu bar,
   activity bar, panels, Time HUD or status bar. Panels you ask for still open.
   See [Show the chart full screen](../src/EncDotNet.S100.Viewer/README.md#show-the-chart-full-screen).
+- **Add-in SDK for .NET.** `EncDotNet.S100.Addins.Sdk` handles what every
+  out-of-process add-in repeats: the socket and `READY` handshake, the
+  `AddinHost` lifecycle service, logging and shutdown. An add-in's options
+  are a `partial record`, and a source generator writes their schema,
+  defaults, binding and checks. See [Create an add-in](create-an-addin.md),
+  and [Add-ins](addins.md) for how SoundCharts finds, reviews and starts them.
 - **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
   swath of the seabed ahead of own ship, or how it differs from the chart, and
   warns of too little water or an uncharted shoal ahead. **Object information**

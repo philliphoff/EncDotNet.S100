@@ -1,6 +1,10 @@
 # EncDotNet.S100.Addins.Protocol
 
-Protobuf and gRPC contracts for EncDotNet.S100 out-of-process add-ins.
+Protobuf and gRPC contracts for EncDotNet.S100 out-of-process add-ins. Hosts
+and add-ins both reference it. To write an add-in in .NET, use
+[`EncDotNet.S100.Addins.Sdk`](../EncDotNet.S100.Addins.Sdk/README.md), which
+handles the handshake below. For how add-ins work, see
+[Add-ins](../../docs/addins.md).
 
 ## Services
 
@@ -31,3 +35,10 @@ When launched locally by `EncDotNet.S100.Addins.Host`:
 3. The host keeps stdin open for the add-in's lifetime; when stdin reaches EOF
    (or `Shutdown` is called), the add-in exits cleanly.
 4. Stderr lines are forwarded to the host's `ILogger`.
+
+## Identifiers and constants
+
+- `AddinCapabilities`: the capability identifiers, the protocol version, the
+  environment variable names and the `READY` prefix.
+- `AddinIdentifiers.IsValid`: the rule for an add-in identifier, which the
+  host and the SDK both check.

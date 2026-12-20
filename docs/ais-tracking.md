@@ -612,6 +612,9 @@ and connect it with `GrpcAisMessageSource` from
 Pass the resulting `GrpcAisMessageSource` to `AggregatedAisFeatureSource` or
 `AisDynamicFeatureSource` like any other `IAisMessageSource`.
 
+For how add-ins are found, reviewed and started, see [Add-ins](addins.md). To
+write an AIS add-in in .NET, see [Create an add-in](create-an-addin.md).
+
 ## Write an in-process AIS driver
 
 To feed AIS from a custom protocol, aggregator or test fixture inside your own
