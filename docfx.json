@@ -7,6 +7,7 @@
             "src/**/*.csproj"
           ],
           "exclude": [
+            "src/EncDotNet.S100.Addins.Sdk.Generators/**",
             "src/EncDotNet.S100.AppHost/**",
             "src/EncDotNet.S100.Datasets.S129.Fusion/**",
             "src/EncDotNet.S100.Diagnostics.Export/**",

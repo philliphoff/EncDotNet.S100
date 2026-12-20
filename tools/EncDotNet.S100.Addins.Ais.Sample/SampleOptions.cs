@@ -7,7 +7,7 @@ internal sealed partial record SampleOptions
 {
     /// <summary>The time between batches of synthetic vessels, in milliseconds.</summary>
     [AddinOption("Update interval (ms)", Description = "Cadence between synthetic vessel batches.")]
-    [Range(10, int.MaxValue)]
+    [Range(10, 60_000)]
     public int IntervalMs { get; init; } = 200;
 
     /// <summary>A token that does nothing, to show how a host resolves a secret.</summary>
