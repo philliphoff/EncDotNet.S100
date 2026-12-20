@@ -236,11 +236,13 @@ public sealed partial class SonarServiceTests
 
         rig.ReportPosition();
         transport.Send(Ping(rig.Time.GetUtcNow()));
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (rig.Service.Coverage.ActiveTileKeys.Count == 0 && DateTime.UtcNow < deadline)
-            await Task.Delay(10, TestContext.Current.CancellationToken);
-        rig.Run(1);
-        Assert.Equal(SonarStatus.Running, rig.Service.Current.Status);
+
+        // The ping is placed on another thread, which draws it in the swath and
+        // then records it as the last ping; wait for a look that sees both, not
+        // only the swath.
+        await rig.LookUntil(
+            () => rig.Service.Current.Status == SonarStatus.Running && rig.Service.Coverage.ActiveTileKeys.Count > 0,
+            TestContext.Current.CancellationToken);
 
         rig.Time.Advance(SonarService.PingTimeout + TimeSpan.FromSeconds(1));
         rig.Run(1);
