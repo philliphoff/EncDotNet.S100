@@ -570,6 +570,22 @@ The map is drawn in Web Mercator (EPSG:3857). Coverage grids in UTM
 coordinate reference systems, which are common for S-102, are reprojected as
 they're drawn.
 
+### Show the chart full screen
+
+To give the chart the whole screen, choose **View** > **Full-Screen Chart**
+(⌃⌘F on macOS) or press F11. The window fills the screen and hides its title
+bar, menu bar, activity bar, side and bottom panels, the Time HUD and the
+status bar. The map's own controls stay. When something is time-aware, the
+map's time stamp stays in place of the Time HUD, so the chart still says what
+time it shows.
+
+The panels are hidden, not closed. Asking for one, such as **View** >
+**Appearance** > **Timeline**, picking a feature, or following a link to a
+panel, shows it without leaving full screen. To leave, press F11 (⌃⌘F on
+macOS) or Esc, or choose **Exit full screen** in the notice shown on entry.
+Esc first ends an active map tool, such as **Measure**. The layout you had
+comes back, and full screen isn't remembered between sessions.
+
 ### Split the map
 
 Show two maps side by side, each panned and zoomed on its own, with the

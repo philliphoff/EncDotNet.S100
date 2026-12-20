@@ -58,6 +58,9 @@
         <KeyBinding Gesture="Ctrl+D" Command="{Binding MapTools.ToggleCrossSectionModeCommand}" />
         <!-- View › Legend (legends D3). -->
         <KeyBinding Gesture="Ctrl+Shift+L" Command="{Binding Layout.ToggleLegendCommand}" />
+        <!-- View › Full-screen chart: F11, and ⌃⌘F as on macOS. -->
+        <KeyBinding Gesture="F11" Command="{Binding Layout.ToggleFullScreenChartCommand}" />
+        <KeyBinding Gesture="Ctrl+Cmd+F" Command="{Binding Layout.ToggleFullScreenChartCommand}" />
         <!-- Help › Chart reference (#1637). -->
         <KeyBinding Gesture="Ctrl+Shift+K" Command="{Binding Layout.ShowChartReferenceCommand}" />
         <!-- Enter / Backspace are tool actions while a tool is active: see MapToolKeys. -->
@@ -305,7 +308,9 @@
           menu bar; on Windows and Linux it renders the same menu inline at
           the top of the window so the File/View menus are reachable there.
         -->
-        <NativeMenuBar DockPanel.Dock="Top"
+        <!-- Hidden in the full-screen chart (MainWindow.FullScreen.cs). -->
+        <NativeMenuBar x:Name="InWindowMenuBar"
+                       DockPanel.Dock="Top"
                        IsVisible="{OnPlatform true, macOS=false}" />
 
         <!-- Status bar at bottom -->
@@ -315,7 +320,7 @@
                 BorderThickness="0,1,0,0"
                 Padding="8,4"
                 Height="30"
-                IsVisible="{Binding Layout.IsStatusBarVisible}">
+                IsVisible="{Binding Layout.IsStatusBarShown}">
             <DockPanel x:Name="StatusBarDock" LastChildFill="False">
                 <DockPanel.Styles>
                     <!-- Shared vertical divider between status-bar items. Each
@@ -509,8 +514,9 @@
             </DockPanel>
         </Border>
 
-        <!-- Activity bar (narrow icon strip on far left) -->
+        <!-- Activity bar (narrow icon strip on far left); hidden in the full-screen chart -->
         <Border DockPanel.Dock="Left"
+                IsVisible="{Binding !Layout.IsFullScreenChart}"
                 Background="{DynamicResource BackgroundColor}"
                 BorderBrush="{DynamicResource BorderColor}"
                 BorderThickness="0,0,1,0"

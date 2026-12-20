@@ -210,6 +210,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         }, RoutingStrategies.Tunnel);
         MapArea.AddHandler(PointerPressedEvent, (_, _) => _viewModel.Layout.FoldOverlaidRightDock(),
             RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        // View › Full-Screen Chart (F11): the chart takes the whole screen.
+        InitializeFullScreenChart();
         SizeChanged += (_, e) => _viewModel.Layout.WindowWidth = e.NewSize.Width;
 
         // The maps (#1729, #1730, #1732): a MapView per pane owns the map host

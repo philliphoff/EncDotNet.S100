@@ -521,6 +521,19 @@
   <data name="Menu_StatusBar" xml:space="preserve">
     <value>Status Bar</value>
   </data>
+  <data name="Menu_FullScreenChart" xml:space="preserve">
+    <value>Full-Screen Chart</value>
+  </data>
+  <data name="FullScreen_EnteredTitle" xml:space="preserve">
+    <value>Full-screen chart</value>
+  </data>
+  <data name="FullScreen_EnteredMessageFormat" xml:space="preserve">
+    <value>Press {0} or Esc to show the panels and toolbars again.</value>
+    <comment>{0} is the shortcut: F11, or ⌃⌘F on macOS.</comment>
+  </data>
+  <data name="FullScreen_Exit" xml:space="preserve">
+    <value>Exit full screen</value>
+  </data>
   <data name="Menu_Timeline" xml:space="preserve">
     <value>Timeline</value>
   </data>
