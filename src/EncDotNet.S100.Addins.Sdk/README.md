@@ -120,7 +120,7 @@ Nullable versions of each are supported. A blank value counts as missing.
 
 | SDK release | Core protocol version | Capabilities |
 |---|---|---|
-| First release with the SDK | 1 | Any, through `AddCapability`; `ais.provider.v1` and `position.provider.v1` are defined in the protocol package |
+| First release with the SDK | 1 | Any, through `AddCapability`; `ais.provider.v1`, `position.provider.v1` and `sonar.provider.v1` are defined in the protocol package |
 
 The SDK is released with the repository's other packages and shares their
 version.

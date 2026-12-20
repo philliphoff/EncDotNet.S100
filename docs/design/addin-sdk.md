@@ -77,8 +77,9 @@ Some rules are easy to break and aren't visible in the generated types:
 | `EncDotNet.S100.Addins.Sdk.Testing` | `AddinTestHost`, a test client per capability, and a conformance suite per capability |
 | `EncDotNet.S100.Addins.Templates` | `dotnet new s100-addin` |
 
-A future capability, such as `sonar.provider.v1` from
-[Sonar inputs](sonar-inputs.md#add-ins), adds one `Sdk.<Capability>` package.
+Each further capability adds one `Sdk.<Capability>` package. `sonar.provider.v1`
+([Sonar inputs](sonar-inputs.md#add-ins)), now in the protocol, would add
+`EncDotNet.S100.Addins.Sdk.Sonar`.
 
 Reading SoundCharts' own ship, depths and other context from an add-in is a
 protocol and host change, proposed separately in

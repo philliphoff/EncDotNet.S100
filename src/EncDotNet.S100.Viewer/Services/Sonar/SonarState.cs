@@ -25,8 +25,8 @@ internal sealed record SonarConfiguration
     public bool IsOn { get; init; }
 
     /// <summary>
-    /// The sonars, the simulator first. At most one of the simulator and the
-    /// recordings is on, and then no live sonar is.
+    /// The sonars, the simulator first. At most one that's simulated or a
+    /// recording is on, and then no live sonar is.
     /// </summary>
     public IReadOnlyList<SonarInput> Inputs { get; init; } = [SonarInput.Simulator];
 
@@ -165,6 +165,8 @@ internal sealed record SonarConfiguration
                 Name = string.IsNullOrWhiteSpace(input.Name) ? null : input.Name,
                 Address = input.Address ?? string.Empty,
                 ClockCorrection = clock,
+                Options = input.Options is { Count: > 0 } options ? options : null,
+                IsSimulated = input.IsSimulated,
             };
             read = read.WithInput(Placed(next, input.TransducerAftOfBowMetres, input.TransducerStarboardMetres, input.TransducerDepthMetres) with { IsOn = input.IsOn });
         }
@@ -186,6 +188,8 @@ internal sealed record SonarConfiguration
         Name = input.Name,
         Address = input.Address.Length == 0 ? null : input.Address,
         IsOn = input.IsOn,
+        Options = input.Options is { Count: > 0 } options ? new(options) : null,
+        IsSimulated = input.IsSimulated,
         TransducerAftOfBowMetres = input.TransducerAftOfBow,
         TransducerStarboardMetres = input.TransducerStarboard,
         TransducerDepthMetres = input.TransducerDepth,

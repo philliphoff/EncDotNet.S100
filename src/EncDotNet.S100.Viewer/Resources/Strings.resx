@@ -12834,6 +12834,9 @@
   <data name="Addins_Capability_PositionProviderV1" xml:space="preserve">
     <value>Own-ship position provider</value>
   </data>
+  <data name="Addins_Capability_SonarProviderV1" xml:space="preserve">
+    <value>Sonar provider</value>
+  </data>
   <data name="Addins_PublisherNotVerified" xml:space="preserve">
     <value>Not verified</value>
   </data>
@@ -15239,7 +15242,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Running</value>
   </data>
   <data name="Sonar_Status_Simulated" xml:space="preserve">
-    <value>Simulated: made up from the loaded charts, not measured</value>
+    <value>Simulated: made up, not measured</value>
   </data>
   <data name="Sonar_Header_Swath" xml:space="preserve">
     <value>SWATH</value>
@@ -15596,7 +15599,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Sonar inputs</value>
   </data>
   <data name="Settings_SonarInputs_Help" xml:space="preserve">
-    <value>Sonars for the Sonar panel. Every live sonar that's on adds to one swath. The simulator and recordings are used on their own: turning one on turns the others off.</value>
+    <value>Sonars for the Sonar panel. Every live sonar that's on adds to one swath. Simulators and recordings are used on their own: turning one on turns the others off.</value>
   </data>
   <data name="SonarInputs_AddNetwork" xml:space="preserve">
     <value>Add network sonar</value>
@@ -15689,7 +15692,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>This file doesn't exist.</value>
   </data>
   <data name="Tooltip_SonarInputs_On" xml:space="preserve">
-    <value>Use this sonar. The simulator and recordings are used on their own.</value>
+    <value>Use this sonar. Simulators and recordings are used on their own.</value>
   </data>
   <data name="SonarInputs_State_Off" xml:space="preserve">
     <value>Off</value>
@@ -15714,6 +15717,39 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="SonarInputs_State_Finished" xml:space="preserve">
     <value>The recording has ended</value>
+  </data>
+  <data name="SonarInputs_AddRemote" xml:space="preserve">
+    <value>Add remote endpoint</value>
+  </data>
+  <data name="Tooltip_SonarInputs_AddRemote" xml:space="preserve">
+    <value>Add a program on another computer that offers a sonar the way an add-in does</value>
+  </data>
+  <data name="Tooltip_SonarInputs_FindAddins" xml:space="preserve">
+    <value>Look for sonar add-ins in the add-ins folder</value>
+  </data>
+  <data name="SonarInputs_NoNewAddinsFormat" xml:space="preserve">
+    <value>No new sonar add-ins found in {0}.</value>
+  </data>
+  <data name="SonarInputs_Hint_Remote" xml:space="preserve">
+    <value>https://boat-pi.local:7443</value>
+  </data>
+  <data name="SonarInputs_Error_Remote" xml:space="preserve">
+    <value>Enter an address such as https://boat-pi.local:7443, with no user name, password or path. http works only with localhost.</value>
+  </data>
+  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
+    <value>Keys can't be saved on this computer, so this one wasn't kept.</value>
+  </data>
+  <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
+    <value>Connected: {0}. It's a simulator: its depths are made up, so it's used on its own.</value>
+  </data>
+  <data name="SonarInputs_Simulated" xml:space="preserve">
+    <value>Simulated: its depths are made up, so it's used on its own</value>
+  </data>
+  <data name="SonarInputs_ReviewName" xml:space="preserve">
+    <value>Review {0}</value>
+  </data>
+  <data name="Tooltip_SonarInputs_Review" xml:space="preserve">
+    <value>See what this add-in is and choose whether it may run</value>
   </data>
   <data name="FilePicker_SonarRecordingTitle" xml:space="preserve">
     <value>Pick a sonar recording</value>

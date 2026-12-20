@@ -5,8 +5,9 @@ using EncDotNet.S100.Datasets.Pipelines;
 namespace EncDotNet.S100.Addins.Tests;
 
 /// <summary>
-/// Tests that launch the sample add-in process (<c>dotnet EncDotNet.S100.Addins.Ais.Sample.dll</c>).
-/// They run one at a time, after <see cref="SampleAddinWarmup"/> has started the sample once.
+/// Tests that launch a sample add-in process (<c>dotnet EncDotNet.S100.Addins.Ais.Sample.dll</c>
+/// or <c>Sonar.Sample.dll</c>). They run one at a time, after <see cref="SampleAddinWarmup"/> has
+/// started each sample once.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,7 +39,7 @@ public sealed class SampleAddinCollection : ICollectionFixture<SampleAddinWarmup
     public static readonly TimeSpan WaitTimeout = new OutOfProcAddinOptions().StartupTimeout + TimeSpan.FromSeconds(15);
 }
 
-/// <summary>Starts and stops the sample add-in once before the tests in <see cref="SampleAddinCollection"/>.</summary>
+/// <summary>Starts and stops each sample add-in once before the tests in <see cref="SampleAddinCollection"/>.</summary>
 public sealed class SampleAddinWarmup : IAsyncLifetime
 {
     /// <summary>
@@ -50,20 +51,26 @@ public sealed class SampleAddinWarmup : IAsyncLifetime
     /// <inheritdoc />
     public async ValueTask InitializeAsync()
     {
+        await StartAsync("sample.ais.simulator", "EncDotNet.S100.Addins.Ais.Sample", AddinCapabilities.AisProviderV1);
+        await StartAsync("sample.sonar.seabed", "EncDotNet.S100.Addins.Sonar.Sample", AddinCapabilities.SonarProviderV1);
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private static async Task StartAsync(string id, string sample, string capability)
+    {
         await using var host = new OutOfProcAddinHost(
             new AddinManifestFile
             {
-                Id = "sample.ais.simulator",
+                Id = id,
                 Version = "1.0.0",
                 Executable = "dotnet",
-                Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll()],
-                Capabilities = [AddinCapabilities.AisProviderV1],
+                Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll(sample)],
+                Capabilities = [capability],
                 Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
             },
             new OutOfProcAddinOptions { StartupTimeout = FirstStartTimeout });
         await host.StartAsync(TestContext.Current.CancellationToken);
     }
-
-    /// <inheritdoc />
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

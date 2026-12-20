@@ -49,13 +49,14 @@ can't be compared with the chart.
    | **Add network sonar** | SoundCharts' own ping message, over UDP or TCP | `udp:10120` to listen, `tcp://192.168.1.50:10120` to connect |
    | **Add NMEA 0183 sounder** | The depth sentences `DPT` and `DBT` | `udp:10110` to listen, `tcp://192.168.1.50:10110` to connect |
    | **Add recording** | A file of recorded pings. See [Play a recording](#play-a-recording). | |
+   | **Add remote endpoint** | An add-in's service on another computer. See [Use an add-in](#use-an-add-in). | `https://boat-pi.local:7443` |
 
 3. Set [where the transducer is](#set-up-the-transducer), and select **Save**.
 
 The **Sonar** panel shows what each input is doing, and has its switch.
 
-No manufacturer's protocol is decoded, so a forward-looking sonar needs a bridge
-that sends the ping message, which
+No manufacturer's protocol is decoded, so a forward-looking sonar needs an
+[add-in](#use-an-add-in), or a bridge that sends the ping message, which
 [Sonar transports and ingest](design/sonar-transports.md) describes. Own ship
 must have a live position and heading to place the pings. If an input says that
 pings arrive but own ship's position isn't known at their times, the sonar's
@@ -66,17 +67,43 @@ you trust.
 
 To use an input for one run only, start SoundCharts with `--sonar-input`, for
 example `--sonar-input udp:10120`. The other forms are `simulator`,
-`nmea:udp:10110` and `recording:PATH`. The input, and which switches are on
+`nmea:udp:10110`, `recording:PATH` and `https://HOST:PORT` for a remote
+endpoint. The input, and which switches are on
 during that run, aren't saved.
+
+### Use an add-in
+
+An add-in is a separate program that reads a sonar, usually with its
+manufacturer's software, and sends the pings to SoundCharts.
+
+1. In **Sonar inputs**, select **Open add-ins folder**, and put the add-in's
+   folder there.
+2. Select **Find add-ins**. The add-in appears in the list, switched off.
+3. Select **Review…**, check what the add-in is, and select **Run add-in** if
+   you trust it. SoundCharts asks again when the add-in's files change.
+4. Select **Edit…** to set its options and
+   [where the transducer is](#set-up-the-transducer), and then turn it on.
+
+For an add-in on another computer, select **Add remote endpoint**. The address
+must use `https`, unless it's on this computer. **Test connection** asks the
+endpoint what it is without sending it any key, and then shows its options. When
+you change the address, the options and keys of the old one are dropped.
+
+An add-in says whether its pings are made up. One that does is marked as
+simulated and used on its own, like the simulator. If other sonars are on when
+it says so, it's switched off and they stay on.
+
+To write an add-in, see
+[EncDotNet.S100.Addins.Sonar](../src/EncDotNet.S100.Addins.Sonar/README.md).
 
 ### Use several sonars
 
 Every live input that's on adds to the same swath. Where two of them overlap,
 the shallower confirmed depth counts. The order of the list has no meaning.
 
-The simulator and recordings are used on their own, so their depths never mix
+Simulators and recordings are used on their own, so their depths never mix
 with live ones. Turning one on turns the other inputs off, and turning a live
-input on turns the simulator and recordings off.
+input on turns simulators and recordings off.
 
 When an input fails, the others go on, and the panel says what's wrong with it.
 

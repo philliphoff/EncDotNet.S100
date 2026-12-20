@@ -37,6 +37,7 @@ can start it with only the environment and secrets it was given.
 | [`EncDotNet.S100.Addins.Host`](../src/EncDotNet.S100.Addins.Host/README.md) | Hosts | Discovery, fingerprints, the trust store, process start, supervision and restart, secret scoping |
 | [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
+| [`EncDotNet.S100.Addins.Sonar`](../src/EncDotNet.S100.Addins.Sonar/README.md) | Hosts | `GrpcSonarSource`, an `ISonarSource` over `sonar.provider.v1` |
 
 ## Capabilities
 
@@ -48,6 +49,7 @@ and SoundCharts uses it only for those.
 |---|---|---|
 | `ais.provider.v1` | `encdotnet.s100.addins.ais.v1.AisProvider` | An AIS input, in the Library under **Live feeds** > **AIS targets** |
 | `position.provider.v1` | `encdotnet.s100.addins.position.v1.PositionProvider` | An own-ship position input, in **Settings** > **Vessels** |
+| `sonar.provider.v1` | `encdotnet.s100.addins.sonar.v1.SonarProvider` | A sonar input, in **Sonar inputs**. See [Live sonar](live-sonar.md#use-an-add-in). |
 
 Every add-in also serves `encdotnet.s100.addins.v1.AddinHost`:
 
@@ -158,7 +160,7 @@ add-in.
 
 ## Remote endpoints
 
-An AIS or position provider can also run on another computer, or on this one
+An AIS, position or sonar provider can also run on another computer, or on this one
 outside SoundCharts' control. The user adds it by address with
 **Remote endpoint**. SoundCharts doesn't start or review it, and sends it no
 secrets from environment variables. Outside `localhost`, the address must use

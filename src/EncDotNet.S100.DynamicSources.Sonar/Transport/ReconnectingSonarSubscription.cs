@@ -21,8 +21,13 @@ public sealed record SonarReconnectOptions
     }
 }
 
-/// <summary>The status and reconnection shared by the built-in sources.</summary>
-internal abstract class ReconnectingSonarSubscription(
+/// <summary>The status and reconnection shared by sonar sources.</summary>
+/// <param name="description">The source, for the log.</param>
+/// <param name="reconnects">Whether to open the source again when it fails or ends: all but a recording.</param>
+/// <param name="options">The waits between reconnections.</param>
+/// <param name="timeProvider">The clock the waits run on.</param>
+/// <param name="logger">Receives failures and the first rejected message.</param>
+public abstract class ReconnectingSonarSubscription(
     string description,
     bool reconnects,
     SonarReconnectOptions options,
@@ -36,8 +41,10 @@ internal abstract class ReconnectingSonarSubscription(
     private long _rejected;
     private int _reading;
 
+    /// <inheritdoc />
     public event EventHandler? StatusChanged;
 
+    /// <inheritdoc />
     public SonarSourceStatus Status
     {
         get
@@ -49,6 +56,7 @@ internal abstract class ReconnectingSonarSubscription(
         }
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<DecodedSonarPing> ReadPingsAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         if (Interlocked.Exchange(ref _reading, 1) != 0)
@@ -75,9 +83,10 @@ internal abstract class ReconnectingSonarSubscription(
                                 break;
                             }
                         }
-                        catch (Exception ex) when (reconnects && !cancellationToken.IsCancellationRequested)
+                        catch (Exception ex) when (reconnects || cancellationToken.IsCancellationRequested)
                         {
-                            error = ex.Message;
+                            // A source can have its own exception for a cancelled read; it's thrown as a cancellation below.
+                            error = Describe(ex);
                             break;
                         }
 
@@ -103,14 +112,32 @@ internal abstract class ReconnectingSonarSubscription(
         }
         finally
         {
+            await CloseAsync().ConfigureAwait(false);
             SetState(SonarConnectionState.Stopped, null);
             Volatile.Write(ref _reading, 0);
         }
     }
 
     /// <summary>Opens the input once and reads it, with the pings of each message.</summary>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The pings of each message; none for a message without any.</returns>
     protected abstract IAsyncEnumerable<IReadOnlyList<DecodedSonarPing>> ReadMessagesAsync(CancellationToken cancellationToken);
 
+    /// <summary>Releases what was kept between connections. It's called once, when the reading ends.</summary>
+    /// <returns>A task for the release.</returns>
+    protected virtual ValueTask CloseAsync() => ValueTask.CompletedTask;
+
+    /// <summary>What to show the user for a failure.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <returns>The text.</returns>
+    protected virtual string Describe(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception.Message;
+    }
+
+    /// <summary>Counts a message in <see cref="Status"/>.</summary>
+    /// <param name="understood">Whether it could be decoded.</param>
     protected void CountMessage(bool understood)
     {
         Interlocked.Increment(ref _received);
@@ -120,6 +147,9 @@ internal abstract class ReconnectingSonarSubscription(
         }
     }
 
+    /// <summary>Changes the state in <see cref="Status"/>.</summary>
+    /// <param name="state">The state.</param>
+    /// <param name="error">Why it failed, or <c>null</c>.</param>
     protected void SetState(SonarConnectionState state, string? error)
     {
         lock (_gate)

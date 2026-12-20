@@ -24,6 +24,11 @@ month. For package versions and release assets, see
   simulator, each with its own transducer position and clock correction. All
   live ones that are on add to one swath. See
   [Connect a sonar](live-sonar.md#connect-a-sonar).
+- **Sonar add-ins.** A program that reads a manufacturer's sonar can send its
+  pings to SoundCharts as an add-in, on the same computer or another, through
+  the new `sonar.provider.v1` service. See
+  [Use an add-in](live-sonar.md#use-an-add-in) and
+  [EncDotNet.S100.Addins.Sonar](../src/EncDotNet.S100.Addins.Sonar/README.md).
 - **Sonar tools for agents.** SoundCharts' MCP server has `get_sonar_status`,
   `sample_sonar_depth` and `list_sonar_findings`. They give what the **Sonar**
   panel and **Object information** show. See

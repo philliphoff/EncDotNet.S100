@@ -175,6 +175,8 @@ See [Custom catalogues and validation](catalogues-and-validation.md).
 - `GrpcAisMessageSource` and `AisEndpointProbe` (`EncDotNet.S100.Addins.Ais`),
   with `AddinDiscovery`, `AddinHostManager` and `OutOfProcAddinHost`
   (`EncDotNet.S100.Addins.Host`): out-of-process and remote gRPC AIS add-ins.
+- `GrpcSonarSource` and `SonarEndpointProbe` (`EncDotNet.S100.Addins.Sonar`):
+  the same for a sonar's pings.
 - `NdbcObservationSource` (`EncDotNet.S100.DynamicSources.Ndbc`),
   `NmeaWeatherSource` (`EncDotNet.S100.DynamicSources.Nmea`) and `NmeaDecoder`
   (`EncDotNet.S100.Nmea`): live buoy observations and NMEA 0183 instrument

@@ -97,7 +97,7 @@ public sealed partial class SonarServiceTests
         using var rig = new SonarRig();
         rig.ReportPosition();
         rig.Run(5);
-        Assert.Same(SonarSnapshot.Off, rig.Service.Current);
+        Assert.Equal(SonarStatus.Off, rig.Service.Current.Status);
         Assert.Empty(rig.Service.Coverage.ActiveTileKeys);
 
         rig.State.Update(c => c with { IsOn = true });
