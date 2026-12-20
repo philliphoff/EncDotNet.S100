@@ -114,6 +114,8 @@
       href: EncDotNet.S100.Addins.Host/README.md
     - name: EncDotNet.S100.Addins.Ais
       href: EncDotNet.S100.Addins.Ais/README.md
+    - name: EncDotNet.S100.Addins.Sonar
+      href: EncDotNet.S100.Addins.Sonar/README.md
     - name: EncDotNet.S100.DynamicSources.Ndbc
       href: EncDotNet.S100.DynamicSources.Ndbc/README.md
     - name: EncDotNet.S100.DynamicSources.Nmea

@@ -12,7 +12,7 @@ namespace EncDotNet.S100.Addins.Tests;
 [Collection(SampleAddinCollection.Name)]
 public sealed class OutOfProcGrpcAisAddinTests
 {
-    internal static string FindSampleAddinDll()
+    internal static string FindSampleAddinDll(string sample = "EncDotNet.S100.Addins.Ais.Sample")
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
@@ -23,11 +23,11 @@ public sealed class OutOfProcGrpcAisAddinTests
                     var candidate = Path.Combine(
                         dir.FullName,
                         "tools",
-                        "EncDotNet.S100.Addins.Ais.Sample",
+                        sample,
                         "bin",
                         config,
                         "net10.0",
-                        "EncDotNet.S100.Addins.Ais.Sample.dll");
+                        sample + ".dll");
                     if (File.Exists(candidate))
                     {
                         return candidate;

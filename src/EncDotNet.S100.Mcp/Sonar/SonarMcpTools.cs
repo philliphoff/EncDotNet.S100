@@ -30,8 +30,8 @@ public static class SonarMcpTools
         ArgumentNullException.ThrowIfNull(inner);
         var del = () => McpToolDispatch.Translate(inner.Invoke());
         return Tool(del, GetSonarStatusTool.Name,
-            "Reads the live forward-looking sonar: status ('running', or why not), source ('simulator' makes pings up from the "
-            + "loaded charts, 'network' is a sonar), lastPingAt, the swath's bounds and cell size, and what its depths are measured "
+            "Reads the live forward-looking sonar: status ('running', or why not), source ('live', 'simulator' for made-up "
+            + "pings, or 'recording'), each of the inputs, lastPingAt, the swath's bounds and cell size, and what its depths are measured "
             + "from (verticalReference, verticalDatum, waterLevel). Call it before sample_sonar_depth. Read-only.");
     }
 

@@ -2521,11 +2521,11 @@ of own ship, and checks the water ahead. Its depths are shown beside the charted
 ones and never replace them.
 
 - Turn **Forward-looking sonar** on. Pings come from a simulator over the loaded
-  charts, from sonars on the network, or from a recording. **INPUTS** shows what
+  charts, from sonars on the network, from an add-in, or from a recording. **INPUTS** shows what
   each one is doing and has its switch, and **Set up inputs…** opens **Settings**
   > **Vessels** > **Sonar inputs** to add and change them. Own ship must be on,
   except for a recording.
-- All live inputs that are on add to one swath. The simulator and recordings are
+- All live inputs that are on add to one swath. Simulators and recordings are
   used on their own.
 - **Swath shows** draws observed depths, their difference from the chart, or
   nothing. Every pane of a split map draws the same swath, under the chart's
@@ -2932,7 +2932,7 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--display-category <CATEGORY>` | `DisplayBase`, `Standard`, `OtherInformation` or `All`. |
 | `--basemap <MODE>` | `None`, `Offline` or `Online`. The older values `true` and `false` mean `Online` and `None`. |
 | `--time-step <STEP>` | Go to this time step: a zero-based index or an ISO 8601 UTC timestamp. |
-| `--sonar-input <SPEC>` | Turn on the [forward-looking sonar](#forward-looking-sonar) with this input for this run only: `simulator`, `udp:PORT`, `tcp://HOST:PORT`, `nmea:udp:PORT`, `nmea:tcp://HOST:PORT` or `recording:PATH`. |
+| `--sonar-input <SPEC>` | Turn on the [forward-looking sonar](#forward-looking-sonar) with this input for this run only: `simulator`, `udp:PORT`, `tcp://HOST:PORT`, `nmea:udp:PORT`, `nmea:tcp://HOST:PORT`, `recording:PATH` or `https://HOST:PORT`. |
 | `--own-ship-pos <LAT,LON>` | Turn on the simulated own ship and place it here. It keeps its speed, so after a restart it stays held unless you also pass `--own-ship-sog`. |
 | `--own-ship-cog <DEG>` | Own-ship course over ground, in degrees true, from 0 up to (but not including) 360. Without `--own-ship-pos` it is an ordered course that own ship turns toward. |
 | `--own-ship-sog <MS>` | Own-ship speed over ground, in metres per second, 0 or more. |

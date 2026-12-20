@@ -127,7 +127,7 @@ internal sealed class ViewerCommandSettings : CommandSettings
     public string? OwnShipInput { get; set; }
 
     [CommandOption("--sonar-input <SPEC>")]
-    [Description("Turn on the forward-looking sonar with this input for this run only: simulator, udp:PORT, udp://ADDRESS:PORT or tcp://HOST:PORT for ping messages, nmea:udp:PORT or nmea:tcp://HOST:PORT for an echo sounder, or recording:PATH.")]
+    [Description("Turn on the forward-looking sonar with this input for this run only: simulator, udp:PORT, udp://ADDRESS:PORT or tcp://HOST:PORT for ping messages, nmea:udp:PORT or nmea:tcp://HOST:PORT for an echo sounder, recording:PATH, or https://HOST:PORT for a remote endpoint.")]
     public string? SonarInput { get; set; }
 
     // ── Logging / diagnostics ────────────────────────────────────────

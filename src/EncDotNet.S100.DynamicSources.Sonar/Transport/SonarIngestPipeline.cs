@@ -214,6 +214,16 @@ public sealed class SonarIngestPipeline
                 continue;
             }
 
+            if (ping.Motion is { } motion)
+            {
+                pose = pose with
+                {
+                    Pitch = motion.Pitch ?? pose.Pitch,
+                    Roll = motion.Roll ?? pose.Roll,
+                    HeaveMetres = motion.HeaveMetres ?? pose.HeaveMetres,
+                };
+            }
+
             _deliver(new SonarPing(_source.Metadata.Id, pose, _offsets, ping.MaxRangeMetres, ping.HorizontalFieldOfViewDegrees, ping.Returns));
             Interlocked.Increment(ref _delivered);
             lock (_gate)

@@ -27,8 +27,12 @@ internal sealed record SonarEnvironment
     /// <summary>Whether a water level with no declared datum is applied anyway. Called on any thread.</summary>
     public required Func<bool> ApplyUndeclaredDatum { get; init; }
 
-    /// <summary>Makes the source of a live input, or gives <see langword="null"/> when its address isn't understood.</summary>
+    /// <summary>Makes the source of a live input, or gives <see langword="null"/> when its address isn't understood.
+    /// Throws <see cref="InvalidOperationException"/>, with the reason for the user, when it can't be used.</summary>
     public required Func<SonarInput, ISonarSource?> OpenSource { get; init; }
+
+    /// <summary>Gives a value that changes when an open input must be opened again. Called on any thread.</summary>
+    public required Func<SonarInput, object?> SourceVersion { get; init; }
 
     /// <summary>The clock.</summary>
     public required TimeProvider Time { get; init; }
@@ -83,7 +87,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     private volatile LookAheadEvaluator? _evaluator;
     private DateTimeOffset _referencesReadAt;
     private OwnShipPoses? _poses;
-    private volatile SonarSnapshot _current = SonarSnapshot.Off;
+    private volatile SonarSnapshot _current;
     private volatile bool _clearRequested;
     private volatile bool _disposed;
 
@@ -97,6 +101,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         _state = state;
         _environment = environment;
         _timer = environment.Time.CreateTimer(_ => Look(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _current = SwitchedOff(state.Current);
         _state.Changed += OnStateChanged;
         if (_state.Current.IsOn)
             _timer.Change(Interval, Interval);
@@ -177,6 +182,11 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         }
     }
 
+    private static SonarSnapshot SwitchedOff(SonarConfiguration configuration) => new(configuration, SonarStatus.Off)
+    {
+        Inputs = [.. configuration.Inputs.Select(static i => new SonarInputStatus(i, i.IsOn ? SonarInputState.Ready : SonarInputState.Off))],
+    };
+
     private void OnStateChanged(object? sender, EventArgs e) => Wake();
 
     private void Wake()
@@ -204,10 +214,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
                 // Switched on again while this look was stopping it.
                 if (_state.Current.IsOn)
                     Wake();
-                _current = new SonarSnapshot(configuration, SonarStatus.Off)
-                {
-                    Inputs = [.. configuration.Inputs.Select(static i => new SonarInputStatus(i, i.IsOn ? SonarInputState.Ready : SonarInputState.Off))],
-                };
+                _current = SwitchedOff(configuration);
             }
             else
             {
@@ -335,7 +342,9 @@ internal sealed class SonarService : ISonarDepths, IDisposable
 
         // Soundings can't be taken out of the swath one input at a time, and those from
         // another place on the hull or on another reference can't be mixed.
-        var ended = _runs.FindAll(run => !configuration.InputsOn.Any(i => i.SoundsLike(run.Input)) || run.Offsets != run.Input.Offsets(geometry));
+        var ended = _runs.FindAll(run => !configuration.InputsOn.Any(i => i.SoundsLike(run.Input))
+            || run.Offsets != run.Input.Offsets(geometry)
+            || !Equals(run.Version, run.Input.Kind == SonarInputKind.Recording ? null : _environment.SourceVersion(run.Input)));
         var newSonar = _source is null || before is null
             || ended.Count > 0
             || before.SourceKind != kind
@@ -430,7 +439,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
 
     private void StartInputs(SonarConfiguration configuration, DynamicVesselGeometry? geometry)
     {
-        if (configuration.SourceKind != SonarSourceKind.Live)
+        if (!configuration.InputsOn.Any(static i => i.Kind is not (SonarInputKind.Simulator or SonarInputKind.Recording)))
         {
             _poses?.Dispose();
             _poses = null;

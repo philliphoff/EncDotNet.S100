@@ -3,6 +3,7 @@ using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.Secrets;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
@@ -75,6 +76,9 @@ internal sealed class SonarInputRun : IDisposable
     /// <summary>Where its transducer is.</summary>
     public SonarTransducerOffsets Offsets { get; }
 
+    /// <summary>The <see cref="SonarEnvironment.SourceVersion"/> that was opened.</summary>
+    public object? Version { get; private init; }
+
     /// <summary>How far a recording's times are moved to play it now; zero for a live input, and until a recording is open.</summary>
     public TimeSpan TimeOffset => _replay?.TimeOffset ?? TimeSpan.Zero;
 
@@ -88,11 +92,19 @@ internal sealed class SonarInputRun : IDisposable
     public static SonarInputRun Live(
         SonarInput input, SonarTransducerOffsets offsets, SonarEnvironment environment, SonarPoseHistory poses, Action<SonarPing> deliver)
     {
-        var run = new SonarInputRun(input, offsets, environment, deliver);
-        if (environment.OpenSource(input) is { } source)
-            run.Start(source, poses, TimeSpan.Zero);
-        else
-            run._failure = SonarInput.AddressError(input.Kind, input.Address) ?? input.Address;
+        var run = new SonarInputRun(input, offsets, environment, deliver) { Version = environment.SourceVersion(input) };
+        try
+        {
+            if (environment.OpenSource(input) is { } source)
+                run.Start(source, poses, TimeSpan.Zero);
+            else
+                run._failure = SonarInput.AddressError(input.Kind, input.Address) ?? input.Address;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or SecretStoreException)
+        {
+            run._failure = ex.Message;
+        }
+
         return run;
     }
 

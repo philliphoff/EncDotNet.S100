@@ -62,16 +62,24 @@ public sealed class SonarInputSettings
     /// <summary>The input's id, which stays the same when it's renamed.</summary>
     public string? Id { get; set; }
 
-    /// <summary>Where its pings come from: <c>Simulator</c>, <c>PingFrames</c>, <c>Nmea</c> or <c>Recording</c>.</summary>
+    /// <summary>Where its pings come from: <c>Simulator</c>, <c>PingFrames</c>, <c>Nmea</c>, <c>Recording</c>, <c>Addin</c> or <c>Remote</c>.</summary>
     public string? Kind { get; set; }
 
     /// <summary>The user's name for it, or <see langword="null"/> for the default.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Name { get; set; }
 
-    /// <summary>Its address, or a recording's file.</summary>
+    /// <summary>Its address, a recording's file, or an add-in's id.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Address { get; set; }
+
+    /// <summary>An add-in's or endpoint's options; a secret is a reference to the secret store.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Options { get; set; }
+
+    /// <summary>Whether an add-in or endpoint has said that its pings are made up.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsSimulated { get; set; }
 
     /// <summary>Whether it's used while the sonar is on.</summary>
     public bool IsOn { get; set; }

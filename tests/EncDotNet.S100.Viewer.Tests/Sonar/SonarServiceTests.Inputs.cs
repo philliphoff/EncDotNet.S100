@@ -1,8 +1,10 @@
+using EncDotNet.S100.Addins.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Sonar;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -62,6 +64,8 @@ public sealed partial class SonarServiceTests
     public void An_input_for_one_run_is_not_saved_and_neither_are_the_switches()
     {
         using var rig = new SonarRig(c => c.WithInput(SonarRig.Sonar("1")));
+        using (var restarted = new SonarRig())
+            Assert.Equal(SonarInputState.Ready, Assert.Single(restarted.Service.Current.Inputs).State);
 
         rig.State.UseForThisRun(Assert.IsType<SonarInput>(SonarInput.FromStartupValue("nmea:udp:10110", out _)));
         rig.State.Update(c => c.WithInputOn("1", false) with { Draught = 6 });
@@ -207,13 +211,18 @@ public sealed partial class SonarServiceTests
     [Fact]
     public void Addresses_open_the_sources_they_name()
     {
+        using var rig = new SonarRig();
+        using var folder = new SonarAddinFolder(rig);
+        var addins = folder.Open(new InMemorySecretStore());
         using var hub = new NmeaLineHub();
         ISonarSource? Open(SonarInputKind kind, string address) => SonarServiceCollectionExtensions.Open(
-            new SonarInput { Id = "x", Kind = kind, Address = address }, hub, TimeProvider.System, NullLoggerFactory.Instance);
+            new SonarInput { Id = "x", Kind = kind, Address = address }, addins, hub, TimeProvider.System, NullLoggerFactory.Instance);
 
         Assert.IsType<PacketSonarSource>(Open(SonarInputKind.PingFrames, "udp:10120"));
         Assert.IsType<NmeaDepthSonarSource>(Open(SonarInputKind.Nmea, "tcp://boat:10110"));
+        Assert.IsType<GrpcSonarSource>(Open(SonarInputKind.Remote, "https://boat:7443"));
         Assert.Null(Open(SonarInputKind.PingFrames, "10120"));
+        Assert.Throws<InvalidOperationException>(() => Open(SonarInputKind.Addin, "not.there"));
 
         // Its depths would be placed where own ship is now.
         Assert.Null(Open(SonarInputKind.Nmea, "/logs/depth.nmea"));
