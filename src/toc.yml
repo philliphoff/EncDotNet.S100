@@ -110,6 +110,8 @@
       href: EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/README.md
     - name: EncDotNet.S100.Addins.Protocol
       href: EncDotNet.S100.Addins.Protocol/README.md
+    - name: EncDotNet.S100.Addins.Sdk
+      href: EncDotNet.S100.Addins.Sdk/README.md
     - name: EncDotNet.S100.Addins.Host
       href: EncDotNet.S100.Addins.Host/README.md
     - name: EncDotNet.S100.Addins.Ais

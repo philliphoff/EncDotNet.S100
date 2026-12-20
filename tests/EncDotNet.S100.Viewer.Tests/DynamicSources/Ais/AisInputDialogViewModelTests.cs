@@ -288,7 +288,7 @@ public sealed class AisInputDialogViewModelTests
 
         Option(dialog, "IntervalMs").Text = "2";
         await dialog.SaveCommand.ExecuteAsync(null);
-        Assert.Contains("IntervalMs must be an integer", dialog.Error, StringComparison.Ordinal);
+        Assert.Contains("IntervalMs must be between 10 and 60000.", dialog.Error, StringComparison.Ordinal);
         Assert.Null(service.Inputs[0].Settings.Options);
 
         Option(dialog, "IntervalMs").Text = "30";
