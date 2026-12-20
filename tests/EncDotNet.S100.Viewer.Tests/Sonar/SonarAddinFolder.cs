@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.DynamicSources.Sonar;
+using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Sonar;
@@ -46,6 +49,13 @@ internal sealed class SonarAddinFolder : IAddinReviewShell, IDisposable
     public SonarAddins Open(ISecretStore secrets) =>
         _sonars ??= new SonarAddins(_rig.State, Manager, secrets, _folder.FullName, static a => a(), TimeProvider.System, NullLoggerFactory.Instance);
 
+    /// <summary>
+    /// Opens an input as the app does, with its checks, but gives a source that
+    /// only waits. Reading the real one starts the add-in's program, and Windows
+    /// won't delete the folder of a program that's running.
+    /// </summary>
+    public static ISonarSource OpenIdle(SonarAddins addins, SonarInput input) => new IdleSource(addins.Open(input).Metadata);
+
     public void ShowReview(DiscoveredAddin addin, Action<AddinTrustDecision>? onDecided = null)
     {
         if (Answer)
@@ -60,5 +70,22 @@ internal sealed class SonarAddinFolder : IAddinReviewShell, IDisposable
     {
         _sonars?.Dispose();
         _folder.Delete(recursive: true);
+    }
+
+    private sealed class IdleSource(SonarSourceMetadata metadata) : ISonarSource, ISonarSubscription
+    {
+        public SonarSourceMetadata Metadata => metadata;
+
+        public SonarSourceStatus Status { get; } = new(SonarConnectionState.Connecting);
+
+        public event EventHandler? StatusChanged { add { } remove { } }
+
+        public ISonarSubscription Subscribe() => this;
+
+        public async IAsyncEnumerable<DecodedSonarPing> ReadPingsAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            yield break;
+        }
     }
 }

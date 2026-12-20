@@ -21,7 +21,7 @@ public sealed class SonarAddinsTests
         var secrets = new InMemorySecretStore();
         using var list = rig.List(folder, secrets);
         var addins = folder.Open(secrets);
-        rig.OpenSource = addins.Open;
+        rig.OpenSource = input => SonarAddinFolder.OpenIdle(addins, input);
         rig.SourceVersion = addins.Version;
         rig.State.Update(static c => c with { IsOn = true });
         rig.ReportPosition();
