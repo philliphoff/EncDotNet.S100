@@ -1,6 +1,6 @@
 # Add-in host-context services
 
-> Status: **Proposed**. Builds on
+> Status: **Proposed** ([#2169](https://github.com/philliphoff/EncDotNet.S100/issues/2169)). Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md),
 > [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md) and
 > [Add-in SDK for .NET](addin-sdk.md). Unlike the SDK, this changes the
