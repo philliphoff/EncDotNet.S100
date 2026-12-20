@@ -4,6 +4,9 @@
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md)
 > and [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md).
 > Nothing here changes the wire protocol or the host.
+>
+> The open questions of the first draft were settled on 2026-12-20; see
+> [Decisions](#decisions).
 
 An out-of-process add-in is a program that serves the
 `encdotnet.s100.addins.v1.AddinHost` gRPC service and one or more capability
@@ -74,6 +77,11 @@ Some rules are easy to break and aren't visible in the generated types:
 
 A future capability, such as `sonar.provider.v1` from
 [Sonar inputs](sonar-inputs.md#add-ins), adds one `Sdk.<Capability>` package.
+
+The SDK packages are released with the repository's other packages and share
+their version, which comes from the release tag. Each SDK package README has
+a table of the core `protocolVersion` and the capability versions that each
+release serves.
 
 ## Proposed API
 
@@ -228,6 +236,23 @@ version changes the messages, and gives one place to check values, such as a
 latitude out of range. `session.Raw` gives access to the generated types for
 a field the records don't have yet.
 
+The SDK records don't reuse the library's, such as `AisMessage` in
+`EncDotNet.S100.DynamicSources.Ais`. That package depends on Core, Nmea and
+Tracking, which an add-in doesn't need, and a provider class isn't meant to
+run inside SoundCharts. See [Decisions](#decisions).
+
+### Capability versions
+
+A capability gets a new version, such as `ais.provider.v2`, only for a change
+that an existing host or add-in can't read. Adding an optional field to a
+message is compatible and stays in the same version, and the SDK records grow
+by adding members.
+
+When a capability has two versions, one provider class serves both. The
+capability package maps the records to each version's messages, the manifest
+lists both identifiers, and the host uses the highest version it supports.
+The SDK builds this mapping when the second version exists, not before.
+
 ### Shared streaming core
 
 The AIS and position packages are built on one internal base,
@@ -295,6 +320,10 @@ await AisProviderConformance.RunAsync(host);
 test covers the transport too. `StartProcessAsync` starts a published add-in
 as a child process through `OutOfProcAddinHost`, as SoundCharts would.
 
+`host.Channel` is a `GrpcChannel` to the add-in. A host-side test wraps it in
+the host's own client, such as `GrpcAisMessageSource`, to run the code
+SoundCharts uses against an SDK add-in without a child process.
+
 Each conformance suite checks the behaviour the host depends on but the
 `.proto` files don't state. For `ais.provider.v1`:
 
@@ -326,20 +355,29 @@ the same rules.
 - **Bind options by reflection.** Simpler to write, but breaks trimming and
   native AOT, which give the smallest add-in to install.
 
-## Open questions
+## Decisions
 
-1. Should an add-in provider class also be usable in process, as an
-   `IAisMessageSource`, for tests or built-in sources? It would need the SDK
-   records to match the library's, and it shouldn't become a way to load
-   add-ins into SoundCharts.
-2. How does one add-in serve two versions of a capability, such as
-   `ais.provider.v1` and a later `v2`? The proposal is one provider class
-   with an adapter per version in the capability package.
-3. Should the SDK version follow the core `protocolVersion`, or be versioned
-   on its own with a table of the protocol and capability versions each
-   release supports?
-4. Is the `READY` line and stdin contract written down well enough, outside
-   the protocol README, for an SDK in another language?
+The questions left open in the first draft were settled on 2026-12-20.
+
+1. **In-process providers.** A provider class runs only out of process. The
+   SDK records stay separate from the library's, so an add-in doesn't depend
+   on Core, Nmea or Tracking. Host-side tests reach an add-in through
+   `AddinTestHost.Channel` and the host's own gRPC client. See
+   [Records and generated types](#records-and-generated-types).
+2. **Capability versions.** A new capability version is only for a breaking
+   change, records grow by adding members, and one provider class serves
+   every version of its capability. The per-version mapping is built when a
+   second version exists. See [Capability versions](#capability-versions).
+3. **SDK version.** The SDK is released with the repository's other packages
+   and shares their version. Each SDK package README lists the protocol and
+   capability versions its release serves. See [Packages](#packages).
+4. **Protocol reference.** The handshake is spread across the protocol
+   README, two design notes and the AIS tracking guide, and leaves out the
+   `READY` line's address, socket path limits and Unix domain sockets on
+   Windows, exit codes, the host's timeouts, the environment variables that
+   survive the scrub, and `--port` mode. Step 2 writes a reference page,
+   `docs/addin-protocol.md`, that states them for an add-in in any language.
+   The conformance suites test the same rules.
 
 ## Work breakdown
 
@@ -347,8 +385,9 @@ the same rules.
    `AddinApplication`, `IAddinEnvironment`, health, and the options source
    generator. Rewrite the sample add-in on it.
 2. **Capability packages and tests** ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)). `Sdk.Ais`, `Sdk.Position` on the shared
-   streaming core, and `Sdk.Testing` with the conformance suites. Run the
-   suites from `EncDotNet.S100.Addins.Tests`.
+   streaming core, `Sdk.Testing` with the conformance suites, and the
+   `docs/addin-protocol.md` reference page. Run the suites from
+   `EncDotNet.S100.Addins.Tests`.
 3. **Build and template** ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)). `Sdk.Build` for `addin.json` and the publish step,
    and the `dotnet new s100-addin` template.
 4. **Developer tools** ([#2168](https://github.com/philliphoff/EncDotNet.S100/issues/2168)). `--addin-dir` on the viewer, the template's launch
