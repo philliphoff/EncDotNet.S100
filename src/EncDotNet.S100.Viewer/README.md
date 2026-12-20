@@ -582,7 +582,8 @@ time it shows.
 The panels are hidden, not closed. Asking for one, such as **View** >
 **Appearance** > **Timeline**, picking a feature, or following a link to a
 panel, shows it without leaving full screen. To leave, press F11 (⌃⌘F on
-macOS) or Esc, or choose **Exit full screen** in the notice shown on entry.
+macOS) or Esc, or select **Exit full screen** at the top of the map's
+buttons.
 Esc first ends an active map tool, such as **Measure**. The layout you had
 comes back, and full screen isn't remembered between sessions.
 

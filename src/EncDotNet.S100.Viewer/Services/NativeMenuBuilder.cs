@@ -186,7 +186,8 @@ internal sealed class NativeMenuBuilder
             checkedSelector: () => split.IsLinked,
             gesture: new KeyGesture(Key.OemPipe, KeyModifiers.Meta | KeyModifiers.Shift));
 
-        // View › Full-Screen Chart: ⌃⌘F, the macOS convention; F11 is a window key binding.
+        // View › Full-Screen Chart: ⌃⌘F on macOS, as there; F11 elsewhere. The
+        // window's key bindings handle both, so the menu only shows the key.
         var fullScreenChartItem = BuildToggleItem(
             Strings.Menu_FullScreenChart,
             _viewModel.Layout,
@@ -194,7 +195,9 @@ internal sealed class NativeMenuBuilder
             execute: () => _viewModel.Layout.ToggleFullScreenChartCommand.Execute(null),
             propertyName: nameof(ShellLayoutViewModel.IsFullScreenChart),
             checkedSelector: () => _viewModel.Layout.IsFullScreenChart,
-            gesture: new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Control));
+            gesture: OperatingSystem.IsMacOS()
+                ? new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Control)
+                : new KeyGesture(Key.F11));
 
         var viewMenu = new NativeMenuItem(Strings.Menu_View)
         {

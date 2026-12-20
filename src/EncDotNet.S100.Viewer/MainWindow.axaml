@@ -45,8 +45,8 @@
     </shadui:Window.DataTemplates>
 
     <shadui:Window.KeyBindings>
-        <!-- Esc exits the active map tool (pick or measure). -->
-        <KeyBinding Gesture="Escape" Command="{Binding MapTools.ExitPickModeCommand}" />
+        <!-- Esc exits the active map tool (pick or measure), else the full-screen chart. -->
+        <KeyBinding Gesture="Escape" Command="{Binding EscapeCommand}" />
         <!-- Cmd+M / Ctrl+M toggles Measure Mode. -->
         <KeyBinding Gesture="Cmd+M" Command="{Binding MapTools.ToggleMeasureModeCommand}" />
         <KeyBinding Gesture="Ctrl+M" Command="{Binding MapTools.ToggleMeasureModeCommand}" />
@@ -1024,6 +1024,20 @@
                                              ColumnGap="8"
                                              WrappedSecondTop="18">
                     <StackPanel x:Name="MapModeButtons" Orientation="Vertical" Spacing="2">
+                        <!-- The way out of the full-screen chart for a pointer: the
+                             title bar and menu bar are hidden while it's on. -->
+                        <Button x:Name="ExitFullScreenButton"
+                                AutomationProperties.AutomationId="Map.ExitFullScreen"
+                                AutomationProperties.Name="{x:Static loc:Strings.FullScreen_Exit}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ExitFullScreen}"
+                                AutomationProperties.AcceleratorKey="F11"
+                                Classes="Icon MapOverlay"
+                                Margin="0,0,0,6"
+                                IsVisible="{Binding Layout.IsFullScreenChart}"
+                                Command="{Binding Layout.ToggleFullScreenChartCommand}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExitFullScreen}">
+                            <ic:FluentIcon Icon="FullScreenMinimize" IconVariant="Regular" FontSize="16" />
+                        </Button>
                         <Button x:Name="PickModeButton"
                                 AutomationProperties.AutomationId="Map.PickMode"
                                 AutomationProperties.Name="{x:Static loc:Strings.Label_PickMode}"

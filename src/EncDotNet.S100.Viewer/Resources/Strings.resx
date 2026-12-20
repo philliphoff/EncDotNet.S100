@@ -534,6 +534,9 @@
   <data name="FullScreen_Exit" xml:space="preserve">
     <value>Exit full screen</value>
   </data>
+  <data name="Tooltip_ExitFullScreen" xml:space="preserve">
+    <value>Exit full screen and show the panels and toolbars again</value>
+  </data>
   <data name="Menu_Timeline" xml:space="preserve">
     <value>Timeline</value>
   </data>

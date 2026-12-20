@@ -1,6 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -9,7 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace EncDotNet.S100.Viewer;
 
 // The full-screen chart (View › Full-Screen Chart, F11): the window goes full
-// screen and drops its title bar and menu bar. The layout view model hides the
+// screen and drops its title bar and menu bar. Escape leaves it through
+// MainViewModel.EscapeCommand. The layout view model hides the
 // activity bar, docks, Time HUD and status bar.
 public partial class MainWindow
 {
@@ -47,10 +46,6 @@ public partial class MainWindow
                 _viewModel.Layout.IsFullScreenChart = false;
             }
         };
-
-        // Escape leaves the full-screen chart once nothing nearer wants it: a
-        // map tool, a dock over the map, a dialog or a text box keep it.
-        AddHandler(KeyDownEvent, OnFullScreenChartKeyDown, RoutingStrategies.Tunnel);
     }
 
     private void ApplyFullScreenChart(bool on)
@@ -98,21 +93,5 @@ public partial class MainWindow
             .AutoDismiss(TimeSpan.FromSeconds(4))
             .Show();
         notifications.Announce(message);
-    }
-
-    private void OnFullScreenChartKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Handled
-            || e.Key != Key.Escape
-            || e.KeyModifiers != KeyModifiers.None
-            || !_viewModel.Layout.IsFullScreenChart
-            || _viewModel.MapTools.Tools.ActiveTool is not null
-            || Tools.RouteEditorKeys.IsTextInputFocused(this))
-        {
-            return;
-        }
-
-        _viewModel.Layout.IsFullScreenChart = false;
-        e.Handled = true;
     }
 }
