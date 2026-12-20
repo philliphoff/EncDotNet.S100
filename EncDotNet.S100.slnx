@@ -5,7 +5,11 @@
     <Project Path="src/EncDotNet.S100.Addins.Position/EncDotNet.S100.Addins.Position.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Protocol/EncDotNet.S100.Addins.Protocol.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk/EncDotNet.S100.Addins.Sdk.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Ais/EncDotNet.S100.Addins.Sdk.Ais.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Generators/EncDotNet.S100.Addins.Sdk.Generators.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Position/EncDotNet.S100.Addins.Sdk.Position.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Sonar/EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Testing/EncDotNet.S100.Addins.Sdk.Testing.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sonar/EncDotNet.S100.Addins.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.AppHost/EncDotNet.S100.AppHost.csproj" />
     <Project Path="src/EncDotNet.S100.Collections/EncDotNet.S100.Collections.csproj" />

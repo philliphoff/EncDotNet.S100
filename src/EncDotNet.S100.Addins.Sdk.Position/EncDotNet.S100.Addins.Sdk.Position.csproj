@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>The position.provider.v1 capability for EncDotNet.S100 add-ins written with EncDotNet.S100.Addins.Sdk: PositionProvider&lt;TOptions&gt;, its session with the host's update request, and the position fix and heading records.</Description>
+    <PackageTags>S-100;addins;plugins;gRPC;SDK;GNSS;position;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Sdk.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

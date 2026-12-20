@@ -1,0 +1,189 @@
+# Add-in protocol
+
+This page lists what SoundCharts expects of an out-of-process add-in, in any
+language: how it's started and stopped, its environment, and the rules for
+each capability that the `.proto` files don't state. For how add-ins fit
+together, see [Add-ins](addins.md). For a .NET add-in, the
+[SDK](../src/EncDotNet.S100.Addins.Sdk/README.md) follows these rules for you.
+
+The `.proto` files are in
+[`src/EncDotNet.S100.Addins.Protocol/Protos`](https://github.com/philliphoff/EncDotNet.S100/tree/main/src/EncDotNet.S100.Addins.Protocol/Protos).
+The protocol version is `1`.
+
+## Start
+
+SoundCharts runs the add-in's `executable` with its `arguments` from
+`addin.json`, in the add-in's folder, and adds two arguments:
+
+```text
+--uds <socket path>
+```
+
+| Step | What the add-in does | Limit |
+|---|---|---|
+| 1 | Listens for gRPC over HTTP/2 without TLS on the Unix domain socket at the path. Deletes a file left at the path by an earlier run first. | |
+| 2 | Prints one line on standard output, `READY <address>`, once it accepts connections. `<address>` is the socket path. | 15 seconds from the start |
+| 3 | Answers `AddinHost.GetManifest`. SoundCharts checks the answer against `addin.json`. | 15 seconds after `READY` |
+
+If the add-in exits, doesn't print `READY` or doesn't answer in time,
+SoundCharts stops it and reports that it didn't start.
+
+### Arguments and environment variables
+
+| Name | Value |
+|---|---|
+| `--uds <path>` | The socket to listen on. Always the last two arguments. |
+| `S100_ADDIN_UDS_PATH` | The same socket path. |
+| `S100_ADDIN_DATA_DIR` | A folder the add-in may write to. It's outside the add-in's folder, which the add-in must never write to: a change there changes its fingerprint. |
+| `--port <number>` | Not passed by SoundCharts. An add-in may accept it to listen on `localhost` instead of a socket, as a [remote endpoint](#remote-endpoints). With `0` it picks a free port and gives `http://127.0.0.1:<port>` on its `READY` line. |
+
+SoundCharts clears the rest of its environment. It passes on only these
+variables, if they're set, and those listed under `environment` in
+`addin.json`:
+
+- operating system and locale: `PATH`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TZ`,
+  `HOME`, `USER`, `LOGNAME`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`,
+  `XDG_RUNTIME_DIR`, `SYSTEMROOT`, `WINDIR`, `COMSPEC`, `PATHEXT`, `TEMP`,
+  `TMP`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `PROGRAMFILES`,
+  `PROGRAMFILES(X86)`, `COMMONPROGRAMFILES`, `HOMEDRIVE`, `HOMEPATH`;
+- network and certificates: `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`,
+  `ALL_PROXY`, `SSL_CERT_FILE`, `SSL_CERT_DIR`;
+- libraries and runtimes: `DYLD_FALLBACK_LIBRARY_PATH`, `LD_LIBRARY_PATH`,
+  `DOTNET_ROOT`, `DOTNET_HOST_PATH`, `DOTNET_MULTILEVEL_LOOKUP`,
+  `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT`, `DOTNET_CLI_HOME`, `PYTHONHOME`,
+  `VIRTUAL_ENV`.
+
+`addin.json` can't set `S100_ADDIN_UDS_PATH` or `S100_ADDIN_DATA_DIR`.
+
+### Socket paths
+
+The socket is in the user's temporary folder, with a name such as
+`s100-1f2e3d4c5b6a7980.sock`. A socket path is limited to 104 bytes on macOS
+and 108 on Linux; the host keeps it short, so don't move or rename it.
+The host uses a Unix domain socket on Windows too.
+
+## Run
+
+| Stream | Use |
+|---|---|
+| Standard output | The `READY` line only. Other lines are logged at debug level. |
+| Standard error | The add-in's log. SoundCharts writes each line to its own log. |
+| Standard input | Kept open while SoundCharts wants the add-in. It sends nothing on it. |
+
+SoundCharts starts an add-in when a feature first needs one of its
+capabilities and stops it when none does. One process serves every
+capability. Each feature opens its own calls on the socket.
+
+## Stop
+
+To stop the add-in, SoundCharts:
+
+1. calls `AddinHost.Shutdown`, and waits up to 3 seconds for an answer;
+2. closes the add-in's standard input;
+3. waits up to 3 seconds for the process to exit, then kills it.
+
+The add-in must exit after `Shutdown`, and when its standard input reaches
+the end, so that it doesn't outlive SoundCharts. Then it deletes its socket.
+
+### Exit codes and restarts
+
+SoundCharts doesn't read the exit code. Any exit it didn't ask for counts as
+a crash: it starts the add-in again after 0.5 seconds, doubling the wait each
+time up to 30 seconds. After 5 crashes in a row it stops trying and shows the
+add-in as faulted. An add-in that has run for 5 minutes starts the count
+again.
+
+Exit with `0` after a requested stop, and with any other code when the
+add-in can't run, for example when it has nowhere to listen; the SDK uses
+`1`. Write the reason to standard error first.
+
+## AddinHost
+
+Every add-in serves `encdotnet.s100.addins.v1.AddinHost`.
+
+| Call | Rule |
+|---|---|
+| `GetManifest` | `protocol_version` is `1`. `id` matches `addin.json`, ignoring case. `capabilities` lists only those in `addin.json`, at least one. A `secret` option must be declared as a secret in `addin.json`. |
+| `ValidateConfig` | Answers whether the option values are valid, with a message for each problem. SoundCharts calls it before saving an input's settings. |
+| `CheckHealth` | Answers `SERVING_STATUS_SERVING`, `SERVING_STATUS_DEGRADED` or `SERVING_STATUS_NOT_SERVING`, with a message. Not `SERVING_STATUS_UNKNOWN`. |
+| `Shutdown` | Answers, then stops the add-in. |
+
+An add-in ID uses ASCII letters, digits, `.`, `-` and `_`, starts with a
+letter or digit, has no `..` and is at most 128 characters.
+
+## Capabilities
+
+Each capability's `Stream` call sends the option values, secrets included, as
+a map of strings: `config` in the subscribe command or request. Numbers and
+durations use the invariant culture; a duration is written like `00:00:10`. A
+call whose values aren't valid ends with `INVALID_ARGUMENT` and a message for
+the user.
+
+When a provider can't reach its source, it reports a status and keeps the
+call open; SoundCharts shows the status.
+
+### ais.provider.v1
+
+`encdotnet.s100.addins.ais.v1.AisProvider`, in `ais/v1/ais_provider.proto`.
+
+- The first command of `Stream` must be `subscribe`. Otherwise the call ends
+  with `INVALID_ARGUMENT`.
+- A status arrives before or with the first reports.
+- Positions are only sent in the `areas` of the subscribe command, or of the
+  latest `update_area`. When `areas` is empty, `area` alone is one area, as an
+  older host sends it. When both are empty, the area is everywhere. A box with
+  its west edge east of its east edge crosses the antimeridian.
+- Reports are only sent for the `mmsis` of the subscribe command or the latest
+  `update_mmsis`. Empty means every target.
+- `update_area` and `update_mmsis` take effect without a new call.
+- No positions are sent when `include_positions` is false, and no static data
+  when `include_static` is false.
+- A heartbeat doesn't end the call.
+
+### position.provider.v1
+
+`encdotnet.s100.addins.position.v1.PositionProvider`, in
+`position/v1/position_provider.proto`.
+
+- The first command of `Stream` must be `subscribe`. Otherwise the call ends
+  with `INVALID_ARGUMENT`.
+- A status arrives before or with the first fix.
+- Fixes are in range, from −90 to 90 and −180 to 180, and each is no older
+  than the one before.
+- `update_request` and heartbeats don't end the call.
+- `GetCurrentPosition` answers with a fix, or ends with `UNIMPLEMENTED`; then
+  SoundCharts subscribes and waits for the first fix instead.
+
+### sonar.provider.v1
+
+`encdotnet.s100.addins.sonar.v1.SonarProvider`, in
+`sonar/v1/sonar_provider.proto`.
+
+- `GetCapabilities` answers without options, before every `Stream`, and
+  names the sonar in `model`.
+- The first message of `Stream` carries a status.
+- Pings arrive, unless the status is `ERROR`.
+- In each ping, `max_range_metres` is more than 0, `sector_width_deg` is more
+  than 0 and at most 360, and the arrays of returns have the same length. The
+  optional arrays, `uncertainty_metres`, `confidence` and
+  `is_in_water_target`, are either empty or the same length too.
+
+## Remote endpoints
+
+A user can add a provider by its address instead of having SoundCharts start
+it; see [Remote endpoints](addins.md#remote-endpoints). Nothing under
+[Start](#start), [Run](#run) or [Stop](#stop) applies to it. The rules for
+`AddinHost` and the capabilities are the same.
+
+## Check an add-in
+
+The conformance suites of
+[`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md)
+check the rules on this page. They connect to any add-in, whatever its
+language: `AddinTestHost.StartProcessAsync` starts it as SoundCharts does.
+
+## See also
+
+- [Add-ins](addins.md)
+- [Create an add-in](create-an-addin.md)
+- [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md)

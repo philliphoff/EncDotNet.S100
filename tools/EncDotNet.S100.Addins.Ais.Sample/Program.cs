@@ -1,5 +1,6 @@
-using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Sdk;
+using EncDotNet.S100.Addins.Sdk.Ais;
+using EncDotNet.S100.Addins.Sdk.Position;
 using Microsoft.Extensions.DependencyInjection;
 
 // SoundCharts starts an add-in with --uds <socket>. With --port, it's a remote endpoint
@@ -13,15 +14,14 @@ var disableUnaryPosition = HasFlag(args, "--no-unary-position");
 
 var builder = AddinApplication.CreateBuilder(args);
 builder.Services.AddSingleton(new SampleCapabilitiesOptions(enableAis, enablePosition, disableUnaryPosition));
-builder.AddOptions<SampleOptions>();
 if (enableAis)
 {
-    builder.AddCapability<SampleAisProviderService>(AddinCapabilities.AisProviderV1);
+    builder.AddAisProvider<SampleAisProvider>();
 }
 
 if (enablePosition)
 {
-    builder.AddCapability<SamplePositionProviderService>(AddinCapabilities.PositionProviderV1);
+    builder.AddPositionProvider<SamplePositionProvider>();
 }
 
 await using var app = builder.Build();

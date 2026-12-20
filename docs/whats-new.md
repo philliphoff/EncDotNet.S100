@@ -12,6 +12,13 @@ month. For package versions and release assets, see
   are a `partial record`, and a source generator writes their schema,
   defaults, binding and checks. See [Create an add-in](create-an-addin.md),
   and [Add-ins](addins.md) for how SoundCharts finds, reviews and starts them.
+- **Add-in capability packages and tests.** `EncDotNet.S100.Addins.Sdk.Ais`,
+  `.Position` and `.Sonar` give an add-in a provider base class per
+  capability: it reports records, and the package applies the host's filters,
+  batches, checks and sends statuses. `EncDotNet.S100.Addins.Sdk.Testing` runs
+  an add-in in a test, or starts it as SoundCharts does, and has a conformance
+  suite per capability that works with an add-in in any language.
+  [Add-in protocol](addin-protocol.md) lists the rules they check.
 - **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
   swath of the seabed ahead of own ship, or how it differs from the chart, and
   warns of too little water or an uncharted shoal ahead. **Object information**

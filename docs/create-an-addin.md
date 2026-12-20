@@ -16,10 +16,11 @@ For how add-ins work, see [Add-ins](addins.md).
 dotnet new console -n HarbourAis
 cd HarbourAis
 dotnet add package EncDotNet.S100.Addins.Sdk
+dotnet add package EncDotNet.S100.Addins.Sdk.Ais
 ```
 
 > [!NOTE]
-> If `EncDotNet.S100.Addins.Sdk` isn't on NuGet yet, clone the
+> If the SDK packages aren't on NuGet yet, clone the
 > [repository](https://github.com/philliphoff/EncDotNet.S100) and reference
 > the projects instead, as the sample add-in in
 > `tools/EncDotNet.S100.Addins.Ais.Sample` does. A package reference brings the
@@ -28,6 +29,7 @@ dotnet add package EncDotNet.S100.Addins.Sdk
 > ```xml
 > <ItemGroup>
 >   <ProjectReference Include="<clone>/src/EncDotNet.S100.Addins.Sdk/EncDotNet.S100.Addins.Sdk.csproj" />
+>   <ProjectReference Include="<clone>/src/EncDotNet.S100.Addins.Sdk.Ais/EncDotNet.S100.Addins.Sdk.Ais.csproj" />
 >   <ProjectReference Include="<clone>/src/EncDotNet.S100.Addins.Sdk.Generators/EncDotNet.S100.Addins.Sdk.Generators.csproj"
 >                     OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 > </ItemGroup>
@@ -96,113 +98,83 @@ The SDK's source generator writes the rest of the record when you build:
 
 ## 4. Serve the AIS capability
 
-The AIS capability is the `AisProvider` gRPC service. SoundCharts opens one
-`Stream` call for each subscription. The first command on the call is
-`Subscribe`, with the option values. The add-in answers with batches of
-positions. Create `HarbourAisProvider.cs`:
+SoundCharts subscribes to the AIS capability once for each AIS input. For each
+subscription, the SDK creates the provider, binds the options and calls
+`RunAsync`, which reports targets until the subscription ends. Create
+`HarbourAisProvider.cs`:
 
 ```csharp
-using EncDotNet.S100.Addins.Protocol.Ais.V1;
-using EncDotNet.S100.Addins.Sdk;
-using Grpc.Core;
+using EncDotNet.S100.Addins.Sdk.Ais;
 
 namespace HarbourAis;
 
-public sealed class HarbourAisProvider(AddinOptionsBinder<HarbourOptions> optionsBinder) : AisProvider.AisProviderBase
+public sealed class HarbourAisProvider : AisProvider<HarbourOptions>
 {
     private const uint Mmsi = 366999001;
 
-    public override Task<AisProviderCapabilities> GetCapabilities(GetAisCapabilitiesRequest request, ServerCallContext context) =>
-        Task.FromResult(new AisProviderCapabilities());
-
-    public override async Task Stream(
-        IAsyncStreamReader<AisClientCommand> requestStream,
-        IServerStreamWriter<AisServerBatch> responseStream,
-        ServerCallContext context)
+    protected override async Task RunAsync(IAisSession<HarbourOptions> session, CancellationToken cancellationToken)
     {
-        var ct = context.CancellationToken;
-        if (!await requestStream.MoveNext(ct) || requestStream.Current.Subscribe is not { } subscribe)
-        {
-            throw new RpcException(new Status(StatusCode.InvalidArgument, "The first command must be Subscribe."));
-        }
-
-        var options = optionsBinder.BindOrThrow(subscribe.Config);
-
-        // This provider ignores later commands (area and MMSI updates, heartbeats),
-        // but it reads them so the host's writes don't back up.
-        var commands = Task.Run(async () =>
-        {
-            while (await requestStream.MoveNext(ct))
-            {
-            }
-        }, ct);
-
-        var batch = new AisServerBatch
-        {
-            Status = new AisStreamStatusProto { State = AisStreamState.Streaming, Message = "Circling." },
-        };
-        if (subscribe.IncludeStatic)
-        {
-            batch.StaticData.Add(new AisStaticVoyageDataProto
+        var options = session.Options;
+        session.SetStatus(AisProviderState.Streaming, "Circling.");
+        await session.ReportAsync(
+            new AisStaticData
             {
                 Mmsi = Mmsi,
-                TimestampUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                Timestamp = DateTimeOffset.UtcNow,
                 VesselName = "HARBOUR SAMPLE",
                 ShipType = 52,
-            });
-        }
+            },
+            cancellationToken);
 
-        for (var step = 0; !ct.IsCancellationRequested; step++)
+        for (var step = 0; !cancellationToken.IsCancellationRequested; step++)
         {
             var angle = step * Math.PI / 30;
-            batch.Positions.Add(new AisPositionReportProto
-            {
-                Mmsi = Mmsi,
-                TimestampUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                Latitude = options.Latitude + 0.01 * Math.Sin(angle),
-                Longitude = options.Longitude + 0.015 * Math.Cos(angle),
-                SpeedOverGroundKnots = 6,
-                CourseOverGroundDeg = (360 - step * 6) % 360,
-            });
-            await responseStream.WriteAsync(batch, ct);
-            batch = new AisServerBatch();
-            await Task.Delay(options.Interval, ct);
+            await session.ReportAsync(
+                new AisPositionReport
+                {
+                    Mmsi = Mmsi,
+                    Timestamp = DateTimeOffset.UtcNow,
+                    Latitude = options.Latitude + (0.01 * Math.Sin(angle)),
+                    Longitude = options.Longitude + (0.015 * Math.Cos(angle)),
+                    SpeedOverGroundKnots = 6,
+                    CourseOverGroundDegrees = (360 - (step * 6)) % 360,
+                },
+                cancellationToken);
+            await Task.Delay(options.Interval, cancellationToken);
         }
-
-        await commands;
     }
 }
 ```
 
-`BindOrThrow` reads the options from the subscription. If a value is missing
-or wrong, it ends the call with `InvalidArgument` and a message such as
+`session.Options` holds the values from the subscription. If one is missing
+or wrong, the SDK ends the call before `RunAsync` with a message such as
 `Latitude must be between -90 and 90.`
 
-This provider sends every position wherever the user is looking. A provider
-for a real feed should send only targets inside the areas in
-`subscribe.Areas`, and follow the `UpdateArea` commands that come later on the
-call; [`tools/EncDotNet.S100.Addins.Ais.Sample`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/EncDotNet.S100.Addins.Ais.Sample)
-shows how. Write to `responseStream` from one task at a time: gRPC doesn't
-allow two writes at once.
+The SDK sends only what SoundCharts asked for: it drops positions outside the
+areas the user is looking at, targets outside an MMSI filter, and static data
+when the input doesn't want it. A provider for a busy feed can ask its source
+for less instead: `session.Filter` has the current areas and MMSIs, and
+`session.WaitForFilterChangeAsync` waits for the next. For the other members,
+see [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md).
 
 ## 5. Write the program
 
 Replace `Program.cs`:
 
 ```csharp
-using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Sdk;
+using EncDotNet.S100.Addins.Sdk.Ais;
 using HarbourAis;
 
 var builder = AddinApplication.CreateBuilder(args);
-builder.AddOptions<HarbourOptions>();
-builder.AddCapability<HarbourAisProvider>(AddinCapabilities.AisProviderV1);
+builder.AddAisProvider<HarbourAisProvider>();
 
 await using var app = builder.Build();
 return await app.RunAsync();
 ```
 
-`CreateBuilder` reads the identity from step 2. `RunAsync` follows the host's
+`CreateBuilder` reads the identity from step 2. `AddAisProvider` serves the
+AIS capability and registers `HarbourOptions`. `RunAsync` follows the host's
 handshake:
 
 - It listens on the socket SoundCharts passes, or on `--port`.
@@ -211,7 +183,8 @@ handshake:
 - It stops when standard input ends or SoundCharts calls `Shutdown`.
 
 `builder.Services` is an ordinary service collection, for the add-in's own
-services such as an `HttpClient`.
+services such as an `HttpClient`. The provider can take them in its
+constructor.
 
 ## 6. Run it by hand
 
@@ -276,19 +249,40 @@ editing the installed folder.
 
 ## Test the add-in
 
-`AddinApplication.StartAsync` starts the add-in in the test process without
-the `READY` line or the standard input watch. Pass an identity and a socket
-path, then call the add-in with the gRPC clients from
-`EncDotNet.S100.Addins.Protocol`:
+Add a test project next to the add-in's, with the testing package:
+
+```bash
+cd ..
+dotnet new xunit -n HarbourAis.Tests
+cd HarbourAis.Tests
+dotnet add reference ../HarbourAis/HarbourAis.csproj
+dotnet add package EncDotNet.S100.Addins.Sdk.Testing
+```
+
+`AddinTestHost.StartAsync` runs the add-in in the test process, on a socket of
+its own. The conformance suites then check it as SoundCharts would talk to it:
 
 ```csharp
-var socket = Path.Combine(Path.GetTempPath(), "harbour-test.sock");
-var builder = AddinApplication.CreateBuilder(["--uds", socket], new AddinIdentity("example.harbour-ais", "0.1.0"));
-builder.AddOptions<HarbourOptions>();
-builder.AddCapability<HarbourAisProvider>(AddinCapabilities.AisProviderV1);
-await using var app = builder.Build();
-await app.StartAsync();
+using EncDotNet.S100.Addins.Sdk.Ais;
+using EncDotNet.S100.Addins.Sdk.Testing;
+using HarbourAis;
+
+public sealed class HarbourAisTests
+{
+    [Fact]
+    public async Task The_addin_follows_the_protocol()
+    {
+        await using var host = await AddinTestHost.StartAsync(builder => builder.AddAisProvider<HarbourAisProvider>());
+
+        (await AddinLifecycleConformance.RunAsync(host.Channel)).ThrowIfFailed();
+        (await AisProviderConformance.RunAsync(host.Channel)).ThrowIfFailed();
+    }
+}
 ```
+
+The testing package also starts a published add-in as a program, and has a
+client per capability to check what the add-in sends; see
+[`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md).
 
 To test the options without starting anything, read the descriptors from
 `HarbourOptions.Descriptors`, and bind values with

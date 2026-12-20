@@ -41,6 +41,13 @@ namespace EncDotNet.S100.Addins.Sdk
         public void Validate() { }
         public static EncDotNet.S100.Addins.Sdk.AddinIdentity FromAssembly(System.Reflection.Assembly assembly) { }
     }
+    public sealed class AddinNoOptions : EncDotNet.S100.Addins.Sdk.IAddinOptions<EncDotNet.S100.Addins.Sdk.AddinNoOptions>, System.IEquatable<EncDotNet.S100.Addins.Sdk.AddinNoOptions>
+    {
+        public AddinNoOptions() { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.AddinOptionDescriptor> Descriptors { get; }
+        public static EncDotNet.S100.Addins.Sdk.AddinNoOptions Instance { get; }
+        public static EncDotNet.S100.Addins.Sdk.AddinNoOptions? Bind(System.Collections.Generic.IReadOnlyDictionary<string, string> config, System.Collections.Generic.ICollection<string> errors) { }
+    }
     [System.AttributeUsage(System.AttributeTargets.Property, Inherited=false)]
     public sealed class AddinOptionAttribute : System.Attribute
     {
@@ -134,5 +141,39 @@ namespace EncDotNet.S100.Addins.Sdk
     {
         System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.AddinOptionDescriptor> Descriptors { get; }
         TSelf? Bind(System.Collections.Generic.IReadOnlyDictionary<string, string> config, System.Collections.Generic.ICollection<string> errors);
+    }
+    public interface IAddinProvider
+    {
+        void AddOptionsTo(EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder);
+    }
+}
+namespace EncDotNet.S100.Addins.Sdk.Streaming
+{
+    public sealed class AddinEventQueue<TItem, TStatus>
+        where TStatus :  class
+    {
+        public AddinEventQueue(EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions options) { }
+        public void Complete() { }
+        public bool Report(TItem item) { }
+        public System.Threading.Tasks.ValueTask<bool> ReportAsync(TItem item, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task RunAsync(System.Func<System.Collections.Generic.IReadOnlyList<TItem>, TStatus?, System.Threading.CancellationToken, System.Threading.Tasks.Task> write, System.Threading.CancellationToken cancellationToken) { }
+        public void SetStatus(TStatus status) { }
+    }
+    public sealed class AddinStreamOptions : System.IEquatable<EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions>
+    {
+        public AddinStreamOptions() { }
+        public System.TimeSpan BatchInterval { get; init; }
+        public int Capacity { get; init; }
+        public int MaxBatchSize { get; init; }
+        public void Validate() { }
+    }
+    public static class AddinStreams
+    {
+        public const string FirstCommandMessage = "The first command must be Subscribe.";
+        public static System.Threading.CancellationTokenSource LinkToCall(Grpc.Core.ServerCallContext context, Microsoft.Extensions.Hosting.IHostApplicationLifetime lifetime) { }
+        public static System.Threading.Tasks.Task ReadCommandsAsync<TCommand>(Grpc.Core.IAsyncStreamReader<TCommand> commands, System.Action<TCommand> handle, System.Threading.CancellationToken cancellationToken) { }
+        public static System.Threading.Tasks.Task<TCommand> ReadSubscribeAsync<TCommand>(Grpc.Core.IAsyncStreamReader<TCommand> commands, System.Func<TCommand, bool> isSubscribe, System.Threading.CancellationToken cancellationToken) { }
+        public static System.Threading.Tasks.Task RunProviderAsync<TItem, TStatus>(EncDotNet.S100.Addins.Sdk.Streaming.AddinEventQueue<TItem, TStatus> queue, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task> run, System.Func<System.Collections.Generic.IReadOnlyList<TItem>, TStatus?, System.Threading.CancellationToken, System.Threading.Tasks.Task> write, System.Func<System.Exception, TStatus> errorStatus, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>? readCommands, Microsoft.Extensions.Logging.ILogger logger, System.Threading.CancellationToken cancellationToken)
+            where TStatus :  class { }
     }
 }

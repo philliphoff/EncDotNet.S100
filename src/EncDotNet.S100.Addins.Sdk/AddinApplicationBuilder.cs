@@ -31,6 +31,7 @@ public sealed class AddinApplicationBuilder
     private readonly List<Action<IEndpointRouteBuilder>> _mappings = [];
     private IReadOnlyList<AddinOptionDescriptor> _options = [];
     private Func<IServiceProvider, IReadOnlyDictionary<string, string>, IReadOnlyList<string>>? _validateOptions;
+    private Type? _optionsType;
     private bool _built;
 
     internal AddinApplicationBuilder(string[] args, AddinIdentity identity, Func<string, string?> environment)
@@ -82,16 +83,29 @@ public sealed class AddinApplicationBuilder
     /// A <c>partial record</c> marked with <see cref="AddinOptionsAttribute"/>.
     /// </typeparam>
     /// <returns>This builder.</returns>
-    /// <exception cref="InvalidOperationException">An options type is already registered.</exception>
+    /// <exception cref="InvalidOperationException">A different options type is already registered.</exception>
+    /// <remarks>
+    /// Registering a provider of a capability package, such as
+    /// <c>AddAisProvider</c>, registers its options type, so an add-in with a
+    /// provider doesn't need to call this. Calling it again with the same type
+    /// does nothing.
+    /// </remarks>
     public AddinApplicationBuilder AddOptions<TOptions>()
         where TOptions : class, IAddinOptions<TOptions>
     {
         ThrowIfBuilt();
-        if (_validateOptions is not null)
+        if (_optionsType == typeof(TOptions))
         {
-            throw new InvalidOperationException("An add-in has one options type, and one is already registered.");
+            return this;
         }
 
+        if (_optionsType is not null)
+        {
+            throw new InvalidOperationException(
+                $"An add-in has one options type, and {_optionsType.Name} is already registered; {typeof(TOptions).Name} can't be added too.");
+        }
+
+        _optionsType = typeof(TOptions);
         _options = TOptions.Descriptors;
         _validateOptions = static (services, config) =>
             services.GetRequiredService<AddinOptionsBinder<TOptions>>().Bind(config).Errors;

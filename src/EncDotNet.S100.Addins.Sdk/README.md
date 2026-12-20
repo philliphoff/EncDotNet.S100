@@ -51,23 +51,38 @@ public sealed partial record HarbourOptions
 
 ```csharp
 var builder = AddinApplication.CreateBuilder(args);
-builder.AddOptions<HarbourOptions>();
-builder.AddCapability<HarbourAisProvider>(AddinCapabilities.AisProviderV1);
+builder.AddAisProvider<HarbourAisProvider>();
 
 await using var app = builder.Build();
 return await app.RunAsync();
 ```
 
-`HarbourAisProvider` derives from `AisProvider.AisProviderBase` in
+`HarbourAisProvider` derives from `AisProvider<HarbourOptions>` in
+[`EncDotNet.S100.Addins.Sdk.Ais`](../EncDotNet.S100.Addins.Sdk.Ais/README.md),
+which registers the options too.
+
+## Capability packages
+
+| Package | Capability |
+|---|---|
+| [`EncDotNet.S100.Addins.Sdk.Ais`](../EncDotNet.S100.Addins.Sdk.Ais/README.md) | `ais.provider.v1` |
+| [`EncDotNet.S100.Addins.Sdk.Position`](../EncDotNet.S100.Addins.Sdk.Position/README.md) | `position.provider.v1` |
+| [`EncDotNet.S100.Addins.Sdk.Sonar`](../EncDotNet.S100.Addins.Sdk.Sonar/README.md) | `sonar.provider.v1` |
+| [`EncDotNet.S100.Addins.Sdk.Testing`](../EncDotNet.S100.Addins.Sdk.Testing/README.md) | Tests and conformance suites for all of them |
+
+For a capability without a package, serve its gRPC service from
 [`EncDotNet.S100.Addins.Protocol`](../EncDotNet.S100.Addins.Protocol/README.md)
-and binds each subscription's options with
-`AddinOptionsBinder<HarbourOptions>.BindOrThrow`.
+with `AddCapability`, and bind each call's options with
+`AddinOptionsBinder<T>.BindOrThrow`. The `EncDotNet.S100.Addins.Sdk.Streaming`
+namespace has the parts the capability packages share.
 
 ## Main types
 
 - **`AddinApplication`, `AddinApplicationBuilder`:** build and run the add-in.
   - `CreateBuilder(args)` reads the identity from the entry assembly.
-  - `AddOptions<T>()` registers the options type.
+  - `AddOptions<T>()` registers the options type. An add-in has one: calling
+    it again with the same type does nothing, and with another type throws.
+    A capability package's `Add…Provider` calls it for the provider's options.
   - `AddCapability<TService>(id)` serves a capability's gRPC service and lists it
     in the manifest.
   - `Services`, `Configuration` and `Logging` are the usual hosting builders.
@@ -91,6 +106,15 @@ and binds each subscription's options with
 
   The generator reports `S100ADDIN001` to `S100ADDIN007` for declarations it
   can't use, such as an unsupported type or a secret with a default.
+- **`AddinNoOptions`:** the options type of an add-in without options.
+- **`IAddinProvider`:** implemented by the capability packages' provider base
+  classes, so that `Add…Provider` can register the provider's options.
+- **`EncDotNet.S100.Addins.Sdk.Streaming`:** for a new capability package.
+  `AddinEventQueue<TItem, TStatus>` batches events and keeps the latest
+  status, with `AddinStreamOptions` for the batch interval, size and
+  capacity. `AddinStreams` reads a call's subscribe command and later
+  commands, ties the call to the add-in's lifetime, and runs a provider
+  against the queue.
 - **`AddinOptionsBinder<T>`:** binds and validates options. It also runs every
   `IValidateOptions<T>` in the services. `ValidateConfig` uses it, and so
   should a capability, on the configuration in each subscribe command.
@@ -120,7 +144,7 @@ Nullable versions of each are supported. A blank value counts as missing.
 
 | SDK release | Core protocol version | Capabilities |
 |---|---|---|
-| First release with the SDK | 1 | Any, through `AddCapability`; `ais.provider.v1`, `position.provider.v1` and `sonar.provider.v1` are defined in the protocol package |
+| First release with the SDK | 1 | Any, through `AddCapability`; `ais.provider.v1`, `position.provider.v1` and `sonar.provider.v1` through the capability packages |
 
 The SDK is released with the repository's other packages and shares their
 version.

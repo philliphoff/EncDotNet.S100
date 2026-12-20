@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Ais\EncDotNet.S100.Addins.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Position\EncDotNet.S100.Addins.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sonar\EncDotNet.S100.Addins.Sonar.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Testing\EncDotNet.S100.Addins.Sdk.Testing.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Datasets.Pipelines\EncDotNet.S100.Datasets.Pipelines.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Position\EncDotNet.S100.DynamicSources.Position.csproj" />

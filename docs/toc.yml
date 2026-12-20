@@ -74,6 +74,8 @@
   items:
     - name: Top APIs
       href: top-apis.md
+    - name: Add-in protocol
+      href: addin-protocol.md
     - name: Typed data models
       href: typed-data-models.md
     - name: Command-line rendering
