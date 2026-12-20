@@ -65,9 +65,11 @@ internal sealed class ViewerUiController : IViewerUiController
             Available: available,
             Selected: selected,
             DockOpen: dockOpen,
-            // Check passage folds the right dock to its edge tab (#901), and a
-            // window under 900 px hides the bottom dock (#712 F5): open, but not showing.
+            // Check passage folds the right dock to its edge tab (#901), a
+            // window under 900 px hides the bottom dock (#712 F5) and the
+            // full-screen chart hides every dock: open, but not showing.
             Showing: available && selected && dockOpen
+                && !_viewModel.IsDockHiddenByFullScreen(tab.Dock)
                 && !(tab.Dock == TabDock.Right && !_viewModel.IsRightDockPanelVisible)
                 && !(tab.Dock == TabDock.Bottom && _viewModel.IsWindowNarrow));
     }
@@ -114,6 +116,9 @@ internal sealed class ViewerUiController : IViewerUiController
     /// </summary>
     private void ShowTab(IActivityTab tab)
     {
+        // The full-screen chart hides open docks; asking for a panel shows its dock.
+        _viewModel.RevealDock(tab.Dock);
+
         if (tab.Dock == TabDock.Right && _viewModel.IsRightDockFolded)
         {
             // A Check passage fold unfolds; a narrow fold (D9) shows over the map.

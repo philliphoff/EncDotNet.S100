@@ -6,6 +6,10 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Full-screen chart in SoundCharts.** **View** > **Full-Screen Chart** (F11,
+  or ⌃⌘F on macOS) gives the chart the whole screen: no title bar, menu bar,
+  activity bar, panels, Time HUD or status bar. Panels you ask for still open.
+  See [Show the chart full screen](../src/EncDotNet.S100.Viewer/README.md#show-the-chart-full-screen).
 - **Add-in SDK for .NET.** `EncDotNet.S100.Addins.Sdk` handles what every
   out-of-process add-in repeats: the socket and `READY` handshake, the
   `AddinHost` lifecycle service, logging and shutdown. An add-in's options
