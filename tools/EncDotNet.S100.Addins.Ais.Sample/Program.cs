@@ -7,7 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 // on this computer instead, to add by its address (http://localhost:<port>).
 // --port 0 listens on a free port of 127.0.0.1, and READY gives its address.
 // --enable-position adds the position capability; --position-only offers it alone;
-// --no-unary-position refuses one-shot position queries.
+// --no-unary-position refuses one-shot position queries; --slow-stop takes 30 seconds to
+// stop, longer than the host waits, so that a test sees the host end it.
 var enablePosition = HasFlag(args, "--enable-position") || HasFlag(args, "--position-only");
 var enableAis = !HasFlag(args, "--position-only");
 var disableUnaryPosition = HasFlag(args, "--no-unary-position");
@@ -22,6 +23,11 @@ if (enableAis)
 if (enablePosition)
 {
     builder.AddPositionProvider<SamplePositionProvider>();
+}
+
+if (HasFlag(args, "--slow-stop"))
+{
+    builder.Services.AddHostedService<SlowStop>();
 }
 
 await using var app = builder.Build();

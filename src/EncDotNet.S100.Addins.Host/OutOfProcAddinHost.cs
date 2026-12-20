@@ -552,6 +552,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         }
     }
 
+    private static readonly TimeSpan KilledProcessExitTimeout = TimeSpan.FromSeconds(5);
+
     private static void SafeKillProcess(Process process)
     {
         try
@@ -559,6 +561,11 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             if (!process.HasExited)
             {
                 process.Kill(entireProcessTree: true);
+
+                // Kill only asks the operating system to end the process. Wait for it, so
+                // that the add-in's files are free once the host has stopped: on Windows a
+                // running process keeps its working folder from being deleted.
+                process.WaitForExit(KilledProcessExitTimeout);
             }
         }
         catch (Exception)
