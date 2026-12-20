@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <EnablePublicApiBaseline>true</EnablePublicApiBaseline>
+    <!-- The test assembly carries an add-in identity, so AddinIdentity.FromAssembly can be tested on it. -->
+    <AddinId>tests.sdk-identity</AddinId>
+    <AddinVersion>2.3.4</AddinVersion>
+    <AddinDisplayName>SDK identity test</AddinDisplayName>
+    <AddinPublisher>EncDotNet.S100 tests</AddinPublisher>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <!-- Runs the generator on snippets to test its diagnostics. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <!-- Both runs the generator on this project's options records and references it, for the diagnostics tests. -->
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\EncDotNet.S100.Addins.Sdk\build\EncDotNet.S100.Addins.Sdk.targets" />
+
+</Project>

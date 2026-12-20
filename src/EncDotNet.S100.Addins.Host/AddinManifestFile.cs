@@ -117,7 +117,7 @@ public sealed class AddinManifestFile
         }
 
         var id = parsed.Id.Trim();
-        if (!IsValidAddinId(id))
+        if (!AddinIdentifiers.IsValid(id))
         {
             throw new InvalidDataException(
                 $"Add-in manifest '{fullPath}' has invalid id '{id}'. Use letters, digits, '.', '-', or '_'.");
@@ -193,31 +193,6 @@ public sealed class AddinManifestFile
             ManifestDirectory = directory,
             ManifestPath = fullPath,
         };
-    }
-
-    /// <summary>Whether <paramref name="id"/> is a safe add-in identifier suitable for secret and directory scoping.</summary>
-    /// <param name="id">The candidate add-in identifier.</param>
-    public static bool IsValidAddinId(string id)
-    {
-        if (string.IsNullOrWhiteSpace(id) || id.Length > 128)
-        {
-            return false;
-        }
-
-        if (id.Contains("..", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        foreach (var ch in id)
-        {
-            if (!(char.IsAsciiLetterOrDigit(ch) || ch is '.' or '-' or '_'))
-            {
-                return false;
-            }
-        }
-
-        return char.IsAsciiLetterOrDigit(id[0]);
     }
 
     /// <summary>Resolves <see cref="Executable"/> against <see cref="ManifestDirectory"/> when it is a relative path.</summary>

@@ -1,6 +1,8 @@
 # Add-in SDK for .NET
 
-> Status: **Proposed**. Builds on
+> Status: **Partly built**. Step 1, hosting and options
+> ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)), is built; the
+> other steps are proposed. Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md)
 > and [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md).
 > Nothing here changes the wire protocol or the host.
@@ -148,7 +150,7 @@ An options record declares the add-in's settings:
 [AddinOptions]
 public sealed partial record SpireOptions
 {
-    [AddinOption("API key", Kind = AddinOptionKind.Secret, EnvironmentVariable = "SPIRE_TOKEN")]
+    [AddinOption("API key", Secret = true, EnvironmentVariable = "SPIRE_TOKEN")]
     public required string ApiKey { get; init; }
 
     [AddinOption("Poll interval")]
@@ -167,8 +169,12 @@ From it, the source generator writes:
   boolean, integers integer, `double` number, `TimeSpan` duration, `Uri` URL,
   and an enum is a choice of its member names. `required` sets `required`.
 - a binder from the configuration map to the record;
-- `ValidateConfig`, from the binder's errors, DataAnnotations attributes and
-  any `IValidateOptions<SpireOptions>` the add-in registers.
+- `ValidateConfig`, from the binder's errors, including `[Range]`, and any
+  `IValidateOptions<SpireOptions>` the add-in registers.
+
+`[Range]` is the only DataAnnotations attribute the generator applies: it
+writes the comparison itself, because `RangeAttribute` with a type operand
+isn't safe to trim. Other rules go in an `IValidateOptions<T>`.
 
 The generator refuses a default value on a secret, as the host does, and
 writes a `ToString` that hides secret values so they don't reach the log.

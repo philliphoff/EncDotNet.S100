@@ -66,6 +66,10 @@
       href: observability.md
     - name: MCP server
       href: mcp-server.md
+    - name: Add-ins
+      href: addins.md
+    - name: Create an add-in
+      href: create-an-addin.md
 - name: Reference
   items:
     - name: Top APIs

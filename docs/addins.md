@@ -1,0 +1,178 @@
+# Add-ins
+
+An add-in is a separate program that supplies data to SoundCharts, such as AIS
+targets or own ship's position, without being built into it. It can be written
+in any language that can serve gRPC. This page explains how SoundCharts finds,
+reviews, starts and talks to add-ins, and which packages take part. To write
+one, see [Create an add-in](create-an-addin.md).
+
+## How an add-in runs
+
+SoundCharts runs each add-in as its own process and talks to it over gRPC:
+
+```text
+SoundCharts (host)                          Add-in process
+──────────────────                          ──────────────
+AddinDiscovery  reads addin.json
+Review dialog   user allows the add-in
+AddinHostManager  starts it when a feature
+                  needs it ──── --uds <socket> ────►  listens on the socket
+                           ◄──── READY <socket> ────  prints READY
+OutOfProcAddinHost ── GetManifest ─────────────────►  AddinHost service
+GrpcAisMessageSource ── AisProvider.Stream ────────►  capability service
+                     ◄── batches of positions ─────
+closes stdin, or Shutdown ─────────────────────────►  exits
+```
+
+The host is the gRPC client and the add-in is the server. Because the add-in is
+a separate process, a crash in it doesn't take SoundCharts down, and SoundCharts
+can start it with only the environment and secrets it was given.
+
+## Packages
+
+| Package | Used by | What it does |
+|---|---|---|
+| [`EncDotNet.S100.Addins.Protocol`](../src/EncDotNet.S100.Addins.Protocol/README.md) | Both sides | The `.proto` contracts and generated gRPC types, the capability identifiers and the handshake constants |
+| [`EncDotNet.S100.Addins.Sdk`](../src/EncDotNet.S100.Addins.Sdk/README.md) | .NET add-ins | The listener, `READY` handshake and `AddinHost` service, typed options, identity and environment |
+| [`EncDotNet.S100.Addins.Host`](../src/EncDotNet.S100.Addins.Host/README.md) | Hosts | Discovery, fingerprints, the trust store, process start, supervision and restart, secret scoping |
+| [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
+| [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
+
+## Capabilities
+
+A capability is a gRPC service that an add-in serves, named with its version.
+An add-in lists the capabilities it serves in `addin.json` and in its manifest,
+and SoundCharts uses it only for those.
+
+| Capability | Service | SoundCharts uses it as |
+|---|---|---|
+| `ais.provider.v1` | `encdotnet.s100.addins.ais.v1.AisProvider` | An AIS input, in the Library under **Live feeds** > **AIS targets** |
+| `position.provider.v1` | `encdotnet.s100.addins.position.v1.PositionProvider` | An own-ship position input, in **Settings** > **Vessels** |
+
+Every add-in also serves `encdotnet.s100.addins.v1.AddinHost`:
+
+| Call | What the add-in returns |
+|---|---|
+| `GetManifest` | Its identity, protocol version, capabilities and options |
+| `ValidateConfig` | Whether a set of option values is valid, and why not |
+| `CheckHealth` | Serving, degraded or not serving, with a message |
+| `Shutdown` | Nothing; the add-in then stops |
+
+## The add-ins folder and addin.json
+
+SoundCharts looks for add-ins in its add-ins folder. To open it, choose
+**Settings**, then **Add-ins**, then **Open add-ins folder**. Each add-in is a
+subfolder with an `addin.json` file:
+
+```json
+{
+  "id": "example.harbour-ais",
+  "version": "0.1.0",
+  "displayName": "Harbour AIS",
+  "publisher": "Example Marine",
+  "executable": "dotnet",
+  "arguments": ["HarbourAis.dll"],
+  "capabilities": ["ais.provider.v1"],
+  "options": [
+    { "name": "Interval", "label": "Update interval", "kind": "duration", "defaultValue": "00:00:02" },
+    { "name": "ApiKey", "label": "API key", "kind": "secret" }
+  ]
+}
+```
+
+`id`, `version`, `executable` and `capabilities` are required. `executable` is
+a command, or a path relative to the add-in's folder. The other fields, and the
+rules for each, are in
+[Static addin.json contract](design/addins-discovery-and-trust.md#2-static-addinjson-contract).
+
+SoundCharts reads `addin.json` without running anything. When it starts the
+add-in, it calls `GetManifest` and refuses the add-in if the identifier
+differs, if the add-in reports a capability that `addin.json` doesn't list, or
+if it asks for a secret that `addin.json` doesn't declare.
+
+## Review and trust
+
+Finding an add-in only lists it. It doesn't run until the user allows it:
+
+1. **Settings** > **Add-ins** lists each add-in found, with the state
+   **New add-in · not run yet**.
+2. **Review…** shows its publisher, version, identifier, services, program,
+   folder, SHA-256 fingerprint, the settings it asks for and its environment
+   variables.
+3. **Run add-in** allows it; **Don't run** blocks it.
+
+The fingerprint covers every file in the add-in's folder. If any file changes,
+the add-in shows **Files changed · review again** and doesn't run until it's
+reviewed again. An add-in must therefore never write to its own folder; it
+gets a data folder for that (see [Environment](#environment)).
+
+For automated runs, `--allow-addin <id>` on the SoundCharts command line
+allows an add-in for that run without asking and without saving the decision.
+
+## Start, run and stop
+
+SoundCharts doesn't start an allowed add-in when it starts. A feature that
+uses the add-in takes a lease on it, for example the AIS layer while the
+add-in's input is on. The first lease starts the process; releasing the last
+one stops it. One process serves every capability of an add-in.
+
+To start an add-in, SoundCharts:
+
+1. checks the fingerprint again, so a change made after the review is caught;
+2. runs `executable` with `arguments`, then `--uds <socket>`, and sets
+   `S100_ADDIN_UDS_PATH` to the same socket path;
+3. waits for a line on standard output that starts with `READY`;
+4. calls `GetManifest` and checks it against `addin.json`.
+
+While the add-in runs, SoundCharts writes each line of its standard error to
+its own log and keeps its standard input open. To stop it, SoundCharts calls
+`Shutdown` and closes standard input; the add-in must exit when standard input
+ends, so that it doesn't outlive SoundCharts. If the add-in crashes,
+SoundCharts starts it again after a growing delay, up to a limit.
+
+## Options and secrets
+
+An add-in declares its options in `addin.json` and its manifest. SoundCharts
+shows them in the input's settings form, checks them with `ValidateConfig`,
+and sends their values in the capability's subscribe command as a map of
+strings. The kinds are text, secret, boolean, integer, number, duration (such
+as `00:00:10`), URL and choice.
+
+SoundCharts keeps secret values in its secret store, scoped to the add-in
+(`addin.<id>.<option>`), and never shows them. A secret can also come from an
+environment variable `S100_ADDIN_<ID>_<OPTION>` on SoundCharts' computer.
+
+## Environment
+
+SoundCharts starts an add-in with a reduced environment: only variables the
+operating system and runtimes need, the variables listed under `environment`
+in `addin.json`, and these:
+
+| Variable | Value |
+|---|---|
+| `S100_ADDIN_UDS_PATH` | The socket to listen on |
+| `S100_ADDIN_DATA_DIR` | A folder the add-in may write to, outside its own folder |
+
+API keys and other credentials in SoundCharts' environment don't reach the
+add-in.
+
+## Remote endpoints
+
+An AIS or position provider can also run on another computer, or on this one
+outside SoundCharts' control. The user adds it by address with
+**Remote endpoint**. SoundCharts doesn't start or review it, and sends it no
+secrets from environment variables. Outside `localhost`, the address must use
+`https`.
+
+An add-in built with the SDK serves as a remote endpoint when started with
+`--port <number>`. With `--port 0` it picks a free port and prints its address
+on the `READY` line.
+
+## See also
+
+- [Create an add-in](create-an-addin.md)
+- [AIS vessel tracking](ais-tracking.md#connect-an-out-of-process-or-remote-grpc-ais-add-in)
+- Design notes: [Target tracking, aggregated AIS and add-ins](design/ais-tracking-and-addins.md),
+  [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md),
+  [Add-in SDK for .NET](design/addin-sdk.md) and
+  [Add-in host-context services](design/addin-host-context.md)
