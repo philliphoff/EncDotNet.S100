@@ -124,7 +124,7 @@ reconcile them. To plan a feature against the specs first, run
 | Route checks, findings, RTZ | `route-check` |
 | Draw order, declutter, labels, palettes, CRS pitfalls, render performance | `chart-cartography` |
 | Using or changing the `s100` CLI | `s100-cli` |
-| Seeing or measuring a change in the running viewer (including renderer, Core and dataset work) | `viewer-evaluation` |
+| Any viewer UI/UX change, or seeing or measuring a change in the running viewer (including renderer, Core and dataset work); runs on Xvfb in a Linux container | `viewer-evaluation` |
 | Writing or reviewing `docs/**` and READMEs | `docs-writing` |
 
 Areas without a skill: read the design note first. AIS/live sources:

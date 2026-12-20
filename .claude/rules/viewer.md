@@ -159,7 +159,19 @@ conventions.
 
 ## Verifying changes end to end
 
-To see or measure a viewer change (visual check, load/render timing,
-profiling, reference images), load the `viewer-evaluation` skill: it
-launches the built viewer headlessly via the `s100` CLI and drives it over
-the viewer's MCP server. The MCP tool catalogue is in `docs/mcp-server.md`.
+**Run every UI/UX change before handing it back.** Tests on view models
+don't catch a binding that never updates, a control that never shows or a
+key another handler swallows. In a Linux container (a cloud session, CI)
+run the viewer on Xvfb: load the `viewer-evaluation` skill and follow
+"Headless on Linux". Its `scripts/headless-viewer.sh` starts the viewer
+with its MCP server, `scripts/mcp_call.py` drives it, `xdotool` sends real
+keys and clicks, and screenshots show the result. Check state first
+(`list_panels`, `ui_tree`), then look at a screenshot.
+
+Leave to a run on a desktop only what Xvfb can't show (macOS and Windows
+specifics, HiDPI, GPU performance, gestures, real screen readers), and say
+in your summary which parts you didn't see.
+
+The same skill covers visual checks of rendering, load/render timing,
+profiling and reference images. The MCP tool catalogue is in
+`docs/mcp-server.md`.
