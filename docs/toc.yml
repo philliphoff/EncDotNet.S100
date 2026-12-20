@@ -128,6 +128,8 @@
           href: design/sonar-transports.md
         - name: Sonar inputs
           href: design/sonar-inputs.md
+        - name: Add-in SDK for .NET
+          href: design/addin-sdk.md
         - name: Dynamic source pick
           href: design/dynamic-source-pick.md
         - name: Data source and pick extensions

@@ -1,0 +1,355 @@
+# Add-in SDK for .NET
+
+> Status: **Proposed**. Builds on
+> [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md)
+> and [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md).
+> Nothing here changes the wire protocol or the host.
+
+An out-of-process add-in is a program that serves the
+`encdotnet.s100.addins.v1.AddinHost` gRPC service and one or more capability
+services, such as `ais.provider.v1`, over a Unix domain socket. Today an
+author starts from `EncDotNet.S100.Addins.Protocol`, which has the generated
+gRPC types and nothing else. This note proposes a set of .NET packages that
+handle the parts every add-in repeats, so that an add-in's code is about its
+data.
+
+## Problem
+
+The reference add-in, `tools/EncDotNet.S100.Addins.Ais.Sample/Program.cs`, is
+489 lines. Most of them would be the same in any add-in:
+
+- **Transport and handshake.** Read `--uds`, `--port` or
+  `S100_ADDIN_UDS_PATH`; delete a stale socket file; configure Kestrel for
+  HTTP/2 on the socket or port; print `READY <address>`; stop when stdin
+  reaches end of file.
+- **Lifecycle service.** `GetManifest`, `ValidateConfig`, `CheckHealth` and
+  `Shutdown`, where `Shutdown` stops the application.
+- **A manifest in two places.** Identity, capabilities and options are in
+  `addin.json` and again in `GetManifest`. `OutOfProcAddinHost` rejects an
+  add-in whose two copies disagree, so a missed edit shows up only at launch.
+- **Options as strings.** Configuration arrives as `map<string, string>`. Each
+  add-in parses and checks every value itself, and writes the same rules again
+  in `ValidateConfig`.
+- **Bidirectional streams.** Each capability's `Stream` call needs: a check
+  that the first command is `Subscribe`; a background task that reads later
+  commands (`UpdateArea`, `UpdateMmsis`, `UpdateRequest`); a lock around the
+  filter they change; the fallback from `areas` to the single `area` an older
+  host sends; a token linked to both the call and application shutdown; and
+  cleanup of the reader task.
+
+Some rules are easy to break and aren't visible in the generated types:
+
+- gRPC doesn't allow two writes to one response stream at the same time. An
+  add-in that reports from several threads has to queue its writes.
+- The host fingerprints every file in the add-in folder. An add-in that writes
+  state there, rather than to `S100_ADDIN_DATA_DIR`, changes its fingerprint,
+  and the user has to review it again.
+- Every rebuild also changes the fingerprint, so a developer is asked to
+  review their own add-in after each build.
+
+## Goals and constraints
+
+- An add-in written with the SDK contains its identity, its options, and the
+  code that produces its data. The SDK provides the rest.
+- The manifest is written once. `addin.json` and `GetManifest` are generated
+  from the same source.
+- The wire protocol, `addin.json` schema, trust model and host don't change.
+  An SDK add-in and a hand-written one look the same to the host.
+- Native AOT and trimming keep working. `WebApplication.CreateSlimBuilder` and
+  `Grpc.AspNetCore` support AOT; the SDK mustn't add reflection, so option
+  binding is source-generated.
+- .NET is the first language. The handshake and the conformance tests are the
+  contract that other languages' SDKs would follow.
+
+## Packages
+
+| Package | Contents |
+|---|---|
+| `EncDotNet.S100.Addins.Sdk` | `AddinApplication` (transport, handshake, lifecycle service, logging to stderr, stdin watch), typed options and their binding and validation, `IAddinEnvironment`, health reporting |
+| `EncDotNet.S100.Addins.Sdk.Ais` | `AisProvider<TOptions>`, `IAisSession<TOptions>` and the AIS records |
+| `EncDotNet.S100.Addins.Sdk.Position` | `PositionProvider<TOptions>`, `IPositionSession<TOptions>` and the position records |
+| `EncDotNet.S100.Addins.Sdk.Build` | MSBuild targets and the source generator: the options schema, `addin.json` and the add-in folder on publish |
+| `EncDotNet.S100.Addins.Sdk.Testing` | `AddinTestHost`, a test client per capability, and a conformance suite per capability |
+| `EncDotNet.S100.Addins.Templates` | `dotnet new s100-addin` |
+
+A future capability, such as `sonar.provider.v1` from
+[Sonar inputs](sonar-inputs.md#add-ins), adds one `Sdk.<Capability>` package.
+
+## Proposed API
+
+The examples show the intended shape. Names aren't final.
+
+### Application
+
+```csharp
+var builder = AddinApplication.CreateBuilder(args);
+builder.Services.AddHttpClient<SpireClient>();
+builder.AddAisProvider<SpireAisProvider>();
+await builder.Build().RunAsync();
+```
+
+`AddinApplication.CreateBuilder` wraps `WebApplication.CreateSlimBuilder` and:
+
+- listens on the socket from `--uds` or `S100_ADDIN_UDS_PATH`, or on
+  `--port` for a remote endpoint on this computer (`--port 0` picks a free
+  port of 127.0.0.1);
+- sends all logging to stderr, which the host forwards to its `ILogger`, and
+  keeps stdout for the `READY` line;
+- prints `READY <address>` once Kestrel accepts connections;
+- stops the application when stdin reaches end of file or `Shutdown` is
+  called;
+- maps `AddinHost`. `GetManifest` returns the generated manifest, with each
+  registered capability's identifier.
+
+`IAddinEnvironment` gives the add-in its `AddinId`, its `DataDirectory` (from
+`S100_ADDIN_DATA_DIR`, or a folder under the user's temporary directory when
+run by hand) and whether it was started on a socket or a port.
+
+`CheckHealth` reports the registered ASP.NET Core `IHealthCheck` results:
+Healthy is `SERVING_STATUS_SERVING`, Degraded is `SERVING_STATUS_DEGRADED`
+and Unhealthy is `SERVING_STATUS_NOT_SERVING`. With no checks registered, the
+add-in reports serving.
+
+### Identity
+
+Identity comes from the project file:
+
+```xml
+<PropertyGroup>
+  <AddinId>acme.spire-ais</AddinId>
+  <AddinDisplayName>Spire AIS</AddinDisplayName>
+  <AddinDescription>AIS targets from the Spire Maritime API.</AddinDescription>
+  <AddinPublisher>Acme Marine</AddinPublisher>
+  <Version>1.2.0</Version>
+</PropertyGroup>
+```
+
+The build checks `AddinId` against the host's rule (`[A-Za-z0-9._-]`, no
+`..`) and fails if it doesn't match.
+
+### Options
+
+An options record declares the add-in's settings:
+
+```csharp
+[AddinOptions]
+public sealed partial record SpireOptions
+{
+    [AddinOption("API key", Kind = AddinOptionKind.Secret, EnvironmentVariable = "SPIRE_TOKEN")]
+    public required string ApiKey { get; init; }
+
+    [AddinOption("Poll interval")]
+    [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
+    public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(10);
+
+    [AddinOption("Region")]
+    public SpireRegion Region { get; init; } = SpireRegion.Global;
+}
+```
+
+From it, the source generator writes:
+
+- the `OptionFieldSchema` list and the default values for `GetManifest` and
+  `addin.json`. The kind follows the property type: `string` is text, `bool`
+  boolean, integers integer, `double` number, `TimeSpan` duration, `Uri` URL,
+  and an enum is a choice of its member names. `required` sets `required`.
+- a binder from the configuration map to the record;
+- `ValidateConfig`, from the binder's errors, DataAnnotations attributes and
+  any `IValidateOptions<SpireOptions>` the add-in registers.
+
+The generator refuses a default value on a secret, as the host does, and
+writes a `ToString` that hides secret values so they don't reach the log.
+
+The options record is the configuration of one subscription. The host sends
+it again with each `Subscribe`, and the session binds it then.
+
+### AIS provider
+
+```csharp
+public sealed class SpireAisProvider(SpireClient client) : AisProvider<SpireOptions>
+{
+    public override AisProviderFeatures Features =>
+        AisProviderFeatures.AreaFilter | AisProviderFeatures.LiveAreaUpdate;
+
+    protected override async Task RunAsync(IAisSession<SpireOptions> session, CancellationToken cancellationToken)
+    {
+        session.SetStatus(AisStreamState.Streaming, "Connected to Spire.");
+        await foreach (var message in client.StreamAsync(session.Options.Region, cancellationToken))
+        {
+            if (session.Filter.Accepts(message.Mmsi, message.Position))
+            {
+                session.Report(message.ToPositionReport());
+            }
+        }
+    }
+}
+```
+
+The SDK runs `RunAsync` once for each `Stream` call, after a valid
+`Subscribe`. The session provides:
+
+- `Options`: the bound, validated options record.
+- `Subscription`: what the host asked for, such as whether to include static
+  data.
+- `Filter`: the current areas and MMSIs. The SDK applies `UpdateArea` and
+  `UpdateMmsis` to it as they arrive. `Accepts` handles areas that cross the
+  antimeridian. `WaitForChangeAsync` lets an add-in whose upstream service
+  takes a query area send a new query when the area changes.
+- `Report` methods for positions, static data and lost targets. They can be
+  called from any thread. The SDK queues them and writes `AisServerBatch`
+  messages from one writer, at most every `BatchInterval` (default 200 ms)
+  or every `MaxBatchSize` reports. When the queue is full, `Report` waits.
+- `SetStatus`, which goes out with the next batch.
+
+The SDK answers `GetCapabilities` from `Features`, ignores heartbeats, and
+ends `RunAsync` through the token when the call ends or the application
+stops.
+
+`RunAsync` has an alternative for simulators and replays: override
+`ReadAsync(IAisSession<TOptions>, CancellationToken)` to return an
+`IAsyncEnumerable<AisEvent>`. The SDK applies the filter and writes the
+events.
+
+### Position provider
+
+`PositionProvider<TOptions>` works in the same way, with `ReportFix`,
+`ReportHeading` and `SetStatus`. `session.MinUpdateInterval` reflects the
+host's `UpdateRequest` commands. The SDK answers `GetCurrentPosition` with the
+last fix the add-in reported, unless the add-in overrides it, and reports
+`SupportsOneShotQuery` to match.
+
+### Records and generated types
+
+The capability packages expose their own records, such as `AisPositionReport`
+and `PositionFix`, and map them to the protobuf messages. They follow
+[API conventions](api-conventions.md), including quantity types where the
+library has them. This keeps an add-in's code the same if a later capability
+version changes the messages, and gives one place to check values, such as a
+latitude out of range. `session.Raw` gives access to the generated types for
+a field the records don't have yet.
+
+### Shared streaming core
+
+The AIS and position packages are built on one internal base,
+`StreamingCapability<TCommand, TEvent, TSession>`. It reads commands, keeps
+the session state, owns the single writer and handles cancellation. A new
+streaming capability writes a session type and its mapping. A capability with
+only unary calls, such as a pick contributor, uses a simpler base.
+
+## Build and publish
+
+`EncDotNet.S100.Addins.Sdk.Build` adds two things to the build:
+
+- **`addin.json`**, written to the output folder from the project properties,
+  the registered capabilities and the options schema. `executable` and
+  `arguments` follow how the add-in was published: `dotnet` and the
+  assembly's file name for a framework-dependent build, or the program's file
+  name for a self-contained or native AOT build. To know the capabilities at
+  build time, the generator reads the `Add<Capability>Provider<T>` calls, or
+  an `[assembly: AddinCapability]` attribute for a capability registered
+  another way.
+- **`dotnet publish -p:AddinPack=true`**, which writes the add-in folder ready
+  to copy into the add-ins folder, and optionally a `.zip` of it. The publish
+  sets `Deterministic` and leaves out files that would change between
+  identical builds, so a rebuild without changes keeps its fingerprint.
+
+At startup in a Debug build, `AddinApplication` compares the generated
+manifest with the `addin.json` next to it and logs any difference. This
+catches a hand-edited `addin.json`.
+
+## Developer loop
+
+- **Run from the IDE.** The template adds a launch profile that starts
+  SoundCharts with the build output as an add-ins folder and
+  `--allow-addin <id>`, so a rebuild doesn't ask for review. SoundCharts reads
+  add-ins from its data folder and from `AisOverlaySettings.AddinDirectories`
+  today; this needs a general `--addin-dir <PATH>` option on the viewer.
+- **Attach a debugger.** A second profile runs the add-in with `--port 0`.
+  The developer adds the printed address as a remote endpoint in SoundCharts.
+- **`s100 addin` commands.**
+  - `s100 addin validate <folder>` reads `addin.json` with `AddinDiscovery`,
+    starts the add-in with `OutOfProcAddinHost`, completes the handshake and
+    compares `GetManifest` with `addin.json`. It uses the host's own code, so
+    it reports the errors SoundCharts would.
+  - `s100 addin probe <folder-or-address> --capability <id>` connects to an
+    add-in, subscribes with the given options and prints what arrives, as
+    `AisEndpointProbe` and `PositionEndpointProbe` do for one capability
+    each.
+  - `s100 addin pack` runs the publish above for a project.
+
+## Testing
+
+```csharp
+await using var host = await AddinTestHost.StartAsync<Program>(
+    options => options.Config["ApiKey"] = "test");
+
+var ais = host.Ais();
+await ais.SubscribeAsync(area: PugetSound);
+var batch = await ais.NextBatchAsync();
+Assert.All(batch.Positions, p => Assert.True(PugetSound.Contains(p.Position)));
+
+await AisProviderConformance.RunAsync(host);
+```
+
+`AddinTestHost` starts the add-in in the test process on a real socket, so the
+test covers the transport too. `StartProcessAsync` starts a published add-in
+as a child process through `OutOfProcAddinHost`, as SoundCharts would.
+
+Each conformance suite checks the behaviour the host depends on but the
+`.proto` files don't state. For `ais.provider.v1`:
+
+- the first command must be `Subscribe`, and anything else ends the call with
+  `InvalidArgument`;
+- reports respect the areas and MMSIs, including after `UpdateArea` and
+  `UpdateMmsis`;
+- an add-in that receives only `area` treats it as one area;
+- a status arrives before or with the first batch;
+- the add-in exits when stdin reaches end of file, and after `Shutdown`.
+
+The host's own tests in `tests/EncDotNet.S100.Addins.Tests` can then run the
+conformance suites against the sample add-in, so the host and the SDK check
+the same rules.
+
+## Alternatives considered
+
+- **Leave authors with `Addins.Protocol` and a fuller sample.** A sample can be
+  copied, but every copy then has to be kept up to date by hand, and
+  `addin.json` still has to match `GetManifest`.
+- **Load add-in assemblies into SoundCharts.** This would remove the
+  transport, but loses crash isolation, the scrubbed environment and the
+  per-add-in trust review, and ties add-ins to the viewer's .NET and package
+  versions. [Data source and pick extensions](data-source-and-pick-extensions.md)
+  §2.5 already leaves runtime assembly loading out of scope.
+- **Generate `addin.json` at run time from `GetManifest`.** The host must read
+  the manifest without starting the program, so `addin.json` has to exist
+  before the first run. Generating it at build time keeps that rule.
+- **Bind options by reflection.** Simpler to write, but breaks trimming and
+  native AOT, which give the smallest add-in to install.
+
+## Open questions
+
+1. Should an add-in provider class also be usable in process, as an
+   `IAisMessageSource`, for tests or built-in sources? It would need the SDK
+   records to match the library's, and it shouldn't become a way to load
+   add-ins into SoundCharts.
+2. How does one add-in serve two versions of a capability, such as
+   `ais.provider.v1` and a later `v2`? The proposal is one provider class
+   with an adapter per version in the capability package.
+3. Should the SDK version follow the core `protocolVersion`, or be versioned
+   on its own with a table of the protocol and capability versions each
+   release supports?
+4. Is the `READY` line and stdin contract written down well enough, outside
+   the protocol README, for an SDK in another language?
+
+## Work breakdown
+
+1. **Hosting and options.** `EncDotNet.S100.Addins.Sdk` with
+   `AddinApplication`, `IAddinEnvironment`, health, and the options source
+   generator. Rewrite the sample add-in on it.
+2. **Capability packages and tests.** `Sdk.Ais`, `Sdk.Position` on the shared
+   streaming core, and `Sdk.Testing` with the conformance suites. Run the
+   suites from `EncDotNet.S100.Addins.Tests`.
+3. **Build and template.** `Sdk.Build` for `addin.json` and the publish step,
+   and the `dotnet new s100-addin` template.
+4. **Developer tools.** `--addin-dir` on the viewer, the template's launch
+   profiles, and `s100 addin validate`, `probe` and `pack`.
