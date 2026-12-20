@@ -5,6 +5,9 @@
 > [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md) and
 > [Add-in SDK for .NET](addin-sdk.md). Unlike the SDK, this changes the
 > protocol, `addin.json` and the host.
+>
+> The open questions of the first draft were settled on 2026-12-20; see
+> [Decisions](#decisions).
 
 An add-in can supply data to SoundCharts, but it can't read anything from
 SoundCharts. This note proposes a set of gRPC services that the host serves
@@ -130,6 +133,14 @@ reports where the remaining fix came from.
   `PermissionDenied`, and logs it.
 - `--allow-addin <id>` grants the add-in's declared services for that run.
 
+A grant covers a whole service. The format reserves a scope after the
+identifier, such as `host.ownship.v1:dimensions`, for a later split of a
+service into separate grants. Own ship is the likely case: its position is
+personal data, but its dimensions and draught aren't, and an add-in that
+only needs a region could be given an approximate position. No scope is
+defined in the first version, and the host rejects a manifest that names
+one.
+
 ### Returning results
 
 An add-in runs only while something holds a lease on it, such as the AIS
@@ -193,27 +204,33 @@ public sealed class DepthAlarm(IHostContext host) : AlertProvider<DepthAlarmOpti
   gRPC. Remote endpoints don't get host-context services in the first
   version, so the second socket is enough.
 
-## Open questions
+## Decisions
 
-1. **Transport.** A second socket for local add-ins only (proposed), or a
-   stream that the host opens, so that remote endpoints could be granted
-   services later?
-2. **Permission detail.** One grant for each service (proposed), or finer
-   grants, such as own ship's position separate from its dimensions?
-3. **First services.** The proposal is `host.ownship.v1` and
-   `host.environment.v1`'s `SampleDepth`, with `alerts.provider.v1` to return
-   results.
-4. **Writes.** Read-only for now (proposed). Writes, such as posting a
-   notification outside the alerts capability, would come later with their
-   own permission.
+The questions left open in the first draft were settled on 2026-12-20.
+
+1. **Transport.** A second socket for each local add-in, with a token for
+   each launch. Remote endpoints get no host-context services. The services
+   are defined in `.proto` files, so a carrier for remote endpoints, such as
+   a stream that the host opens, can be added later without changing add-ins
+   that use the socket. See [Transport](#transport).
+2. **Permission detail.** One grant for each service, with scopes reserved in
+   the format but not defined. See [Permissions](#permissions).
+3. **First services.** `host.ownship.v1`, `host.environment.v1`'s
+   `SampleDepth` and `host.view.v1`, with `alerts.provider.v1` to return
+   results. `host.view.v1` lets a provider query around the visible area
+   rather than only receive the AIS areas.
+4. **Writes.** Read-only. `alerts.provider.v1` is the only way to return
+   results. Changing own ship, routes or the display would need its own
+   design and permission.
 
 ## Work breakdown
 
 1. **Protocol and host.** `encdotnet.s100.host.v1` protos, the second socket
    and token, `hostServices` in `addin.json` and `GetManifest`, the trust
    store, the Review dialog and enforcement.
-2. **First services.** `host.ownship.v1` and `host.environment.v1`
-   (`SampleDepth`) in SoundCharts, with status for the `s100` host.
+2. **First services.** `host.ownship.v1`, `host.environment.v1`
+   (`SampleDepth`) and `host.view.v1` in SoundCharts, with status for the
+   `s100` host.
 3. **`alerts.provider.v1`.** Protocol, host adapter, SoundCharts
    notifications and acknowledgement.
 4. **SDK.** `IHostContext`, `UseHostServices`, the test services and
