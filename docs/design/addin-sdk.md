@@ -78,6 +78,11 @@ Some rules are easy to break and aren't visible in the generated types:
 A future capability, such as `sonar.provider.v1` from
 [Sonar inputs](sonar-inputs.md#add-ins), adds one `Sdk.<Capability>` package.
 
+Reading SoundCharts' own ship, depths and other context from an add-in is a
+protocol and host change, proposed separately in
+[Add-in host-context services](addin-host-context.md). The SDK side of it is
+`IHostContext`.
+
 The SDK packages are released with the repository's other packages and share
 their version, which comes from the release tag. Each SDK package README has
 a table of the core `protocolVersion` and the capability versions that each
