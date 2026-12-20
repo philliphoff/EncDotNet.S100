@@ -37,6 +37,7 @@ can start it with only the environment and secrets it was given.
 | [`EncDotNet.S100.Addins.Sdk`](../src/EncDotNet.S100.Addins.Sdk/README.md) | .NET add-ins | The listener, `READY` handshake and `AddinHost` service, typed options, identity and environment |
 | [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md), [`.Position`](../src/EncDotNet.S100.Addins.Sdk.Position/README.md), [`.Sonar`](../src/EncDotNet.S100.Addins.Sdk.Sonar/README.md) | .NET add-ins | A provider base class per capability: the add-in reports records, and the package follows the capability's protocol |
 | [`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md) | Add-in tests | Runs or starts an add-in, test clients per capability, and conformance suites that work with an add-in in any language |
+| [`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md) | Add-in authors | `dotnet new s100-addin`, a project that serves the AIS, position or sonar capability |
 | [`EncDotNet.S100.Addins.Host`](../src/EncDotNet.S100.Addins.Host/README.md) | Hosts | Discovery, fingerprints, the trust store, process start, supervision and restart, secret scoping |
 | [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
@@ -89,6 +90,9 @@ subfolder with an `addin.json` file:
 a command, or a path relative to the add-in's folder. The other fields, and the
 rules for each, are in
 [Static addin.json contract](design/addins-discovery-and-trust.md#2-static-addinjson-contract).
+
+An add-in built with the .NET SDK gets its `addin.json` from the build; see
+[Install it in SoundCharts](create-an-addin.md#7-install-it-in-soundcharts).
 
 SoundCharts reads `addin.json` without running anything. When it starts the
 add-in, it calls `GetManifest` and refuses the add-in if the identifier

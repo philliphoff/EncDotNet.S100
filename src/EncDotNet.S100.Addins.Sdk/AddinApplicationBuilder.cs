@@ -26,6 +26,7 @@ public sealed class AddinApplicationBuilder
 
     private readonly WebApplicationBuilder _web;
     private readonly AddinListenOptions? _listen;
+    private readonly AddinManifestRequest? _manifestRequest;
     private readonly Func<string, string?> _environment;
     private readonly List<string> _capabilities = [];
     private readonly List<Action<IEndpointRouteBuilder>> _mappings = [];
@@ -39,6 +40,7 @@ public sealed class AddinApplicationBuilder
         Identity = identity;
         _environment = environment;
         _listen = AddinListenOptions.Parse(args, environment);
+        _manifestRequest = AddinManifestRequest.Parse(args);
 
         _web = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = args });
 
@@ -166,7 +168,7 @@ public sealed class AddinApplicationBuilder
             map(web);
         }
 
-        return new AddinApplication(web, manifest, environment, _listen);
+        return new AddinApplication(web, manifest, Identity, environment, _listen, _manifestRequest);
     }
 
     private AddinManifest CreateManifest()

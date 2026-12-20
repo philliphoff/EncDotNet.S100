@@ -1,11 +1,12 @@
 # Add-in SDK for .NET
 
 > Status: **Partly built**. Step 1, hosting and options
-> ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)), and step 2,
+> ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)), step 2,
 > capability packages and tests
-> ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)), are built;
-> [As built](#as-built) lists where they differ from this proposal. The other
-> steps are proposed. Builds on
+> ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)), and step 3,
+> build and template ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)),
+> are built; [As built](#as-built) lists where they differ from this proposal.
+> Step 4 is proposed. Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md)
 > and [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md).
 > Nothing here changes the wire protocol or the host.
@@ -396,7 +397,7 @@ The questions left open in the first draft were settled on 2026-12-20.
 
 ## As built
 
-Steps 1 and 2 differ from the proposal above in these ways:
+Steps 1 to 3 differ from the proposal above in these ways:
 
 - **Shared streaming core.** It's a set of public helpers in
   `EncDotNet.S100.Addins.Sdk.Streaming`, not a base class:
@@ -424,6 +425,25 @@ Steps 1 and 2 differ from the proposal above in these ways:
   Each conformance suite takes a channel and returns a report of named
   checks, so it works with an add-in in any language. `EncDotNet.S100.Addins.Tests`
   runs the suites against the sample add-ins through `OutOfProcAddinHost`.
+- **No `Sdk.Build` package.** The build targets are in
+  `EncDotNet.S100.Addins.Sdk`, which already carried the identity targets.
+- **Capabilities at build time.** Rather than have the generator find the
+  `Add<Capability>Provider<T>` calls, the build runs the built add-in with
+  `--write-manifest`, and it writes the manifest it reports at run time. That
+  covers capabilities registered with `AddCapability` too, and needs no
+  `[assembly: AddinCapability]`. A self-contained add-in is built once more,
+  framework-dependent, to run it, since it may be for another operating system.
+  `AddinArgument` items are the arguments the host passes, such as one that
+  turns on a capability.
+- **Startup check.** It runs in every build, not only Debug, and logs a
+  warning for each difference. The SDK is a package built in Release, so it
+  can't tell how the add-in was built.
+- **Template.** `dotnet new s100-addin` takes `--capability ais|position|sonar`,
+  `--addin-id` and `--publisher`. The template's projects reference the SDK
+  packages of the template package's own version. CI checks it with
+  `tools/package-check/check-addin-template.sh` against the freshly packed
+  packages: it builds each capability, starts it, and checks that a clean
+  rebuild publishes the same files.
 
 ## Work breakdown
 
@@ -434,7 +454,7 @@ Steps 1 and 2 differ from the proposal above in these ways:
    streaming core, `Sdk.Testing` with the conformance suites, and the
    `docs/addin-protocol.md` reference page. Run the suites from
    `EncDotNet.S100.Addins.Tests`.
-3. **Build and template** ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)). `Sdk.Build` for `addin.json` and the publish step,
+3. **Build and template** ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)). Build targets for `addin.json` and the publish step,
    and the `dotnet new s100-addin` template.
 4. **Developer tools** ([#2168](https://github.com/philliphoff/EncDotNet.S100/issues/2168)). `--addin-dir` on the viewer, the template's launch
    profiles, and `s100 addin validate`, `probe` and `pack`.

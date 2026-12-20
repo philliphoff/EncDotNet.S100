@@ -18,7 +18,12 @@ public sealed class OutOfProcGrpcAisAddinTests
         {
             if (File.Exists(Path.Combine(dir.FullName, "EncDotNet.S100.slnx")))
             {
-                foreach (var config in new[] { "Debug", "Release" })
+                // The sample built with this test's configuration first, so a stale build of
+                // the other one isn't picked up.
+                var own = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                    ? "Release"
+                    : "Debug";
+                foreach (var config in new[] { own, own == "Release" ? "Debug" : "Release" })
                 {
                     var candidate = Path.Combine(
                         dir.FullName,

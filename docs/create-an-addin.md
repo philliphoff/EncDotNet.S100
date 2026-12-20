@@ -5,6 +5,11 @@ SoundCharts starts and that streams one synthetic vessel circling a point. Use
 it as the starting point for an add-in that reads a real receiver or service.
 For how add-ins work, see [Add-ins](addins.md).
 
+To start from a template instead, install `EncDotNet.S100.Addins.Templates`
+and run `dotnet new s100-addin`; see
+[`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md).
+The template creates the project that steps 1 to 5 build by hand.
+
 ## Prerequisites
 
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download).
@@ -51,6 +56,10 @@ Add these properties to `HarbourAis.csproj`, in its `<PropertyGroup>`:
 `AddinId` is required. It may use ASCII letters, digits, `.`, `-` and `_`, and
 the build fails if it doesn't. The add-in reports its version from `Version`,
 or from `AddinVersion` if you set it.
+
+Each build writes `addin.json`, the file SoundCharts reads before it starts
+the add-in, beside the program in `bin/`. It has this identity and the
+capabilities and options of steps 3 to 5.
 
 ## 3. Declare the options
 
@@ -209,43 +218,49 @@ editor.
 1. Publish the add-in into a folder of its own:
 
    ```bash
-   dotnet publish -c Release -o publish/harbour-ais
+   dotnet publish -c Release -p:AddinPack=true
    ```
 
-2. Create `publish/harbour-ais/addin.json`. Its identity, capabilities and
-   secret options must match the add-in's:
+   The add-in's folder is `bin/addin/any/example.harbour-ais`, with the
+   program and its `addin.json`:
 
    ```json
    {
      "id": "example.harbour-ais",
      "version": "0.1.0",
+     "protocolVersion": 1,
      "displayName": "Harbour AIS",
      "description": "One synthetic vessel circling a point.",
      "publisher": "Example Marine",
      "executable": "dotnet",
-     "arguments": ["HarbourAis.dll"],
-     "capabilities": ["ais.provider.v1"],
+     "arguments": [
+       "HarbourAis.dll"
+     ],
+     "capabilities": [
+       "ais.provider.v1"
+     ],
      "options": [
-       { "name": "Latitude", "label": "Latitude", "kind": "number", "defaultValue": "47.6" },
-       { "name": "Longitude", "label": "Longitude", "kind": "number", "defaultValue": "-122.35" },
-       { "name": "Interval", "label": "Update interval", "kind": "duration", "defaultValue": "00:00:02" },
-       { "name": "ApiKey", "label": "API key", "kind": "secret" }
+       ...
      ]
    }
    ```
 
-3. In SoundCharts, choose **Settings**, then **Add-ins**, then
-   **Open add-ins folder**, and copy the `harbour-ais` folder into it.
-4. Choose **Refresh**. **Harbour AIS** appears as
+   Add `-p:AddinPackZip=true` to zip the folder too, into
+   `bin/addin/example.harbour-ais-0.1.0-any.zip`.
+
+2. In SoundCharts, choose **Settings**, then **Add-ins**, then
+   **Open add-ins folder**, and copy the `example.harbour-ais` folder into it.
+3. Choose **Refresh**. **Harbour AIS** appears as
    **New add-in · not run yet**.
-5. Choose **Review…**, check the details, and choose **Run add-in**.
-6. In the Library, under **Live feeds** > **AIS targets**, switch on the
+4. Choose **Review…**, check the details, and choose **Run add-in**.
+5. In the Library, under **Live feeds** > **AIS targets**, switch on the
    **Harbour AIS** input. The vessel appears near the latitude and longitude
    in its settings.
 
-Any change to the add-in's files, including a rebuild, makes SoundCharts ask
-for a review again. Make changes in the project and publish again, rather than
-editing the installed folder.
+Any change to the add-in's files makes SoundCharts ask for a review again.
+Publishing unchanged sources again gives the same files, so it doesn't. Make
+changes in the project and publish again, rather than editing the installed
+folder.
 
 ## Test the add-in
 
@@ -291,7 +306,14 @@ options or the error messages.
 
 ## Run without dotnet
 
-`executable` can name the add-in's own program instead of `dotnet`. Publish it
-self-contained for one platform, with `dotnet publish -r linux-x64
---self-contained`, and set `executable` to `HarbourAis` (`HarbourAis.exe` on
-Windows) and `arguments` to `[]`.
+To publish a program that runs without .NET installed, publish it
+self-contained for one platform:
+
+```bash
+dotnet publish -c Release -r win-x64 --self-contained -p:AddinPack=true
+```
+
+`addin.json` then starts the program itself, `HarbourAis.exe` here, and the
+folder is `bin/addin/win-x64/example.harbour-ais`. You can publish for another
+operating system than the one you build on. A single-file publish works the
+same way.

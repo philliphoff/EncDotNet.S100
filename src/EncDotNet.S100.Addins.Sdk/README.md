@@ -26,6 +26,9 @@ MSBuild targets that read the add-in's identity, so it needs nothing else. A
 project inside this repository references the projects instead; see
 `tools/EncDotNet.S100.Addins.Ais.Sample/EncDotNet.S100.Addins.Ais.Sample.csproj`.
 
+To create an add-in project, use the `s100-addin` template in
+[`EncDotNet.S100.Addins.Templates`](../EncDotNet.S100.Addins.Templates/README.md).
+
 ## Example
 
 ```xml
@@ -89,6 +92,9 @@ namespace has the parts the capability packages share.
   - `RunAsync` runs the handshake and returns the exit code: 1 when there's
     nowhere to listen.
   - `StartAsync` and `StopAsync` run the add-in without the handshake, for tests.
+  - `CreateManifestJson(executable, arguments)` returns the add-in's
+    `addin.json`, and `CompareWithManifestJson(json)` lists how an existing
+    one differs.
 - **`AddinIdentity`:** the identifier, version, display name, description and
   publisher. The SDK's MSBuild targets write them into the assembly from the
   `AddinId`, `AddinVersion` (default `Version`), `AddinDisplayName`,
@@ -125,6 +131,42 @@ namespace has the parts the capability packages share.
 - **Health:** `CheckHealth` reports the ASP.NET Core health checks registered
   with `builder.Services.AddHealthChecks()`. Healthy is serving, degraded is
   degraded, and unhealthy is not serving.
+
+## addin.json and publishing
+
+The host reads `addin.json` before it starts an add-in. The SDK's build
+writes it after each build, beside the program, and after each publish, into
+the publish folder. It runs the built add-in with
+`--write-manifest <path> --manifest-executable <program>` and a
+`--manifest-argument <argument>` for each argument, and the add-in writes the
+identity, capabilities and options it reports in `GetManifest`. The file
+can't disagree with the add-in.
+
+How `addin.json` starts the add-in follows how it was built:
+
+| Build | `executable` | `arguments` |
+|---|---|---|
+| Framework-dependent | `dotnet` | The assembly's file name |
+| Self-contained, single-file, or native AOT publish | The program's file name, with `.exe` for a Windows runtime identifier | None |
+
+A self-contained add-in for another operating system can't run on the
+computer that builds it, so the SDK builds it framework-dependent once more,
+under `obj/`, to write the manifest.
+
+| Property or item | Use |
+|---|---|
+| `AddinGenerateManifest` | `false` to write `addin.json` by hand. It's on for a program with an `AddinId`. |
+| `AddinArgument` items | Arguments the host passes to the add-in, in order. They're passed when the manifest is written too, so the add-in reports the same capabilities. |
+| `AddinPack` | `true` with `dotnet publish`: publishes into `<AddinPackDir>/<AddinId>/`, a folder to copy into SoundCharts' add-ins folder. The folder is emptied first. |
+| `AddinPackDir` | Where `AddinPack` puts the add-in's folder; `bin/addin/<runtime identifier or any>/` by default. |
+| `AddinPackZip` | `true` to zip `AddinPackDir` too, into `AddinPackZipFile`; by default `bin/addin/<id>-<version>-<runtime identifier or any>.zip`. |
+
+Builds are deterministic, so publishing unchanged sources again gives the same
+files, and SoundCharts doesn't ask for a new review.
+
+When `RunAsync` finds an `addin.json` beside the program, it logs a warning
+for each way the file differs from the add-in, such as an option's default.
+That catches a file edited by hand or left from an older build.
 
 ## Options
 

@@ -11,6 +11,7 @@
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Sonar/EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Testing/EncDotNet.S100.Addins.Sdk.Testing.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sonar/EncDotNet.S100.Addins.Sonar.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Templates/EncDotNet.S100.Addins.Templates.csproj" />
     <Project Path="src/EncDotNet.S100.AppHost/EncDotNet.S100.AppHost.csproj" />
     <Project Path="src/EncDotNet.S100.Collections/EncDotNet.S100.Collections.csproj" />
     <Project Path="src/EncDotNet.S100.Core/EncDotNet.S100.Core.csproj" />

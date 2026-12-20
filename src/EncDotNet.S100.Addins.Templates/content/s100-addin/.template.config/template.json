@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "EncDotNet.S100",
+  "classifications": ["S-100", "SoundCharts", "Add-in", "gRPC"],
+  "identity": "EncDotNet.S100.Addins.Templates.Addin",
+  "name": "SoundCharts add-in",
+  "description": "An out-of-process add-in for SoundCharts that serves the AIS, position or sonar capability with the EncDotNet.S100 add-in SDK.",
+  "shortName": "s100-addin",
+  "sourceName": "Addin1",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "capability": {
+      "type": "parameter",
+      "datatype": "choice",
+      "description": "The capability the add-in serves.",
+      "defaultValue": "ais",
+      "choices": [
+        { "choice": "ais", "description": "AIS targets: ais.provider.v1" },
+        { "choice": "position", "description": "Own ship's position: position.provider.v1" },
+        { "choice": "sonar", "description": "Forward-looking sonar pings: sonar.provider.v1" }
+      ]
+    },
+    "addinId": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "The add-in's identifier, such as example.harbour-ais: ASCII letters, digits, '.', '-' and '_'. Defaults to the project name in lower case.",
+      "defaultValue": ""
+    },
+    "publisher": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "Who publishes the add-in, as SoundCharts shows it.",
+      "defaultValue": "Example",
+      "replaces": "ADDIN_PUBLISHER"
+    },
+    "addinIdFromName": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": { "source": "name", "toLower": true }
+    },
+    "addinIdValue": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": { "sourceVariableName": "addinId", "fallbackVariableName": "addinIdFromName" },
+      "replaces": "ADDIN_ID"
+    },
+    "sdkVersion": {
+      "type": "generated",
+      "generator": "constant",
+      "parameters": { "value": "S100_SDK_VERSION_VALUE" },
+      "replaces": "S100_SDK_VERSION"
+    },
+    "ais": { "type": "computed", "value": "(capability == 'ais')" },
+    "position": { "type": "computed", "value": "(capability == 'position')" },
+    "sonar": { "type": "computed", "value": "(capability == 'sonar')" }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        { "condition": "(!ais)", "exclude": ["Addin1AisProvider.cs"] },
+        { "condition": "(!position)", "exclude": ["Addin1PositionProvider.cs"] },
+        { "condition": "(!sonar)", "exclude": ["Addin1SonarProvider.cs"] }
+      ]
+    }
+  ],
+  "postActions": []
+}

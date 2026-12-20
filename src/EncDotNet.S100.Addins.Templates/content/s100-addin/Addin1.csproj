@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Addin1</RootNamespace>
+
+    <!-- The add-in's identity. The build writes it, with the capabilities and
+         options, into addin.json beside the program. -->
+    <AddinId>ADDIN_ID</AddinId>
+    <Version>0.1.0</Version>
+    <AddinDisplayName>Addin1</AddinDisplayName>
+<!--#if (ais) -->
+    <AddinDescription>Synthetic AIS targets.</AddinDescription>
+<!--#elif (position) -->
+    <AddinDescription>A synthetic own-ship position.</AddinDescription>
+<!--#else -->
+    <AddinDescription>A synthetic forward-looking sonar.</AddinDescription>
+<!--#endif -->
+    <AddinPublisher>ADDIN_PUBLISHER</AddinPublisher>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EncDotNet.S100.Addins.Sdk" Version="S100_SDK_VERSION" />
+<!--#if (ais) -->
+    <PackageReference Include="EncDotNet.S100.Addins.Sdk.Ais" Version="S100_SDK_VERSION" />
+<!--#elif (position) -->
+    <PackageReference Include="EncDotNet.S100.Addins.Sdk.Position" Version="S100_SDK_VERSION" />
+<!--#else -->
+    <PackageReference Include="EncDotNet.S100.Addins.Sdk.Sonar" Version="S100_SDK_VERSION" />
+<!--#endif -->
+  </ItemGroup>
+
+</Project>
