@@ -343,13 +343,13 @@ the same rules.
 
 ## Work breakdown
 
-1. **Hosting and options.** ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)). `EncDotNet.S100.Addins.Sdk` with
+1. **Hosting and options** ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)). `EncDotNet.S100.Addins.Sdk` with
    `AddinApplication`, `IAddinEnvironment`, health, and the options source
    generator. Rewrite the sample add-in on it.
-2. **Capability packages and tests.** ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)). `Sdk.Ais`, `Sdk.Position` on the shared
+2. **Capability packages and tests** ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)). `Sdk.Ais`, `Sdk.Position` on the shared
    streaming core, and `Sdk.Testing` with the conformance suites. Run the
    suites from `EncDotNet.S100.Addins.Tests`.
-3. **Build and template.** ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)). `Sdk.Build` for `addin.json` and the publish step,
+3. **Build and template** ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)). `Sdk.Build` for `addin.json` and the publish step,
    and the `dotnet new s100-addin` template.
-4. **Developer tools.** ([#2168](https://github.com/philliphoff/EncDotNet.S100/issues/2168)). `--addin-dir` on the viewer, the template's launch
+4. **Developer tools** ([#2168](https://github.com/philliphoff/EncDotNet.S100/issues/2168)). `--addin-dir` on the viewer, the template's launch
    profiles, and `s100 addin validate`, `probe` and `pack`.
