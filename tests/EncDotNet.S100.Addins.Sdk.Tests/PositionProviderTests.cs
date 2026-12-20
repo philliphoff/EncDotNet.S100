@@ -64,7 +64,8 @@ public sealed class PositionProviderTests
         await using var host = await StartAsync();
         await using var stream = await host.CreatePositionClient().SubscribeAsync(new PositionSubscribeCommand(), Ct);
 
-        var events = await stream.ReadForAsync(TimeSpan.FromMilliseconds(300), Ct);
+        var events = await AisProviderTests.ReadUntilAsync(stream, read =>
+            read.Any(e => e.Heading?.HeadingDeg == 10) && read.Any(e => e.Heading?.HeadingDeg == 11) && read.SelectMany(e => e.Fixes).Any());
 
         Assert.Equal(PositionStreamState.Streaming, events[0].Status?.State);
         Assert.Equal(events.Count(e => e.Heading is not null), events.Sum(e => e.Heading is null ? 0 : 1));

@@ -65,7 +65,8 @@ public sealed class AisProviderTests
         await using var host = await AddinTestHost.StartAsync(builder => builder.AddAisProvider<TwoVesselsProvider>(), cancellationToken: Ct);
         await using var stream = await host.CreateAisClient().SubscribeAsync(Everything(), Ct);
 
-        var batches = await stream.ReadForAsync(TimeSpan.FromMilliseconds(300), Ct);
+        var batches = await ReadUntilAsync(stream, read =>
+            read.SelectMany(b => b.Positions).Any() && read.SelectMany(b => b.StaticData).Any(data => data.VesselName == "NORTH"));
 
         Assert.Equal(AisStreamState.Streaming, batches[0].Status?.State);
         Assert.All(batches.Skip(1), batch => Assert.Null(batch.Status));
@@ -81,9 +82,10 @@ public sealed class AisProviderTests
         subscribe.IncludeStatic = false;
         await using var stream = await host.CreateAisClient().SubscribeAsync(subscribe, Ct);
 
-        var batches = await stream.ReadForAsync(TimeSpan.FromMilliseconds(300), Ct);
+        // Static data would come with the first positions; read a little more to be sure.
+        var batches = await ReadUntilAsync(stream, read => read.SelectMany(b => b.Positions).Any());
+        batches.AddRange(await stream.ReadForAsync(TimeSpan.FromMilliseconds(200), Ct));
 
-        Assert.NotEmpty(batches.SelectMany(b => b.Positions));
         Assert.Empty(batches.SelectMany(b => b.StaticData));
     }
 
@@ -251,6 +253,27 @@ public sealed class AisProviderTests
         ObserveFor = TimeSpan.FromMilliseconds(700),
         SettleTime = TimeSpan.FromMilliseconds(500),
     };
+
+    /// <summary>
+    /// Reads a call's events until <paramref name="done"/> says enough have arrived. A slow
+    /// computer, such as a CI runner, gets 10 seconds; a fixed read window would miss events there.
+    /// </summary>
+    internal static async Task<List<TEvent>> ReadUntilAsync<TEvent>(AddinTestStream<TEvent> stream, Func<List<TEvent>, bool> done)
+        where TEvent : class
+    {
+        var events = new List<TEvent>();
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (!done(events))
+        {
+            var left = until - DateTime.UtcNow;
+            Assert.True(left > TimeSpan.Zero, $"Timed out after {events.Count} events.");
+            var next = await stream.NextAsync(left, Ct);
+            Assert.True(next is not null, $"The call ended or timed out after {events.Count} events.");
+            events.Add(next);
+        }
+
+        return events;
+    }
 
     internal static async Task WaitForAsync(Func<bool> condition)
     {

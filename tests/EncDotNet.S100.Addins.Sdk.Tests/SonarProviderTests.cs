@@ -24,7 +24,8 @@ public sealed class SonarProviderTests
         var capabilities = await client.GetCapabilitiesAsync(Ct);
         await using var stream = client.Subscribe(new SonarSubscribeRequest());
 
-        var events = await stream.ReadForAsync(TimeSpan.FromMilliseconds(300), Ct);
+        var events = await AisProviderTests.ReadUntilAsync(stream, read => read.Any(e => e.Pings.Count > 0));
+        events.AddRange(await stream.ReadForAsync(TimeSpan.FromMilliseconds(200), Ct));
 
         Assert.Equal("Flat seabed", capabilities.Model);
         Assert.True(capabilities.IsSimulated);
