@@ -120,6 +120,8 @@
       href: EncDotNet.S100.Addins.Sdk.Sonar/README.md
     - name: EncDotNet.S100.Addins.Sdk.Testing
       href: EncDotNet.S100.Addins.Sdk.Testing/README.md
+    - name: EncDotNet.S100.Addins.Templates
+      href: EncDotNet.S100.Addins.Templates/README.md
     - name: EncDotNet.S100.Addins.Host
       href: EncDotNet.S100.Addins.Host/README.md
     - name: EncDotNet.S100.Addins.Ais

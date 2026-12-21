@@ -7,6 +7,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
@@ -231,6 +232,26 @@ internal sealed class AisInputsTestContext : IAsyncDisposable, IAisInputsShell
             Assert.True(
                 deadline.Elapsed < TimeSpan.FromSeconds(30),
                 $"{id} is {input.State} ({input.Status.Connection.Error})");
+            await Task.Delay(50, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Waits until the layer shows a vessel. An input is receiving from its first
+    /// message, which may be a vessel's static data, before any position.
+    /// </summary>
+    public static async Task<IReadOnlyList<DynamicFeature>> WaitForFeaturesAsync(AggregatedAisFeatureSource layer, CancellationToken cancellationToken)
+    {
+        var deadline = Stopwatch.StartNew();
+        while (true)
+        {
+            var features = layer.CurrentFeatures;
+            if (features.Count > 0)
+            {
+                return features;
+            }
+
+            Assert.True(deadline.Elapsed < TimeSpan.FromSeconds(30), "The layer showed no vessel within 30 seconds.");
             await Task.Delay(50, cancellationToken);
         }
     }

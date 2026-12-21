@@ -71,7 +71,7 @@ public sealed class AddinDiscoveryAndSchemaTests
         }
         finally
         {
-            Directory.Delete(tempDir, recursive: true);
+            TestFolders.Delete(tempDir);
         }
     }
 

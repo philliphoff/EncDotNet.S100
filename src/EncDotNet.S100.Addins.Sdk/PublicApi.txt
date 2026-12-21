@@ -4,8 +4,11 @@ namespace EncDotNet.S100.Addins.Sdk
     {
         public string? Address { get; }
         public EncDotNet.S100.Addins.Sdk.IAddinEnvironment Environment { get; }
+        public EncDotNet.S100.Addins.Sdk.AddinIdentity Identity { get; }
         public EncDotNet.S100.Addins.Protocol.V1.AddinManifest Manifest { get; }
         public System.IServiceProvider Services { get; }
+        public System.Collections.Generic.IReadOnlyList<string> CompareWithManifestJson(string json) { }
+        public string CreateManifestJson(string executable, System.Collections.Generic.IReadOnlyList<string> arguments) { }
         public System.Threading.Tasks.ValueTask DisposeAsync() { }
         public System.Threading.Tasks.Task<int> RunAsync(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task StartAsync(System.Threading.CancellationToken cancellationToken = default) { }

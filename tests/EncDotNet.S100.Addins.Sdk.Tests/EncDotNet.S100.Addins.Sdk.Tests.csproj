@@ -9,6 +9,8 @@
     <AddinVersion>2.3.4</AddinVersion>
     <AddinDisplayName>SDK identity test</AddinDisplayName>
     <AddinPublisher>EncDotNet.S100 tests</AddinPublisher>
+    <!-- A test program, not an add-in: it has an identity to test, but no addin.json. -->
+    <AddinGenerateManifest>false</AddinGenerateManifest>
   </PropertyGroup>
 
   <ItemGroup>

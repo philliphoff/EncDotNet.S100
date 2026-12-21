@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The dotnet new templates for EncDotNet.S100 add-ins. The package holds only
+    content/; nothing here is compiled. The template's projects reference the
+    SDK packages of the same version: template.json is written to obj with
+    this package's version in place of S100_SDK_VERSION_VALUE, and that copy
+    is packed.
+  -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageType>Template</PackageType>
+    <PackageId>EncDotNet.S100.Addins.Templates</PackageId>
+    <Description>dotnet new templates for EncDotNet.S100 out-of-process add-ins: s100-addin, an add-in that serves the AIS, position or sonar capability with the add-in SDK.</Description>
+    <PackageTags>S-100;addins;plugins;gRPC;SDK;dotnet-new;templates</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <_TemplateJson>$(IntermediateOutputPath)template.json</_TemplateJson>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="content/**"
+             Exclude="content/**/bin/**;content/**/obj/**;content/s100-addin/.template.config/template.json"
+             PackagePath="content/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="$(_TemplateJson)" PackagePath="content/s100-addin/.template.config/template.json" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <Target Name="WriteTemplateJson" BeforeTargets="Build;_GetPackageFiles">
+    <PropertyGroup>
+      <_TemplateJsonText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/content/s100-addin/.template.config/template.json').Replace('S100_SDK_VERSION_VALUE', '$(Version)'))</_TemplateJsonText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_TemplateJson)" Lines="$(_TemplateJsonText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_TemplateJson)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

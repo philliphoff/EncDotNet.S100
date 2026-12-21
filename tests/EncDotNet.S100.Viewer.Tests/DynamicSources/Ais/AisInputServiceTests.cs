@@ -382,7 +382,7 @@ public sealed class AisInputServiceTests
         var layer = context.LoadLayer();
         var receiving = await context.WaitForAsync(SampleId, i => i.State == AisInputState.Receiving, ct);
         Assert.Equal("Sample Out-of-Proc AIS Simulator", receiving.Name);
-        Assert.NotEmpty(layer.CurrentFeatures);
+        Assert.NotEmpty(await AisInputsTestContext.WaitForFeaturesAsync(layer, ct));
 
         // Its options are its own to check, and secrets live under addin.<id>.<option>.
         Assert.NotEmpty(await service.ValidateAddinOptionsAsync(SampleId, new Dictionary<string, string> { ["IntervalMs"] = "2" }, ct));

@@ -50,4 +50,116 @@
            Text="Add-in '$(AddinId)' has no version: set AddinVersion or Version." />
   </Target>
 
+  <!--
+    addin.json, the file the host reads before it starts the add-in, written
+    beside the program after a build and into the publish folder after a
+    publish. The SDK runs the built add-in with its write-manifest,
+    manifest-executable and manifest-argument options, and the add-in writes the identity, capabilities and options it reports in
+    GetManifest, so the file can't disagree with the add-in.
+
+      AddinGenerateManifest  false to write addin.json by hand
+      AddinArgument items    extra arguments the host passes to the add-in, in
+                             order; they're passed when the manifest is written
+                             too, so the add-in reports the same capabilities
+
+    How the host starts the add-in follows how it was built:
+
+      framework-dependent        "dotnet" and the assembly's file name
+      self-contained, single-file
+      or native AOT (publish)    the program's own file name
+
+    A self-contained add-in can't always run on the computer that builds it
+    (a Windows add-in built on Linux, say), so the SDK builds it once more,
+    framework-dependent and in a folder under obj, to write the manifest.
+  -->
+  <PropertyGroup Condition="'$(AddinId)' != ''">
+    <AddinGenerateManifest Condition="'$(AddinGenerateManifest)' == '' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe')">true</AddinGenerateManifest>
+    <_AddinDotnet>$(DOTNET_HOST_PATH)</_AddinDotnet>
+    <_AddinDotnet Condition="'$(_AddinDotnet)' == ''">dotnet</_AddinDotnet>
+  </PropertyGroup>
+
+  <!--
+    AddinPack: dotnet publish -p:AddinPack=true publishes into a folder named
+    after the add-in, ready to copy into SoundCharts' add-ins folder:
+
+      AddinPackDir   the folder that holds it; bin/addin/<runtime identifier or "any">/
+      AddinPackZip   true to zip it too, into AddinPackZipFile
+                     (bin/addin/<id>-<version>-<runtime identifier or "any">.zip)
+
+    The add-in's folder is emptied first, so files left from an earlier
+    publish don't change its fingerprint. Builds are deterministic, so
+    publishing unchanged sources gives the same files.
+  -->
+  <PropertyGroup Condition="'$(AddinId)' != '' and '$(AddinPack)' == 'true'">
+    <_AddinPackRid>$(RuntimeIdentifier)</_AddinPackRid>
+    <_AddinPackRid Condition="'$(_AddinPackRid)' == ''">any</_AddinPackRid>
+    <AddinPackDir Condition="'$(AddinPackDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'bin', 'addin', '$(_AddinPackRid)'))</AddinPackDir>
+    <AddinPackDir>$([MSBuild]::EnsureTrailingSlash('$(AddinPackDir)'))</AddinPackDir>
+    <AddinPackZipFile Condition="'$(AddinPackZipFile)' == ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', 'bin', 'addin', '$(AddinId)-$(AddinVersion)-$(_AddinPackRid).zip'))</AddinPackZipFile>
+    <PublishDir>$(AddinPackDir)$(AddinId)$([System.IO.Path]::DirectorySeparatorChar)</PublishDir>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <Target Name="_AddinCleanPackDir" BeforeTargets="PrepareForPublish" Condition="'$(AddinId)' != '' and '$(AddinPack)' == 'true'">
+    <RemoveDir Directories="$(PublishDir)" />
+  </Target>
+
+  <!-- The program that writes the manifest: the build output, or a framework-dependent build of it. -->
+  <Target Name="_AddinResolveManifestWriter" Condition="'$(AddinGenerateManifest)' == 'true'">
+    <PropertyGroup>
+      <_AddinManifestWriter>$(TargetPath)</_AddinManifestWriter>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)"
+             Targets="Build"
+             Properties="RuntimeIdentifier=;SelfContained=false;PublishAot=false;PublishSingleFile=false;PublishTrimmed=false;AddinGenerateManifest=false;AddinPack=false;OutDir=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'addin-manifest'))"
+             Condition="'$(SelfContained)' == 'true'">
+      <Output TaskParameter="TargetOutputs" PropertyName="_AddinManifestWriter" />
+    </MSBuild>
+  </Target>
+
+  <Target Name="_AddinLaunch">
+    <PropertyGroup>
+      <_AddinExeExtension Condition="$(RuntimeIdentifier.StartsWith('win'))">.exe</_AddinExeExtension>
+      <_AddinProgram>$(AssemblyName)$(_AddinExeExtension)</_AddinProgram>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="WriteAddinManifest"
+          AfterTargets="CopyFilesToOutputDirectory"
+          DependsOnTargets="_AddinResolveManifestWriter;_AddinLaunch"
+          Condition="'$(AddinGenerateManifest)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(IntermediateAssembly);$(MSBuildAllProjects)"
+          Outputs="$(OutDir)addin.json">
+    <PropertyGroup>
+      <_AddinLaunchArguments Condition="'$(SelfContained)' == 'true'">--manifest-executable &quot;$(_AddinProgram)&quot;</_AddinLaunchArguments>
+      <_AddinLaunchArguments Condition="'$(SelfContained)' != 'true'">--manifest-executable dotnet --manifest-argument &quot;$(TargetFileName)&quot;</_AddinLaunchArguments>
+    </PropertyGroup>
+    <PropertyGroup>
+      <_AddinBuildManifest>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(OutDir)', 'addin.json'))</_AddinBuildManifest>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_AddinDotnet)&quot; &quot;$(_AddinManifestWriter)&quot; @(AddinArgument->'&quot;%(Identity)&quot;', ' ') --write-manifest &quot;$(_AddinBuildManifest)&quot; $(_AddinLaunchArguments) @(AddinArgument->'--manifest-argument &quot;%(Identity)&quot;', ' ')" />
+    <Touch Files="$(_AddinBuildManifest)" />
+    <ItemGroup>
+      <FileWrites Include="$(OutDir)addin.json" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="WriteAddinPublishManifest"
+          AfterTargets="Publish"
+          DependsOnTargets="_AddinResolveManifestWriter;_AddinLaunch"
+          Condition="'$(AddinGenerateManifest)' == 'true'">
+    <PropertyGroup>
+      <_AddinPublishedProgram Condition="'$(SelfContained)' == 'true' or '$(PublishAot)' == 'true' or '$(PublishSingleFile)' == 'true'">true</_AddinPublishedProgram>
+      <_AddinPublishLaunchArguments Condition="'$(_AddinPublishedProgram)' == 'true'">--manifest-executable &quot;$(_AddinProgram)&quot;</_AddinPublishLaunchArguments>
+      <_AddinPublishLaunchArguments Condition="'$(_AddinPublishedProgram)' != 'true'">--manifest-executable dotnet --manifest-argument &quot;$(TargetFileName)&quot;</_AddinPublishLaunchArguments>
+      <_AddinPublishManifest>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PublishDir)', 'addin.json'))</_AddinPublishManifest>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_AddinDotnet)&quot; &quot;$(_AddinManifestWriter)&quot; @(AddinArgument->'&quot;%(Identity)&quot;', ' ') --write-manifest &quot;$(_AddinPublishManifest)&quot; $(_AddinPublishLaunchArguments) @(AddinArgument->'--manifest-argument &quot;%(Identity)&quot;', ' ')" />
+  </Target>
+
+  <Target Name="_AddinZipPack" AfterTargets="WriteAddinPublishManifest" Condition="'$(AddinId)' != '' and '$(AddinPack)' == 'true'">
+    <ZipDirectory SourceDirectory="$(AddinPackDir)" DestinationFile="$(AddinPackZipFile)" Overwrite="true" Condition="'$(AddinPackZip)' == 'true'" />
+    <Message Importance="high" Text="$(AddinId) -> $(AddinPackZipFile)" Condition="'$(AddinPackZip)' == 'true'" />
+  </Target>
+
 </Project>

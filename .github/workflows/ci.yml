@@ -144,6 +144,14 @@ jobs:
         # Runs before publish-nuget, which needs this job.
         run: tools/package-check/check-package-restore.sh nupkgs "$VERSION"
 
+      - name: Check the add-in template
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        # Creates an add-in from the s100-addin template for each capability,
+        # builds it against the packed SDK, runs it, and checks that
+        # publishing it again from clean gives the same files (#2167).
+        run: tools/package-check/check-addin-template.sh nupkgs "$VERSION"
+
       - name: Upload NuGet packages
         uses: actions/upload-artifact@v7
         with:
