@@ -67,9 +67,9 @@ internal sealed class ViewerUiController : IViewerUiController
             DockOpen: dockOpen,
             // Check passage folds the right dock to its edge tab (#901), a
             // window under 900 px hides the bottom dock (#712 F5) and the
-            // full-screen chart hides every dock: open, but not showing.
+            // Chart Only hides every dock: open, but not showing.
             Showing: available && selected && dockOpen
-                && !_viewModel.IsDockHiddenByFullScreen(tab.Dock)
+                && !_viewModel.IsDockHiddenByChartOnly(tab.Dock)
                 && !(tab.Dock == TabDock.Right && !_viewModel.IsRightDockPanelVisible)
                 && !(tab.Dock == TabDock.Bottom && _viewModel.IsWindowNarrow));
     }
@@ -116,7 +116,7 @@ internal sealed class ViewerUiController : IViewerUiController
     /// </summary>
     private void ShowTab(IActivityTab tab)
     {
-        // The full-screen chart hides open docks; asking for a panel shows its dock.
+        // Chart Only hides open docks; asking for a panel shows its dock.
         _viewModel.RevealDock(tab.Dock);
 
         if (tab.Dock == TabDock.Right && _viewModel.IsRightDockFolded)

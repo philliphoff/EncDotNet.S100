@@ -45,7 +45,7 @@
     </shadui:Window.DataTemplates>
 
     <shadui:Window.KeyBindings>
-        <!-- Esc exits the active map tool (pick or measure), else the full-screen chart. -->
+        <!-- Esc exits the active map tool (pick or measure), else Chart Only. -->
         <KeyBinding Gesture="Escape" Command="{Binding EscapeCommand}" />
         <!-- Cmd+M / Ctrl+M toggles Measure Mode. -->
         <KeyBinding Gesture="Cmd+M" Command="{Binding MapTools.ToggleMeasureModeCommand}" />
@@ -58,9 +58,11 @@
         <KeyBinding Gesture="Ctrl+D" Command="{Binding MapTools.ToggleCrossSectionModeCommand}" />
         <!-- View › Legend (legends D3). -->
         <KeyBinding Gesture="Ctrl+Shift+L" Command="{Binding Layout.ToggleLegendCommand}" />
-        <!-- View › Full-screen chart: F11, and ⌃⌘F as on macOS. -->
-        <KeyBinding Gesture="F11" Command="{Binding Layout.ToggleFullScreenChartCommand}" />
-        <KeyBinding Gesture="Ctrl+Cmd+F" Command="{Binding Layout.ToggleFullScreenChartCommand}" />
+        <!-- View › Appearance › Chart Only: Shift+Cmd+F, Ctrl+Shift+F elsewhere. -->
+        <KeyBinding Gesture="Cmd+Shift+F" Command="{Binding Layout.ToggleChartOnlyCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding Layout.ToggleChartOnlyCommand}" />
+        <!-- View › Full Screen (Windows, Linux); macOS uses its own ⌃⌘F. -->
+        <KeyBinding Gesture="F11" Command="{Binding Layout.ToggleWindowFullScreenCommand}" />
         <!-- Help › Chart reference (#1637). -->
         <KeyBinding Gesture="Ctrl+Shift+K" Command="{Binding Layout.ShowChartReferenceCommand}" />
         <!-- Enter / Backspace are tool actions while a tool is active: see MapToolKeys. -->
@@ -308,7 +310,7 @@
           menu bar; on Windows and Linux it renders the same menu inline at
           the top of the window so the File/View menus are reachable there.
         -->
-        <!-- Hidden in the full-screen chart (MainWindow.FullScreen.cs). -->
+        <!-- Hidden in Chart Only (MainWindow.ChartOnly.cs). -->
         <NativeMenuBar x:Name="InWindowMenuBar"
                        DockPanel.Dock="Top"
                        IsVisible="{OnPlatform true, macOS=false}" />
@@ -514,9 +516,9 @@
             </DockPanel>
         </Border>
 
-        <!-- Activity bar (narrow icon strip on far left); hidden in the full-screen chart -->
+        <!-- Activity bar (narrow icon strip on far left); hidden in Chart Only -->
         <Border DockPanel.Dock="Left"
-                IsVisible="{Binding !Layout.IsFullScreenChart}"
+                IsVisible="{Binding !Layout.IsChartOnly}"
                 Background="{DynamicResource BackgroundColor}"
                 BorderBrush="{DynamicResource BorderColor}"
                 BorderThickness="0,0,1,0"
@@ -1024,18 +1026,18 @@
                                              ColumnGap="8"
                                              WrappedSecondTop="18">
                     <StackPanel x:Name="MapModeButtons" Orientation="Vertical" Spacing="2">
-                        <!-- The way out of the full-screen chart for a pointer: the
-                             title bar and menu bar are hidden while it's on. -->
-                        <Button x:Name="ExitFullScreenButton"
-                                AutomationProperties.AutomationId="Map.ExitFullScreen"
-                                AutomationProperties.Name="{x:Static loc:Strings.FullScreen_Exit}"
-                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ExitFullScreen}"
-                                AutomationProperties.AcceleratorKey="F11"
+                        <!-- The way out of Chart Only for a pointer: the
+                             docks and menu bar are hidden while it's on. -->
+                        <Button x:Name="ExitChartOnlyButton"
+                                AutomationProperties.AutomationId="Map.ExitChartOnly"
+                                AutomationProperties.Name="{x:Static loc:Strings.ChartOnly_Exit}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ExitChartOnly}"
+                                AutomationProperties.AcceleratorKey="{OnPlatform Ctrl+Shift+F, macOS=Shift+Cmd+F}"
                                 Classes="Icon MapOverlay"
                                 Margin="0,0,0,6"
-                                IsVisible="{Binding Layout.IsFullScreenChart}"
-                                Command="{Binding Layout.ToggleFullScreenChartCommand}"
-                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExitFullScreen}">
+                                IsVisible="{Binding Layout.IsChartOnly}"
+                                Command="{Binding Layout.ToggleChartOnlyCommand}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExitChartOnly}">
                             <ic:FluentIcon Icon="FullScreenMinimize" IconVariant="Regular" FontSize="16" />
                         </Button>
                         <Button x:Name="PickModeButton"

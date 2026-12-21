@@ -5,13 +5,13 @@ using EncDotNet.S100.Viewer.ViewModels.Activities;
 namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>
-/// View › Full-Screen Chart: <see cref="ShellLayoutViewModel.IsFullScreenChart"/>
+/// View › Appearance › Chart Only: <see cref="ShellLayoutViewModel.IsChartOnly"/>
 /// hides the docks, Time HUD and status bar without closing them, and shows
 /// a dock again when the user asks for it.
 /// </summary>
-public sealed class FullScreenChartTests : IDisposable
+public sealed class ChartOnlyTests : IDisposable
 {
-    private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"viewer-fullscreen-{Guid.NewGuid():N}.json");
+    private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"viewer-chart-only-{Guid.NewGuid():N}.json");
 
     public void Dispose()
     {
@@ -75,9 +75,9 @@ public sealed class FullScreenChartTests : IDisposable
         var (layout, settings) = Create();
         Assert.True(layout.IsLeftDockShown && layout.IsRightDockDocked && layout.IsBottomDockShown && layout.IsStatusBarShown);
 
-        layout.ToggleFullScreenChartCommand.Execute(null);
+        layout.ToggleChartOnlyCommand.Execute(null);
 
-        Assert.True(layout.IsFullScreenChart);
+        Assert.True(layout.IsChartOnly);
         Assert.False(layout.IsLeftDockShown);
         Assert.False(layout.IsRightDockDocked);
         Assert.False(layout.IsRightDockPanelVisible);
@@ -86,11 +86,11 @@ public sealed class FullScreenChartTests : IDisposable
         // Open, and saved open: only hidden.
         Assert.True(layout.IsLeftDockOpen && layout.IsRightDockOpen && layout.IsBottomDockOpen && layout.IsStatusBarVisible);
         Assert.True(settings.IsLeftDockOpen && settings.IsRightDockOpen && settings.IsBottomDockOpen && settings.IsStatusBarVisible);
-        Assert.True(layout.IsDockHiddenByFullScreen(TabDock.Left));
+        Assert.True(layout.IsDockHiddenByChartOnly(TabDock.Left));
 
-        layout.ToggleFullScreenChartCommand.Execute(null);
+        layout.ToggleChartOnlyCommand.Execute(null);
 
-        Assert.False(layout.IsFullScreenChart);
+        Assert.False(layout.IsChartOnly);
         Assert.True(layout.IsLeftDockShown && layout.IsRightDockDocked && layout.IsBottomDockShown && layout.IsStatusBarShown);
     }
 
@@ -98,7 +98,7 @@ public sealed class FullScreenChartTests : IDisposable
     public void AViewToggle_ShowsItsHiddenDock_AndLeavesTheOthersHidden()
     {
         var (layout, _) = Create();
-        layout.IsFullScreenChart = true;
+        layout.IsChartOnly = true;
 
         layout.TogglePrimarySideBarCommand.Execute(null);
 
@@ -120,14 +120,14 @@ public sealed class FullScreenChartTests : IDisposable
     public void APick_ShowsObjectInformation()
     {
         var (layout, _) = Create();
-        layout.IsFullScreenChart = true;
+        layout.IsChartOnly = true;
         Assert.False(layout.IsRightDockPanelVisible);
 
         _pickSignal.Raise();
 
         Assert.True(layout.IsRightDockPanelVisible);
         Assert.False(layout.IsLeftDockShown);
-        Assert.True(layout.IsFullScreenChart);
+        Assert.True(layout.IsChartOnly);
     }
 
     [Fact]
@@ -155,9 +155,30 @@ public sealed class FullScreenChartTests : IDisposable
         });
         Assert.True(layout.IsTimeHudVisible);
 
-        layout.IsFullScreenChart = true;
+        layout.IsChartOnly = true;
 
         Assert.False(layout.IsTimeHudVisible);
         Assert.True(layout.IsMapStampVisible);
+    }
+
+    [Fact]
+    public void FullScreen_IsIndependentOfChartOnly()
+    {
+        var (layout, settings) = Create();
+
+        layout.ToggleWindowFullScreenCommand.Execute(null);
+
+        Assert.True(layout.IsWindowFullScreen);
+        Assert.False(layout.IsChartOnly);
+        Assert.True(layout.IsLeftDockShown && layout.IsBottomDockShown && layout.IsStatusBarShown);
+
+        layout.IsChartOnly = true;
+        layout.ToggleWindowFullScreenCommand.Execute(null);
+
+        Assert.False(layout.IsWindowFullScreen);
+        Assert.True(layout.IsChartOnly);
+        Assert.False(layout.IsLeftDockShown);
+        // Neither is saved.
+        Assert.True(settings.IsLeftDockOpen && settings.IsStatusBarVisible);
     }
 }
