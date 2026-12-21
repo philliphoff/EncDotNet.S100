@@ -642,7 +642,6 @@ internal static partial class Strings
     public static string LayerTime_NoAnalysis => Get(nameof(LayerTime_NoAnalysis));
     public static string LayerTime_Superseded => Get(nameof(LayerTime_Superseded));
     public static string LayerTime_Stale => Get(nameof(LayerTime_Stale));
-    public static string Pick_NotS100Notice => Get(nameof(Pick_NotS100Notice));
     public static string Tooltip_LayerTimeJump => Get(nameof(Tooltip_LayerTimeJump));
     public static string TimelinePanel_DrawingFormat => Get(nameof(TimelinePanel_DrawingFormat));
     public static string TimelinePanel_Cancel => Get(nameof(TimelinePanel_Cancel));

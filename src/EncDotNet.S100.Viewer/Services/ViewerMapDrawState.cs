@@ -38,6 +38,9 @@ internal sealed class ViewerMapDrawState : IMapDrawState
 
     /// <inheritdoc />
     public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => _catalog.HiddenFeaturesOf(dataset, _map ?? _times.ActiveMap);
+
+    /// <inheritdoc />
+    public DateTimeOffset? TimeOf(LoadedDataset dataset) => _catalog.PortrayalTimeOf(dataset, _map ?? _times.ActiveMap);
 }
 
 /// <summary>

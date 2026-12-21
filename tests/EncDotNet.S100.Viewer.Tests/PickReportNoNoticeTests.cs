@@ -17,51 +17,49 @@ using Mapsui;
 namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>
-/// Issue #1096: a pick on a product that isn't S-100 shows the
-/// not-for-navigation notice once. For a weather grid (NetCDF, GRIB2) or a CAP
-/// warning the panel leads with <see cref="PickReportViewModel.NavigationNotice"/>
-/// and hides the processor's own notice row
+/// The Object Information panel shows no not-for-navigation notice of its own:
+/// the Library and dataset labels say so. For a weather grid (NetCDF, GRIB2) or
+/// a CAP warning it hides the processor's notice row
 /// (<see cref="PickAttribute.IsNavigationNotice"/>), which MCP and the CLI
-/// still show. A dynamic source (NDBC, NMEA own-ship) has no product
-/// registration, so the panel adds no notice of its own and the source's
-/// "Source … Not for navigation." row is the one.
+/// still show. A dynamic source (NDBC, NMEA own-ship) keeps its
+/// "Source … Not for navigation." row, which names where the data comes from.
 /// </summary>
 [Collection(nameof(ProductRegistryDefaultCollection))]
-public sealed class PickReportSingleNoticeTests : IDisposable
+public sealed class PickReportNoNoticeTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("pick-notice-").FullName;
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     [AvaloniaFact]
-    public void A_NetCDF_grid_pick_shows_the_notice_once()
+    public void A_NetCDF_grid_pick_shows_no_notice()
     {
         using var processor = new NetCdfDatasetProcessor(
             NetCdfFixtures.WriteWaveNetCdf4(Path.Combine(_dir, "waves.nc")), new ProjNetCrsTransformFactory());
         var grid = NetCdfFixtures.ChartGrid;
         var info = processor.GetCoverageInfo(grid.South + 4 * grid.Spacing, grid.West + 7 * grid.Spacing, NetCdfFixtures.Run)!;
 
-        AssertNoticeOnce(info, "waves.nc", "NetCDF", WeatherGridProcessorBase.NotForNavigationNotice);
+        AssertNoNotice(info, "waves.nc", "NetCDF", WeatherGridProcessorBase.NotForNavigationNotice);
     }
 
     [AvaloniaFact]
-    public void A_GRIB2_grid_pick_shows_the_notice_once()
+    public void A_GRIB2_grid_pick_shows_no_notice()
     {
         using var processor = new GribDatasetProcessor(
             GribFixtures.CopyFixture(GribFixtures.WaveFilter, Path.Combine(_dir, "filter_gfswave.pl")), new ProjNetCrsTransformFactory());
         var (latitude, longitude) = GribFixtures.CropPoint(566);
         var info = processor.GetCoverageInfo(latitude, longitude, GribFixtures.Run)!;
 
-        AssertNoticeOnce(info, "filter_gfswave.pl", "GRIB2", WeatherGridProcessorBase.NotForNavigationNotice);
+        AssertNoNotice(info, "filter_gfswave.pl", "GRIB2", WeatherGridProcessorBase.NotForNavigationNotice);
     }
 
     [AvaloniaFact]
-    public void A_CAP_warning_pick_shows_the_notice_once()
+    public void A_CAP_warning_pick_shows_no_notice()
     {
         var processor = new CapDatasetProcessor(CapFixtures.CopyFixture(CapFixtures.GeoJson, Path.Combine(_dir, "active")));
         var info = processor.GetFeatureInfoAt(0)!;
 
-        AssertNoticeOnce(info, "active", "CAP", CapDatasetProcessor.NotForNavigationNotice);
+        AssertNoNotice(info, "active", "CAP", CapDatasetProcessor.NotForNavigationNotice);
     }
 
     [AvaloniaFact]
@@ -91,18 +89,17 @@ public sealed class PickReportSingleNoticeTests : IDisposable
     }
 
     [Fact]
-    public void An_S100_pick_keeps_a_notice_row_the_panel_does_not_lead_with()
+    public void A_notice_row_is_not_shown_for_any_product()
     {
         var vm = TestPickReport.Create();
 
         vm.SetPick("DepthArea", "Depth Area", "300", "test.000", "S-101",
             [PickAttribute.NavigationNotice("Survey data, not for navigation.")]);
 
-        Assert.Null(vm.NavigationNotice);
-        Assert.True(Assert.Single(vm.Attributes).IsNavigationNotice);
+        Assert.Empty(vm.Attributes);
     }
 
-    private void AssertNoticeOnce(FeatureInfo info, string fileName, string spec, string notice)
+    private void AssertNoNotice(FeatureInfo info, string fileName, string spec, string notice)
     {
         // The processor's info still leads with the notice for MCP and the CLI.
         Assert.True(info.Attributes[0].IsNavigationNotice);
@@ -124,15 +121,12 @@ public sealed class PickReportSingleNoticeTests : IDisposable
             },
         ]);
 
-        Assert.Equal(notice, vm.NavigationNotice);
         Assert.DoesNotContain(vm.Attributes, a => a.IsNavigationNotice);
         Assert.NotEmpty(vm.Attributes);
         Assert.Equal("Data: NOAA/NCEP · Public domain", vm.DataCredit);
 
         using var host = ViewHost.Show(new PickReportView { DataContext = vm }, width: 420, height: 900);
-        var shown = NoticeTexts(host);
-        Assert.Equal(notice, Assert.Single(shown));
-        Assert.Equal(notice, host.Find<TextBlock>("PickReport.NavigationNotice").Text);
+        Assert.Empty(NoticeTexts(host));
     }
 
     private static void AssertDynamicNoticeOnce(PickHit hit, string sourceRow)
@@ -140,12 +134,10 @@ public sealed class PickReportSingleNoticeTests : IDisposable
         var vm = TestPickReport.Create();
         vm.SetPicks([], [hit]);
 
-        Assert.Null(vm.NavigationNotice);
         Assert.Single(hit.Attributes, a => a.DisplayText.Contains("not for navigation", StringComparison.OrdinalIgnoreCase));
 
         using var host = ViewHost.Show(new PickReportView { DataContext = vm }, width: 420, height: 900);
         Assert.Equal(sourceRow, Assert.Single(NoticeTexts(host)));
-        Assert.False(host.IsShown("PickReport.NavigationNotice"));
     }
 
     /// <summary>Every visible text in the panel that says "not for navigation".</summary>

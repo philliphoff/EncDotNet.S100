@@ -18,6 +18,16 @@ public sealed record VesselPortrayalOptions
     /// </remarks>
     public TimeSpan CourseVectorLength { get; init; } = TimeSpan.FromMinutes(6);
 
+    /// <summary>
+    /// The time between the ticks across a course vector, each where the
+    /// vessel will be after that much more time (ECDIS vector time marks,
+    /// IEC 62388). <see langword="null"/>, the default, picks the shortest of
+    /// 1, 2, 5, 10, 15, 30 and 60 minutes that puts at most ten ticks on the
+    /// vector: a tick a minute on a 6-minute vector. <see cref="TimeSpan.Zero"/>
+    /// draws none.
+    /// </summary>
+    public TimeSpan? CourseVectorTickInterval { get; init; }
+
     /// <summary>Which vessels draw their past track. Defaults to all that carry one.</summary>
     public VesselPastTracks PastTracks { get; init; } = VesselPastTracks.All;
 

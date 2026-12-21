@@ -68,7 +68,6 @@ public sealed class PickReportAmlTests : IDisposable
         Assert.Equal("OBSTRN · S-57 class with AML attributes", vm.IdentityCaption);
         Assert.Equal("Not drawn. Picked from its position.", vm.AmlNotDrawnNote);
         Assert.Null(vm.PortrayalNote);
-        Assert.Equal("Additional Military Layers, not a chart.", vm.NavigationNotice);
         Assert.Equal([null, "AML"], vm.Attributes.Select(a => a.Mark));
         Assert.Equal(["Category of obstruction", "Sonar Signal Strength"], vm.Attributes.Select(a => a.DisplayName));
         Assert.Equal(["Foul ground", "Strong"], vm.Attributes.Select(a => a.DisplayText));

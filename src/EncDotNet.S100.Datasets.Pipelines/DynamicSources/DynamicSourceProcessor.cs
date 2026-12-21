@@ -172,10 +172,106 @@ public sealed class DynamicSourceProcessor :
     public FeatureInfo? GetFeatureInfoAt(int ordinal) => null;
 
     /// <inheritdoc />
-    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters)
+    /// <remarks>
+    /// A vessel with <see cref="DynamicFeature.VesselGeometry"/> is also hit
+    /// anywhere inside its hull outline, as
+    /// <see cref="VesselPortrayal"/> draws it when zoomed in, not only near
+    /// its antenna. Such a hit is <see cref="FeatureGeometryHit.Inside"/> at
+    /// distance 0.
+    /// </remarks>
+    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+        HitTest(_source.CurrentFeatures, latitude, longitude, radiusMeters);
+
+    // Hit-tests features, a vessel anywhere inside its hull outline too.
+    private IReadOnlyList<FeatureGeometryHit> HitTest(
+        IReadOnlyList<DynamicFeature> current, double latitude, double longitude, double radiusMeters)
     {
-        var features = _source.CurrentFeatures.Select(f => new FeatureView(f, FeatureTypeOf(f))).ToList();
-        return FeatureHitTester.HitTest(features, latitude, longitude, radiusMeters);
+        var features = current.Select(f => new FeatureView(f, FeatureTypeOf(f))).ToList();
+        var hits = FeatureHitTester.HitTest(features, latitude, longitude, radiusMeters);
+
+        List<FeatureGeometryHit>? hullHits = null;
+        var pick = new GeoPosition(latitude, longitude);
+        for (var i = 0; i < current.Count; i++)
+        {
+            var feature = current[i];
+            if (feature.GeometryType != VectorGeometryType.Point
+                || feature.Coordinates.Count == 0
+                || feature.VesselGeometry is not { } hull
+                || !hull.Contains(pick, feature.Coordinates[0], VesselHeadingDegrees(feature)))
+            {
+                continue;
+            }
+
+            hullHits ??= [.. hits];
+            hullHits.RemoveAll(hit => hit.Ordinal == i);
+            hullHits.Add(new FeatureGeometryHit
+            {
+                FeatureRef = feature.Id,
+                Ordinal = i,
+                FeatureType = features[i].FeatureType,
+                Primitive = S100GeometryType.Point,
+                Inside = true,
+                DistanceMeters = 0.0,
+            });
+        }
+
+        if (hullHits is null)
+            return hits;
+        hullHits.Sort(static (a, b) => a.Ordinal.CompareTo(b.Ordinal));
+        return hullHits;
+    }
+
+    /// <summary>The picks of one render: the features where it drew them (<see cref="VectorPortrayalResult.DrawnFeatures"/>).</summary>
+    private sealed class DrawnFeatureInfo(DynamicSourceProcessor owner, IReadOnlyList<DynamicFeature> drawn) : IDrawnFeatureInfoSource
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            owner.HitTest(drawn, latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfo(string featureRef)
+        {
+            ArgumentNullException.ThrowIfNull(featureRef);
+            foreach (var feature in drawn)
+            {
+                if (string.Equals(feature.Id, featureRef, StringComparison.Ordinal))
+                    return owner.Describe(feature);
+            }
+            return null;
+        }
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
+            ordinal >= 0 && ordinal < drawn.Count ? owner.Describe(drawn[ordinal]) : null;
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) => null;
+    }
+
+    // The heading VesselPortrayal turns the outline to.
+    private static double VesselHeadingDegrees(DynamicFeature feature) =>
+        (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees ?? 0.0;
+
+    /// <summary>
+    /// Hit-tests the features as a map at <paramref name="time"/> draws them,
+    /// as <see cref="HitTestFeatures(double, double, double)"/> does: a source
+    /// whose values depend on the time (<see cref="ITimeDependentDynamicSource"/>)
+    /// draws each feature where it is at that time, such as an AIS vessel
+    /// where it is estimated to be, not where it last reported.
+    /// </summary>
+    /// <param name="latitude">Pick latitude in WGS-84 degrees.</param>
+    /// <param name="longitude">Pick longitude in WGS-84 degrees.</param>
+    /// <param name="radiusMeters">Search tolerance in metres.</param>
+    /// <param name="time">The map's time, or <see langword="null"/> for the source's current features.</param>
+    /// <returns>Each feature hit, as an S-100 feature at that time, with its hit.</returns>
+    public IReadOnlyList<(IS100Feature Feature, FeatureGeometryHit Hit)> HitTestFeaturesAt(
+        double latitude, double longitude, double radiusMeters, DateTimeOffset? time)
+    {
+        var features = time is { } at && _source is ITimeDependentDynamicSource timed
+            ? timed.FeaturesAt(at, mapId: null)
+            : _source.CurrentFeatures;
+        return [.. HitTest(features, latitude, longitude, radiusMeters)
+            .Select(hit => ((IS100Feature)new FeatureView(features[hit.Ordinal], FeatureTypeOf(features[hit.Ordinal])), hit))];
     }
 
     /// <summary>
@@ -245,6 +341,10 @@ public sealed class DynamicSourceProcessor :
             ],
             Palette = portrayal.Palette.GetColorPalette(context?.Palette ?? PaletteType.Day),
             GeometryProvider = new DynamicFeatureGeometryProvider(features),
+            // Picks hit the features where this render drew them: a source
+            // that depends on the time draws each vessel where it is estimated
+            // to be at the map's time, not at its last report.
+            DrawnFeatures = new DrawnFeatureInfo(this, features),
             Product = Spec.Name,
             Spec = Spec,
             SourceDatasetId = _source.Id,

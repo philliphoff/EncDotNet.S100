@@ -31,6 +31,12 @@ namespace EncDotNet.S100.Viewer.Services;
 /// available the stream overload translates the base cell itself.
 /// </para>
 /// <para>
+/// Live sources (<see cref="DatasetEntry.IsSource"/>: AIS targets, NDBC
+/// observations, predicted tide stations) are projected from their resident
+/// processor too, as a <see cref="LiveSourceDatasetData"/> that reads the
+/// source's current features on each query, so identify and pick find them.
+/// </para>
+/// <para>
 /// Entries are cached by <see cref="DatasetEntry"/> identity so each
 /// file is parsed only once per dataset lifetime. Cache entries are
 /// evicted on <see cref="IDatasetLoaderService.DatasetRemoved"/>.
@@ -70,6 +76,33 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
     public event EventHandler<DatasetCatalogChangedEventArgs>? Changed;
 
     /// <summary>
+    /// The time map <paramref name="map"/> last drew the entry
+    /// <paramref name="dataset"/> was projected from at
+    /// (<see cref="DatasetEntry.PortrayalTimeIn"/>; with no map,
+    /// <see cref="DatasetEntry.PortrayalTime"/>), or <see langword="null"/>
+    /// when it draws it with no time or the dataset isn't one of this catalog's.
+    /// </summary>
+    /// <param name="dataset">A dataset of <see cref="Datasets"/>.</param>
+    /// <param name="map">The map; <see langword="null"/> while no map is open.</param>
+    public DateTimeOffset? PortrayalTimeOf(LoadedDataset dataset, MapViewId? map)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        lock (_gate)
+        {
+            foreach (var (entry, projected) in _cache)
+            {
+                if (ReferenceEquals(projected, dataset))
+                {
+                    var time = map is { } id ? entry.PortrayalTimeIn(id) : entry.PortrayalTime;
+                    return time?.Start.ToUniversalTime();
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// The features map <paramref name="map"/> hides of the entry
     /// <paramref name="dataset"/> was projected from
     /// (<see cref="DatasetEntry.HiddenFeaturesIn"/>; with no map,
@@ -101,8 +134,10 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
         // downstream consumer that DOES need a path can find one.
         // Exchange-set entries instead carry an IAssetSource +
         // RelativePath and are read via streams further down — no on-disk
-        // path is required.
+        // path is required. A live source (AIS targets, NDBC, predicted
+        // tide stations) has no file: it's projected from its processor.
         if (!entry.IsFromExchangeSet
+            && !entry.IsSource
             && (string.IsNullOrEmpty(entry.FilePath) || !File.Exists(entry.FilePath)))
         {
             return;
@@ -177,6 +212,10 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
         {
             return fromProcessor;
         }
+
+        // A live source's features exist only in its processor.
+        if (entry.IsSource)
+            return null;
 
         using var stream = OpenEntryStream(entry);
         return LoadedDatasetProjector.Project(id, entry.ProductSpec, stream, externalTextResolver, CrsTransforms);

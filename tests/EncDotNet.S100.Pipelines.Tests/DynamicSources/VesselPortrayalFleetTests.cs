@@ -35,7 +35,8 @@ public sealed class VesselPortrayalFleetTests
 
         // No course vector or arrowhead should be emitted for a silent target.
         var lines = instructions.OfType<LineInstruction>().ToList();
-        var outline = Assert.Single(lines);
+        Assert.Equal(["VSLALERTH", "VSLSILENT"], lines.Select(l => l.LineColor)); // the halo, then the outline
+        var outline = lines[^1];
         Assert.Equal("VSLSILENT", outline.LineColor);
         Assert.Equal(2, outline.DrawingPriority);
         Assert.NotNull(outline.Dashes);

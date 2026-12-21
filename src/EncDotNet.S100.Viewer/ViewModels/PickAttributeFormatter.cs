@@ -56,8 +56,8 @@ internal static class PickAttributeFormatter
 
     /// <summary>
     /// Drops the not-for-navigation notice rows
-    /// (<see cref="PickAttribute.IsNavigationNotice"/>) that
-    /// <see cref="PickReportViewModel.NavigationNotice"/> already shows.
+    /// (<see cref="PickAttribute.IsNavigationNotice"/>), which are for MCP and
+    /// the CLI: the pick report doesn't show them.
     /// </summary>
     /// <param name="rows">The attribute rows.</param>
     /// <returns>The rows without the notice.</returns>

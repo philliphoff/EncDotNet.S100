@@ -24,4 +24,14 @@ public interface IMapDrawState
     /// </summary>
     /// <param name="dataset">A dataset of the catalog.</param>
     IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset);
+
+    /// <summary>
+    /// The time (UTC) the map last drew <paramref name="dataset"/> at, or
+    /// <see langword="null"/> when it draws it with no time. It differs from
+    /// <see cref="Time"/> for a live source, which the map draws at its
+    /// current time even while it has no time step, such as AIS vessels
+    /// where they are estimated to be now.
+    /// </summary>
+    /// <param name="dataset">A dataset of the catalog.</param>
+    DateTimeOffset? TimeOf(LoadedDataset dataset);
 }

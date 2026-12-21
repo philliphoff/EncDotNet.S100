@@ -162,10 +162,11 @@ catalogue does:
   Mapsui renderer is `PortrayedDynamicFeatureRenderer`.
 - `VesselPortrayal` is the vessel symbology, for own-ship
   (`VesselPortrayal.OwnShip`) and AIS targets (`VesselPortrayal.Ais`,
-  coloured by ship type class): a course vector with an arrowhead, the past
-  track, and either a disc or, while the hull is at least 22 px long on
-  screen, the true-scale outline from `DynamicFeature.VesselGeometry` with a
-  cross at the antenna. The outline and disc switch by scale denominator, so
+  coloured by ship type class): a course vector with an arrowhead and a tick
+  across it at each time interval, the past track, and either a disc or,
+  while the hull is at least 22 px long on screen, the true-scale outline
+  from `DynamicFeature.VesselGeometry` (`DynamicVesselGeometry.Outline`), on
+  a halo, with a cross at the antenna. The outline and disc switch by scale denominator, so
   the switch is the same at every latitude, and the outline is drawn as a
   line, as S-52 draws it. The vector and outline are solid while reports
   keep coming, and dashed when the position is an estimate: the target is
@@ -181,7 +182,9 @@ catalogue does:
   Two vessels that pass close to each other both get a ring and a name, and
   one of them the labelled link: red, or grey when the pair is subdued.
 - `VesselPortrayalOptions` sets the length of the course vectors (six minutes
-  by default, zero for none), which vessels have a past track
+  by default, zero for none), the time between their ticks
+  (`CourseVectorTickInterval`: by default the shortest of 1, 2, 5, 10, 15, 30
+  or 60 minutes that puts at most ten on a vector, zero for none), which vessels have a past track
   (`VesselPastTracks`, plus `ExtraTrackFeatureIds` to keep trails on for
   additional targets such as fleet members in `SelectedAndAlerts` mode),
   optional background-traffic dimming (`Emphasize`, dimming non-matching
