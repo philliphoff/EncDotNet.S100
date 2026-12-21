@@ -70,7 +70,7 @@ public sealed class OutOfProcGrpcPositionAddinTests
         {
             try
             {
-                Directory.Delete(tempDir, recursive: true);
+                TestFolders.Delete(tempDir);
             }
             catch (IOException)
             {
@@ -106,7 +106,7 @@ public sealed class OutOfProcGrpcPositionAddinTests
         {
             try
             {
-                Directory.Delete(tempDir, recursive: true);
+                TestFolders.Delete(tempDir);
             }
             catch (IOException)
             {
