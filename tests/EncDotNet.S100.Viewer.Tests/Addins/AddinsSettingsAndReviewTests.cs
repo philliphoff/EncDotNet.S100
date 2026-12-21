@@ -137,6 +137,23 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
         await Task.CompletedTask;
     }
 
+    [Fact]
+    public void Search_directories_put_session_folders_first_as_full_paths()
+    {
+        var paths = new ViewerDataPaths(baseDirectory: _temp.FullName);
+        var configured = Path.Combine(_temp.FullName, "configured");
+        var session = Path.Combine(_temp.FullName, "session");
+        var settings = new ViewerSettings
+        {
+            SettingsFilePath = paths.SettingsFilePath,
+            Addins = new AddinSettings { SearchDirectories = [configured] },
+        };
+
+        var dirs = AddinsServiceCollectionExtensions.CollectSearchDirectories(paths, settings, [session, "relative", " ", session]);
+
+        Assert.Equal([session, Path.GetFullPath("relative"), paths.AddinsDirectory, configured], dirs);
+    }
+
     private static void WriteManifest(string root, string folderName, string json)
     {
         var dir = Directory.CreateDirectory(Path.Combine(root, folderName));

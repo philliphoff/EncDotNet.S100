@@ -32,6 +32,13 @@ month. For package versions and release assets, see
   again gives the same files, so SoundCharts doesn't ask for a new review.
   `dotnet new s100-addin` from `EncDotNet.S100.Addins.Templates` creates an
   AIS, position or sonar add-in. See [Create an add-in](create-an-addin.md).
+- **Add-in developer tools.** `s100 addin validate` checks an add-in folder as
+  SoundCharts would, `s100 addin probe` prints what an add-in sends as JSON
+  lines, and `s100 addin pack` publishes one; see [`s100 addin`](cli.md#addin-validate).
+  SoundCharts' `--addin-dir` adds a folder of add-ins for one run, so with
+  `--allow-addin` it runs an add-in's build output without a review after each
+  build, and the template has launch profiles for it. See
+  [Run it in SoundCharts while you work](create-an-addin.md#run-it-in-soundcharts-while-you-work).
 - **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
   swath of the seabed ahead of own ship, or how it differs from the chart, and
   warns of too little water or an uncharted shoal ahead. **Object information**

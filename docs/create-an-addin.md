@@ -262,6 +262,55 @@ Publishing unchanged sources again gives the same files, so it doesn't. Make
 changes in the project and publish again, rather than editing the installed
 folder.
 
+## Check it with s100
+
+The [`s100` command-line tool](cli.md) checks an add-in folder the way
+SoundCharts does. From the project folder:
+
+```bash
+dotnet build
+s100 addin validate bin/Debug/net10.0
+```
+
+`addin validate` starts the add-in, completes the handshake and compares what
+it says about itself with `addin.json`. It prints the fingerprint that
+SoundCharts shows for review, and any error SoundCharts would refuse the
+add-in for.
+
+`addin probe` subscribes to the add-in and prints what it sends, one JSON
+object a line:
+
+```bash
+s100 addin probe bin/Debug/net10.0 --option Latitude=47.6 --count 3
+```
+
+`s100 addin pack --zip` does step 7's publish.
+
+## Run it in SoundCharts while you work
+
+Reviewing the add-in after each rebuild gets in the way. Start SoundCharts
+with your build output as an extra add-ins folder, and allow the add-in for
+that run:
+
+```bash
+SoundCharts --addin-dir bin/Debug/net10.0 --allow-addin example.harbour-ais
+```
+
+SoundCharts looks in that folder before its own add-ins folder, so your build
+replaces an installed copy. Switch the input on in the Library, as in step 7.
+To debug the add-in, attach your editor's debugger to the `HarbourAis` process
+that SoundCharts starts, or run the add-in yourself as in step 6 and add its
+address as a remote endpoint.
+
+A project made from the template has two launch profiles in
+`Properties/launchSettings.json`:
+
+- **Remote endpoint** runs the add-in with `--port 0`. `dotnet run` uses it,
+  and it's the profile to debug: add the printed address in SoundCharts.
+- **SoundCharts** starts SoundCharts with the two options above, in Visual
+  Studio and Rider. Set the `SOUNDCHARTS_PATH` environment variable to the
+  SoundCharts program first: on macOS, `SoundCharts.app/Contents/MacOS/SoundCharts`.
+
 ## Test the add-in
 
 Add a test project next to the add-in's, with the testing package:

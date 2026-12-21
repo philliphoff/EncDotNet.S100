@@ -117,6 +117,15 @@ gets a data folder for that (see [Environment](#environment)).
 
 For automated runs, `--allow-addin <id>` on the SoundCharts command line
 allows an add-in for that run without asking and without saving the decision.
+`--addin-dir <path>` adds a folder to look in for that run: a folder with an
+`addin.json`, or a folder of add-in folders. SoundCharts looks there before
+its own add-ins folder, so an add-in you're building replaces an installed
+copy with the same id. Together they start SoundCharts with an add-in's build
+output, without reviewing each rebuild:
+
+```bash
+SoundCharts --addin-dir ./bin/Debug/net10.0 --allow-addin example.harbour-ais
+```
 
 ## Start, run and stop
 
@@ -181,6 +190,7 @@ on the `READY` line.
 
 - [Create an add-in](create-an-addin.md)
 - [Add-in protocol](addin-protocol.md), the rules an add-in in any language follows
+- [`s100 addin validate`](cli.md#addin-validate) and [`s100 addin probe`](cli.md#addin-probe), to check an add-in in any language as SoundCharts would
 - [AIS vessel tracking](ais-tracking.md#connect-an-out-of-process-or-remote-grpc-ais-add-in)
 - Design notes: [Target tracking, aggregated AIS and add-ins](design/ais-tracking-and-addins.md),
   [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md),

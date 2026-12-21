@@ -88,6 +88,11 @@ for capability in ais position sonar; do
         fi
     done
 
+    if ! grep -qF -- "--allow-addin $id" "$dir/Properties/launchSettings.json"; then
+        echo "::error::The $capability add-in's SoundCharts launch profile doesn't allow $id."
+        exit 1
+    fi
+
     # The add-in prints READY once it listens, and exits when its input closes.
     coproc ADDIN { exec dotnet "$dir/bin/Release/net10.0/$name.dll" --port 0 2>/dev/null; }
     addin_pid=$ADDIN_PID

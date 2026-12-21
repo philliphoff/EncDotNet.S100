@@ -15,9 +15,11 @@ internal static class AddinsServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="sessionAllowedAddinIds">Optional add-in IDs allowed for this session via <c>--allow-addin</c>.</param>
+    /// <param name="sessionAddinDirectories">Optional add-ins folders searched for this session via <c>--addin-dir</c>.</param>
     public static IServiceCollection AddAddinHost(
         this IServiceCollection services,
-        IReadOnlyCollection<string>? sessionAllowedAddinIds = null)
+        IReadOnlyCollection<string>? sessionAllowedAddinIds = null,
+        IReadOnlyCollection<string>? sessionAddinDirectories = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -38,7 +40,7 @@ internal static class AddinsServiceCollectionExtensions
             var paths = sp.GetRequiredService<ViewerDataPaths>();
             var settings = sp.GetRequiredService<ViewerSettings>();
             return new AddinHostManager(
-                () => CollectSearchDirectories(paths, settings),
+                () => CollectSearchDirectories(paths, settings, sessionAddinDirectories),
                 sp.GetRequiredService<IAddinTrustStore>(),
                 sp.GetRequiredService<IAddinVerifier>(),
                 OutOfProcAddinOptions.Default,
@@ -51,9 +53,21 @@ internal static class AddinsServiceCollectionExtensions
         return services;
     }
 
-    internal static IReadOnlyList<string> CollectSearchDirectories(ViewerDataPaths paths, ViewerSettings settings)
+    internal static IReadOnlyList<string> CollectSearchDirectories(
+        ViewerDataPaths paths,
+        ViewerSettings settings,
+        IReadOnlyCollection<string>? sessionDirectories = null)
     {
-        var dirs = new List<string> { paths.AddinsDirectory };
+        // Folders from --addin-dir come first: discovery keeps the first add-in with an id,
+        // so a developer's build replaces an installed copy for the session. A relative
+        // path is relative to the folder SoundCharts was started in.
+        var dirs = new List<string>();
+        if (sessionDirectories is not null)
+        {
+            dirs.AddRange(sessionDirectories.Where(d => !string.IsNullOrWhiteSpace(d)).Select(Path.GetFullPath));
+        }
+
+        dirs.Add(paths.AddinsDirectory);
         if (settings.Addins?.SearchDirectories is { Count: > 0 } configured)
         {
             dirs.AddRange(configured);

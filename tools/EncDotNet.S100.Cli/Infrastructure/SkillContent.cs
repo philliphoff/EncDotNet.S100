@@ -31,6 +31,9 @@ internal static class SkillContent
             ["tides publish"] = "Commands.TidesPublish.md",
             ["tides currents stations"] = "Commands.TidesCurrentStations.md",
             ["tides currents predict"] = "Commands.TidesCurrentPredict.md",
+            ["addin validate"] = "Commands.AddinValidate.md",
+            ["addin probe"] = "Commands.AddinProbe.md",
+            ["addin pack"] = "Commands.AddinPack.md",
         };
 
     public static IReadOnlyCollection<string> GuidedCommandPaths { get; } =
