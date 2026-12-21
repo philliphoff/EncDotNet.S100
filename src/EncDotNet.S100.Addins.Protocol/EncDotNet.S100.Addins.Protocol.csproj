@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Protobuf and gRPC wire contracts for EncDotNet.S100 out-of-process add-ins: core lifecycle/manifest/schema service (AddinHost) and capability services AisProvider (ais.provider.v1), PositionProvider (position.provider.v1) and SonarProvider (sonar.provider.v1). Suitable for both .NET and polyglot add-in authors.</Description>
+    <Description>Protobuf and gRPC wire contracts for EncDotNet.S100 out-of-process add-ins: core lifecycle/manifest/schema service (AddinHost) and capability services AisProvider (ais.provider.v1), PositionProvider (position.provider.v1) and SonarProvider (sonar.provider.v1), and the host-context services the host serves to add-ins (encdotnet.s100.host.v1: HostInfo and OwnShip, host.ownship.v1). Suitable for both .NET and polyglot add-in authors.</Description>
     <PackageTags>S-100;addins;plugins;gRPC;protobuf;AIS;IHO;hydrography</PackageTags>
   </PropertyGroup>
 
@@ -17,6 +17,8 @@
     <Protobuf Include="Protos\ais\v1\ais_provider.proto" GrpcServices="Both" />
     <Protobuf Include="Protos\position\v1\position_provider.proto" GrpcServices="Both" />
     <Protobuf Include="Protos\sonar\v1\sonar_provider.proto" GrpcServices="Both" />
+    <Protobuf Include="Protos\host\v1\host_info.proto" GrpcServices="Both" />
+    <Protobuf Include="Protos\host\v1\ownship.proto" GrpcServices="Both" />
   </ItemGroup>
 
 </Project>

@@ -29,6 +29,7 @@ public sealed class AddinApplicationBuilder
     private readonly AddinManifestRequest? _manifestRequest;
     private readonly Func<string, string?> _environment;
     private readonly List<string> _capabilities = [];
+    private readonly List<string> _hostServices = [];
     private readonly List<Action<IEndpointRouteBuilder>> _mappings = [];
     private IReadOnlyList<AddinOptionDescriptor> _options = [];
     private Func<IServiceProvider, IReadOnlyDictionary<string, string>, IReadOnlyList<string>>? _validateOptions;
@@ -138,6 +139,36 @@ public sealed class AddinApplicationBuilder
         return this;
     }
 
+    /// <summary>
+    /// Declares a host-context service the add-in reads from the host, such as
+    /// <see cref="AddinHostServices.OwnShipV1"/>. It goes into <c>GetManifest</c>
+    /// and <c>addin.json</c>, and the user grants it when allowing the add-in.
+    /// The host gives the add-in the socket and token to call it in
+    /// <see cref="AddinHostServices.UnixSocketEnvironmentVariable"/> and
+    /// <see cref="AddinHostServices.TokenEnvironmentVariable"/>.
+    /// </summary>
+    /// <param name="serviceId">The service identifier.</param>
+    /// <returns>This builder.</returns>
+    /// <exception cref="ArgumentException"><paramref name="serviceId"/> isn't a service identifier, or names a scope.</exception>
+    public AddinApplicationBuilder AddHostService(string serviceId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(serviceId);
+        ThrowIfBuilt();
+        if (!AddinHostServices.IsValidId(serviceId))
+        {
+            throw new ArgumentException(
+                $"'{serviceId}' isn't a host service identifier such as '{AddinHostServices.OwnShipV1}'; scopes aren't supported yet.",
+                nameof(serviceId));
+        }
+
+        if (!_hostServices.Contains(serviceId, StringComparer.Ordinal))
+        {
+            _hostServices.Add(serviceId);
+        }
+
+        return this;
+    }
+
     /// <summary>Builds the add-in.</summary>
     /// <returns>The add-in, not yet started.</returns>
     /// <exception cref="InvalidOperationException">
@@ -182,6 +213,7 @@ public sealed class AddinApplicationBuilder
             ProtocolVersion = AddinCapabilities.CurrentProtocolVersion,
         };
         manifest.Capabilities.AddRange(_capabilities);
+        manifest.HostServices.AddRange(_hostServices);
         foreach (var option in _options)
         {
             var field = new OptionFieldSchema

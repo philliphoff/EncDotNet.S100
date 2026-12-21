@@ -3312,8 +3312,11 @@ folders, such as an add-ins folder. For each add-in it:
    asks you to review the add-in.
 2. Starts the add-in with the host's own code and completes the handshake. An
    add-in that doesn't start, or says it's a different add-in, offers a
-   capability `addin.json` doesn't declare or asks for a secret `addin.json`
-   doesn't declare, is an error, as it is in SoundCharts.
+   capability `addin.json` doesn't declare, reports different
+   [host services](addin-protocol.md#host-services) or asks for a secret
+   `addin.json` doesn't declare, is an error, as it is in SoundCharts. `s100`
+   has no own ship or view to share, so an add-in that calls a host service
+   finds it not in this host.
 3. Compares what the add-in says about itself with `addin.json`: its version,
    name, description, capabilities and options. A difference is a warning.
    SoundCharts still runs the add-in, but shows and checks what `addin.json`
@@ -3321,7 +3324,8 @@ folders, such as an add-ins folder. For each add-in it:
    add-in again.
 4. Asks for its health.
 
-It runs the add-in's program, so only validate an add-in you trust. It exits
+The output lists the host services the add-in reads, under `Reads:`. It runs
+the add-in's program, so only validate an add-in you trust. It exits
 with `0` when no add-in has an error, `11` when one has, and `2` when the
 folder doesn't exist or has no `addin.json`.
 

@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package encdotnet.s100.host.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Host.V1";
+
+// Host-context services: what an add-in can read from the application that
+// runs it, such as own ship. The host serves them on a second Unix domain
+// socket for each local add-in process, named by S100_ADDIN_HOST_UDS_PATH;
+// each call carries the token in S100_ADDIN_HOST_TOKEN as the
+// "s100-addin-host-token" metadata entry. See docs/design/addin-host-context.md.
+//
+// HostInfo is always served on that socket, whichever services the add-in
+// declared, so an add-in can tell a service it wasn't granted from one the
+// host doesn't have.
+service HostInfo {
+  // The status of each host-context service the add-in declared, and of each
+  // one the host serves.
+  rpc GetServices(GetServicesRequest) returns (GetServicesResponse);
+}
+
+message GetServicesRequest {}
+
+message GetServicesResponse {
+  // Host application name, such as "SoundCharts" or "s100".
+  string host_name = 1;
+  repeated HostServiceInfo services = 2;
+}
+
+enum HostServiceStatus {
+  HOST_SERVICE_STATUS_UNSPECIFIED = 0;
+  // The host serves the service and the add-in may call it.
+  HOST_SERVICE_STATUS_AVAILABLE = 1;
+  // The host serves the service, but the add-in didn't declare it in
+  // addin.json, so the user didn't grant it. Calls fail with
+  // PERMISSION_DENIED.
+  HOST_SERVICE_STATUS_NOT_GRANTED = 2;
+  // The host doesn't serve the service. Calls fail with UNIMPLEMENTED.
+  HOST_SERVICE_STATUS_NOT_IN_HOST = 3;
+}
+
+message HostServiceInfo {
+  // Service identifier, such as "host.ownship.v1".
+  string id = 1;
+  HostServiceStatus status = 2;
+}

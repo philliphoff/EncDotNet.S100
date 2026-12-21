@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package encdotnet.s100.host.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Host.V1";
+
+// Own ship ("host.ownship.v1"): where the vessel is, how it moves and its
+// dimensions. Reading it needs the user's grant: the add-in lists
+// "host.ownship.v1" in hostServices in addin.json.
+service OwnShip {
+  // Own ship now.
+  rpc Get(GetOwnShipRequest) returns (OwnShipState);
+
+  // Own ship now, then again each time it changes, no more often than
+  // min_interval_ms. The host raises a shorter interval to its own lower
+  // limit.
+  rpc Watch(WatchOwnShipRequest) returns (stream OwnShipState);
+}
+
+message GetOwnShipRequest {}
+
+message WatchOwnShipRequest {
+  // Shortest time between two states, in milliseconds. 0 means the host's
+  // default, one second.
+  uint32 min_interval_ms = 1;
+}
+
+message OwnShipState {
+  // The latest fix, unset when own ship has none yet. A position add-in never
+  // gets its own fixes back: when the latest one came from the calling
+  // add-in, this is unset and fix_withheld is true.
+  OwnShipFix fix = 1;
+  // Whether the latest fix was left out because it came from the calling add-in.
+  bool fix_withheld = 2;
+  // The vessel's dimensions, unset when they aren't known.
+  OwnShipVessel vessel = 3;
+}
+
+enum OwnShipFixMode {
+  OWN_SHIP_FIX_MODE_UNSPECIFIED = 0;
+  // From a position input: a receiver, a network source or an add-in.
+  OWN_SHIP_FIX_MODE_LIVE = 1;
+  // From the host's simulator, or a vessel it shadows.
+  OWN_SHIP_FIX_MODE_SIMULATED = 2;
+}
+
+message OwnShipFix {
+  // When the fix was taken.
+  int64 timestamp_unix_ms = 1;
+  // WGS 84 latitude and longitude, in degrees.
+  double latitude = 2;
+  double longitude = 3;
+  // Course over ground, degrees true.
+  optional double course_over_ground_deg = 4;
+  // Speed over ground, knots.
+  optional double speed_over_ground_knots = 5;
+  // Heading, degrees true.
+  optional double heading_deg = 6;
+  // Rate of turn, degrees a minute; positive to starboard.
+  optional double rate_of_turn_deg_per_min = 7;
+  // Horizontal accuracy, metres.
+  optional double horizontal_accuracy_metres = 8;
+  OwnShipFixMode mode = 9;
+  // The input the fix came from: its id and the name the user sees, when the
+  // host has them.
+  string source_id = 10;
+  string source_name = 11;
+  // Whether the input stopped sending and this fix is old.
+  bool is_stale = 12;
+}
+
+message OwnShipVessel {
+  // Length overall and beam, metres.
+  optional double length_metres = 1;
+  optional double beam_metres = 2;
+  // Where the position reference (the antenna) is: metres aft of the bow and
+  // metres from the port side.
+  optional double bow_offset_metres = 3;
+  optional double port_offset_metres = 4;
+  // Draught and air draft, metres.
+  optional double draught_metres = 5;
+  optional double air_draft_metres = 6;
+}

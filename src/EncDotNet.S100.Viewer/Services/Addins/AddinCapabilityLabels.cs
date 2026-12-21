@@ -18,6 +18,14 @@ internal static class AddinCapabilityLabels
         _ => capability,
     };
 
+    /// <summary>Returns a user-facing description of what reading <paramref name="hostService"/> gives the add-in.</summary>
+    /// <param name="hostService">The host service identifier (for example <c>"host.ownship.v1"</c>).</param>
+    public static string DescribeHostService(string hostService) => hostService switch
+    {
+        AddinHostServices.OwnShipV1 => $"{Strings.Addins_HostService_OwnShipV1} ({hostService})",
+        _ => string.Format(CultureInfo.CurrentCulture, Strings.Addins_HostService_UnknownFormat, hostService),
+    };
+
     /// <summary>Returns a short user-facing list of offered services.</summary>
     /// <param name="capabilities">The declared capability identifiers.</param>
     public static string Summarize(IReadOnlyList<string> capabilities) =>

@@ -24,6 +24,7 @@ namespace EncDotNet.S100.Addins.Sdk
         public Microsoft.Extensions.DependencyInjection.IServiceCollection Services { get; }
         public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddCapability<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.None | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.NonPublicMethods)]  TService>(string capabilityId)
             where TService :  class { }
+        public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddHostService(string serviceId) { }
         public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddOptions<TOptions>()
             where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions> { }
         public EncDotNet.S100.Addins.Sdk.AddinApplication Build() { }

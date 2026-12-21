@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Datasets.Pipelines;
 using Microsoft.Extensions.Logging;
@@ -13,6 +14,9 @@ namespace EncDotNet.S100.Cli.Infrastructure;
 /// </summary>
 internal static class AddinRunner
 {
+    /// <summary>The host services s100 serves: none, so that add-ins see theirs as not in this host.</summary>
+    private static readonly AddinHostServiceCatalog NoHostServices = new("s100", []);
+
     /// <summary>The last lines of standard error shown with a start failure.</summary>
     private const int ErrorTailLines = 10;
 
@@ -30,7 +34,14 @@ internal static class AddinRunner
         var log = new StandardErrorLog(manifest.Id);
         var host = new OutOfProcAddinHost(
             manifest,
-            new OutOfProcAddinOptions { StartupTimeout = timeout, MaxConsecutiveRestarts = 0 },
+            new OutOfProcAddinOptions
+            {
+                StartupTimeout = timeout,
+                MaxConsecutiveRestarts = 0,
+                // s100 has no own ship or view to share: an add-in that declares
+                // host services gets HostInfo alone, which reports each as not in this host.
+                HostServices = NoHostServices,
+            },
             log);
         try
         {

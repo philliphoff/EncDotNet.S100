@@ -86,6 +86,36 @@ public sealed class AddinManifestJsonTests : IDisposable
     }
 
     [Fact]
+    public async Task Declared_host_services_go_into_the_manifest_and_addin_json()
+    {
+        await using var app = Build([], AddinHostServices.OwnShipV1);
+        var path = Path.Combine(_folder, "addin.json");
+        var json = app.CreateManifestJson("dotnet", []);
+        await File.WriteAllTextAsync(path, json, TestContext.Current.CancellationToken);
+
+        var file = AddinManifestFile.Load(path);
+
+        Assert.Equal([AddinHostServices.OwnShipV1], app.Manifest.HostServices);
+        Assert.Equal([AddinHostServices.OwnShipV1], file.HostServices);
+        OutOfProcAddinHost.ValidateRuntimeManifest(file, app.Manifest);
+
+        await using var without = Build([]);
+        Assert.DoesNotContain("hostServices", without.CreateManifestJson("dotnet", []), StringComparison.Ordinal);
+        Assert.Equal(
+            ["hostServices are [host.ownship.v1] in addin.json but [] in the add-in."],
+            without.CompareWithManifestJson(json));
+    }
+
+    [Theory]
+    [InlineData("host.ownship.v1:dimensions")]
+    [InlineData("ownship")]
+    public void A_scope_or_malformed_host_service_is_refused(string serviceId)
+    {
+        var builder = AddinApplication.CreateBuilder([], Identity);
+        Assert.Throws<ArgumentException>(() => builder.AddHostService(serviceId));
+    }
+
+    [Fact]
     public async Task The_hosts_aliases_for_option_kinds_and_a_differently_cased_id_agree()
     {
         await using var app = Build([]);
@@ -142,11 +172,16 @@ public sealed class AddinManifestJsonTests : IDisposable
         Assert.Equal(["a", "b"], request.Arguments);
     }
 
-    private static AddinApplication Build(string[] args)
+    private static AddinApplication Build(string[] args, params string[] hostServices)
     {
         var builder = AddinApplication.CreateBuilder(args, Identity);
         builder.AddOptions<TestOptions>();
         builder.AddCapability<EmptyAisProvider>(AddinCapabilities.AisProviderV1);
+        foreach (var service in hostServices)
+        {
+            builder.AddHostService(service);
+        }
+
         return builder.Build();
     }
 

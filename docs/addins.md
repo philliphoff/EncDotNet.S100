@@ -64,6 +64,22 @@ Every add-in also serves `encdotnet.s100.addins.v1.AddinHost`:
 | `CheckHealth` | Serving, degraded or not serving, with a message |
 | `Shutdown` | Nothing; the add-in then stops |
 
+## Host services
+
+An add-in can also read from SoundCharts through the host services, gRPC
+services that SoundCharts serves to its add-ins. Each is a permission the user
+grants when allowing the add-in.
+
+| Service | What the add-in reads |
+|---|---|
+| `host.ownship.v1` | Own ship's position, course, speed, heading and rate of turn, where the fix came from, and the vessel's dimensions |
+
+An add-in lists the services it reads in `hostServices` in `addin.json`.
+SoundCharts serves them on a second socket for each start, with a token, and
+refuses a call to a service the add-in didn't list. Remote endpoints get no
+host services. See [Host services](addin-protocol.md#host-services) for the
+rules.
+
 ## The add-ins folder and addin.json
 
 SoundCharts looks for add-ins in its add-ins folder. To open it, choose
@@ -96,8 +112,9 @@ An add-in built with the .NET SDK gets its `addin.json` from the build; see
 
 SoundCharts reads `addin.json` without running anything. When it starts the
 add-in, it calls `GetManifest` and refuses the add-in if the identifier
-differs, if the add-in reports a capability that `addin.json` doesn't list, or
-if it asks for a secret that `addin.json` doesn't declare.
+differs, if the add-in reports a capability that `addin.json` doesn't list, if
+it reports different host services, or if it asks for a secret that
+`addin.json` doesn't declare.
 
 ## Review and trust
 
@@ -105,9 +122,9 @@ Finding an add-in only lists it. It doesn't run until the user allows it:
 
 1. **Settings** > **Add-ins** lists each add-in found, with the state
    **New add-in · not run yet**.
-2. **Review…** shows its publisher, version, identifier, services, program,
-   folder, SHA-256 fingerprint, the settings it asks for and its environment
-   variables.
+2. **Review…** shows its publisher, version, identifier, services, what it
+   reads from SoundCharts, program, folder, SHA-256 fingerprint, the settings
+   it asks for and its environment variables.
 3. **Run add-in** allows it; **Don't run** blocks it.
 
 The fingerprint covers every file in the add-in's folder. If any file changes,
@@ -116,7 +133,8 @@ reviewed again. An add-in must therefore never write to its own folder; it
 gets a data folder for that (see [Environment](#environment)).
 
 For automated runs, `--allow-addin <id>` on the SoundCharts command line
-allows an add-in for that run without asking and without saving the decision.
+allows an add-in, and the host services it lists, for that run without asking
+and without saving the decision.
 `--addin-dir <path>` adds a folder to look in for that run: a folder with an
 `addin.json`, or a folder of add-in folders. SoundCharts looks there before
 its own add-ins folder, so an add-in you're building replaces an installed
@@ -170,6 +188,7 @@ in `addin.json`, and these:
 |---|---|
 | `S100_ADDIN_UDS_PATH` | The socket to listen on |
 | `S100_ADDIN_DATA_DIR` | A folder the add-in may write to, outside its own folder |
+| `S100_ADDIN_HOST_UDS_PATH`, `S100_ADDIN_HOST_TOKEN` | Where to call the [host services](#host-services), and the token; only for an add-in that lists one |
 
 API keys and other credentials in SoundCharts' environment don't reach the
 add-in.

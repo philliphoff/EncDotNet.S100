@@ -41,6 +41,9 @@ message AddinManifest {
   repeated OptionFieldSchema options = 7;
   // Optional default values keyed by OptionFieldSchema.name.
   map<string, string> default_options = 8;
+  // Host-context service identifiers the add-in reads from the host
+  // (e.g. "host.ownship.v1"). Must match hostServices in addin.json.
+  repeated string host_services = 9;
 }
 
 enum OptionKind {

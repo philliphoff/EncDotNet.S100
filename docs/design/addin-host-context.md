@@ -1,6 +1,9 @@
 # Add-in host-context services
 
-> Status: **Proposed** ([#2169](https://github.com/philliphoff/EncDotNet.S100/issues/2169)). Builds on
+> Status: **Partly built** ([#2169](https://github.com/philliphoff/EncDotNet.S100/issues/2169)).
+> Step 1 ([#2176](https://github.com/philliphoff/EncDotNet.S100/issues/2176)):
+> the protocol, permissions and `host.ownship.v1`; see [As built](#as-built).
+> Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md),
 > [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md) and
 > [Add-in SDK for .NET](addin-sdk.md). Unlike the SDK, this changes the
@@ -222,6 +225,38 @@ The questions left open in the first draft were settled on 2026-12-20.
 4. **Writes.** Read-only. `alerts.provider.v1` is the only way to return
    results. Changing own ship, routes or the display would need its own
    design and permission.
+
+## As built
+
+Step 1 ([#2176](https://github.com/philliphoff/EncDotNet.S100/issues/2176))
+differs from the proposal in these ways:
+
+- **`HostInfo`.** Every add-in that declares a host service also gets
+  `encdotnet.s100.host.v1.HostInfo`. `GetServices` says, for each service the
+  add-in declared or the host serves, whether it's available, not granted or
+  not in this host. A call to a service the host doesn't serve fails with
+  `UNIMPLEMENTED`, so an add-in can tell it apart from a refusal
+  (`PERMISSION_DENIED`). The `s100` CLI serves `HostInfo` only.
+- **An add-in's own fix.** When the fix comes from the calling add-in, the
+  host doesn't send it and sets `fix_withheld`, rather than looking for
+  another input's fix. SoundCharts takes own ship from one input at a time.
+- **No fix while own ship is off** in SoundCharts.
+- **No replayed mode.** `OwnShipFixMode` has live and simulated only;
+  SoundCharts has no replay. A value can be added later.
+- **Draught and air draft** are in the protocol but SoundCharts leaves them
+  unset; it doesn't record them yet.
+- **SDK.** Step 1 adds only `AddinApplicationBuilder.AddHostService(id)`,
+  which lists the service in the manifest. An add-in calls the generated
+  client itself until step 4.
+- **Server.** Each launch gets its own minimal Kestrel app
+  (`WebApplication.CreateEmptyBuilder`) on its own socket, in a folder only
+  the user can open, with an interceptor that checks the token and the grant.
+- **Trust.** The trust record lists the granted services. A record that
+  doesn't cover every declared service is treated as changed, so the add-in
+  is reviewed again even if its fingerprint matches.
+- **Clean-up.** The host deletes the socket folder when the add-in stops or
+  the host shuts down. If the host is killed, the folder stays in the
+  temporary directory.
 
 ## Work breakdown
 

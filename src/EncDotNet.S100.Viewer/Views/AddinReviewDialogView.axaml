@@ -88,6 +88,20 @@
                     </ItemsControl>
                 </Grid>
 
+                <!-- Host services: what the add-in reads from SoundCharts, each a permission. -->
+                <StackPanel Spacing="4" IsVisible="{Binding HasHostServices}">
+                    <TextBlock Classes="fieldLabel" Text="{x:Static loc:Strings.AddinReview_ReadsLabel}" />
+                    <ItemsControl ItemsSource="{Binding HostServices}"
+                                  AutomationProperties.AutomationId="AddinReview.HostServices"
+                                  AutomationProperties.Name="{x:Static loc:Strings.AddinReview_ReadsLabel}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <SelectableTextBlock Classes="fieldValue" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <!-- Program, path, and fingerprint -->
                 <StackPanel Spacing="6">
                     <TextBlock Classes="fieldLabel" Text="{x:Static loc:Strings.AddinReview_CommandLabel}" />

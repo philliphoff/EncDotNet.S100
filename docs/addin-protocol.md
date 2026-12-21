@@ -35,6 +35,8 @@ SoundCharts stops it and reports that it didn't start.
 | `--uds <path>` | The socket to listen on. Always the last two arguments. |
 | `S100_ADDIN_UDS_PATH` | The same socket path. |
 | `S100_ADDIN_DATA_DIR` | A folder the add-in may write to. It's outside the add-in's folder, which the add-in must never write to: a change there changes its fingerprint. |
+| `S100_ADDIN_HOST_UDS_PATH` | The socket on which SoundCharts serves the [host services](#host-services). Set only when the add-in declares one. |
+| `S100_ADDIN_HOST_TOKEN` | The token to send with each call to a host service. A new one for each start. |
 | `--port <number>` | Not passed by SoundCharts. An add-in may accept it to listen on `localhost` instead of a socket, as a [remote endpoint](#remote-endpoints). With `0` it picks a free port and gives `http://127.0.0.1:<port>` on its `READY` line. |
 
 SoundCharts clears the rest of its environment. It passes on only these
@@ -53,7 +55,8 @@ variables, if they're set, and those listed under `environment` in
   `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT`, `DOTNET_CLI_HOME`, `PYTHONHOME`,
   `VIRTUAL_ENV`.
 
-`addin.json` can't set `S100_ADDIN_UDS_PATH` or `S100_ADDIN_DATA_DIR`.
+`addin.json` can't set `S100_ADDIN_UDS_PATH`, `S100_ADDIN_DATA_DIR`,
+`S100_ADDIN_HOST_UDS_PATH` or `S100_ADDIN_HOST_TOKEN`.
 
 ### Socket paths
 
@@ -103,7 +106,7 @@ Every add-in serves `encdotnet.s100.addins.v1.AddinHost`.
 
 | Call | Rule |
 |---|---|
-| `GetManifest` | `protocol_version` is `1`. `id` matches `addin.json`, ignoring case. `capabilities` lists only those in `addin.json`, at least one. A `secret` option must be declared as a secret in `addin.json`. |
+| `GetManifest` | `protocol_version` is `1`. `id` matches `addin.json`, ignoring case. `capabilities` lists only those in `addin.json`, at least one. `host_services` lists the same services as `hostServices` in `addin.json`. A `secret` option must be declared as a secret in `addin.json`. |
 | `ValidateConfig` | Answers whether the option values are valid, with a message for each problem. SoundCharts calls it before saving an input's settings. |
 | `CheckHealth` | Answers `SERVING_STATUS_SERVING`, `SERVING_STATUS_DEGRADED` or `SERVING_STATUS_NOT_SERVING`, with a message. Not `SERVING_STATUS_UNKNOWN`. |
 | `Shutdown` | Answers, then stops the add-in. |
@@ -168,6 +171,68 @@ call open; SoundCharts shows the status.
   optional arrays, `uncertainty_metres`, `confidence` and
   `is_in_water_target`, are either empty or the same length too.
 
+## Host services
+
+An add-in can read SoundCharts' context, such as own ship, through the host
+services: gRPC services in `encdotnet.s100.host.v1`, in the `host/v1` folder
+of the protocol, that SoundCharts serves and the add-in calls. Each is a
+permission. The add-in lists the services it reads in `hostServices` in
+`addin.json` and in `host_services` in `GetManifest`, and the user grants
+them when allowing the add-in:
+
+```json
+{
+  "id": "acme.depth-alarm",
+  "capabilities": ["ais.provider.v1"],
+  "hostServices": ["host.ownship.v1"]
+}
+```
+
+A service identifier is `host.`, a name and a version, such as
+`host.ownship.v1`. A scope after a `:`, such as `host.ownship.v1:dimensions`,
+is reserved; SoundCharts refuses an `addin.json` that names one. Adding a
+service to `hostServices` changes the add-in's fingerprint, so the user
+reviews it again.
+
+For an add-in that declares a service, SoundCharts serves the host services
+on a second socket for each start, in a folder only the user can open, and
+passes its path and a token in `S100_ADDIN_HOST_UDS_PATH` and
+`S100_ADDIN_HOST_TOKEN`. The add-in connects to it as a gRPC client and sends
+the token as the `s100-addin-host-token` metadata entry on each call.
+
+| Call | Fails with |
+|---|---|
+| Without the token, or with a wrong one | `UNAUTHENTICATED` |
+| To a service the add-in didn't declare | `PERMISSION_DENIED`, and SoundCharts logs it |
+| To a service the host doesn't have | `UNIMPLEMENTED` |
+
+`HostInfo.GetServices` always answers. It gives the host's name and, for each
+service the add-in declared or the host serves, whether it's
+`HOST_SERVICE_STATUS_AVAILABLE`, `HOST_SERVICE_STATUS_NOT_GRANTED` or
+`HOST_SERVICE_STATUS_NOT_IN_HOST`. The `s100` tool serves `HostInfo` alone, so
+`s100 addin validate` and `s100 addin probe` can run an add-in that declares
+host services.
+
+A remote endpoint gets no host services.
+
+### host.ownship.v1
+
+`encdotnet.s100.host.v1.OwnShip`, in `host/v1/ownship.proto`.
+
+- `Get` answers with own ship now: its latest fix, if any, and the vessel's
+  length, beam and antenna position.
+- `Watch` sends own ship now, then again when it changes, no more often than
+  `min_interval_ms`. `0` means once a second, and SoundCharts raises anything
+  under 200 ms to 200 ms.
+- A fix says where it came from: `mode` is `OWN_SHIP_FIX_MODE_LIVE` for a
+  position input, with its id and name, or `OWN_SHIP_FIX_MODE_SIMULATED` for
+  the simulator. `is_stale` is true when the input stopped sending.
+- There's no fix while own ship is switched off.
+- A position add-in never gets its own fixes back. When own ship's fix came
+  from the calling add-in, `fix` is unset and `fix_withheld` is true.
+- SoundCharts has no draught or air draft for own ship yet, so
+  `draught_metres` and `air_draft_metres` are unset.
+
 ## Remote endpoints
 
 A user can add a provider by its address instead of having SoundCharts start
@@ -187,3 +252,4 @@ language: `AddinTestHost.StartProcessAsync` starts it as SoundCharts does.
 - [Add-ins](addins.md)
 - [Create an add-in](create-an-addin.md)
 - [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md)
+- [Add-in host-context services](design/addin-host-context.md)

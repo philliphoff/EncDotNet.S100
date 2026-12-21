@@ -50,6 +50,7 @@ internal sealed class AddinValidateCommand : AsyncCommand<AddinValidateCommand.S
         string? Version,
         string? Fingerprint,
         IReadOnlyList<string> Capabilities,
+        IReadOnlyList<string> HostServices,
         string? Health,
         IReadOnlyList<string> Errors,
         IReadOnlyList<string> Warnings)
@@ -87,7 +88,7 @@ internal sealed class AddinValidateCommand : AsyncCommand<AddinValidateCommand.S
     internal static async Task<Result> ValidateAsync(DiscoveredAddinManifest found, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (found.Manifest is not { } manifest || found.Error is not null)
-            return new Result(found.ManifestPath, null, null, null, [], null, [found.Error ?? "addin.json isn't valid."], []);
+            return new Result(found.ManifestPath, null, null, null, [], [], null, [found.Error ?? "addin.json isn't valid."], []);
 
         var errors = new List<string>();
         var warnings = new List<string>();
@@ -134,7 +135,7 @@ internal sealed class AddinValidateCommand : AsyncCommand<AddinValidateCommand.S
             errors.Add(start.Error ?? "The add-in didn't start.");
         }
 
-        return new Result(found.ManifestPath, manifest.Id, manifest.Version, fingerprint, manifest.Capabilities, health, errors, warnings);
+        return new Result(found.ManifestPath, manifest.Id, manifest.Version, fingerprint, manifest.Capabilities, manifest.HostServices, health, errors, warnings);
     }
 
     internal static void WriteText(TextWriter output, IReadOnlyList<Result> results)
@@ -144,6 +145,8 @@ internal sealed class AddinValidateCommand : AsyncCommand<AddinValidateCommand.S
             output.WriteLine($"{result.Id ?? "(unreadable)"} {result.Version} at {result.ManifestPath}");
             if (result.Capabilities.Count > 0)
                 output.WriteLine($"  Capabilities: {string.Join(", ", result.Capabilities)}");
+            if (result.HostServices.Count > 0)
+                output.WriteLine($"  Reads:        {string.Join(", ", result.HostServices)}");
             if (result.Fingerprint is not null)
                 output.WriteLine($"  Fingerprint:  {result.Fingerprint}");
             if (result.Health is not null)
@@ -176,6 +179,7 @@ internal sealed class AddinValidateCommand : AsyncCommand<AddinValidateCommand.S
                 json.WriteString("fingerprint", result.Fingerprint);
                 json.WriteString("health", result.Health);
                 WriteArray(json, "capabilities", result.Capabilities);
+                WriteArray(json, "hostServices", result.HostServices);
                 WriteArray(json, "errors", result.Errors);
                 WriteArray(json, "warnings", result.Warnings);
                 json.WriteEndObject();

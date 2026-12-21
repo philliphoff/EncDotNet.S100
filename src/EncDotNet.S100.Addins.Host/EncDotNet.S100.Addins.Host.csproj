@@ -2,9 +2,17 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Out-of-process gRPC add-in host runtime for EncDotNet.S100: manifest discovery (addin.json), Unix Domain Socket and remote HTTP/2 gRPC channels, child-process lifecycle supervision with orphan prevention and restart backoff, health checks, and data-driven SourceOptionField schema mapping.</Description>
+    <Description>Out-of-process gRPC add-in host runtime for EncDotNet.S100: manifest discovery (addin.json), Unix Domain Socket and remote HTTP/2 gRPC channels, child-process lifecycle supervision with orphan prevention and restart backoff, health checks, data-driven SourceOptionField schema mapping, and the host-context services (encdotnet.s100.host.v1) served to local add-ins on a per-launch socket with a token and per-service grants.</Description>
     <PackageTags>S-100;addins;plugins;gRPC;out-of-proc;IHO;hydrography</PackageTags>
   </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
@@ -12,8 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Grpc.Net.Client" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
 </Project>

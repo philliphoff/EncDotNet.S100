@@ -12923,6 +12923,15 @@
   <data name="AddinReview_ServicesLabel" xml:space="preserve">
     <value>Services offered</value>
   </data>
+  <data name="AddinReview_ReadsLabel" xml:space="preserve">
+    <value>Reads from SoundCharts</value>
+  </data>
+  <data name="Addins_HostService_OwnShipV1" xml:space="preserve">
+    <value>Your vessel's position, course, speed and dimensions</value>
+  </data>
+  <data name="Addins_HostService_UnknownFormat" xml:space="preserve">
+    <value>{0}, which this version of SoundCharts doesn't have</value>
+  </data>
   <data name="AddinReview_CommandLabel" xml:space="preserve">
     <value>Program</value>
   </data>

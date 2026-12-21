@@ -10,14 +10,17 @@ For how add-ins work, see [Add-ins](../../docs/addins.md); to write one, see
   configured add-in directories for `addin.json` manifests describing local
   executables (any stack: .NET, Python, Go, Rust, Node). Every manifest must
   declare `id`, `version`, `executable`, and a non-empty `capabilities` list
-  (plus optional `publisher`, `description`, `options`, and `environment`) so
+  (plus optional `publisher`, `description`, `options`, `environment` and
+  `hostServices`) so
   hosts can identify and review add-ins without executing them.
 - **Integrity fingerprinting & opt-in trust (`AddinFingerprint`, `IAddinTrustStore`, `JsonAddinTrustStore`, `IAddinVerifier`):**
   Computes a deterministic SHA-256 fingerprint over the add-in directory and
   enforces explicit user approval bound to identity, path, and content hash.
   Any file change invalidates trust until re-reviewed. Supports session-only
   allowances (`--allow-addin <id>`) and exposes an `IAddinVerifier` seam ready
-  for future cryptographic signing.
+  for future cryptographic signing. An allowed record also lists the host
+  services the user granted; an add-in that declares one it doesn't list
+  needs review again.
 - **Lazy lease-based host manager (`AddinHostManager`, `IAddinLease`):**
   Shared across all capabilities. Never launches processes during discovery;
   starts an approved add-in lazily on `AcquireAsync` after re-verifying its
@@ -38,6 +41,16 @@ For how add-ins work, see [Add-ins](../../docs/addins.md); to write one, see
   forwarding to `ILogger`, cross-platform orphan prevention via stdin EOF,
   exponential-backoff crash restarts with a circuit breaker, and graceful
   `Shutdown`.
+- **Host services (`AddinHostServiceCatalog`, `AddinHostServiceDefinition`, `AddinCaller`):**
+  A host lists the services it serves in `OutOfProcAddinOptions.HostServices`.
+  For an add-in that declares any, each launch serves them on a second Unix
+  domain socket in a private folder, with a token only that process gets.
+  Calls without the token are refused, and calls to a service the add-in
+  didn't declare are refused and logged. `HostInfo` is always served.
+  `AddinHostServiceDefinition.OwnShip` serves `host.ownship.v1` from an
+  `IHostOwnShipSource`, which the host implements; the add-in never gets back
+  a fix it supplied itself. `AddinHostServiceDefinition.Create` adds any other
+  gRPC service, which reads its caller with `ServerCallContext.GetAddinCaller`.
 - **Data-driven Settings UI (`AddinOptionSchemaMapper`):** Converts static
   `AddinManifestFile` options or protobuf `OptionFieldSchema` entries into
   `SourceOptionField` descriptors consumed natively by `SourceOptionsForm`.
