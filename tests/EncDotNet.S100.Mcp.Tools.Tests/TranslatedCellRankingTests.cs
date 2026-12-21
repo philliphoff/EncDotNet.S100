@@ -82,4 +82,19 @@ public class TranslatedCellRankingTests
         Assert.Equal(0, outside.DepthMeters);
         Assert.Equal("US4", outside.DatasetId);
     }
+
+    [Fact]
+    public void Sample_all_lists_every_covering_cell_finest_first()
+    {
+        var sources = CatalogRouteCheckSources.FromDatasets(
+            [Translated("US4", 45_000, CoastalBox, 0), Translated("US5", 12_000, HarbourBox, 15)],
+            new ProjNetCrsTransformFactory());
+
+        var depths = sources.Depth!.SampleAll(new GeoPosition(0, 0.05));
+
+        Assert.Equal(["US5", "US4"], depths.Select(d => d.DatasetId));
+        Assert.Equal([15d, 0d], depths.Select(d => d.DepthMeters));
+        Assert.All(depths, d => Assert.Equal(ChartedDepthKind.DepthArea, d.Kind));
+        Assert.Empty(sources.Depth!.SampleAll(new GeoPosition(1, 1)));
+    }
 }

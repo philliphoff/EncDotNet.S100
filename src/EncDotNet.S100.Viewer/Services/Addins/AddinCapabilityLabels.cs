@@ -23,6 +23,8 @@ internal static class AddinCapabilityLabels
     public static string DescribeHostService(string hostService) => hostService switch
     {
         AddinHostServices.OwnShipV1 => $"{Strings.Addins_HostService_OwnShipV1} ({hostService})",
+        AddinHostServices.EnvironmentV1 => $"{Strings.Addins_HostService_EnvironmentV1} ({hostService})",
+        AddinHostServices.ViewV1 => $"{Strings.Addins_HostService_ViewV1} ({hostService})",
         _ => string.Format(CultureInfo.CurrentCulture, Strings.Addins_HostService_UnknownFormat, hostService),
     };
 

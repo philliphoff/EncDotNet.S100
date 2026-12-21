@@ -87,6 +87,19 @@ public sealed class CompositeChartedDepthSourceTests
     }
 
     [Fact]
+    public void Sample_all_adds_the_live_depth_after_the_charted_ones_unless_chart_only()
+    {
+        var charted = FakeDepth.Bathymetry(8);
+
+        var fused = Composite(DepthFusionPolicy.ShoalBiased, charted, FakeLive.Cell(7), FakeWater.Constant(2)).SampleAll(Here);
+        var chartOnly = Composite(DepthFusionPolicy.ChartOnly, charted, FakeLive.Cell(7), FakeWater.Constant(2)).SampleAll(Here);
+
+        Assert.Equal([ChartedDepthKind.Bathymetry, ChartedDepthKind.LiveSonar], fused.Select(d => d.Kind));
+        Assert.Equal(5, fused[1].DepthMeters, 4);
+        Assert.Equal([charted], chartOnly);
+    }
+
+    [Fact]
     public void Default_policy_is_chart_only() =>
         Assert.Equal(DepthFusionPolicy.ChartOnly, new CompositeDepthOptions().Policy);
 

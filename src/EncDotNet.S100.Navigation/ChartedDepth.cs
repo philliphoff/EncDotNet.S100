@@ -119,6 +119,22 @@ public interface IChartedDepthSource
     ChartedDepth? SampleBathymetry(GeoPosition position);
 
     /// <summary>
+    /// Every charted depth that covers a point, not only the one
+    /// <see cref="Sample(GeoPosition)"/> picks: each S-102 surface with a value
+    /// there, finest grid first, then each S-101 cell's shoalest dredged area
+    /// and depth area, or its nearest sounding where it has neither, finest
+    /// cell first. A host that lets its user choose a depth (an add-in's
+    /// <c>host.environment.v1</c>) reads this.
+    /// </summary>
+    /// <remarks>
+    /// The default returns <see cref="Sample(GeoPosition)"/>'s depth alone.
+    /// </remarks>
+    /// <param name="position">The point, in WGS-84.</param>
+    /// <returns>The depths, empty where none covers the point.</returns>
+    IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position) =>
+        Sample(position) is { } depth ? [depth] : [];
+
+    /// <summary>
     /// The charted depth at every point of a regular grid, by the same
     /// priority as <see cref="Sample(GeoPosition)"/>, for a whole area at
     /// once (the navigability grid, #1558). An implementation can do it much

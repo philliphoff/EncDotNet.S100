@@ -52,6 +52,24 @@ public class CatalogRouteCheckSourcesTests
     }
 
     [Fact]
+    public void Sample_all_lists_s102_then_the_s101_areas_under_it()
+    {
+        var box = S101AreaSynth.Box(-0.1, -0.1, 0.2, 0.2);
+        var sources = Sources(
+            S102("102A", depth: 12.5f),
+            S101(S101AreaSynth.DepthArea(10, box), S101AreaSynth.DredgedArea(11, box)));
+
+        var depths = sources.Depth!.SampleAll(new GeoPosition(0.014, 0.016));
+
+        Assert.Equal(
+            [ChartedDepthKind.Bathymetry, ChartedDepthKind.DredgedArea, ChartedDepthKind.DepthArea],
+            depths.Select(d => d.Kind));
+        Assert.Equal(12.5, depths[0].DepthMeters, 4);
+        Assert.Equal(sources.Depth!.Sample(new GeoPosition(0.014, 0.016)), depths[0]);
+        Assert.Equal([11d, 10d], depths.Skip(1).Select(d => d.DepthMeters));
+    }
+
+    [Fact]
     public void The_cache_builds_the_sources_once_per_snapshot()
     {
         var cache = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());

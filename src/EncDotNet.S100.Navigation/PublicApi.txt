@@ -213,6 +213,7 @@ namespace EncDotNet.S100.Navigation
         public double? FinestGridSpacingMeters(EncDotNet.S100.Pipelines.BoundingBox extent) { }
         public EncDotNet.S100.Navigation.ChartedDepth? Sample(EncDotNet.S100.DataModel.GeoPosition position) { }
         public void Sample(EncDotNet.S100.Navigation.WaterMaskGrid grid, System.Span<float> depthMeters) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.ChartedDepth> SampleAll(EncDotNet.S100.DataModel.GeoPosition position) { }
         public EncDotNet.S100.Navigation.ChartedDepth? SampleBathymetry(EncDotNet.S100.DataModel.GeoPosition position) { }
     }
     public sealed class CompositeDepthOptions : System.IEquatable<EncDotNet.S100.Navigation.CompositeDepthOptions>
@@ -516,6 +517,7 @@ namespace EncDotNet.S100.Navigation
         double? FinestGridSpacingMeters(EncDotNet.S100.Pipelines.BoundingBox extent);
         EncDotNet.S100.Navigation.ChartedDepth? Sample(EncDotNet.S100.DataModel.GeoPosition position);
         void Sample(EncDotNet.S100.Navigation.WaterMaskGrid grid, System.Span<float> depthMeters);
+        System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.ChartedDepth> SampleAll(EncDotNet.S100.DataModel.GeoPosition position);
         EncDotNet.S100.Navigation.ChartedDepth? SampleBathymetry(EncDotNet.S100.DataModel.GeoPosition position);
     }
     public interface IFallbackWaterLevelSource : EncDotNet.S100.Navigation.IWaterLevelSource

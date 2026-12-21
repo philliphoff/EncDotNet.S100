@@ -2,7 +2,10 @@
 
 > Status: **Partly built** ([#2169](https://github.com/philliphoff/EncDotNet.S100/issues/2169)).
 > Step 1 ([#2176](https://github.com/philliphoff/EncDotNet.S100/issues/2176)):
-> the protocol, permissions and `host.ownship.v1`; see [As built](#as-built).
+> the protocol, permissions and `host.ownship.v1`. Step 2
+> ([#2177](https://github.com/philliphoff/EncDotNet.S100/issues/2177)):
+> `host.environment.v1`'s `SampleDepth` and `host.view.v1`. See
+> [As built](#as-built).
 > Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md),
 > [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md) and
@@ -257,6 +260,26 @@ differs from the proposal in these ways:
 - **Clean-up.** The host deletes the socket folder when the add-in stops or
   the host shuts down. If the host is killed, the folder stays in the
   temporary directory.
+
+Step 2 ([#2177](https://github.com/philliphoff/EncDotNet.S100/issues/2177))
+differs in these ways:
+
+- **Service name.** The gRPC service of `host.environment.v1` is
+  `HostEnvironment`, not `Environment`, which would clash with
+  `System.Environment` in a C# add-in.
+- **Every value.** `IChartedDepthSource.SampleAll` lists each S-102 value
+  and each covering cell's areas or sounding, from coarser cells too, so
+  SoundCharts' choice is one of them, marked `preferred`.
+- **Water level for each value.** It's resolved against each value's datum,
+  since two cells can declare different datums. Without a time, none is read.
+- **Sonar.** Only a confirmed sonar depth is listed, with whether it's live,
+  simulated or recorded, and whether it's on a datum or below the waterline.
+- **Survey date and zone of confidence** aren't reported yet: the chart
+  indexes don't read them.
+- **View time.** A map that follows the clock reports its offset from the
+  clock instead of its time, so `Watch` doesn't send a state every second.
+- **Watch limits.** 200 ms for own ship and 250 ms for the view.
+  `SampleDepth` takes at most 1,000 points a call.
 
 ## Work breakdown
 

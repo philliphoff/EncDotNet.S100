@@ -125,6 +125,8 @@ public static class CatalogRouteCheckSources
 
         public ChartedDepth? SampleBathymetry(GeoPosition position) => _source.Value.SampleBathymetry(position);
 
+        public IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position) => _source.Value.SampleAll(position);
+
         public void Sample(WaterMaskGrid grid, Span<float> depthMeters) => _source.Value.Sample(grid, depthMeters);
     }
 
