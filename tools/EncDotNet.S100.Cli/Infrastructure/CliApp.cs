@@ -282,7 +282,7 @@ internal static class CliApp
                     .WithExample("addin", "validate", "addins/", "--format", "json");
 
                 addin.AddCommand<AddinProbeCommand>("probe")
-                    .WithDescription("Connect to an add-in, a local folder or a running add-in's address, subscribe to one capability (AIS, position or sonar) with the given options, and write each message that arrives to standard output as a line of JSON.")
+                    .WithDescription("Connect to an add-in, a local folder or a running add-in's address, subscribe to one capability (AIS, position, sonar or alerts) with the given options, and write each message that arrives to standard output as a line of JSON.")
                     .WithExample("addin", "probe", "bin/Debug/net10.0")
                     .WithExample("addin", "probe", "bin/Debug/net10.0", "--capability", "ais", "--bbox", "-122.6,47.4,-122.2,47.8", "--count", "10")
                     .WithExample("addin", "probe", "http://127.0.0.1:5000", "--option", "Interval=00:00:01");

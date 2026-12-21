@@ -171,6 +171,31 @@ call open; SoundCharts shows the status.
   optional arrays, `uncertainty_metres`, `confidence` and
   `is_in_water_target`, are either empty or the same length too.
 
+### alerts.provider.v1
+
+`encdotnet.s100.addins.alerts.v1.AlertsProvider`, in
+`alerts/v1/alerts_provider.proto`. An alerts add-in watches for something,
+often by reading the [host services](#host-services), and raises alerts that
+the host shows.
+
+- The first command of `Stream` must be `subscribe`. Otherwise the call ends
+  with `INVALID_ARGUMENT`.
+- A status arrives before or with the first alerts.
+- An alert has an `id`, unique among the add-in's alerts and at most 128
+  characters, a `severity` and a `title` of at most 120 characters. Its
+  `text` is at most 1000 characters. The host refuses an alert without these,
+  or with a position that isn't a latitude from −90 to 90 and a longitude from
+  −180 to 180. A host holds at most 100 alerts from one add-in.
+- Severities follow IMO's bridge alert management (MSC.302(87)): `ALARM`,
+  `WARNING` and `CAUTION`.
+- Raising an `id` that's already raised updates the alert. If its severity
+  goes up, the user must acknowledge it again.
+- An alert stays raised until the add-in clears it, by its `id` in `cleared`.
+- The host sends `acknowledged` when the user acknowledges an alert. The
+  add-in keeps the alert raised until the condition has gone.
+- When the call ends, the host clears every alert of the add-in, and tries
+  again after a wait of 1 s that doubles each time, up to 30 s.
+
 ## Host services
 
 An add-in can read SoundCharts' context, such as own ship, through the host

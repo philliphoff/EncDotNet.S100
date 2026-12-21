@@ -3,6 +3,7 @@ using System.Globalization;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
+using EncDotNet.S100.Addins.Protocol.Alerts.V1;
 using EncDotNet.S100.Addins.Protocol.Position.V1;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
@@ -29,7 +30,7 @@ internal sealed class AddinProbeCommand : AsyncCommand<AddinProbeCommand.Setting
         public string Target { get; init; } = string.Empty;
 
         [CommandOption("--capability <CAPABILITY>")]
-        [Description("The capability to subscribe to: ais, position, sonar or a full identifier such as ais.provider.v1. Needed only when the add-in offers more than one.")]
+        [Description("The capability to subscribe to: ais, position, sonar, alerts or a full identifier such as ais.provider.v1. Needed only when the add-in offers more than one.")]
         public string? Capability { get; init; }
 
         [CommandOption("--id <ID>")]
@@ -158,6 +159,7 @@ internal sealed class AddinProbeCommand : AsyncCommand<AddinProbeCommand.Setting
             {
                 AddinCapabilities.AisProviderV1 => ReadAisAsync(channel, config, settings.BoundingBox, deadline),
                 AddinCapabilities.PositionProviderV1 => ReadPositionAsync(channel, config, deadline),
+                AddinCapabilities.AlertsProviderV1 => ReadAlertsAsync(channel, config, deadline),
                 _ => ReadSonarAsync(channel, config, deadline),
             };
             await foreach (var message in messages.ConfigureAwait(false))
@@ -249,6 +251,21 @@ internal sealed class AddinProbeCommand : AsyncCommand<AddinProbeCommand.Setting
             yield return message;
     }
 
+    private static async IAsyncEnumerable<IMessage> ReadAlertsAsync(
+        GrpcChannel channel,
+        Dictionary<string, string> config,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        // Alerts are only read: probe acknowledges none.
+        var client = new AlertsProvider.AlertsProviderClient(channel);
+        using var call = client.Stream(cancellationToken: cancellationToken);
+        var subscribe = new AlertsSubscribeCommand();
+        subscribe.Config.Add(config);
+        await call.RequestStream.WriteAsync(new AlertsClientCommand { Subscribe = subscribe }, cancellationToken).ConfigureAwait(false);
+        await foreach (var message in call.ResponseStream.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            yield return message;
+    }
+
     private static void WriteCapabilities(IMessage capabilities) =>
         Console.Error.WriteLine($"Capabilities: {JsonFormatter.Default.Format(capabilities)}");
 
@@ -258,7 +275,7 @@ internal sealed class AddinProbeCommand : AsyncCommand<AddinProbeCommand.Setting
     /// </summary>
     internal static bool TryChooseCapability(AddinManifest manifest, string? requested, out string capability, out string problem)
     {
-        string[] probed = [AddinCapabilities.AisProviderV1, AddinCapabilities.PositionProviderV1, AddinCapabilities.SonarProviderV1];
+        string[] probed = [AddinCapabilities.AisProviderV1, AddinCapabilities.PositionProviderV1, AddinCapabilities.SonarProviderV1, AddinCapabilities.AlertsProviderV1];
         var offered = manifest.Capabilities.Where(c => probed.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList();
         capability = string.Empty;
         problem = string.Empty;
@@ -269,11 +286,12 @@ internal sealed class AddinProbeCommand : AsyncCommand<AddinProbeCommand.Setting
                 "ais" => AddinCapabilities.AisProviderV1,
                 "position" => AddinCapabilities.PositionProviderV1,
                 "sonar" => AddinCapabilities.SonarProviderV1,
+                "alerts" => AddinCapabilities.AlertsProviderV1,
                 var other => other,
             };
             if (!probed.Contains(wanted, StringComparer.Ordinal))
             {
-                problem = $"--capability '{requested}' isn't one probe can read; use ais, position or sonar.";
+                problem = $"--capability '{requested}' isn't one probe can read; use ais, position, sonar or alerts.";
                 return false;
             }
 

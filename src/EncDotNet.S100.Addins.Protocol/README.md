@@ -24,6 +24,10 @@ handles the handshake below. For how add-ins work, see
   capability `"sonar.provider.v1"`): Server-streaming sonar provider contract
   sending pings in the transducer's frame, with optional motion, and stream
   status. The host places the pings.
+- **`encdotnet.s100.addins.alerts.v1.AlertsProvider`** (`Protos/alerts/v1/alerts_provider.proto`,
+  capability `"alerts.provider.v1"`): Bi-directional streaming contract in
+  which the add-in raises and clears alarms, warnings and cautions
+  (MSC.302(87)) and reports status, and the host sends acknowledgements.
 
 Host services are the other direction: the host serves them and an add-in
 calls them, to read what the host knows. An add-in lists the ones it reads in

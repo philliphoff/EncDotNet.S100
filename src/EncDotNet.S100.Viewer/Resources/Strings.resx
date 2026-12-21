@@ -12854,6 +12854,27 @@
   <data name="Addins_Capability_PositionProviderV1" xml:space="preserve">
     <value>Own-ship position provider</value>
   </data>
+  <data name="Addins_Capability_AlertsProviderV1" xml:space="preserve">
+    <value>Alerts provider</value>
+  </data>
+  <data name="Addins_RaiseAlerts" xml:space="preserve">
+    <value>Raise alerts</value>
+  </data>
+  <data name="Addins_RaiseAlertsTooltip" xml:space="preserve">
+    <value>Show this add-in's alarms, warnings and cautions as notifications. It must be allowed.</value>
+  </data>
+  <data name="AddinAlert_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+  </data>
+  <data name="AddinAlert_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="AddinAlert_FromFormat" xml:space="preserve">
+    <value>From {0}.</value>
+  </data>
+  <data name="AddinAlert_MessageFormat" xml:space="preserve">
+    <value>{0} From {1}.</value>
+  </data>
   <data name="Addins_Capability_SonarProviderV1" xml:space="preserve">
     <value>Sonar provider</value>
   </data>

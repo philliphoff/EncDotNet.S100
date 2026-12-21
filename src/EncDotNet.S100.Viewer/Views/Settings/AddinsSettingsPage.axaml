@@ -99,6 +99,15 @@
                                     </StackPanel>
                                     <SelectableTextBlock Text="{Binding Location}" FontFamily="{StaticResource MonoFontFamily}"
                                                          FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
+                                    <ToggleSwitch IsVisible="{Binding OffersAlerts}"
+                                                  IsEnabled="{Binding CanRaiseAlerts}"
+                                                  IsChecked="{Binding RaiseAlerts}"
+                                                  OnContent="{x:Static loc:Strings.Addins_RaiseAlerts}"
+                                                  OffContent="{x:Static loc:Strings.Addins_RaiseAlerts}"
+                                                  ToolTip.Tip="{x:Static loc:Strings.Addins_RaiseAlertsTooltip}"
+                                                  AutomationProperties.AutomationId="Addins.Row.RaiseAlerts"
+                                                  AutomationProperties.Name="{x:Static loc:Strings.Addins_RaiseAlerts}"
+                                                  AutomationProperties.HelpText="{x:Static loc:Strings.Addins_RaiseAlertsTooltip}" />
                                     <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
                                                Foreground="{DynamicResource ErrorColor}" FontSize="12" TextWrapping="Wrap" />
                                 </StackPanel>

@@ -15,6 +15,7 @@ internal static class AddinCapabilityLabels
         AddinCapabilities.AisProviderV1 => $"{Strings.Addins_Capability_AisProviderV1} ({capability})",
         AddinCapabilities.PositionProviderV1 => $"{Strings.Addins_Capability_PositionProviderV1} ({capability})",
         AddinCapabilities.SonarProviderV1 => $"{Strings.Addins_Capability_SonarProviderV1} ({capability})",
+        AddinCapabilities.AlertsProviderV1 => $"{Strings.Addins_Capability_AlertsProviderV1} ({capability})",
         _ => capability,
     };
 
@@ -38,6 +39,7 @@ internal static class AddinCapabilityLabels
                 AddinCapabilities.AisProviderV1 => Strings.Addins_Capability_AisProviderV1,
                 AddinCapabilities.PositionProviderV1 => Strings.Addins_Capability_PositionProviderV1,
                 AddinCapabilities.SonarProviderV1 => Strings.Addins_Capability_SonarProviderV1,
+                AddinCapabilities.AlertsProviderV1 => Strings.Addins_Capability_AlertsProviderV1,
                 _ => c,
             }));
 

@@ -173,6 +173,8 @@ public partial class App : Application
         _services = ConfigureServices();
         // The sonar's alerts (#2139) show with its panel closed, so they start with the app.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarAlertService>();
+        // Add-ins' alerts (#2178) show whatever is open.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Addins.AddinAlertService>();
         _services.GetRequiredService<AmlDisplayService>().Attach(
             _services.GetRequiredService<DatasetsViewModel>(),
             _services.GetRequiredService<IDatasetLoaderService>());

@@ -12,20 +12,24 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 internal sealed class AddinSettingsItemViewModel : ViewModelBase
 {
     private readonly DiscoveredAddin _addin;
+    private readonly AddinAlertService? _alerts;
 
     /// <summary>Creates the row.</summary>
     /// <param name="addin">The discovered add-in snapshot.</param>
     /// <param name="review">Opens the consent/details review dialog.</param>
     /// <param name="revoke">Revokes trust and stops the add-in.</param>
+    /// <param name="alerts">Shows add-ins' alerts, or <see langword="null"/> to offer no <b>Raise alerts</b> toggle.</param>
     public AddinSettingsItemViewModel(
         DiscoveredAddin addin,
         Action<DiscoveredAddin> review,
-        Func<string, Task> revoke)
+        Func<string, Task> revoke,
+        AddinAlertService? alerts = null)
     {
         ArgumentNullException.ThrowIfNull(addin);
         ArgumentNullException.ThrowIfNull(review);
         ArgumentNullException.ThrowIfNull(revoke);
         _addin = addin;
+        _alerts = alerts;
 
         ReviewCommand = new RelayCommand(() => review(_addin), () => _addin.Manifest is not null);
         RevokeCommand = new AsyncRelayCommand(() => revoke(_addin.Id), () => CanRevoke);
@@ -101,6 +105,25 @@ internal sealed class AddinSettingsItemViewModel : ViewModelBase
     /// <summary>Whether Revoke can remove a persisted allow decision.</summary>
     public bool CanRevoke => _addin.TrustState == AddinTrustState.Allowed && !_addin.IsSessionAllowed;
 
+    /// <summary>Whether the row offers the <b>Raise alerts</b> toggle: the add-in offers <c>alerts.provider.v1</c> (#2178).</summary>
+    public bool OffersAlerts => _alerts is not null && AddinAlertService.OffersAlerts(_addin);
+
+    /// <summary>Whether <see cref="RaiseAlerts"/> can be switched: the add-in is allowed.</summary>
+    public bool CanRaiseAlerts => OffersAlerts && _addin.TrustState == AddinTrustState.Allowed;
+
+    /// <summary>Whether the add-in's alerts show as notifications. Kept while it isn't allowed, and applied once it is.</summary>
+    public bool RaiseAlerts
+    {
+        get => _alerts?.IsEnabled(_addin.Id) == true;
+        set
+        {
+            if (_alerts is null || value == RaiseAlerts)
+                return;
+            _alerts.SetEnabled(_addin.Id, value);
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Opens the review dialog.</summary>
     public RelayCommand ReviewCommand { get; }
 
@@ -119,6 +142,7 @@ internal sealed class AddinsSettingsPageViewModel : ViewModelBase, ISettingsPage
     private readonly IAddinReviewShell _shell;
     private readonly ViewerDataPaths _paths;
     private readonly Action<Action> _dispatch;
+    private readonly AddinAlertService? _alerts;
     private string? _statusText;
     private int _syncPosted;
 
@@ -127,11 +151,13 @@ internal sealed class AddinsSettingsPageViewModel : ViewModelBase, ISettingsPage
     /// <param name="shell">Dialog and folder-opening seam.</param>
     /// <param name="paths">Default add-ins directory path.</param>
     /// <param name="dispatch">Posts UI updates to the UI thread; defaults to <see cref="UiThread.RunOrPost"/>.</param>
+    /// <param name="alerts">Shows add-ins' alerts; <see langword="null"/> offers no <b>Raise alerts</b> toggles.</param>
     public AddinsSettingsPageViewModel(
         AddinHostManager hostManager,
         IAddinReviewShell shell,
         ViewerDataPaths paths,
-        Action<Action>? dispatch = null)
+        Action<Action>? dispatch = null,
+        AddinAlertService? alerts = null)
     {
         ArgumentNullException.ThrowIfNull(hostManager);
         ArgumentNullException.ThrowIfNull(shell);
@@ -140,6 +166,7 @@ internal sealed class AddinsSettingsPageViewModel : ViewModelBase, ISettingsPage
         _shell = shell;
         _paths = paths;
         _dispatch = dispatch ?? UiThread.RunOrPost;
+        _alerts = alerts;
 
         RefreshCommand = new RelayCommand(Refresh);
         OpenFolderCommand = new RelayCommand(() => _shell.OpenFolder(_paths.AddinsDirectory));
@@ -210,7 +237,7 @@ internal sealed class AddinsSettingsPageViewModel : ViewModelBase, ISettingsPage
         Items.Clear();
         foreach (var addin in addins)
         {
-            Items.Add(new AddinSettingsItemViewModel(addin, ReviewAddin, RevokeAddinAsync));
+            Items.Add(new AddinSettingsItemViewModel(addin, ReviewAddin, RevokeAddinAsync, _alerts));
         }
 
         OnPropertyChanged(nameof(HasItems));

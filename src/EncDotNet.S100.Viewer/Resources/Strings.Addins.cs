@@ -15,6 +15,13 @@ internal static partial class Strings
     public static string Addins_NeedsReviewStatusFormat => Get(nameof(Addins_NeedsReviewStatusFormat));
     public static string Addins_Capability_AisProviderV1 => Get(nameof(Addins_Capability_AisProviderV1));
     public static string Addins_Capability_PositionProviderV1 => Get(nameof(Addins_Capability_PositionProviderV1));
+    public static string Addins_Capability_AlertsProviderV1 => Get(nameof(Addins_Capability_AlertsProviderV1));
+    public static string Addins_RaiseAlerts => Get(nameof(Addins_RaiseAlerts));
+    public static string Addins_RaiseAlertsTooltip => Get(nameof(Addins_RaiseAlertsTooltip));
+    public static string AddinAlert_Acknowledge => Get(nameof(AddinAlert_Acknowledge));
+    public static string AddinAlert_Show => Get(nameof(AddinAlert_Show));
+    public static string AddinAlert_FromFormat => Get(nameof(AddinAlert_FromFormat));
+    public static string AddinAlert_MessageFormat => Get(nameof(AddinAlert_MessageFormat));
     public static string Addins_Capability_SonarProviderV1 => Get(nameof(Addins_Capability_SonarProviderV1));
     public static string Addins_PublisherNotVerified => Get(nameof(Addins_PublisherNotVerified));
     public static string Addins_PublisherUnverifiedFormat => Get(nameof(Addins_PublisherUnverifiedFormat));

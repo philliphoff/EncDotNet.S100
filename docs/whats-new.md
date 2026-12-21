@@ -47,6 +47,12 @@ month. For package versions and release assets, see
   charts and the sonar, with the water level; and `host.view.v1` gives the
   area, scale and time each map shows. See [Host services](addins.md#host-services) and the
   [add-in protocol](addin-protocol.md#host-services).
+- **Alerts from add-ins.** An add-in that offers `alerts.provider.v1` raises
+  alarms, warnings and cautions, which SoundCharts shows as notifications once
+  **Raise alerts** is on for it in **Settings** > **Add-ins**. Acknowledging
+  or closing a notification tells the add-in. `s100 addin probe --capability
+  alerts` prints what an alerts add-in sends. See
+  [Capabilities](addins.md#capabilities).
 - **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
   swath of the seabed ahead of own ship, or how it differs from the chart, and
   warns of too little water or an uncharted shoal ahead. **Object information**
