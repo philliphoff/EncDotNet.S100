@@ -9,8 +9,8 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// The window's docks and activity tabs: which tab each dock shows, whether
 /// it is open, the panel sizes, and the status bar and Timeline toggles. All
-/// of it is kept in <see cref="ViewerSettings"/>, except the full-screen
-/// chart (<see cref="IsFullScreenChart"/>), which lasts for the session.
+/// of it is kept in <see cref="ViewerSettings"/>, except Chart Only
+/// (<see cref="IsChartOnly"/>) and full screen, which last for the session.
 /// </summary>
 internal sealed class ShellLayoutViewModel : ViewModelBase
 {
@@ -539,19 +539,19 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>
     /// True when the Time HUD is on the map (#712, handoff F5): something is
     /// time-aware and the Timeline dock is not shown (closed, or the window too
-    /// narrow). Never in the full-screen chart, which shows the map stamp.
+    /// narrow). Never in Chart Only, which shows the map stamp.
     /// </summary>
-    public bool IsTimeHudVisible => _timeline.IsActive && !_isFullScreenChart && !(IsBottomDockShown && IsTimelineTabSelected);
+    public bool IsTimeHudVisible => _timeline.IsActive && !_isChartOnly && !(IsBottomDockShown && IsTimelineTabSelected);
 
     /// <summary>
     /// True when the map stamp is on the map: while the Timeline tab is shown
     /// in the dock (#713 B4). It's the exact complement of
     /// <see cref="IsTimeHudVisible"/>, so the map has one time surface at a
     /// time, and whichever is shown says "Display Not Real Time" (#993). The
-    /// full-screen chart keeps the stamp in place of the HUD, so the chart
+    /// Chart Only keeps the stamp in place of the HUD, so the chart
     /// still says what time it shows.
     /// </summary>
-    public bool IsMapStampVisible => _timeline.IsActive && (_isFullScreenChart || (IsBottomDockShown && IsTimelineTabSelected));
+    public bool IsMapStampVisible => _timeline.IsActive && (_isChartOnly || (IsBottomDockShown && IsTimelineTabSelected));
 
     /// <summary>Opens or closes the Timeline dock from the Time HUD; unavailable in a narrow window.</summary>
     public ICommand ToggleTimelineDockCommand { get; private set; } = null!;
@@ -566,7 +566,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         (ToggleTimelineDockCommand as RelayCommand)?.NotifyCanExecuteChanged();
     }
 
-    private bool _isFullScreenChart;
+    private bool _isChartOnly;
     private bool _hideLeftDock;
     private bool _hideRightDock;
     private bool _hideBottomDock;
@@ -574,19 +574,21 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     private bool _suppressReveal;
 
     /// <summary>
-    /// The full-screen chart (View › Full-screen chart, F11): the window fills
-    /// the screen and the chart takes all of it. The title bar, menu bar,
-    /// activity bar, docks, Time HUD and status bar are hidden; the map's own
-    /// controls stay. Hiding a dock doesn't close it, so nothing here is
-    /// persisted and leaving puts the layout back as it was. While on, asking
-    /// for a dock (a View menu toggle, a pick, a link to a panel) shows it.
+    /// Chart Only (View › Appearance › Chart Only, ⇧⌘F; Ctrl+Shift+F
+    /// elsewhere): the chart takes the whole window. The activity bar, docks,
+    /// Time HUD, status bar and the in-window menu bar are hidden; the map's
+    /// own controls stay. It is independent of the window being full screen
+    /// (<see cref="IsWindowFullScreen"/>). Hiding a dock doesn't close it, so
+    /// nothing here is persisted and leaving puts the layout back as it was.
+    /// While on, asking for a dock (a View menu toggle, a pick, a link to a
+    /// panel) shows it.
     /// </summary>
-    public bool IsFullScreenChart
+    public bool IsChartOnly
     {
-        get => _isFullScreenChart;
+        get => _isChartOnly;
         set
         {
-            if (!SetProperty(ref _isFullScreenChart, value))
+            if (!SetProperty(ref _isChartOnly, value))
                 return;
             _hideLeftDock = value;
             _hideRightDock = value;
@@ -596,17 +598,39 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Turns the full-screen chart on or off (F11; ⌃⌘F on macOS).</summary>
-    public ICommand ToggleFullScreenChartCommand => _toggleFullScreenChartCommand ??= new RelayCommand(() => IsFullScreenChart = !IsFullScreenChart);
+    /// <summary>Turns Chart Only on or off (⇧⌘F on macOS, Ctrl+Shift+F elsewhere).</summary>
+    public ICommand ToggleChartOnlyCommand => _toggleChartOnlyCommand ??= new RelayCommand(() => IsChartOnly = !IsChartOnly);
 
-    private ICommand? _toggleFullScreenChartCommand;
+    private ICommand? _toggleChartOnlyCommand;
+
+    private bool _isWindowFullScreen;
 
     /// <summary>
-    /// Whether the full-screen chart is hiding <paramref name="dock"/>: it is
+    /// Whether the window is full screen. The window keeps this in step with
+    /// its state both ways, so it changes when the system takes the window in
+    /// or out of full screen too (the macOS green button and View › Enter
+    /// Full Screen). Not persisted.
+    /// </summary>
+    public bool IsWindowFullScreen
+    {
+        get => _isWindowFullScreen;
+        set => SetProperty(ref _isWindowFullScreen, value);
+    }
+
+    /// <summary>
+    /// Takes the window in or out of full screen (View › Full Screen, F11, on
+    /// Windows and Linux; macOS has its own View › Enter Full Screen).
+    /// </summary>
+    public ICommand ToggleWindowFullScreenCommand => _toggleWindowFullScreenCommand ??= new RelayCommand(() => IsWindowFullScreen = !IsWindowFullScreen);
+
+    private ICommand? _toggleWindowFullScreenCommand;
+
+    /// <summary>
+    /// Whether Chart Only is hiding <paramref name="dock"/>: it is
     /// open but not shown until the user asks for it.
     /// </summary>
     /// <param name="dock">The dock to ask about.</param>
-    public bool IsDockHiddenByFullScreen(TabDock dock) => dock switch
+    public bool IsDockHiddenByChartOnly(TabDock dock) => dock switch
     {
         TabDock.Left => _hideLeftDock && _isLeftDockOpen,
         TabDock.Right => _hideRightDock && _isRightDockOpen,
@@ -615,8 +639,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     };
 
     /// <summary>
-    /// Shows <paramref name="dock"/> in the full-screen chart: the user asked
-    /// for it. Does nothing outside the full-screen chart, or during a system
+    /// Shows <paramref name="dock"/> in Chart Only: the user asked
+    /// for it. Does nothing outside Chart Only, or during a system
     /// fix-up of the selected tabs.
     /// </summary>
     /// <param name="dock">The dock the user asked for.</param>
@@ -902,7 +926,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// </summary>
     private void OnTabVisibilityChanged(IActivityTab tab)
     {
-        // A system fix-up, not the user asking for a dock: the full-screen
+        // A system fix-up, not the user asking for a dock: Chart Only
         // chart keeps hiding the docks it hides.
         var suppressed = _suppressReveal;
         _suppressReveal = true;
@@ -1262,7 +1286,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     private bool _isStatusBarVisible;
     /// <summary>
     /// Whether the status bar is on (View › Status bar). Persisted in
-    /// <see cref="ViewerSettings.IsStatusBarVisible"/>; the full-screen chart
+    /// <see cref="ViewerSettings.IsStatusBarVisible"/>; Chart Only
     /// hides it without changing this (<see cref="IsStatusBarShown"/>).
     /// </summary>
     public bool IsStatusBarVisible
@@ -1279,7 +1303,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Whether the status bar is shown: on, and not hidden by the full-screen chart.</summary>
+    /// <summary>Whether the status bar is shown: on, and not hidden by Chart Only.</summary>
     public bool IsStatusBarShown => _isStatusBarVisible && !_hideStatusBar;
 
     public ICommand ToggleStatusBarCommand { get; }
@@ -1413,7 +1437,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
         TogglePrimarySideBarCommand = new RelayCommand(() =>
         {
-            // In the full-screen chart an open, hidden dock is shown, not closed.
+            // In Chart Only an open, hidden dock is shown, not closed.
             if (IsLeftDockOpen && _hideLeftDock)
             {
                 RevealDock(TabDock.Left);
@@ -1448,7 +1472,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
         ToggleStatusBarCommand = new RelayCommand(() =>
         {
-            // In the full-screen chart a hidden status bar is shown, not turned off.
+            // In Chart Only a hidden status bar is shown, not turned off.
             if (_hideStatusBar && _isStatusBarVisible)
             {
                 _hideStatusBar = false;

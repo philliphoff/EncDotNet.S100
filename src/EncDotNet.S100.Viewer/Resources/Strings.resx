@@ -521,21 +521,25 @@
   <data name="Menu_StatusBar" xml:space="preserve">
     <value>Status Bar</value>
   </data>
-  <data name="Menu_FullScreenChart" xml:space="preserve">
-    <value>Full-Screen Chart</value>
+  <data name="Menu_ChartOnly" xml:space="preserve">
+    <value>Chart Only</value>
   </data>
-  <data name="FullScreen_EnteredTitle" xml:space="preserve">
-    <value>Full-screen chart</value>
+  <data name="Menu_FullScreen" xml:space="preserve">
+    <value>Full Screen</value>
+    <comment>View › Full Screen on Windows and Linux; macOS adds its own Enter Full Screen.</comment>
   </data>
-  <data name="FullScreen_EnteredMessageFormat" xml:space="preserve">
+  <data name="ChartOnly_EnteredTitle" xml:space="preserve">
+    <value>Chart only</value>
+  </data>
+  <data name="ChartOnly_EnteredMessageFormat" xml:space="preserve">
     <value>Press {0} or Esc to show the panels and toolbars again.</value>
-    <comment>{0} is the shortcut: F11, or ⌃⌘F on macOS.</comment>
+    <comment>{0} is the shortcut: Ctrl+Shift+F, or ⇧⌘F on macOS.</comment>
   </data>
-  <data name="FullScreen_Exit" xml:space="preserve">
-    <value>Exit full screen</value>
+  <data name="ChartOnly_Exit" xml:space="preserve">
+    <value>Show panels</value>
   </data>
-  <data name="Tooltip_ExitFullScreen" xml:space="preserve">
-    <value>Exit full screen and show the panels and toolbars again</value>
+  <data name="Tooltip_ExitChartOnly" xml:space="preserve">
+    <value>Leave Chart Only and show the panels and toolbars again</value>
   </data>
   <data name="Menu_Timeline" xml:space="preserve">
     <value>Timeline</value>

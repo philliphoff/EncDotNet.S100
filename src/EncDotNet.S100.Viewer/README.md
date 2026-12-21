@@ -570,22 +570,25 @@ The map is drawn in Web Mercator (EPSG:3857). Coverage grids in UTM
 coordinate reference systems, which are common for S-102, are reprojected as
 they're drawn.
 
-### Show the chart full screen
+### Show only the chart
 
-To give the chart the whole screen, choose **View** > **Full-Screen Chart**
-(⌃⌘F on macOS) or press F11. The window fills the screen and hides its title
-bar, menu bar, activity bar, side and bottom panels, the Time HUD and the
-status bar. The map's own controls stay. When something is time-aware, the
-map's time stamp stays in place of the Time HUD, so the chart still says what
-time it shows.
+To give the chart the whole window, choose **View** > **Appearance** >
+**Chart Only** (⇧⌘F on macOS, Ctrl+Shift+F on Windows and Linux). The
+activity bar, side and bottom panels, the Time HUD, the status bar and, on
+Windows and Linux, the menu bar are hidden. The map's own controls stay. When
+something is time-aware, the map's time stamp stays in place of the Time HUD,
+so the chart still says what time it shows.
 
 The panels are hidden, not closed. Asking for one, such as **View** >
 **Appearance** > **Timeline**, picking a feature, or following a link to a
-panel, shows it without leaving full screen. To leave, press F11 (⌃⌘F on
-macOS) or Esc, or select **Exit full screen** at the top of the map's
-buttons.
-Esc first ends an active map tool, such as **Measure**. The layout you had
-comes back, and full screen isn't remembered between sessions.
+panel, shows it without leaving **Chart Only**. To leave, press the shortcut
+again or Esc, or select **Show panels** at the top of the map's buttons. Esc
+first ends an active map tool, such as **Measure**. The layout you had comes
+back, and **Chart Only** isn't remembered between sessions.
+
+To use the whole screen, combine it with full screen: **View** > **Enter Full
+Screen** (⌃⌘F) on macOS, or **View** > **Full Screen** (F11) on Windows and
+Linux.
 
 ### Split the map
 
