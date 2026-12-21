@@ -583,7 +583,9 @@ types don't depend on any graphics library.
 - `DynamicMotion` adds motion to a moving point feature.
 - `DynamicVesselGeometry` adds vessel dimensions: length, beam, and the CCRP
   and GPS-antenna offsets (IEC 62388). It matches the AIS type 5
-  `dimA`/`dimB`/`dimC`/`dimD` fields.
+  `dimA`/`dimB`/`dimC`/`dimD` fields. `Outline` gives the hull ring that
+  renderers draw around the antenna at a heading, and `Contains` tests a
+  position against it, so a pick inside the drawn hull finds the vessel.
 - `DynamicSourceMetadata` carries `DisplayName` and `RendererKey`.
   `EncDotNet.S100.Renderers.Mapsui` uses the key to find the renderer. Its
   `Plane` (default `DynamicArrows`) and `WithinPlanePriority` say which S-98

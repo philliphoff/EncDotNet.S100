@@ -213,5 +213,7 @@ public class IdentifyFeaturesAtTimeTests
 
         public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) =>
             hidden.FirstOrDefault(h => ReferenceEquals(h.Dataset, dataset)).Ids?.ToHashSet(StringComparer.Ordinal);
+
+        public DateTimeOffset? TimeOf(LoadedDataset dataset) => time;
     }
 }

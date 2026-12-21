@@ -11,11 +11,12 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// <list type="bullet">
 /// <item><description>a course vector with an arrowhead: the vessel's
 /// <c>predictedPath</c>, or a straight line along its course, as far as it
-/// goes in <see cref="VesselPortrayalOptions.CourseVectorLength"/>;</description></item>
+/// goes in <see cref="VesselPortrayalOptions.CourseVectorLength"/>, with a tick
+/// across it every <see cref="VesselPortrayalOptions.CourseVectorTickInterval"/>;</description></item>
 /// <item><description>the past tracks <see cref="VesselPortrayalOptions.PastTracks"/> asks for;</description></item>
 /// <item><description>when the feature carries
 /// <see cref="DynamicFeature.VesselGeometry"/>, the true-scale outline and a
-/// consistent common reference point (CCRP) cross while the hull is at least
+/// consistent common reference point (CCRP) cross, on a halo, while the hull is at least
 /// <see cref="MinVesselPixels"/> long on screen, and a disc further out;</description></item>
 /// <item><description>a disc when it has no geometry;</description></item>
 /// <item><description>for a vessel with a close approach alert, a ring, a label
@@ -61,7 +62,8 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// <para>
 /// Each vessel class has its own pair of palette tokens, <c>VSL{class}</c>
 /// for the stroke and <c>VSL{class}F</c> for the fill, and its own symbols:
-/// <c>VSLDISC_{class}</c>, <c>VSLARRW_{class}</c> and <c>VSLCCRP_{class}</c>.
+/// <c>VSLDISC_{class}</c>, <c>VSLARRW_{class}</c>, <c>VSLCCRP_{class}</c> and
+/// <c>VSLTICK_{class}</c>, the time tick on the course vector.
 /// Alerts use <c>VSLALERT</c>, or <c>VSLOTHER</c> for a subdued approach,
 /// on a <c>VSLALERTH</c> halo. A mark uses
 /// <c>VSLMK{colour}</c> and the symbol <c>VSLMARK_{colour}</c>, with
@@ -87,9 +89,6 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
     /// <summary>The shortest on-screen radius, in pixels, at which own-ship's horizontal accuracy ring is drawn.</summary>
     public const double MinAccuracyRingPixels = 6.0;
-
-    /// <summary>The fraction of the hull length from the stern to where the bow starts to taper.</summary>
-    public const double BowTaperRatio = 0.7;
 
     /// <summary>The class of own-ship.</summary>
     public const string OwnShipClass = "OWN";
@@ -127,6 +126,18 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private const string DimCcrpSymbol = "VSLCCRP_DIM";
     private const string MarkTokenPrefix = "VSLMK";
     private const string MarkSymbolPrefix = "VSLMARK_";
+    private const string TickSymbolPrefix = "VSLTICK_";
+    private const string OwnShipStaleTickSymbol = "VSLTICK_OWN_STALE";
+
+    // Line widths, in display pixels: a full-strength vessel, then a dimmed one.
+    private const double OutlinePixels = 2.0;
+    private const double DimOutlinePixels = 1.3;
+    private const double OutlineHaloPixels = 4.0;
+    private const double VectorPixels = 2.0;
+    private const double DimVectorPixels = 1.0;
+    private const int MaxVectorTicks = 10;
+    private const double MinTickSpacingPixels = 8.0;
+    private static readonly int[] TickMinutes = [1, 2, 5, 10, 15, 30, 60];
 
     private const int MarkLabelPriority = 3;
     private const int LinkLabelPriority = 3;
@@ -270,6 +281,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             (_, _, true) => (DimStrokeToken, DimDiscSymbol, DimArrowSymbol, DimCcrpSymbol),
             _ => ("VSL" + cls, "VSLDISC_" + cls, "VSLARRW_" + cls, "VSLCCRP_" + cls),
         };
+        var tickSymbol = isStale ? OwnShipStaleTickSymbol : TickSymbolPrefix + cls;
         var position = feature.Coordinates[0];
         var heading = (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees;
         var instructions = new List<DrawingInstruction>(8);
@@ -311,18 +323,24 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         var dashLength = isEstimated ? 1.4 : 0.0;
         var gapLength = isEstimated ? 1.0 : 0.0;
+        var selectedApproach = isSilent ? null : approaches.FirstOrDefault(e => e.IsSelected);
         IReadOnlyList<GeoPosition> vector = isSilent
             ? []
-            : approaches.FirstOrDefault(e => e.IsSelected) is { } selected
-                ? [position, selected.PredictedPosition]
+            : selectedApproach is not null
+                ? [position, selectedApproach.PredictedPosition]
                 : CourseVector(feature);
         if (vector.Count >= 2)
         {
             var bearing = InitialBearingDegrees(vector[^2], vector[^1]);
-            var vectorWidth = (isDimmed ? 1.0 : 1.5) * DisplayPixelMillimetres;
+            var vectorWidth = (isDimmed ? DimVectorPixels : VectorPixels) * DisplayPixelMillimetres;
             instructions.Add(_vector.Path(feature.Id, vector, stroke, vectorWidth, dashLength, gapLength));
             if (!isDimmed)
+            {
+                // Time ticks only on a course vector: an approach line ends at another time.
+                if (selectedApproach is null)
+                    AddVectorTicks(instructions, feature.Id, vector, tickSymbol);
                 instructions.Add(_vector.PointAt(feature.Id, arrowSymbol, vector[^1], bearing, SymbolRotationCrs.Geographic));
+            }
         }
 
         if (isAlerting)
@@ -346,10 +364,14 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         {
             var hullScale = geometry.LengthMetres / MinVesselPixels / ScalePixelMetres;
             var hull = _vessel with { ScaleMinimum = hullScale };
-            var outline = Outline(position, geometry, heading ?? 0.0);
-            if (isOwnShip)
-                instructions.Add(hull.Path(feature.Id, outline, OwnShipHaloToken, 3.5 * DisplayPixelMillimetres, dashLength, gapLength));
-            instructions.Add(hull.Path(feature.Id, outline, stroke, (isDimmed ? 1.1 : 1.5) * DisplayPixelMillimetres, dashLength, gapLength));
+            var outline = geometry.Outline(position, heading ?? 0.0);
+            // A halo under the outline keeps it clear of the depth areas; a dimmed vessel stays quiet.
+            if (!isDimmed)
+            {
+                var halo = isOwnShip ? OwnShipHaloToken : AlertHaloToken;
+                instructions.Add(hull.Path(feature.Id, outline, halo, OutlineHaloPixels * DisplayPixelMillimetres, dashLength, gapLength));
+            }
+            instructions.Add(hull.Path(feature.Id, outline, stroke, (isDimmed ? DimOutlinePixels : OutlinePixels) * DisplayPixelMillimetres, dashLength, gapLength));
             instructions.Add(hull.Point(feature.Id, ccrpSymbol, heading ?? 0.0, SymbolRotationCrs.Geographic));
             instructions.Add((_vessel with { ScaleMaximum = hullScale }).Point(feature.Id, discSymbol));
         }
@@ -392,6 +414,79 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         var position = feature.Coordinates[0];
         return [position, Destination(position, course.TotalDegrees, metresPerSecond * Options.CourseVectorLength.TotalSeconds)];
+    }
+
+    // A tick across the vector at each whole interval of time along it, as
+    // ECDIS time marks on a vector (IEC 62388), so the vessel's position after
+    // a minute, two, ... reads off it. A predicted path is taken to cover
+    // CourseVectorLength at an even speed.
+    private void AddVectorTicks(
+        List<DrawingInstruction> instructions, string featureId, IReadOnlyList<GeoPosition> vector, string tickSymbol)
+    {
+        if (TickInterval(Options.CourseVectorTickInterval, Options.CourseVectorLength) is not { } interval)
+            return;
+
+        var lengths = new double[vector.Count - 1];
+        var total = 0.0;
+        for (var i = 0; i < lengths.Length; i++)
+        {
+            lengths[i] = ApproximateMetres(vector[i], vector[i + 1]);
+            total += lengths[i];
+        }
+
+        if (!(total > 0.0))
+            return;
+
+        // Ticks closer than MinTickSpacingPixels on screen would smear into the
+        // vector, so they show only at scales where they're at least that far apart.
+        var seconds = Options.CourseVectorLength.TotalSeconds;
+        var spacingMetres = total * interval.TotalSeconds / seconds;
+        var ticks = _vector with { ScaleMinimum = spacingMetres / MinTickSpacingPixels / ScalePixelMetres };
+        var segment = 0;
+        var segmentStart = 0.0;
+        for (var k = 1; k * interval.TotalSeconds < seconds - 1e-6; k++)
+        {
+            var along = total * (k * interval.TotalSeconds / seconds);
+            while (segment < lengths.Length - 1 && segmentStart + lengths[segment] < along)
+            {
+                segmentStart += lengths[segment];
+                segment++;
+            }
+
+            var (from, to) = (vector[segment], vector[segment + 1]);
+            var t = lengths[segment] > 0.0 ? Math.Clamp((along - segmentStart) / lengths[segment], 0.0, 1.0) : 0.0;
+            var at = new GeoPosition(
+                from.Latitude + (to.Latitude - from.Latitude) * t,
+                from.Longitude + (Math.IEEERemainder(to.Longitude - from.Longitude, 360.0) * t));
+            instructions.Add(ticks.PointAt(featureId, tickSymbol, at, InitialBearingDegrees(from, to), SymbolRotationCrs.Geographic));
+        }
+    }
+
+    // The tick interval: the one asked for, or the shortest of 1, 2, 5, 10,
+    // 15, 30 and 60 minutes that puts at most MaxVectorTicks on the vector;
+    // null when none are drawn.
+    private static TimeSpan? TickInterval(TimeSpan? asked, TimeSpan vectorLength)
+    {
+        if (vectorLength <= TimeSpan.Zero)
+            return null;
+        if (asked is { } interval)
+            return interval > TimeSpan.Zero && vectorLength / interval <= 100 ? interval : null;
+        foreach (var minutes in TickMinutes)
+        {
+            if (vectorLength.TotalMinutes / minutes <= MaxVectorTicks)
+                return TimeSpan.FromMinutes(minutes);
+        }
+
+        return null;
+    }
+
+    private static double ApproximateMetres(GeoPosition a, GeoPosition b)
+    {
+        const double metresPerDegree = 111_320.0;
+        var north = (b.Latitude - a.Latitude) * metresPerDegree;
+        var east = Math.IEEERemainder(b.Longitude - a.Longitude, 360.0) * metresPerDegree
+            * Math.Cos((a.Latitude + b.Latitude) * Math.PI / 360.0);
+        return Math.Sqrt(north * north + east * east);
     }
 
     private void AddAlert(
@@ -653,46 +748,6 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         };
     }
 
-    // The hull outline around the antenna (the CCRP), heading up: square
-    // stern, straight sides to BowTaperRatio of the length, a point at the bow.
-    private static IReadOnlyList<GeoPosition> Outline(GeoPosition antenna, DynamicVesselGeometry geometry, double headingDegrees)
-    {
-        var antennaX = -geometry.BeamMetres / 2.0 + geometry.PortOffsetMetres;
-        var antennaY = geometry.LengthMetres - geometry.BowOffsetMetres;
-        var halfBeam = geometry.BeamMetres / 2.0;
-        var taper = geometry.LengthMetres * BowTaperRatio;
-        (double X, double Y)[] local =
-        [
-            (0, geometry.LengthMetres),
-            (halfBeam, taper),
-            (halfBeam, 0),
-            (-halfBeam, 0),
-            (-halfBeam, taper),
-        ];
-
-        var theta = headingDegrees * Math.PI / 180.0;
-        var (sin, cos) = Math.SinCos(theta);
-        var ring = new GeoPosition[local.Length + 1];
-        for (var i = 0; i < local.Length; i++)
-        {
-            var dx = local[i].X - antennaX;
-            var dy = local[i].Y - antennaY;
-            var east = dx * cos + dy * sin;
-            var north = -dx * sin + dy * cos;
-            ring[i] = Offset(antenna, east, north);
-        }
-        ring[^1] = ring[0];
-        return ring;
-    }
-
-    private static GeoPosition Offset(GeoPosition origin, double eastMetres, double northMetres)
-    {
-        const double metresPerDegree = 111_320.0;
-        var latitude = origin.Latitude + northMetres / metresPerDegree;
-        var longitude = origin.Longitude + eastMetres / (metresPerDegree * Math.Cos(origin.Latitude * Math.PI / 180.0));
-        return new GeoPosition(latitude, longitude);
-    }
-
     private static GeoPosition Destination(GeoPosition start, double bearingDegrees, double distanceMetres)
     {
         const double earthRadiusMetres = 6_371_008.8;
@@ -780,6 +835,8 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
                 return Svg(name, 3, $"""<circle class="s{OwnShipHaloToken}" fill="none" stroke-width="1.1" cx="0" cy="0" r="2.2"/><circle class="f{OwnShipStaleFillToken} s{OwnShipStaleStrokeToken}" stroke-width="0.48" stroke-dasharray="1.1 0.8" cx="0" cy="0" r="2.2"/>""");
             case OwnShipStaleArrowSymbol:
                 return Svg(name, 3, $"""<path class="f{OwnShipStaleStrokeToken} s{OwnShipStaleStrokeToken}" stroke-width="0.32" d="M 0 -1.6 L 1.1 0.8 L -1.1 0.8 Z"/>""");
+            case OwnShipStaleTickSymbol:
+                return Svg(name, 3, $"""<path class="s{OwnShipStaleStrokeToken}" fill="none" stroke-width="0.6" d="M -1.6 0 L 1.6 0"/>""");
             case OwnShipStaleCcrpSymbol:
                 return Svg(name, 3, $"""<path class="s{OwnShipStaleStrokeToken}" fill="none" stroke-width="0.48" d="M -1.9 0 L 1.9 0 M 0 -1.9 L 0 1.9"/>""");
             case SilentDiscSymbol:
@@ -812,6 +869,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             "VSLDISC" when stroke == "VSL" + OwnShipClass => Svg(name, 3, $"""<circle class="s{OwnShipHaloToken}" fill="none" stroke-width="1.1" cx="0" cy="0" r="2.2"/><circle class="f{fill} s{stroke}" stroke-width="0.48" cx="0" cy="0" r="2.2"/>"""),
             "VSLDISC" => Svg(name, 3, $"""<circle class="f{fill} s{stroke}" stroke-width="0.48" cx="0" cy="0" r="2.2"/>"""),
             "VSLARRW" => Svg(name, 3, $"""<path class="f{stroke} s{stroke}" stroke-width="0.32" d="M 0 -1.6 L 1.1 0.8 L -1.1 0.8 Z"/>"""),
+            "VSLTICK" => Svg(name, 3, $"""<path class="s{stroke}" fill="none" stroke-width="0.6" d="M -1.6 0 L 1.6 0"/>"""),
             "VSLCCRP" => Svg(name, 3, $"""<path class="s{stroke}" fill="none" stroke-width="0.48" d="M -1.9 0 L 1.9 0 M 0 -1.9 L 0 1.9"/>"""),
             _ => null,
         };

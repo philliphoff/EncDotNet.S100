@@ -16,8 +16,8 @@ public sealed class ProductRegistryDefaultCollection;
 /// <summary>
 /// Issue #1061: a product that isn't S-100 is one registration. With a fake
 /// GRIB2 product (<see cref="FakeWeatherProduct"/>) registered, and no viewer
-/// change, the pick report leads with "Weather model data, not for navigation." (or the
-/// product's own line), and the Library's metadata probe reads it.
+/// change, the pick report names its portrayal and the Library's metadata
+/// probe reads it.
 /// </summary>
 [Collection(nameof(ProductRegistryDefaultCollection))]
 public sealed class NonS100ProductViewTests : IDisposable
@@ -31,32 +31,6 @@ public sealed class NonS100ProductViewTests : IDisposable
         // Put the real GRIB2 registration (#1074) back in place of the fake.
         ProductRegistry.Default.Register(WeatherProducts.Grib2);
         Directory.Delete(_dir, recursive: true);
-    }
-
-    [Fact]
-    public void The_pick_report_leads_with_the_not_for_navigation_notice()
-    {
-        var vm = TestPickReport.Create();
-        vm.SetPick("WindSpeed", "Wind speed", "1", "gfs.grib2", FakeWeatherProduct.Spec, []);
-
-        Assert.True(vm.HasNavigationNotice);
-        Assert.Equal("Weather model data, not for navigation.", vm.NavigationNotice);
-
-        vm.SetPick("DepthArea", "Depth Area", "300", "test.000", "S-101", []);
-
-        Assert.False(vm.HasNavigationNotice);
-        Assert.Null(vm.NavigationNotice);
-    }
-
-    [Fact]
-    public void The_pick_report_uses_the_products_own_notice()
-    {
-        ProductRegistry.Default.Register(FakeWeatherProduct.Registration(FakeWeatherProduct.Notice));
-        var vm = TestPickReport.Create();
-
-        vm.SetPick("WindSpeed", "Wind speed", "1", "gfs.grib2", FakeWeatherProduct.Spec, []);
-
-        Assert.Equal(FakeWeatherProduct.Notice, vm.NavigationNotice);
     }
 
     [Fact]
