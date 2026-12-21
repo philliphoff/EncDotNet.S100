@@ -161,9 +161,22 @@ internal sealed class NativeMenuBuilder
             checkedSelector: () => _viewModel.MapTools.IsRouteEditModeActive,
             gesture: new KeyGesture(Key.E, KeyModifiers.Meta));
 
+        // View › Appearance › Chart Only: ⇧⌘F, Ctrl+Shift+F elsewhere. The
+        // window's key bindings handle both, so the menu only shows the key.
+        var chartOnlyItem = BuildToggleItem(
+            Strings.Menu_ChartOnly,
+            _viewModel.Layout,
+            initiallyChecked: _viewModel.Layout.IsChartOnly,
+            execute: () => _viewModel.Layout.ToggleChartOnlyCommand.Execute(null),
+            propertyName: nameof(ShellLayoutViewModel.IsChartOnly),
+            checkedSelector: () => _viewModel.Layout.IsChartOnly,
+            gesture: OperatingSystem.IsMacOS()
+                ? new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Shift)
+                : new KeyGesture(Key.F, KeyModifiers.Control | KeyModifiers.Shift));
+
         var appearanceMenu = new NativeMenuItem(Strings.Menu_Appearance)
         {
-            Menu = new NativeMenu { sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, crossSectionModeItem, routeEditModeItem },
+            Menu = new NativeMenu { chartOnlyItem, new NativeMenuItemSeparator(), sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, crossSectionModeItem, routeEditModeItem },
         };
 
         // View › Split Map (⌘\), with the existing view items (split map D1).
@@ -186,23 +199,26 @@ internal sealed class NativeMenuBuilder
             checkedSelector: () => split.IsLinked,
             gesture: new KeyGesture(Key.OemPipe, KeyModifiers.Meta | KeyModifiers.Shift));
 
-        // View › Full-Screen Chart: ⌃⌘F on macOS, as there; F11 elsewhere. The
-        // window's key bindings handle both, so the menu only shows the key.
-        var fullScreenChartItem = BuildToggleItem(
-            Strings.Menu_FullScreenChart,
-            _viewModel.Layout,
-            initiallyChecked: _viewModel.Layout.IsFullScreenChart,
-            execute: () => _viewModel.Layout.ToggleFullScreenChartCommand.Execute(null),
-            propertyName: nameof(ShellLayoutViewModel.IsFullScreenChart),
-            checkedSelector: () => _viewModel.Layout.IsFullScreenChart,
-            gesture: OperatingSystem.IsMacOS()
-                ? new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Control)
-                : new KeyGesture(Key.F11));
-
         var viewMenu = new NativeMenuItem(Strings.Menu_View)
         {
-            Menu = new NativeMenu { appearanceMenu, splitMapItem, linkMapViewsItem, new NativeMenuItemSeparator(), fullScreenChartItem },
+            Menu = new NativeMenu { appearanceMenu, splitMapItem, linkMapViewsItem, new NativeMenuItemSeparator() },
         };
+
+        // Full screen ends the View menu behind a separator. macOS appends its
+        // own Enter/Exit Full Screen (⌃⌘F) to a menu titled View, after the
+        // separator; Windows and Linux get View › Full Screen (F11). The
+        // window's key binding handles F11, so the menu only shows the key.
+        if (!OperatingSystem.IsMacOS())
+        {
+            viewMenu.Menu.Items.Add(BuildToggleItem(
+                Strings.Menu_FullScreen,
+                _viewModel.Layout,
+                initiallyChecked: _viewModel.Layout.IsWindowFullScreen,
+                execute: () => _viewModel.Layout.ToggleWindowFullScreenCommand.Execute(null),
+                propertyName: nameof(ShellLayoutViewModel.IsWindowFullScreen),
+                checkedSelector: () => _viewModel.Layout.IsWindowFullScreen,
+                gesture: new KeyGesture(Key.F11)));
+        }
 
         var fileMenu = BuildFileMenu();
 

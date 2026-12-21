@@ -199,19 +199,19 @@ public sealed class MultiDockActivityTabTests : IDisposable
     }
 
     [Fact]
-    public void Escape_EndsTheActiveToolFirst_ThenLeavesTheFullScreenChart()
+    public void Escape_EndsTheActiveToolFirst_ThenLeavesChartOnly()
     {
         var vm = CreateViewModel(new IActivityTab[] { new FakeTab { Id = "Datasets", Order = 10 } });
-        vm.Layout.IsFullScreenChart = true;
+        vm.Layout.IsChartOnly = true;
         vm.MapTools.ToggleMeasureModeCommand.Execute(null);
         Assert.True(vm.MapTools.IsMeasureModeActive);
 
         vm.EscapeCommand.Execute(null);
         Assert.False(vm.MapTools.IsMeasureModeActive);
-        Assert.True(vm.Layout.IsFullScreenChart);
+        Assert.True(vm.Layout.IsChartOnly);
 
         vm.EscapeCommand.Execute(null);
-        Assert.False(vm.Layout.IsFullScreenChart);
+        Assert.False(vm.Layout.IsChartOnly);
     }
 
     [Fact]

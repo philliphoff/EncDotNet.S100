@@ -41,7 +41,7 @@ internal sealed class MainViewModel : ViewModelBase
 
     /// <summary>
     /// Escape: ends the active map tool; with none active, leaves the
-    /// full-screen chart. One command, because the window's key binding marks
+    /// Chart Only. One command, because the window's key binding marks
     /// the key handled before a second handler would see it.
     /// </summary>
     public System.Windows.Input.ICommand EscapeCommand => _escapeCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(Escape);
@@ -52,8 +52,8 @@ internal sealed class MainViewModel : ViewModelBase
     {
         if (MapTools.Tools.ActiveTool is not null)
             MapTools.ExitPickModeCommand.Execute(null);
-        else if (Layout.IsFullScreenChart)
-            Layout.IsFullScreenChart = false;
+        else if (Layout.IsChartOnly)
+            Layout.IsChartOnly = false;
     }
 
     /// <summary>
