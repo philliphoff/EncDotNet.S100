@@ -326,6 +326,7 @@ public sealed class AddinHostManager : IAsyncDisposable
             ContentHash = freshHash,
             Version = manifest.Version,
             Capabilities = [.. manifest.Capabilities],
+            HostServices = [.. manifest.HostServices],
             Decision = AddinTrustDecision.Allowed,
             DecidedAt = _time.GetUtcNow(),
         };
@@ -366,6 +367,7 @@ public sealed class AddinHostManager : IAsyncDisposable
                 ContentHash = freshHash,
                 Version = manifest.Version,
                 Capabilities = [.. manifest.Capabilities],
+                HostServices = [.. manifest.HostServices],
                 Decision = AddinTrustDecision.Denied,
                 DecidedAt = _time.GetUtcNow(),
             });

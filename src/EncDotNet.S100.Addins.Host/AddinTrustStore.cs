@@ -25,7 +25,10 @@ public enum AddinTrustState
     /// <summary>Explicitly allowed for the current path and content fingerprint (or allowed for this run via CLI).</summary>
     Allowed,
 
-    /// <summary>Previously allowed, but its manifest path or files have changed; must be reviewed again before running.</summary>
+    /// <summary>
+    /// Previously allowed, but its manifest path or files have changed, or it
+    /// declares a host service that wasn't granted; must be reviewed again before running.
+    /// </summary>
     Changed,
 
     /// <summary>Explicitly denied ("Don't run") for the current path and content fingerprint.</summary>
@@ -55,6 +58,13 @@ public sealed record AddinTrustRecord
 
     /// <summary>Capabilities declared at review time.</summary>
     public IReadOnlyList<string> Capabilities { get; init; } = [];
+
+    /// <summary>
+    /// Host-context services granted with the decision: those declared at review
+    /// time. An allowed add-in that declares a service not in this list must be
+    /// reviewed again.
+    /// </summary>
+    public IReadOnlyList<string> HostServices { get; init; } = [];
 
     /// <summary>Whether the user allowed or denied this add-in.</summary>
     public required AddinTrustDecision Decision { get; init; }
@@ -129,6 +139,14 @@ public static class AddinTrustEvaluator
         var matches = PathComparer.Equals(record.ManifestPath, manifestPath)
             && PathComparer.Equals(record.Executable, resolvedExe)
             && string.Equals(record.ContentHash, contentHash, StringComparison.OrdinalIgnoreCase);
+
+        // A record from before the add-in's host services were granted can't
+        // grant them, even when its files haven't changed.
+        if (matches && record.Decision == AddinTrustDecision.Allowed
+            && manifest.HostServices.Any(s => !record.HostServices.Contains(s, StringComparer.Ordinal)))
+        {
+            return AddinTrustState.Changed;
+        }
 
         if (matches)
         {

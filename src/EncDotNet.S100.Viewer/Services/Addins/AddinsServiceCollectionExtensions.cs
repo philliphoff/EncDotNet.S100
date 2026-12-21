@@ -1,4 +1,5 @@
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,7 +11,8 @@ internal static class AddinsServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IAddinTrustStore"/>, <see cref="IAddinVerifier"/>,
-    /// <see cref="AddinHostManager"/>, <see cref="IAddinReviewShell"/>, and the
+    /// <see cref="AddinHostManager"/>, which serves <c>host.ownship.v1</c> to
+    /// add-ins that declare it, <see cref="IAddinReviewShell"/>, and the
     /// Settings → Add-ins page.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -43,7 +45,12 @@ internal static class AddinsServiceCollectionExtensions
                 () => CollectSearchDirectories(paths, settings, sessionAddinDirectories),
                 sp.GetRequiredService<IAddinTrustStore>(),
                 sp.GetRequiredService<IAddinVerifier>(),
-                OutOfProcAddinOptions.Default,
+                OutOfProcAddinOptions.Default with
+                {
+                    HostServices = new AddinHostServiceCatalog(
+                        "SoundCharts",
+                        [AddinHostServiceDefinition.OwnShip(new ViewerOwnShipHostSource(sp), sp.GetRequiredService<TimeProvider>())]),
+                },
                 dataRootDirectory: paths.AddinDataDirectory,
                 timeProvider: sp.GetRequiredService<TimeProvider>(),
                 loggerFactory: sp.GetService<ILoggerFactory>());

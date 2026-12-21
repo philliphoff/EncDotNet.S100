@@ -39,6 +39,12 @@ month. For package versions and release assets, see
   `--allow-addin` it runs an add-in's build output without a review after each
   build, and the template has launch profiles for it. See
   [Run it in SoundCharts while you work](create-an-addin.md#run-it-in-soundcharts-while-you-work).
+- **Add-ins can read own ship.** An add-in lists the host services it reads
+  in `addin.json` (`hostServices`), SoundCharts shows them in the review, and
+  the add-in calls them over a second socket. The first,
+  `host.ownship.v1`, gives own ship's position, course, speed and the
+  vessel's dimensions. See [Host services](addins.md#host-services) and the
+  [add-in protocol](addin-protocol.md#host-services).
 - **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
   swath of the seabed ahead of own ship, or how it differs from the chart, and
   warns of too little water or an uncharted shoal ahead. **Object information**

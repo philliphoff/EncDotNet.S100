@@ -52,6 +52,17 @@ internal static class AddinManifestJson
             }
 
             json.WriteEndArray();
+            if (manifest.HostServices.Count > 0)
+            {
+                json.WriteStartArray("hostServices");
+                foreach (var service in manifest.HostServices)
+                {
+                    json.WriteStringValue(service);
+                }
+
+                json.WriteEndArray();
+            }
+
             json.WriteStartArray("options");
             foreach (var option in manifest.Options)
             {
@@ -122,6 +133,7 @@ internal static class AddinManifestJson
             CompareText(differences, "description", String(root, "description"), manifest.Description);
             CompareText(differences, "publisher", String(root, "publisher"), publisher);
             CompareSet(differences, "capabilities", Strings(root, "capabilities"), [.. manifest.Capabilities]);
+            CompareSet(differences, "hostServices", Strings(root, "hostServices"), [.. manifest.HostServices]);
 
             var fileOptions = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
             if (root.TryGetProperty("options", out var options) && options.ValueKind == JsonValueKind.Array)

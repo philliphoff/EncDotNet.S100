@@ -102,6 +102,7 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
             Assert.False(allowButton.IsDefault);
             Assert.False(dontRunButton.IsDefault);
             Assert.False(dialogHost.IsShown("AddinReview.ChangedBanner"));
+            Assert.False(dialogHost.IsShown("AddinReview.HostServices"));
             Assert.Contains("Acme Marine", dialogVm.Publisher, StringComparison.Ordinal);
             Assert.Contains("not verified", dialogVm.Publisher, StringComparison.OrdinalIgnoreCase);
             Assert.Single(dialogVm.Options);
@@ -117,6 +118,36 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
         Assert.True(updatedAisRow.CanRevoke);
         await updatedAisRow.RevokeCommand.ExecuteAsync(null);
         Assert.Equal(AddinTrustState.PendingReview, manager.Get("acme.ais")!.TrustState);
+    }
+
+    [AvaloniaFact]
+    public async Task Review_dialog_lists_what_the_addin_reads_from_SoundCharts()
+    {
+        var paths = new ViewerDataPaths(baseDirectory: _temp.FullName);
+        WriteManifest(paths.AddinsDirectory, "alarm", """
+            {
+              "id": "acme.alarm",
+              "version": "1.0.0",
+              "executable": "dotnet",
+              "capabilities": ["ais.provider.v1"],
+              "hostServices": ["host.ownship.v1", "host.tides.v1"]
+            }
+            """);
+        await using var manager = new AddinHostManager([paths.AddinsDirectory], new JsonAddinTrustStore(paths.AddinTrustFilePath));
+        var dialogVm = new AddinReviewDialogViewModel(manager.Get("acme.alarm")!, manager);
+
+        Assert.Equal(
+            [
+                $"{Strings.Addins_HostService_OwnShipV1} (host.ownship.v1)",
+                string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Addins_HostService_UnknownFormat, "host.tides.v1"),
+            ],
+            dialogVm.HostServices);
+
+        using var dialogHost = ViewHost.Show(new AddinReviewDialogView { DataContext = dialogVm }, width: 520, height: 640);
+        Assert.True(dialogHost.IsShown("AddinReview.HostServices"));
+        dialogHost.Click(dialogHost.Find<Button>("AddinReview.Allow"));
+
+        Assert.Equal(["host.ownship.v1", "host.tides.v1"], manager.Get("acme.alarm")!.TrustRecord?.HostServices);
     }
 
     [Fact]

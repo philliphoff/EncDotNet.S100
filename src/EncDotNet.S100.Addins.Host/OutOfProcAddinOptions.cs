@@ -1,3 +1,5 @@
+using EncDotNet.S100.Addins.Host.HostServices;
+
 namespace EncDotNet.S100.Addins.Host;
 
 /// <summary>
@@ -54,4 +56,12 @@ public sealed record OutOfProcAddinOptions
     /// when <see cref="InheritEnvironment"/> is <see langword="false"/>.
     /// </summary>
     public IReadOnlyCollection<string> AllowedParentEnvironmentVariables { get; init; } = [];
+
+    /// <summary>
+    /// The host-context services this host serves to its add-ins, or
+    /// <see langword="null"/> when it serves none. When set, an add-in that
+    /// declares a host service in <c>addin.json</c> gets a second socket and a
+    /// token for each launch; see <see cref="AddinHostServiceCatalog"/>.
+    /// </summary>
+    public AddinHostServiceCatalog? HostServices { get; init; }
 }

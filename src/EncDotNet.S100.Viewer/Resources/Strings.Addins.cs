@@ -39,6 +39,9 @@ internal static partial class Strings
     public static string AddinReview_VersionLabel => Get(nameof(AddinReview_VersionLabel));
     public static string AddinReview_IdLabel => Get(nameof(AddinReview_IdLabel));
     public static string AddinReview_ServicesLabel => Get(nameof(AddinReview_ServicesLabel));
+    public static string AddinReview_ReadsLabel => Get(nameof(AddinReview_ReadsLabel));
+    public static string Addins_HostService_OwnShipV1 => Get(nameof(Addins_HostService_OwnShipV1));
+    public static string Addins_HostService_UnknownFormat => Get(nameof(Addins_HostService_UnknownFormat));
     public static string AddinReview_CommandLabel => Get(nameof(AddinReview_CommandLabel));
     public static string AddinReview_LocationLabel => Get(nameof(AddinReview_LocationLabel));
     public static string AddinReview_FingerprintLabel => Get(nameof(AddinReview_FingerprintLabel));

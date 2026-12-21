@@ -79,6 +79,13 @@ public sealed class AddinManifestFile
     /// </summary>
     public required IReadOnlyList<string> Capabilities { get; init; }
 
+    /// <summary>
+    /// Host-context services the add-in reads from the host, such as
+    /// <see cref="AddinHostServices.OwnShipV1"/>. Each one is a permission the
+    /// user grants when allowing the add-in. Empty when it reads none.
+    /// </summary>
+    public IReadOnlyList<string> HostServices { get; init; } = [];
+
     /// <summary>Optional configuration options and secrets declared statically for pre-launch review and editing.</summary>
     public IReadOnlyList<AddinManifestOption> Options { get; init; } = [];
 
@@ -152,6 +159,7 @@ public sealed class AddinManifestFile
                 $"Add-in manifest '{fullPath}' must declare at least one service in 'capabilities'.");
         }
 
+        var hostServices = ParseHostServices(parsed.HostServices, fullPath);
         var options = ParseOptions(parsed.Options, fullPath);
 
         var env = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -188,6 +196,7 @@ public sealed class AddinManifestFile
             Arguments = parsed.Arguments is { Count: > 0 } args ? [.. args] : [],
             WorkingDirectory = string.IsNullOrWhiteSpace(parsed.WorkingDirectory) ? null : parsed.WorkingDirectory.Trim(),
             Capabilities = capabilities,
+            HostServices = hostServices,
             Options = options,
             Environment = env,
             ManifestDirectory = directory,
@@ -228,6 +237,43 @@ public sealed class AddinManifestFile
         }
 
         return Path.GetFullPath(Path.Combine(ManifestDirectory, WorkingDirectory));
+    }
+
+    private static IReadOnlyList<string> ParseHostServices(List<string>? rawServices, string fullPath)
+    {
+        if (rawServices is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var result = new List<string>(rawServices.Count);
+        foreach (var raw in rawServices)
+        {
+            var id = raw?.Trim();
+            if (string.IsNullOrEmpty(id))
+            {
+                continue;
+            }
+
+            if (id.Contains(AddinHostServices.ScopeSeparator, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    $"Add-in manifest '{fullPath}' names host service '{id}' with a scope; scopes aren't supported yet, so list the service alone.");
+            }
+
+            if (!AddinHostServices.IsValidId(id))
+            {
+                throw new InvalidDataException(
+                    $"Add-in manifest '{fullPath}' has invalid host service '{id}'. Use an identifier such as '{AddinHostServices.OwnShipV1}'.");
+            }
+
+            if (!result.Contains(id, StringComparer.Ordinal))
+            {
+                result.Add(id);
+            }
+        }
+
+        return result;
     }
 
     private static IReadOnlyList<AddinManifestOption> ParseOptions(List<AddinManifestOptionDto>? rawOptions, string fullPath)
@@ -304,7 +350,9 @@ public sealed class AddinManifestFile
 
     internal static bool IsReservedHostEnvironmentVariable(string name) =>
         string.Equals(name, AddinCapabilities.UnixSocketEnvironmentVariable, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(name, AddinCapabilities.DataDirectoryEnvironmentVariable, StringComparison.OrdinalIgnoreCase);
+        || string.Equals(name, AddinCapabilities.DataDirectoryEnvironmentVariable, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, AddinHostServices.UnixSocketEnvironmentVariable, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, AddinHostServices.TokenEnvironmentVariable, StringComparison.OrdinalIgnoreCase);
 }
 
 internal sealed class AddinManifestOptionDto
@@ -330,6 +378,7 @@ internal sealed class AddinManifestDto
     public List<string>? Arguments { get; set; }
     public string? WorkingDirectory { get; set; }
     public List<string>? Capabilities { get; set; }
+    public List<string>? HostServices { get; set; }
     public List<AddinManifestOptionDto>? Options { get; set; }
     public Dictionary<string, string>? Environment { get; set; }
 }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
+using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -21,6 +22,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 {
     private readonly AddinManifestFile _manifestFile;
     private readonly OutOfProcAddinOptions _options;
+    private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<OutOfProcAddinHost> _logger;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
 
@@ -28,6 +30,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
     private GrpcChannel? _channel;
     private AddinManifest? _runtimeManifest;
     private string? _socketPath;
+    private AddinHostServicesEndpoint? _hostServices;
     private CancellationTokenSource? _supervisionCts;
     private Task? _supervisionTask;
     private int _consecutiveRestarts;
@@ -46,7 +49,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(manifestFile);
         _manifestFile = manifestFile;
         _options = options ?? OutOfProcAddinOptions.Default;
-        _logger = (loggerFactory ?? NullLoggerFactory.Instance).CreateLogger<OutOfProcAddinHost>();
+        _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+        _logger = _loggerFactory.CreateLogger<OutOfProcAddinHost>();
     }
 
     /// <summary>Static drop-in manifest metadata.</summary>
@@ -60,6 +64,12 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
     /// <summary>Unix Domain Socket path currently bound by the child process, when running.</summary>
     public string? SocketPath => _socketPath;
+
+    /// <summary>
+    /// The socket on which the host serves the host-context services to the
+    /// running add-in, or <see langword="null"/> when it serves it none.
+    /// </summary>
+    public string? HostServicesSocketPath => _hostServices?.SocketPath;
 
     /// <summary>Whether the child process is currently alive and connected.</summary>
     public bool IsRunning => _process is { HasExited: false } && _channel is not null;
@@ -242,7 +252,13 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         startInfo.ArgumentList.Add("--uds");
         startInfo.ArgumentList.Add(socketPath);
 
-        ConfigureChildEnvironment(startInfo, socketPath);
+        // The add-in's host services are served before it starts, so it can call them at once.
+        AddinHostServicesEndpoint? hostServices = null;
+        if (_options.HostServices is { } catalog && _manifestFile.HostServices.Count > 0)
+        {
+            hostServices = await AddinHostServicesEndpoint.StartAsync(
+                catalog, _manifestFile, socketDir, _loggerFactory, cancellationToken).ConfigureAwait(false);
+        }
 
         var process = new Process
         {
@@ -276,9 +292,23 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             }
         };
 
-        if (!process.Start())
+        bool started;
+        try
+        {
+            ConfigureChildEnvironment(startInfo, socketPath, hostServices);
+            started = process.Start();
+        }
+        catch
         {
             process.Dispose();
+            await DisposeHostServicesAsync(hostServices).ConfigureAwait(false);
+            throw;
+        }
+
+        if (!started)
+        {
+            process.Dispose();
+            await DisposeHostServicesAsync(hostServices).ConfigureAwait(false);
             throw new InvalidOperationException($"Failed to start add-in process '{_manifestFile.Id}' ({startInfo.FileName}).");
         }
 
@@ -305,6 +335,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             _process = process;
             _channel = channel;
             _socketPath = socketPath;
+            _hostServices = hostServices;
             _runtimeManifest = manifest;
 
             _logger.LogInformation(
@@ -321,6 +352,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             channel?.Dispose();
             SafeKillProcess(process);
             TryDeleteFile(socketPath);
+            await DisposeHostServicesAsync(hostServices).ConfigureAwait(false);
             if (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
             {
                 throw new TimeoutException(
@@ -435,7 +467,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                     return;
                 }
 
-                CleanupProcessAndChannelLocked();
+                await CleanupProcessAndChannelLockedAsync().ConfigureAwait(false);
                 await LaunchAndHandshakeCoreAsync(ct).ConfigureAwait(false);
                 newChannel = _channel;
                 restartError = null;
@@ -531,10 +563,10 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             }
         }
 
-        CleanupProcessAndChannelLocked();
+        await CleanupProcessAndChannelLockedAsync().ConfigureAwait(false);
     }
 
-    private void CleanupProcessAndChannelLocked()
+    private async Task CleanupProcessAndChannelLockedAsync()
     {
         _channel?.Dispose();
         _channel = null;
@@ -549,6 +581,27 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         {
             TryDeleteFile(_socketPath);
             _socketPath = null;
+        }
+
+        var hostServices = _hostServices;
+        _hostServices = null;
+        await DisposeHostServicesAsync(hostServices).ConfigureAwait(false);
+    }
+
+    private async Task DisposeHostServicesAsync(AddinHostServicesEndpoint? hostServices)
+    {
+        if (hostServices is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await hostServices.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogDebug(ex, "Stopping the host services of add-in {Id} didn't complete cleanly.", _manifestFile.Id);
         }
     }
 
@@ -627,7 +680,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         "VIRTUAL_ENV",
     };
 
-    private void ConfigureChildEnvironment(ProcessStartInfo startInfo, string socketPath)
+    private void ConfigureChildEnvironment(ProcessStartInfo startInfo, string socketPath, AddinHostServicesEndpoint? hostServices)
     {
         if (!_options.InheritEnvironment)
         {
@@ -656,6 +709,13 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         }
 
         startInfo.Environment[AddinCapabilities.UnixSocketEnvironmentVariable] = socketPath;
+        if (hostServices is not null)
+        {
+            foreach (var (name, value) in hostServices.EnvironmentVariables)
+            {
+                startInfo.Environment[name] = value;
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(_options.DataDirectory))
         {
@@ -666,8 +726,9 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
     /// <summary>
     /// Verifies that the runtime manifest returned by <c>AddinHost.GetManifest</c>
-    /// matches the static <c>addin.json</c> manifest and does not escalate
-    /// capabilities or introduce undeclared secret options.
+    /// matches the static <c>addin.json</c> manifest: it does not escalate
+    /// capabilities, lists the same host services, and does not introduce
+    /// undeclared secret options.
     /// </summary>
     /// <param name="staticManifest">The static drop-in manifest approved by the user.</param>
     /// <param name="runtimeManifest">The runtime manifest returned by the add-in process.</param>
@@ -703,6 +764,25 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             {
                 throw new InvalidOperationException(
                     $"Add-in '{staticManifest.Id}' reported no capabilities at runtime.");
+            }
+        }
+
+        // Host services are permissions, so the add-in reports exactly the ones the user granted.
+        foreach (var service in runtimeManifest.HostServices)
+        {
+            if (!staticManifest.HostServices.Contains(service, StringComparer.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Add-in '{staticManifest.Id}' reported host service '{service}' at runtime, which addin.json doesn't declare.");
+            }
+        }
+
+        foreach (var service in staticManifest.HostServices)
+        {
+            if (!runtimeManifest.HostServices.Contains(service, StringComparer.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Add-in '{staticManifest.Id}' declares host service '{service}' in addin.json, but didn't report it at runtime.");
             }
         }
 

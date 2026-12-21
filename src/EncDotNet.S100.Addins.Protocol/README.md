@@ -25,6 +25,21 @@ handles the handshake below. For how add-ins work, see
   sending pings in the transducer's frame, with optional motion, and stream
   status. The host places the pings.
 
+Host services are the other direction: the host serves them and an add-in
+calls them, to read what the host knows. An add-in lists the ones it reads in
+`addin.json` (`hostServices`) and in `GetManifest` (`host_services`). See
+[Host services](../../docs/addin-protocol.md#host-services).
+
+- **`encdotnet.s100.host.v1.HostInfo`** (`Protos/host/v1/host_info.proto`):
+  Served to every add-in that declares a host service. `GetServices` lists
+  the host's name and, for each service the add-in declared or the host
+  serves, whether the add-in may call it, wasn't granted it, or the host
+  doesn't have it.
+- **`encdotnet.s100.host.v1.OwnShip`** (`Protos/host/v1/ownship.proto`,
+  host service `"host.ownship.v1"`): `Get` returns the own ship's latest fix
+  and the vessel's dimensions; `Watch` streams them when they change, no
+  faster than the interval the add-in asks for.
+
 ## Child-process handshake
 
 When launched locally by `EncDotNet.S100.Addins.Host`:
@@ -35,6 +50,10 @@ When launched locally by `EncDotNet.S100.Addins.Host`:
 3. The host keeps stdin open for the add-in's lifetime; when stdin reaches EOF
    (or `Shutdown` is called), the add-in exits cleanly.
 4. Stderr lines are forwarded to the host's `ILogger`.
+5. When the add-in declares host services and the host serves any, the host
+   also sets `S100_ADDIN_HOST_UDS_PATH`, the socket its host services listen
+   on, and `S100_ADDIN_HOST_TOKEN`, which the add-in sends in the
+   `s100-addin-host-token` metadata of every call to them.
 
 ## Identifiers and constants
 
@@ -42,3 +61,5 @@ When launched locally by `EncDotNet.S100.Addins.Host`:
   environment variable names and the `READY` prefix.
 - `AddinIdentifiers.IsValid`: the rule for an add-in identifier, which the
   host and the SDK both check.
+- `AddinHostServices`: the host-service identifiers, `IsValidId` (the rule
+  for one), the two environment variable names and the token metadata key.

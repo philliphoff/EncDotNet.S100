@@ -36,6 +36,9 @@ internal sealed class AddinReviewDialogViewModel : ViewModelBase
         Services = manifest is null
             ? []
             : [.. manifest.Capabilities.Select(AddinCapabilityLabels.Describe)];
+        HostServices = manifest is null
+            ? []
+            : [.. manifest.HostServices.Select(AddinCapabilityLabels.DescribeHostService)];
         Options = manifest is null
             ? []
             : [.. manifest.Options.Select(FormatOption)];
@@ -80,6 +83,12 @@ internal sealed class AddinReviewDialogViewModel : ViewModelBase
 
     /// <summary>Human-readable capability lines offered by this add-in.</summary>
     public IReadOnlyList<string> Services { get; }
+
+    /// <summary>What the add-in reads from SoundCharts: each host service it asks to be granted.</summary>
+    public IReadOnlyList<string> HostServices { get; }
+
+    /// <summary>Whether the add-in reads anything from SoundCharts.</summary>
+    public bool HasHostServices => HostServices.Count > 0;
 
     /// <summary>Exact executable and arguments that will be launched.</summary>
     public string CommandLine => FormatCommandLine(_addin.Manifest);

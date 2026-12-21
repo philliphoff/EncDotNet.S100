@@ -88,6 +88,11 @@ namespace has the parts the capability packages share.
     A capability package's `Add…Provider` calls it for the provider's options.
   - `AddCapability<TService>(id)` serves a capability's gRPC service and lists it
     in the manifest.
+  - `AddHostService(id)` lists a host service the add-in reads, such as
+    `host.ownship.v1`, in the manifest and `addin.json`. Call it with the
+    generated client over the socket in `S100_ADDIN_HOST_UDS_PATH`, sending
+    `S100_ADDIN_HOST_TOKEN`; see
+    [Host services](../../docs/addin-protocol.md#host-services).
   - `Services`, `Configuration` and `Logging` are the usual hosting builders.
   - `RunAsync` runs the handshake and returns the exit code: 1 when there's
     nowhere to listen.
