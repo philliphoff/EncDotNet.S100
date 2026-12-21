@@ -189,7 +189,7 @@ public sealed class OutOfProcGrpcAisAddinTests
         {
             if (Directory.Exists(tempDir))
             {
-                Directory.Delete(tempDir, recursive: true);
+                TestFolders.Delete(tempDir);
             }
         }
     }

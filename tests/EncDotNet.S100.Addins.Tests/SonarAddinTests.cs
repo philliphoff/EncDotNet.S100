@@ -38,7 +38,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
         if (_addins is not null)
             await _addins.DisposeAsync();
         _stop.Dispose();
-        Directory.Delete(_folder, recursive: true);
+        TestFolders.Delete(_folder);
     }
 
     [Fact]
