@@ -207,7 +207,7 @@ names for:
 | `ReadMetadata` | Cheap path-based metadata reader | The viewer's Library probe (`CachingDatasetMetadataReader`) |
 | `OpenData` | Opens the typed catalog payload | `LoadedDatasetProjector` |
 | `DefaultPlanes` | Default S-98 plane per layer kind (`*` for any other) | `ProductRegistry.DisplayPlanes`, `DisplayPlaneAuthorityProvider` |
-| `PickReportNotice` | A product's own first pick-report line | The viewer's pick report |
+| `PickReportNotice` | A product's own not-for-navigation notice | `s100 identify` and `s100 info` |
 
 `ProductRegistry.Default` is the process-wide registry, pre-loaded with every
 built-in product: the S-100 products in `S100Products` and the weather formats
@@ -939,8 +939,10 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   `DrawnFeatures` (`IDrawnFeatureInfoSource`) hit-tests the features as that
   render drew them and gives their geometry and report. It finds only the
   S-412 and CAP warnings in force at the render's time, the S-124 parts it
-  didn't hide, the surface analysis it drew and a tropical cyclone where it
-  drew it. It reports each AML and S-101 feature's drawing priority and, for
+  didn't hide, the surface analysis it drew, a tropical cyclone where it
+  drew it, and live features (AIS vessels) where they were drawn at the
+  map's time. `DynamicSourceProcessor.HitTestFeaturesAt` does the same for
+  a time without a render, for identify. It reports each AML and S-101 feature's drawing priority and, for
   S-101, the water level adjustment applied (S-98 Appendix D-3), including
   what that water level does to each vertical clearance (the clearance on its
   datum, the water level above that datum, and the adjusted clearance or why

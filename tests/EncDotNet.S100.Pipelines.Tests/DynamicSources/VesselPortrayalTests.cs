@@ -216,8 +216,71 @@ public class VesselPortrayalTests
 
         var lines = VesselPortrayal.Ais.Portray(vessel).OfType<LineInstruction>().ToList();
 
-        Assert.Equal(2, lines.Count); // the vector and the outline
+        Assert.Equal(["VSLDEF", "VSLALERTH", "VSLDEF"], lines.Select(l => l.LineColor)); // the vector, the outline's halo, the outline
         Assert.All(lines, l => Assert.Equal(dashed, l.Dashes is not null));
+    }
+
+    [Fact]
+    public void A_course_vector_has_a_tick_every_minute_by_default()
+    {
+        var feature = Vessel("vessel.ais.cargo", headingDegrees: 0, knots: 10);
+
+        var instructions = VesselPortrayal.Ais.Portray(feature);
+
+        // A 6-minute vector: ticks at 1 to 5 minutes, the arrowhead at 6.
+        var ticks = instructions.OfType<PointInstruction>().Where(p => p.SymbolReference == "VSLTICK_DEF").ToList();
+        Assert.Equal(5, ticks.Count);
+        var start = feature.Coordinates[0].Latitude;
+        var end = instructions.OfType<LineInstruction>().Single().CoordinatesOverride![^1].Latitude;
+        for (var k = 0; k < ticks.Count; k++)
+        {
+            Assert.Equal(start + (end - start) * (k + 1) / 6.0, ticks[k].CoordinateOverride!.Value.Latitude, 9);
+            Assert.Equal(0.0, ticks[k].Rotation!.Value, 6);
+        }
+        Assert.Contains("VSLTICK_DEF", VesselPortrayal.Ais.SymbolProvider("VSLTICK_DEF"));
+    }
+
+    [Fact]
+    public void Ticks_show_only_where_they_are_at_least_8_pixels_apart()
+    {
+        // 10 kn is about 309 m a minute: 8 px of 0.28 mm at 1:137 800.
+        var tick = VesselPortrayal.Ais.Portray(Vessel("vessel.ais.cargo", headingDegrees: 0, knots: 10))
+            .OfType<PointInstruction>()
+            .First(p => p.SymbolReference == "VSLTICK_DEF");
+
+        Assert.Equal(10 * 1852.0 / 60.0 / 8.0 / 0.00028, tick.ScaleMinimum!.Value, 0.01 * tick.ScaleMinimum.Value);
+    }
+
+    [Theory]
+    [InlineData(30, null, 5)]   // auto: every 5 minutes
+    [InlineData(12, null, 5)]   // auto: every 2 minutes
+    [InlineData(6, 2, 2)]       // asked: every 2 minutes
+    [InlineData(6, 0, 0)]       // none
+    public void The_tick_interval_keeps_the_vector_readable(int vectorMinutes, int? tickMinutes, int expected)
+    {
+        var portrayal = VesselPortrayal.Ais.With(new VesselPortrayalOptions
+        {
+            CourseVectorLength = TimeSpan.FromMinutes(vectorMinutes),
+            CourseVectorTickInterval = tickMinutes is { } m ? TimeSpan.FromMinutes(m) : null,
+        });
+
+        var ticks = portrayal.Portray(Vessel("vessel.ais.cargo", headingDegrees: 0, knots: 10))
+            .OfType<PointInstruction>()
+            .Count(p => p.SymbolReference == "VSLTICK_DEF");
+
+        Assert.Equal(expected, ticks);
+    }
+
+    [Fact]
+    public void An_outline_is_drawn_bolder_on_a_halo()
+    {
+        var lines = VesselPortrayal.Ais.Portray(Vessel("vessel.ais.cargo", knots: 0, geometry: Hull()))
+            .OfType<LineInstruction>()
+            .ToList();
+
+        Assert.Equal(["VSLALERTH", "VSLDEF"], lines.Select(l => l.LineColor));
+        Assert.True(lines[0].LineWidth > lines[1].LineWidth);
+        Assert.True(lines[1].LineWidth >= 2.0 * 0.32 - 1e-9);
     }
 
     [Theory]

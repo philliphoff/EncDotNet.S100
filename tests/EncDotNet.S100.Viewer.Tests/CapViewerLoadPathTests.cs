@@ -87,13 +87,12 @@ public sealed class CapViewerLoadPathTests : IDisposable
     }
 
     [Fact]
-    public void The_pick_report_leads_with_the_CAP_notice_and_names_the_portrayal()
+    public void The_pick_report_names_the_CAP_portrayal()
     {
         var vm = TestPickReport.Create();
 
         vm.SetPick(CapDatasetProcessor.FeatureType, "Gale Warning", "alert1.info1.area1", "gale.xml", "CAP", []);
 
-        Assert.Equal(CapDatasetProcessor.NotForNavigationNotice, vm.NavigationNotice);
         Assert.Equal("SoundCharts portrayal: CAP 1.2 defines no symbology", vm.PortrayalNote);
     }
 }

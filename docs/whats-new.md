@@ -12,6 +12,23 @@ month. For package versions and release assets, see
   full screen (**View** > **Full Screen**, F11, on Windows and Linux) the chart
   takes the whole screen. See
   [Show only the chart](../src/EncDotNet.S100.Viewer/README.md#show-only-the-chart).
+- **Easier-to-read vessels, picked anywhere on the hull.** A vessel drawn with
+  its true-scale outline is picked by a click anywhere inside the hull, not
+  only near its antenna. The outline and course vector are bolder, the outline
+  has a halo, and a course vector has a tick at each minute (or 2, 5, 10 ...
+  on a longer vector) showing where the vessel will be by then.
+- **MCP identify and pick find live feeds in SoundCharts.** `identify_features`
+  and `pick_features` now return AIS targets, NDBC observations and predicted
+  tide stations, as `s100 mcp serve` already did, and match a vessel anywhere
+  inside its drawn hull.
+- **AIS targets are picked where they're drawn.** A click, and MCP identify
+  at the map's time, hit a vessel at the position the map estimates for it,
+  not at its last report, so a vessel drawn as an estimate is easy to pick.
+- **No not-for-navigation line in Object Information.** SoundCharts no longer
+  starts Object Information with "Weather model data, not for navigation." (or
+  a product's own line) for data that isn't S-100, such as weather, CAP
+  warnings and AIS; the Library and dataset labels already say so.
+  `s100 identify`, `s100 info` and MCP results keep the notice.
 - **Add-in SDK for .NET.** `EncDotNet.S100.Addins.Sdk` handles what every
   out-of-process add-in repeats: the socket and `READY` handshake, the
   `AddinHost` lifecycle service, logging and shutdown. An add-in's options

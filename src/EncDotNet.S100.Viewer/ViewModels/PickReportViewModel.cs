@@ -169,12 +169,10 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     private void PopulateAttributeSections(IReadOnlyList<PickAttribute> reformatted)
     {
         Attributes.Clear();
-        // The panel leads with NavigationNotice for a product that isn't
-        // S-100; the processor's own notice row (kept for MCP, the CLI and
-        // the Mapsui pick query) would repeat it (#1096).
-        if (NavigationNotice is not null)
-            reformatted = PickAttributeFormatter.WithoutNavigationNotice(reformatted);
-        // The stale line shows under the notice (StaleNotice), not as a row.
+        // The processor's not-for-navigation row is for MCP and the CLI; the
+        // viewer says so elsewhere (the Library and dataset labels).
+        reformatted = PickAttributeFormatter.WithoutNavigationNotice(reformatted);
+        // The stale line shows above the rows (StaleNotice), not as a row.
         if (reformatted.Any(r => r.IsStaleNotice))
             reformatted = [.. reformatted.Where(r => !r.IsStaleNotice)];
         var rows = FeatureInfoBuilder.WithoutResolvedFileReferences(reformatted);
@@ -406,17 +404,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     public bool HasAmlNotDrawnNote => AmlNotDrawnNote is not null;
 
     /// <summary>
-    /// The pick report's first line for a product that isn't S-100, such as
-    /// "Weather model data, not for navigation."; <see langword="null"/> for an
-    /// S-100 product (see <see cref="NavigationNoticeText"/>).
-    /// </summary>
-    public string? NavigationNotice => _selectedHit is null ? null : NavigationNoticeText.For(ProductSpec);
-
-    /// <summary>True when <see cref="NavigationNotice"/> has a value to show.</summary>
-    public bool HasNavigationNotice => NavigationNotice is not null;
-
-    /// <summary>
-    /// A warning line under the notice when the data picked is old: "This
+    /// A warning line at the top when the data picked is old: "This
     /// analysis is 9 h old. A newer one is likely." (vector-weather.md
     /// §7); the processor's <see cref="PickAttribute.IsStaleNotice"/> row, else null.
     /// </summary>
@@ -436,8 +424,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     public bool HasDataCredit => DataCredit is not null;
 
     /// <summary>
-    /// Clipboard text for the copy-identity action: heading plus caption, after
-    /// the <see cref="NavigationNotice"/> when there is one.
+    /// Clipboard text for the copy-identity action: heading plus caption.
     /// </summary>
     private string? IdentityClipboardText
     {
@@ -456,8 +443,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             if (!string.IsNullOrEmpty(FeatureType))
                 codes.Append('\n').Append(PickTerms.CodeText(FeatureType, _featureTypeEntry?.Code, _featureTypeEntry?.Alias));
             AppendCodes(codes, AttributeRows, 0);
-            identity = codes.ToString();
-            return NavigationNotice is { } notice ? $"{notice}\n{identity}" : identity;
+            return codes.ToString();
         }
     }
 
@@ -1263,8 +1249,6 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(HasAml));
         OnPropertyChanged(nameof(AmlNotDrawnNote));
         OnPropertyChanged(nameof(HasAmlNotDrawnNote));
-        OnPropertyChanged(nameof(NavigationNotice));
-        OnPropertyChanged(nameof(HasNavigationNotice));
         OnPropertyChanged(nameof(DataCredit));
         OnPropertyChanged(nameof(HasDataCredit));
         OnPropertyChanged(nameof(StaleNotice));
