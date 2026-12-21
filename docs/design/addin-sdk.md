@@ -1,12 +1,14 @@
 # Add-in SDK for .NET
 
-> Status: **Partly built**. Step 1, hosting and options
+> Status: **Built**. Step 1, hosting and options
 > ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)), step 2,
 > capability packages and tests
-> ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)), and step 3,
+> ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)), step 3,
 > build and template ([#2167](https://github.com/philliphoff/EncDotNet.S100/issues/2167)),
-> are built; [As built](#as-built) lists where they differ from this proposal.
-> Step 4 is proposed. Builds on
+> and step 4, developer tools
+> ([#2168](https://github.com/philliphoff/EncDotNet.S100/issues/2168)), are
+> built; [As built](#as-built) lists where they differ from this proposal.
+> Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md)
 > and [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md).
 > Nothing here changes the wire protocol or the host.
@@ -397,7 +399,7 @@ The questions left open in the first draft were settled on 2026-12-20.
 
 ## As built
 
-Steps 1 to 3 differ from the proposal above in these ways:
+The steps differ from the proposal above in these ways:
 
 - **Shared streaming core.** It's a set of public helpers in
   `EncDotNet.S100.Addins.Sdk.Streaming`, not a base class:
@@ -444,6 +446,22 @@ Steps 1 to 3 differ from the proposal above in these ways:
   `tools/package-check/check-addin-template.sh` against the freshly packed
   packages: it builds each capability, starts it, and checks that a clean
   rebuild publishes the same files.
+- **`--addin-dir`.** A folder given with `--addin-dir` is searched before
+  SoundCharts' own add-ins folder, so a developer's build replaces an
+  installed copy with the same id. Like any search folder, it may be an
+  add-in's own folder, so it can be the build output.
+- **Launch profiles.** The template's **SoundCharts** profile is an
+  `Executable` profile that runs the program `SOUNDCHARTS_PATH` names, so it
+  works in Visual Studio and Rider but not with `dotnet run`, which uses the
+  **Remote endpoint** profile.
+- **`s100 addin validate`** also computes the fingerprint and asks for the
+  add-in's health. Differences beyond what the host refuses are warnings, and
+  only errors fail it, with exit code `11`.
+- **`s100 addin probe`** uses the generated gRPC clients rather than the
+  host's capability sources, so it prints the messages as the add-in sends
+  them, as JSON lines, before the host's checks and conversions.
+- **`s100 addin pack`** evaluates the project first, to refuse one without an
+  `AddinId` before building it, then runs `dotnet publish -p:AddinPack=true`.
 
 ## Work breakdown
 

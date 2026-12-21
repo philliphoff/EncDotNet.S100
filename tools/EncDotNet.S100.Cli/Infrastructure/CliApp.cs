@@ -272,6 +272,28 @@ internal static class CliApp
                     .WithExample("feed", "export", "exchange-set.zip", "-o", "export", "--title", "Harbour survey");
             });
 
+            config.AddBranch("addin", addin =>
+            {
+                addin.SetDescription("Check, try and package SoundCharts add-ins.");
+
+                addin.AddCommand<AddinValidateCommand>("validate")
+                    .WithDescription("Check an add-in folder as SoundCharts would: read addin.json, start the add-in, complete the handshake and the health check, and compare what the add-in says about itself with addin.json. Prints the fingerprint SoundCharts shows for review.")
+                    .WithExample("addin", "validate", "bin/Debug/net10.0")
+                    .WithExample("addin", "validate", "addins/", "--format", "json");
+
+                addin.AddCommand<AddinProbeCommand>("probe")
+                    .WithDescription("Connect to an add-in, a local folder or a running add-in's address, subscribe to one capability (AIS, position or sonar) with the given options, and write each message that arrives to standard output as a line of JSON.")
+                    .WithExample("addin", "probe", "bin/Debug/net10.0")
+                    .WithExample("addin", "probe", "bin/Debug/net10.0", "--capability", "ais", "--bbox", "-122.6,47.4,-122.2,47.8", "--count", "10")
+                    .WithExample("addin", "probe", "http://127.0.0.1:5000", "--option", "Interval=00:00:01");
+
+                addin.AddCommand<AddinPackCommand>("pack")
+                    .WithDescription("Publish an add-in project as a folder ready to copy into an add-ins folder, with its addin.json, and optionally a zip of it (dotnet publish -p:AddinPack=true).")
+                    .WithExample("addin", "pack")
+                    .WithExample("addin", "pack", "MyAddin.csproj", "--zip")
+                    .WithExample("addin", "pack", "-r", "win-x64", "--self-contained", "-o", "dist");
+            });
+
             config.AddBranch("mcp", mcp =>
             {
                 mcp.SetDescription("Model Context Protocol (MCP) server operations.");

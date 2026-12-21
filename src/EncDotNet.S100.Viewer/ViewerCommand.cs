@@ -76,6 +76,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [Description("Allow the local out-of-process add-in with this id to run for this session only, without prompting or persisting to addins-trust.json. May be specified multiple times. Intended for headless or automated runs.")]
     public string[]? AllowAddins { get; set; }
 
+    [CommandOption("--addin-dir <PATH>")]
+    [Description("Also look for add-ins in this folder (one with an addin.json, or a folder of add-in folders), for this session only, for every capability; it is searched first. May be specified multiple times. An add-in found here still needs to be allowed, for example with --allow-addin.")]
+    public string[]? AddinDirectories { get; set; }
+
     // ── Viewport ─────────────────────────────────────────────────────
 
     [CommandOption("--center <LATLON>")]

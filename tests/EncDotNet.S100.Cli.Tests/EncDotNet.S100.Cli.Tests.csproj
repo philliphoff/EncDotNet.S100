@@ -38,6 +38,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Cli\EncDotNet.S100.Cli.csproj" />
+    <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Ais.Sample\EncDotNet.S100.Addins.Ais.Sample.csproj"
+                      ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\EncDotNet.S100.Testing.Scenarios\EncDotNet.S100.Testing.Scenarios.csproj" />
   </ItemGroup>
 

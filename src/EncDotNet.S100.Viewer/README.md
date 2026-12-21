@@ -2942,6 +2942,8 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--data-dir <PATH>` | Put the settings file and all caches under this folder. You can also set `S100_DATA_DIR`. |
 | `--cache-dir <PATH>` | Put only the render caches (portrayal instructions, pattern clips and tiles) under this folder, leaving settings and the Library where they are. You can also set `S100_CACHE_DIR`. `S100_VECTOR_TILE_DISK_DIR` still gives the tile cache a folder of its own (tiles go in its `tiles` subfolder). Performance runs use it to start from empty caches. |
 | `--ephemeral` | Use throwaway settings that are never saved. Can't be combined with `--settings`. |
+| `--addin-dir <PATH>` | Also look for add-ins in this folder, for this run only: a folder with an `addin.json`, or a folder of add-in folders. An add-in here replaces an installed one with the same id. Repeat it for more folders. See [Add-ins](../../docs/addins.md). |
+| `--allow-addin <ID>` | Allow the add-in with this id for this run, without asking and without saving the decision. Repeat it for more add-ins. |
 | `--center <LAT,LON>` | Center the map on this position. Needs `--zoom`. |
 | `--zoom <LEVEL>` | Web Mercator zoom level, 0 to 24, for `--center`. |
 | `--bbox <S,W,N,E>` | Zoom to this WGS-84 bounding box. Can't be combined with `--center` and `--zoom`. |

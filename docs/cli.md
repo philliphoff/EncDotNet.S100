@@ -162,6 +162,9 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
 | [`reference export`](#reference-export) | Writes a product's chart reference as a static HTML site that works offline. |
+| [`addin validate`](#addin-validate) | Checks an add-in folder as SoundCharts would: reads `addin.json`, starts the add-in and compares what it says about itself with `addin.json`. |
+| [`addin probe`](#addin-probe) | Connects to an add-in, subscribes to its AIS, position or sonar data and prints what arrives as JSON. |
+| [`addin pack`](#addin-pack) | Publishes an add-in project as a folder ready to copy into an add-ins folder, and optionally a zip of it. |
 
 These options work without a command:
 
@@ -3295,6 +3298,121 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 | Coverage, HDF5 | S-102; S-104 data coding formats 1, 2 and 8; S-111 data coding formats 1, 2, 3 and 8 | Gridded data is drawn as a coverage; station and node data as glyphs. S-104 has no IHO portrayal, so its stations and grids use SoundCharts' own gauges and isolines; see [S-104 portrayal](../src/EncDotNet.S100.Datasets.S104/README.md#portrayal). S-111 draws current arrows over the coverage. Other data coding formats exit with code `4`. |
 | Weather, not S-100 | GRIB2, NetCDF-3 and NetCDF-4 (CF), CAP 1.2 and NWS alerts GeoJSON, WPC coded surface bulletins (CODSUS), NHC tropical cyclone GIS zips (`TC`) | Wind and wave grids on a regular latitude/longitude grid, and marine weather warnings, drawn with SoundCharts' own styles; and surface analyses drawn as fronts and pressure centres. Tropical cyclone advisories are drawn in storm ink: the cone, wind radii, tracks, forecast points and storm. Not for navigation. See [Show wind and waves on the chart](weather.md). |
 
+## addin validate
+
+```text
+s100 addin validate <folder> [--timeout <seconds>] [--format text|json]
+```
+
+`addin validate` checks an add-in the way SoundCharts does when it starts one.
+The folder is an add-in folder, with an `addin.json`, or a folder of add-in
+folders, such as an add-ins folder. For each add-in it:
+
+1. Reads `addin.json` and computes the fingerprint SoundCharts shows when it
+   asks you to review the add-in.
+2. Starts the add-in with the host's own code and completes the handshake. An
+   add-in that doesn't start, or says it's a different add-in, offers a
+   capability `addin.json` doesn't declare or asks for a secret `addin.json`
+   doesn't declare, is an error, as it is in SoundCharts.
+3. Compares what the add-in says about itself with `addin.json`: its version,
+   name, description, capabilities and options. A difference is a warning.
+   SoundCharts still runs the add-in, but shows and checks what `addin.json`
+   says. A warning usually means `addin.json` wasn't regenerated: build the
+   add-in again.
+4. Asks for its health.
+
+It runs the add-in's program, so only validate an add-in you trust. It exits
+with `0` when no add-in has an error, `11` when one has, and `2` when the
+folder doesn't exist or has no `addin.json`.
+
+| Option | Default | Description |
+|---|---|---|
+| `--timeout <seconds>` | `30` | How long each add-in may take to start. |
+| `--format <format>` | `text` | `text` or `json`. |
+
+```bash
+s100 addin validate bin/Debug/net10.0
+s100 addin validate ~/addins --format json
+```
+
+```text
+example.harbour-ais 0.1.0 at /home/me/HarbourAis/bin/Debug/net10.0/addin.json
+  Capabilities: ais.provider.v1
+  Fingerprint:  904149b42f7eaafee6d5643b13295634ccfad4860ac017a07db25d1c403514da
+  Health:       serving
+  Valid.
+```
+
+## addin probe
+
+```text
+s100 addin probe <folder-or-address> [--capability <capability>] [--option <name=value>]... [options]
+```
+
+`addin probe` connects to an add-in, subscribes to one capability and writes
+each message that arrives to standard output as one line of JSON, in the
+protocol's own field names. It writes what it connected to, and the
+capability's description, to standard error.
+
+The target is an add-in folder, which `addin probe` starts as `addin validate`
+does, or the address of a running add-in, such as one started with
+`--port 0` under a debugger. An address must be on this computer or use
+`https`.
+
+| Option | Default | Description |
+|---|---|---|
+| `--capability <capability>` | the add-in's only one | `ais`, `position`, `sonar`, or a full identifier such as `ais.provider.v1`. |
+| `--id <id>` | | The add-in to start, when the folder holds more than one. |
+| `--option <name=value>` | | An option to send, as SoundCharts sends the add-in's settings. Repeat it for more options. |
+| `--bbox <minLon,minLat,maxLon,maxLat>` | everywhere | AIS only: ask for positions in this box. A `minLon` greater than `maxLon` crosses the antimeridian. |
+| `--count <n>` | `5` | Stop after this many messages. |
+| `--timeout <seconds>` | `30` | Stop after this many seconds in all, starting the add-in included. |
+
+It exits with `0` when at least one message arrived, `11` when the add-in
+didn't start or answer, failed, or sent nothing before `--timeout`, and `2` for
+a target it can't use or a capability the add-in doesn't offer.
+
+```bash
+s100 addin probe bin/Debug/net10.0 --bbox -122.6,47.4,-122.2,47.8 --count 10
+s100 addin probe http://127.0.0.1:5000 --capability position --option Interval=00:00:01
+```
+
+```text
+{ "status": { "state": "AIS_STREAM_STATE_STREAMING", "message": "Streaming synthetic Puget Sound targets." } }
+{ "positions": [ { "mmsi": 366900001, "timestampUnixMs": "1797812760865", "latitude": 47.6005, "longitude": -122.4, "speedOverGroundKnots": 12 } ] }
+```
+
+## addin pack
+
+```text
+s100 addin pack [project] [-c <configuration>] [-r <rid>] [--self-contained] [--zip] [-o <dir>]
+```
+
+`addin pack` runs `dotnet publish -p:AddinPack=true` for an add-in project,
+which writes the add-in's folder, with its `addin.json`, ready to copy into an
+add-ins folder. See [Install it in SoundCharts](create-an-addin.md#7-install-it-in-soundcharts). It needs the .NET
+SDK, and refuses a project that doesn't reference `EncDotNet.S100.Addins.Sdk`
+or has no `AddinId`. It prints the folder, and the zip with `--zip`.
+
+| Option | Default | Description |
+|---|---|---|
+| `[project]` | the current folder | The project file, or a folder with one project file. |
+| `-c`, `--configuration <configuration>` | `Release` | The build configuration. |
+| `-r`, `--runtime <rid>` | | Publish for this runtime identifier, such as `win-x64`. Without it, the add-in runs on `dotnet` on any platform. |
+| `--self-contained` | off | Include the .NET runtime. Needs `--runtime`. |
+| `--zip` | off | Also zip the add-in folder. |
+| `-o`, `--output <dir>` | the project's `bin/addin/` | Write the add-in folder, in a subfolder named for the runtime identifier or `any`, and the zip, under this folder. |
+
+```bash
+s100 addin pack HarbourAis.csproj --zip
+s100 addin pack -r win-x64 --self-contained -o dist
+```
+
+```text
+Add-in folder: /home/me/HarbourAis/bin/addin/any/example.harbour-ais/
+Zip:           /home/me/HarbourAis/bin/addin/example.harbour-ais-0.1.0-any.zip
+```
+
 ## Exit codes
 
 | Code | Meaning |
@@ -3310,6 +3428,7 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 | `8` | `tides update --check` only: NOAA or the mirror has newer data than the catalogue. |
 | `9` | `tides publish` only: the catalogue failed the publish check, and nothing was written. |
 | `10` | `s57 convert --strict-updates` and `s101 convert --strict-updates` only: an update file wasn't applied, or (S-57) an update cancelled the cell. The output and any report are still written. |
+| `11` | `addin validate` only: an add-in has an error, such as a manifest SoundCharts refuses or an add-in that doesn't start. `addin probe`: the add-in didn't start or answer, failed, or sent nothing before `--timeout`. |
 | other non-zero | Invalid arguments, such as a missing file or an unknown palette. |
 
 ## See also

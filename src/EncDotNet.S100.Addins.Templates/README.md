@@ -26,6 +26,12 @@ the add-in's capabilities and options.
 | `--addin-id` | The add-in's identifier: ASCII letters, digits, `.`, `-` and `_` | The project name in lower case |
 | `--publisher` | Who publishes the add-in, as SoundCharts shows it | `Example` |
 
+`Properties/launchSettings.json` has two launch profiles. **Remote endpoint**
+runs the add-in with `--port 0`, to add its address in SoundCharts while you
+debug it. **SoundCharts** starts the program that `SOUNDCHARTS_PATH` names
+with `--addin-dir` set to the build output and `--allow-addin` set to the
+add-in's id.
+
 To publish a folder to copy into SoundCharts' add-ins folder:
 
 ```bash
