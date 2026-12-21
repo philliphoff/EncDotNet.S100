@@ -16133,4 +16133,118 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Vessels_PositionFormat" xml:space="preserve">
     <value>{0:0.00}°{1} {2:0.00}°{3}</value>
   </data>
+  <data name="Voyage_MatchTitle" xml:space="preserve">
+    <value>Route for a fleet vessel</value>
+  </data>
+  <data name="Voyage_MatchFormat" xml:space="preserve">
+    <value>{0} is for {1}, a fleet vessel. Assign the route to it?</value>
+  </data>
+  <data name="Voyage_MatchReplaceFormat" xml:space="preserve">
+    <value>{0} is for {1}, a fleet vessel that follows {2}. Assign this route instead?</value>
+  </data>
+  <data name="Voyage_MatchAssign" xml:space="preserve">
+    <value>Assign route</value>
+  </data>
+  <data name="Voyage_MatchDismiss" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="Voyage_UnnamedRoute" xml:space="preserve">
+    <value>Unnamed route</value>
+  </data>
+  <data name="Voyage_Status_NotStarted" xml:space="preserve">
+    <value>Not started</value>
+  </data>
+  <data name="Voyage_Status_OnTrack" xml:space="preserve">
+    <value>On track</value>
+  </data>
+  <data name="Voyage_Status_OnTrackEtaFormat" xml:space="preserve">
+    <value>On track · ETA {0}</value>
+  </data>
+  <data name="Voyage_Status_DelayedFormat" xml:space="preserve">
+    <value>Delayed {0}</value>
+  </data>
+  <data name="Voyage_Status_OffTrackFormat" xml:space="preserve">
+    <value>Off track {0}</value>
+  </data>
+  <data name="Voyage_Status_DivertedFormat" xml:space="preserve">
+    <value>Diverted {0}</value>
+  </data>
+  <data name="Voyage_Status_Arrived" xml:space="preserve">
+    <value>Arrived</value>
+  </data>
+  <data name="Voyage_Status_SignalLost" xml:space="preserve">
+    <value>Signal lost</value>
+  </data>
+  <data name="Voyage_Status_RouteNotOpen" xml:space="preserve">
+    <value>Route not open</value>
+  </data>
+  <data name="Voyage_OffFormat" xml:space="preserve">
+    <value>{0:0.0} NM {1}</value>
+  </data>
+  <data name="Voyage_Side_Starboard" xml:space="preserve">
+    <value>stbd</value>
+  </data>
+  <data name="Voyage_Side_Port" xml:space="preserve">
+    <value>port</value>
+  </data>
+  <data name="Voyage_ProgressFormat" xml:space="preserve">
+    <value>WP {0} of {1} · {2:0.#} NM to go</value>
+  </data>
+  <data name="Voyage_EtaFormat" xml:space="preserve">
+    <value>ETA {0}</value>
+  </data>
+  <data name="Voyage_EtaPlannedFormat" xml:space="preserve">
+    <value>ETA {0} · planned {1}</value>
+  </data>
+  <data name="Voyage_PlannedFormat" xml:space="preserve">
+    <value>Planned {0}</value>
+  </data>
+  <data name="Voyage_Card_Title" xml:space="preserve">
+    <value>Assigned route</value>
+  </data>
+  <data name="Voyage_AssignRoute" xml:space="preserve">
+    <value>Assign route</value>
+  </data>
+  <data name="Voyage_ChangeRoute" xml:space="preserve">
+    <value>Change route</value>
+  </data>
+  <data name="Voyage_Unassign" xml:space="preserve">
+    <value>Unassign</value>
+  </data>
+  <data name="Voyage_ShowRoute" xml:space="preserve">
+    <value>Show route</value>
+  </data>
+  <data name="Voyage_NoRoutes" xml:space="preserve">
+    <value>No routes are open. Open or plan one to assign it.</value>
+  </data>
+  <data name="Voyage_RouteNotOpenFormat" xml:space="preserve">
+    <value>{0} isn't open. Open it to follow the voyage.</value>
+  </data>
+  <data name="Tooltip_Voyage_AssignRoute" xml:space="preserve">
+    <value>Choose an open route for this vessel to follow</value>
+  </data>
+  <data name="Tooltip_Voyage_ChangeRoute" xml:space="preserve">
+    <value>Choose another open route for this vessel to follow</value>
+  </data>
+  <data name="Tooltip_Voyage_Unassign" xml:space="preserve">
+    <value>Stop following this vessel on its route</value>
+  </data>
+  <data name="Tooltip_Voyage_ShowRoute" xml:space="preserve">
+    <value>Make this the active route and zoom to it</value>
+  </data>
+  <data name="Menu_AssignToFleetVessel" xml:space="preserve">
+    <value>Assign to fleet vessel</value>
+  </data>
+  <data name="Map_VoyageTetherFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="RouteTraffic_AlongVesselFormat" xml:space="preserve">
+    <value>Along {0}'s route, from its position now.</value>
+  </data>
+  <data name="RouteTraffic_VesselNotOnRouteFormat" xml:space="preserve">
+    <value>{0} isn’t on this route.</value>
+  </data>
+  <data name="RouteTraffic_VesselNotUnderWayFormat" xml:space="preserve">
+    <value>Shown once {0} is on this route and moving.</value>
+  </data>
 </root>

@@ -35,6 +35,8 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Traffic = sp.GetService<VesselTrafficState>(),
                     Tags = sp.GetService<VesselTagState>(),
                     Fleets = sp.GetService<FleetState>(),
+                    Voyages = sp.GetService<Voyages.VoyageBindingService>(),
+                    ShowRoute = route => sp.GetRequiredService<RoutesPanelViewModel>().ShowRoute(route),
                     Selection = sp.GetService<SelectedVessel>(),
                     Helm = sp.GetService<PirateModeController>(),
                     TimeFormat = sp.GetService<ITimeFormatProvider>(),

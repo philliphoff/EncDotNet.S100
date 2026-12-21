@@ -4,8 +4,10 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.Voyages;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -67,6 +69,52 @@ internal sealed record VesselDetailActions
 
     /// <summary>Managed fleets, to add/edit a vessel's fleet memberships and operational profile.</summary>
     public FleetState? Fleets { get; init; }
+
+    /// <summary>The routes assigned to fleet vessels, for the Voyage card (#2151).</summary>
+    public VoyageBindingService? Voyages { get; init; }
+
+    /// <summary>Makes a route the active route and zooms to it.</summary>
+    public Action<Route>? ShowRoute { get; init; }
+}
+
+/// <summary>An open route a fleet vessel can be assigned, in the Voyage card's menu.</summary>
+internal sealed class VoyageRouteChoice
+{
+    /// <summary>Creates the choice.</summary>
+    /// <param name="route">The route.</param>
+    /// <param name="isCurrent">Whether it's the vessel's route now.</param>
+    /// <param name="choose">Assigns it.</param>
+    /// <param name="idPrefix">The automation id prefix of the card it's on.</param>
+    public VoyageRouteChoice(Route route, bool isCurrent, Action<Route> choose, string idPrefix)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        ArgumentNullException.ThrowIfNull(choose);
+        Route = route;
+        IsCurrent = isCurrent;
+        Name = string.IsNullOrWhiteSpace(route.Name) ? Strings.Voyage_UnnamedRoute : route.Name.Trim();
+        ChooseCommand = new RelayCommand(() => choose(route), () => !isCurrent);
+        AutomationId = idPrefix + ".Voyage.RouteChoice";
+    }
+
+    /// <summary>The choice's automation id, after the card it's on.</summary>
+    public string AutomationId { get; }
+
+    /// <summary>The route.</summary>
+    public Route Route { get; }
+
+    /// <summary>The route's name.</summary>
+    public string Name { get; }
+
+    /// <summary>Whether it's the vessel's route now.</summary>
+    public bool IsCurrent { get; }
+
+    /// <summary>Assigns the route to the vessel.</summary>
+    public RelayCommand ChooseCommand { get; }
+
+    /// <summary>Whether <paramref name="other"/> offers the same route the same way.</summary>
+    /// <param name="other">The other choice.</param>
+    public bool IsSameAs(VoyageRouteChoice other) =>
+        ReferenceEquals(Route, other.Route) && IsCurrent == other.IsCurrent && Name == other.Name;
 }
 
 /// <summary>
@@ -103,6 +151,17 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     private string? _draftDiscrepancyText;
     private string? _bindingChangeText;
     private FleetProfileEditorViewModel? _fleetProfileEditor;
+    private VesselKey? _voyageVessel;
+    private Route? _voyageRoute;
+    private bool _hasVoyageCard;
+    private bool _isVoyageAssigned;
+    private string? _voyageRouteName;
+    private string? _voyageStatusText;
+    private VoyageTone _voyageTone;
+    private string? _voyageProgressText;
+    private string? _voyageEtaText;
+    private string? _voyageNote;
+    private IReadOnlyList<VoyageRouteChoice> _routeChoices = [];
 
     /// <summary>Creates an empty detail.</summary>
     /// <param name="actions">What it can do.</param>
@@ -128,7 +187,133 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         ShowInVesselsCommand = new RelayCommand(() => WithMmsi(m => _actions.ShowInVessels?.Invoke(m)));
         EditTagsCommand = new RelayCommand(BeginEditTags);
         EditFleetProfileCommand = new RelayCommand(BeginEditFleetProfile);
+        UnassignRouteCommand = new RelayCommand(() =>
+        {
+            if (_voyageVessel is { } vessel)
+                _actions.Voyages?.Unassign(vessel);
+        });
+        ShowRouteCommand = new RelayCommand(
+            () =>
+            {
+                if (_voyageRoute is { } route)
+                    _actions.ShowRoute?.Invoke(route);
+            },
+            () => _voyageRoute is not null && _actions.ShowRoute is not null);
     }
+
+    /// <summary>Raised when a route was chosen in the Voyage card, so the view closes its menu.</summary>
+    public event EventHandler? RouteChosen;
+
+    /// <summary>Whether the Voyage card shows: the vessel is in a fleet.</summary>
+    public bool HasVoyageCard
+    {
+        get => _hasVoyageCard;
+        private set => SetProperty(ref _hasVoyageCard, value);
+    }
+
+    /// <summary>Whether the vessel has a route.</summary>
+    public bool IsVoyageAssigned
+    {
+        get => _isVoyageAssigned;
+        private set
+        {
+            if (!SetProperty(ref _isVoyageAssigned, value))
+                return;
+            OnPropertyChanged(nameof(IsVoyageUnassigned));
+            OnPropertyChanged(nameof(AssignRouteText));
+            OnPropertyChanged(nameof(AssignRouteTooltip));
+        }
+    }
+
+    /// <summary>The route menu's button: Assign route, or Change route when it has one.</summary>
+    public string AssignRouteText => IsVoyageAssigned ? Strings.Voyage_ChangeRoute : Strings.Voyage_AssignRoute;
+
+    /// <summary>The route menu button's tooltip.</summary>
+    public string AssignRouteTooltip => IsVoyageAssigned ? Strings.Tooltip_Voyage_ChangeRoute : Strings.Tooltip_Voyage_AssignRoute;
+
+    /// <summary>Whether the vessel is in a fleet and has no route.</summary>
+    public bool IsVoyageUnassigned => HasVoyageCard && !IsVoyageAssigned;
+
+    /// <summary>The name of the vessel's route.</summary>
+    public string? VoyageRouteName
+    {
+        get => _voyageRouteName;
+        private set => SetProperty(ref _voyageRouteName, value);
+    }
+
+    /// <summary>The voyage's status: "On track · ETA +15 min".</summary>
+    public string? VoyageStatusText
+    {
+        get => _voyageStatusText;
+        private set => SetProperty(ref _voyageStatusText, value);
+    }
+
+    /// <summary>How the status is coloured.</summary>
+    public VoyageTone VoyageTone
+    {
+        get => _voyageTone;
+        private set
+        {
+            if (!SetProperty(ref _voyageTone, value))
+                return;
+            OnPropertyChanged(nameof(IsVoyageGood));
+            OnPropertyChanged(nameof(IsVoyageCaution));
+            OnPropertyChanged(nameof(IsVoyageWarning));
+        }
+    }
+
+    /// <summary>Whether the status is good news, for its colour.</summary>
+    public bool IsVoyageGood => VoyageTone == VoyageTone.Good;
+
+    /// <summary>Whether the status calls for attention, for its colour.</summary>
+    public bool IsVoyageCaution => VoyageTone == VoyageTone.Caution;
+
+    /// <summary>Whether the status is a warning, for its colour.</summary>
+    public bool IsVoyageWarning => VoyageTone == VoyageTone.Warning;
+
+    /// <summary>Where the vessel is on its route: "WP 4 of 11 · 142 NM to go".</summary>
+    public string? VoyageProgressText
+    {
+        get => _voyageProgressText;
+        private set => SetProperty(ref _voyageProgressText, value);
+    }
+
+    /// <summary>The estimated and planned arrival.</summary>
+    public string? VoyageEtaText
+    {
+        get => _voyageEtaText;
+        private set => SetProperty(ref _voyageEtaText, value);
+    }
+
+    /// <summary>Why there's nothing to show: no route is open, or the vessel's isn't.</summary>
+    public string? VoyageNote
+    {
+        get => _voyageNote;
+        private set => SetProperty(ref _voyageNote, value);
+    }
+
+    /// <summary>The open routes the vessel can be assigned.</summary>
+    public IReadOnlyList<VoyageRouteChoice> RouteChoices
+    {
+        get => _routeChoices;
+        private set
+        {
+            if (_routeChoices.Count == value.Count && _routeChoices.Zip(value).All(p => p.First.IsSameAs(p.Second)))
+                return;
+            _routeChoices = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasRouteChoices));
+        }
+    }
+
+    /// <summary>Whether a route is open to assign.</summary>
+    public bool HasRouteChoices => RouteChoices.Count > 0;
+
+    /// <summary>Takes the vessel's route away.</summary>
+    public RelayCommand UnassignRouteCommand { get; }
+
+    /// <summary>Makes the vessel's route the active route and zooms to it.</summary>
+    public RelayCommand ShowRouteCommand { get; }
 
     /// <summary>Raised when the Tags and note editor is done, so the view closes it.</summary>
     public event EventHandler? EditorClosed;
@@ -385,6 +570,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         Notice = notice;
         ShowTags(item, context);
         ShowFleetCues(item);
+        ShowVoyage(item, context);
 
         // A vessel can be muted before it alerts, such as one that keeps company.
         var mutedUntil = vessel.Mmsi is { } mmsi ? _actions.Alerts?.MutedUntil(mmsi) : null;
@@ -478,6 +664,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         CanEditFleetProfile = false;
         DraftDiscrepancyText = null;
         BindingChangeText = null;
+        ClearVoyage();
         if (_isFleetMember)
         {
             _isFleetMember = false;
@@ -554,6 +741,91 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
                 VesselText.Format(Strings.Fleet_MmsiBoundFormat, VesselText.Mmsi(boundChange.NewMmsi)),
             _ => null,
         };
+    }
+
+    private void ShowVoyage(VesselListItem item, VesselTextContext context)
+    {
+        var vessel = item.FleetMember?.Profile.Key
+            ?? (_mmsi is { } mmsi ? _actions.Fleets?.FindProfile(mmsi)?.Key : null);
+        if (_actions.Voyages is not { } voyages || vessel is not { } key)
+        {
+            ClearVoyage();
+            return;
+        }
+
+        _voyageVessel = key;
+        var binding = voyages.BindingOf(key);
+        var route = voyages.RouteOf(key);
+        _voyageRoute = route;
+        HasVoyageCard = true;
+        IsVoyageAssigned = binding is not null;
+        OnPropertyChanged(nameof(IsVoyageUnassigned));
+        VoyageRouteName = route is not null
+            ? (string.IsNullOrWhiteSpace(route.Name) ? Strings.Voyage_UnnamedRoute : route.Name.Trim())
+            : binding?.RouteName ?? (binding is null ? null : Strings.Voyage_UnnamedRoute);
+        RouteChoices =
+        [
+            .. voyages.OpenRoutes
+                .Where(r => r.Legs.Count > 0)
+                .Select(r => new VoyageRouteChoice(r, ReferenceEquals(r, route), Assign, IdPrefix)),
+        ];
+
+        var assessment = route is null ? null : voyages.AssessmentOf(key);
+        if (binding is null)
+        {
+            SetVoyageStatus(null, VoyageTone.Neutral, null, null);
+            VoyageNote = HasRouteChoices ? null : Strings.Voyage_NoRoutes;
+        }
+        else if (route is null)
+        {
+            SetVoyageStatus(Strings.Voyage_Status_RouteNotOpen, VoyageTone.Neutral, null, null);
+            VoyageNote = VesselText.Format(Strings.Voyage_RouteNotOpenFormat, VoyageRouteName);
+        }
+        else if (assessment is null)
+        {
+            SetVoyageStatus(null, VoyageTone.Neutral, null, null);
+            VoyageNote = null;
+        }
+        else
+        {
+            SetVoyageStatus(
+                VoyageText.Status(assessment),
+                VoyageText.Tone(assessment),
+                VoyageText.Progress(assessment, route.Legs.Count),
+                VoyageText.Eta(assessment, context.TimeFormat));
+            VoyageNote = null;
+        }
+
+        ShowRouteCommand.NotifyCanExecuteChanged();
+    }
+
+    private void Assign(Route route)
+    {
+        if (_voyageVessel is { } vessel && _actions.Voyages is { } voyages && voyages.Fleets.FindProfile(vessel) is not null)
+            voyages.Assign(vessel, route);
+        RouteChosen?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetVoyageStatus(string? status, VoyageTone tone, string? progress, string? eta)
+    {
+        VoyageStatusText = status;
+        VoyageTone = tone;
+        VoyageProgressText = progress;
+        VoyageEtaText = eta;
+    }
+
+    private void ClearVoyage()
+    {
+        _voyageVessel = null;
+        _voyageRoute = null;
+        HasVoyageCard = false;
+        IsVoyageAssigned = false;
+        OnPropertyChanged(nameof(IsVoyageUnassigned));
+        VoyageRouteName = null;
+        SetVoyageStatus(null, VoyageTone.Neutral, null, null);
+        VoyageNote = null;
+        RouteChoices = [];
+        ShowRouteCommand.NotifyCanExecuteChanged();
     }
 
     private void BeginEditFleetProfile()

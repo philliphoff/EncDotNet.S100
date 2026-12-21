@@ -2,6 +2,7 @@ using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Services.Voyages;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -22,6 +23,12 @@ internal sealed record VesselListServices
 
     /// <summary>Managed vessel fleets (#2149). Without them, the fleet scope bar and profile editor don't show.</summary>
     public FleetState? Fleets { get; init; }
+
+    /// <summary>The routes assigned to fleet vessels (#2151).</summary>
+    public VoyageBindingService? Voyages { get; init; }
+
+    /// <summary>Makes a route the active route and zooms to it.</summary>
+    public Action<Routing.Route>? ShowRoute { get; init; }
 
     /// <summary>The vessel the map draws the past track of.</summary>
     public SelectedVessel? Selection { get; init; }

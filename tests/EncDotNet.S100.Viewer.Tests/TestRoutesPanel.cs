@@ -28,7 +28,8 @@ internal static class TestRoutesPanel
         ITimeFormatProvider? timeFormat = null,
         ICapabilityAccessor<IMapViewportController>? viewport = null,
         RouteTrafficViewModel? traffic = null,
-        Action<Route>? ownShipFollows = null)
+        Action<Route>? ownShipFollows = null,
+        Services.Voyages.VoyageBindingService? voyages = null)
     {
         var formatting = Formatting(timeFormat, marinerSettings);
         return new RoutesPanelViewModel(
@@ -38,7 +39,8 @@ internal static class TestRoutesPanel
             Check(routes, check, findings, navigator, formatting),
             new RouteExchangeFooterViewModel(routes, exchange ?? Exchange(routes), dialogs ?? new NoDialogs()),
             ownShipFollows ?? (static _ => { }),
-            traffic);
+            traffic,
+            voyages);
     }
 
     /// <summary>The Check route content over <paramref name="check"/>, or over a check with no datasets and no route checks.</summary>

@@ -35,7 +35,9 @@ internal static class RouteTrafficServiceCollectionExtensions
                 sp.GetRequiredService<OwnShipSource>(),
                 () => helm?.FollowedMmsi,
                 sp.GetRequiredService<TimeProvider>(),
-                UiThread.RunOrPost);
+                UiThread.RunOrPost,
+                sp.GetService<Voyages.VoyageBindingService>(),
+                sp.GetService<SelectedVessel>());
         });
         services.AddSingleton(sp => new RouteTrafficViewModel(
             sp.GetRequiredService<RouteTrafficService>(),

@@ -56,6 +56,10 @@ internal sealed class VesselsPanelFixture : IDisposable
     /// <summary>Optional managed fleet state attached to the panel.</summary>
     public FleetState? Fleets { get; set; }
 
+    public Services.Voyages.VoyageBindingService? Voyages { get; set; }
+
+    public List<Routing.Route> ShownRoutes { get; } = [];
+
     public FakeMapHost Map { get; } = new();
 
     /// <summary>What the panel asked the app to do.</summary>
@@ -80,6 +84,8 @@ internal sealed class VesselsPanelFixture : IDisposable
                 Traffic = Traffic,
                 Tags = Tags,
                 Fleets = Fleets,
+                Voyages = Voyages,
+                ShowRoute = ShownRoutes.Add,
                 Selection = Selection,
                 Helm = Helm,
                 TimeFormat = new TestStationCharts.FixedTimeFormat(TimeFormat.Utc),

@@ -65,6 +65,13 @@ internal sealed record RouteTrafficSnapshot
 
     /// <summary>The vessels predicted to pass within <see cref="Limit"/>, soonest first.</summary>
     public IReadOnlyList<RouteTrafficVessel> Vessels { get; init; } = [];
+
+    /// <summary>
+    /// The fleet vessel the prediction is made from instead of own ship, when
+    /// it's selected and the active route is its route (#2151); otherwise
+    /// <see langword="null"/>.
+    /// </summary>
+    public string? SubjectName { get; init; }
 }
 
 /// <summary>A vessel predicted to pass close to own ship on its route.</summary>

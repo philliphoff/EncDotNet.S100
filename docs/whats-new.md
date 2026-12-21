@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Routes for fleet vessels in SoundCharts.** Assign an open route to a fleet
+  vessel from its detail in the **Vessels** panel or from the route's menu in
+  the **Routes** panel, or accept the offer when a received route names a fleet
+  vessel. SoundCharts shows whether it's on track, off track, delayed or
+  arrived, with the next waypoint, the distance to go and the ETA, draws a line
+  from a vessel off its route back to it, and can show Traffic ahead along the
+  vessel's route. See
+  [Assign a route to a fleet vessel](../src/EncDotNet.S100.Viewer/README.md#assign-a-route-to-a-fleet-vessel).
 - **Chart Only in SoundCharts.** **View** > **Appearance** > **Chart Only**
   (⇧⌘F, or Ctrl+Shift+F) hides the activity bar, panels, Time HUD and status
   bar so the chart takes the whole window. Panels you ask for still open. With

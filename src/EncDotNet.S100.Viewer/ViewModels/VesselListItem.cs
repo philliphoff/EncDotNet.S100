@@ -44,6 +44,8 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     private IReadOnlyList<VesselTagChip> _chips = [];
     private string? _tagNote;
     private bool _isMutedRow;
+    private string? _voyageText;
+    private VoyageTone _voyageTone;
 
     /// <summary>The vessel's feature id, <c>ais:&lt;mmsi&gt;</c>.</summary>
     public string Id { get; } = id;
@@ -183,6 +185,41 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     /// <summary>Whether the check shows.</summary>
     public bool IsAcknowledged => Mark == VesselAlertMark.Acknowledged;
 
+    /// <summary>How a fleet vessel is doing on its route: "On track · ETA +15 min" (#2151).</summary>
+    public string? VoyageText
+    {
+        get => _voyageText;
+        private set => Set(ref _voyageText, value);
+    }
+
+    /// <summary>The colour of <see cref="VoyageText"/>.</summary>
+    public VoyageTone VoyageTone
+    {
+        get => _voyageTone;
+        private set
+        {
+            if (!SetProperty(ref _voyageTone, value))
+                return;
+            OnPropertyChanged(nameof(IsVoyageCaution));
+            OnPropertyChanged(nameof(IsVoyageWarning));
+        }
+    }
+
+    /// <summary>Whether the voyage calls for attention.</summary>
+    public bool IsVoyageCaution => VoyageTone == VoyageTone.Caution;
+
+    /// <summary>Whether the voyage is off its route.</summary>
+    public bool IsVoyageWarning => VoyageTone == VoyageTone.Warning;
+
+    /// <summary>Shows how the vessel is doing on its route, or nothing.</summary>
+    /// <param name="text">The status, or <see langword="null"/> when it has no route.</param>
+    /// <param name="tone">Its colour.</param>
+    public void SetVoyage(string? text, VoyageTone tone)
+    {
+        VoyageText = text;
+        VoyageTone = tone;
+    }
+
     /// <summary>Whether the crossed-out bell shows.</summary>
     public bool IsMuted => Mark == VesselAlertMark.Muted;
 
@@ -196,6 +233,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         TimeText,
         NoteText,
         Summary,
+        VoyageText,
         Chips.Count == 0 ? null : string.Join(", ", Chips.Select(c => c.Name)),
         TagNote);
 

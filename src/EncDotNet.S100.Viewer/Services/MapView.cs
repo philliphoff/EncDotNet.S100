@@ -64,6 +64,9 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private RouteFindingsService? _routeFindings;
     private RouteTraffic.RouteTrafficService? _routeTraffic;
     private DynamicSources.Ais.VesselTrafficState? _vesselTraffic;
+    private Voyages.VoyageBindingService? _voyages;
+    private DynamicSources.Ais.SelectedVessel? _selectedVessel;
+    private bool _drawsVoyages;
     private IMarinerSettingsProvider? _routeMariner;
     private ITimeFormatProvider? _routeTimeFormat;
     private float _routeCheckLegendReserve;
@@ -742,6 +745,19 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (_routeTraffic is not null)
             _routeTraffic.Changed += OnRouteTrafficChanged;
 
+        // Fleet vessels' routes (#2151): the selected one's route stands out,
+        // and a vessel off its route is tethered to it.
+        _voyages = services.GetService<Voyages.VoyageBindingService>();
+        _selectedVessel = services.GetService<DynamicSources.Ais.SelectedVessel>();
+        if (_voyages is not null)
+        {
+            _voyages.BindingsChanged += OnRouteStoreChanged;
+            _voyages.Changed += OnVoyagesChanged;
+        }
+
+        if (_selectedVessel is not null)
+            _selectedVessel.Changed += OnRouteStoreChanged;
+
         // #959 C6: clicking a finding's marker selects it; clicking a cluster zooms in.
         Pane.MapControl.AddHandler(InputElement.PointerPressedEvent, OnMapPointerPressedForCheck, RoutingStrategies.Tunnel);
 
@@ -811,6 +827,39 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         }
     }
 
+    private void OnVoyagesChanged(object? sender, EventArgs e)
+    {
+        // Assessed every few seconds, mostly with no vessel off its route before or after.
+        if (_drawsVoyages || _voyages?.Assessments.Values.Any(a => a.Status is Tracking.Voyage.VoyageStatus.OffTrack or Tracking.Voyage.VoyageStatus.Diverted) == true)
+            OnRouteStoreChanged(sender, e);
+    }
+
+    // The route of the fleet vessel selected in the Vessels panel.
+    private Routing.Route? HighlightedVoyageRoute()
+    {
+        if (_voyages is null || _selectedVessel?.Mmsi is not { } mmsi
+            || _voyages.Fleets.FindProfile(mmsi) is not { } vessel)
+        {
+            return null;
+        }
+
+        return _voyages.RouteOf(vessel.Key);
+    }
+
+    private Tools.VoyageOverlay? BuildVoyageOverlay(MeasureOverlayAppearance appearance)
+    {
+        if (_voyages is null)
+            return null;
+        var inputs = new List<Tools.VoyageMapInput>();
+        foreach (var (key, assessment) in _voyages.Assessments)
+        {
+            if (_voyages.Fleets.FindProfile(key) is { } vessel)
+                inputs.Add(new Tools.VoyageMapInput(Voyages.VoyageBindingService.NameOf(vessel), assessment, _voyages.PositionOf(key)));
+        }
+
+        return Tools.VoyageOverlay.Build(inputs, appearance);
+    }
+
     private void OnRouteStoreChanged(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(RebuildRouteOverlay);
 
@@ -823,6 +872,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (_disposed || _routeOverlayLayer is null || _routeStore is null || _routeAppearance is null)
             return;
 
+        var voyages = BuildVoyageOverlay(_routeAppearance.Current);
+        _drawsVoyages = voyages is not null;
         RouteOverlayLayer.Update(
             _routeOverlayLayer,
             _routeStore.Routes,
@@ -852,7 +903,9 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 _routeTraffic?.SelectedMmsi,
                 TimeSpan.FromMinutes(_vesselTraffic?.Current.CourseVectorMinutes ?? 0),
                 _routeAppearance.Current,
-                _routeTimeFormat?.Current ?? TimeFormat.Local));
+                _routeTimeFormat?.Current ?? TimeFormat.Local),
+            HighlightedVoyageRoute(),
+            voyages);
         Host.RequestRedraw();
     }
 
@@ -965,6 +1018,14 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _routeFindings.Changed -= OnRouteStoreChanged;
         if (_routeTraffic is not null)
             _routeTraffic.Changed -= OnRouteTrafficChanged;
+        if (_voyages is not null)
+        {
+            _voyages.BindingsChanged -= OnRouteStoreChanged;
+            _voyages.Changed -= OnVoyagesChanged;
+        }
+
+        if (_selectedVessel is not null)
+            _selectedVessel.Changed -= OnRouteStoreChanged;
 
         foreach (var reg in _dynamicSourceRegistrations) reg.Dispose();
         _dynamicSourceRegistrations.Clear();
