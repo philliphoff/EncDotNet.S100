@@ -2,7 +2,8 @@
 
 An add-in is a separate program that supplies data to SoundCharts, such as AIS
 targets or own ship's position, without being built into it. It can be written
-in any language that can serve gRPC. This page explains how SoundCharts finds,
+in any language that can serve gRPC; [Add-in protocol](addin-protocol.md) has
+the rules it follows. This page explains how SoundCharts finds,
 reviews, starts and talks to add-ins, and which packages take part. To write
 one, see [Create an add-in](create-an-addin.md).
 
@@ -34,6 +35,8 @@ can start it with only the environment and secrets it was given.
 |---|---|---|
 | [`EncDotNet.S100.Addins.Protocol`](../src/EncDotNet.S100.Addins.Protocol/README.md) | Both sides | The `.proto` contracts and generated gRPC types, the capability identifiers and the handshake constants |
 | [`EncDotNet.S100.Addins.Sdk`](../src/EncDotNet.S100.Addins.Sdk/README.md) | .NET add-ins | The listener, `READY` handshake and `AddinHost` service, typed options, identity and environment |
+| [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md), [`.Position`](../src/EncDotNet.S100.Addins.Sdk.Position/README.md), [`.Sonar`](../src/EncDotNet.S100.Addins.Sdk.Sonar/README.md) | .NET add-ins | A provider base class per capability: the add-in reports records, and the package follows the capability's protocol |
+| [`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md) | Add-in tests | Runs or starts an add-in, test clients per capability, and conformance suites that work with an add-in in any language |
 | [`EncDotNet.S100.Addins.Host`](../src/EncDotNet.S100.Addins.Host/README.md) | Hosts | Discovery, fingerprints, the trust store, process start, supervision and restart, secret scoping |
 | [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
@@ -173,6 +176,7 @@ on the `READY` line.
 ## See also
 
 - [Create an add-in](create-an-addin.md)
+- [Add-in protocol](addin-protocol.md), the rules an add-in in any language follows
 - [AIS vessel tracking](ais-tracking.md#connect-an-out-of-process-or-remote-grpc-ais-add-in)
 - Design notes: [Target tracking, aggregated AIS and add-ins](design/ais-tracking-and-addins.md),
   [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md),

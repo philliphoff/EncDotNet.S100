@@ -1,17 +1,23 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
+    <AddinId>sample.sonar.seabed</AddinId>
+    <AddinVersion>1.0.0</AddinVersion>
+    <AddinDisplayName>Sample sonar</AddinDisplayName>
+    <AddinDescription>Sends a made-up seabed with a shoal on it, to show how a sonar add-in works.</AddinDescription>
+    <AddinPublisher>SoundCharts</AddinPublisher>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Sonar\EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
+    <!-- A package reference brings the generator and the targets; a project reference needs both named. -->
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Grpc.AspNetCore" />
-    <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
-  </ItemGroup>
+  <Import Project="..\..\src\EncDotNet.S100.Addins.Sdk\build\EncDotNet.S100.Addins.Sdk.targets" />
 
 </Project>

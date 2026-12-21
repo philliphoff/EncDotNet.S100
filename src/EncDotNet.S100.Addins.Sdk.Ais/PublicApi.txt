@@ -1,0 +1,108 @@
+namespace EncDotNet.S100.Addins.Sdk.Ais
+{
+    public static class AisAddinBuilderExtensions
+    {
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddAisProvider<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TProvider>(this EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder)
+            where TProvider : EncDotNet.S100.Addins.Sdk.Ais.AisProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider { }
+    }
+    public sealed class AisArea : System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisArea>
+    {
+        public AisArea(double South, double West, double North, double East) { }
+        public double East { get; init; }
+        public double North { get; init; }
+        public double South { get; init; }
+        public double West { get; init; }
+        public bool Contains(double latitude, double longitude) { }
+    }
+    public sealed class AisDimensions : System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisDimensions>
+    {
+        public AisDimensions(double LengthMetres, double BeamMetres, double BowOffsetMetres, double PortOffsetMetres) { }
+        public double BeamMetres { get; init; }
+        public double BowOffsetMetres { get; init; }
+        public double LengthMetres { get; init; }
+        public double PortOffsetMetres { get; init; }
+    }
+    public sealed class AisFilter
+    {
+        public AisFilter(System.Collections.Generic.IEnumerable<EncDotNet.S100.Addins.Sdk.Ais.AisArea> areas, System.Collections.Generic.IEnumerable<uint> mmsis) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Ais.AisArea> Areas { get; }
+        public System.Collections.Generic.IReadOnlyList<uint> Mmsis { get; }
+        public static EncDotNet.S100.Addins.Sdk.Ais.AisFilter Everything { get; }
+        public bool Accepts(EncDotNet.S100.Addins.Sdk.Ais.AisReport report) { }
+        public bool Accepts(uint mmsi) { }
+        public bool Accepts(uint mmsi, double latitude, double longitude) { }
+        public bool IsInAreas(double latitude, double longitude) { }
+    }
+    public sealed class AisPositionReport : EncDotNet.S100.Addins.Sdk.Ais.AisReport, System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisPositionReport>
+    {
+        public AisPositionReport() { }
+        public double? CourseOverGroundDegrees { get; init; }
+        public double? HeadingDegrees { get; init; }
+        public required double Latitude { get; init; }
+        public required double Longitude { get; init; }
+        public int? NavigationStatus { get; init; }
+        public double? RateOfTurnDegreesPerMinute { get; init; }
+        public double? SpeedOverGroundKnots { get; init; }
+    }
+    public abstract class AisProvider
+    {
+        public virtual double MaxAreaSpanDegrees { get; }
+        public virtual bool ReportsLostTargets { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
+    }
+    public enum AisProviderState
+    {
+        Connecting = 0,
+        Streaming = 1,
+        Reconnecting = 2,
+        AuthenticationFailed = 3,
+        RateLimited = 4,
+        Error = 5,
+    }
+    public abstract class AisProvider<TOptions> : EncDotNet.S100.Addins.Sdk.Ais.AisProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        protected AisProvider() { }
+        protected virtual System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Sdk.Ais.AisReport> ReadAsync(EncDotNet.S100.Addins.Sdk.Ais.IAisSession<TOptions> session, System.Threading.CancellationToken cancellationToken) { }
+        protected virtual System.Threading.Tasks.Task RunAsync(EncDotNet.S100.Addins.Sdk.Ais.IAisSession<TOptions> session, System.Threading.CancellationToken cancellationToken) { }
+    }
+    public abstract class AisReport : System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisReport>
+    {
+        public required uint Mmsi { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public sealed class AisStaticData : EncDotNet.S100.Addins.Sdk.Ais.AisReport, System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisStaticData>
+    {
+        public AisStaticData() { }
+        public string? CallSign { get; init; }
+        public string? Destination { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Ais.AisDimensions? Dimensions { get; init; }
+        public double? DraughtMetres { get; init; }
+        public System.DateTimeOffset? EstimatedArrival { get; init; }
+        public uint? ImoNumber { get; init; }
+        public int ShipType { get; init; }
+        public string? VesselName { get; init; }
+    }
+    public sealed class AisSubscription : System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisSubscription>
+    {
+        public AisSubscription() { }
+        public bool IncludePositions { get; init; }
+        public bool IncludeStaticData { get; init; }
+    }
+    public sealed class AisTargetLost : EncDotNet.S100.Addins.Sdk.Ais.AisReport, System.IEquatable<EncDotNet.S100.Addins.Sdk.Ais.AisTargetLost>
+    {
+        public AisTargetLost() { }
+    }
+    public interface IAisSession<out TOptions>
+        where out TOptions :  class
+    {
+        EncDotNet.S100.Addins.Sdk.Ais.AisFilter Filter { get; }
+        TOptions Options { get; }
+        EncDotNet.S100.Addins.Protocol.Ais.V1.AisSubscribeCommand Raw { get; }
+        EncDotNet.S100.Addins.Sdk.Ais.AisSubscription Subscription { get; }
+        void Report(EncDotNet.S100.Addins.Sdk.Ais.AisReport report);
+        System.Threading.Tasks.ValueTask ReportAsync(EncDotNet.S100.Addins.Sdk.Ais.AisReport report, System.Threading.CancellationToken cancellationToken = default);
+        void SetStatus(EncDotNet.S100.Addins.Sdk.Ais.AisProviderState state, string? message = null);
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Ais.AisFilter> WaitForFilterChangeAsync(System.Threading.CancellationToken cancellationToken);
+    }
+}

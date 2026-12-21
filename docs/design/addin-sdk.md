@@ -1,8 +1,11 @@
 # Add-in SDK for .NET
 
 > Status: **Partly built**. Step 1, hosting and options
-> ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)), is built; the
-> other steps are proposed. Builds on
+> ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)), and step 2,
+> capability packages and tests
+> ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)), are built;
+> [As built](#as-built) lists where they differ from this proposal. The other
+> steps are proposed. Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md)
 > and [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md).
 > Nothing here changes the wire protocol or the host.
@@ -73,13 +76,13 @@ Some rules are easy to break and aren't visible in the generated types:
 | `EncDotNet.S100.Addins.Sdk` | `AddinApplication` (transport, handshake, lifecycle service, logging to stderr, stdin watch), typed options and their binding and validation, `IAddinEnvironment`, health reporting |
 | `EncDotNet.S100.Addins.Sdk.Ais` | `AisProvider<TOptions>`, `IAisSession<TOptions>` and the AIS records |
 | `EncDotNet.S100.Addins.Sdk.Position` | `PositionProvider<TOptions>`, `IPositionSession<TOptions>` and the position records |
+| `EncDotNet.S100.Addins.Sdk.Sonar` | `SonarProvider<TOptions>`, `ISonarSession<TOptions>` and the sonar records |
 | `EncDotNet.S100.Addins.Sdk.Build` | MSBuild targets and the source generator: the options schema, `addin.json` and the add-in folder on publish |
 | `EncDotNet.S100.Addins.Sdk.Testing` | `AddinTestHost`, a test client per capability, and a conformance suite per capability |
 | `EncDotNet.S100.Addins.Templates` | `dotnet new s100-addin` |
 
-Each further capability adds one `Sdk.<Capability>` package. `sonar.provider.v1`
-([Sonar inputs](sonar-inputs.md#add-ins)), now in the protocol, would add
-`EncDotNet.S100.Addins.Sdk.Sonar`.
+Each further capability adds one `Sdk.<Capability>` package, as
+`sonar.provider.v1` ([Sonar inputs](sonar-inputs.md#add-ins)) did.
 
 Reading SoundCharts' own ship, depths and other context from an add-in is a
 protocol and host change, proposed separately in
@@ -391,12 +394,43 @@ The questions left open in the first draft were settled on 2026-12-20.
    `docs/addin-protocol.md`, that states them for an add-in in any language.
    The conformance suites test the same rules.
 
+## As built
+
+Steps 1 and 2 differ from the proposal above in these ways:
+
+- **Shared streaming core.** It's a set of public helpers in
+  `EncDotNet.S100.Addins.Sdk.Streaming`, not a base class:
+  `AddinEventQueue<TItem, TStatus>` batches events and keeps the latest
+  status, and `AddinStreams` reads commands and runs a provider against the
+  queue. Each capability package writes its own session, mapping and call.
+- **Units.** The records use `double` with the unit in the name, such as
+  `SpeedOverGroundKnots`, not quantity types: those are in Core, which an
+  add-in doesn't reference.
+- **Features.** There's no `Features` flags property. The SDK applies the
+  area and MMSI filter itself, so `GetCapabilities` always reports filter
+  support; the provider overrides virtual properties for the rest, such as
+  `ReportsLostTargets`, `MaxAreaSpanDegrees` or `ProvidesHeading`.
+- **Filtering.** The SDK drops reports the filter or the subscription doesn't
+  want, so a provider doesn't have to call `Filter.Accepts`. It can still use
+  `Filter` and `WaitForFilterChangeAsync` to ask its source for less.
+- **Position queries.** `GetCurrentPositionAsync` is a provider override
+  that's given the latest fix of a running subscription. Returning `null`
+  ends the call with `UNIMPLEMENTED`, which the host answers by subscribing.
+- **Sonar.** `EncDotNet.S100.Addins.Sdk.Sonar` was added in step 2.
+- **Testing.** `AddinTestHost.StartAsync` takes a delegate that configures the
+  builder, rather than a `Program` type. `StartProcessAsync` starts the
+  program itself, as the host does, rather than through
+  `OutOfProcAddinHost`, so the testing package doesn't depend on the host.
+  Each conformance suite takes a channel and returns a report of named
+  checks, so it works with an add-in in any language. `EncDotNet.S100.Addins.Tests`
+  runs the suites against the sample add-ins through `OutOfProcAddinHost`.
+
 ## Work breakdown
 
 1. **Hosting and options** ([#2165](https://github.com/philliphoff/EncDotNet.S100/issues/2165)). `EncDotNet.S100.Addins.Sdk` with
    `AddinApplication`, `IAddinEnvironment`, health, and the options source
    generator. Rewrite the sample add-in on it.
-2. **Capability packages and tests** ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)). `Sdk.Ais`, `Sdk.Position` on the shared
+2. **Capability packages and tests** ([#2166](https://github.com/philliphoff/EncDotNet.S100/issues/2166)). `Sdk.Ais`, `Sdk.Position` and `Sdk.Sonar` on the shared
    streaming core, `Sdk.Testing` with the conformance suites, and the
    `docs/addin-protocol.md` reference page. Run the suites from
    `EncDotNet.S100.Addins.Tests`.
