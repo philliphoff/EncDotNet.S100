@@ -73,6 +73,8 @@ grants when allowing the add-in.
 | Service | What the add-in reads |
 |---|---|
 | `host.ownship.v1` | Own ship's position, course, speed, heading and rate of turn, where the fix came from, and the vessel's dimensions |
+| `host.environment.v1` | Every depth at given points, from S-102, the charts and the sonar, with where each came from, and the water level on each at a time |
+| `host.view.v1` | The area, scale and time each map shows, which map is active, and the palette |
 
 An add-in lists the services it reads in `hostServices` in `addin.json`.
 SoundCharts serves them on a second socket for each start, with a token, and

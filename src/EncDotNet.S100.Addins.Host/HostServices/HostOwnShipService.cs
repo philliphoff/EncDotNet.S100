@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using EncDotNet.S100.Addins.Protocol.Host.V1;
 using Grpc.Core;
 
@@ -7,9 +6,6 @@ namespace EncDotNet.S100.Addins.Host.HostServices;
 /// <summary>Serves <c>host.ownship.v1</c> from an <see cref="IHostOwnShipSource"/>.</summary>
 internal sealed class HostOwnShipService : OwnShip.OwnShipBase
 {
-    /// <summary>The interval <c>Watch</c> uses when the add-in doesn't ask for one.</summary>
-    internal static readonly TimeSpan DefaultWatchInterval = TimeSpan.FromSeconds(1);
-
     /// <summary>The shortest interval <c>Watch</c> allows.</summary>
     internal static readonly TimeSpan MinimumWatchInterval = TimeSpan.FromMilliseconds(200);
 
@@ -25,42 +21,17 @@ internal sealed class HostOwnShipService : OwnShip.OwnShipBase
     public override Task<OwnShipState> Get(GetOwnShipRequest request, ServerCallContext context) =>
         Task.FromResult(ToState(_source.Read(), context.GetAddinCaller()));
 
-    public override async Task Watch(WatchOwnShipRequest request, IServerStreamWriter<OwnShipState> responseStream, ServerCallContext context)
+    public override Task Watch(WatchOwnShipRequest request, IServerStreamWriter<OwnShipState> responseStream, ServerCallContext context)
     {
         var caller = context.GetAddinCaller();
-        var interval = request.MinIntervalMs == 0
-            ? DefaultWatchInterval
-            : TimeSpan.FromMilliseconds(Math.Max(request.MinIntervalMs, MinimumWatchInterval.TotalMilliseconds));
-        var ct = context.CancellationToken;
-
-        // One pending change is enough: the state is read afresh when it's sent.
-        var changes = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
-        EventHandler onChanged = (_, _) => changes.Writer.TryWrite(true);
-        _source.Changed += onChanged;
-        try
-        {
-            OwnShipState? last = null;
-            while (true)
-            {
-                var state = ToState(_source.Read(), caller);
-                if (!state.Equals(last))
-                {
-                    await responseStream.WriteAsync(state, ct).ConfigureAwait(false);
-                    last = state;
-                    await Task.Delay(interval, _time, ct).ConfigureAwait(false);
-                }
-
-                await changes.Reader.ReadAsync(ct).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            // The add-in ended the call.
-        }
-        finally
-        {
-            _source.Changed -= onChanged;
-        }
+        return HostWatch.RunAsync(
+            () => ToState(_source.Read(), caller),
+            handler => _source.Changed += handler,
+            handler => _source.Changed -= handler,
+            HostWatch.Interval(request.MinIntervalMs, MinimumWatchInterval),
+            _time,
+            responseStream,
+            context.CancellationToken);
     }
 
     internal static OwnShipState ToState(HostOwnShip ownShip, AddinCaller caller)

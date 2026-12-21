@@ -49,7 +49,10 @@ For how add-ins work, see [Add-ins](../../docs/addins.md); to write one, see
   didn't declare are refused and logged. `HostInfo` is always served.
   `AddinHostServiceDefinition.OwnShip` serves `host.ownship.v1` from an
   `IHostOwnShipSource`, which the host implements; the add-in never gets back
-  a fix it supplied itself. `AddinHostServiceDefinition.Create` adds any other
+  a fix it supplied itself. `AddinHostServiceDefinition.Environment` serves
+  `host.environment.v1` from an `IHostEnvironmentSource`, and
+  `AddinHostServiceDefinition.View` serves `host.view.v1` from an
+  `IHostViewSource`. `AddinHostServiceDefinition.Create` adds any other
   gRPC service, which reads its caller with `ServerCallContext.GetAddinCaller`.
 - **Data-driven Settings UI (`AddinOptionSchemaMapper`):** Converts static
   `AddinManifestFile` options or protobuf `OptionFieldSchema` entries into

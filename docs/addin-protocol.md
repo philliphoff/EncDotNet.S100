@@ -205,6 +205,7 @@ the token as the `s100-addin-host-token` metadata entry on each call.
 | Without the token, or with a wrong one | `UNAUTHENTICATED` |
 | To a service the add-in didn't declare | `PERMISSION_DENIED`, and SoundCharts logs it |
 | To a service the host doesn't have | `UNIMPLEMENTED` |
+| With arguments the service refuses, such as too many points | `INVALID_ARGUMENT` |
 
 `HostInfo.GetServices` always answers. It gives the host's name and, for each
 service the add-in declared or the host serves, whether it's
@@ -232,6 +233,49 @@ A remote endpoint gets no host services.
   from the calling add-in, `fix` is unset and `fix_withheld` is true.
 - SoundCharts has no draught or air draft for own ship yet, so
   `draught_metres` and `air_draft_metres` are unset.
+
+### host.environment.v1
+
+`encdotnet.s100.host.v1.HostEnvironment`, in `host/v1/environment.proto`.
+
+- `SampleDepth` takes from 1 to 1,000 WGS 84 points and answers with one
+  sample for each, in the same order. More, none, or a point outside
+  ±90° and ±180° fails with `INVALID_ARGUMENT`.
+- A sample says what the loaded charts show at the point (`water_mask`), and
+  lists every depth there, not one: each S-102 surface's value, finest grid
+  first; then each chart cell's dredged area and depth area, or its nearest
+  sounding where it has neither, finest cell first; then the sonar's.
+- Each value gives its kind, depth in metres (positive down; an area's
+  minimum, with its maximum when charted), vertical datum, product, dataset
+  and the grid cell or feature it came from, and the uncertainty when the
+  data has one. `preferred` marks the one SoundCharts uses for the route
+  check and the pick report: S-102 first, then a dredged area, a depth area
+  and a sounding, from the finest chart.
+- With `time_unix_ms`, each charted value has the water level at that time,
+  from S-104 or a tide prediction: whether it applies to that value's datum,
+  its height and where it came from, and `depth_with_water_level_metres`
+  when it applies. Without a time, no water level is read.
+- The sonar's value is there only while the sonar is on and has a confirmed
+  depth at the point. `sonar_mode` says whether it's live, simulated or a
+  recording, and `depth_reference` is `DEPTH_REFERENCE_WATERLINE` when
+  SoundCharts couldn't reduce it to a datum. It's never preferred.
+- SoundCharts doesn't report a survey date or zone of confidence yet.
+
+### host.view.v1
+
+`encdotnet.s100.host.v1.View`, in `host/v1/view.proto`.
+
+- `Get` answers with each map SoundCharts shows (two when the map is split),
+  which is active, and the palette.
+- A map gives the area it shows (`extent`, with `east` less than `west`
+  across the antimeridian), its scale at the centre, and its time. A map
+  whose time follows the clock has `follows_clock` and its offset from the
+  clock, `clock_offset_ms`, rather than a time; otherwise `time_unix_ms` is
+  its time, unset when no time-dependent data is loaded.
+- `Watch` sends the view now, then again when it changes, no more often than
+  `min_interval_ms`. `0` means once a second, and SoundCharts raises anything
+  under 250 ms to 250 ms: the view changes on every frame of a pan. The clock
+  moving on doesn't change a map that follows it.
 
 ## Remote endpoints
 

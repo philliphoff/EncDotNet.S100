@@ -144,6 +144,61 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
 
     /// <inheritdoc />
     /// <remarks>
+    /// Every cell whose coverage contains the point is read, not only the
+    /// finest, since a caller choosing a depth may want to compare them.
+    /// </remarks>
+    public IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position)
+    {
+        var (latitude, longitude) = (position.Latitude, position.Longitude);
+        var result = new List<ChartedDepth>();
+        foreach (var grid in _grids)
+        {
+            if (grid.Sample(latitude, longitude) is { } depth)
+            {
+                result.Add(depth);
+            }
+        }
+
+        var covering = new List<S101Index>();
+        foreach (var cell in _cells)
+        {
+            if (Contains(cell.Bounds, latitude, longitude, padDegrees: 0.01) && cell.Covers(latitude, longitude))
+            {
+                covering.Add(cell);
+            }
+        }
+
+        // Finest first; cells of one scale keep their load order.
+        foreach (var cell in covering.Select((cell, index) => (cell, index))
+            .OrderBy(c => c.cell.Rank, Comparer<CellRank?>.Create(CellScaleRanking.Compare))
+            .ThenBy(c => c.index)
+            .Select(c => c.cell))
+        {
+            var datum = cell.SoundingDatumAt(latitude, longitude);
+            var dredged = cell.DredgedAreaAt(latitude, longitude, datum);
+            var area = cell.DepthAreaAt(latitude, longitude, datum);
+            if (dredged is not null)
+            {
+                result.Add(dredged);
+            }
+
+            if (area is not null)
+            {
+                result.Add(area);
+            }
+
+            if (dredged is null && area is null
+                && cell.NearestSounding(latitude, longitude, _maxSoundingDistance, datum) is { } sounding)
+            {
+                result.Add(sounding);
+            }
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
     /// The S-101 depth and dredged areas of each overlapping cell are filled
     /// row by row (<see cref="GridScanline"/>), the finest cells at each point
     /// win as in <see cref="Sample(GeoPosition)"/>, and S-102 replaces them

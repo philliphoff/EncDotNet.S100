@@ -20,6 +20,12 @@ public static class AddinHostServices
     /// <summary>Service identifier of own ship: position, motion and the vessel's dimensions.</summary>
     public const string OwnShipV1 = "host.ownship.v1";
 
+    /// <summary>Service identifier of the environment: depths, with their sources and the water level, at given points.</summary>
+    public const string EnvironmentV1 = "host.environment.v1";
+
+    /// <summary>Service identifier of the view: the areas, scales and times the host's maps show, and the display palette.</summary>
+    public const string ViewV1 = "host.view.v1";
+
     /// <summary>
     /// Environment variable that gives a local add-in the path of the Unix
     /// domain socket on which the host serves the host-context services. Unset

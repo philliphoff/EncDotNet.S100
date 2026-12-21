@@ -86,6 +86,34 @@ public sealed class AddinHostServiceDefinition
             new HostOwnShipService(source, timeProvider));
     }
 
+    /// <summary>
+    /// Defines <see cref="AddinHostServices.EnvironmentV1"/>, reading depths
+    /// and water levels from <paramref name="source"/>.
+    /// </summary>
+    /// <param name="source">The water as the host's loaded data describes it.</param>
+    /// <returns>The definition.</returns>
+    public static AddinHostServiceDefinition Environment(IHostEnvironmentSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return Create(
+            AddinHostServices.EnvironmentV1,
+            Protocol.Host.V1.HostEnvironment.Descriptor.FullName,
+            new HostEnvironmentService(source));
+    }
+
+    /// <summary>Defines <see cref="AddinHostServices.ViewV1"/>, reading the view from <paramref name="source"/>.</summary>
+    /// <param name="source">What the host's maps show.</param>
+    /// <param name="timeProvider">Optional clock that spaces the states <c>Watch</c> sends.</param>
+    /// <returns>The definition.</returns>
+    public static AddinHostServiceDefinition View(IHostViewSource source, TimeProvider? timeProvider = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return Create(
+            AddinHostServices.ViewV1,
+            Protocol.Host.V1.View.Descriptor.FullName,
+            new HostViewService(source, timeProvider));
+    }
+
     internal void Register(IServiceCollection services) => _register(services);
 
     internal void Map(IEndpointRouteBuilder endpoints) => _map(endpoints);

@@ -130,7 +130,7 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
               "version": "1.0.0",
               "executable": "dotnet",
               "capabilities": ["ais.provider.v1"],
-              "hostServices": ["host.ownship.v1", "host.tides.v1"]
+              "hostServices": ["host.ownship.v1", "host.environment.v1", "host.view.v1", "host.tides.v1"]
             }
             """);
         await using var manager = new AddinHostManager([paths.AddinsDirectory], new JsonAddinTrustStore(paths.AddinTrustFilePath));
@@ -139,6 +139,8 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
         Assert.Equal(
             [
                 $"{Strings.Addins_HostService_OwnShipV1} (host.ownship.v1)",
+                $"{Strings.Addins_HostService_EnvironmentV1} (host.environment.v1)",
+                $"{Strings.Addins_HostService_ViewV1} (host.view.v1)",
                 string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Addins_HostService_UnknownFormat, "host.tides.v1"),
             ],
             dialogVm.HostServices);
@@ -147,7 +149,7 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
         Assert.True(dialogHost.IsShown("AddinReview.HostServices"));
         dialogHost.Click(dialogHost.Find<Button>("AddinReview.Allow"));
 
-        Assert.Equal(["host.ownship.v1", "host.tides.v1"], manager.Get("acme.alarm")!.TrustRecord?.HostServices);
+        Assert.Equal(["host.ownship.v1", "host.environment.v1", "host.view.v1", "host.tides.v1"], manager.Get("acme.alarm")!.TrustRecord?.HostServices);
     }
 
     [Fact]

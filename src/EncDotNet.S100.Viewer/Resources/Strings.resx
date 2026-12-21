@@ -12929,6 +12929,12 @@
   <data name="Addins_HostService_OwnShipV1" xml:space="preserve">
     <value>Your vessel's position, course, speed and dimensions</value>
   </data>
+  <data name="Addins_HostService_EnvironmentV1" xml:space="preserve">
+    <value>Depths and water levels from your charts, tides and sonar</value>
+  </data>
+  <data name="Addins_HostService_ViewV1" xml:space="preserve">
+    <value>What your maps show: the area, scale, time and colours</value>
+  </data>
   <data name="Addins_HostService_UnknownFormat" xml:space="preserve">
     <value>{0}, which this version of SoundCharts doesn't have</value>
   </data>

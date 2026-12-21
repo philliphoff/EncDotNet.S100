@@ -1,0 +1,172 @@
+syntax = "proto3";
+
+package encdotnet.s100.host.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Host.V1";
+
+// The environment ("host.environment.v1"): what the host's loaded data says
+// about the water at a place. Reading it needs the user's grant: the add-in
+// lists "host.environment.v1" in hostServices in addin.json.
+service HostEnvironment {
+  // Every depth the host has at each point, with where it came from, and
+  // with a time, the water level on it. The host refuses an empty list or
+  // more than 1,000 points with INVALID_ARGUMENT.
+  rpc SampleDepth(SampleDepthRequest) returns (SampleDepthResponse);
+}
+
+// A WGS 84 position, in degrees.
+message GeoPoint {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+message SampleDepthRequest {
+  // The points, from 1 to 1,000.
+  repeated GeoPoint points = 1;
+  // When to read the water level, in Unix milliseconds. Unset: the host
+  // reads no water level, and each value's water_level is unset.
+  optional int64 time_unix_ms = 2;
+}
+
+message SampleDepthResponse {
+  // One sample for each point, in the order asked.
+  repeated DepthSample samples = 1;
+}
+
+enum WaterMask {
+  WATER_MASK_UNSPECIFIED = 0;
+  // A loaded chart covers the point and doesn't chart land there.
+  WATER_MASK_WATER = 1;
+  // A loaded chart charts land at the point.
+  WATER_MASK_LAND = 2;
+  // No loaded chart covers the point.
+  WATER_MASK_UNCHARTED = 3;
+}
+
+message DepthSample {
+  GeoPoint point = 1;
+  WaterMask water_mask = 2;
+  // Every depth at the point, empty when there's none: S-102 surfaces
+  // first, finest grid first; then each chart cell's dredged area and depth
+  // area, or its nearest sounding where it has neither, finest cell first;
+  // then the live sonar. The add-in chooses which to use; preferred marks
+  // the one the host uses.
+  repeated DepthValue values = 3;
+}
+
+enum DepthKind {
+  DEPTH_KIND_UNSPECIFIED = 0;
+  // An S-102 bathymetric surface cell.
+  DEPTH_KIND_BATHYMETRY = 1;
+  // An S-101 DredgedArea: depth_metres is its minimum depth (DRVAL1).
+  DEPTH_KIND_DREDGED_AREA = 2;
+  // An S-101 DepthArea: depth_metres is its minimum depth (DRVAL1) and
+  // maximum_depth_metres its maximum (DRVAL2).
+  DEPTH_KIND_DEPTH_AREA = 3;
+  // The nearest S-101 Sounding; sounding_distance_metres says how far.
+  DEPTH_KIND_SOUNDING = 4;
+  // The host's sonar.
+  DEPTH_KIND_LIVE_SONAR = 5;
+}
+
+enum DepthReference {
+  DEPTH_REFERENCE_UNSPECIFIED = 0;
+  // Below the vertical datum in vertical_datum, or an undeclared one when
+  // it's unset.
+  DEPTH_REFERENCE_VERTICAL_DATUM = 1;
+  // Below the water surface when it was observed: a sonar depth the host
+  // couldn't reduce to a datum.
+  DEPTH_REFERENCE_WATERLINE = 2;
+}
+
+enum SonarMode {
+  SONAR_MODE_UNSPECIFIED = 0;
+  // Measured now.
+  SONAR_MODE_LIVE = 1;
+  // Made up by a simulator: not an observation.
+  SONAR_MODE_SIMULATED = 2;
+  // Measured earlier and played back.
+  SONAR_MODE_RECORDED = 3;
+}
+
+message DepthValue {
+  DepthKind kind = 1;
+  // Depth in metres, positive down; negative for a drying height. For an
+  // area, its minimum depth.
+  double depth_metres = 2;
+  // For a depth area, its maximum depth in metres, when charted.
+  optional double maximum_depth_metres = 3;
+  DepthReference depth_reference = 4;
+  // The vertical datum as an S-100 code (S-100 Part 1, vertical datum
+  // codes; mean lower low water is 12), when declared.
+  optional int32 vertical_datum = 5;
+  // The product, such as "S-102" or "S-101"; empty for the sonar.
+  string product = 6;
+  // The dataset or cell; for the sonar, the sonar input.
+  string dataset_id = 7;
+  // Where in the dataset: an S-102 grid cell as "row,col", or an S-101
+  // feature's record id.
+  string reference = 8;
+  // The vertical uncertainty in metres, when the data has one.
+  optional double uncertainty_metres = 9;
+  // For a sounding, its distance from the point in metres.
+  optional double sounding_distance_metres = 10;
+  // Whether this is the depth the host uses at the point (S-102 first,
+  // then a dredged area, a depth area and a sounding, from the finest
+  // chart). The sonar is never preferred.
+  bool preferred = 11;
+  // With a time, the water level at that time and whether it applies to
+  // this depth; unset without a time, and for the sonar.
+  WaterLevel water_level = 12;
+  // The depth plus the water level, in metres, when the water level
+  // applies (status APPLIED).
+  optional double depth_with_water_level_metres = 13;
+  // For the sonar: whether it's live, simulated or recorded, the input's
+  // name, and when the depth was observed, in Unix milliseconds.
+  SonarMode sonar_mode = 14;
+  string source_name = 15;
+  optional int64 observed_unix_ms = 16;
+}
+
+enum WaterLevelStatus {
+  WATER_LEVEL_STATUS_UNSPECIFIED = 0;
+  // Read and applied to the depth.
+  WATER_LEVEL_STATUS_APPLIED = 1;
+  // No water level covers the point.
+  WATER_LEVEL_STATUS_NO_COVERAGE = 2;
+  // The time is before the first, or after the last, time step.
+  WATER_LEVEL_STATUS_BEFORE_START = 3;
+  WATER_LEVEL_STATUS_AFTER_END = 4;
+  // The covering value is no-data at that time.
+  WATER_LEVEL_STATUS_NO_DATA = 5;
+  // Read, but not applied: its vertical datum differs from the depth's.
+  WATER_LEVEL_STATUS_DATUM_MISMATCH = 6;
+}
+
+enum WaterLevelSourceKind {
+  WATER_LEVEL_SOURCE_KIND_UNSPECIFIED = 0;
+  // An S-104 grid.
+  WATER_LEVEL_SOURCE_KIND_GRID = 1;
+  // An S-104 station.
+  WATER_LEVEL_SOURCE_KIND_STATION = 2;
+  // A harmonic tide prediction at a tide station: the astronomical tide
+  // only, not a forecast.
+  WATER_LEVEL_SOURCE_KIND_PREDICTION = 3;
+}
+
+message WaterLevel {
+  WaterLevelStatus status = 1;
+  // Height of the water above the vertical datum, in metres, when read.
+  optional double height_metres = 2;
+  optional double uncertainty_metres = 3;
+  // The time step read, in Unix milliseconds.
+  optional int64 step_time_unix_ms = 4;
+  WaterLevelSourceKind source_kind = 5;
+  // The S-104 dataset, or the tide station catalogue for a prediction.
+  string dataset_id = 6;
+  // The station, for a station or a prediction.
+  string station_id = 7;
+  string station_name = 8;
+  // The water level's vertical datum as an S-100 code, when declared.
+  optional int32 vertical_datum = 9;
+}

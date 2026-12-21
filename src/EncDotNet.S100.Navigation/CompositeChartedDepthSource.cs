@@ -141,6 +141,24 @@ public sealed class CompositeChartedDepthSource : IChartedDepthSource
     public ChartedDepth? SampleBathymetry(GeoPosition position) => _charted.SampleBathymetry(position);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The charted depths, then the live depth on the chart's datum when the
+    /// policy isn't <see cref="DepthFusionPolicy.ChartOnly"/> and the gate
+    /// trusts it.
+    /// </remarks>
+    public IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position)
+    {
+        var charted = _charted.SampleAll(position);
+        if (Options.Policy == DepthFusionPolicy.ChartOnly
+            || ReadLive(position, _charted.Sample(position)) is not { } live)
+        {
+            return charted;
+        }
+
+        return [.. charted, live];
+    }
+
+    /// <inheritdoc />
     public void Sample(WaterMaskGrid grid, Span<float> depthMeters)
     {
         _charted.Sample(grid, depthMeters);

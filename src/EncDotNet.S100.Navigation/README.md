@@ -663,6 +663,11 @@ give the same answer at a point:
   most preferred one that covers the time, skipping one whose datum differs
   from the depth's when another covers too. The clearance check uses it too.
 
+`IChartedDepthSource.SampleAll` lists every depth at a point rather than the
+one the order picks: each S-102 surface's value, then each covering cell's
+dredged area and depth area (or its nearest sounding), finest first. An
+add-in reads it through `host.environment.v1` to choose a depth itself.
+
 ## Reach by water
 
 A station's water level, S-104 or predicted, applies within 10 km of it,
