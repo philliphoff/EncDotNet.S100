@@ -45,6 +45,11 @@ Don't leave other work running when a test ends that reaches the dispatcher:
   (`LogBuffer.Flush()`), rather than the system clock.
 - Await or cancel the tasks a test starts.
 - Pass view models an inline `post` delegate instead of the app's `UiThread`.
+  Inline work runs on the thread that raised the change, so let background work
+  finish first: with a `CollectionLibrary`, `await library.WhenIdle()` after adding
+  sources and before creating a Library panel or tree. Otherwise the indexing
+  worker changes the tree while the test builds it, and the test sometimes fails
+  with "Collection was modified".
 
 ## Driving a view: `ViewHost`
 
