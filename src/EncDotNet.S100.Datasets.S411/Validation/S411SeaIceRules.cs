@@ -26,56 +26,15 @@ namespace EncDotNet.S100.Datasets.S411.Validation;
 /// shape). Both shapes normalise to the same typed model, so the rules
 /// are shape-agnostic.
 /// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S411SeaIceRules
 {
-    // ── S411-R-3.1 — WGS-84 lat/lon bounds ──────────────────────────
-
-    /// <summary>
-    /// <c>S411-R-3.1</c> — Every feature coordinate must lie within the
-    /// valid WGS-84 ranges: latitude in [-90, +90] and longitude in
-    /// [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded. Applied uniformly to every typed
-    /// feature regardless of geometry kind.
-    /// </remarks>
-    public static IValidationRule<S411SeaIceInventory> CoordinatesInWgs84Range { get; } =
-        ValidationRuleBuilder.RuleFor<S411SeaIceInventory>("S411-R-3.1")
-            .WithDescription("Feature coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((inv, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var f in EnumerateAllFeatures(inv))
-                {
-                    foreach (var pos in f.Coordinates)
-                    {
-                        bool latOk = pos.Latitude is >= -90 and <= 90;
-                        bool lonOk = pos.Longitude is >= -180 and <= 180;
-                        if (latOk && lonOk) continue;
-
-                        var details = (latOk, lonOk) switch
-                        {
-                            (false, true) => $"latitude {pos.Latitude} is outside [-90, +90]",
-                            (true, false) => $"longitude {pos.Longitude} is outside [-180, +180]",
-                            _ => $"latitude {pos.Latitude} and longitude {pos.Longitude} are both out of range",
-                        };
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S411-R-3.1",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"Feature '{f.Id}' ({f.NormalizedFeatureType}): {details}.",
-                            Point = pos,
-                            RelatedFeatureId = f.Id,
-                        });
-                    }
-                }
-                return findings;
-            })
-            .Build();
-
     // ── S411-R-3.2 — surface polygon closure ────────────────────────
 
     /// <summary>
@@ -134,44 +93,6 @@ public static class S411SeaIceRules
                             RelatedFeatureId = f.Id,
                         });
                     }
-                }
-                return findings;
-            })
-            .Build();
-
-    // ── S411-R-3.3 — curve minimum vertex count ─────────────────────
-
-    /// <summary>
-    /// <c>S411-R-3.3</c> — Curve (line) features (e.g. <c>IceEdge</c>,
-    /// <c>IcebergLimit</c>, <c>LineOfIceCrack</c>) must have at least two
-    /// vertices.
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.3 (GML curve encoding) — a
-    /// <c>gml:LineString</c> requires at least two positions to describe
-    /// a non-degenerate segment.
-    /// </remarks>
-    public static IValidationRule<S411SeaIceInventory> CurveHasMinimumVertices { get; } =
-        ValidationRuleBuilder.RuleFor<S411SeaIceInventory>("S411-R-3.3")
-            .WithDescription("Curve features must have at least two vertices.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((inv, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var f in EnumerateAllFeatures(inv))
-                {
-                    if (f.GeometryKind != S411GeometryKind.Curve) continue;
-                    if (f.Coordinates.Count >= 2) continue;
-
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S411-R-3.3",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Curve feature '{f.Id}' ({f.NormalizedFeatureType}) has " +
-                            $"{f.Coordinates.Count} vertex(es); a linestring requires ≥ 2.",
-                        RelatedFeatureId = f.Id,
-                    });
                 }
                 return findings;
             })
@@ -434,15 +355,16 @@ public static class S411SeaIceRules
 
     /// <summary>The canonical default rule set for S-411 sea-ice inventories.</summary>
     public static ValidationRuleSet<S411SeaIceInventory> Default { get; } = new(
-        CoordinatesInWgs84Range,
+    [
         SurfacePolygonClosed,
-        CurveHasMinimumVertices,
         TotalConcentrationInEnumeration,
         IceAverageThicknessNonNegative,
         SnowDepthNonNegative,
         IcebergSizeInEnumeration,
         UniqueFeatureIdentifiers,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S411SeaIceInventory>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around

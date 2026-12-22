@@ -208,7 +208,6 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---|---|---|
-| `S201-R-1.1` | Error | Aid coordinates are within the WGS 84 latitude and longitude ranges. |
 | `S201-R-1.2` | Error | `gml:id` values are unique across aids, aggregations and information types. |
 | `S201-R-1.3` | Warning | Physical aids (structures, equipment and non-virtual AIS aids) have at least one coordinate. |
 | `S201-R-2.1` | Error | Physical and synthetic AIS aids have a nine-digit `mMSICode`. |
@@ -217,8 +216,12 @@ foreach (var finding in report.Findings)
 | `S201-R-4.1` | Warning | Aid date ranges have the start on or before the end when both are present. |
 | `S201-R-5.1` | Warning | Equipment resolves to a host structure through `StructureEquipment`. |
 | `S201-R-6.1` | Warning | Each `AtonAggregation` or `AtonAssociation` references at least two aids. |
-| `S201-R-6.2` | Error | Every `AtonAggregation` and `AtonAssociation` peer xlink resolves. |
 | `S201-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace rules this pack had: `S201-R-1.1` is now
+`S158-100-100_0183` and `S201-R-6.2` is now `S158-100-100_0172` and
+`S158-100-100_0178`.
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 an aid's position with an S-101 chart, aren't included. Problems found while

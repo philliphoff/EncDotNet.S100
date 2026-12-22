@@ -210,6 +210,7 @@ public static class S122ProtectedAreaWriter
         Element(xml, "status", spec.Status);
         xml.WriteStartElement("S122", "responsibleAuthority", ns);
         xml.WriteAttributeString("xlink", "href", GmlWriting.Xlink, "#" + spec.Id + ".2");
+        xml.WriteAttributeString("xlink", "title", GmlWriting.Xlink, "ProtectedAreaAuthority");
         xml.WriteEndElement();
         xml.WriteStartElement("S122", "geometry", ns);
         GmlWriting.SurfaceProperty(xml, GmlWriting.S100Gml5, spec.Id + ".1.G", area);

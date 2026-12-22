@@ -35,12 +35,15 @@ internal static class S124DatasetReader
         var root = doc.Root
             ?? throw new InvalidOperationException("S-124 GML document has no root element.");
 
-        // Resolve geometry given by reference before parsing it
-        // (S-100 Part 10b §10b-10.1.4).
-        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
+
+        // Note how the dataset is encoded, then resolve geometry given by
+        // reference before parsing it (S-100 Part 10b §10b-10.1.4), which
+        // copies geometry within the document.
+        var encoding = GmlEncodingInspection.Inspect(root, axisOrder);
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Detect the dataset namespace from the root element
         var datasetNs = root.Name.Namespace;
@@ -93,6 +96,7 @@ internal static class S124DatasetReader
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
             UnresolvedGeometryReferences = unresolvedGeometryReferences,
+            Encoding = encoding,
         };
     }
 

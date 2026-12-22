@@ -230,54 +230,6 @@ public class S124NavigationalWarningRulesTests
         Assert.Contains(code, f.Message);
     }
 
-    // ── S124-R-4.1 — coordinates in range ───────────────────────
-
-    [Fact]
-    public void CoordinatesInRange_Passes_WhenAllCoordinatesValid()
-    {
-        var part = Part("P1", S124GeometryKind.Curve, [
-            new GeoPosition(10.0, 20.0), new GeoPosition(11.0, 21.0)]);
-        var w = Warning(parts: [part]);
-        Assert.Empty(S124NavigationalWarningRules.CoordinatesInRange.Evaluate(w, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesInRange_Fails_OnOutOfRangeLatitude()
-    {
-        var part = Part("BAD", S124GeometryKind.Point, [new GeoPosition(95.0, 0.0)]);
-        var w = Warning(parts: [part]);
-        var f = Assert.Single(S124NavigationalWarningRules.CoordinatesInRange
-            .Evaluate(w, ValidationContext.Default));
-        Assert.Equal("S124-R-4.1", f.RuleId);
-        Assert.Equal("BAD", f.RelatedFeatureId);
-        Assert.Contains("latitude", f.Message);
-    }
-
-    [Fact]
-    public void CoordinatesInRange_Fails_OnOutOfRangeLongitudeOnAffectedArea()
-    {
-        var area = Area("A1", S124GeometryKind.Point, [new GeoPosition(0, 200.0)]);
-        var part = Part("P1", areas: [area]);
-        var w = Warning(parts: [part]);
-        var f = Assert.Single(S124NavigationalWarningRules.CoordinatesInRange
-            .Evaluate(w, ValidationContext.Default));
-        Assert.Equal("A1", f.RelatedFeatureId);
-        Assert.Contains("NavwarnAreaAffected", f.Message);
-        Assert.Contains("longitude", f.Message);
-    }
-
-    [Fact]
-    public void CoordinatesInRange_Fails_OnTextPlacementPosition()
-    {
-        var tp = TextPlacement("T1", lat: -100, lon: 0, text: "x");
-        var part = Part("P1", textPlacements: [tp]);
-        var w = Warning(parts: [part]);
-        var f = Assert.Single(S124NavigationalWarningRules.CoordinatesInRange
-            .Evaluate(w, ValidationContext.Default));
-        Assert.Equal("T1", f.RelatedFeatureId);
-        Assert.Contains("TextPlacement", f.Message);
-    }
-
     // ── S124-R-4.2 — surface ring closed ────────────────────────
 
     [Fact]
@@ -428,15 +380,14 @@ public class S124NavigationalWarningRulesTests
     // ── Default ruleset composition ─────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllNineRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(9, S124NavigationalWarningRules.Default.Rules.Count);
+        Assert.Equal(8, S124NavigationalWarningRules.Default.Rules.Count(r => r.RuleId.StartsWith("S124-", StringComparison.Ordinal)));
         var ids = S124NavigationalWarningRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S124-R-1.1", ids);
         Assert.Contains("S124-R-2.1", ids);
         Assert.Contains("S124-R-2.2", ids);
         Assert.Contains("S124-R-3.1", ids);
-        Assert.Contains("S124-R-4.1", ids);
         Assert.Contains("S124-R-4.2", ids);
         Assert.Contains("S124-R-5.1", ids);
         Assert.Contains("S124-R-6.1", ids);
@@ -453,7 +404,7 @@ public class S124NavigationalWarningRulesTests
         var report = S124NavigationalWarningRules.Validate(w);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(9, report.RulesEvaluated);
+        Assert.Equal(S124NavigationalWarningRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]

@@ -16,12 +16,14 @@ internal static class ValidationRunner
     /// Projects <paramref name="rawDataset"/> with <paramref name="project"/>
     /// and runs <paramref name="ruleSet"/> against the result. Returns
     /// <see cref="ValidationReport.Empty"/> when projection throws (e.g. an
-    /// empty dataset) or the rule pack itself throws.
+    /// empty dataset) or the rule pack itself throws. <paramref name="context"/>
+    /// is passed to the rules; <see langword="null"/> uses the default one.
     /// </summary>
     public static ValidationReport Run<TRaw, TTyped>(
         TRaw rawDataset,
         Func<TRaw, TTyped> project,
-        ValidationRuleSet<TTyped> ruleSet)
+        ValidationRuleSet<TTyped> ruleSet,
+        ValidationContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(rawDataset);
         ArgumentNullException.ThrowIfNull(project);
@@ -41,6 +43,6 @@ internal static class ValidationRunner
             return ValidationReport.Empty;
         }
 
-        return ruleSet.Run(typed!);
+        return ruleSet.Run(typed!, context);
     }
 }

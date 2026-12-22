@@ -132,14 +132,19 @@ var report = S123RadioServicesRules.Validate(typed);
 | `S123-R-7.5` | Error | Mandatory attributes of the feature catalogue are present (S-123 PS §7.5). |
 | `S123-R-4.6` | Error | Each feature uses a geometry primitive its type permits (§4.6). |
 | `S123-R-4.6-RING` | Error | Surface rings are closed and have at least four positions (§4.6). |
-| `S123-R-4.5` | Error | Positions are within WGS 84 ranges (§4.5). |
 | `S123-R-7.7` | Error | Every object has a unique `gml:id` (§7.7). |
-| `S123-R-7.7-REF` | Error | Every information association resolves. |
 | `S123-R-FC-ROLE` | Warning | An association role points at an information type the FC allows for it. |
 | `S123-R-FC-NAVTEX` | Error | A NAVTEX transmitter identification character is one letter A–Z. |
 | `S123-R-FC-MMSI` | Warning | An MMSI has nine digits. |
 | `S123-R-7.8` | Warning | The dataset has a `DataCoverage` feature (§7.8). |
 | `S123-GML-GEOM-REF` | Error | Every geometry reference resolves. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace rules this pack had: `S123-R-4.5` is now
+`S158-100-100_0183` and `S123-R-7.7-REF` is now `S158-100-100_0172` and
+`S158-100-100_0178`. When the `S123DatasetProcessor` runs the pack, a role that
+reaches the wrong type is also `S158-100-100_0176`, if the reference has an
+`xlink:title`.
 
 ## Portrayal
 

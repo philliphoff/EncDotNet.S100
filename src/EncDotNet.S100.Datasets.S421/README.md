@@ -212,11 +212,15 @@ foreach (var finding in report.Findings)
 |---|---|---|
 | `S421-R-3.1` | Error | The route has at least two waypoints. |
 | `S421-R-3.2` | Error | Consecutive waypoints aren't at the same position (no zero-length leg). |
-| `S421-R-4.1` | Error | Waypoint positions are within the WGS 84 latitude and longitude ranges (S-100 Part 10b §6.2). |
 | `S421-R-5.1` | Warning | Leg planned speed over ground, when present, is non-negative, with the minimum no greater than the maximum. |
 | `S421-R-6.1` | Error | The route edition number, when present, is at least 1. |
 | `S421-R-7.1` | Warning | Each `RouteActionPoint` has at least one coordinate. |
 | `S421-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace a rule this pack had: `S421-R-4.1` is now
+`S158-100-100_0183`. An Edition 1.0.0 dataset uses the older S-100 GML profile,
+so it's checked only for what that profile asks.
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 waypoints with charted depths in an S-102 coverage, aren't included. A rule that

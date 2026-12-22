@@ -134,7 +134,8 @@ public sealed class S128DatasetProcessor : VectorDatasetProcessor<S128Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S128ProductCatalogue.From(raw, out _),
-                S128CatalogueRules.Default);
+                S128CatalogueRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

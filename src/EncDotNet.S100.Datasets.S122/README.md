@@ -114,13 +114,16 @@ foreach (var finding in report.Findings)
 | Rule ID | Severity | Checks |
 |---|---|---|
 | `S122-R-3.1` | Warning | Features that declare a point, curve or surface geometry have coordinates. |
-| `S122-R-4.1` | Error | All coordinates are within the WGS 84 latitude and longitude ranges. |
 | `S122-R-5.1` | Error | Surface features have a closed exterior ring (at least four coordinates, first equal to last). |
 | `S122-R-6.1` | Error | Feature `gml:id` values are unique within the dataset. |
 | `S122-R-6.2` | Error | Information type `gml:id` values are unique within the dataset. |
 | `S122-R-7.1` | Warning | `scaleMinimum`, when present, is a positive denominator (at least 1). |
 | `S122-R-9.1` | Warning | `productIdentifier`, when present, starts with `S-122`. |
 | `S122-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace a rule this pack had: `S122-R-4.1` is now
+`S158-100-100_0183`.
 
 The rules check one dataset at a time. Cross-dataset checks, such as an S-122
 restricted area that overlaps an S-101 routing zone, aren't included. A

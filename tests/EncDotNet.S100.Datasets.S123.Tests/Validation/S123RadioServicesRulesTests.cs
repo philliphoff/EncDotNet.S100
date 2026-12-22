@@ -26,7 +26,6 @@ public class S123RadioServicesRulesTests
     [InlineData("S123-R-7.5", ValidationSeverity.Error)]
     [InlineData("S123-R-4.6", ValidationSeverity.Error)]
     [InlineData("S123-R-7.7", ValidationSeverity.Error)]
-    [InlineData("S123-R-7.7-REF", ValidationSeverity.Error)]
     [InlineData("S123-R-FC-ROLE", ValidationSeverity.Warning)]
     [InlineData("S123-R-FC-NAVTEX", ValidationSeverity.Error)]
     [InlineData("S123-R-FC-MMSI", ValidationSeverity.Warning)]
@@ -54,6 +53,6 @@ public class S123RadioServicesRulesTests
     [Fact]
     public void Default_ListsEveryRule()
     {
-        Assert.Equal(11, S123RadioServicesRules.Default.Rules.Count);
+        Assert.Equal(9, S123RadioServicesRules.Default.Rules.Count(r => r.RuleId.StartsWith("S123-", StringComparison.Ordinal)));
     }
 }

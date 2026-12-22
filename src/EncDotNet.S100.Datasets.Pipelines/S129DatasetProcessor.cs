@@ -127,7 +127,8 @@ public sealed class S129DatasetProcessor : VectorDatasetProcessor<S129Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S129UnderKeelClearancePlan.From(raw, out _),
-                S129UkcRules.Default);
+                S129UkcRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

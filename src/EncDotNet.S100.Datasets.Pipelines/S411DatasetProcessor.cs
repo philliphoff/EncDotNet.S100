@@ -175,7 +175,8 @@ public sealed class S411DatasetProcessor :
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S411SeaIceInventory.From(raw, out _),
-                S411SeaIceRules.Default);
+                S411SeaIceRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

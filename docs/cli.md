@@ -1821,22 +1821,25 @@ follows a published IHO check catalogue, it prints how many of the
 catalogue's live checks the pack implements, by class:
 
 ```text
-╭────────────────────┬──────────────────┬───────────┬───────────┬───────────┬───────────╮
-│ Catalogue          │ Rule pack        │  Critical │     Error │   Warning │       All │
-├────────────────────┼──────────────────┼───────────┼───────────┼───────────┼───────────┤
-│ S-58 Ed 8.0.0      │ S58Rules         │ 141 / 143 │ 296 / 296 │ 113 / 113 │ 550 / 552 │
-│ S-158:101 Ed 1.1.0 │ S101DatasetRules │   71 / 71 │ 214 / 214 │ 106 / 106 │ 391 / 391 │
-│ S-158:100 Ed 1.0.0 │ S158Part100Rules │  69 / 144 │    0 / 57 │     0 / 8 │  69 / 209 │
-╰────────────────────┴──────────────────┴───────────┴───────────┴───────────┴───────────╯
+╭────────────────────┬─────────────────────┬───────────┬───────────┬───────────┬───────────╮
+│ Catalogue          │ Rule pack           │  Critical │     Error │   Warning │       All │
+├────────────────────┼─────────────────────┼───────────┼───────────┼───────────┼───────────┤
+│ S-58 Ed 8.0.0      │ S58Rules            │ 141 / 143 │ 296 / 296 │ 113 / 113 │ 550 / 552 │
+│ S-158:101 Ed 1.1.0 │ S101DatasetRules    │   71 / 71 │ 214 / 214 │ 106 / 106 │ 391 / 391 │
+│ S-158:100 Ed 1.0.0 │ S158Part100Rules    │  69 / 144 │    0 / 57 │     0 / 8 │  69 / 209 │
+│ S-158:100 Ed 1.0.0 │ S158Part100GmlRules │   13 / 14 │     5 / 5 │     4 / 4 │   22 / 23 │
+╰────────────────────┴─────────────────────┴───────────┴───────────┴───────────┴───────────╯
 Implemented / live checks of each class in the catalogue.
 Not implemented in S-58: 1518a, 1518b
-Not implemented in S-158:100: 140 checks (--format json lists them)
+Not implemented in S-158:100 (S158Part100Rules): 140 checks (--format json lists them)
+Not implemented in S-158:100 (S158Part100GmlRules): 100_0164
 ```
 
 The S-58 row counts every S-58 pack: the per-cell checks, the exchange-set
-checks and the update and encoding checks. The S-158:100 row counts the
+checks and the update and encoding checks. The first S-158:100 row counts the
 checks S-158:101 §5 applies to S-101; a check another rule already reports
-counts as implemented. With `--format json` the report is a `catalogues`
+counts as implemented. The `S158Part100GmlRules` row counts the Part 10b checks
+that every GML product's pack runs. With `--format json` the report is a `catalogues`
 array with each catalogue's `standard`, `edition`, `rulePack`,
 `implemented`, `total`, `classes` (`severity`, `implemented`, `total`) and
 the ids in `notImplemented`. The counts come from the catalogue tables

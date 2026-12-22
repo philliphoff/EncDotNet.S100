@@ -1,4 +1,3 @@
-using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S129.DataModel;
 using EncDotNet.S100.Validation;
 
@@ -20,6 +19,12 @@ namespace EncDotNet.S100.Datasets.S129.Validation;
 /// S-102 bathymetric coverage — will be added in a follow-up once the
 /// MCP <c>validate_all</c> surface is wired up. They need access to
 /// sibling datasets via <see cref="ValidationContext.Services"/>.
+/// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
 /// </para>
 /// </remarks>
 public static class S129UkcRules
@@ -107,78 +112,6 @@ public static class S129UkcRules
                     previousId = cp.Id;
                 }
                 return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S129-R-3.1</c> — Every coordinate on every S-129 feature
-    /// (control-point positions, plan-area rings, non-navigable and
-    /// almost-non-navigable area rings) must fall within the valid
-    /// WGS-84 ranges: latitude in [-90, +90], longitude in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded.
-    /// </remarks>
-    public static IValidationRule<S129UnderKeelClearancePlan> CoordinatesInWgs84Range { get; } =
-        ValidationRuleBuilder.RuleFor<S129UnderKeelClearancePlan>("S129-R-3.1")
-            .WithDescription("All feature coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((plan, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-
-                foreach (var cp in plan.ControlPoints)
-                {
-                    if (cp.Position is { } pos && !InRange(pos))
-                        findings.Add(OutOfRange("control point", cp.Id, pos));
-                }
-
-                if (plan.PlanArea is { } pa)
-                    CheckSurface("plan area", pa.Id, pa.Coordinates, pa.InteriorRings, findings);
-
-                foreach (var area in plan.NonNavigableAreas)
-                    CheckSurface("non-navigable area", area.Id, area.Coordinates, area.InteriorRings, findings);
-
-                foreach (var area in plan.AlmostNonNavigableAreas)
-                    CheckSurface("almost-non-navigable area", area.Id, area.Coordinates, area.InteriorRings, findings);
-
-                return findings;
-
-                static bool InRange(GeoPosition p) =>
-                    p.Latitude is >= -90 and <= 90 && p.Longitude is >= -180 and <= 180;
-
-                static ValidationFinding OutOfRange(string kind, string id, GeoPosition p) => new()
-                {
-                    RuleId = "S129-R-3.1",
-                    Severity = ValidationSeverity.Error,
-                    Message =
-                        $"{kind} '{id}' has coordinate out of WGS-84 range: " +
-                        $"({p.Latitude}, {p.Longitude}).",
-                    Point = p,
-                    RelatedFeatureId = id,
-                };
-
-                static void CheckSurface(
-                    string kind,
-                    string id,
-                    IReadOnlyList<GeoPosition> exterior,
-                    IReadOnlyList<IReadOnlyList<GeoPosition>> holes,
-                    List<ValidationFinding> findings)
-                {
-                    if (exterior.Count > 0)
-                    {
-                        foreach (var p in exterior)
-                            if (!InRange(p)) findings.Add(OutOfRange(kind, id, p));
-                    }
-                    if (holes.Count > 0)
-                    {
-                        foreach (var ring in holes)
-                            if (ring.Count > 0)
-                                foreach (var p in ring)
-                                    if (!InRange(p)) findings.Add(OutOfRange(kind, id, p));
-                    }
-                }
             })
             .Build();
 
@@ -363,14 +296,16 @@ public static class S129UkcRules
 
     /// <summary>The canonical default rule set for S-129 UKC plans.</summary>
     public static ValidationRuleSet<S129UnderKeelClearancePlan> Default { get; } = new(
+    [
         PlanValidityPeriod,
         ControlPointTimeMonotonic,
-        CoordinatesInWgs84Range,
         PlanAreaGeometryPopulated,
         MaximumDraughtPositive,
         ControlPointMeasurementsFinite,
         ControlPointHasPosition,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S129UnderKeelClearancePlan>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

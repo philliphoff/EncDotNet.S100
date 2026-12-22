@@ -28,14 +28,6 @@ namespace EncDotNet.S100.Datasets.S122.Validation;
 /// </para>
 /// <list type="bullet">
 ///   <item><description>
-///     <em>Information-type binding resolution</em> — the typed
-///     projection silently drops unresolved <c>xlink</c> targets and
-///     surfaces them as <see cref="EncDotNet.S100.DataModel.ProjectionDiagnostic"/>
-///     entries, not as fields on the projected feature. There is
-///     nothing for a typed-model rule to observe. Mirror the deviation
-///     note in the S-421 pilot.
-///   </description></item>
-///   <item><description>
 ///     <em>Dataset emptiness</em> — <see cref="S122MarineProtectedAreaDataset.From"/>
 ///     already throws <see cref="InvalidOperationException"/> when both
 ///     <see cref="S122MarineProtectedAreaDataset.Features"/> and
@@ -44,6 +36,12 @@ namespace EncDotNet.S100.Datasets.S122.Validation;
 ///     typed-model layer.
 ///   </description></item>
 /// </list>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S122MarineProtectedAreaRules
 {
@@ -87,61 +85,6 @@ public static class S122MarineProtectedAreaRules
                         RelatedFeatureId = feature.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S122-R-4.1</c> — Every coordinate on every feature must lie
-    /// within the valid WGS-84 ranges: latitude in <c>[-90, +90]</c>
-    /// and longitude in <c>[-180, +180]</c>.
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded. The S-122 application schema
-    /// inherits this constraint via its dependency on the S-100 GML
-    /// profile. The S-122 instructions also remind authors that
-    /// coordinate ordering in <c>&lt;gml:pos&gt;</c> is lat-lon for
-    /// EPSG:4326.
-    /// </remarks>
-    public static IValidationRule<S122MarineProtectedAreaDataset> CoordinatesWithinWgs84Range { get; } =
-        ValidationRuleBuilder.RuleFor<S122MarineProtectedAreaDataset>("S122-R-4.1")
-            .WithDescription("All feature coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var feature in dataset.Features)
-                {
-                    if (feature.Coordinates.Count == 0)
-                        continue;
-
-                    for (int i = 0; i < feature.Coordinates.Count; i++)
-                    {
-                        var pos = feature.Coordinates[i];
-                        bool latOk = pos.Latitude is >= -90 and <= 90;
-                        bool lonOk = pos.Longitude is >= -180 and <= 180;
-                        if (latOk && lonOk) continue;
-
-                        var details = (latOk, lonOk) switch
-                        {
-                            (false, true) => $"latitude {pos.Latitude} is outside [-90, +90]",
-                            (true, false) => $"longitude {pos.Longitude} is outside [-180, +180]",
-                            _ => $"latitude {pos.Latitude} and longitude {pos.Longitude} are both out of range",
-                        };
-
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S122-R-4.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{feature.Id}' ({feature.FeatureType}) coordinate #{i}: {details}.",
-                            Point = pos,
-                            RelatedFeatureId = feature.Id,
-                            DatasetId = dataset.DatasetIdentifier,
-                        });
-                    }
                 }
                 return findings;
             })
@@ -406,14 +349,16 @@ public static class S122MarineProtectedAreaRules
 
     /// <summary>The canonical default rule set for S-122 datasets.</summary>
     public static ValidationRuleSet<S122MarineProtectedAreaDataset> Default { get; } = new(
+    [
         GeometryPresentWhenKindSet,
-        CoordinatesWithinWgs84Range,
         SurfaceRingClosure,
         UniqueFeatureIds,
         UniqueInformationTypeIds,
         ScaleMinimumPositive,
         ProductIdentifierIsS122,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S122MarineProtectedAreaDataset>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

@@ -174,7 +174,12 @@ public class S123DatasetProcessorTests
         var report = CreateProcessor("radio_invalid.gml").Validate();
 
         Assert.NotNull(report);
-        Assert.Contains(report.Findings, f => f.RuleId == "S123-R-7.7-REF" && f.Severity == ValidationSeverity.Error);
+        Assert.Contains(report.Findings, f => f.RuleId == "S158-100-100_0178" && f.Severity == ValidationSeverity.Critical);
+        Assert.Contains(report.Findings, f => f.RuleId == "S123-R-7.5");
+        // The processor supplies the feature catalogue: a TransmissionService
+        // doesn't reach a ContactDetails.
+        var unbound = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0176");
+        Assert.Contains("ContactDetails", unbound.Message, StringComparison.Ordinal);
     }
 
     [Fact]

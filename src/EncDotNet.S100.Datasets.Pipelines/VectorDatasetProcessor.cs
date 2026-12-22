@@ -893,6 +893,22 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     /// </remarks>
     protected virtual ValidationReport? ValidateDataset() => null;
 
+    /// <summary>
+    /// The context for the product's rule pack, with the feature catalogue's
+    /// association bindings (<see cref="ValidationContext.AssociationBindings"/>)
+    /// when the dataset declares the major edition the catalogue describes.
+    /// Another major edition may bind other associations, so checking against
+    /// it would report valid data.
+    /// </summary>
+    protected ValidationContext CreateValidationContext()
+    {
+        var catalogue = Spec.Edition == default ? null : _featureCatalogueManager?.GetCatalogue(_featureCatalogueRef);
+        var describesDataset = catalogue is not null
+            && SpecVersion.TryParse(catalogue.VersionNumber, out var edition)
+            && edition.Major == Spec.Edition.Major;
+        return new ValidationContext { AssociationBindings = describesDataset ? catalogue : null };
+    }
+
     private FeatureInfo BuildFeatureInfo(TFeature feature)
     {
         var attributes = FeatureInfoBuilder.Build(

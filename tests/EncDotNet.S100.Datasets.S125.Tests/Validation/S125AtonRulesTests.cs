@@ -97,51 +97,6 @@ public class S125AtonRulesTests
         };
     }
 
-    // ── S125-R-1.1 — aid lat/lon in range ───────────────────────
-
-    [Fact]
-    public void AidLatLonInRange_Passes_OnValidPositions()
-    {
-        var ds = Dataset(aids: [
-            Buoy("B1", -89.9, -179.9), Buoy("B2", 89.9, 179.9), Buoy("B3", 0, 0)]);
-        Assert.Empty(S125AtonRules.AidLatLonInRange.Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void AidLatLonInRange_IgnoresAidsWithoutPosition()
-    {
-        var ds = Dataset(aids: [Buoy("B1", lat: null, lon: null)]);
-        Assert.Empty(S125AtonRules.AidLatLonInRange.Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void AidLatLonInRange_Fails_OnOutOfRangeLatitude()
-    {
-        var ds = Dataset(aids: [Buoy("BAD", 95.0, 0)]);
-        var f = Assert.Single(S125AtonRules.AidLatLonInRange.Evaluate(ds, ValidationContext.Default));
-        Assert.Equal("S125-R-1.1", f.RuleId);
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal("BAD", f.RelatedFeatureId);
-        Assert.Equal("DS-1", f.DatasetId);
-        Assert.Contains("latitude", f.Message);
-    }
-
-    [Fact]
-    public void AidLatLonInRange_Fails_OnOutOfRangeLongitude()
-    {
-        var ds = Dataset(aids: [Buoy("BAD", 0, 181.0)]);
-        var f = Assert.Single(S125AtonRules.AidLatLonInRange.Evaluate(ds, ValidationContext.Default));
-        Assert.Contains("longitude", f.Message);
-    }
-
-    [Fact]
-    public void AidLatLonInRange_Fails_OnBothOutOfRange()
-    {
-        var ds = Dataset(aids: [Buoy("BAD", 91.0, 181.0)]);
-        var f = Assert.Single(S125AtonRules.AidLatLonInRange.Evaluate(ds, ValidationContext.Default));
-        Assert.Contains("both out of range", f.Message);
-    }
-
     // ── S125-R-1.2 — unique aid IDs ─────────────────────────────
 
     [Fact]
@@ -360,11 +315,10 @@ public class S125AtonRulesTests
     // ── Default ruleset composition ─────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllEightRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(8, S125AtonRules.Default.Rules.Count);
+        Assert.Equal(7, S125AtonRules.Default.Rules.Count(r => r.RuleId.StartsWith("S125-", StringComparison.Ordinal)));
         var ids = S125AtonRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
-        Assert.Contains("S125-R-1.1", ids);
         Assert.Contains("S125-R-1.2", ids);
         Assert.Contains("S125-R-2.1", ids);
         Assert.Contains("S125-R-3.1", ids);
@@ -387,7 +341,7 @@ public class S125AtonRulesTests
         var report = S125AtonRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(8, report.RulesEvaluated);
+        Assert.Equal(S125AtonRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -415,7 +369,6 @@ public class S125AtonRulesTests
         var report = S125AtonRules.Validate(ds);
         Assert.False(report.IsValid);
         var ids = report.Findings.Select(f => f.RuleId).ToHashSet();
-        Assert.Contains("S125-R-1.1", ids);
         Assert.Contains("S125-R-1.2", ids);
         Assert.Contains("S125-R-2.1", ids);
         Assert.Contains("S125-R-3.1", ids);

@@ -124,64 +124,6 @@ public class S127MarineServicesRulesTests
         };
     }
 
-    // ── S127-R-12.1 — WGS-84 lat/lon in range ─────────────────────
-
-    [Fact]
-    public void WgsLatLonInRange_Passes_OnValidCoordinates()
-    {
-        var ds = Dataset(Pbp("P1", S127GeometryKind.Point, new GeoPosition(10, 20)));
-        Assert.Empty(S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void WgsLatLonInRange_Passes_OnRangeBoundaries()
-    {
-        var ds = Dataset(
-            Pbp("MIN", S127GeometryKind.Point, new GeoPosition(-90, -180)),
-            Pbp("MAX", S127GeometryKind.Point, new GeoPosition(90, 180)));
-        Assert.Empty(S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void WgsLatLonInRange_Passes_OnAuthorityWithoutGeometry()
-    {
-        // Authority is an information type with no coordinates, so the
-        // lat/lon rule has nothing to check.
-        var ds = Dataset(Authority("AUTH-1", "Port Authority"));
-        Assert.Empty(S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void WgsLatLonInRange_Fails_OnOutOfRangeLatitude()
-    {
-        var ds = Dataset(Pbp("BAD", S127GeometryKind.Point, new GeoPosition(95, 0)));
-        var f = Assert.Single(
-            S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
-        Assert.Equal("S127-R-12.1", f.RuleId);
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal("BAD", f.RelatedFeatureId);
-        Assert.Equal("TEST", f.DatasetId);
-        Assert.Contains("latitude", f.Message);
-    }
-
-    [Fact]
-    public void WgsLatLonInRange_Fails_OnOutOfRangeLongitude()
-    {
-        var ds = Dataset(Pbp("BAD", S127GeometryKind.Point, new GeoPosition(0, 181)));
-        var f = Assert.Single(
-            S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
-        Assert.Contains("longitude", f.Message);
-    }
-
-    [Fact]
-    public void WgsLatLonInRange_EmitsOneFindingPerOffendingCoordinate()
-    {
-        var ds = Dataset(Curve("LINE", new GeoPosition(0, 0), new GeoPosition(0, 181), new GeoPosition(95, 0)));
-        var findings = S127MarineServicesRules.WgsLatLonInRange
-            .Evaluate(ds, ValidationContext.Default).ToList();
-        Assert.Equal(2, findings.Count);
-    }
-
     // ── S127-R-12.2 — PilotBoardingPlace requires geometry ─────────
 
     [Fact]
@@ -268,36 +210,6 @@ public class S127MarineServicesRulesTests
             Pbp("P1", S127GeometryKind.Point, new GeoPosition(0, 0)),
             Curve("L1", new GeoPosition(0, 0), new GeoPosition(0, 1)));
         Assert.Empty(S127MarineServicesRules.SurfacePolygonClosure
-            .Evaluate(ds, ValidationContext.Default));
-    }
-
-    // ── S127-R-12.4 — Curve minimum vertices ───────────────────────
-
-    [Fact]
-    public void CurveMinimumVertices_Passes_OnTwoOrMore()
-    {
-        var ds = Dataset(Curve("L1", new GeoPosition(0, 0), new GeoPosition(0, 1)));
-        Assert.Empty(S127MarineServicesRules.CurveMinimumVertices
-            .Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CurveMinimumVertices_Fails_OnSingleVertex()
-    {
-        var ds = Dataset(Curve("L1", new GeoPosition(0, 0)));
-        var f = Assert.Single(S127MarineServicesRules.CurveMinimumVertices
-            .Evaluate(ds, ValidationContext.Default));
-        Assert.Equal("S127-R-12.4", f.RuleId);
-        Assert.Equal("L1", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void CurveMinimumVertices_IgnoresPointAndSurface()
-    {
-        var ds = Dataset(
-            Pbp("P1", S127GeometryKind.Point, new GeoPosition(0, 0)),
-            Area("A1", S127GeometryKind.Surface, new GeoPosition(0, 0), new GeoPosition(0, 1), new GeoPosition(1, 1), new GeoPosition(0, 0)));
-        Assert.Empty(S127MarineServicesRules.CurveMinimumVertices
             .Evaluate(ds, ValidationContext.Default));
     }
 
@@ -513,14 +425,12 @@ public class S127MarineServicesRulesTests
     // ── Default ruleset composition ───────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllNineRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(9, S127MarineServicesRules.Default.Rules.Count);
+        Assert.Equal(7, S127MarineServicesRules.Default.Rules.Count(r => r.RuleId.StartsWith("S127-", StringComparison.Ordinal)));
         var ids = S127MarineServicesRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
-        Assert.Contains("S127-R-12.1", ids);
         Assert.Contains("S127-R-12.2", ids);
         Assert.Contains("S127-R-12.3", ids);
-        Assert.Contains("S127-R-12.4", ids);
         Assert.Contains("S127-R-12.5", ids);
         Assert.Contains("S127-R-12.6", ids);
         Assert.Contains("S127-R-12.7", ids);
@@ -539,7 +449,7 @@ public class S127MarineServicesRulesTests
         var report = S127MarineServicesRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(9, report.RulesEvaluated);
+        Assert.Equal(S127MarineServicesRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -560,7 +470,6 @@ public class S127MarineServicesRulesTests
         var report = S127MarineServicesRules.Validate(ds);
         Assert.False(report.IsValid);
         var ids = report.Findings.Select(f => f.RuleId).ToHashSet();
-        Assert.Contains("S127-R-12.1", ids);
         Assert.Contains("S127-R-12.2", ids);
         Assert.Contains("S127-R-12.3", ids);
         Assert.Contains("S127-R-12.7", ids);

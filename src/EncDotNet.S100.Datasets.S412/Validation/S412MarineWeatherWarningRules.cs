@@ -23,8 +23,16 @@ namespace EncDotNet.S100.Datasets.S412.Validation;
 /// data quality themes the draft's validation annex (archived Annex D §F.1.0)
 /// lists: 1 completeness, 2 logical consistency, 3 spatial consistency, 5
 /// temporal accuracy and 6 thematic accuracy. That annex asks for every check
-/// to be a warning while S-412 is in development, so every rule here is a
-/// <see cref="ValidationSeverity.Warning"/>.
+/// to be a warning while S-412 is in development, so every <c>S412-R-*</c>
+/// rule is a <see cref="ValidationSeverity.Warning"/>. The generic S-158:100
+/// rules keep the class S-158:100 gives each check: they are about the S-100
+/// GML encoding, which isn't in development.
+/// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
 /// </para>
 /// </remarks>
 public static class S412MarineWeatherWarningRules
@@ -109,17 +117,19 @@ public static class S412MarineWeatherWarningRules
     // ── 2 Logical consistency ───────────────────────────────────────
 
     /// <summary>
-    /// <c>S412-R-2.1</c>: a warning's <c>dataProviderInformation</c> refers to
-    /// a <c>DataProvider</c> in the dataset.
+    /// <c>S412-R-2.1</c>: the object a warning's <c>dataProviderInformation</c>
+    /// refers to is a <c>DataProvider</c>. A reference to an object the dataset
+    /// doesn't have is S-158:100 check <c>100_0178</c>.
     /// </summary>
     public static IValidationRule<S412MarineWeatherWarnings> DataProviderReferenceResolves { get; } =
-        Rule("S412-R-2.1", "dataProviderInformation refers to a DataProvider in the dataset.", model =>
+        Rule("S412-R-2.1", "dataProviderInformation refers to a DataProvider.", model =>
             model.Warnings
                 .Where(w => w.DataProvider is null)
                 .SelectMany(w => w.Source.References
-                    .Where(r => string.Equals(r.Role, "dataProviderInformation", StringComparison.OrdinalIgnoreCase))
+                    .Where(r => string.Equals(r.Role, "dataProviderInformation", StringComparison.OrdinalIgnoreCase)
+                        && IsInDataset(model.Source, r.Href))
                     .Take(1)
-                    .Select(r => Finding("S412-R-2.1", w, $"{Name(w)}: dataProviderInformation '{r.Href}' isn't a DataProvider in the dataset."))));
+                    .Select(r => Finding("S412-R-2.1", w, $"{Name(w)}: dataProviderInformation '{r.Href}' isn't a DataProvider."))));
 
     /// <summary><c>S412-R-2.2</c>: every <c>gml:id</c> is unique in the dataset (S-100 Part 10b).</summary>
     public static IValidationRule<S412MarineWeatherWarnings> IdentifiersAreUnique { get; } =
@@ -149,24 +159,6 @@ public static class S412MarineWeatherWarningRules
             model.Warnings.Select(w => SurfaceProblem(w) is { } problem
                 ? Finding("S412-R-3.1", w, $"{Name(w)} {problem}.")
                 : null).OfType<ValidationFinding>());
-
-    /// <summary>
-    /// <c>S412-R-3.2</c>: every position lies within the WGS 84 latitude and
-    /// longitude ranges (S-100 Part 10b, EPSG:4326).
-    /// </summary>
-    public static IValidationRule<S412MarineWeatherWarnings> PositionsInWgs84Range { get; } =
-        Rule("S412-R-3.2", "Positions lie within the WGS 84 latitude and longitude ranges.", model =>
-            model.Warnings.SelectMany(w => w.ExteriorRing.Concat(w.InteriorRings.SelectMany(r => r))
-                .Where(p => p.Latitude is < -90 or > 90 || p.Longitude is < -180 or > 180)
-                .Take(1)
-                .Select(p => new ValidationFinding
-                {
-                    RuleId = "S412-R-3.2",
-                    Severity = Severity,
-                    Message = $"{Name(w)} has a position ({p.Latitude}, {p.Longitude}) outside the WGS 84 ranges.",
-                    Point = p,
-                    RelatedFeatureId = w.Id,
-                })));
 
     // ── 5 Temporal accuracy ─────────────────────────────────────────
 
@@ -272,6 +264,7 @@ public static class S412MarineWeatherWarningRules
 
     /// <summary>The canonical default rule set for S-412 datasets.</summary>
     public static ValidationRuleSet<S412MarineWeatherWarnings> Default { get; } = new(
+    [
         WarningHasMandatoryAttributes,
         FixedDateRangeIsComplete,
         DataProviderIsComplete,
@@ -279,14 +272,15 @@ public static class S412MarineWeatherWarningRules
         DataProviderReferenceResolves,
         IdentifiersAreUnique,
         WarningIsClosedSurface,
-        PositionsInWgs84Range,
         TimesAreReadable,
         RangeEndsAfterStart,
         NotCancelledBeforeItStarts,
         NextUpdateAfterIssue,
         ValuesAreListed,
         BeaufortForceMatchesThreshold,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S412MarineWeatherWarnings>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>Runs the <see cref="Default"/> rule set against <paramref name="model"/>.</summary>
     /// <param name="model">The typed dataset.</param>
@@ -322,6 +316,12 @@ public static class S412MarineWeatherWarningRules
         ring.Count == 0
             ? null
             : new BoundingBox(ring.Min(p => p.Latitude), ring.Min(p => p.Longitude), ring.Max(p => p.Latitude), ring.Max(p => p.Longitude));
+
+    private static bool IsInDataset(S412Dataset dataset, string href)
+    {
+        var id = href.TrimStart('#');
+        return dataset.Features.Any(f => f.Id == id) || dataset.InformationTypes.Any(i => i.Id == id);
+    }
 
     private static string Name(S412WeatherWarning warning) => $"{warning.Source.FeatureType} '{warning.Id}'";
 

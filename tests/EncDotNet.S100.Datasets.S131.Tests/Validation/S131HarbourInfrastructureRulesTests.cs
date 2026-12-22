@@ -269,49 +269,6 @@ public class S131HarbourInfrastructureRulesTests
         Assert.Contains("non-numeric", finding.Message);
     }
 
-    // ── S131-R-3.1 — coordinates in WGS-84 range ─────────────────────
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Passes_OnValidCoordinates()
-    {
-        var bollard = HarbourInfra("BO-1", "Bollard", S131HarbourInfrastructureKind.Bollard,
-            PointGeometry(44.6, -63.5));
-        var line = Layout("FEN-1", "FenderLine", S131LayoutKind.FenderLine,
-            CurveGeometry(new GeoPosition(44.6, -63.5), new GeoPosition(44.7, -63.4)));
-        var findings = S131HarbourInfrastructureRules.CoordinatesInWgs84Range
-            .Evaluate(Dataset(features: new IS131Feature[] { bollard, line }), ValidationContext.Default);
-        Assert.Empty(findings);
-    }
-
-    [Theory]
-    [InlineData(91.0, 0.0)]
-    [InlineData(-90.5, 0.0)]
-    [InlineData(0.0, 181.0)]
-    [InlineData(0.0, -180.5)]
-    public void CoordinatesInWgs84Range_Fails_OnOutOfRange(double lat, double lon)
-    {
-        var f = HarbourInfra("BAD-COORD", "Bollard", S131HarbourInfrastructureKind.Bollard,
-            PointGeometry(lat, lon));
-        var findings = S131HarbourInfrastructureRules.CoordinatesInWgs84Range
-            .Evaluate(Dataset(features: new[] { f }), ValidationContext.Default).ToList();
-        var finding = Assert.Single(findings);
-        Assert.Equal("S131-R-3.1", finding.RuleId);
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
-        Assert.Equal("BAD-COORD", finding.RelatedFeatureId);
-        Assert.NotNull(finding.Point);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Checks_SurfaceRings()
-    {
-        var bad = Layout("BAD-SURF", "Berth", S131LayoutKind.Berth,
-            SurfaceGeometry(Ring(new GeoPosition(0, 0), new GeoPosition(0, 200), new GeoPosition(1, 200), new GeoPosition(1, 0), new GeoPosition(0, 0))));
-        var findings = S131HarbourInfrastructureRules.CoordinatesInWgs84Range
-            .Evaluate(Dataset(features: new[] { bad }), ValidationContext.Default).ToList();
-        Assert.NotEmpty(findings);
-        Assert.All(findings, f => Assert.Equal("BAD-SURF", f.RelatedFeatureId));
-    }
-
     // ── S131-R-3.2 — surface ring closure ────────────────────────────
 
     [Fact]
@@ -407,62 +364,6 @@ public class S131HarbourInfrastructureRulesTests
         Assert.Contains("information type", finding.Message);
     }
 
-    // ── S131-R-5.1 — xlink resolution ────────────────────────────────
-
-    [Fact]
-    public void ResolvedReferencesNotNull_Passes_WhenAllTargetsResolved()
-    {
-        var target = HarbourInfra("T", "Bollard", S131HarbourInfrastructureKind.Bollard, PointGeometry(0, 0));
-        IReadOnlyList<S131ResolvedReference> resolved = [new S131ResolvedReference
-        {
-            Role = "theBollard",
-            TargetRef = "T",
-            Target = target,
-        }];
-        var src = HarbourInfra("S", "Dolphin", S131HarbourInfrastructureKind.Dolphin,
-            PointGeometry(0, 0), resolved: resolved);
-        Assert.Empty(S131HarbourInfrastructureRules.ResolvedReferencesNotNull
-            .Evaluate(Dataset(features: new[] { src, target }), ValidationContext.Default));
-    }
-
-    [Fact]
-    public void ResolvedReferencesNotNull_Fails_OnUnresolvedFeatureXlink()
-    {
-        IReadOnlyList<S131ResolvedReference> unresolved = [new S131ResolvedReference
-        {
-            Role = "theBollard",
-            TargetRef = "MISSING",
-            Target = null,
-        }];
-        var src = HarbourInfra("S", "Dolphin", S131HarbourInfrastructureKind.Dolphin,
-            PointGeometry(0, 0), resolved: unresolved);
-        var findings = S131HarbourInfrastructureRules.ResolvedReferencesNotNull
-            .Evaluate(Dataset(features: new[] { src }), ValidationContext.Default).ToList();
-        var finding = Assert.Single(findings);
-        Assert.Equal("S131-R-5.1", finding.RuleId);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
-        Assert.Equal("S", finding.RelatedFeatureId);
-        Assert.Contains("MISSING", finding.Message);
-        Assert.Contains("theBollard", finding.Message);
-    }
-
-    [Fact]
-    public void ResolvedReferencesNotNull_Fails_OnUnresolvedInformationTypeXlink()
-    {
-        IReadOnlyList<S131ResolvedReference> unresolved = [new S131ResolvedReference
-        {
-            Role = "theContactDetails",
-            TargetRef = "MISSING-CD",
-            Target = null,
-        }];
-        var auth = Authority("AUTH-1", resolved: unresolved);
-        var findings = S131HarbourInfrastructureRules.ResolvedReferencesNotNull
-            .Evaluate(Dataset(infoTypes: new[] { auth }), ValidationContext.Default).ToList();
-        var finding = Assert.Single(findings);
-        Assert.Equal("AUTH-1", finding.RelatedFeatureId);
-        Assert.Contains("Authority", finding.Message);
-    }
-
     // ── S131-R-6.1 — feature/info-type code recognised ──────────────
 
     [Fact]
@@ -500,17 +401,15 @@ public class S131HarbourInfrastructureRulesTests
     // ── Default rule set composition ────────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllNineRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(9, S131HarbourInfrastructureRules.Default.Rules.Count);
+        Assert.Equal(7, S131HarbourInfrastructureRules.Default.Rules.Count(r => r.RuleId.StartsWith("S131-", StringComparison.Ordinal)));
         var ids = S131HarbourInfrastructureRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S131-R-1.1", ids);
         Assert.Contains("S131-R-1.2", ids);
         Assert.Contains("S131-R-2.1", ids);
-        Assert.Contains("S131-R-3.1", ids);
         Assert.Contains("S131-R-3.2", ids);
         Assert.Contains("S131-R-4.1", ids);
-        Assert.Contains("S131-R-5.1", ids);
         Assert.Contains("S131-R-6.1", ids);
     }
 
@@ -527,7 +426,7 @@ public class S131HarbourInfrastructureRulesTests
             Dataset(features: new IS131Feature[] { bollard, berth }, infoTypes: new[] { auth }));
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(9, report.RulesEvaluated);
+        Assert.Equal(S131HarbourInfrastructureRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -558,7 +457,6 @@ public class S131HarbourInfrastructureRulesTests
         Assert.Contains("S131-R-1.1", ids);
         Assert.Contains("S131-R-1.2", ids);
         Assert.Contains("S131-R-2.1", ids);
-        Assert.Contains("S131-R-3.1", ids);
         Assert.Contains("S131-R-4.1", ids);
         Assert.Contains("S131-R-6.1", ids);
     }

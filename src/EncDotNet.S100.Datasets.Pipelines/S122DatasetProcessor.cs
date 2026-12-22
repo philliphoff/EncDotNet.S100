@@ -131,7 +131,8 @@ public sealed class S122DatasetProcessor : VectorDatasetProcessor<S122Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S122MarineProtectedAreaDataset.From(raw, out _),
-                S122MarineProtectedAreaRules.Default);
+                S122MarineProtectedAreaRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

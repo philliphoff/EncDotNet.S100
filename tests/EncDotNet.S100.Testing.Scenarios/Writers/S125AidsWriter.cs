@@ -270,6 +270,7 @@ public static class S125AidsWriter
     {
         xml.WriteStartElement("S125", role, Namespace);
         xml.WriteAttributeString("xlink", "href", GmlWriting.Xlink, "#" + targetId);
+        xml.WriteAttributeString("xlink", "title", GmlWriting.Xlink, "StructureEquipment");
         xml.WriteEndElement();
     }
 

@@ -28,6 +28,12 @@ namespace EncDotNet.S100.Datasets.S124.Validation;
 /// unparseable values) are surfaced separately and are not duplicated
 /// here.
 /// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S124NavigationalWarningRules
 {
@@ -196,73 +202,6 @@ public static class S124NavigationalWarningRules
                         RelatedFeatureId = warning.Preamble!.Id,
                     },
                 };
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S124-R-4.1</c> — Every coordinate on every part, affected
-    /// area, and text placement position must lie within the WGS-84
-    /// bounds: latitude in [-90, +90] and longitude in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded.
-    /// </remarks>
-    public static IValidationRule<S124NavigationalWarning> CoordinatesInRange { get; } =
-        ValidationRuleBuilder.RuleFor<S124NavigationalWarning>("S124-R-4.1")
-            .WithDescription("All coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((warning, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-
-                foreach (var part in warning.Parts)
-                {
-                    EmitOutOfRange(findings, warning.DatasetIdentifier, part.Id, "NavwarnPart", part.Coordinates);
-                    foreach (var area in part.AffectedAreas)
-                        EmitOutOfRange(findings, warning.DatasetIdentifier, area.Id, "NavwarnAreaAffected", area.Coordinates);
-                    foreach (var tp in part.TextPlacements)
-                    {
-                        if (tp.Position is { } pos)
-                            EmitOutOfRange(findings, warning.DatasetIdentifier, tp.Id, "TextPlacement",
-                                [pos]);
-                    }
-                }
-
-                return findings;
-
-                static void EmitOutOfRange(
-                    List<ValidationFinding> sink,
-                    string? datasetId,
-                    string featureId,
-                    string featureType,
-                    IReadOnlyList<GeoPosition> coords)
-                {
-                    if (coords.Count == 0) return;
-                    for (int i = 0; i < coords.Count; i++)
-                    {
-                        var pos = coords[i];
-                        bool latOk = pos.Latitude is >= -90 and <= 90;
-                        bool lonOk = pos.Longitude is >= -180 and <= 180;
-                        if (latOk && lonOk) continue;
-
-                        var details = (latOk, lonOk) switch
-                        {
-                            (false, true) => $"latitude {pos.Latitude} is outside [-90, +90]",
-                            (true, false) => $"longitude {pos.Longitude} is outside [-180, +180]",
-                            _ => $"latitude {pos.Latitude} and longitude {pos.Longitude} are both out of range",
-                        };
-                        sink.Add(new ValidationFinding
-                        {
-                            RuleId = "S124-R-4.1",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"{featureType} '{featureId}' coordinate [{i}]: {details}.",
-                            Point = pos,
-                            DatasetId = datasetId,
-                            RelatedFeatureId = featureId,
-                        });
-                    }
-                }
             })
             .Build();
 
@@ -448,15 +387,17 @@ public static class S124NavigationalWarningRules
 
     /// <summary>The canonical default rule set for S-124 navigational warnings.</summary>
     public static ValidationRuleSet<S124NavigationalWarning> Default { get; } = new(
+    [
         MinimumPartCount,
         PreambleRequired,
         MessageSeriesIdentifierWellFormed,
         NavareaCodeValid,
-        CoordinatesInRange,
         SurfaceRingClosed,
         PartHasWarningText,
         ReferenceTargetSpecified,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S124NavigationalWarning>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

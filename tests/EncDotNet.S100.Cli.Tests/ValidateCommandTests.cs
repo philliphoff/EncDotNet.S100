@@ -211,12 +211,12 @@ public sealed class ValidateCommandTests
 
         Assert.Equal(0, exit);
         using var doc = JsonDocument.Parse(stdout);
-        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("standard").GetString() ?? string.Empty);
-        Assert.Equal(["S-58", "S-158:101", "S-158:100"], catalogues.Keys);
+        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("rulePack").GetString() ?? string.Empty);
+        Assert.Equal(["S58Rules", "S101DatasetRules", "S158Part100Rules", "S158Part100GmlRules"], catalogues.Keys);
+        Assert.Equal(["S-58", "S-158:101", "S-158:100", "S-158:100"], catalogues.Values.Select(c => c.GetProperty("standard").GetString()));
 
-        var s58 = catalogues["S-58"];
+        var s58 = catalogues["S58Rules"];
         Assert.Equal("8.0.0", s58.GetProperty("edition").GetString());
-        Assert.Equal("S58Rules", s58.GetProperty("rulePack").GetString());
         var critical = s58.GetProperty("classes").EnumerateArray().Single(c => c.GetProperty("severity").GetString() == "Critical");
         Assert.True(critical.GetProperty("implemented").GetInt32() < critical.GetProperty("total").GetInt32());
         // S-58 1518a and 1518b need the S-62 agency list (#1945).
@@ -242,6 +242,7 @@ public sealed class ValidateCommandTests
         Assert.Contains("S-158:101 Ed 1.1.0", stdout);
         Assert.Contains("S-158:100 Ed 1.0.0", stdout);
         Assert.Contains("Not implemented in S-58: 1518a, 1518b", stdout);
+        Assert.Contains("Not implemented in S-158:100 (S158Part100GmlRules): 100_0164", stdout);
         Assert.DoesNotContain("[grey]", stdout);
     }
 

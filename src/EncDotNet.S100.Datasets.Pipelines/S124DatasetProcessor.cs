@@ -338,7 +338,8 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S124NavigationalWarning.From(raw, out _),
-                S124NavigationalWarningRules.Default);
+                S124NavigationalWarningRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;
