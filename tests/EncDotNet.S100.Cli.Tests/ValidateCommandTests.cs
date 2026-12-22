@@ -211,10 +211,13 @@ public sealed class ValidateCommandTests
 
         Assert.Equal(0, exit);
         using var doc = JsonDocument.Parse(stdout);
-        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("standard").GetString() ?? string.Empty);
-        Assert.Equal(["S-58", "S-158:101", "S-158:100"], catalogues.Keys);
+        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("rulePack").GetString() ?? string.Empty);
+        Assert.Equal("S-58", catalogues["S58Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:101", catalogues["S101DatasetRules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100ExchangeSetRules"].GetProperty("standard").GetString());
 
-        var s58 = catalogues["S-58"];
+        var s58 = catalogues["S58Rules"];
         Assert.Equal("8.0.0", s58.GetProperty("edition").GetString());
         Assert.Equal("S58Rules", s58.GetProperty("rulePack").GetString());
         var critical = s58.GetProperty("classes").EnumerateArray().Single(c => c.GetProperty("severity").GetString() == "Critical");
