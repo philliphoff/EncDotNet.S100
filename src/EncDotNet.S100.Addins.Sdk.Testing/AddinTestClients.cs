@@ -1,8 +1,10 @@
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
+using EncDotNet.S100.Addins.Protocol.Alerts.V1;
 using EncDotNet.S100.Addins.Protocol.Position.V1;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using Grpc.Core;
 using ProtocolAisProvider = EncDotNet.S100.Addins.Protocol.Ais.V1.AisProvider;
+using ProtocolAlertsProvider = EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsProvider;
 using ProtocolPositionProvider = EncDotNet.S100.Addins.Protocol.Position.V1.PositionProvider;
 using ProtocolSonarProvider = EncDotNet.S100.Addins.Protocol.Sonar.V1.SonarProvider;
 
@@ -112,5 +114,52 @@ public sealed class SonarTestClient(ChannelBase channel)
         ArgumentNullException.ThrowIfNull(request);
         var call = _client.Stream(request);
         return new AddinTestStream<SonarServerEvent>(call.ResponseStream, call);
+    }
+}
+
+/// <summary>Talks to an add-in's <c>alerts.provider.v1</c> service as the host does.</summary>
+/// <param name="channel">The channel to the add-in.</param>
+public sealed class AlertsTestClient(ChannelBase channel)
+{
+    private readonly ProtocolAlertsProvider.AlertsProviderClient _client = new(channel ?? throw new ArgumentNullException(nameof(channel)));
+
+    /// <summary>Opens a <c>Stream</c> call without sending anything.</summary>
+    /// <returns>The call.</returns>
+    public AddinTestDuplexStream<AlertsClientCommand, AlertsServerEvent> Open() => new(_client.Stream());
+
+    /// <summary>Opens a <c>Stream</c> call and subscribes.</summary>
+    /// <param name="config">The add-in's options, as the host sends them; none when <c>null</c>.</param>
+    /// <param name="cancellationToken">Stops sending.</param>
+    /// <returns>The call.</returns>
+    public async Task<AddinTestDuplexStream<AlertsClientCommand, AlertsServerEvent>> SubscribeAsync(
+        IReadOnlyDictionary<string, string>? config = null,
+        CancellationToken cancellationToken = default)
+    {
+        var subscribe = new AlertsSubscribeCommand();
+        if (config is not null)
+        {
+            subscribe.Config.Add(config.ToDictionary());
+        }
+
+        var stream = Open();
+        await stream.SendAsync(new AlertsClientCommand { Subscribe = subscribe }, cancellationToken).ConfigureAwait(false);
+        return stream;
+    }
+
+    /// <summary>Acknowledges an alert, as when the user does.</summary>
+    /// <param name="stream">The call.</param>
+    /// <param name="alertId">The alert's id.</param>
+    /// <param name="cancellationToken">Stops sending.</param>
+    /// <returns>A task that completes when the command is sent.</returns>
+    public static Task AcknowledgeAsync(
+        AddinTestDuplexStream<AlertsClientCommand, AlertsServerEvent> stream,
+        string alertId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentNullException.ThrowIfNull(alertId);
+        return stream.SendAsync(
+            new AlertsClientCommand { Acknowledged = new AlertAcknowledgedCommand { AlertId = alertId } },
+            cancellationToken);
     }
 }

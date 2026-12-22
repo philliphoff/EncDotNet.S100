@@ -3,7 +3,7 @@
 # packed .nupkg files, as an add-in author would use them:
 #
 #   1. Installs EncDotNet.S100.Addins.Templates into a private template hive.
-#   2. For each capability (ais, position, sonar), creates a project, builds
+#   2. For each capability (ais, position, sonar, alerts), creates a project, builds
 #      it with warnings as errors against the feed plus nuget.org, and checks
 #      the addin.json the build wrote: the identity and the capability.
 #   3. Starts each add-in with --port 0, waits for its READY line, and
@@ -67,7 +67,7 @@ run() {
 
 run dotnet new install "$TEMPLATE" --debug:custom-hive "$hive"
 
-for capability in ais position sonar; do
+for capability in ais position sonar alerts; do
     name="Harbour${capability^}"
     id="example.harbour-$capability"
     dir="$work/$name"
@@ -80,7 +80,12 @@ for capability in ais position sonar; do
         echo "::error::The $capability add-in's build didn't write addin.json."
         exit 1
     fi
-    for expected in "\"id\": \"$id\"" "\"$capability.provider.v1\"" '"publisher": "Example Marine"' "\"$name.dll\""; do
+    expectations=("\"id\": \"$id\"" "\"$capability.provider.v1\"" '"publisher": "Example Marine"' "\"$name.dll\"")
+    if [ "$capability" = alerts ]; then
+        # The alerts add-in reads own ship and the depths, so it declares them.
+        expectations+=('"host.ownship.v1"' '"host.environment.v1"')
+    fi
+    for expected in "${expectations[@]}"; do
         if ! grep -qF "$expected" "$manifest"; then
             cat "$manifest"
             echo "::error::The $capability add-in's addin.json doesn't have $expected."

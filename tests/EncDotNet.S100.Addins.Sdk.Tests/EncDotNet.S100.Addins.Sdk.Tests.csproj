@@ -29,11 +29,14 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Ais\EncDotNet.S100.Addins.Sdk.Ais.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Alerts\EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Position\EncDotNet.S100.Addins.Sdk.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Sonar\EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Testing\EncDotNet.S100.Addins.Sdk.Testing.csproj" />
     <!-- Built for AddinTestHost.StartProcessAsync to run as a child process. -->
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Ais.Sample\EncDotNet.S100.Addins.Ais.Sample.csproj"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.DepthAlarm.Sample\EncDotNet.S100.Addins.DepthAlarm.Sample.csproj"
                       ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
     <!-- Both runs the generator on this project's options records and references it, for the diagnostics tests. -->

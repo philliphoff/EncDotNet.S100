@@ -34,6 +34,7 @@ public sealed class AddinApplicationBuilder
     private IReadOnlyList<AddinOptionDescriptor> _options = [];
     private Func<IServiceProvider, IReadOnlyDictionary<string, string>, IReadOnlyList<string>>? _validateOptions;
     private Type? _optionsType;
+    private bool _hostContextAdded;
     private bool _built;
 
     internal AddinApplicationBuilder(string[] args, AddinIdentity identity, Func<string, string?> environment)
@@ -166,6 +167,28 @@ public sealed class AddinApplicationBuilder
             _hostServices.Add(serviceId);
         }
 
+        AddHostContext();
+        return this;
+    }
+
+    /// <summary>
+    /// Declares the host-context services the add-in reads, as
+    /// <see cref="AddHostService"/> does for each, and adds an
+    /// <see cref="IHostContext"/> to the services for its providers to call them.
+    /// </summary>
+    /// <param name="configure">Chooses the services, such as <c>services =&gt; services.OwnShip().Environment()</c>.</param>
+    /// <returns>This builder.</returns>
+    /// <example>
+    /// <code language="csharp">
+    /// builder.UseHostServices(services => services.OwnShip().Environment());
+    /// </code>
+    /// </example>
+    public AddinApplicationBuilder UseHostServices(Action<AddinHostServicesBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ThrowIfBuilt();
+        configure(new AddinHostServicesBuilder(this));
+        AddHostContext();
         return this;
     }
 
@@ -200,6 +223,24 @@ public sealed class AddinApplicationBuilder
         }
 
         return new AddinApplication(web, manifest, Identity, environment, _listen, _manifestRequest);
+    }
+
+    private void AddHostContext()
+    {
+        if (_hostContextAdded)
+        {
+            return;
+        }
+
+        _hostContextAdded = true;
+        var environment = _environment;
+        Services.AddOptions<AddinHostContextOptions>().Configure(options =>
+        {
+            options.SocketPath ??= environment(AddinHostServices.UnixSocketEnvironmentVariable);
+            options.Token ??= environment(AddinHostServices.TokenEnvironmentVariable);
+        });
+        Services.AddSingleton<HostContext>();
+        Services.AddSingleton<IHostContext>(static services => services.GetRequiredService<HostContext>());
     }
 
     private AddinManifest CreateManifest()

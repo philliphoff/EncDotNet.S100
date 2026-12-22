@@ -241,6 +241,10 @@ host services.
 
 A remote endpoint gets no host services.
 
+A .NET add-in built with the SDK declares and calls the services through
+`UseHostServices` and `IHostContext`; see
+[Host context](../src/EncDotNet.S100.Addins.Sdk/README.md#host-context).
+
 ### host.ownship.v1
 
 `encdotnet.s100.host.v1.OwnShip`, in `host/v1/ownship.proto`.

@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using Grpc.Net.Client;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Addins.Sdk.Testing;
 
@@ -64,17 +65,27 @@ public sealed class AddinTestHost : IAsyncDisposable
     /// </summary>
     /// <param name="configure">Configures the add-in, as its <c>Program</c> does.</param>
     /// <param name="identity">The add-in's identity; <see cref="DefaultIdentity"/> when <c>null</c>.</param>
+    /// <param name="hostServices">
+    /// The host services its <see cref="IHostContext"/> reads; when
+    /// <c>null</c>, it runs without a host, whatever the test's environment says.
+    /// </param>
     /// <param name="cancellationToken">Cancels the start.</param>
     /// <returns>The running add-in.</returns>
     public static async Task<AddinTestHost> StartAsync(
         Action<AddinApplicationBuilder> configure,
         AddinIdentity? identity = null,
+        FakeHostServices? hostServices = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(configure);
         var socketPath = NewSocketPath();
         var builder = AddinApplication.CreateBuilder(["--uds", socketPath], identity ?? DefaultIdentity);
         configure(builder);
+        builder.Services.PostConfigure<AddinHostContextOptions>(options =>
+        {
+            options.SocketPath = hostServices?.SocketPath;
+            options.Token = hostServices?.Token;
+        });
         var application = builder.Build();
         try
         {
@@ -97,6 +108,11 @@ public sealed class AddinTestHost : IAsyncDisposable
     /// <param name="arguments">Its arguments; <c>--uds &lt;path&gt;</c> is added.</param>
     /// <param name="workingDirectory">Its working directory, normally the add-in's folder; the current directory when <c>null</c>.</param>
     /// <param name="readyTimeout">How long to wait for <c>READY</c>; 30 seconds when <c>null</c>.</param>
+    /// <param name="hostServices">
+    /// The host services it reads: it gets their socket and token in
+    /// <c>S100_ADDIN_HOST_UDS_PATH</c> and <c>S100_ADDIN_HOST_TOKEN</c>, as from
+    /// the host. When <c>null</c>, both are removed from its environment.
+    /// </param>
     /// <param name="cancellationToken">Cancels the start.</param>
     /// <returns>The running add-in.</returns>
     /// <exception cref="InvalidOperationException">The program exited or didn't print <c>READY</c> in time.</exception>
@@ -110,6 +126,7 @@ public sealed class AddinTestHost : IAsyncDisposable
         IEnumerable<string> arguments,
         string? workingDirectory = null,
         TimeSpan? readyTimeout = null,
+        FakeHostServices? hostServices = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -133,6 +150,8 @@ public sealed class AddinTestHost : IAsyncDisposable
         start.ArgumentList.Add(socketPath);
         start.Environment[AddinCapabilities.UnixSocketEnvironmentVariable] = socketPath;
         start.Environment[AddinCapabilities.DataDirectoryEnvironmentVariable] = dataDirectory;
+        start.Environment[AddinHostServices.UnixSocketEnvironmentVariable] = hostServices?.SocketPath;
+        start.Environment[AddinHostServices.TokenEnvironmentVariable] = hostServices?.Token;
 
         var process = Process.Start(start) ?? throw new InvalidOperationException($"'{fileName}' didn't start.");
         var host = new AddinTestHost(socketPath, application: null, process, dataDirectory);
@@ -198,6 +217,10 @@ public sealed class AddinTestHost : IAsyncDisposable
     /// <summary>Creates a client for the add-in's <c>sonar.provider.v1</c> service.</summary>
     /// <returns>The client.</returns>
     public SonarTestClient CreateSonarClient() => new(Channel);
+
+    /// <summary>Creates a client for the add-in's <c>alerts.provider.v1</c> service.</summary>
+    /// <returns>The client.</returns>
+    public AlertsTestClient CreateAlertsClient() => new(Channel);
 
     /// <summary>
     /// Closes a child process's standard input, as the host does when it no

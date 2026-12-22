@@ -28,6 +28,20 @@ namespace EncDotNet.S100.Addins.Sdk
         public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddOptions<TOptions>()
             where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions> { }
         public EncDotNet.S100.Addins.Sdk.AddinApplication Build() { }
+        public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder UseHostServices(System.Action<EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder> configure) { }
+    }
+    public sealed class AddinHostContextOptions
+    {
+        public AddinHostContextOptions() { }
+        public string? SocketPath { get; set; }
+        public string? Token { get; set; }
+    }
+    public sealed class AddinHostServicesBuilder
+    {
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Add(string serviceId) { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Environment() { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder OwnShip() { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder View() { }
     }
     public sealed class AddinIdentity : System.IEquatable<EncDotNet.S100.Addins.Sdk.AddinIdentity>
     {
@@ -134,6 +148,27 @@ namespace EncDotNet.S100.Addins.Sdk
         UnixSocket = 0,
         Tcp = 1,
     }
+    public sealed class HostDepthChoice : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostDepthChoice>
+    {
+        public HostDepthChoice(EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue Value, double DepthMetres, bool IsWaterLevelApplied) { }
+        public double DepthMetres { get; init; }
+        public bool IsWaterLevelApplied { get; init; }
+        public EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue Value { get; init; }
+    }
+    public static class HostDepths
+    {
+        public static EncDotNet.S100.Addins.Sdk.HostDepthChoice? Choose(EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample sample) { }
+        public static EncDotNet.S100.Addins.Sdk.HostDepthChoice Of(EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue value) { }
+        public static EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue? Sonar(EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample sample) { }
+    }
+    public enum HostServiceAvailability
+    {
+        Available = 0,
+        NotGranted = 1,
+        NotInHost = 2,
+        NotDeclared = 3,
+        NoHost = 4,
+    }
     public interface IAddinEnvironment
     {
         string AddinId { get; }
@@ -149,6 +184,34 @@ namespace EncDotNet.S100.Addins.Sdk
     public interface IAddinProvider
     {
         void AddOptionsTo(EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder);
+    }
+    public interface IHostContext
+    {
+        EncDotNet.S100.Addins.Sdk.IHostEnvironmentClient Environment { get; }
+        bool IsConnected { get; }
+        EncDotNet.S100.Addins.Sdk.IHostOwnShipClient OwnShip { get; }
+        EncDotNet.S100.Addins.Sdk.IHostViewClient View { get; }
+        System.Threading.Tasks.Task<string?> GetHostNameAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostEnvironmentClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample>> SampleDepthAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint> points, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample> SampleDepthAsync(double latitude, double longitude, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostOwnShipClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.OwnShipState> GetAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Protocol.Host.V1.OwnShipState> WatchAsync(System.TimeSpan minimumInterval, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostServiceClient
+    {
+        string ServiceId { get; }
+        System.Threading.Tasks.ValueTask<EncDotNet.S100.Addins.Sdk.HostServiceAvailability> GetStatusAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostViewClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.ViewState> GetAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Protocol.Host.V1.ViewState> WatchAsync(System.TimeSpan minimumInterval, System.Threading.CancellationToken cancellationToken = default);
     }
 }
 namespace EncDotNet.S100.Addins.Sdk.Streaming

@@ -35,9 +35,9 @@ can start it with only the environment and secrets it was given.
 |---|---|---|
 | [`EncDotNet.S100.Addins.Protocol`](../src/EncDotNet.S100.Addins.Protocol/README.md) | Both sides | The `.proto` contracts and generated gRPC types, the capability identifiers and the handshake constants |
 | [`EncDotNet.S100.Addins.Sdk`](../src/EncDotNet.S100.Addins.Sdk/README.md) | .NET add-ins | The listener, `READY` handshake and `AddinHost` service, typed options, identity and environment |
-| [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md), [`.Position`](../src/EncDotNet.S100.Addins.Sdk.Position/README.md), [`.Sonar`](../src/EncDotNet.S100.Addins.Sdk.Sonar/README.md) | .NET add-ins | A provider base class per capability: the add-in reports records, and the package follows the capability's protocol |
-| [`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md) | Add-in tests | Runs or starts an add-in, test clients per capability, and conformance suites that work with an add-in in any language |
-| [`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md) | Add-in authors | `dotnet new s100-addin`, a project that serves the AIS, position or sonar capability |
+| [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md), [`.Position`](../src/EncDotNet.S100.Addins.Sdk.Position/README.md), [`.Sonar`](../src/EncDotNet.S100.Addins.Sdk.Sonar/README.md), [`.Alerts`](../src/EncDotNet.S100.Addins.Sdk.Alerts/README.md) | .NET add-ins | A provider base class per capability: the add-in reports records, and the package follows the capability's protocol |
+| [`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md) | Add-in tests | Runs or starts an add-in, test clients per capability, fake host services, and conformance suites that work with an add-in in any language |
+| [`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md) | Add-in authors | `dotnet new s100-addin`, a project that serves the AIS, position, sonar or alerts capability |
 | [`EncDotNet.S100.Addins.Host`](../src/EncDotNet.S100.Addins.Host/README.md) | Hosts | Discovery, fingerprints, the trust store, process start, supervision and restart, secret scoping |
 | [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
@@ -82,7 +82,8 @@ An add-in lists the services it reads in `hostServices` in `addin.json`.
 SoundCharts serves them on a second socket for each start, with a token, and
 refuses a call to a service the add-in didn't list. Remote endpoints get no
 host services. See [Host services](addin-protocol.md#host-services) for the
-rules.
+rules. A .NET add-in reads them through `IHostContext`; see
+[Read from SoundCharts](create-an-addin.md#read-from-soundcharts).
 
 ## The add-ins folder and addin.json
 

@@ -78,6 +78,15 @@ month. For package versions and release assets, see
   or closing a notification tells the add-in. `s100 addin probe --capability
   alerts` prints what an alerts add-in sends. See
   [Capabilities](addins.md#capabilities).
+- **Host context and alerts in the add-in SDK.** A .NET add-in declares the
+  host services it reads with `UseHostServices` and reads own ship, the
+  charted depths and the maps through `IHostContext`, which says when a
+  service isn't granted. `HostDepths.Choose` picks the depth SoundCharts uses.
+  `EncDotNet.S100.Addins.Sdk.Alerts` serves `alerts.provider.v1` with
+  `AlertProvider<TOptions>`, and `dotnet new s100-addin --capability alerts`
+  makes a depth alarm. `Sdk.Testing` adds `FakeHostServices` and
+  `AlertsProviderConformance`. See
+  [Read from SoundCharts](create-an-addin.md#read-from-soundcharts).
 - **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
   swath of the seabed ahead of own ship, or how it differs from the chart, and
   warns of too little water or an uncharted shoal ahead. **Object information**

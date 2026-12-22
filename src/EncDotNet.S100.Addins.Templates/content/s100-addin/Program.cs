@@ -4,6 +4,8 @@ using EncDotNet.S100.Addins.Sdk;
 using EncDotNet.S100.Addins.Sdk.Ais;
 #elif (position)
 using EncDotNet.S100.Addins.Sdk.Position;
+#elif (alerts)
+using EncDotNet.S100.Addins.Sdk.Alerts;
 #else
 using EncDotNet.S100.Addins.Sdk.Sonar;
 #endif
@@ -15,6 +17,10 @@ var builder = AddinApplication.CreateBuilder(args);
 builder.AddAisProvider<Addin1AisProvider>();
 #elif (position)
 builder.AddPositionProvider<Addin1PositionProvider>();
+#elif (alerts)
+// Reads own ship and the charted depths; SoundCharts asks the user to grant them.
+builder.UseHostServices(services => services.OwnShip().Environment());
+builder.AddAlertProvider<Addin1AlertProvider>();
 #else
 builder.AddSonarProvider<Addin1SonarProvider>();
 #endif

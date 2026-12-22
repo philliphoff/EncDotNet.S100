@@ -1,12 +1,15 @@
 # Add-in host-context services
 
-> Status: **Partly built** ([#2169](https://github.com/philliphoff/EncDotNet.S100/issues/2169)).
+> Status: **Built** ([#2169](https://github.com/philliphoff/EncDotNet.S100/issues/2169)).
 > Step 1 ([#2176](https://github.com/philliphoff/EncDotNet.S100/issues/2176)):
 > the protocol, permissions and `host.ownship.v1`. Step 2
 > ([#2177](https://github.com/philliphoff/EncDotNet.S100/issues/2177)):
 > `host.environment.v1`'s `SampleDepth` and `host.view.v1`. Step 3
 > ([#2178](https://github.com/philliphoff/EncDotNet.S100/issues/2178)):
-> `alerts.provider.v1`. See [As built](#as-built).
+> `alerts.provider.v1`. Step 4
+> ([#2179](https://github.com/philliphoff/EncDotNet.S100/issues/2179)): the
+> SDK host context, test services and a depth alarm sample. See
+> [As built](#as-built).
 > Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md),
 > [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md) and
@@ -177,7 +180,7 @@ public sealed class DepthAlarm(IHostContext host) : AlertProvider<DepthAlarmOpti
     {
         await foreach (var ship in host.OwnShip.WatchAsync(TimeSpan.FromSeconds(1), cancellationToken))
         {
-            var depths = await host.Environment.SampleDepthAsync(ship.Position, cancellationToken);
+            var depths = await host.Environment.SampleDepthAsync(ship.Fix.Latitude, ship.Fix.Longitude, cancellationToken: cancellationToken);
             // ...
         }
     }
@@ -307,6 +310,26 @@ differs in these ways:
 - **SDK.** No provider base class yet: an add-in serves
   `AlertsProvider.AlertsProviderBase` from the generated code. The base class
   comes with step 4.
+
+Step 4 ([#2179](https://github.com/philliphoff/EncDotNet.S100/issues/2179))
+differs in these ways:
+
+- **Status is asked for.** `GetStatusAsync()` on each client, not a
+  `Status` property: it calls `HostInfo.GetServices` once and keeps the
+  answer. It adds `NotDeclared` and `NoHost`, for an add-in run by hand or as
+  a remote endpoint.
+- **Protocol messages.** The clients return `OwnShipState`, `DepthSample` and
+  `ViewState` from the protocol package rather than SDK records, so a new
+  field reaches add-ins without an SDK change. `HostDepths` picks a depth from
+  a sample.
+- **Test services.** `FakeHostServices` is a separate object passed to
+  `AddinTestHost.StartAsync` and `StartProcessAsync`, not `host.Fakes`, so the
+  same services work for an add-in in another language. The conformance
+  suites don't check how an add-in copes with a service that isn't granted:
+  that's specific to each add-in, and `SetStatus` lets its own tests check it.
+- **Alerts provider.** `EncDotNet.S100.Addins.Sdk.Alerts` has
+  `AlertProvider<TOptions>`, and the `s100-addin` template an `alerts` choice.
+  The sample is `tools/EncDotNet.S100.Addins.DepthAlarm.Sample`.
 
 ## Work breakdown
 

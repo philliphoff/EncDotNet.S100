@@ -108,9 +108,12 @@ public sealed class ConformanceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => host.CloseInputAndWaitForExitAsync(TimeSpan.FromSeconds(1)));
     }
 
-    private static string FindSample()
+    private static string FindSample() => FindSample("EncDotNet.S100.Addins.Ais.Sample");
+
+    /// <summary>A sample's built program, from the same configuration as the tests when it's there.</summary>
+    internal static string FindSample(string sample)
     {
-        const string sample = "EncDotNet.S100.Addins.Ais.Sample";
+        var ours = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ? "Release" : "Debug";
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             if (!File.Exists(Path.Combine(dir.FullName, "EncDotNet.S100.slnx")))
@@ -118,7 +121,7 @@ public sealed class ConformanceTests
                 continue;
             }
 
-            foreach (var config in new[] { "Release", "Debug" })
+            foreach (var config in new[] { ours, ours == "Release" ? "Debug" : "Release" })
             {
                 var candidate = Path.Combine(dir.FullName, "tools", sample, "bin", config, "net10.0", sample + ".dll");
                 if (File.Exists(candidate))
