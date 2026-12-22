@@ -46,7 +46,7 @@ public sealed class SampleAddinWarmup : IAsyncLifetime
     /// How long the first start may take: well above the 33 seconds seen on the Windows ARM
     /// runner, and waited on the add-in's <c>READY</c> line and first answer, not slept.
     /// </summary>
-    private static readonly TimeSpan FirstStartTimeout = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan FirstStartTimeout = TimeSpan.FromMinutes(2);
 
     /// <inheritdoc />
     public async ValueTask InitializeAsync()

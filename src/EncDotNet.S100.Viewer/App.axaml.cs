@@ -660,6 +660,9 @@ public partial class App : Application
             // the way out, so the next launch puts it back held (P2, Q2), still
             // in Track when it followed a route (#2032). The saved routes are
             // loaded by now; a dataset route that comes later is waited for.
+            // Fleet vessels' routes (#2151): the saved routes are open by now,
+            // and a received route that opens later finds its vessel then.
+            var voyages = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>();
             var ownShipFollower = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>();
             if (EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.SavedTrackRouteId(
                     _services.GetRequiredService<ViewerSettings>()) is { } ownShipRouteId)
@@ -676,6 +679,8 @@ public partial class App : Application
             {
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
+                // Before anything closes a route, so the assignments stay saved.
+                voyages.Dispose();
                 routePersistence.Flush();
                 ownShipState.Flush();
                 ownShipState.Dispose();
@@ -1673,6 +1678,21 @@ public partial class App : Application
             sp.GetRequiredService<ViewerSettingsService>(),
             sp.GetService<TimeProvider>(),
             UiThread.Post));
+        services.AddSingleton(sp =>
+        {
+            // Routes assigned to fleet vessels (#2151).
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            var aisSession = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
+            return new EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>(),
+                () => aisSession.Current?.Tracker,
+                settings.Voyages,
+                settings.SaveVoyages,
+                sp.GetRequiredService<TimeProvider>(),
+                UiThread.Post,
+                sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>());
+        });
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
             new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetWatchTargetsExtension(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()));
@@ -2634,7 +2654,8 @@ public partial class App : Application
             sp.GetRequiredService<PassageCheckViewModel>(),
             sp.GetRequiredService<RouteExchangeFooterViewModel>(),
             route => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().Follow(route),
-            sp.GetRequiredService<RouteTrafficViewModel>()));
+            sp.GetRequiredService<RouteTrafficViewModel>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Aml.AmlNoticeStore(
             sp.GetRequiredService<ViewerDataPaths>().AmlNoticesFilePath,
             sp.GetRequiredService<ViewerSettings>().IsReadOnly,

@@ -110,6 +110,8 @@ internal sealed class VesselListViewModel : ViewModelBase
             ShowInVessels = ShowVessel,
             Tags = _services.Tags,
             Fleets = _services.Fleets,
+            Voyages = _services.Voyages,
+            ShowRoute = _services.ShowRoute,
         };
         Detail = new VesselDetailViewModel(_detailActions, "Vessels");
         Display = _services.Traffic is { } traffic ? new VesselDisplayViewModel(traffic, _services.EditLimits) : null;
@@ -146,6 +148,8 @@ internal sealed class VesselListViewModel : ViewModelBase
             selection.Changed += (_, _) => FollowSelection(selection.Mmsi);
         if (_services.Tags is { } tagState)
             tagState.Changed += (_, _) => Refresh();
+        if (_services.Voyages is { } voyages)
+            voyages.Changed += (_, _) => Refresh();
         if (_services.Fleets is { } fleetState)
         {
             fleetState.Changed += (_, _) =>
@@ -932,6 +936,7 @@ internal sealed class VesselListViewModel : ViewModelBase
                     }
 
                     UpdateTags(item);
+                    UpdateVoyage(item);
                 }
             }
 
@@ -953,6 +958,7 @@ internal sealed class VesselListViewModel : ViewModelBase
                 item.Update(vessel, alert, mark, _context);
                 UpdateTags(item);
                 UpdateFleets(item, fleets, memberByMmsi);
+                UpdateVoyage(item);
             }
 
             // The layer drops a vessel two minutes after losing it, but its alert
@@ -1039,6 +1045,27 @@ internal sealed class VesselListViewModel : ViewModelBase
             DraftDiscrepancy = member.DraftDiscrepancy,
             LastBindingChange = member.LastBindingChange,
         };
+    }
+
+    // A fleet vessel's row says how it's doing on its route (#2151).
+    private void UpdateVoyage(VesselListItem item)
+    {
+        if (_services.Voyages is not { } voyages)
+            return;
+        var vessel = item.FleetMember?.Profile.Key
+            ?? (item.Vessel.Mmsi is { } mmsi ? _services.Fleets?.FindProfile(mmsi)?.Key : null);
+        if (vessel is not { } key || voyages.BindingOf(key) is null)
+        {
+            item.SetVoyage(null, VoyageTone.Neutral);
+            return;
+        }
+
+        if (voyages.RouteOf(key) is null)
+            item.SetVoyage(Strings.Voyage_Status_RouteNotOpen, VoyageTone.Neutral);
+        else if (voyages.AssessmentOf(key) is { } assessment)
+            item.SetVoyage(VoyageText.Status(assessment), VoyageText.Tone(assessment));
+        else
+            item.SetVoyage(null, VoyageTone.Neutral);
     }
 
     private static void UpdateFleets(

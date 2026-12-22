@@ -99,7 +99,8 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
             canvas.DrawRect(0, 0, (float)viewport.Width, (float)viewport.Height, wash);
         }
 
-        foreach (var route in scene.Routes)
+        // The selected fleet vessel's route (#2151) over the other inactive routes.
+        foreach (var route in scene.Routes.OrderBy(r => r.IsHighlighted))
         {
             if (!route.IsActive)
                 DrawInactive(canvas, route, scene, ToScreen, opacity);
@@ -131,7 +132,44 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
         // Also over a received route in Native mode, which its dataset draws.
         if (scene.Traffic is { } traffic)
             DrawTraffic(canvas, traffic, ToScreen, opacity);
+        if (scene.Voyages is { } voyages)
+            DrawVoyages(canvas, voyages, ToScreen, opacity);
         return true;
+    }
+
+    // Fleet vessels off their routes (#2151): a dashed tether to the route, ringed where it meets it, and a label.
+    // Screen distance from a vessel to its tether's label: past a vessel symbol.
+    private const float TetherLabelGap = 18f;
+
+    private static void DrawVoyages(SKCanvas canvas, VoyageOverlay voyages, Func<GeoPosition, Point?> toScreen, float opacity)
+    {
+        var colors = voyages.Colors;
+        using var casing = Stroke(colors.Casing.WithAlpha(Alpha(0.8f * opacity)), 5f);
+        using var dashes = SKPathEffect.CreateDash([7f, 5f], 0);
+        using var fill = Fill(colors.PillFill.WithAlpha(Alpha(opacity)));
+        foreach (var tether in voyages.Tethers)
+        {
+            if (toScreen(tether.Vessel) is not { } vessel || toScreen(tether.OnRoute) is not { } onRoute)
+                continue;
+            var tone = tether.IsDiverted ? colors.Below : colors.Tight;
+            using var line = Stroke(tone.WithAlpha(Alpha(opacity)), 2.5f);
+            line.PathEffect = dashes;
+            using var ring = Stroke(tone.WithAlpha(Alpha(opacity)), 2f);
+            DrawPath(canvas, [vessel, onRoute], casing);
+            DrawPath(canvas, [vessel, onRoute], line);
+            canvas.DrawCircle((float)onRoute.X, (float)onRoute.Y, 4f, fill);
+            canvas.DrawCircle((float)onRoute.X, (float)onRoute.Y, 4f, ring);
+
+            // The label sits beyond the vessel, away from the route, so it covers
+            // neither the vessel's symbol nor the tether however short it is.
+            var dx = vessel.X - onRoute.X;
+            var dy = vessel.Y - onRoute.Y;
+            var length = Math.Sqrt((dx * dx) + (dy * dy));
+            var (ux, uy) = length < 1 ? (1d, 0d) : (dx / length, dy / length);
+            var anchorX = (float)(vessel.X + (ux * TetherLabelGap));
+            var anchorY = (float)(vessel.Y + (uy * TetherLabelGap));
+            DrawPill(canvas, tether.Label, anchorX, anchorY - 10f, tone, colors, opacity, alignRight: ux < 0);
+        }
     }
 
     private static void DrawTraffic(SKCanvas canvas, RouteTrafficOverlay traffic, Func<GeoPosition, Point?> toScreen, float opacity)
@@ -184,9 +222,21 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
     private static void DrawInactive(SKCanvas canvas, RouteOverlayScene.SceneRoute route, RouteOverlayScene scene, Func<GeoPosition, Point?> toScreen, float opacity)
     {
         var colors = scene.Colors;
-        var (color, width, alpha) = scene.IsEditing
-            ? (colors.Inactive, 2f, 0.6f)
-            : (colors.ActiveFill, 3f, 0.5f);
+        var (color, width, alpha) = route.IsHighlighted
+            ? (colors.Edit, 3.5f, 0.9f)
+            : scene.IsEditing
+                ? (colors.Inactive, 2f, 0.6f)
+                : (colors.ActiveFill, 3f, 0.5f);
+        if (route.IsHighlighted)
+        {
+            using var halo = Stroke(colors.Casing.WithAlpha(Alpha(0.8f * opacity)), width + 3f);
+            foreach (var leg in route.Legs)
+            {
+                foreach (var part in Geodesy.MarineGeodesy.SplitAtAntimeridian(leg.Path))
+                    DrawPath(canvas, Project(part, toScreen), halo);
+            }
+        }
+
         using var line = Stroke(color.WithAlpha(Alpha(alpha * opacity)), width);
         foreach (var leg in route.Legs)
         {
@@ -589,11 +639,13 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
         canvas.DrawText(glyph, x, baseline, SKTextAlign.Center, font, ink);
     }
 
-    private static void DrawPill(SKCanvas canvas, string text, float left, float top, SKColor tone, RouteCheckColors colors, float opacity)
+    // With alignRight, left is where the pill ends instead.
+    private static void DrawPill(SKCanvas canvas, string text, float left, float top, SKColor tone, RouteCheckColors colors, float opacity, bool alignRight = false)
     {
         using var font = new SKFont(LabelBoldTypeface, LabelFontSize);
         var runs = FallbackRuns(text, font);
-        var rect = SKRect.Create(left, top, runs.Sum(r => r.Width) + 18f, 20f);
+        var width = runs.Sum(r => r.Width) + 18f;
+        var rect = SKRect.Create(alignRight ? left - width : left, top, width, 20f);
         using var pill = Fill(colors.PillFill.WithAlpha(Alpha(opacity)));
         using var edge = Stroke(tone.WithAlpha(Alpha(opacity)), 1.5f);
         canvas.DrawRoundRect(rect, 10f, 10f, pill);

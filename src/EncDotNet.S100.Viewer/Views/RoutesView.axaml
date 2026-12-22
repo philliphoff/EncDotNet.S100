@@ -854,6 +854,16 @@
                                 <TextBlock Text="{Binding Meta}"
                                            FontSize="11"
                                            Opacity="0.6" />
+                                <!-- #2151: the fleet vessels on the route. -->
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="4"
+                                            IsVisible="{Binding VesselsText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <ic:FluentIcon Icon="VehicleShip" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding VesselsText}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
                             </StackPanel>
                             <Button Grid.Column="2"
                                     AutomationProperties.AutomationId="Routes.Row.Menu"
@@ -879,6 +889,25 @@
                                                   AutomationProperties.AutomationId="Routes.RowMenu.OwnShipFollows"
                                                   Command="{Binding $parent[ListBox].((vm:RoutesPanelViewModel)DataContext).OwnShipFollowsRouteCommand}"
                                                   CommandParameter="{Binding}" />
+                                        <!-- #2151: assign the route to a fleet vessel. A ticked vessel is
+                                             on it; choosing it again takes the route away. -->
+                                        <MenuItem Header="{x:Static loc:Strings.Menu_AssignToFleetVessel}"
+                                                  Classes="fleetVessels"
+                                                  IsVisible="{Binding OffersFleetVessels}"
+                                                  IsEnabled="{Binding HasFleetVessels}"
+                                                  ItemsSource="{Binding FleetVessels}"
+                                                  AutomationProperties.AutomationId="Routes.RowMenu.AssignToFleetVessel">
+                                            <MenuItem.Styles>
+                                                <Style Selector="MenuItem.fleetVessels > MenuItem" x:DataType="vm:RouteFleetVesselChoice">
+                                                    <Setter Property="Header" Value="{Binding Name}" />
+                                                    <Setter Property="Command" Value="{Binding ToggleCommand}" />
+                                                    <Setter Property="ToggleType" Value="CheckBox" />
+                                                    <Setter Property="IsChecked" Value="{Binding IsAssigned, Mode=OneWay}" />
+                                                    <Setter Property="AutomationProperties.AutomationId" Value="Routes.RowMenu.FleetVessel" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                                </Style>
+                                            </MenuItem.Styles>
+                                        </MenuItem>
                                         <!-- #960 (F1): Copy to edit (received) and Export… (both). -->
                                         <MenuItem Header="{x:Static loc:Strings.Menu_CopyToEdit}"
                                                   IsVisible="{Binding IsReceived}"

@@ -26,6 +26,34 @@
             <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <!-- The Voyage card's route menu marks the vessel's route now, and its status pill (#2151). -->
+        <Style Selector="TextBlock.current">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.voyagePill">
+            <Setter Property="Background" Value="{DynamicResource MutedBackgroundColor}" />
+        </Style>
+        <Style Selector="Border.voyagePill TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+        <Style Selector="Border.voyagePill.good">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisAdjustedBackgroundBrush}" />
+        </Style>
+        <Style Selector="Border.voyagePill.good TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisAdjustedForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.voyagePill.caution">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisCautionBackgroundBrush}" />
+        </Style>
+        <Style Selector="Border.voyagePill.caution TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.voyagePill.warning">
+            <Setter Property="Background" Value="{DynamicResource MapOverlayErrorTintBrush}" />
+        </Style>
+        <Style Selector="Border.voyagePill.warning TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TrafficAlertForegroundBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <StackPanel Spacing="4">
@@ -125,6 +153,110 @@
                 </Button.Flyout>
             </Button>
         </WrapPanel>
+
+        <!-- Voyage card (#2151): the fleet vessel's route and how it's doing on it. -->
+        <Border Margin="0,6,0,0"
+                Padding="10,8"
+                CornerRadius="6"
+                Background="{DynamicResource MutedBackgroundColor}"
+                IsVisible="{Binding HasVoyageCard}"
+                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage'}"
+                AutomationProperties.Name="{x:Static loc:Strings.Voyage_Card_Title}">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Voyage_Card_Title}"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource MutedColor}" />
+                <Grid ColumnDefinitions="*,Auto"
+                      IsVisible="{Binding IsVoyageAssigned}">
+                    <TextBlock Text="{Binding VoyageRouteName}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.Route'}" />
+                    <Border Grid.Column="1"
+                            Classes="voyagePill"
+                            Classes.good="{Binding IsVoyageGood}"
+                            Classes.caution="{Binding IsVoyageCaution}"
+                            Classes.warning="{Binding IsVoyageWarning}"
+                            CornerRadius="9"
+                            Padding="8,1"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding VoyageStatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Text="{Binding VoyageStatusText}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.Status'}" />
+                    </Border>
+                </Grid>
+                <TextBlock Text="{Binding VoyageProgressText}"
+                           IsVisible="{Binding VoyageProgressText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.Progress'}"
+                           FontSize="12" />
+                <TextBlock Text="{Binding VoyageEtaText}"
+                           IsVisible="{Binding VoyageEtaText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.Eta'}"
+                           FontSize="12" />
+                <TextBlock Text="{Binding VoyageNote}"
+                           IsVisible="{Binding VoyageNote, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.Note'}"
+                           FontSize="12"
+                           Foreground="{DynamicResource MutedColor}"
+                           TextWrapping="Wrap" />
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="panelLink"
+                            Margin="0,0,12,0"
+                            IsVisible="{Binding IsVoyageAssigned}"
+                            Content="{x:Static loc:Strings.Voyage_ShowRoute}"
+                            Command="{Binding ShowRouteCommand}"
+                            AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.ShowRoute'}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Voyage_ShowRoute}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_Voyage_ShowRoute}" />
+                    <Button Name="AssignRouteButton"
+                            Classes="panelLink"
+                            Margin="0,0,12,0"
+                            IsVisible="{Binding HasRouteChoices}"
+                            Content="{Binding AssignRouteText}"
+                            AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.AssignRoute'}"
+                            AutomationProperties.Name="{Binding AssignRouteText}"
+                            AutomationProperties.HelpText="{Binding AssignRouteTooltip}"
+                            ToolTip.Tip="{Binding AssignRouteTooltip}">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <ItemsControl ItemsSource="{Binding RouteChoices}" MinWidth="200" MaxWidth="320">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:VoyageRouteChoice">
+                                            <Button Classes="Ghost"
+                                                    Height="28" MinHeight="28" Padding="8,0"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Left"
+                                                    FontSize="12"
+                                                    Command="{Binding ChooseCommand}"
+                                                    AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                    AutomationProperties.Name="{Binding Name}"
+                                                    ToolTip.Tip="{Binding Name}">
+                                                <TextBlock Text="{Binding Name}"
+                                                           Classes.current="{Binding IsCurrent}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Classes="panelLink"
+                            IsVisible="{Binding IsVoyageAssigned}"
+                            Content="{x:Static loc:Strings.Voyage_Unassign}"
+                            Command="{Binding UnassignRouteCommand}"
+                            AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Voyage.Unassign'}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Voyage_Unassign}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_Voyage_Unassign}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
 
         <WrapPanel Classes="actions"
                    Orientation="Horizontal"

@@ -7,6 +7,7 @@ using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.Voyages;
 
 namespace EncDotNet.S100.Viewer.Services.RouteTraffic;
 
@@ -29,6 +30,11 @@ namespace EncDotNet.S100.Viewer.Services.RouteTraffic;
 /// course and speed. The distance is the close approach limit; its time
 /// doesn't apply.
 /// </para>
+/// <para>
+/// When a fleet vessel is selected in the Vessels panel and the active route
+/// is its route (#2151), the prediction is made from that vessel instead, at
+/// its speed over ground, and leaves it out of the vessels it checks.
+/// </para>
 /// </remarks>
 internal sealed class RouteTrafficService : IDisposable
 {
@@ -47,12 +53,15 @@ internal sealed class RouteTrafficService : IDisposable
     private readonly IOwnShipPositionProvider _ownShip;
     private readonly OwnShipSource _ownShipSource;
     private readonly Func<uint?> _followedMmsi;
+    private readonly VoyageBindingService? _voyages;
+    private readonly SelectedVessel? _selection;
+    private volatile FleetSubject? _subject;
     private readonly TimeProvider _time;
     private readonly Action<Action> _post;
     private readonly ITimer _timer;
     private readonly Lock _evaluating = new();
     private volatile RouteInput? _route;
-    private (RouteInput Route, RouteProgress Progress)? _last;
+    private (RouteInput Route, uint? Subject, RouteProgress Progress)? _last;
     private volatile bool _disposed;
 
     /// <summary>Creates the service and starts it. Call it on the UI thread.</summary>
@@ -65,6 +74,8 @@ internal sealed class RouteTrafficService : IDisposable
     /// <param name="followedMmsi">The vessel own ship is following, which is at its own position.</param>
     /// <param name="timeProvider">The clock.</param>
     /// <param name="post">Runs an action on the UI thread.</param>
+    /// <param name="voyages">The routes assigned to fleet vessels.</param>
+    /// <param name="selection">The vessel selected in the Vessels panel.</param>
     public RouteTrafficService(
         RoutesService routes,
         AisLayerSession session,
@@ -74,7 +85,9 @@ internal sealed class RouteTrafficService : IDisposable
         OwnShipSource ownShipSource,
         Func<uint?> followedMmsi,
         TimeProvider timeProvider,
-        Action<Action> post)
+        Action<Action> post,
+        VoyageBindingService? voyages = null,
+        SelectedVessel? selection = null)
     {
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(session);
@@ -94,12 +107,19 @@ internal sealed class RouteTrafficService : IDisposable
         _followedMmsi = followedMmsi;
         _time = timeProvider;
         _post = post;
+        _voyages = voyages;
+        _selection = selection;
         _route = RouteInput.Of(routes.Routes.ActiveRoute);
+        _subject = SubjectOf(_route);
         _timer = timeProvider.CreateTimer(_ => Evaluate(), null, TimeSpan.Zero, Interval);
         _routes.Routes.Changed += OnRoutesChanged;
         _session.CurrentChanged += OnInputChanged;
         _traffic.Changed += OnInputChanged;
         _ownShipSource.PropertyChanged += OnOwnShipPropertyChanged;
+        if (_voyages is not null)
+            _voyages.BindingsChanged += OnSubjectChanged;
+        if (_selection is not null)
+            _selection.Changed += OnSubjectChanged;
     }
 
     /// <summary>The last prediction, for the active route. Read it on the UI thread.</summary>
@@ -129,6 +149,7 @@ internal sealed class RouteTrafficService : IDisposable
         if (previous is not null && next is not null && previous.IsSameAs(next))
             return;
         _route = next;
+        _subject = SubjectOf(next);
         if (ReferenceEquals(previous?.Route, next?.Route))
             return;
         Publish(next, RouteTrafficSnapshot.Empty);
@@ -136,6 +157,28 @@ internal sealed class RouteTrafficService : IDisposable
     }
 
     private void OnInputChanged(object? sender, EventArgs e) => EvaluateSoon();
+
+    private void OnSubjectChanged(object? sender, EventArgs e)
+    {
+        var next = SubjectOf(_route);
+        if (next == _subject)
+            return;
+        _subject = next;
+        EvaluateSoon();
+    }
+
+    // The selected fleet vessel, when the active route is its route. Read on the UI thread.
+    private FleetSubject? SubjectOf(RouteInput? route)
+    {
+        if (route is null || _voyages is null || _selection?.Mmsi is not { } mmsi
+            || _voyages.Fleets.FindProfile(mmsi) is not { } vessel
+            || !ReferenceEquals(_voyages.RouteOf(vessel.Key), route.Route))
+        {
+            return null;
+        }
+
+        return new FleetSubject(route.Route, mmsi, VoyageBindingService.NameOf(vessel));
+    }
 
     private void OnOwnShipPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -183,13 +226,15 @@ internal sealed class RouteTrafficService : IDisposable
             return RouteTrafficSnapshot.Empty;
 
         var now = _time.GetUtcNow();
+        var subject = _subject is { } fleet && ReferenceEquals(fleet.Route, route.Route) ? fleet : null;
         var snapshot = new RouteTrafficSnapshot
         {
             EvaluatedAt = now,
-            IsOwnShipSimulated = _ownShip.IsSimulated,
+            IsOwnShipSimulated = subject is null && _ownShip.IsSimulated,
             Departure = route.Departure,
+            SubjectName = subject?.Name,
         };
-        if (!_ownShipSource.IsEnabled || _ownShip.Current is not { } fix)
+        if (subject is null && (!_ownShipSource.IsEnabled || _ownShip.Current is null))
             return snapshot with { State = RouteTrafficState.OwnShipOff };
         if (_inputs.ReceivingCount == 0)
         {
@@ -200,28 +245,47 @@ internal sealed class RouteTrafficService : IDisposable
             };
         }
 
-        if (fix.SpeedOverGround is not { } speed || speed < UnderWay)
+        EncounterParticipant own;
+        if (subject is not null)
+        {
+            if (FleetParticipant(layer, subject.Mmsi, now) is not { } vessel)
+            {
+                _last = null;
+                return snapshot with { State = RouteTrafficState.NotOnRoute };
+            }
+
+            own = vessel;
+        }
+        else if (_ownShip.Current is { } fix)
+        {
+            own = new EncounterParticipant
+            {
+                Id = TargetId.OwnShip,
+                Position = new GeoPosition(fix.Latitude, fix.Longitude),
+                CourseOverGround = fix.CourseOverGround,
+                Heading = fix.Heading,
+                SpeedOverGround = fix.SpeedOverGround,
+            };
+        }
+        else
+        {
+            return snapshot with { State = RouteTrafficState.OwnShipOff };
+        }
+
+        if (own.SpeedOverGround is not { } speed || speed < UnderWay)
             return snapshot with { State = RouteTrafficState.NotUnderWay };
 
-        var own = new EncounterParticipant
-        {
-            Id = TargetId.OwnShip,
-            Position = new GeoPosition(fix.Latitude, fix.Longitude),
-            CourseOverGround = fix.CourseOverGround,
-            Heading = fix.Heading,
-            SpeedOverGround = speed,
-        };
-        var previous = _last is { } last && ReferenceEquals(last.Route, route) ? last.Progress : null;
+        var previous = _last is { } last && ReferenceEquals(last.Route, route) && last.Subject == subject?.Mmsi ? last.Progress : null;
         if (RouteProgress.Locate(route.Legs, own, previous) is not { } progress)
         {
             _last = null;
             return snapshot with { State = RouteTrafficState.NotOnRoute };
         }
 
-        _last = (route, progress);
+        _last = (route, subject?.Mmsi, progress);
         var settings = _traffic.Current;
         var limits = settings.ToThresholds() with { MaxTcpa = Horizon, LookaheadHorizon = Horizon };
-        var vessels = Vessels(layer, now, settings.IncludeStationary);
+        var vessels = Vessels(layer, now, settings.IncludeStationary, subject?.Mmsi);
         var approaches = EncounterAnalyzer.EvaluateAgainstRoute(
             route.Legs, progress, speed, vessels.Values.Select(v => v.Participant), now, limits);
         return snapshot with
@@ -244,7 +308,7 @@ internal sealed class RouteTrafficService : IDisposable
     }
 
     // The vessels on the map, moved on to now, without own ship's own reports.
-    private Dictionary<TargetId, Candidate> Vessels(AggregatedAisFeatureSource layer, DateTimeOffset now, bool includeStationary)
+    private Dictionary<TargetId, Candidate> Vessels(AggregatedAisFeatureSource layer, DateTimeOffset now, bool includeStationary, uint? subject)
     {
         var features = layer.CurrentFeatures.ToDictionary(f => f.Id, StringComparer.Ordinal);
         var followed = _followedMmsi();
@@ -255,6 +319,7 @@ internal sealed class RouteTrafficService : IDisposable
                 || !features.TryGetValue(target.Id.Value, out var feature)
                 || feature.Attributes.GetValueOrDefault(AisTargetAttributes.Mmsi) is not uint mmsi
                 || mmsi == followed
+                || mmsi == subject
                 || feature.Attributes.GetValueOrDefault(AisTargetAttributes.IsOwnVessel) is true)
             {
                 continue;
@@ -274,6 +339,17 @@ internal sealed class RouteTrafficService : IDisposable
         return vessels;
     }
 
+    // The fleet vessel as the prediction starts from it: moved on to now, while it's heard.
+    private static EncounterParticipant? FleetParticipant(AggregatedAisFeatureSource layer, uint mmsi, DateTimeOffset now)
+    {
+        if (!layer.Tracker.TryGetTarget(TargetId.ForMmsi(mmsi), out var target) || target is null)
+            return null;
+        var projected = TargetKinematics.Project(target, now, layer.Tracker.Options);
+        return projected.LifecycleState is TargetLifecycleState.Lost or TargetLifecycleState.Silent
+            ? null
+            : EncounterParticipant.FromProjected(projected);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -283,7 +359,14 @@ internal sealed class RouteTrafficService : IDisposable
         _session.CurrentChanged -= OnInputChanged;
         _traffic.Changed -= OnInputChanged;
         _ownShipSource.PropertyChanged -= OnOwnShipPropertyChanged;
+        if (_voyages is not null)
+            _voyages.BindingsChanged -= OnSubjectChanged;
+        if (_selection is not null)
+            _selection.Changed -= OnSubjectChanged;
     }
+
+    // A selected fleet vessel on the active route, which Traffic ahead follows instead of own ship.
+    private sealed record FleetSubject(Route Route, uint Mmsi, string Name);
 
     private sealed record Candidate(uint Mmsi, DynamicFeature Feature, EncounterParticipant Participant, bool IsStationary)
     {
@@ -306,19 +389,7 @@ internal sealed class RouteTrafficService : IDisposable
     private sealed record RouteInput(Route Route, IReadOnlyList<EncounterRouteLeg> Legs, DateTimeOffset? Departure)
     {
         public static RouteInput? Of(Route? route) => route is { Legs.Count: > 0 }
-            ? new RouteInput(
-                route,
-                [
-                    .. RouteEtas.ToPassageLegs(route).Select(leg => new EncounterRouteLeg
-                    {
-                        Start = leg.Points[0],
-                        End = leg.Points[^1],
-                        IsGreatCircle = leg.Geometry == Navigation.LegGeometry.GreatCircle,
-                        PortLimit = leg.PortLimit is { TotalMetres: > 0 } ? leg.PortLimit : null,
-                        StarboardLimit = leg.StarboardLimit is { TotalMetres: > 0 } ? leg.StarboardLimit : null,
-                    }),
-                ],
-                route.Passage.Departure)
+            ? new RouteInput(route, RouteVoyages.ToEncounterLegs(route), route.Passage.Departure)
             : null;
 
         public bool IsSameAs(RouteInput other) =>

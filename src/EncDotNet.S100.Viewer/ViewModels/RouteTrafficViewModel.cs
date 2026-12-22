@@ -87,7 +87,9 @@ internal sealed class RouteTrafficViewModel : ViewModelBase
             CultureInfo.CurrentCulture, Strings.RouteTraffic_NoneFormat, Current.Limit.TotalNauticalMiles),
         RouteTrafficState.OwnShipOff => Strings.RouteTraffic_OwnShipOff,
         RouteTrafficState.NotReceiving => Strings.RouteTraffic_NotReceiving,
-        RouteTrafficState.NotOnRoute => Strings.RouteTraffic_NotOnRoute,
+        RouteTrafficState.NotOnRoute => Current.SubjectName is { } subject
+            ? string.Format(CultureInfo.CurrentCulture, Strings.RouteTraffic_VesselNotOnRouteFormat, subject)
+            : Strings.RouteTraffic_NotOnRoute,
         _ => null,
     };
 
@@ -99,14 +101,18 @@ internal sealed class RouteTrafficViewModel : ViewModelBase
                 CultureInfo.CurrentCulture,
                 Strings.RouteTraffic_AssumptionFormat,
                 PassageFormatting.Format(Current.Speed.TotalKnots, PassageQuantity.Speed, _formatting.DepthUnit)),
-            Current.IsOwnShipSimulated ? Strings.RouteTraffic_Simulated : null),
+            Current.SubjectName is { } along
+                ? string.Format(CultureInfo.CurrentCulture, Strings.RouteTraffic_AlongVesselFormat, along)
+                : Current.IsOwnShipSimulated ? Strings.RouteTraffic_Simulated : null),
         RouteTrafficState.OwnShipOff => Strings.RouteTraffic_OwnShipOffText,
         RouteTrafficState.NotReceiving when Current.LastReceivedAt is { } last => string.Format(
             CultureInfo.CurrentCulture,
             Strings.RouteTraffic_LastReportFormat,
             PassageFormatting.FormatDuration(Current.EvaluatedAt - last)),
         RouteTrafficState.NotUnderWay or RouteTrafficState.NotOnRoute => Join(
-            Strings.RouteTraffic_NotUnderWayText,
+            Current.SubjectName is { } waiting
+                ? string.Format(CultureInfo.CurrentCulture, Strings.RouteTraffic_VesselNotUnderWayFormat, waiting)
+                : Strings.RouteTraffic_NotUnderWayText,
             Current.Departure is { } departure && departure > Current.EvaluatedAt
                 ? string.Format(
                     CultureInfo.CurrentCulture,
