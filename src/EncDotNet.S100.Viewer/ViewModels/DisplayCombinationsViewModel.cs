@@ -123,6 +123,8 @@ internal sealed class DisplayCombinationsViewModel : ViewModelBase, IDisposable
     private string? _renamingId;
     private string _editName = "";
     private bool _isEditing;
+    private bool _rebuilding;
+    private DisplayCombinationRowViewModel? _selectedRow;
     private IReadOnlyList<string> _savedLines = [];
 
     /// <summary>Creates the view-model over <paramref name="service"/>.</summary>
@@ -150,6 +152,24 @@ internal sealed class DisplayCombinationsViewModel : ViewModelBase, IDisposable
 
     /// <summary>The mariner's own rows.</summary>
     public ObservableCollection<DisplayCombinationRowViewModel> UserRows { get; } = [];
+
+    /// <summary>Every combination in display order (ladder, other built-ins, then user views), for compact selectors.</summary>
+    public ObservableCollection<DisplayCombinationRowViewModel> AllRows { get; } = [];
+
+    /// <summary>The currently active combination row, or <see langword="null"/> when custom.</summary>
+    public DisplayCombinationRowViewModel? SelectedRow
+    {
+        get => _selectedRow;
+        set
+        {
+            if (ReferenceEquals(_selectedRow, value))
+                return;
+            _selectedRow = value;
+            OnPropertyChanged();
+            if (!_rebuilding && value is not null)
+                _service.Apply(value.Id);
+        }
+    }
 
     /// <summary>True when the mariner has saved a combination.</summary>
     public bool HasUserRows => UserRows.Count > 0;
@@ -259,36 +279,47 @@ internal sealed class DisplayCombinationsViewModel : ViewModelBase, IDisposable
 
     private void Rebuild()
     {
-        var loaded = _service.LoadedProducts;
-        var active = _service.Active;
-        DisplayCombinationRowViewModel Row(DisplayCombination c) => new(
-            c,
-            active is not null && active.Id == c.Id,
-            _service.IsModified,
-            loaded,
-            new RelayCommand(() => _service.Apply(c.Id)),
-            new RelayCommand(() => BeginRename(c.Id)),
-            new RelayCommand(() => _service.Delete(c.Id)));
+        _rebuilding = true;
+        try
+        {
+            var loaded = _service.LoadedProducts;
+            var active = _service.Active;
+            DisplayCombinationRowViewModel Row(DisplayCombination c) => new(
+                c,
+                active is not null && active.Id == c.Id,
+                _service.IsModified,
+                loaded,
+                new RelayCommand(() => _service.Apply(c.Id)),
+                new RelayCommand(() => BeginRename(c.Id)),
+                new RelayCommand(() => _service.Delete(c.Id)));
 
-        Replace(LadderRows, _service.BuiltIns.Where(c => c.LadderStep is not null).OrderBy(c => c.LadderStep).Select(Row));
-        Replace(MoreRows, _service.BuiltIns.Where(c => c.LadderStep is null).Select(Row));
-        Replace(UserRows, _service.UserCombinations.Select(Row));
+            Replace(LadderRows, _service.BuiltIns.Where(c => c.LadderStep is not null).OrderBy(c => c.LadderStep).Select(Row));
+            Replace(MoreRows, _service.BuiltIns.Where(c => c.LadderStep is null).Select(Row));
+            Replace(UserRows, _service.UserCombinations.Select(Row));
+            Replace(AllRows, LadderRows.Concat(MoreRows).Concat(UserRows));
+            _selectedRow = AllRows.FirstOrDefault(r => r.IsActive);
 
-        ActiveLabel = active is null
-            ? Strings.DisplayCombination_Custom
-            : _service.IsModified
-                ? string.Format(CultureInfo.CurrentCulture, Strings.DisplayCombination_ModifiedFormat, active.Label)
-                : active.Label;
-        ChangesText = _service.IsModified ? DescribeChanges(_service.Changes) : null;
+            ActiveLabel = active is null
+                ? Strings.DisplayCombination_Custom
+                : _service.IsModified
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.DisplayCombination_ModifiedFormat, active.Label)
+                    : active.Label;
+            ChangesText = _service.IsModified ? DescribeChanges(_service.Changes) : null;
 
-        OnPropertyChanged(nameof(HasUserRows));
-        OnPropertyChanged(nameof(ActiveLabel));
-        OnPropertyChanged(nameof(PillLabel));
-        OnPropertyChanged(nameof(HasActive));
-        OnPropertyChanged(nameof(IsModified));
-        OnPropertyChanged(nameof(ChangesText));
-        OnPropertyChanged(nameof(HasChanges));
-        _reapply.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(HasUserRows));
+            OnPropertyChanged(nameof(SelectedRow));
+            OnPropertyChanged(nameof(ActiveLabel));
+            OnPropertyChanged(nameof(PillLabel));
+            OnPropertyChanged(nameof(HasActive));
+            OnPropertyChanged(nameof(IsModified));
+            OnPropertyChanged(nameof(ChangesText));
+            OnPropertyChanged(nameof(HasChanges));
+            _reapply.NotifyCanExecuteChanged();
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
     }
 
     private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)

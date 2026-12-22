@@ -38,8 +38,13 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
     /// <summary>The basis shown.</summary>
     public DepthBasis Basis => _basis;
 
-    /// <summary>True when a depth-bearing dataset is loaded and active.</summary>
-    public bool IsVisible => _basis.Kind != DepthBasisKind.None;
+    /// <summary>
+    /// True when the depth basis deviates from plain charted depths — water level is
+    /// adjusted, adjustment is in caution, S-104 is in view but not applied, or S-102
+    /// relief shading is active. Plain charted depths stay quiet in the status bar.
+    /// </summary>
+    public bool IsVisible => _basis.Kind != DepthBasisKind.None
+        && (_basis.Kind != DepthBasisKind.Charted || _basis.Reason != DepthBasisReason.None || IsReliefShown);
 
     /// <summary>The full form: the tooltip, the flyout's first line and <c>get_depth_basis</c>'s <c>display</c>.</summary>
     public string FullText => _forms.Full + ReliefSuffix;
@@ -235,6 +240,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
     private void RaiseRelief()
     {
         OnPropertyChanged(nameof(IsReliefShown));
+        OnPropertyChanged(nameof(IsVisible));
         OnPropertyChanged(nameof(FullText));
         OnPropertyChanged(nameof(ShortText));
         OnPropertyChanged(nameof(CompactText));

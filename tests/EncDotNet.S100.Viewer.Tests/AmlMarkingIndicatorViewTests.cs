@@ -34,15 +34,14 @@ public sealed class AmlMarkingIndicatorViewTests
     }
 
     [AvaloniaFact]
-    public void Unclassified_is_outlined_not_filled()
+    public void Unclassified_is_hidden_from_the_status_bar()
     {
         var pill = new AmlMarkingIndicatorViewModel();
         pill.Update([new AmlLoadedSet("UKHO", ["UNCLASSIFIED"])]);
         using var host = ViewHost.Show(new AmlMarkingIndicatorView { DataContext = pill }, width: 400, height: 60);
 
-        var button = host.Find<Button>(b => b.Name == "AmlMarkingButton");
-
-        Assert.True(button.Background is null || (button.Background is ISolidColorBrush { Color.A: 0 }));
+        Assert.False(pill.IsVisible);
+        Assert.False(host.IsShown("Map.AmlMarking"));
     }
 
     private static double Luminance(Color c) => ((0.2126 * c.R) + (0.7152 * c.G) + (0.0722 * c.B)) / 255;

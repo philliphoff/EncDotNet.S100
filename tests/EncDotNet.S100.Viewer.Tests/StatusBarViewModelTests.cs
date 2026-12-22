@@ -50,6 +50,7 @@ public class StatusBarViewModelTests
         var bar = Create();
 
         Assert.False(bar.IsMcpRunning);
+        Assert.False(bar.IsMcpStatusVisible);
         Assert.Empty(bar.McpStatusText);
         Assert.Empty(bar.McpTooltipText);
     }

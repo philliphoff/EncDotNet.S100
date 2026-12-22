@@ -60,27 +60,25 @@ public sealed class TimeHudViewTests
         using var host = Show(new TimeHudView { DataContext = timeline, MapWidth = 1200 });
         Assert.True(timeline.IsLive);
         var now = service.CurrentTime;
-        var live = host.Find<Button>("TimeHud.Live");
-        Assert.True(host.IsShown("TimeHud.Live"));
-        Assert.Equal(Strings.TimeHud_Live, timeline.LiveToggleText);
-
-        // Live while live does nothing.
-        host.Click(live);
-        Assert.True(timeline.IsLive);
-        Assert.Equal(now, service.CurrentTime);
+        // Minimal while Live: Go live and offset are hidden until pinned.
+        Assert.False(host.IsShown("TimeHud.Live"));
+        Assert.False(host.IsShown("TimeHud.Offset"));
 
         host.Click(host.Find<Button>("TimeHud.Next"));
         Assert.False(timeline.IsLive);
         Assert.True(service.CurrentTime > now);
+        Assert.True(host.IsShown("TimeHud.Live"));
+        Assert.True(host.IsShown("TimeHud.Offset"));
         Assert.Equal(Strings.TimelinePanel_GoLive, timeline.LiveToggleText);
         Assert.Equal(timeline.CurrentTimeLabel, host.Find<Button>("TimeHud.Time").Content);
 
         host.Click(host.Find<Button>("TimeHud.Previous"));
         Assert.Equal(now, service.CurrentTime);
 
-        host.Click(live);
+        host.Click(host.Find<Button>("TimeHud.Live"));
         Assert.True(timeline.IsLive);
-        Assert.Equal(Strings.TimeHud_Live, timeline.LiveToggleText);
+        Assert.False(host.IsShown("TimeHud.Live"));
+        Assert.False(host.IsShown("TimeHud.Offset"));
     }
 
     [AvaloniaTheory]
@@ -89,33 +87,38 @@ public sealed class TimeHudViewTests
     [InlineData(500)]
     public void The_controls_stay_put_while_stepping_and_going_live(double mapWidth)
     {
-        // Design note time-overlays D4: the bar's slots have fixed widths, so a
-        // second click on › lands on › again, never on ‹ or Go live.
+        // The core bar sits in the centre column of a (*, Auto, *) grid so
+        // revealing the pinned companion (offset + Go live) never moves ‹, ›
+        // or the dock toggle under the pointer.
         var (_, timeline) = CreateTimeline();
         timeline.NowCommand.Execute(null);
         timeline.HasDateDependentData = true;
         using var host = Show(new TimeHudView { DataContext = timeline, MapWidth = mapWidth });
-        string[] ids = ["TimeHud.Previous", "TimeHud.Next", "TimeHud.Live", "TimeHud.DockToggle"];
-        Rect[] Bounds() => ids.Select(id => Screen(host, host.Find<Button>(id))).ToArray();
-        var live = Bounds();
-        // D5/D10: Live is 64 px wide, 28 px (an icon) on a tiny map, never sized by the theme.
-        Assert.Equal(mapWidth < TimeHudView.TinyWidth ? 28 : 64, live[2].Width);
-        Assert.Equal(28, live[2].Height);
+        string[] coreIds = ["TimeHud.Previous", "TimeHud.Next", "TimeHud.DockToggle"];
+        Rect[] CoreBounds() => coreIds.Select(id => Screen(host, host.Find<Button>(id))).ToArray();
+        var liveBounds = CoreBounds();
+        Assert.False(host.IsShown("TimeHud.Live"));
 
         // Live → pinned (and not real time) → further out, past "in 9 h" → back → live.
         host.Click(host.Find<Button>("TimeHud.Next"));
         Assert.True(timeline.IsNotRealTime);
         Assert.True(host.IsShown("TimeHud.NotRealTime"));
-        Assert.Equal(live, Bounds());
+        Assert.True(host.IsShown("TimeHud.Live"));
+        var goLiveBounds = Screen(host, host.Find<Button>("TimeHud.Live"));
+        Assert.Equal(mapWidth < TimeHudView.TinyWidth ? 28 : 64, goLiveBounds.Width);
+        Assert.Equal(28, goLiveBounds.Height);
+        Assert.Equal(liveBounds, CoreBounds());
+
         for (var i = 0; i < 12; i++)
             host.Click(host.Find<Button>("TimeHud.Next"));
-        Assert.Equal(live, Bounds());
+        Assert.Equal(liveBounds, CoreBounds());
         host.Click(host.Find<Button>("TimeHud.Previous"));
-        Assert.Equal(live, Bounds());
+        Assert.Equal(liveBounds, CoreBounds());
         host.Click(host.Find<Button>("TimeHud.Live"));
         Assert.True(timeline.IsLive);
         Assert.False(host.IsShown("TimeHud.NotRealTime"));
-        Assert.Equal(live, Bounds());
+        Assert.False(host.IsShown("TimeHud.Live"));
+        Assert.Equal(liveBounds, CoreBounds());
     }
 
     private static Rect Screen(ViewHost host, Control control) =>

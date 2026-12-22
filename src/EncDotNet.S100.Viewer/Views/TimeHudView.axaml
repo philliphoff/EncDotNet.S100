@@ -128,7 +128,7 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="8" HorizontalAlignment="Center">
+    <StackPanel Spacing="8" HorizontalAlignment="Stretch">
         <!-- F4: the message chip, with the status line's text and action (B3). -->
         <Panel HorizontalAlignment="Center" IsVisible="{Binding HasStatusMessage}">
             <!-- F2: the map tool buttons' see-through surface (as the map stamp). -->
@@ -156,138 +156,162 @@
             </StackPanel>
         </Panel>
 
-        <!-- F3: the 40 px bar. Every slot has a fixed width (design note
-             time-overlays D4), so stepping, going live or drawing never changes
-             the bar's width and ‹ › stay under the pointer. The variable text
-             is on the left, the controls on the right. -->
-        <Grid x:Name="Bar" HorizontalAlignment="Center" RowDefinitions="Auto,40"
-              AutomationProperties.Name="{x:Static loc:Strings.Label_TimeHud}">
-            <Border Grid.RowSpan="2" Background="{DynamicResource MapOverlaySurfaceBrush}" CornerRadius="10" />
-            <!-- D2: Display Not Real Time (S-98 §12.7.2; #993) on its own line above the
-                 controls. The HUD is anchored at the bottom, so the line grows the bar
-                 upward and the controls don't move. -->
-            <StackPanel Grid.Row="0"
-                        AutomationProperties.AutomationId="TimeHud.NotRealTime"
-                        IsVisible="{Binding IsNotRealTime}"
-                        Orientation="Horizontal" Spacing="5" Margin="12,7,12,0">
-                <Ellipse Width="7" Height="7" Fill="{DynamicResource WarningColor}" VerticalAlignment="Center" />
-                <TextBlock Text="{x:Static loc:Strings.TimelinePanel_DisplayNotRealTime}"
-                           FontSize="11.5" FontWeight="SemiBold"
-                           Foreground="{DynamicResource WarningColor}"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="8,0" VerticalAlignment="Center">
-                <!-- Status: green Live, accent pinned, warning not real time, grey pulsing while drawing. -->
-                <Panel Width="14" VerticalAlignment="Center"
-                       AutomationProperties.AutomationId="TimeHud.StatusDot">
-                    <Ellipse Width="8" Height="8" IsVisible="{Binding !IsLive}" Fill="{DynamicResource AccentBrush}" />
-                    <Ellipse Width="8" Height="8" IsVisible="{Binding IsNotRealTime}" Fill="{DynamicResource WarningColor}" />
-                    <Ellipse Width="8" Height="8" IsVisible="{Binding IsLive}" Fill="{DynamicResource SuccessColor}" />
-                    <Ellipse x:Name="DrawingDot" Width="8" Height="8" IsVisible="{Binding IsDrawing}" Fill="{DynamicResource MutedColor}" />
-                </Panel>
-                <!-- D6: the time slot is as wide as the longest time the format can
-                     produce (an invisible sizer), not the time shown. F6: clicking the
-                     time focuses the bar for the keyboard; there is no picker. A button
-                     (styled as text) so keyboard users and automation clients reach it
-                     too (#784); its name is the time itself. -->
-                <Panel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding WidestTimeLabel}"
-                               FontFamily="{StaticResource MonoFontFamily}"
-                               FontSize="13" FontWeight="SemiBold"
-                               Opacity="0" IsHitTestVisible="False"
-                               AutomationProperties.AccessibilityView="Raw" />
-                    <Button x:Name="TimeText"
-                            Classes="HudText"
-                            HorizontalAlignment="Left"
-                            AutomationProperties.AutomationId="TimeHud.Time"
-                            AutomationProperties.Name="{Binding TimeReading}"
-                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_TimeHudTime}"
-                            Content="{Binding CurrentTimeLabel}"
-                            FontFamily="{StaticResource MonoFontFamily}"
-                            FontSize="13" FontWeight="SemiBold"
-                            Cursor="Hand"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_TimeHudTime}"
-                            VerticalAlignment="Center" />
-                </Panel>
-                <!-- A fixed 84 px slot; a longer offset ends in an ellipsis, in full in the tooltip. -->
-                <TextBlock x:Name="Offset"
-                           AutomationProperties.AutomationId="TimeHud.Offset"
-                           Classes.live="{Binding IsLive}"
-                           Width="84"
-                           Text="{Binding OffsetText}"
-                           ToolTip.Tip="{Binding OffsetText}"
-                           TextTrimming="CharacterEllipsis"
-                           FontFamily="{StaticResource MonoFontFamily}"
-                           FontSize="12"
-                           VerticalAlignment="Center" />
-                <!-- Split map step 3 (D22, D23): while linked, the active pane's offset
-                     from the pane it's linked to, when it isn't zero. -->
-                <StackPanel Orientation="Horizontal"
-                            Spacing="3"
-                            IsVisible="{Binding HasLinkOffset}"
-                            AutomationProperties.AutomationId="TimeHud.LinkOffset"
-                            AutomationProperties.Name="{Binding LinkOffsetText}"
-                            AutomationProperties.HelpText="{Binding LinkOffsetTooltip}"
-                            ToolTip.Tip="{Binding LinkOffsetTooltip}"
-                            VerticalAlignment="Center">
-                    <ic:FluentIcon Icon="Link" IconVariant="Regular" FontSize="12"
-                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                    <TextBlock Classes="LinkOffsetText"
-                               Text="{Binding LinkOffsetText}"
-                               FontFamily="{StaticResource MonoFontFamily}"
-                               FontSize="12"
-                               Foreground="{DynamicResource AccentBrush}"
+        <!--
+          Centered 3-column layout (*, Auto, *): the core bar sits in column 1,
+          mathematically locked to the horizontal centre of the map pane. When
+          Live, column 2 is hidden so only the compact time + step bar shows.
+          When Pinned, the offset and Go live companion capsule appear in
+          column 2 without shifting the core bar or ‹ › buttons by a single pixel.
+        -->
+        <Grid ColumnDefinitions="*,Auto,*" HorizontalAlignment="Stretch">
+            <Grid Grid.Column="1"
+                  x:Name="Bar"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Bottom"
+                  RowDefinitions="Auto,40"
+                  AutomationProperties.Name="{x:Static loc:Strings.Label_TimeHud}">
+                <Border Grid.RowSpan="2" Background="{DynamicResource MapOverlaySurfaceBrush}" CornerRadius="10" />
+                <!-- D2: Display Not Real Time (S-98 §12.7.2; #993) on its own line above the
+                     controls. The HUD is anchored at the bottom, so the line grows the bar
+                     upward and the controls don't move. -->
+                <StackPanel Grid.Row="0"
+                            AutomationProperties.AutomationId="TimeHud.NotRealTime"
+                            IsVisible="{Binding IsNotRealTime}"
+                            Orientation="Horizontal" Spacing="5" Margin="12,7,12,0">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource WarningColor}" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static loc:Strings.TimelinePanel_DisplayNotRealTime}"
+                               FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource WarningColor}"
                                VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Classes="HudSeparator" />
-                <Button Classes="Icon HudIcon"
-                        AutomationProperties.Name="{x:Static loc:Strings.Label_PreviousStep}"
-                        AutomationProperties.HelpText="{Binding PreviousStepTooltip}"
-                        Command="{Binding PreviousStepCommand}"
-                        AutomationProperties.AutomationId="TimeHud.Previous"
-                        ToolTip.Tip="{Binding PreviousStepTooltip}">
-                    <ic:FluentIcon Icon="ChevronLeft" IconVariant="Regular" FontSize="14" />
-                </Button>
-                <Button Classes="Icon HudIcon"
-                        AutomationProperties.Name="{x:Static loc:Strings.Label_NextStep}"
-                        AutomationProperties.HelpText="{Binding NextStepTooltip}"
-                        Command="{Binding NextStepCommand}"
-                        AutomationProperties.AutomationId="TimeHud.Next"
-                        ToolTip.Tip="{Binding NextStepTooltip}">
-                    <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="14" />
-                </Button>
-                <!-- D5: always there, always the same size. Live: quiet, with a green dot;
-                     clicking it does nothing. Pinned: outlined "Go live". -->
-                <Button x:Name="LiveToggle"
-                        Classes="Icon"
-                        Classes.pinned="{Binding !IsLive}"
-                        AutomationProperties.AutomationId="TimeHud.Live"
-                        AutomationProperties.Name="{Binding LiveToggleText}"
-                        Command="{Binding LiveToggleCommand}"
-                        ToolTip.Tip="{Binding LiveToggleTooltip}">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Ellipse Width="7" Height="7" IsVisible="{Binding IsLive}"
-                                 Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" />
-                        <Panel Classes="LiveIcon" VerticalAlignment="Center">
-                            <ic:FluentIcon Icon="Live" IconVariant="Regular" FontSize="14"
-                                           IsVisible="{Binding !IsLive}" />
-                        </Panel>
-                        <TextBlock Classes="LiveText" Text="{Binding LiveToggleText}" VerticalAlignment="Center" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Margin="8,0" VerticalAlignment="Center">
+                    <!-- Status: green Live, accent pinned, warning not real time, grey pulsing while drawing. -->
+                    <Panel Width="14" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="TimeHud.StatusDot">
+                        <Ellipse Width="8" Height="8" IsVisible="{Binding !IsLive}" Fill="{DynamicResource AccentBrush}" />
+                        <Ellipse Width="8" Height="8" IsVisible="{Binding IsNotRealTime}" Fill="{DynamicResource WarningColor}" />
+                        <Ellipse Width="8" Height="8" IsVisible="{Binding IsLive}" Fill="{DynamicResource SuccessColor}" />
+                        <Ellipse x:Name="DrawingDot" Width="8" Height="8" IsVisible="{Binding IsDrawing}" Fill="{DynamicResource MutedColor}" />
+                    </Panel>
+                    <!-- D6: the time slot is as wide as the longest time the format can
+                         produce (an invisible sizer), not the time shown. F6: clicking the
+                         time focuses the bar for the keyboard; there is no picker. -->
+                    <Panel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding WidestTimeLabel}"
+                                   FontFamily="{StaticResource MonoFontFamily}"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   Opacity="0" IsHitTestVisible="False"
+                                   AutomationProperties.AccessibilityView="Raw" />
+                        <Button x:Name="TimeText"
+                                Classes="HudText"
+                                HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="TimeHud.Time"
+                                AutomationProperties.Name="{Binding TimeReading}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_TimeHudTime}"
+                                Content="{Binding CurrentTimeLabel}"
+                                FontFamily="{StaticResource MonoFontFamily}"
+                                FontSize="13" FontWeight="SemiBold"
+                                Cursor="Hand"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_TimeHudTime}"
+                                VerticalAlignment="Center" />
+                    </Panel>
+                    <Border Classes="HudSeparator" />
+                    <Button Classes="Icon HudIcon"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_PreviousStep}"
+                            AutomationProperties.HelpText="{Binding PreviousStepTooltip}"
+                            Command="{Binding PreviousStepCommand}"
+                            AutomationProperties.AutomationId="TimeHud.Previous"
+                            ToolTip.Tip="{Binding PreviousStepTooltip}">
+                        <ic:FluentIcon Icon="ChevronLeft" IconVariant="Regular" FontSize="14" />
+                    </Button>
+                    <Button Classes="Icon HudIcon"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_NextStep}"
+                            AutomationProperties.HelpText="{Binding NextStepTooltip}"
+                            Command="{Binding NextStepCommand}"
+                            AutomationProperties.AutomationId="TimeHud.Next"
+                            ToolTip.Tip="{Binding NextStepTooltip}">
+                        <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="14" />
+                    </Button>
+                    <!-- D9: the dock button says what it does (open the dock, or show the
+                         Timeline tab in it) and is hidden where the dock can't show. -->
+                    <Border x:Name="DockSeparator" Classes="HudSeparator" />
+                    <Button x:Name="DockToggle"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_OpenTimeline}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_TimeHudOpenTimeline}"
+                            AutomationProperties.AcceleratorKey="T"
+                            AutomationProperties.AutomationId="TimeHud.DockToggle"
+                            Classes="Icon HudIcon"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_TimeHudOpenTimeline}">
+                        <ic:FluentIcon Icon="PanelBottom" IconVariant="Regular" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Companion capsule: shown only when pinned (offset + Go live) or linked
+                 with a non-zero offset. Lives in column 2 so appearing/disappearing
+                 never moves the centered core bar or step buttons. -->
+            <Panel Grid.Column="2"
+                   x:Name="PinnedCompanion"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Bottom"
+                   Height="40"
+                   Margin="6,0,0,0">
+                <Panel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <Binding Path="!IsLive" />
+                        <Binding Path="HasLinkOffset" />
+                    </MultiBinding>
+                </Panel.IsVisible>
+                <Border Background="{DynamicResource MapOverlaySurfaceBrush}" CornerRadius="10" />
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0" VerticalAlignment="Center">
+                    <Panel IsVisible="{Binding !IsLive}" VerticalAlignment="Center">
+                        <TextBlock x:Name="Offset"
+                                   AutomationProperties.AutomationId="TimeHud.Offset"
+                                   Classes.live="{Binding IsLive}"
+                                   MaxWidth="84"
+                                   Text="{Binding OffsetText}"
+                                   ToolTip.Tip="{Binding OffsetText}"
+                                   TextTrimming="CharacterEllipsis"
+                                   FontFamily="{StaticResource MonoFontFamily}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                    </Panel>
+                    <!-- Split map step 3 (D22, D23): while linked, the active pane's offset
+                         from the pane it's linked to, when it isn't zero. -->
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="3"
+                                IsVisible="{Binding HasLinkOffset}"
+                                AutomationProperties.AutomationId="TimeHud.LinkOffset"
+                                AutomationProperties.Name="{Binding LinkOffsetText}"
+                                AutomationProperties.HelpText="{Binding LinkOffsetTooltip}"
+                                ToolTip.Tip="{Binding LinkOffsetTooltip}"
+                                VerticalAlignment="Center">
+                        <ic:FluentIcon Icon="Link" IconVariant="Regular" FontSize="12"
+                                       Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Classes="LinkOffsetText"
+                                   Text="{Binding LinkOffsetText}"
+                                   FontFamily="{StaticResource MonoFontFamily}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource AccentBrush}"
+                                   VerticalAlignment="Center" />
                     </StackPanel>
-                </Button>
-                <!-- D9: the dock button says what it does (open the dock, or show the
-                     Timeline tab in it) and is hidden where the dock can't show. -->
-                <Border x:Name="DockSeparator" Classes="HudSeparator" />
-                <Button x:Name="DockToggle"
-                        AutomationProperties.Name="{x:Static loc:Strings.Label_OpenTimeline}"
-                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_TimeHudOpenTimeline}"
-                        AutomationProperties.AcceleratorKey="T"
-                        AutomationProperties.AutomationId="TimeHud.DockToggle"
-                        Classes="Icon HudIcon"
-                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_TimeHudOpenTimeline}">
-                    <ic:FluentIcon Icon="PanelBottom" IconVariant="Regular" FontSize="16" />
-                </Button>
-            </StackPanel>
+                    <Button x:Name="LiveToggle"
+                            Classes="Icon"
+                            Classes.pinned="{Binding !IsLive}"
+                            IsVisible="{Binding !IsLive}"
+                            AutomationProperties.AutomationId="TimeHud.Live"
+                            AutomationProperties.Name="{Binding LiveToggleText}"
+                            Command="{Binding LiveToggleCommand}"
+                            ToolTip.Tip="{Binding LiveToggleTooltip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Panel Classes="LiveIcon" VerticalAlignment="Center">
+                                <ic:FluentIcon Icon="Live" IconVariant="Regular" FontSize="14" />
+                            </Panel>
+                            <TextBlock Classes="LiveText" Text="{Binding LiveToggleText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Panel>
         </Grid>
     </StackPanel>
 </UserControl>

@@ -122,12 +122,44 @@ public class MapToolsViewModelTests
     }
 
     [Fact]
-    public void IsToolSummaryVisible_TrueWhileRouteEditing()
+    public void IsToolSummaryVisible_TrueOnlyWhileRouteEditing()
     {
         var vm = CreateTools();
         Assert.False(vm.IsToolSummaryVisible);
 
+        vm.ToggleMeasureModeCommand.Execute(null);
+        Assert.False(vm.IsToolSummaryVisible);
+
+        vm.ToggleRangeBearingModeCommand.Execute(null);
+        Assert.False(vm.IsToolSummaryVisible);
+
         vm.ToggleRouteEditModeCommand.Execute(null);
         Assert.True(vm.IsToolSummaryVisible);
+    }
+
+    [Fact]
+    public void ToggleAnyMeasureModeCommand_ActivatesLastUsedModeAndExitsActiveMode()
+    {
+        var vm = CreateTools();
+        Assert.False(vm.IsAnyMeasureModeActive);
+
+        // Starts in Measure mode by default.
+        vm.ToggleAnyMeasureModeCommand.Execute(null);
+        Assert.True(vm.IsMeasureModeActive);
+        Assert.True(vm.IsAnyMeasureModeActive);
+
+        // Switching inside the card remembers Range & bearing.
+        vm.ActivateRangeBearingModeCommand.Execute(null);
+        Assert.True(vm.IsRangeBearingModeActive);
+        Assert.False(vm.IsMeasureModeActive);
+        Assert.True(vm.IsAnyMeasureModeActive);
+
+        // Toggling the map button exits Range & bearing.
+        vm.ToggleAnyMeasureModeCommand.Execute(null);
+        Assert.False(vm.IsAnyMeasureModeActive);
+
+        // Re-opening restores Range & bearing.
+        vm.ToggleAnyMeasureModeCommand.Execute(null);
+        Assert.True(vm.IsRangeBearingModeActive);
     }
 }

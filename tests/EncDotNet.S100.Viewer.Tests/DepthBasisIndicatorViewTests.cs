@@ -81,11 +81,14 @@ public sealed class DepthBasisIndicatorViewTests
     {
         var vm = Pill(ChartedWithS102);
         using var host = ViewHost.Show(new DepthBasisIndicatorView { DataContext = vm }, width: 400, height: 40);
-        var button = host.Find<Button>("Map.DepthBasis");
+        // Plain charted depths stay quiet until relief shading is turned on.
+        Assert.False(host.IsShown("Map.DepthBasis"));
 
         vm.SetRelief(true, () => { });
         host.Settle();
 
+        Assert.True(host.IsShown("Map.DepthBasis"));
+        var button = host.Find<Button>("Map.DepthBasis");
         Assert.Equal("Charted · Relief", ToolTip.GetTip(button));
         Assert.Equal("Depth basis: Charted, relief shading on", AutomationProperties.GetName(button));
     }
@@ -99,20 +102,21 @@ public sealed class DepthBasisIndicatorViewTests
     }
 
     [AvaloniaFact]
-    public void The_accessible_name_includes_the_state()
+    public void The_pill_is_hidden_for_plain_charted_depths_and_shows_on_deviations()
     {
         var vm = Pill(Charted);
         using var host = ViewHost.Show(new DepthBasisIndicatorView { DataContext = vm }, width: 400, height: 40);
 
-        var button = host.Find<Button>("Map.DepthBasis");
-        Assert.True(host.IsShown("Map.DepthBasis"));
-        Assert.Equal("Depth basis: Charted", AutomationProperties.GetName(button));
-        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(button));
+        // Plain charted depths don't wear a status-bar pill.
+        Assert.False(host.IsShown("Map.DepthBasis"));
 
         vm.Update(NotApplied, waterLevelLoaded: true, TimeFormat.Utc);
         host.Settle();
 
+        Assert.True(host.IsShown("Map.DepthBasis"));
+        var button = host.Find<Button>("Map.DepthBasis");
         Assert.Equal("Depth basis: Charted, water level not applied", AutomationProperties.GetName(button));
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(button));
         Assert.Equal("Charted · water level not applied", ToolTip.GetTip(button));
         Assert.Contains("info", button.Classes);
     }

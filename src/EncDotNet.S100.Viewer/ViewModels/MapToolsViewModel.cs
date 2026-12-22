@@ -17,6 +17,7 @@ internal sealed class MapToolsViewModel : ViewModelBase
     private readonly RoutesService _routes;
     private readonly MeasureSession _measure;
     private readonly RangeBearingTool _rangeBearingTool;
+    private string _lastMeasureToolId = MeasureTool.ToolId;
 
     public MapToolsViewModel(
         MeasureSession measure,
@@ -66,6 +67,17 @@ internal sealed class MapToolsViewModel : ViewModelBase
         ExitPickModeCommand = new RelayCommand(() => Tools.Activate(null));
         ToggleMeasureModeCommand = new RelayCommand(() => Tools.Toggle(MeasureTool.ToolId));
         ToggleRangeBearingModeCommand = new RelayCommand(() => Tools.Toggle(RangeBearingTool.ToolId));
+        ToggleAnyMeasureModeCommand = new RelayCommand(() =>
+        {
+            if (IsAnyMeasureModeActive)
+                Tools.Activate(null);
+            else
+                Tools.Activate(_lastMeasureToolId);
+        });
+        ActivateMeasureModeCommand = new RelayCommand(() => Tools.Activate(MeasureTool.ToolId));
+        ActivateRangeBearingModeCommand = new RelayCommand(() => Tools.Activate(RangeBearingTool.ToolId));
+        MeasureCard.SwitchToRangeBearingCommand = ActivateRangeBearingModeCommand;
+        RangeBearing.SwitchToMeasureCommand = ActivateMeasureModeCommand;
         ToggleRouteEditModeCommand = new RelayCommand(() => Tools.Toggle(RouteEditTool.ToolId));
         EnterRouteEditModeCommand = new RelayCommand(() => Tools.Activate(RouteEditTool.ToolId));
         var promote = new RelayCommand(
@@ -95,9 +107,14 @@ internal sealed class MapToolsViewModel : ViewModelBase
                 _isPickModeActive = newPick;
                 OnPropertyChanged(nameof(IsPickModeActive));
             }
+            if (IsMeasureModeActive)
+                _lastMeasureToolId = MeasureTool.ToolId;
+            else if (IsRangeBearingModeActive)
+                _lastMeasureToolId = RangeBearingTool.ToolId;
             OnPropertyChanged(nameof(IsMeasureModeActive));
             OnPropertyChanged(nameof(IsRouteEditModeActive));
             OnPropertyChanged(nameof(IsRangeBearingModeActive));
+            OnPropertyChanged(nameof(IsAnyMeasureModeActive));
             OnPropertyChanged(nameof(IsToolSummaryVisible));
             // Switching away clears the tool (D19).
             if (!IsRangeBearingModeActive && RangeBearing.State.IsToolActive)
@@ -174,6 +191,18 @@ internal sealed class MapToolsViewModel : ViewModelBase
     /// </summary>
     public bool IsMeasureModeActive => Tools.IsActive(MeasureTool.ToolId);
 
+    /// <summary>True when either Measure or Range &amp; bearing is active.</summary>
+    public bool IsAnyMeasureModeActive => IsMeasureModeActive || IsRangeBearingModeActive;
+
+    /// <summary>Toggles measuring on the map: activates the last-used measurement mode or exits whichever is active.</summary>
+    public ICommand ToggleAnyMeasureModeCommand { get; }
+
+    /// <summary>Switches directly to the Measure (path) tool.</summary>
+    public ICommand ActivateMeasureModeCommand { get; }
+
+    /// <summary>Switches directly to the Range &amp; bearing (EBL/VRM) tool.</summary>
+    public ICommand ActivateRangeBearingModeCommand { get; }
+
     public ICommand ToggleMeasureModeCommand { get; }
 
     /// <summary>The measure card shown while Measure is on (#1130, D1).</summary>
@@ -209,10 +238,11 @@ internal sealed class MapToolsViewModel : ViewModelBase
     public bool IsRouteEditModeActive => Tools.IsActive(RouteEditTool.ToolId);
 
     /// <summary>
-    /// True when the tool-owned status summary should be shown — i.e. while
-    /// Measure, Range &amp; bearing or the route editor is active.
+    /// True when the tool-owned status summary should be shown — i.e. while the
+    /// route editor is active. Measure and Range &amp; bearing show their own on-map
+    /// cards so they don't duplicate the readout in the status bar.
     /// </summary>
-    public bool IsToolSummaryVisible => IsMeasureModeActive || IsRouteEditModeActive || IsRangeBearingModeActive;
+    public bool IsToolSummaryVisible => IsRouteEditModeActive;
 
     /// <summary>Toggles the interactive route editor tool on/off.</summary>
     public ICommand ToggleRouteEditModeCommand { get; }
