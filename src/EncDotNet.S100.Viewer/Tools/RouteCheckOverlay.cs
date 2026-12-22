@@ -80,6 +80,7 @@ internal sealed record RouteCheckOverlay(
     /// <param name="hasDraft">Whether the checked route has a draft; without one there is no clearance to colour the line by.</param>
     /// <param name="route">The checked route, for the corridor and the markers' places; <c>null</c> draws no map layer.</param>
     /// <param name="viewTime">The time the pill's ETA runs from when the route has no departure.</param>
+    /// <param name="remaining">The part of the route that was checked, for a vessel already on it (#2152), or <c>null</c> for all of it.</param>
     public static RouteCheckOverlay? Build(
         bool isActive,
         PassageCheckSnapshot? snapshot,
@@ -92,7 +93,8 @@ internal sealed record RouteCheckOverlay(
         IReadOnlyList<RouteFinding>? findings = null,
         bool hasDraft = true,
         Route? route = null,
-        DateTimeOffset? viewTime = null)
+        DateTimeOffset? viewTime = null,
+        PassagePlan? remaining = null)
     {
         if (!isActive)
             return null;
@@ -107,7 +109,8 @@ internal sealed record RouteCheckOverlay(
             appearance.Palette,
             viewTime ?? snapshot?.Result.Departure ?? DateTimeOffset.UtcNow,
             timeFormat,
-            RouteCheckOptions.Default.DefaultLimit.TotalMetres);
+            RouteCheckOptions.Default.DefaultLimit.TotalMetres,
+            remaining);
         if (!hasDraft)
             return new RouteCheckOverlay([], false, null, null, colors, Focus(null, selectedFinding, colors, markers), markers, HasClearance: false, NoDraft: true);
         if (snapshot is null)
@@ -173,7 +176,7 @@ internal sealed record RouteCheckOverlay(
         {
             var last = location.IsPoint || snapshot is null
                 ? first
-                : Math.Max(first, PassageCheckService.CursorAt(snapshot, location.EndDistanceMeters).LegIndex);
+                : Math.Max(first, snapshot.FirstLegIndex + PassageCheckService.CursorAt(snapshot, location.EndDistanceMeters).LegIndex);
             chip += " · " + (first == last
                 ? string.Format(CultureInfo.CurrentCulture, Strings.Findings_ChipLegFormat, first + 1, first + 2)
                 : string.Format(CultureInfo.CurrentCulture, Strings.Findings_ChipLegsFormat, first + 1, last + 2));

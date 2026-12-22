@@ -209,6 +209,13 @@ internal sealed class RouteFindingsService : IDisposable
     /// <summary>Raised by <see cref="Open"/>: the Routes panel shows its Findings list.</summary>
     public event EventHandler? OpenRequested;
 
+    /// <summary>Brings the Findings list forward with every finding showing, as after <b>Review findings</b> on a voyage (#2152).</summary>
+    public void OpenList()
+    {
+        SetView(ViewModels.FindingsFilter.All, collapse: true);
+        OpenRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// The EPSG:3857 extent a finding zooms to: its span's box, or a 1 km box
     /// around a point; never smaller than that box. <c>null</c> without a location.
@@ -374,8 +381,20 @@ internal sealed class RouteFindingsService : IDisposable
     // host's own check and keeps its own text.
     private IReadOnlyList<RouteFinding> Render(RouteCheckReport report)
     {
-        var formatter = new ViewerFindingFormatter(DepthUnit, TimeFormat, report.Plan.EffectiveDeparture(report.Settings));
-        return [.. report.Findings.Select(f => Tag(RouteFindingCodes.TryGet(f.Code.Value, out var known) && known == f.Code ? formatter.Render(f) : f))];
+        var formatter = FormatterFor(report);
+        return [.. report.Findings.Select(f => Render(report, formatter, f))];
+    }
+
+    /// <summary>One finding of a report as the list words it, its legs numbered as the full route's.</summary>
+    internal RouteFinding RenderOne(RouteCheckReport report, RouteFinding finding) => Render(report, FormatterFor(report), finding);
+
+    private ViewerFindingFormatter FormatterFor(RouteCheckReport report) => new(DepthUnit, TimeFormat, report.Plan.EffectiveDeparture(report.Settings));
+
+    private RouteFinding Render(RouteCheckReport report, ViewerFindingFormatter formatter, RouteFinding finding)
+    {
+        // A remaining passage's findings name the full route's legs (#2152).
+        var inRoute = finding.WithLegOffset(report.Plan.FirstLegIndex);
+        return Tag(RouteFindingCodes.TryGet(finding.Code.Value, out var known) && known == finding.Code ? formatter.Render(inRoute) : inRoute);
     }
 
     // "… · Off chart": the classification declutters the chart, not the check (#996).

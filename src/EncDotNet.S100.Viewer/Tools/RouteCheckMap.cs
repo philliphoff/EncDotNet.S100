@@ -121,6 +121,7 @@ internal sealed record RouteCheckMap(
     /// <param name="viewTime">The time ETAs run from when the route has no departure.</param>
     /// <param name="timeFormat">The pill's time format.</param>
     /// <param name="defaultHalfWidthMeters">The corridor's half-width on a side with no cross-track limit.</param>
+    /// <param name="remaining">The part of the route that was checked, for a vessel already on it (#2152), or <c>null</c> for all of it.</param>
     public static RouteCheckMap Build(
         Route? route,
         IReadOnlyList<RouteFinding>? findings,
@@ -130,18 +131,22 @@ internal sealed record RouteCheckMap(
         PaletteType palette,
         DateTimeOffset viewTime,
         TimeFormat timeFormat,
-        double defaultHalfWidthMeters)
+        double defaultHalfWidthMeters,
+        PassagePlan? remaining = null)
     {
         if (route is null || route.Legs.Count == 0)
             return Empty;
 
-        var track = RouteTrack.For(route, viewTime);
-        var corridor = new CorridorLeg[route.Legs.Count];
-        var halfWidths = new (double Port, double Starboard)[route.Legs.Count];
+        // Leg indexes and distances here count from the first checked leg; the
+        // findings' leg indexes and the route's values are the full route's.
+        var firstLeg = remaining?.FirstLegIndex ?? 0;
+        var track = remaining is null ? RouteTrack.For(route, viewTime) : RouteTrack.For(remaining, viewTime);
+        var corridor = new CorridorLeg[track.LegCount];
+        var halfWidths = new (double Port, double Starboard)[track.LegCount];
         for (var i = 0; i < corridor.Length; i++)
         {
-            var port = Math.Max(0, route.GetEffectiveLegValue(i, RoutePassageField.PortCrossTrack) ?? defaultHalfWidthMeters);
-            var starboard = Math.Max(0, route.GetEffectiveLegValue(i, RoutePassageField.StarboardCrossTrack) ?? defaultHalfWidthMeters);
+            var port = Math.Max(0, route.GetEffectiveLegValue(firstLeg + i, RoutePassageField.PortCrossTrack) ?? defaultHalfWidthMeters);
+            var starboard = Math.Max(0, route.GetEffectiveLegValue(firstLeg + i, RoutePassageField.StarboardCrossTrack) ?? defaultHalfWidthMeters);
             halfWidths[i] = (port, starboard);
             var path = track.LegPath(i);
             corridor[i] = new CorridorLeg(i, Offset(path, -port), Offset(path, starboard));
@@ -171,7 +176,7 @@ internal sealed record RouteCheckMap(
             var tone = RouteCheckOverlay.ToneOf(finding.Group, colors);
             if (isSelected)
             {
-                var first = finding.LegIndex ?? track.LegAt(location.StartDistanceMeters);
+                var first = finding.LegIndex - firstLeg ?? track.LegAt(location.StartDistanceMeters);
                 var last = location.IsPoint ? first : Math.Max(first, track.LegAt(location.EndDistanceMeters));
                 for (var leg = first; leg <= last && leg < corridor.Length; leg++)
                     filled.Add(leg);
@@ -264,6 +269,14 @@ internal sealed record RouteCheckMap(
             var etas = RouteEtas.Compute(route, viewTime);
             return new RouteTrack(RouteEtas.ToPassageLegs(route), etas.Schedule, etas.HasEtas);
         }
+
+        public static RouteTrack For(PassagePlan plan, DateTimeOffset viewTime)
+        {
+            var schedule = PassageSchedule.Compute(plan.Legs, plan.Departure ?? viewTime);
+            return new RouteTrack(plan.Legs, schedule, schedule.Legs.Any(l => l.End is not null));
+        }
+
+        public int LegCount => _legs.Count;
 
         public IReadOnlyList<GeoPosition> LegPath(int index)
         {

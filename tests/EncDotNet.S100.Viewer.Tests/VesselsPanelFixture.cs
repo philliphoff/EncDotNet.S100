@@ -58,6 +58,8 @@ internal sealed class VesselsPanelFixture : IDisposable
 
     public Services.Voyages.VoyageBindingService? Voyages { get; set; }
 
+    public Services.Voyages.VoyageRiskService? VoyageRisks { get; set; }
+
     public List<Routing.Route> ShownRoutes { get; } = [];
 
     public FakeMapHost Map { get; } = new();
@@ -85,6 +87,7 @@ internal sealed class VesselsPanelFixture : IDisposable
                 Tags = Tags,
                 Fleets = Fleets,
                 Voyages = Voyages,
+                VoyageRisks = VoyageRisks,
                 ShowRoute = ShownRoutes.Add,
                 Selection = Selection,
                 Helm = Helm,

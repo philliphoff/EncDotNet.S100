@@ -50,6 +50,11 @@ internal sealed record VoyageBinding(
     }
 }
 
+/// <summary>A fleet vessel's last report, as its voyage uses it.</summary>
+/// <param name="Position">Where it was.</param>
+/// <param name="SpeedOverGround">Its speed, or <see langword="null"/> when it's stationary, drifting or doesn't say.</param>
+internal sealed record VoyageFix(GeoPosition Position, Speed? SpeedOverGround);
+
 /// <summary>
 /// The routes assigned to managed fleet vessels and how each vessel is doing
 /// on its route (#2151). It keeps the assignments in the settings, finds each
@@ -68,6 +73,9 @@ internal sealed class VoyageBindingService : IDisposable
     /// <summary>How often the voyages are evaluated.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
 
+    // Slower than this (about 0.5 kn) is drift, not a speed to plan with; as VoyageMonitor.
+    private const double SlowestMetresPerSecond = 0.25;
+
     private readonly RoutesService _routes;
     private readonly FleetState _fleets;
     private readonly Func<TargetTracker?> _tracker;
@@ -83,7 +91,7 @@ internal sealed class VoyageBindingService : IDisposable
     private readonly Lock _evaluating = new();
     private readonly ITimer? _timer;
     private IReadOnlyDictionary<VesselKey, VoyageAssessment> _assessments = new Dictionary<VesselKey, VoyageAssessment>();
-    private IReadOnlyDictionary<VesselKey, GeoPosition> _positions = new Dictionary<VesselKey, GeoPosition>();
+    private IReadOnlyDictionary<VesselKey, VoyageFix> _fixes = new Dictionary<VesselKey, VoyageFix>();
     private volatile Work[] _work = [];
     private bool _disposed;
 
@@ -176,7 +184,11 @@ internal sealed class VoyageBindingService : IDisposable
     /// <summary>Where <paramref name="vessel"/> was when its voyage was last assessed, while it's tracked.</summary>
     /// <param name="vessel">The fleet vessel.</param>
     public GeoPosition? PositionOf(VesselKey vessel) =>
-        _positions.TryGetValue(vessel, out var position) ? position : null;
+        _fixes.TryGetValue(vessel, out var fix) ? fix.Position : null;
+
+    /// <summary>Where the vessel was last heard and how fast it was going, or <see langword="null"/> before it's heard.</summary>
+    /// <param name="vessel">The vessel.</param>
+    public VoyageFix? FixOf(VesselKey vessel) => _fixes.GetValueOrDefault(vessel);
 
     /// <summary>The latest assessments, by vessel.</summary>
     public IReadOnlyDictionary<VesselKey, VoyageAssessment> Assessments => _assessments;
@@ -403,7 +415,7 @@ internal sealed class VoyageBindingService : IDisposable
             _assessments = _assessments
                 .Where(p => _resolved.TryGetValue(p.Key, out var r) && string.Equals(p.Value.VoyageId, r.Assignment.VoyageId, StringComparison.Ordinal))
                 .ToDictionary();
-            _positions = _positions.Where(p => _assessments.ContainsKey(p.Key)).ToDictionary();
+            _fixes = _fixes.Where(p => _assessments.ContainsKey(p.Key)).ToDictionary();
         }
 
         return changed;
@@ -419,7 +431,7 @@ internal sealed class VoyageBindingService : IDisposable
     {
         Work[] work;
         Dictionary<VesselKey, VoyageAssessment> results;
-        Dictionary<VesselKey, GeoPosition> positions;
+        Dictionary<VesselKey, VoyageFix> fixes;
         lock (_evaluating)
         {
             if (_disposed)
@@ -428,7 +440,7 @@ internal sealed class VoyageBindingService : IDisposable
             var tracker = _tracker();
             var now = _time.GetUtcNow();
             results = new Dictionary<VesselKey, VoyageAssessment>(work.Length);
-            positions = new Dictionary<VesselKey, GeoPosition>(work.Length);
+            fixes = new Dictionary<VesselKey, VoyageFix>(work.Length);
             foreach (var item in work)
             {
                 TrackedTargetSnapshot? target = null;
@@ -436,7 +448,7 @@ internal sealed class VoyageBindingService : IDisposable
                     tracker.TryGetTarget(TargetId.ForMmsi(mmsi), out target);
                 results[item.Vessel] = _monitor.Evaluate(item.Assignment, target, now);
                 if (target is not null)
-                    positions[item.Vessel] = target.LastPosition;
+                    fixes[item.Vessel] = new VoyageFix(target.LastPosition, target is { IsStationary: false, SpeedOverGround.TotalMetresPerSecond: >= SlowestMetresPerSecond } ? target.SpeedOverGround : null);
             }
         }
 
@@ -446,7 +458,7 @@ internal sealed class VoyageBindingService : IDisposable
             if (_disposed || !ReferenceEquals(work, _work))
                 return;
             _assessments = results;
-            _positions = positions;
+            _fixes = fixes;
             Changed?.Invoke(this, EventArgs.Empty);
         });
     }

@@ -963,6 +963,7 @@ namespace EncDotNet.S100.Navigation
         public PassagePlan(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.PassageLeg> legs, System.DateTimeOffset? departure = default) { }
         public EncDotNet.S100.Quantities.Length? AirDraft { get; init; }
         public System.DateTimeOffset? Departure { get; }
+        public int FirstLegIndex { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.PassageLeg> Legs { get; }
         public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
         public EncDotNet.S100.Navigation.WeatherLimits? VesselLimits { get; init; }
@@ -1465,6 +1466,7 @@ namespace EncDotNet.S100.Navigation
         public string Meta { get; init; }
         public string Title { get; init; }
         public override string ToString() { }
+        public EncDotNet.S100.Navigation.RouteFinding WithLegOffset(int offset) { }
         public EncDotNet.S100.Navigation.RouteFinding WithText(string title, string meta) { }
         public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Sort(System.Collections.Generic.IEnumerable<EncDotNet.S100.Navigation.RouteFinding> findings) { }
     }

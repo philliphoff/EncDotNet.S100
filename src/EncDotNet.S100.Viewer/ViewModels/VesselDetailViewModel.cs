@@ -73,6 +73,9 @@ internal sealed record VesselDetailActions
     /// <summary>The routes assigned to fleet vessels, for the Voyage card (#2151).</summary>
     public VoyageBindingService? Voyages { get; init; }
 
+    /// <summary>What lies ahead on those routes (#2152).</summary>
+    public VoyageRiskService? VoyageRisks { get; init; }
+
     /// <summary>Makes a route the active route and zooms to it.</summary>
     public Action<Route>? ShowRoute { get; init; }
 }
@@ -161,6 +164,8 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     private string? _voyageProgressText;
     private string? _voyageEtaText;
     private string? _voyageNote;
+    private string? _riskText;
+    private VoyageTone _riskTone;
     private IReadOnlyList<VoyageRouteChoice> _routeChoices = [];
 
     /// <summary>Creates an empty detail.</summary>
@@ -192,6 +197,11 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
             if (_voyageVessel is { } vessel)
                 _actions.Voyages?.Unassign(vessel);
         });
+        ReviewFindingsCommand = new RelayCommand(() =>
+        {
+            if (_voyageVessel is { } vessel)
+                _actions.VoyageRisks?.Review(vessel);
+        });
         ShowRouteCommand = new RelayCommand(
             () =>
             {
@@ -200,6 +210,22 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
             },
             () => _voyageRoute is not null && _actions.ShowRoute is not null);
     }
+
+    /// <summary>What lies ahead: "2 new S-124 warnings · Wind above 30 kn for 3 h on leg 6"; <see langword="null"/> before the first check.</summary>
+    public string? RiskText
+    {
+        get => _riskText;
+        private set => SetProperty(ref _riskText, value);
+    }
+
+    /// <summary>Whether something ahead must be reviewed.</summary>
+    public bool IsRiskWarning => _riskTone == VoyageTone.Warning;
+
+    /// <summary>Whether something ahead should be checked, or the check failed.</summary>
+    public bool IsRiskCaution => _riskTone == VoyageTone.Caution;
+
+    /// <summary>Opens the route's findings for what the vessel has left of it.</summary>
+    public RelayCommand ReviewFindingsCommand { get; }
 
     /// <summary>Raised when a route was chosen in the Voyage card, so the view closes its menu.</summary>
     public event EventHandler? RouteChosen;
@@ -796,6 +822,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
             VoyageNote = null;
         }
 
+        SetRisk(assessment is null ? null : _actions.VoyageRisks?.SummaryOf(key));
         ShowRouteCommand.NotifyCanExecuteChanged();
     }
 
@@ -814,8 +841,17 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         VoyageEtaText = eta;
     }
 
+    private void SetRisk(VoyageRiskSummary? summary)
+    {
+        RiskText = summary?.Text;
+        _riskTone = summary?.Tone ?? VoyageTone.Neutral;
+        OnPropertyChanged(nameof(IsRiskWarning));
+        OnPropertyChanged(nameof(IsRiskCaution));
+    }
+
     private void ClearVoyage()
     {
+        SetRisk(null);
         _voyageVessel = null;
         _voyageRoute = null;
         HasVoyageCard = false;

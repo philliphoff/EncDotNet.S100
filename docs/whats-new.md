@@ -14,6 +14,13 @@ month. For package versions and release assets, see
   from a vessel off its route back to it, and can show Traffic ahead along the
   vessel's route. See
   [Assign a route to a fleet vessel](../src/EncDotNet.S100.Viewer/README.md#assign-a-route-to-a-fleet-vessel).
+- **What lies ahead of fleet vessels in SoundCharts.** The rest of each assigned
+  vessel's passage is checked as it sails, and again when warnings, weather or
+  the schedule change. Its row and detail in the **Vessels** panel say what's
+  new and what's worst, and **Review findings** opens the findings from the
+  vessel's position on. In `EncDotNet.S100.Navigation`,
+  `PassagePlan.FirstLegIndex` and `RouteFinding.WithLegOffset` give a remaining
+  passage's findings the full route's leg numbers.
 - **Chart Only in SoundCharts.** **View** > **Appearance** > **Chart Only**
   (⇧⌘F, or Ctrl+Shift+F) hides the activity bar, panels, Time HUD and status
   bar so the chart takes the whole window. Panels you ask for still open. With

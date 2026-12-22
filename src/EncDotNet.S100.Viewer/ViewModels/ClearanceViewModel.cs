@@ -816,7 +816,7 @@ internal sealed class ClearanceViewModel : ViewModelBase
             : ReadoutDistance;
         var legIndex = cursor?.LegIndex ?? sample.LegIndex;
         var place = legIndex < profile.Snapshot.LegPlaceNames.Count ? profile.Snapshot.LegPlaceNames[legIndex] : null;
-        var legLabel = string.Format(CultureInfo.CurrentCulture, Strings.Check_LegFormat, legIndex + 1, legIndex + 2);
+        var legLabel = string.Format(CultureInfo.CurrentCulture, Strings.Check_LegFormat, profile.Snapshot.FirstLegIndex + legIndex + 1, profile.Snapshot.FirstLegIndex + legIndex + 2);
         ReadoutLeg = place is null ? legLabel : legLabel + " · " + place;
 
         if (sample.Depth is { } depth)

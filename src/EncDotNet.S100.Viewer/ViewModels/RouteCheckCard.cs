@@ -416,7 +416,7 @@ internal sealed record RouteCheckCard(
             return null;
         var parts = new List<string>
         {
-            string.Format(CultureInfo.CurrentCulture, Strings.Check_LegFormat, min.LegIndex + 1, min.LegIndex + 2),
+            string.Format(CultureInfo.CurrentCulture, Strings.Check_LegFormat, current.FirstLegIndex + min.LegIndex + 1, current.FirstLegIndex + min.LegIndex + 2),
         };
         if (current.MinimumPlaceName is { } place)
             parts.Add(place);

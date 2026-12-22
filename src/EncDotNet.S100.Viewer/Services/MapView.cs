@@ -893,7 +893,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 _routeFindings?.Findings,
                 hasDraft: _passageCheck?.Input is not { HasDraft: false },
                 route: _routeStore.Routes.ActiveRoute,
-                viewTime: _routeStore.ViewTime.Current) is { } check
+                viewTime: _routeStore.ViewTime.Current,
+                remaining: _passageCheck?.Input is { Remaining: not null } input ? input.Plan : null) is { } check
                 ? check with { LegendReserve = _routeCheckLegendReserve }
                 : null,
             // Native-mode received routes are drawn by their dataset (#960).

@@ -4,6 +4,7 @@ using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.Voyages;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -46,6 +47,8 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     private bool _isMutedRow;
     private string? _voyageText;
     private VoyageTone _voyageTone;
+    private string? _riskText;
+    private bool _isRiskUrgent;
 
     /// <summary>The vessel's feature id, <c>ais:&lt;mmsi&gt;</c>.</summary>
     public string Id { get; } = id;
@@ -220,6 +223,28 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         VoyageTone = tone;
     }
 
+    /// <summary>What lies ahead on the vessel's route that needs a look (#2152), or <see langword="null"/>.</summary>
+    public string? RiskText
+    {
+        get => _riskText;
+        private set => Set(ref _riskText, value);
+    }
+
+    /// <summary>Whether something ahead must be reviewed.</summary>
+    public bool IsRiskUrgent
+    {
+        get => _isRiskUrgent;
+        private set => SetProperty(ref _isRiskUrgent, value);
+    }
+
+    /// <summary>Shows what lies ahead on the vessel's route.</summary>
+    /// <param name="summary">The summary, or <see langword="null"/> for none.</param>
+    public void SetRisk(VoyageRiskSummary? summary)
+    {
+        RiskText = summary?.Text;
+        IsRiskUrgent = summary?.Tone == VoyageTone.Warning;
+    }
+
     /// <summary>Whether the crossed-out bell shows.</summary>
     public bool IsMuted => Mark == VesselAlertMark.Muted;
 
@@ -234,6 +259,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         NoteText,
         Summary,
         VoyageText,
+        RiskText,
         Chips.Count == 0 ? null : string.Join(", ", Chips.Select(c => c.Name)),
         TagNote);
 

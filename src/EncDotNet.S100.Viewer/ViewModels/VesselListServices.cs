@@ -27,6 +27,9 @@ internal sealed record VesselListServices
     /// <summary>The routes assigned to fleet vessels (#2151).</summary>
     public VoyageBindingService? Voyages { get; init; }
 
+    /// <summary>What lies ahead of the fleet vessels on their routes (#2152).</summary>
+    public VoyageRiskService? VoyageRisks { get; init; }
+
     /// <summary>Makes a route the active route and zooms to it.</summary>
     public Action<Routing.Route>? ShowRoute { get; init; }
 

@@ -1116,7 +1116,11 @@ For a vessel already underway on a planned route, `PassagePlan.SliceFrom`
 builds a remaining-passage plan starting from the vessel's live position on
 `legIndex` with `Departure = now`, applying actual speed over ground on the
 current leg and optional `PassageVesselOverrides` (draft, squat, required UKC,
-air draft, required air gap, and weather limits).
+air draft, required air gap, and weather limits). Leg indexes and distances in
+the report count from the vessel. `PassagePlan.FirstLegIndex` is the index of
+the first remaining leg in the full route: pass it to
+`RouteFinding.WithLegOffset`, then render the finding again, to name legs as
+the full route does.
 
 `VoyageRiskEvaluator` wraps `RouteChecker` with only the checks selected by
 `VoyageRiskCheckKinds` (default `VoyageRiskCheckKinds.Dynamic`: areas, S-124

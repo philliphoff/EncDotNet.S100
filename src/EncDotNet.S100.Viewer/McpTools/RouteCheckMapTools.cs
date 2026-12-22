@@ -17,7 +17,7 @@ internal sealed record MapHighlightDto(
 /// <summary>What the map shows for the selected finding, for <c>select_finding</c> and <c>get_findings</c>.</summary>
 internal static class MapHighlight
 {
-    public static MapHighlightDto For(Routing.Route? route, IReadOnlyList<RouteFinding> findings, RouteFinding? selected, DateTimeOffset viewTime)
+    public static MapHighlightDto For(Routing.Route? route, IReadOnlyList<RouteFinding> findings, RouteFinding? selected, DateTimeOffset viewTime, PassagePlan? remaining = null)
     {
         if (selected?.Location is not { Path.Count: > 0 })
             return new MapHighlightDto("none", null, false, []);
@@ -25,7 +25,7 @@ internal static class MapHighlight
             return new MapHighlightDto("outline", null, false, []);
 
         var map = RouteCheckMap.Build(route, findings, selected, RouteCheckColors.For(PaletteType.Day), SKColors.Blue, PaletteType.Day,
-            viewTime, TimeFormat.Utc, RouteCheckOptions.Default.DefaultLimit.TotalMetres);
+            viewTime, TimeFormat.Utc, RouteCheckOptions.Default.DefaultLimit.TotalMetres, remaining);
         if (map.SelectedMark is not { } mark)
             return new MapHighlightDto("none", null, false, []);
         var shape = mark.Group switch
@@ -34,6 +34,6 @@ internal static class MapHighlight
             RouteFindingGroup.Check => "triangle",
             _ => "circle",
         };
-        return new MapHighlightDto(map.SelectedSleeve is null ? "marker" : "marker_and_sleeve", shape, mark.Feature is not null, map.FilledLegs);
+        return new MapHighlightDto(map.SelectedSleeve is null ? "marker" : "marker_and_sleeve", shape, mark.Feature is not null, [.. map.FilledLegs.Select(l => l + (remaining?.FirstLegIndex ?? 0))]);
     }
 }

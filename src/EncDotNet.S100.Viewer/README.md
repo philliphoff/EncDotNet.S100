@@ -2304,6 +2304,23 @@ route is drawn highlighted, and a vessel that is off track or diverted has a
 dashed line to the nearest point of its route, labelled with its name and
 distance.
 
+While a vessel follows its route, SoundCharts also runs the
+[route check](../../docs/how-a-route-check-works.md) on the rest of its
+passage, from its position and speed and with the draft and limits in its fleet
+profile. It checks again every 10 minutes, and sooner when navigational
+warnings, weather or other loaded data change, when the schedule slips by more
+than 15 minutes or when the vessel's profile changes, but at most every 30
+seconds. The row and the detail then say what lies ahead, such as
+**2 new S-124 warnings · Gale on leg 6**. A finding is new until you review it;
+what was there when SoundCharts began following the voyage, or loaded in the
+two minutes after, isn't.
+
+Choose **Review findings** in the detail to open the route's **Findings** list
+for the passage that remains. The **Routes** panel names the vessel, and the
+time and leg the check starts from; distances count from the vessel, and the
+legs keep the route's own numbers. Choose **Check whole route** to go back to
+the full route.
+
 Assignments are saved and come back when SoundCharts restarts. A received
 route is found again by its file; until it's open the detail says **Route not
 open**. Closing or deleting a route, or removing the vessel from every fleet,

@@ -98,6 +98,49 @@ public class VoyageRiskEvaluatorTests
     }
 
     [Fact]
+    public void Slice_from_keeps_the_full_routes_leg_index()
+    {
+        var plan = new PassagePlan(
+            [Fixture.Leg([A, B], speed: 6), Fixture.Leg([B, C], speed: 6), Fixture.Leg([C, D], speed: 6)],
+            Fixture.Departure);
+
+        var onSecond = plan.SliceFrom(1, new GeoPosition(0, 0.07), Fixture.Departure);
+        Assert.Equal(1, onSecond.FirstLegIndex);
+        Assert.Equal(1, onSecond.WithDeparture(null).FirstLegIndex);
+        Assert.Equal(2, onSecond.SliceFrom(1, new GeoPosition(0, 0.12), Fixture.Departure).FirstLegIndex);
+
+        // At the end of the second leg there's nothing left of it.
+        Assert.Equal(2, plan.SliceFrom(1, C, Fixture.Departure).FirstLegIndex);
+        Assert.Equal(2, plan.SliceFrom(2, D, Fixture.Departure).FirstLegIndex);
+        Assert.Equal(0, plan.FirstLegIndex);
+    }
+
+    [Fact]
+    public void A_finding_of_the_remaining_passage_can_name_the_full_routes_legs()
+    {
+        var finding = new RouteFinding("clearance.below_setting.1", RouteFindingCodes.BelowSetting)
+        {
+            LegIndex = 0,
+            Distance = Length.FromMetres(300),
+            Details = new ClearanceDetails { FirstLegIndex = 0, LastLegIndex = 1, MinutesBelow = 12 },
+        };
+
+        var moved = finding.WithLegOffset(5);
+
+        Assert.Equal(5, moved.LegIndex);
+        Assert.Equal(finding.Distance, moved.Distance);
+        var details = Assert.IsType<ClearanceDetails>(moved.Details);
+        Assert.Equal((5, 6, 12.0), (details.FirstLegIndex, details.LastLegIndex, details.MinutesBelow));
+        Assert.StartsWith("Leg 6 → 7", RouteFindingFormatter.Default.Render(moved).Meta, StringComparison.Ordinal);
+
+        // The original is untouched, and a finding on no leg stays on none.
+        Assert.Equal(0, Assert.IsType<ClearanceDetails>(finding.Details).FirstLegIndex);
+        Assert.Null(new RouteFinding("a", RouteFindingCodes.BelowSetting).WithLegOffset(5).LegIndex);
+        Assert.Same(finding, finding.WithLegOffset(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => finding.WithLegOffset(-1));
+    }
+
+    [Fact]
     public void Slice_from_multi_point_leg_finds_nearest_segment_and_drops_passed_vertices()
     {
         var leg = Fixture.Leg([A, B, C, D], speed: 10, name: "Multi-point");

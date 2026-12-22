@@ -159,6 +159,16 @@ public sealed class PassagePlan
     public Length? RequiredAirGap { get; init; }
 
     /// <summary>
+    /// The index in the original route of <see cref="Legs"/>[0]: 0 for a
+    /// whole route, and the vessel's leg for a plan made by
+    /// <see cref="SliceFrom"/>. Findings, distances and results count from the
+    /// plan's own first leg; use it with
+    /// <see cref="RouteFinding.WithLegOffset"/> to name legs as the full route
+    /// does.
+    /// </summary>
+    public int FirstLegIndex { get; init; }
+
+    /// <summary>
     /// <see cref="AirDraft"/> plus <see cref="RequiredAirGap"/> in metres:
     /// the vertical clearance a span must exceed, or <c>null</c> without an
     /// air draft.
@@ -184,7 +194,7 @@ public sealed class PassagePlan
     /// <param name="departure">The departure, or <c>null</c>.</param>
     /// <returns>The plan.</returns>
     public PassagePlan WithDeparture(DateTimeOffset? departure) =>
-        new(Legs, departure) { VesselLimits = VesselLimits, AirDraft = AirDraft, RequiredAirGap = RequiredAirGap };
+        new(Legs, departure) { VesselLimits = VesselLimits, AirDraft = AirDraft, RequiredAirGap = RequiredAirGap, FirstLegIndex = FirstLegIndex };
 
     /// <summary>
     /// Builds a remaining-route plan starting from <paramref name="currentPosition"/>
@@ -288,6 +298,9 @@ public sealed class PassagePlan
             VesselLimits = MergeWeatherLimits(VesselLimits, vesselOverrides),
             AirDraft = MergeValue(AirDraft, vesselOverrides?.AirDraft, replace),
             RequiredAirGap = MergeValue(RequiredAirGap, vesselOverrides?.RequiredAirGap, replace),
+
+            // The current leg is dropped when the vessel is already at its end.
+            FirstLegIndex = FirstLegIndex + Legs.Count - remainingLegs.Count,
         };
     }
 

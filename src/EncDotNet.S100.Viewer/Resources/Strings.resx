@@ -16274,4 +16274,40 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="RouteTraffic_VesselNotUnderWayFormat" xml:space="preserve">
     <value>Shown once {0} is on this route and moving.</value>
   </data>
+  <data name="Voyage_Risk_None" xml:space="preserve">
+    <value>Nothing to review ahead in the loaded data</value>
+  </data>
+  <data name="Voyage_Risk_Failed" xml:space="preserve">
+    <value>Couldn't check the route ahead</value>
+  </data>
+  <data name="Voyage_Risk_NewWarning" xml:space="preserve">
+    <value>1 new S-124 warning</value>
+  </data>
+  <data name="Voyage_Risk_NewWarningsFormat" xml:space="preserve">
+    <value>{0} new S-124 warnings</value>
+  </data>
+  <data name="Voyage_Risk_NewFormat" xml:space="preserve">
+    <value>New: {0}</value>
+  </data>
+  <data name="Voyage_Risk_OnLegFormat" xml:space="preserve">
+    <value>{0} on leg {1}</value>
+  </data>
+  <data name="Voyage_Risk_MoreFormat" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="Voyage_ReviewFindings" xml:space="preserve">
+    <value>Review findings</value>
+  </data>
+  <data name="Tooltip_Voyage_ReviewFindings" xml:space="preserve">
+    <value>Open the route check's findings for the rest of the vessel's passage</value>
+  </data>
+  <data name="Check_RemainingFormat" xml:space="preserve">
+    <value>Remaining passage of {0} from {1}, starting on leg {2} → {3}</value>
+  </data>
+  <data name="Check_WholeRoute" xml:space="preserve">
+    <value>Check whole route</value>
+  </data>
+  <data name="Tooltip_CheckWholeRoute" xml:space="preserve">
+    <value>Check the route from its start, with its own departure and vessel values</value>
+  </data>
 </root>

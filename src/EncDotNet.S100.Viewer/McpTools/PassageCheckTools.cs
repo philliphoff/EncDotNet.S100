@@ -59,6 +59,10 @@ internal sealed record CheckStateDto(
     [Description("The verdict card's one footer, \"Not for navigation · computed from S-101, S-124 for your settings\" (every product the checks used).")]
     public string? Footer { get; init; }
 
+    /// <summary>The fleet vessel whose remaining passage is checked.</summary>
+    [Description("The fleet vessel whose remaining passage is checked, from its position on the route, when Check route was opened with Review findings on its voyage; null when the whole route is checked. Distances then count from the vessel, legs are still the full route's, and there is no departure window.")]
+    public string? RemainingForVessel { get; init; }
+
     /// <summary>What the chart's depths are relative to.</summary>
     [Description("What the depths on the chart the user is looking at are relative to, as get_depth_basis returns it (kind 'charted' or 'adjusted', display, sources and datums), so a reported clearance says whether the chart beside it is adjusted; null in hosts without a map.")]
     public DepthBasisDto? DepthBasis { get; init; }
@@ -191,12 +195,12 @@ internal abstract class PassageCheckToolBase : RouteToolBase
             result is null ? [] : Mcp.Tools.CheckRouteResult.ConfidenceCodes(result.Confidence),
             result is null ? null : PassageCheckViewModel.ConfidenceLine(result),
             result?.Minimum is { } min ? Math.Round(min.ClearanceMeters, 2) : null,
-            result?.Minimum?.LegIndex,
+            result?.Minimum?.LegIndex + current?.FirstLegIndex,
             check.Error,
             cursor is { } c ? Math.Round(c.DistanceMeters / PassageGeodesy.MetersPerNauticalMile, 3) : null,
             cursor?.Position.Latitude,
             cursor?.Position.Longitude,
-            cursor?.LegIndex,
+            cursor?.LegIndex + (check.Current?.FirstLegIndex ?? 0),
             cursor?.Eta,
             check.Departure,
             check.IsActive && !check.HasRouteDeparture,
@@ -209,6 +213,7 @@ internal abstract class PassageCheckToolBase : RouteToolBase
             VerdictSubtitle = verdict?.Subtitle,
             Summary = verdict?.Rows.Select(Row).ToList() ?? [],
             Footer = verdict?.Footer,
+            RemainingForVessel = check.Remaining?.VesselName,
         };
     }
 
