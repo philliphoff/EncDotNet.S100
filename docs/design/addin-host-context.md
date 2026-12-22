@@ -4,8 +4,9 @@
 > Step 1 ([#2176](https://github.com/philliphoff/EncDotNet.S100/issues/2176)):
 > the protocol, permissions and `host.ownship.v1`. Step 2
 > ([#2177](https://github.com/philliphoff/EncDotNet.S100/issues/2177)):
-> `host.environment.v1`'s `SampleDepth` and `host.view.v1`. See
-> [As built](#as-built).
+> `host.environment.v1`'s `SampleDepth` and `host.view.v1`. Step 3
+> ([#2178](https://github.com/philliphoff/EncDotNet.S100/issues/2178)):
+> `alerts.provider.v1`. See [As built](#as-built).
 > Builds on
 > [Target tracking, aggregated AIS and add-ins](ais-tracking-and-addins.md),
 > [Add-in discovery, consent and lifecycle](addins-discovery-and-trust.md) and
@@ -280,6 +281,32 @@ differs in these ways:
   clock instead of its time, so `Watch` doesn't send a state every second.
 - **Watch limits.** 200 ms for own ship and 250 ms for the view.
   `SampleDepth` takes at most 1,000 points a call.
+
+Step 3 ([#2178](https://github.com/philliphoff/EncDotNet.S100/issues/2178))
+differs in these ways:
+
+- **Where it's switched on.** The **Raise alerts** toggle is on the add-in's
+  row in **Settings** > **Add-ins**, not in the Library, since an alerts
+  add-in has no layer or feed to list. It can be switched on before the
+  add-in is allowed, and takes effect once it is.
+- **No options yet.** SoundCharts sends the defaults of the add-in's options,
+  with secrets resolved; there's no editor for them, and no remote alerts
+  endpoint in the UI. `AddinAlertFeed.ForEndpoint` reads one.
+- **Severities.** Alarm, warning and caution after MSC.302(87). An alarm
+  shows as an error notification and a warning as a warning, and both stay
+  until acknowledged or cleared. A caution shows as information and goes by
+  itself, which acknowledges it.
+- **Acknowledging.** Closing a notification, or its **Acknowledge** button,
+  acknowledges the alert with the add-in. An acknowledged alert shows again
+  only if its severity goes up.
+- **Limits.** The host refuses, and logs, alerts without an id, severity or
+  title, with fields over their lengths or a position out of range, and new
+  alerts past 100 from one add-in.
+- **Ending.** When the call ends or fails, the host clears the add-in's
+  alerts and calls again after 1 s, doubling up to 30 s.
+- **SDK.** No provider base class yet: an add-in serves
+  `AlertsProvider.AlertsProviderBase` from the generated code. The base class
+  comes with step 4.
 
 ## Work breakdown
 

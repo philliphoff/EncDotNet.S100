@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Alerts\EncDotNet.S100.Addins.Alerts.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Ais\EncDotNet.S100.Addins.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Position\EncDotNet.S100.Addins.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sonar\EncDotNet.S100.Addins.Sonar.csproj" />

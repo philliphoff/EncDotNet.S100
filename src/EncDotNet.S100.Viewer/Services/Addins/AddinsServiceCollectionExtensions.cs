@@ -60,6 +60,18 @@ internal static class AddinsServiceCollectionExtensions
                 timeProvider: sp.GetRequiredService<TimeProvider>(),
                 loggerFactory: sp.GetService<ILoggerFactory>());
         });
+        services.AddSingleton(sp =>
+        {
+            var addins = sp.GetRequiredService<AddinHostManager>();
+            return new AddinAlertService(
+                addins,
+                sp.GetRequiredService<ViewerSettings>(),
+                sp.GetRequiredService<Notifications.INotificationService>(),
+                position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current?.CenterOn(position.Latitude, position.Longitude),
+                UiThread.Post,
+                AddinAlertService.FeedFactory(addins, sp.GetService<Secrets.ISecretStore>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<ILoggerFactory>()),
+                sp.GetService<ILogger<AddinAlertService>>());
+        });
         services.AddSingleton<IAddinReviewShell, AddinReviewShell>();
         services.AddSettingsPage<AddinsSettingsPageViewModel>();
         return services;

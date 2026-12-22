@@ -18,6 +18,9 @@ public static class AddinCapabilities
     /// <summary>Capability identifier for the gRPC sonar provider service (<c>sonar_provider.v1</c>).</summary>
     public const string SonarProviderV1 = "sonar.provider.v1";
 
+    /// <summary>Capability identifier of an alerts provider: the add-in raises alerts that the host shows.</summary>
+    public const string AlertsProviderV1 = "alerts.provider.v1";
+
     /// <summary>
     /// Standard environment variable passed to local child-process add-ins
     /// specifying the Unix Domain Socket path to bind their gRPC server to.

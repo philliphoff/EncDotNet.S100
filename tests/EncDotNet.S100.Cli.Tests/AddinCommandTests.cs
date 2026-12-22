@@ -111,6 +111,7 @@ public sealed class AddinCommandTests : IDisposable
     [InlineData(null, new[] { "ais.provider.v1" }, "ais.provider.v1")]
     [InlineData("position", new[] { "ais.provider.v1", "position.provider.v1" }, "position.provider.v1")]
     [InlineData("SONAR.provider.v1", new[] { "sonar.provider.v1" }, "sonar.provider.v1")]
+    [InlineData("alerts", new[] { "sonar.provider.v1", "alerts.provider.v1" }, "alerts.provider.v1")]
     [InlineData(null, new[] { "ais.provider.v1", "position.provider.v1" }, null)]
     [InlineData(null, new[] { "weather.provider.v1" }, null)]
     [InlineData("weather", new[] { "ais.provider.v1" }, null)]

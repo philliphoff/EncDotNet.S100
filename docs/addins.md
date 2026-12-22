@@ -42,6 +42,7 @@ can start it with only the environment and secrets it was given.
 | [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
 | [`EncDotNet.S100.Addins.Sonar`](../src/EncDotNet.S100.Addins.Sonar/README.md) | Hosts | `GrpcSonarSource`, an `ISonarSource` over `sonar.provider.v1` |
+| [`EncDotNet.S100.Addins.Alerts`](../src/EncDotNet.S100.Addins.Alerts/README.md) | Hosts | `AddinAlertFeed`, which holds the alerts of an `alerts.provider.v1` add-in and sends acknowledgements |
 
 ## Capabilities
 
@@ -54,6 +55,7 @@ and SoundCharts uses it only for those.
 | `ais.provider.v1` | `encdotnet.s100.addins.ais.v1.AisProvider` | An AIS input, in the Library under **Live feeds** > **AIS targets** |
 | `position.provider.v1` | `encdotnet.s100.addins.position.v1.PositionProvider` | An own-ship position input, in **Settings** > **Vessels** |
 | `sonar.provider.v1` | `encdotnet.s100.addins.sonar.v1.SonarProvider` | A sonar input, in **Sonar inputs**. See [Live sonar](live-sonar.md#use-an-add-in). |
+| `alerts.provider.v1` | `encdotnet.s100.addins.alerts.v1.AlertsProvider` | Alarms, warnings and cautions, shown as notifications once **Raise alerts** is on for the add-in in **Settings** > **Add-ins**. Acknowledging or closing a notification acknowledges the alert. |
 
 Every add-in also serves `encdotnet.s100.addins.v1.AddinHost`:
 

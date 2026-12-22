@@ -30,7 +30,7 @@ command offers it, and treat paths as local filesystem paths.
 | Publish datasets to other machines' viewers over HTTP | `s100 feed serve` |
 | Write datasets as a static feed for any web host | `s100 feed export` |
 | Check a SoundCharts add-in folder the way SoundCharts does (manifest, start, handshake, health) | `s100 addin validate` |
-| Read what an add-in sends for AIS, position or sonar, as JSON lines | `s100 addin probe` |
+| Read what an add-in sends for AIS, position, sonar or alerts, as JSON lines | `s100 addin probe` |
 | Publish an add-in project as a folder to copy into an add-ins folder | `s100 addin pack` |
 
 ## General operating guidance

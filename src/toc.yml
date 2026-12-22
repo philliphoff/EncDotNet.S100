@@ -128,6 +128,8 @@
       href: EncDotNet.S100.Addins.Ais/README.md
     - name: EncDotNet.S100.Addins.Sonar
       href: EncDotNet.S100.Addins.Sonar/README.md
+    - name: EncDotNet.S100.Addins.Alerts
+      href: EncDotNet.S100.Addins.Alerts/README.md
     - name: EncDotNet.S100.DynamicSources.Ndbc
       href: EncDotNet.S100.DynamicSources.Ndbc/README.md
     - name: EncDotNet.S100.DynamicSources.Nmea

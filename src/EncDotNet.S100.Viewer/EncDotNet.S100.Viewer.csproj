@@ -129,6 +129,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Datasets.Pipelines\EncDotNet.S100.Datasets.Pipelines.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Addins.Ais\EncDotNet.S100.Addins.Ais.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Addins.Position\EncDotNet.S100.Addins.Position.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Alerts\EncDotNet.S100.Addins.Alerts.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Addins.Sonar\EncDotNet.S100.Addins.Sonar.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />

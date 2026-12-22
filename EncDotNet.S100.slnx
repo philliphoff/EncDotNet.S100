@@ -10,6 +10,7 @@
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Position/EncDotNet.S100.Addins.Sdk.Position.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Sonar/EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Testing/EncDotNet.S100.Addins.Sdk.Testing.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Alerts/EncDotNet.S100.Addins.Alerts.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sonar/EncDotNet.S100.Addins.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Templates/EncDotNet.S100.Addins.Templates.csproj" />
     <Project Path="src/EncDotNet.S100.AppHost/EncDotNet.S100.AppHost.csproj" />
