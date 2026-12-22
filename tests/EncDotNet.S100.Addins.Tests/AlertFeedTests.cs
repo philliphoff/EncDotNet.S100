@@ -241,7 +241,7 @@ public sealed class AlertFeedTests : IAsyncLifetime
 
     private static async Task WaitForAsync(AddinAlertFeed feed, Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        var deadline = DateTime.UtcNow + SampleAddinCollection.WaitTimeout;
         while (!condition())
         {
             Assert.True(DateTime.UtcNow < deadline, $"Timed out; the feed is {feed.State} ({feed.Error}).");
@@ -271,7 +271,7 @@ public sealed class AlertFeedTests : IAsyncLifetime
 
         public async Task<AlertsClientCommand> NextCommandAsync()
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var timeout = new CancellationTokenSource(SampleAddinCollection.WaitTimeout);
             return await _received.Reader.ReadAsync(timeout.Token);
         }
 

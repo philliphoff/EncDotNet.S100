@@ -37,7 +37,7 @@ public sealed class AisEndpointProbeTests
             Assert.StartsWith("READY http://127.0.0.1:", ready, StringComparison.Ordinal);
             var address = new Uri(ready["READY ".Length..]);
 
-            var result = await AisEndpointProbe.TryAsync(address, cancellationToken: ct);
+            var result = await AisEndpointProbe.TryAsync(address, SampleAddinCollection.WaitTimeout, ct);
 
             Assert.True(result.Manifest is not null, $"The probe failed: {result.Failure}, {result.Error}");
             Assert.Equal("sample.ais.simulator", result.Manifest.Id);
@@ -46,7 +46,7 @@ public sealed class AisEndpointProbeTests
         finally
         {
             sample.StandardInput.Close();
-            await sample.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(15), ct);
+            await sample.WaitForExitAsync(ct).WaitAsync(SampleAddinCollection.WaitTimeout, ct);
         }
     }
 
@@ -54,7 +54,7 @@ public sealed class AisEndpointProbeTests
     public async Task An_address_where_nothing_listens_is_unreachable()
     {
         var result = await AisEndpointProbe.TryAsync(
-            new Uri($"http://127.0.0.1:{FreePort()}"), cancellationToken: TestContext.Current.CancellationToken);
+            new Uri($"http://127.0.0.1:{FreePort()}"), SampleAddinCollection.WaitTimeout, TestContext.Current.CancellationToken);
 
         Assert.Null(result.Manifest);
         Assert.Equal(AisConnectionFailure.Unreachable, result.Failure);
@@ -102,11 +102,11 @@ public sealed class AisEndpointProbeTests
         }, ct);
 
         var result = await AisEndpointProbe.TryAsync(
-            new Uri($"https://localhost:{((IPEndPoint)listener.LocalEndpoint).Port}"), cancellationToken: ct);
+            new Uri($"https://localhost:{((IPEndPoint)listener.LocalEndpoint).Port}"), SampleAddinCollection.WaitTimeout, ct);
 
         Assert.Null(result.Manifest);
         Assert.Equal(AisConnectionFailure.UntrustedCertificate, result.Failure);
-        await server.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await server.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed partial class AddinStopTests
             Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
         };
         var log = new CapturingLoggerFactory();
-        var host = new OutOfProcAddinHost(manifest, loggerFactory: log);
+        var host = new OutOfProcAddinHost(manifest, SampleAddinCollection.HostOptions, log);
         Process process;
         try
         {
@@ -59,7 +59,7 @@ public sealed partial class AddinStopTests
         public async Task<int> WaitForProcessIdAsync(CancellationToken cancellationToken)
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            limit.CancelAfter(TimeSpan.FromSeconds(15));
+            limit.CancelAfter(SampleAddinCollection.WaitTimeout);
             while (true)
             {
                 foreach (var line in _lines)

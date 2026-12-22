@@ -102,7 +102,10 @@ var batch = await stream.NextAsync(TimeSpan.FromSeconds(5));
   `AlertsProviderConformance`:**
   `RunAsync(channel, …)` runs a suite and returns an `AddinConformanceReport`.
   A capability suite takes `AddinConformanceOptions`: the option values to
-  send (`Config`) and how long to wait.
+  send (`Config`) and how long to wait. On a busy computer, such as a CI
+  runner, set a longer `ResponseTimeout`: it limits the waits for an answer,
+  the first report and a command to take effect, and an add-in that is
+  quicker isn't kept waiting.
 - **`AddinConformanceReport`:** each check by name, with `Passed`, `Failures`
   and `ThrowIfFailed`, which throws an `AddinConformanceException` that lists
   the failures.
