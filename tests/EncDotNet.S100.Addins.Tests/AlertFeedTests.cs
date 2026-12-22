@@ -279,11 +279,15 @@ public sealed class AlertFeedTests : IAsyncLifetime
         {
             Interlocked.Increment(ref _calls);
             var outgoing = Volatile.Read(ref _outgoing);
+
+            // The reader must end with the call: Kestrel reuses a finished call's
+            // request stream, and a reader left over would take the next call's commands.
+            using var stopReading = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
             var reading = Task.Run(async () =>
             {
                 try
                 {
-                    await foreach (var command in requestStream.ReadAllAsync(context.CancellationToken))
+                    await foreach (var command in requestStream.ReadAllAsync(stopReading.Token))
                     {
                         _received.Writer.TryWrite(command);
                     }
@@ -294,19 +298,25 @@ public sealed class AlertFeedTests : IAsyncLifetime
                 }
             });
 
-            await foreach (var message in outgoing.Reader.ReadAllAsync(context.CancellationToken))
+            try
             {
-                if (message is null)
+                await foreach (var message in outgoing.Reader.ReadAllAsync(context.CancellationToken))
                 {
-                    // The next call gets a fresh queue.
-                    Volatile.Write(ref _outgoing, Channel.CreateUnbounded<AlertsServerEvent?>());
-                    break;
+                    if (message is null)
+                    {
+                        // The next call gets a fresh queue.
+                        Volatile.Write(ref _outgoing, Channel.CreateUnbounded<AlertsServerEvent?>());
+                        break;
+                    }
+
+                    await responseStream.WriteAsync(message);
                 }
-
-                await responseStream.WriteAsync(message);
             }
-
-            _ = reading;
+            finally
+            {
+                await stopReading.CancelAsync();
+                await reading;
+            }
         }
     }
 }
