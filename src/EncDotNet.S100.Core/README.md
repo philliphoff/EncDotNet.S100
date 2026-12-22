@@ -427,7 +427,10 @@ facts only: each check's id, collection (data or product-specification
 checks), `S158CheckClassification`, cited Parts and clauses, data quality
 measure and editions, with no IHO message text. `S158Part100Checks.ForS101`
 returns the data checks S-158:101 §5 applies to S-101: Parts 4a, 5/5a, 7,
-10a, 11 and 17, without the arc, circle and spline checks.
+10a, 11 and 17, without the arc, circle and spline checks. `ForParts` returns
+the data checks that cite given Parts, such as `10c`; `Coverage` builds a rule
+pack's `ValidationCatalogueCoverage`. Each check gives the `RuleId`,
+`Severity` and source reference (`ToReference`) of the rule that implements it.
 
 `GmlGeometryReferenceRules.UnresolvedReferences` builds the
 `{product}-GML-GEOM-REF` rule, such as `S127-GML-GEOM-REF`, that every GML rule

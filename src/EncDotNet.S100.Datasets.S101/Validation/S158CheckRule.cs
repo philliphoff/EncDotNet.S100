@@ -34,14 +34,6 @@ internal sealed record S158CheckRule(string RuleId, ValidationSeverity Severity)
     public ValidationFinding DatasetFinding(S101DatasetView view, string message, S101FindingLocation location = default)
         => Create(view, message, null).At(location);
 
-    /// <summary>The severity of an S-158 check class.</summary>
-    public static ValidationSeverity SeverityOf(S158CheckClassification classification) => classification switch
-    {
-        S158CheckClassification.CriticalError => ValidationSeverity.Critical,
-        S158CheckClassification.Error => ValidationSeverity.Error,
-        _ => ValidationSeverity.Warning,
-    };
-
     /// <summary>
     /// Builds a rule over <see cref="S101DatasetView"/> with the given id,
     /// severity, description and source check.

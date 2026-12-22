@@ -66,6 +66,46 @@ public class S158Part100CatalogueTests
     }
 
     [Fact]
+    public void Check_GivesRuleIdSeverityAndReference()
+    {
+        var check = S158Part100Checks.Get("100_0004");
+
+        Assert.Equal("S158-100-100_0004", check.RuleId);
+        Assert.Equal(ValidationSeverity.Critical, check.Severity);
+        Assert.Equal(
+            new ValidationCheckReference("S-158:100", "1.0.0", "100_0004", "S-100 Part 5, Part 5a [5-4.2.7]; [App. 5-A]"),
+            check.ToReference());
+        Assert.Equal("S-100 Part 5a", S158Part100Checks.Get("100_0002").ToReference().Clause);
+    }
+
+    [Fact]
+    public void ForParts_ReturnsDataChecksThatCiteAnyPart()
+    {
+        Assert.Equal(66, S158Part100Checks.ForParts("10c").Count);
+        Assert.Equal(23, S158Part100Checks.ForParts("10b").Count);
+        // 57 + 12: 100_0261 cites both Parts and is returned once.
+        Assert.Equal(69, S158Part100Checks.ForParts("15", "17").Count);
+        Assert.Contains(S158Part100Checks.ForParts("17"), c => c.CheckId == "100_0261");
+        Assert.Empty(S158Part100Checks.ForParts());
+    }
+
+    [Fact]
+    public void Coverage_CountsSourceChecksAndCoveredChecks()
+    {
+        var scope = S158Part100Checks.ForParts("10b");
+        var coverage = S158Part100Checks.Coverage(
+            "Pack",
+            scope,
+            [scope[0].ToReference(), null, new ValidationCheckReference("S-58", "8.0.0", scope[2].CheckId)],
+            [scope[1].CheckId]);
+
+        Assert.Equal("S-158:100", coverage.Standard);
+        Assert.Equal(2, coverage.Implemented);
+        Assert.Equal(23, coverage.Total);
+        Assert.Contains(scope[2].CheckId, coverage.NotImplemented);
+    }
+
+    [Fact]
     public void Check_WithoutClause_HasNullClauseReference()
     {
         var check = S158Part100Checks.Get("100_0002");

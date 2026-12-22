@@ -21,3 +21,15 @@ internal enum S158CheckClassification
     /// <summary><c>Warning</c>: the data may be wrong and should be reviewed.</summary>
     Warning,
 }
+
+/// <summary>Maps <see cref="S158CheckClassification"/> to finding severities.</summary>
+internal static class S158CheckClassificationExtensions
+{
+    /// <summary>The severity of the findings a check of this class reports.</summary>
+    public static ValidationSeverity ToSeverity(this S158CheckClassification classification) => classification switch
+    {
+        S158CheckClassification.CriticalError => ValidationSeverity.Critical,
+        S158CheckClassification.Error => ValidationSeverity.Error,
+        _ => ValidationSeverity.Warning,
+    };
+}
