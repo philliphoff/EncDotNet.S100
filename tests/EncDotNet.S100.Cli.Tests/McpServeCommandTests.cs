@@ -19,19 +19,25 @@ public sealed class McpServeCommandTests
     private static readonly string[] ExpectedTools =
     [
         "add_data_source",
+        "add_fleet_vessel",
         "add_library_source",
+        "assign_voyage",
         "await_library_idle",
+        "check_fleet_risks",
         "check_route",
         "close_all_datasets",
         "close_dataset",
         "describe_feature",
         "describe_feature_type",
         "describe_library_item",
+        "get_fleet_status",
         "get_navigability_grid",
+        "get_voyage_status",
         "identify_features",
         "library_action",
         "list_data_sources",
         "list_datasets",
+        "list_fleets",
         "list_known_sources",
         "list_library_sources",
         "list_secom_services",
@@ -59,6 +65,7 @@ public sealed class McpServeCommandTests
         "set_secom_identity",
         "set_time_step",
         "set_viewport",
+        "upsert_fleet",
     ];
 
     private static string HostPath() =>

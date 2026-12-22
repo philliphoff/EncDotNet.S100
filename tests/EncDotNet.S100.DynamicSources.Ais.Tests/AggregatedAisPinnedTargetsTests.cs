@@ -268,4 +268,44 @@ public sealed class AggregatedAisPinnedTargetsTests
         Assert.Empty(source.ActiveEncounterAlerts);
         Assert.False(feature.Attributes.ContainsKey(AisTargetAttributes.CpaMetres));
     }
+
+    [Fact]
+    public async Task A_provider_that_needs_an_area_is_asked_only_for_the_pinned_vessels_without_one()
+    {
+        var web = new FakeAisMessageSource { SupportsMmsiUpdate = true };
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "web", MessageSource = web, AreaUse = AisAreaUse.Required }],
+            deferSubscription: true);
+        source.Start();
+        Assert.Empty(web.Subscriptions);
+
+        source.UpdatePinnedMmsis([366000001u]);
+
+        Assert.Equal([366000001u], Assert.Single(web.Subscriptions).ActiveRequest.Mmsis);
+    }
+
+    [Fact]
+    public async Task Static_data_of_a_vessel_that_sent_no_position_is_listed()
+    {
+        var receiver = new FakeAisMessageSource();
+        var source = new AggregatedAisFeatureSource(
+            "ais", [new AisProviderEntry { ProviderId = "vhf", MessageSource = receiver, AreaUse = AisAreaUse.Ignore }]);
+        Assert.Empty(source.GetStaticVoyageData());
+
+        Assert.Single(receiver.Subscriptions).EmitStatic(new AisStaticVoyageData
+        {
+            Mmsi = 366000001,
+            Timestamp = T0,
+            ImoNumber = 9074729,
+            VesselName = "MV AURORA",
+            ShipType = AisShipType.Cargo,
+            ShipTypeClass = AisShipTypeClass.Cargo,
+        });
+
+        var data = Assert.Single(source.GetStaticVoyageData());
+        Assert.Equal((366000001u, 9074729u, "MV AURORA"), (data.Mmsi, data.ImoNumber, data.VesselName));
+        await source.DisposeAsync();
+        Assert.Empty(source.GetStaticVoyageData());
+    }
 }

@@ -1,3 +1,4 @@
+using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Tracking.Voyage;
@@ -228,7 +229,7 @@ internal sealed class VoyageRiskService : IDisposable
         var now = _time.GetUtcNow();
         var profile = _voyages.Fleets.FindProfile(vessel);
         var name = profile is null ? vessel.Value : VoyageBindingService.NameOf(profile);
-        var limits = profile is null ? null : LimitsOf(profile);
+        var limits = profile is null ? null : FleetPassages.LimitsOf(profile);
         if (assessment.Status == VoyageStatus.BeforeStart)
         {
             var departure = route.Passage.Departure is { } planned && planned > now ? planned : now;
@@ -239,18 +240,6 @@ internal sealed class VoyageRiskService : IDisposable
             ? new RemainingPassage(route.Id, route.Legs.Count, name, assessment.NearestLegIndex, fix.Position, now, fix.SpeedOverGround, limits)
             : null;
     }
-
-    private static PassageVesselOverrides LimitsOf(VesselProfile profile) => new()
-    {
-        Draft = profile.Draft,
-        Squat = profile.Squat,
-        RequiredUkc = profile.RequiredUkc,
-        AirDraft = profile.AirDraft,
-        RequiredAirGap = profile.RequiredAirGap,
-        WeatherLimits = profile.MaxWindSpeed is null && profile.MaxWaveHeight is null
-            ? null
-            : new WeatherLimits { MaxWind = profile.MaxWindSpeed, MaxWaveHeight = profile.MaxWaveHeight },
-    };
 
     private async Task RunAsync(IReadOnlyList<Job> due, Func<RouteCheckSources> sourcesNow, DateTimeOffset now, CancellationToken token)
     {

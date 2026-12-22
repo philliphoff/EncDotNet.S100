@@ -142,11 +142,12 @@ edited.
 | `library` | The Library: sources, items, downloads and SECOM services | 12 tools, ~4,300 tokens | 12 tools, ~4,300 tokens |
 | `warnings` | The navigational warnings panel and display | 9 tools, ~2,300 tokens | none |
 | `watch` | The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags | 7 tools, ~1,900 tokens | none |
+| `fleet` | Fleets of vessels: their AIS status, their voyages and what lies ahead of them | 7 tools, ~1,800 tokens | 7 tools, ~1,800 tokens |
 | `display` | Weather, bathymetry, AML and tide display, depth basis, display combinations, the legend and the chart reference | 15 tools, ~3,800 tokens | none |
 | `map` | Viewport, pick, timeline, dataset state, notifications, own ship, live sonar, measure, range/bearing and the cross section shown | 21 tools, ~6,300 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
-| `all` | Every toolset | 145 tools with test hooks, ~48,500 tokens | 43 tools, ~20,300 tokens |
+| `all` | Every toolset | 152 tools with test hooks, ~50,300 tokens | 50 tools, ~22,100 tokens |
 
 Profiles name a set of toolsets for a kind of task:
 
@@ -156,7 +157,7 @@ Profiles name a set of toolsets for a kind of task:
 | `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 66 tools, ~21,400 tokens | 24 tools, ~8,900 tokens |
 
 Over HTTP, `s100 mcp serve` still leaves out the tools that open datasets by
-path and change the Library unless you pass `--allow-changes`, whatever the
+path, change the Library or a fleet, or read a route file unless you pass `--allow-changes`, whatever the
 toolsets.
 
 ## Field conventions
@@ -439,6 +440,48 @@ Only those count on the tabs. Vessels are given as `id` (such as
 | `answer_report` | Yes | Answers the item `id` with `answer` `reported` or `not_required`, as its **Reported** and **Not required** buttons do. An answered item can be answered again to correct it. The answer goes in the traffic log. Returns the item as `list_reports` does, or `report_not_found`. |
 | `list_anchored` | No | Lists the vessels at anchor, as the **Anchored** tab does. Each has the `vessel`, area and sector, `mine`, `anchorPosition`, `position`, `anchoredAt`, `swingRadiusMetres` and `swingRadiusSet`, `distanceFromAnchorMetres`, `outsideByMetres`, `dragging` and `draggingSince`, the charted anchorage it's in (`inAnchorage`, `anchorageName`) or `outsideAnchorage`, and any fairway or TSS part it's in (`inFairway`, `fairwayName`). `mineOnly` keeps those in your sectors. Also returns `alertingInMySectors`: those in your sectors that are dragging, outside an anchorage or in a fairway. |
 | `tag_vessel` | Yes | Sets the tags and note of the vessel `mmsi`, as its tag editor does. `tags` are tag ids or names (such as `dg`, `watch` or `Pilot required`) and replace the vessel's tags; a name no tag has makes a new tag of your own. `note` sets the note (`""` removes it). `expiry` is `end_of_shift` (the default), `twelve_hours` or `never`. An omitted argument keeps what the vessel has; `clear` removes its tags and note. Returns the vessel's `tags`, `note`, `expiry` and `expiresAt`, the tags made for this call (`created`) and every tag there is (`available`). Automatic tags from AIS aren't set here. |
+
+### Fleet tools
+
+Both hosts provide these tools. They read and change fleets of vessels, follow
+each vessel along its route over AIS and check what lies ahead of it.
+
+- **SoundCharts** uses the fleets of the **Vessels** panel, the routes assigned
+  there and the AIS inputs that are on. Changes are saved, as the panel's are.
+- **`s100 mcp serve`** starts with the fleets given with `--fleet`, follows
+  them over the AIS sources given with `--fleet-source`, and reads routes from
+  RTZ and S-421 files. Changes last until the server stops. Over HTTP the tools
+  that change something need `--allow-changes`.
+
+A vessel's `key` is `imo:9074729`, or `mmsi:235000001` for one added without an
+IMO number. Where a tool takes a `vessel`, it accepts the key, the IMO number,
+the MMSI or the name.
+
+| Tool | Changes state | What it does |
+|---|---|---|
+| `list_fleets` | No | Lists the fleets with their `id`, `name`, `shortLabel` and `vessels`: each vessel's `key`, `name`, `imo`, `mmsi`, dimensions, draft, clearances, weather limits and notes. |
+| `upsert_fleet` | Yes | Creates a fleet, or changes the one with `fleetId`: its `name`, `shortLabel` and `vessels`. `vessels` replaces the whole list; omit it to leave the vessels as they are. Returns the `fleet` and whether it was `created`. |
+| `add_fleet_vessel` | Yes | Adds a `vessel` to `fleetId`, or changes the one with the same IMO number or MMSI. Values left out keep what the vessel has. Returns the `vessel` and whether it was `added`. |
+| `get_fleet_status` | No | Reports every vessel of a fleet, or of all of them, heard or not. `presence` is `live`, `stale`, `silent` (was heard, isn't now) or `unheard`. Each has its last known `position`, `speedKnots`, `courseDegrees`, `headingDegrees`, `lastSeenAt` and `source`, and `binding`: `bound`, `rebound` (its IMO number now has another MMSI; see `bindingChange`) or `unbound`. `flags` names what needs attention: `draught_mismatch`, `mmsi_changed`, `no_mmsi`, `silent` or `unheard`. `sources` is empty when no AIS source is listened to. |
+| `assign_voyage` | Yes | Puts a `vessel` on a `route`, in place of the one it was on: an open route's id in SoundCharts, a route file's path in `s100 mcp serve`. `clear: true` takes it off its route. Returns the voyage. |
+| `get_voyage_status` | No | Reports where vessels are on their routes. `status` is `before_start`, `on_track`, `off_track`, `diverted`, `arrived`, `signal_lost` or `not_followed` (its route isn't open). Each has its leg, `crossTrackMetres`, `distanceToGoNm`, `eta`, `plannedArrival` and `delayMinutes`. `notOnARoute` lists the vessels without one. |
+| `check_fleet_risks` | No | Reports what lies ahead of vessels on the rest of their routes, worst first: the `verdict`, `summary`, each check's status and the `findings`, with the codes `check_route` uses. `includeInfo: true` lists info findings too. `state` says why a vessel wasn't checked: `no_voyage`, `arrived`, `not_checked` or `failed`. |
+
+`check_fleet_risks` runs the areas, warnings, clearance and weather checks. Land
+and charted dangers don't change under way, so it leaves them to
+[`check_route`](#check-a-route). A vessel that is heard is checked from its
+position; one that isn't, or that hasn't left, from the start of its route
+(`checkedFrom`). SoundCharts doesn't start a check for the call: it returns the
+last one it made by itself, with its time in `checkedAt`.
+
+`changes` lists what is new (`added`), worse (`worsened`) and gone (`resolved`).
+SoundCharts compares with the findings you last reviewed, or with those of the
+first two minutes it followed the voyage, and `s100 mcp serve` with the call
+before for the same vessel and route. It's null when there is nothing to compare
+with.
+
+Errors: `fleet_not_found`, `fleet_vessel_not_found` and, in SoundCharts,
+`route_not_found`.
 
 ### Tide tools
 

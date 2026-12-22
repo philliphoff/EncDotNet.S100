@@ -142,6 +142,8 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`info`](#info) | Shows the detected product specification, edition, render support, display modes and time steps. |
 | [`identify`](#identify) | Lists the features and coverage values at a latitude and longitude, including weather grids and warnings. |
 | [`validate`](#validate) | Checks a dataset against its specification's rule pack, or checks an exchange set's signatures and checksums. |
+| [`fleet status`](#fleet-status) | Listens to AIS and reports every vessel of a fleet, heard or not. |
+| [`fleet check`](#fleet-check) | Checks what lies ahead of a fleet's vessels on their routes. |
 | [`route check`](#route-check) | Checks an RTZ or S-421 route against datasets, and its under-keel clearance when it has a draft. |
 | [`tides stations`](#tides-stations) | Lists tide stations near a point, from the offline station catalogue. |
 | [`tides predict`](#tides-predict) | Predicts the tide at a station, as heights, highs and lows, or an S-104 dataset. |
@@ -1950,6 +1952,98 @@ and with code `7` when it does:
 A route file that can't be read, or datasets that can't be loaded, exit with
 code `2`.
 
+## fleet status
+
+```text
+s100 fleet status --fleet <file> --source <source> [options]
+```
+
+`fleet status` listens to AIS and reports every vessel of a fleet, heard or
+not: whether it's live, its position, speed and course, and the MMSI its IMO
+number has.
+
+| Option | Default | Description |
+|---|---|---|
+| `--fleet <file>` | required | The fleet: a JSON fleet file, or a CSV table of vessels. See [Fleet files](#fleet-files). |
+| `--source <source>` | required | The AIS source. Repeat it for several. See below. |
+| `--wait <seconds>` | `30` | How long to listen, at most 3600. It ends sooner once every vessel is live. A vessel at anchor reports only every 3 minutes. |
+| `--format <format>` | `table` | `table` or `json`. The JSON is what the MCP tool [`get_fleet_status`](mcp-server.md#fleet-tools) returns. |
+| `--debug` | off | Prints a full stack trace on error. |
+
+`--source` takes:
+
+- `ais.openwaters` or `ais.aisstream`: an online feed. It's asked only for the
+  fleet's MMSIs, wherever the vessels are, so it can't find a vessel whose MMSI
+  isn't known. `ais.aisstream` needs a key in `ENCDOTNET_AIS_STREAM_KEY`.
+- `ais.aisstream:NmeaInput=<input>`: an AIS receiver, as `udp:<port>` or
+  `tcp://<host>:<port>`, or the path of an NMEA recording. It hears every
+  vessel, so a vessel's static data gives its IMO number an MMSI. A recording
+  is replayed as if it were received now.
+
+A vessel is `live`, `stale` (late reporting), `silent` (heard, then not) or
+`unheard`. Each run starts afresh, so a vessel out of coverage is `unheard`.
+
+```bash
+s100 fleet status --fleet fleet.json --source ais.openwaters
+s100 fleet status --fleet fleet.csv --source ais.aisstream:NmeaInput=udp:10110 --wait 60 --format json
+```
+
+The command exits with code `0` whatever the vessels' status, and with code `2`
+when the fleet file or the source can't be used.
+
+### Fleet files
+
+A JSON fleet file holds one or more fleets, as SoundCharts exports them. A CSV
+file holds one fleet, named after the file, with a header row and a vessel per
+line. Each vessel needs an IMO number, an MMSI or both; the other columns can be
+empty:
+
+```text
+imo,mmsi,name,callSign,lengthM,beamM,draftM,squatM,requiredUkcM,airDraftM,requiredAirGapM,maxWindKn,maxWaveM,notes
+9074729,366100100,MV AURORA,,180,30,9.5,,1,,,35,4,
+```
+
+## fleet check
+
+```text
+s100 fleet check --fleet <file> --routes <folder> --charts <path> [options]
+```
+
+`fleet check` checks what lies ahead of each vessel of a fleet on its route:
+restricted and protected areas, S-124 warnings, under-keel clearance, and
+weather against the vessel's limits. It doesn't check land, depth contours or
+charted dangers; use [`route check`](#route-check) for those. The results aren't
+for navigation.
+
+| Option | Default | Description |
+|---|---|---|
+| `--fleet <file>` | required | The fleet. See [Fleet files](#fleet-files). A vessel's draft, clearances and weather limits are used where its route has none. |
+| `--routes <folder>` | required | A folder of RTZ and S-421 files, searched with its subfolders. Each is for the vessel it names by IMO number, else by MMSI. |
+| `--charts <path>` | required | The data to check against, repeated for each: dataset files, one exchange set and one folder of datasets. Weather files and warnings count too. |
+| `--only <specs>` | all | Exchange set or folder only. Loads only these product specifications, comma-separated. |
+| `--source <source>` | none | An AIS source for the vessels' positions, as for [`fleet status`](#fleet-status). |
+| `--wait <seconds>` | `30` | With `--source`, how long to listen. |
+| `--fail-on <level>` | `must-review` | When to exit with code `7`, by the worst verdict. See [Exit codes for CI](#exit-codes-for-ci). |
+| `--format <format>` | `markdown` | `markdown` or `json`. The JSON is what the MCP tool [`check_fleet_risks`](mcp-server.md#fleet-tools) returns. |
+| `--debug` | off | Prints a full stack trace on error. |
+
+Without `--source`, each vessel's whole route is checked from its departure.
+With it, a vessel that is heard is checked from its position, now and at its
+present speed; one that isn't heard is checked as without it. The output says
+which was used.
+
+When several routes name a vessel, the last to have departed is used, or the
+next to depart when none has. The files that aren't used are named on standard
+error, with the reason.
+
+```bash
+s100 fleet check --fleet fleet.json --routes routes/ --charts exchange-set/
+s100 fleet check --fleet fleet.json --routes routes/ --charts exchange-set/ --charts wind.grib2 --source ais.openwaters --format json
+```
+
+The command exits with code `1` when a vessel's check fails, and with code `2`
+when an input can't be read or no route is for a vessel of the fleet.
+
 ## tides stations
 
 ```text
@@ -3023,9 +3117,12 @@ lists them all.
 | `--token <token>` | generated for a non-loopback host | HTTP only. The bearer token clients must send. Letters, digits, `-` and `_`. |
 | `--no-token` | off | HTTP only. Serves without a token, even on a non-loopback address. |
 | `--source <source>` | none | Adds a live data source at startup, as `add_data_source` does. Repeat it for each source. A source id, optionally followed by `:` and comma-separated `name=value` options, such as `nmea.weather:Input=udp:10110`; keys come from environment variables. An unknown source or option exits with code 2. It runs once `set_viewport` narrows the view to its range. See [`sources`](#sources). |
+| `--fleet <file>` | none | Loads a fleet for the [fleet tools](mcp-server.md#fleet-tools). Repeat it for each file. See [Fleet files](#fleet-files). The file isn't changed. |
+| `--fleet-source <source>` | none | An AIS source to follow the fleets over, as `--source` of [`fleet status`](#fleet-status). Repeat it for each source. |
+| `--fleet-routes <folder>` | none | With `--fleet`: puts its vessels on the routes in a folder, as `--routes` of [`fleet check`](#fleet-check). |
 | `--live-feeds` | off | With `--collections` on SoundCharts' `collections.json`, also adds the live feeds subscribed to in its Library, such as NDBC observations or AIS targets, with their saved settings; keys come from environment variables. They run once `set_viewport` narrows the view to their range. |
 | `--allow-changes` | off | HTTP only. Also serves the tools that open datasets by path and change the Library. |
-| `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides` and `library`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
+| `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library` and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints a full stack trace on error. |
@@ -3036,6 +3133,7 @@ s100 mcp serve --layer enc.000 --layer bathy.h5
 s100 mcp serve --from exchange-set.zip --only S101,S102
 s100 mcp serve --layer enc.000 --source ndbc.realtime
 s100 mcp serve charts/ --toolsets route-planning
+s100 mcp serve charts/ --fleet fleet.json --fleet-source ais.openwaters --fleet-routes routes/
 ```
 
 Standard output carries the MCP protocol. Startup messages, load warnings and
@@ -3079,6 +3177,8 @@ read or make it fetch any URL:
   `refresh_library_source`, `remove_library_source`,
   `set_library_source_options`, `library_action`, `await_library_idle` and
   `set_secom_identity`.
+- The fleet tools that change something or read a route file: `upsert_fleet`,
+  `add_fleet_vessel` and `assign_voyage`.
 
 The query, session, Library listing and tide tools are served. Pass
 `--allow-changes` to serve every tool, as over standard input and output.
@@ -3430,7 +3530,7 @@ Zip:           /home/me/HarbourAis/bin/addin/example.harbour-ais-0.1.0-any.zip
 | `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid (a curvilinear grid or mesh without `--regrid`, or a mesh without connectivity) or a `--datum-offset-grid` that isn't a regular latitude/longitude grid or has several times or levels, or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
-| `7` | `route check` only: findings at or above `--fail-on`. |
+| `7` | `route check` and `fleet check` only: findings at or above `--fail-on`. |
 | `8` | `tides update --check` only: NOAA or the mirror has newer data than the catalogue. |
 | `9` | `tides publish` only: the catalogue failed the publish check, and nothing was written. |
 | `10` | `s57 convert --strict-updates` and `s101 convert --strict-updates` only: an update file wasn't applied, or (S-57) an update cancelled the cell. The output and any report are still written. |

@@ -30,6 +30,12 @@ internal sealed record RouteFile(
 {
     /// <summary>The file's departure (its planning schedule's first departure), or <c>null</c>.</summary>
     public DateTimeOffset? Departure => Plan.Departure;
+
+    /// <summary>The IMO number of the vessel the route is for, as written, or <c>null</c>.</summary>
+    public string? VesselImo { get; init; }
+
+    /// <summary>The MMSI of the vessel the route is for, as written, or <c>null</c>.</summary>
+    public string? VesselMmsi { get; init; }
 }
 
 /// <summary>The file isn't a route the CLI can read.</summary>
@@ -89,7 +95,11 @@ internal static class RouteFileReader
             RouteId: null,
             string.IsNullOrWhiteSpace(rtz.Info.RouteName) ? null : rtz.Info.RouteName,
             rtz.Waypoints.Select(w => w.Position).ToList(),
-            rtz.ToPassagePlan());
+            rtz.ToPassagePlan())
+        {
+            VesselImo = rtz.Info.VesselImo,
+            VesselMmsi = rtz.Info.VesselMmsi,
+        };
     }
 
     private static RouteFile ReadS421(string path)
@@ -111,6 +121,10 @@ internal static class RouteFileReader
             s421.RouteId,
             s421.Info?.Name,
             s421.Waypoints.Select(w => w.Position).ToList(),
-            s421.ToPassagePlan());
+            s421.ToPassagePlan())
+        {
+            VesselImo = s421.Info?.Vessel?.Imo,
+            VesselMmsi = s421.Info?.Vessel?.Mmsi,
+        };
     }
 }

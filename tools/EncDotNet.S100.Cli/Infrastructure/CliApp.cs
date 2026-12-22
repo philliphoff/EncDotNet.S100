@@ -87,6 +87,21 @@ internal static class CliApp
                     .WithExample("route", "check", "route.gml", "exchange-set/", "--departure", "2026-03-01T06:00Z", "--speed", "8", "--format", "json");
             });
 
+            config.AddBranch("fleet", fleet =>
+            {
+                fleet.SetDescription("Follow a fleet of vessels over AIS and check what lies ahead of them.");
+
+                fleet.AddCommand<FleetStatusCommand>("status")
+                    .WithDescription("Listen to AIS and report every vessel of a fleet: live, stale, silent or unheard, its position, speed and course, and the MMSI its IMO number has.")
+                    .WithExample("fleet", "status", "--fleet", "fleet.json", "--source", "ais.openwaters")
+                    .WithExample("fleet", "status", "--fleet", "fleet.csv", "--source", "ais.aisstream:NmeaInput=udp:10110", "--wait", "60", "--format", "json");
+
+                fleet.AddCommand<FleetCheckCommand>("check")
+                    .WithDescription("Check what lies ahead of a fleet's vessels on their routes: areas, S-124 warnings, under-keel clearance and weather. Exits with code 7 on Must review findings, for CI.")
+                    .WithExample("fleet", "check", "--fleet", "fleet.json", "--routes", "routes/", "--charts", "exchange-set/")
+                    .WithExample("fleet", "check", "--fleet", "fleet.json", "--routes", "routes/", "--charts", "exchange-set/", "--charts", "wind.grib2", "--source", "ais.openwaters", "--format", "json");
+            });
+
             config.AddBranch("tides", tides =>
             {
                 tides.SetDescription("Predict tides and tidal currents offline from harmonic constituents (NOAA CO-OPS stations). Astronomical tide and current only, not a forecast; not for navigation.");

@@ -25,6 +25,8 @@ internal static class SkillContent
             ["nis convert"] = "Commands.NisConvert.md",
             ["mcp serve"] = "Commands.McpServe.md",
             ["route check"] = "Commands.RouteCheck.md",
+            ["fleet status"] = "Commands.FleetStatus.md",
+            ["fleet check"] = "Commands.FleetCheck.md",
             ["tides stations"] = "Commands.TidesStations.md",
             ["tides predict"] = "Commands.TidesPredict.md",
             ["tides update"] = "Commands.TidesUpdate.md",

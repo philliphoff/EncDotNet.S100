@@ -9,6 +9,7 @@ using EncDotNet.S100.Collections.Persistence;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Mcp;
+using EncDotNet.S100.Mcp.Fleet;
 using EncDotNet.S100.Mcp.Library;
 using EncDotNet.S100.Mcp.MutableTools;
 using EncDotNet.S100.Mcp.Tides;
@@ -152,6 +153,18 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         [Description("Add a live data source at startup (repeatable): an id from 's100 sources', optionally with options as id:name=value,name=value, such as nmea.weather:Input=udp:10110. It runs once set_viewport narrows the view to its range. Keys come from environment variables, never this option.")]
         public string[] Sources { get; init; } = [];
 
+        [CommandOption("--fleet <FILE>")]
+        [Description("Load a fleet at startup for the fleet tools (repeatable): a JSON fleet file or a CSV vessel table, as SoundCharts exports them. The file isn't changed.")]
+        public string[] Fleets { get; init; } = [];
+
+        [CommandOption("--fleet-source <SOURCE>")]
+        [Description("Follow the fleets over an AIS source (repeatable): ais.openwaters, ais.aisstream, or ais.aisstream:NmeaInput=udp:10110 for a receiver. Online feeds are asked only for the fleets' MMSIs, wherever they are. Keys come from environment variables, never this option.")]
+        public string[] FleetSources { get; init; } = [];
+
+        [CommandOption("--fleet-routes <DIR>")]
+        [Description("Put the vessels of --fleet on their routes at startup: a folder of RTZ and S-421 files, each for the vessel it names (IMO number, else MMSI).")]
+        public string? FleetRoutes { get; init; }
+
         [CommandOption("--live-feeds")]
         [Description("Also add the live feeds subscribed to in the Library (--collections on SoundCharts' collections.json), such as NDBC observations or AIS targets, with their saved settings. Keys come from environment variables. Off by default: the server then fetches from the network or opens an NMEA port only when an add_data_source call asks it to.")]
         public bool LiveFeeds { get; init; }
@@ -161,7 +174,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         public bool AllowChanges { get; init; }
 
         [CommandOption("--toolsets <NAMES>")]
-        [Description("Serve only these toolsets, comma-separated, so a client's context holds only the tools its task needs: query, datasets, presentation, routes, tides, library (passage, warnings, display, map, ui and diagnostics are SoundCharts' own), or a profile: route-planning, visual-check. Default: all.")]
+        [Description("Serve only these toolsets, comma-separated, so a client's context holds only the tools its task needs: query, datasets, presentation, routes, tides, library, fleet (passage, warnings, display, map, ui and diagnostics are SoundCharts' own), or a profile: route-planning, visual-check. Default: all.")]
         public string? Toolsets { get; init; }
 
         /// <summary>The toolsets <see cref="Toolsets"/> selects; <c>null</c> for all. Valid after <see cref="Validate"/>.</summary>
@@ -218,6 +231,10 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 return ValidationResult.Error("--current-station-reach must be a positive number of metres.");
             if (CurrentStationReach is not null && !TidePredictions)
                 return ValidationResult.Error("--current-station-reach applies only with --tide-predictions.");
+            if (FleetRoutes is not null && Fleets.Length == 0)
+                return ValidationResult.Error("--fleet-routes needs --fleet.");
+            if (FleetRoutes is not null && !Directory.Exists(FleetRoutes))
+                return ValidationResult.Error($"--fleet-routes: no such folder: {FleetRoutes}");
             if (LuaEngineOption.Validate(LuaEngine) is { Successful: false } luaEngineError)
                 return luaEngineError;
             if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
@@ -405,6 +422,39 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 if (stations.CurrentStations.Count > 0)
                     output.Info($"Current predictions fill S-111 gaps: {stations.CurrentStations.Count} current stations, each within {routeCheckSources.Options.MaxCurrentStationDistanceMeters:0} m by water.");
             }
+
+            // Fleets (#2153), followed over their own AIS sources and checked against the catalog.
+            var fleetSources = routeCheckSources ?? new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+            string? fleetProblem = null;
+            var fleetAis = settings.FleetSources.Length == 0 ? null : FleetAis.TryCreate(settings.FleetSources, out fleetProblem);
+            if (fleetProblem is not null)
+            {
+                output.Problem(fleetProblem.Replace("--source", "--fleet-source", StringComparison.Ordinal));
+                return 2;
+            }
+
+            await using var fleet = new HeadlessFleet(fleetAis, () => fleetSources.Get(catalog.Datasets));
+            try
+            {
+                foreach (var file in settings.Fleets)
+                    fleet.Add(FleetFiles.Read(file));
+            }
+            catch (FleetFileException ex)
+            {
+                output.Problem($"--fleet: {ex.Message}");
+                return 2;
+            }
+
+            if (settings.FleetRoutes is { } fleetRoutes)
+            {
+                var skipped = new List<string>();
+                foreach (var (vessel, route) in FleetFiles.MatchRoutes(fleetRoutes, fleet.Fleets, DateTimeOffset.UtcNow, skipped))
+                    fleet.Assign(vessel, route);
+                foreach (var warning in skipped)
+                    output.Problem(warning);
+            }
+
+            additionalTools.AddRange(FleetMcpTools.Create(fleet, allowChanges));
 
             if (settings.IsHttp)
                 return await ServeHttpAsync(settings, catalog, additionalTools, routeCheckSources, output, cancellationToken).ConfigureAwait(false);

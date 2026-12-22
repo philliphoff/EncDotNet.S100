@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools;
+using EncDotNet.S100.Mcp.Tools.Fleet;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
 using EncDotNet.S100.Mcp.Tools.Sonar;
@@ -126,6 +127,16 @@ public static class McpJson
 [JsonSerializable(typeof(AnswerReportResult))]
 [JsonSerializable(typeof(ListAnchoredResult))]
 [JsonSerializable(typeof(TagVesselResult))]
+// Fleet and voyage tool results, and the vessel they take (#2153).
+[JsonSerializable(typeof(ListFleetsResult))]
+[JsonSerializable(typeof(UpsertFleetResult))]
+[JsonSerializable(typeof(AddFleetVesselResult))]
+[JsonSerializable(typeof(FleetStatusResult))]
+[JsonSerializable(typeof(AssignVoyageResult))]
+[JsonSerializable(typeof(GetVoyageStatusResult))]
+[JsonSerializable(typeof(CheckFleetRisksResult))]
+[JsonSerializable(typeof(FleetVesselArgument))]
+[JsonSerializable(typeof(FleetVesselArgument[]))]
 // Live sonar tool results (#2140).
 [JsonSerializable(typeof(GetSonarStatusResult))]
 [JsonSerializable(typeof(SampleSonarDepthResult))]
@@ -177,6 +188,8 @@ public static class McpJson
 [JsonSerializable(typeof(LibraryChangeRejected))]
 [JsonSerializable(typeof(WatchFeatureNotFound))]
 [JsonSerializable(typeof(ReportNotFound))]
+[JsonSerializable(typeof(FleetNotFound))]
+[JsonSerializable(typeof(FleetVesselNotFound))]
 [JsonSerializable(typeof(SonarOff))]
 [JsonSerializable(typeof(NoSonarDepth))]
 [JsonSerializable(typeof(TideCatalogueNotAvailable))]

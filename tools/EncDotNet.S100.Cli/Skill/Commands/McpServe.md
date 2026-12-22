@@ -21,7 +21,13 @@ datasets without a GUI. It hosts:
   `add_library_source`, `refresh_library_source`, `library_action`,
   `remove_library_source`, `set_library_source_options`,
   `await_library_idle`, `list_secom_services` and `set_secom_identity`. Library
-  items are opened into the same catalog, so the query tools see them.
+  items are opened into the same catalog, so the query tools see them; and
+- the fleet tools: `list_fleets`, `upsert_fleet`, `add_fleet_vessel`,
+  `get_fleet_status`, `assign_voyage`, `get_voyage_status` and
+  `check_fleet_risks`. Start with `--fleet <file>` and `--fleet-source
+  <source>` to follow a fleet over AIS, and `--fleet-routes <folder>` to put its
+  vessels on their routes. Without `--fleet-source` no vessel is ever live.
+  Changes last until the server stops.
 
 Datasets to open up front: one positional dataset, exchange set or plain folder
 of datasets (searched recursively), repeated `--layer` values or `--layers-from` lists, and an exchange

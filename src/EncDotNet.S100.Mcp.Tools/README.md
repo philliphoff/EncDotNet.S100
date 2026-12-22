@@ -176,6 +176,29 @@ tide prediction and S-111 gaps with a tidal current prediction, and say so in
 the result's `Source`. To build them as MCP tools, use `TideMcpTools` in
 [`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
 
+### Fleet tools
+
+These are in the `Fleet/` folder and work over one host seam, `IFleetHost`. It
+reads a `FleetHostSnapshot` of the `EncDotNet.S100.Tracking.Fleet` and
+`.Voyage` types, saves fleets and vessels, puts a vessel on a route and returns
+each vessel's `VoyageRiskDelta`.
+
+| Type | MCP name | What it does |
+|---|---|---|
+| `ListFleetsTool` | `list_fleets` | Lists the fleets and their vessels' profiles. |
+| `UpsertFleetTool` | `upsert_fleet` | Creates or changes a fleet. |
+| `AddFleetVesselTool` | `add_fleet_vessel` | Adds a vessel to a fleet, or changes one in it. |
+| `GetFleetStatusTool` | `get_fleet_status` | Reports every vessel's AIS status, heard or not. |
+| `AssignVoyageTool` | `assign_voyage` | Puts a vessel on a route, or takes it off. |
+| `GetVoyageStatusTool` | `get_voyage_status` | Reports where vessels are on their routes. |
+| `CheckFleetRisksTool` | `check_fleet_risks` | Reports what lies ahead of vessels, and what changed. |
+
+`FleetDtos` makes the results from the snapshot, so `s100 fleet status` and
+`s100 fleet check` print the same JSON. To build the tools for MCP, use
+`FleetMcpTools` in
+[`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
+[Fleet tools](../../docs/mcp-server.md#fleet-tools) describes them.
+
 ### Watch tools
 
 These are in the `Watch/` folder and read the shore watch through two host

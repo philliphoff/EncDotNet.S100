@@ -873,6 +873,13 @@ public partial class App : Application
                 sp.GetRequiredService<NavigationalWarningsViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<PickReportViewModel>()),
+            // Fleets and their voyages (#2153), over the Vessels panel's services.
+            new McpTools.Groups.FleetMcpToolGroup(
+                new McpTools.Groups.ViewerFleetHost(
+                    sp.GetRequiredService<Services.Voyages.VoyageBindingService>(),
+                    sp.GetRequiredService<Services.Voyages.VoyageRiskService>(),
+                    () => sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>().Current,
+                    UiThread.InvokeAsync)),
             // The shore watch (#2051), over the Watch panel's services.
             new McpTools.Groups.WatchMcpToolGroup(
                 new McpTools.Groups.ViewerShoreWatch(

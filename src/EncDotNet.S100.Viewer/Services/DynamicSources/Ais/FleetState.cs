@@ -354,6 +354,32 @@ internal sealed class FleetState : IDisposable
         return true;
     }
 
+    /// <summary>Replaces all the vessels of a fleet.</summary>
+    /// <param name="fleetId">The fleet.</param>
+    /// <param name="vessels">Its vessels from now on.</param>
+    public FleetDefinition SetVessels(string fleetId, IReadOnlyList<VesselProfile> vessels)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fleetId);
+        ArgumentNullException.ThrowIfNull(vessels);
+        var existing = Monitor.GetFleet(fleetId)
+            ?? throw new KeyNotFoundException($"Fleet '{fleetId}' does not exist.");
+        var updated = new FleetDefinition
+        {
+            Id = existing.Id,
+            Name = existing.Name,
+            ShortLabel = existing.ShortLabel,
+            ColourKey = existing.ColourKey,
+            IsReadOnly = existing.IsReadOnly,
+            Vessels = vessels,
+        };
+
+        Monitor.AddOrUpdateFleet(updated);
+        SyncBindingsFromFleets();
+        SaveSettingsNow();
+        Changed?.Invoke(this, EventArgs.Empty);
+        return updated;
+    }
+
     /// <summary>Adds a new vessel profile to <paramref name="fleetId"/> or replaces an existing matching vessel.</summary>
     /// <param name="fleetId">The target fleet identifier.</param>
     /// <param name="vessel">The vessel profile to save.</param>
