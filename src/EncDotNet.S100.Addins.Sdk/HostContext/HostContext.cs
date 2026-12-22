@@ -1,0 +1,191 @@
+using System.Net.Sockets;
+using System.Runtime.CompilerServices;
+using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Addins.Protocol.Host.V1;
+using EncDotNet.S100.Addins.Protocol.V1;
+using Grpc.Core;
+using Grpc.Net.Client;
+using Microsoft.Extensions.Options;
+
+namespace EncDotNet.S100.Addins.Sdk;
+
+/// <summary>The <see cref="IHostContext"/> over the host's socket.</summary>
+internal sealed class HostContext : IHostContext, IDisposable
+{
+    private readonly GrpcChannel? _channel;
+    private readonly Metadata _headers = [];
+    private readonly HashSet<string> _declared;
+    private readonly Lock _gate = new();
+    private Task<GetServicesResponse>? _services;
+
+    public HostContext(IOptions<AddinHostContextOptions> options, AddinManifest manifest)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(manifest);
+        _declared = new HashSet<string>(manifest.HostServices, StringComparer.Ordinal);
+        if (options.Value is { SocketPath: { Length: > 0 } socketPath, Token: { Length: > 0 } token })
+        {
+            _channel = CreateChannel(socketPath);
+            _headers.Add(AddinHostServices.TokenMetadataKey, token);
+        }
+
+        OwnShip = new OwnShipClient(this);
+        Environment = new EnvironmentClient(this);
+        View = new ViewClient(this);
+    }
+
+    public bool IsConnected => _channel is not null;
+
+    public IHostOwnShipClient OwnShip { get; }
+
+    public IHostEnvironmentClient Environment { get; }
+
+    public IHostViewClient View { get; }
+
+    public async Task<string?> GetHostNameAsync(CancellationToken cancellationToken = default) =>
+        _channel is null ? null : (await GetServicesAsync(cancellationToken).ConfigureAwait(false)).HostName;
+
+    public void Dispose() => _channel?.Dispose();
+
+    internal async ValueTask<HostServiceAvailability> StatusOfAsync(string serviceId, CancellationToken cancellationToken)
+    {
+        if (!_declared.Contains(serviceId))
+        {
+            return HostServiceAvailability.NotDeclared;
+        }
+
+        if (_channel is null)
+        {
+            return HostServiceAvailability.NoHost;
+        }
+
+        var services = await GetServicesAsync(cancellationToken).ConfigureAwait(false);
+        return services.Services.FirstOrDefault(s => string.Equals(s.Id, serviceId, StringComparison.Ordinal))?.Status switch
+        {
+            HostServiceStatus.Available => HostServiceAvailability.Available,
+            HostServiceStatus.NotGranted => HostServiceAvailability.NotGranted,
+            _ => HostServiceAvailability.NotInHost,
+        };
+    }
+
+    internal CallInvoker Invoker(string serviceId) => _channel?.CreateCallInvoker() ?? throw new InvalidOperationException(
+        $"The add-in has no host to call {serviceId}: it runs without {AddinHostServices.UnixSocketEnvironmentVariable} and {AddinHostServices.TokenEnvironmentVariable}.");
+
+    internal CallOptions Options(CancellationToken cancellationToken) => new(_headers, cancellationToken: cancellationToken);
+
+    private Task<GetServicesResponse> GetServicesAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            // A failed call is asked again next time.
+            if (_services is null or { IsFaulted: true } or { IsCanceled: true })
+            {
+                var client = new HostInfo.HostInfoClient(Invoker("HostInfo"));
+                _services = client.GetServicesAsync(new GetServicesRequest(), Options(CancellationToken.None)).ResponseAsync;
+            }
+
+            return _services.WaitAsync(cancellationToken);
+        }
+    }
+
+    private static GrpcChannel CreateChannel(string socketPath)
+    {
+        var endpoint = new UnixDomainSocketEndPoint(socketPath);
+        var handler = new SocketsHttpHandler
+        {
+            ConnectCallback = async (_, cancellationToken) =>
+            {
+                var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                try
+                {
+                    await socket.ConnectAsync(endpoint, cancellationToken).ConfigureAwait(false);
+                    return new NetworkStream(socket, ownsSocket: true);
+                }
+                catch
+                {
+                    socket.Dispose();
+                    throw;
+                }
+            },
+        };
+        return GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions { HttpHandler = handler, DisposeHttpClient = true });
+    }
+
+    private static uint Milliseconds(TimeSpan interval) =>
+        interval <= TimeSpan.Zero ? 0 : (uint)Math.Min(interval.TotalMilliseconds, uint.MaxValue);
+
+    private abstract class Client(HostContext context, string serviceId) : IHostServiceClient
+    {
+        public string ServiceId => serviceId;
+
+        protected HostContext Context => context;
+
+        public ValueTask<HostServiceAvailability> GetStatusAsync(CancellationToken cancellationToken = default) =>
+            context.StatusOfAsync(serviceId, cancellationToken);
+
+        protected CallInvoker Invoker() => context.Invoker(serviceId);
+    }
+
+    private sealed class OwnShipClient(HostContext context) : Client(context, AddinHostServices.OwnShipV1), IHostOwnShipClient
+    {
+        public async Task<OwnShipState> GetAsync(CancellationToken cancellationToken = default) =>
+            await new Protocol.Host.V1.OwnShip.OwnShipClient(Invoker())
+                .GetAsync(new GetOwnShipRequest(), Context.Options(cancellationToken)).ConfigureAwait(false);
+
+        public async IAsyncEnumerable<OwnShipState> WatchAsync(TimeSpan minimumInterval, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            using var call = new Protocol.Host.V1.OwnShip.OwnShipClient(Invoker())
+                .Watch(new WatchOwnShipRequest { MinIntervalMs = Milliseconds(minimumInterval) }, Context.Options(cancellationToken));
+            await foreach (var state in call.ResponseStream.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                yield return state;
+            }
+        }
+    }
+
+    private sealed class EnvironmentClient(HostContext context) : Client(context, AddinHostServices.EnvironmentV1), IHostEnvironmentClient
+    {
+        public async Task<IReadOnlyList<DepthSample>> SampleDepthAsync(IReadOnlyList<GeoPoint> points, DateTimeOffset? time = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(points);
+            if (points.Count is 0 or > IHostEnvironmentClient.MaxPoints)
+            {
+                throw new ArgumentException($"Sample from 1 to {IHostEnvironmentClient.MaxPoints} points.", nameof(points));
+            }
+
+            var request = new SampleDepthRequest();
+            request.Points.AddRange(points);
+            if (time is { } at)
+            {
+                request.TimeUnixMs = at.ToUnixTimeMilliseconds();
+            }
+
+            var response = await new HostEnvironment.HostEnvironmentClient(Invoker())
+                .SampleDepthAsync(request, Context.Options(cancellationToken)).ConfigureAwait(false);
+            return response.Samples;
+        }
+
+        public async Task<DepthSample> SampleDepthAsync(double latitude, double longitude, DateTimeOffset? time = null, CancellationToken cancellationToken = default)
+        {
+            var samples = await SampleDepthAsync([new GeoPoint { Latitude = latitude, Longitude = longitude }], time, cancellationToken).ConfigureAwait(false);
+            return samples.Count == 1 ? samples[0] : throw new InvalidOperationException("The host answered with no sample.");
+        }
+    }
+
+    private sealed class ViewClient(HostContext context) : Client(context, AddinHostServices.ViewV1), IHostViewClient
+    {
+        public async Task<ViewState> GetAsync(CancellationToken cancellationToken = default) =>
+            await new Protocol.Host.V1.View.ViewClient(Invoker())
+                .GetAsync(new GetViewRequest(), Context.Options(cancellationToken)).ConfigureAwait(false);
+
+        public async IAsyncEnumerable<ViewState> WatchAsync(TimeSpan minimumInterval, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            using var call = new Protocol.Host.V1.View.ViewClient(Invoker())
+                .Watch(new WatchViewRequest { MinIntervalMs = Milliseconds(minimumInterval) }, Context.Options(cancellationToken));
+            await foreach (var state in call.ResponseStream.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                yield return state;
+            }
+        }
+    }
+}

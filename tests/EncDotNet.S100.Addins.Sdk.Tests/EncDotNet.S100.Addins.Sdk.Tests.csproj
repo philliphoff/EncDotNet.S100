@@ -29,6 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Ais\EncDotNet.S100.Addins.Sdk.Ais.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Alerts\EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Position\EncDotNet.S100.Addins.Sdk.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Sonar\EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Testing\EncDotNet.S100.Addins.Sdk.Testing.csproj" />

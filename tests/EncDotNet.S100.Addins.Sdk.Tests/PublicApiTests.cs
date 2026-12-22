@@ -13,6 +13,10 @@ public sealed class PublicApiTests
         PublicApiBaseline.Verify(typeof(Ais.AisProvider).Assembly);
 
     [Fact]
+    public void Alerts_public_api_matches_baseline() =>
+        PublicApiBaseline.Verify(typeof(Alerts.AlertProvider).Assembly);
+
+    [Fact]
     public void Position_public_api_matches_baseline() =>
         PublicApiBaseline.Verify(typeof(Position.PositionProvider).Assembly);
 

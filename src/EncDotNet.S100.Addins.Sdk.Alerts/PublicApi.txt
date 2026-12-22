@@ -1,0 +1,57 @@
+namespace EncDotNet.S100.Addins.Sdk.Alerts
+{
+    public sealed class Alert : System.IEquatable<EncDotNet.S100.Addins.Sdk.Alerts.Alert>
+    {
+        public const int MaxIdLength = 128;
+        public const int MaxTextLength = 1000;
+        public const int MaxTitleLength = 120;
+        public Alert(string Id, EncDotNet.S100.Addins.Sdk.Alerts.AlertSeverity Severity, string Title) { }
+        public string Id { get; init; }
+        public double? Latitude { get; init; }
+        public double? Longitude { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Alerts.AlertSeverity Severity { get; init; }
+        public string Text { get; init; }
+        public System.DateTimeOffset? Time { get; init; }
+        public string Title { get; init; }
+    }
+    public abstract class AlertProvider
+    {
+        public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
+    }
+    public abstract class AlertProvider<TOptions> : EncDotNet.S100.Addins.Sdk.Alerts.AlertProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        protected AlertProvider() { }
+        protected virtual void OnAcknowledged(EncDotNet.S100.Addins.Sdk.Alerts.IAlertSession<TOptions> session, string alertId) { }
+        protected abstract System.Threading.Tasks.Task RunAsync(EncDotNet.S100.Addins.Sdk.Alerts.IAlertSession<TOptions> session, System.Threading.CancellationToken cancellationToken);
+    }
+    public enum AlertSeverity
+    {
+        Alarm = 0,
+        Warning = 1,
+        Caution = 2,
+    }
+    public static class AlertsAddinBuilderExtensions
+    {
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddAlertProvider<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TProvider>(this EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder)
+            where TProvider : EncDotNet.S100.Addins.Sdk.Alerts.AlertProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider { }
+    }
+    public enum AlertsProviderState
+    {
+        Starting = 0,
+        Watching = 1,
+        Error = 2,
+    }
+    public interface IAlertSession<out TOptions>
+        where out TOptions :  class
+    {
+        TOptions Options { get; }
+        System.Collections.Generic.IReadOnlyCollection<string> Raised { get; }
+        EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsSubscribeCommand Raw { get; }
+        void Clear(string alertId);
+        void ClearAll();
+        bool IsAcknowledged(string alertId);
+        void Raise(EncDotNet.S100.Addins.Sdk.Alerts.Alert alert);
+        void SetStatus(EncDotNet.S100.Addins.Sdk.Alerts.AlertsProviderState state, string? message = null);
+    }
+}
