@@ -1,0 +1,2 @@
+{"kind":"header","version":1,"startedAtUtc":"2026-12-16T07:28:21.1864202Z"}
+{"kind":"span","name":"perf.iteration","traceId":"614d6763e1c30b5c7a03bde5a77c308b","spanId":"c9d69c40a8cd14e0","startUnixNs":1797406101204484300,"endUnixNs":1797406101204533300,"durationMs":0.049,"status":"Error","tags":{"perf.scenario":"s101-real-warm","perf.round":"1","perf.iter":"0","perf.lua_engine":"luacsharp"}}

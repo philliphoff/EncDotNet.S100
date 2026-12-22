@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.OwnShipRailView"
+             x:DataType="vm:OwnShipMapViewModel">
+    <!--
+      The map's right-rail Own ship button (own-ship UX design P1). The button
+      turns own ship on and off and fills with the accent while it's on, like
+      the Pick and Measure buttons; the small chevron at its corner opens the
+      popover with Centre, Follow, Open own ship and Hide.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Button#OwnShipButton.ownShipActive">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button#OwnShipButton.ownShipActive /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button#OwnShipButton.ownShipActive ic|FluentIcon">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button#OwnShipButton.ownShipActive /template/ Border#HoverBackground">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <Button x:Name="OwnShipButton"
+                AutomationProperties.AutomationId="Map.OwnShip"
+                AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipButton}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipButton}"
+                Classes="Icon MapOverlay"
+                Classes.ownShipActive="{Binding IsShown}"
+                Command="{Binding ToggleShownCommand}"
+                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipButton}">
+            <ic:FluentIcon Icon="VehicleShip" IconVariant="Regular" FontSize="16" />
+        </Button>
+        <Button x:Name="OwnShipMoreButton"
+                AutomationProperties.AutomationId="Map.OwnShip.More"
+                AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipMore}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipMore}"
+                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMore}"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                Margin="-6,0,0,-4"
+                Width="14"
+                Height="16"
+                Padding="0"
+                Background="Transparent"
+                BorderThickness="0"
+                Cursor="Hand">
+            <ic:FluentIcon Icon="ChevronLeft" IconVariant="Filled" FontSize="10"
+                           Foreground="{DynamicResource ForegroundColor}" />
+            <Button.Flyout>
+                <Flyout Placement="Left">
+                    <Border Padding="14,12,14,14" Background="Transparent">
+                        <StackPanel Width="240" Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0"
+                                           Text="{x:Static loc:Strings.OwnShipMap_Title}"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Border Grid.Column="1"
+                                        IsVisible="{Binding IsShown}"
+                                        CornerRadius="3"
+                                        Padding="5,1"
+                                        Background="{DynamicResource AccentBrush}">
+                                    <TextBlock Text="{Binding SourceBadgeText}"
+                                               AutomationProperties.AutomationId="OwnShipPopover.Simulated"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="White" />
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipMap_Off}"
+                                       IsVisible="{Binding !IsShown}"
+                                       TextWrapping="Wrap"
+                                       Opacity="0.8" />
+
+                            <StackPanel Spacing="4" IsVisible="{Binding IsShown}">
+                                <TextBlock Text="{Binding OrderText}"
+                                           AutomationProperties.AutomationId="OwnShipPopover.Order"
+                                           FontFamily="Menlo,Consolas,Courier New,monospace" />
+                                <TextBlock Text="{Binding SteerByText}"
+                                           AutomationProperties.AutomationId="OwnShipPopover.SteerBy"
+                                           FontSize="12"
+                                           Opacity="0.8" />
+                            </StackPanel>
+
+                            <WrapPanel IsVisible="{Binding IsShown}" ItemSpacing="6" LineSpacing="6">
+                                <Button Content="{Binding HoldResumeText}"
+                                        IsVisible="{Binding CanHold}"
+                                        AutomationProperties.AutomationId="OwnShipPopover.HoldResume"
+                                        Command="{Binding HoldResumeCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_HoldResume}" />
+                                <Button Content="{x:Static loc:Strings.OwnShipMap_Centre}"
+                                        AutomationProperties.AutomationId="OwnShipPopover.Centre"
+                                        Command="{Binding CentreCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_Centre}" />
+                                <ToggleButton Content="{x:Static loc:Strings.OwnShipMap_Follow}"
+                                              AutomationProperties.AutomationId="OwnShipPopover.Follow"
+                                              IsChecked="{Binding IsFollowing}"
+                                              ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_Follow}" />
+                                <Button Content="{x:Static loc:Strings.OwnShipMap_MyLocation}"
+                                        IsVisible="{Binding CanCentreOnMyLocation}"
+                                        AutomationProperties.AutomationId="OwnShipPopover.MyLocation"
+                                        Command="{Binding CentreOnMyLocationCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_MyLocation}" />
+                            </WrapPanel>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Button Grid.Column="0"
+                                        HorizontalAlignment="Left"
+                                        Content="{x:Static loc:Strings.OwnShipMap_Open}"
+                                        AutomationProperties.AutomationId="OwnShipPopover.Open"
+                                        Command="{Binding OpenCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_Open}" />
+                                <Button Grid.Column="1"
+                                        IsVisible="{Binding IsShown}"
+                                        Content="{x:Static loc:Strings.OwnShipMap_Hide}"
+                                        AutomationProperties.AutomationId="OwnShipPopover.Hide"
+                                        Command="{Binding HideCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_Hide}" />
+                                <Button Grid.Column="1"
+                                        IsVisible="{Binding !IsShown}"
+                                        Content="{x:Static loc:Strings.OwnShipMap_Show}"
+                                        AutomationProperties.AutomationId="OwnShipPopover.Show"
+                                        Command="{Binding ShowCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_Show}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+    </Panel>
+</UserControl>

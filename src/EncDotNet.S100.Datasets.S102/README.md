@@ -382,6 +382,9 @@ feature outside the table throws `NotSupportedException`.
   `EsriAsciiGridReader`, `XyzReader`, `SoundingBinner` and `GeoTiffReader`.
   See [Convert an ESRI ASCII grid or XYZ points](#convert-an-esri-ascii-grid-or-xyz-points)
   and [Convert a GeoTIFF](#convert-a-geotiff).
+- **`LiveBathymetryGrid`** and **`LiveBathymetryRecorder`**: a tiled grid for
+  live soundings, and its recording and export. See
+  [Record a live survey as S-102](#record-a-live-survey-as-s-102).
 - **`S102CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   See [Downsampling](#downsampling).
 - **`S102PortrayalCatalogue`**: the coverage portrayal catalogue that shades
@@ -479,6 +482,69 @@ foreach (var finding in report.Findings)
 
 For the validation API and your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).
+
+## Streaming tiled bathymetry grid
+
+For live sensor feeds such as forward-looking sonar, `LiveBathymetryGrid` in
+`EncDotNet.S100.Datasets.S102.Grids` generalizes `SoundingBinner` to an
+unbounded vessel track:
+
+- Uses the same cell-snapping rule as `SoundingBinner` (`floor(x / size + 0.5)`)
+  partitioned into fixed `TileSize × TileSize` spatial chunks with bounded
+  memory via LRU eviction (`MaxTiles`).
+- Supports `LiveBathymetryUpdateMode.Shoalest`, `Mean`, and
+  `ConfidenceWeighted`, optional confidence gating (`MinConfidence`), and
+  multi-ping persistence (`MinPersistenceHits`) to suppress single-ping
+  water-column noise.
+- Keeps a confirmed depth per cell (`DynamicCoverageCellSample.ConfirmedDepth`):
+  the shoalest depth that `ConfirmationPings` separate pings (3 by default)
+  read at or above. A single false echo changes `Depth` but not the confirmed
+  one.
+- Keeps one vertical reference per tile. When soundings arrive on another
+  datum, such as when the water level drops out, the tile starts again
+  instead of relabelling the depths it holds.
+- Exposes thread-safe `Ingest`, fast affine `IngestLocalFrame`, point sampling
+  (`TrySampleNative`), and revision-cached immutable
+  `DynamicCoverageTileSnapshot` reads.
+
+## Record a live survey as S-102
+
+`LiveBathymetryRecorder` keeps everything a live source publishes, including
+the tiles the grid evicts, and exports it as an S-102 dataset that any S-102
+reader opens:
+
+```csharp
+using EncDotNet.S100.Datasets.S102.Grids;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+using var recorder = new LiveBathymetryRecorder(sonar); // any IDynamicCoverageSource
+
+// ... pings arrive ...
+
+var export = recorder.Export(new LiveBathymetryExportOptions { VerticalDatum = 12 }); // MLLW
+PureHdfWriter.Write(S102DatasetWriter.Encode(export.Dataset), "102XX00SURVEY.h5");
+Console.WriteLine($"{export.Provenance.ExportedCells} cells, {export.Provenance.OmittedCells} left out");
+```
+
+- **Vertical datum.** You have to say what the depths are measured from.
+  `VerticalDatum` exports only the depths the source reduced to that datum.
+  `AllowUnreducedDepths` exports the ones below the waterline instead, and
+  the two are never put in one file. S-102 Ed 3.0.0 Table 10-2 has no code
+  for the water surface, so an unreduced file declares `localDatum` (24).
+  These depths include the tide and can't be compared with a chart.
+- **Horizontal CRS.** Live grids are in Web Mercator, which S-102 doesn't
+  allow (Table 5-1). The export is in the recording's WGS 84 UTM zone, or UPS
+  near the poles, unless you give `HorizontalCrs`.
+- **Values.** Moving cells to the export grid keeps the shoalest depth and its
+  uncertainty. A cell nothing was observed in gets the fill value 1,000,000.
+  A cell seen on two visits keeps the shoaler.
+- **False echoes.** The export holds each cell's `Depth`, which in the
+  default `Shoalest` mode includes single false echoes. Set
+  `MinPersistenceHits` on the grid to keep those out.
+
+The export is a record of what the sonar saw. It isn't a validated survey and
+isn't for navigation.
 
 ## See also
 

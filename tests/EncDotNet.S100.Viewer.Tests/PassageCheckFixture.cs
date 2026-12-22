@@ -43,6 +43,13 @@ internal sealed class PassageCheckFixture
             action();
     }
 
+    /// <summary>
+    /// Runs a test's own edit under the <see cref="SerialPost"/> gate, so a
+    /// result landing meanwhile waits for it rather than editing the same view
+    /// model collections at once.
+    /// </summary>
+    public static void Serially(Action edit) => SerialPost(edit);
+
     public PassageCheckFixture(
         DateTime? waterEnd = null,
         int? depthDatum = Lat,
@@ -54,12 +61,13 @@ internal sealed class PassageCheckFixture
         IViewTime? viewTime = null,
         float deepMeters = 15f,
         IEnumerable<EncDotNet.S100.Navigation.IRouteCheck>? checks = null,
-        bool allChecks = false)
+        bool allChecks = false,
+        DateTime? waterStart = null)
     {
         var datasets = new List<LoadedDataset>
         {
             Bathymetry(depthDatum, s101FallbackUntilLon, deepMeters),
-            WaterLevel(waterEnd ?? WaterStart.AddHours(6), tide ?? (_ => 0.5f), tide is null ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(10)),
+            WaterLevel(waterStart ?? WaterStart, waterEnd ?? WaterStart.AddHours(6), tide ?? (_ => 0.5f), tide is null ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(10)),
         };
         if (s101FallbackUntilLon is not null)
             datasets.Add(FallbackCell());
@@ -116,7 +124,10 @@ internal sealed class PassageCheckFixture
     /// <summary>Turns check mode on and waits for the result.</summary>
     public async Task<PassageCheckSnapshot> CheckAsync()
     {
-        Routes.IsCheckModeActive = true;
+        // Under the post gate: with no debounce the first result can land on a
+        // pool thread while this thread still runs the other check-mode
+        // handlers, and both refresh the same view model rows.
+        Serially(() => Routes.IsCheckModeActive = true);
         await Check.WhenIdle();
         return Assert.IsType<PassageCheckSnapshot>(Check.Current);
     }
@@ -183,10 +194,10 @@ internal sealed class PassageCheckFixture
             new S102CoverageData(new S102CoverageSource(dataset)));
     }
 
-    private static LoadedDataset WaterLevel(DateTime end, Func<DateTime, float> tide, TimeSpan step)
+    private static LoadedDataset WaterLevel(DateTime start, DateTime end, Func<DateTime, float> tide, TimeSpan step)
     {
         var coverages = new List<WaterLevelCoverage>();
-        for (var t = WaterStart; t <= end; t += step)
+        for (var t = start; t <= end; t += step)
         {
             var values = new WaterLevelValue[5 * 25];
             Array.Fill(values, new WaterLevelValue(tide(t), 3));

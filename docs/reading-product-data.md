@@ -19,7 +19,7 @@ How you open a dataset depends on its encoding:
 
 | Encoding | Products | Open with | You get |
 |---|---|---|---|
-| GML (`.gml`) | S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-421 | `SxxxDataset.Open(path or stream)` | Features and information types, plus a typed model |
+| GML (`.gml`) | S-122, S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-421 | `SxxxDataset.Open(path or stream)` | Features and information types, plus a typed model |
 | ISO 8211 (`.000`) | S-101 | `S101Dataset.Open(path or stream)` | The ENC's records; features through `S101VectorSource` |
 | HDF5 (`.h5`) | S-102, S-104, S-111 | `SxxxDatasetReader.Read(PureHdfFile.Open(path))` | Coverage grids of values, per time step for S-104 and S-111 |
 
@@ -57,19 +57,42 @@ foreach (var feature in dataset.Features)
   `Point`, `Curves` for `Curve`, and `ExteriorRing` and `InteriorRings` for
   `Surface`. For a feature with several surfaces, `ExteriorRing` holds them all
   joined; use `Surfaces` to get each surface with its own holes.
+- Features can share one geometry: a geometry property can carry
+  `xlink:href="#id"` instead of the geometry itself (S-100 Part 10b
+  §10b-10.1.4). The readers resolve these references, so each feature has the
+  geometry it refers to. When a property has both inline geometry and a
+  reference, the inline geometry is used. A reference to a geometry that isn't
+  in the dataset leaves the feature without geometry. It's listed in the
+  dataset's `UnresolvedGeometryReferences`, and `Validate()` reports it as a
+  `{product}-GML-GEOM-REF` finding, such as `S127-GML-GEOM-REF`.
 - Positions are `GeoPosition` values: latitude and longitude in WGS 84 degrees.
   GML stores them as latitude then longitude (S-100 Part 10b). Some producers
   write longitude first; see [Check the axis order](#check-the-axis-order).
-- `Attributes` holds simple attributes as strings, keyed by attribute code.
-  Complex attributes, which have sub-attributes, are in `ComplexAttributes`.
-  `xlink` references to other features or information types are in
-  `References`.
+- `Attributes` is an `S100AttributeSet`: every attribute in the order the
+  dataset encodes it (S-100 Part 3 §3-5.3). A simple attribute has a `Value`
+  string; a complex attribute has `SubAttributes`, another set, nested to any
+  depth. A repeated attribute appears once per value, and attributes the
+  product's typed model doesn't know are kept too.
+  - `GetValueOrDefault(code)` and `TryGetValue` give the first non-empty
+    value of a top-level simple attribute; `GetValues(code)` gives them all.
+  - `Complex`, `GetComplex(code)` and `FirstComplex(code)` give the complex
+    attributes; `ResolvePath("sectorCharacteristics:1;lightSector:2")`
+    follows an S-100 Part 13 attribute path.
+  - An enumeration written with its code and label
+    (`<colour code="3">red</colour>`, S-100 Part 10b §10b-8.2.4) has the code
+    as its `Value` and the text as its `Label`.
+- `References` holds the feature's associations to other features and
+  information types: one `GmlReference` per role element, with its `Role`,
+  `Href`, `TargetId`, `ArcRole` and `Title` (S-100 Part 10b §10b-11.4.1).
+- `SpatialAttributes` describes each geometry property: its scale range,
+  masked or truncated edges (`Masks`, §10b-10.1.7) and the information types
+  associated with the spatial object (`InformationAssociations`, §10b-11.3).
 
 The information types are in the dataset's `InformationTypes`.
 
 ## Read a typed data model
 
-The attribute dictionaries follow the product's feature catalogue, so reading
+The attribute sets follow the product's feature catalogue, so reading
 them means knowing attribute codes and parsing strings. Every GML product also
 has a **typed model**: a read-only projection of the dataset into classes named
 after the product's concepts, with parsed values and resolved references.

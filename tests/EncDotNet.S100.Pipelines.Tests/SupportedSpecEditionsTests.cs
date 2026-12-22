@@ -11,6 +11,7 @@ public class SupportedSpecEditionsTests
     [InlineData("S-104")]
     [InlineData("S-111")]
     [InlineData("S-122")]
+    [InlineData("S-123")]
     [InlineData("S-124")]
     [InlineData("S-125")]
     [InlineData("S-127")]
@@ -30,6 +31,13 @@ public class SupportedSpecEditionsTests
     {
         // The bundled catalogues and live SECOM data are S-124 2.0.0 (#921).
         Assert.Equal([new SpecVersion(2, 0, 0)], SupportedSpecEditions.For("S-124"));
+    }
+
+    [Fact]
+    public void For_S123_IsEdition2()
+    {
+        // S-123 Edition 2.0.0 is the bundled catalogue edition (#2089).
+        Assert.Equal([new SpecVersion(2, 0, 0)], SupportedSpecEditions.For("S-123"));
     }
 
     [Fact]

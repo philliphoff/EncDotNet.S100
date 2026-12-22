@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
@@ -145,26 +144,16 @@ public sealed class Feature : IS100Feature
     IReadOnlyList<IReadOnlyList<GeoPosition>> IS100Feature.InteriorRings =>
         GeometryType == GeometryType.Surface ? InteriorRings : [];
 
-    IReadOnlyDictionary<string, string> IS100Feature.Attributes
-    {
-        get
+    S100AttributeSet IS100Feature.Attributes => _attributeSet ??= Attributes.Count == 0
+        ? S100AttributeSet.Empty
+        : S100AttributeSet.FromValues(Attributes.Select(kv => new KeyValuePair<string, string>(kv.Key, kv.Value switch
         {
-            if (Attributes.Count == 0) return ReadOnlyDictionary<string, string>.Empty;
-            var result = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var (key, value) in Attributes)
-            {
-                result[key] = value switch
-                {
-                    null => string.Empty,
-                    IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
-                    _ => value.ToString() ?? string.Empty,
-                };
-            }
-            return result;
-        }
-    }
+            null => string.Empty,
+            IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+            _ => kv.Value.ToString() ?? string.Empty,
+        })));
 
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => [];
+    private S100AttributeSet? _attributeSet;
 }
 
 /// <summary>

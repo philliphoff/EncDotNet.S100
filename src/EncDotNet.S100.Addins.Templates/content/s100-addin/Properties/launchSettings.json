@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Remote endpoint": {
+      "commandName": "Project",
+      "commandLineArgs": "--port 0"
+    },
+    "SoundCharts": {
+      "commandName": "Executable",
+      "executablePath": "%SOUNDCHARTS_PATH%",
+      "commandLineArgs": "--addin-dir \"$(TargetDir)\" --allow-addin ADDIN_ID"
+    }
+  }
+}

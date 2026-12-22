@@ -115,10 +115,10 @@ public sealed class TropicalCycloneTimeTests
 
         // A pick on the cone says why there's no storm.
         var cone = processor.EnumerateFeatures().Single(f => f.FeatureRef == "AL092022 cone");
-        var rows = processor.GetFeatureInfoAt(cone.Ordinal)!.Attributes.ToDictionary(a => a.Code);
+        var rows = result.DrawnFeatures!.GetFeatureInfoAt(cone.Ordinal)!.Attributes.ToDictionary(a => a.Code);
         Assert.Equal(TropicalCycloneDatasetProcessor.BeyondForecastText, rows["atViewTime"].RawValue);
         Assert.DoesNotContain("position", rows.Keys);
-        Assert.Null(processor.GetFeatureInfo("AL092022 34 kt"));
+        Assert.Null(result.DrawnFeatures!.GetFeatureInfo("AL092022 34 kt"));
     }
 
     [Fact]
@@ -126,10 +126,10 @@ public sealed class TropicalCycloneTimeTests
     {
         var processor = Ian();
         var at = Synoptic.AddHours(6);
-        await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = at }, Ct);
+        var picks = (await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = at }, Ct)).DrawnFeatures!;
         var storm = processor.StormDrawnAt(at)!;
 
-        var info = processor.GetFeatureInfo("AL092022")!;
+        var info = picks.GetFeatureInfo("AL092022")!;
         var rows = info.Attributes.ToDictionary(a => a.Code);
 
         Assert.Equal(at, rows["atViewTime"].DateTimeValue);
@@ -142,7 +142,7 @@ public sealed class TropicalCycloneTimeTests
             info.Attributes.Select(a => a.Code).Take(9));
 
         // The hit is the storm where it's drawn now.
-        var hits = processor.HitTestFeatures(storm.Point.Position.Latitude, storm.Point.Position.Longitude, 1000);
+        var hits = picks.HitTestFeatures(storm.Point.Position.Latitude, storm.Point.Position.Longitude, 1000);
         Assert.Equal("AL092022", processor.EnumerateFeatures().Single(f => f.Ordinal == hits.Single().Ordinal).FeatureRef);
     }
 
@@ -151,11 +151,53 @@ public sealed class TropicalCycloneTimeTests
     {
         var processor = Ian();
         await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = Synoptic.AddHours(6) }, Ct);
-        await processor.BuildVectorPortrayalAsync(new RenderContext(), Ct);
+        var undated = await processor.BuildVectorPortrayalAsync(new RenderContext(), Ct);
 
-        var rows = processor.GetFeatureInfo("AL092022")!.Attributes.ToDictionary(a => a.Code);
+        var rows = undated.DrawnFeatures!.GetFeatureInfo("AL092022")!.Attributes.ToDictionary(a => a.Code);
         Assert.Equal("Storm, at the advisory", rows["pickedPart"].RawValue);
         Assert.DoesNotContain("atViewTime", rows.Keys);
+    }
+
+    [Fact]
+    public async Task A_pick_on_one_render_finds_the_storm_there_after_a_render_at_another_time()
+    {
+        // Two map panes at two times share the processor (#1809).
+        var processor = Ian();
+        DateTime[] times = [Synoptic.AddHours(6), Synoptic.AddHours(18), processor.Advisory.ForecastEnd.AddHours(6)];
+        var picks = new List<IDrawnFeatureInfoSource>();
+        foreach (var time in times)
+            picks.Add((await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = time }, Ct)).DrawnFeatures!);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var position = processor.StormDrawnAt(times[i])!.Point.Position;
+            var hit = Assert.Single(picks[i].HitTestFeatures(position.Latitude, position.Longitude, 1000));
+            Assert.Equal("AL092022", hit.FeatureRef);
+            Assert.Equal(times[i], picks[i].GetFeatureInfoAt(hit.Ordinal)!.Attributes.Single(a => a.Code == "atViewTime").DateTimeValue);
+            Assert.Equal(position, Assert.Single(picks[i].GetFeatureGeometryAt(hit.Ordinal)!.Points));
+        }
+
+        Assert.Null(picks[2].GetFeatureInfo("AL092022"));
+    }
+
+    [Fact]
+    public async Task A_lookup_at_a_time_describes_the_storm_then_whatever_was_rendered_last()
+    {
+        IDatasetProcessor processor = Ian();
+        await ((IVectorPortrayalSource)processor).BuildVectorPortrayalAsync(new RenderContext { TimeStep = Synoptic.AddHours(24) }, Ct);
+        var at = Synoptic.AddHours(12);
+        var ordinal = processor.EnumerateFeatures().Single(f => f.FeatureRef == "AL092022").Ordinal;
+
+        foreach (var info in new[] { processor.GetFeatureInfo("AL092022", at)!, processor.GetFeatureInfoAt(ordinal, at)! })
+        {
+            Assert.Equal(at, info.Attributes.Single(a => a.Code == "atViewTime").DateTimeValue);
+            // Issued 03:00, so 9 h old at 12:00 and stale after 7 h.
+            Assert.Equal("Advisory 20 is 9 h old. NHC has probably issued a newer one.", info.Attributes.Single(a => a.IsStaleNotice).RawValue);
+        }
+
+        Assert.DoesNotContain(processor.GetFeatureInfo("AL092022", Synoptic.AddHours(6))!.Attributes, a => a.IsStaleNotice);
+        Assert.DoesNotContain(processor.GetFeatureInfo("AL092022", null)!.Attributes, a => a.Code == "atViewTime");
+        Assert.Null(processor.GetFeatureInfoAt(-1, at));
     }
 
     private static IEnumerable<DrawingInstruction> Instructions(VectorPortrayalResult result) =>

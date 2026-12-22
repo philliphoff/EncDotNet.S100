@@ -60,11 +60,14 @@
     </S127:SignalStationTraffic>
   </S127:member>
 
-  <!-- Feature without geometry (e.g. container) -->
-  <S127:member>
+  <!-- Information type (S-127 Edition 2.0.0 Annex A): no geometry. -->
+  <S127:imember>
     <S127:Authority gml:id="f5">
-      <S127:authorityName>Coast Guard</S127:authorityName>
+      <S127:featureName>
+        <S127:name>Coast Guard</S127:name>
+        <S127:nameUsage>1</S127:nameUsage>
+      </S127:featureName>
     </S127:Authority>
-  </S127:member>
+  </S127:imember>
 
 </S127:Dataset>

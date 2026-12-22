@@ -27,6 +27,7 @@ public sealed class SourceRegistry
         registry.Register(S100Sources.NdbcObservations);
         registry.Register(S100Sources.NmeaWeather);
         registry.Register(S100Sources.AisStream);
+        registry.Register(S100Sources.OpenWaters);
         return registry;
     }
 
@@ -76,6 +77,24 @@ public sealed class SourceRegistry
                     nameof(registration));
             }
             _snapshot = [.. _snapshot, registration];
+        }
+    }
+
+    /// <summary>
+    /// Takes the source with id <paramref name="id"/> out of the registry, as
+    /// a host does with a built-in source it offers in its own way.
+    /// </summary>
+    /// <param name="id">The source's id, matched ignoring case.</param>
+    /// <returns><see langword="true"/> when a source was removed.</returns>
+    public bool Remove(string id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        lock (_gate)
+        {
+            if (!_byId.Remove(id, out var removed))
+                return false;
+            _snapshot = [.. _snapshot.Where(r => !ReferenceEquals(r, removed))];
+            return true;
         }
     }
 

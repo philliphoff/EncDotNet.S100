@@ -5,7 +5,7 @@ namespace EncDotNet.S100.VisualRegression.Tests;
 /// bundled draft portrayal catalogue: the upstream sample (one storm-force
 /// wind warning) and the synthetic dataset with one warning of each type,
 /// whose significant wave height warning is drawn only through the load-time
-/// correction of the draft catalogue (<c>S412PortrayalCatalogue</c>).
+/// correction of the draft catalogue (the <c>s412.wave-height-rule</c> workaround).
 /// </summary>
 public sealed class S412RenderingTests
 {

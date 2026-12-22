@@ -1,4 +1,7 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Datasets.S57.Tests;
 
@@ -155,7 +158,10 @@ public class S57ToS101TranslatorTests
     public void Translate_NodeBecomesPointRecord()
     {
         var n1 = Node(1, 100, 200);
-        var doc = BuildDocument(vectorRecords: new[] { n1 });
+        var feature = Feat(
+            recordId: 1, primitive: 1, objectClass: 5, // BCNCAR → CardinalBeacon
+            spatialPointers: new[] { Sp(RcnmConnectedNode, 1, 1, 0, 0) });
+        var doc = BuildDocument(vectorRecords: new[] { n1 }, features: new[] { feature });
 
         var s101 = new S57ToS101Translator().Translate(doc);
 
@@ -172,7 +178,11 @@ public class S57ToS101TranslatorTests
         var n2 = Node(2, 100, 100);
         var e1 = Edge(10, 1, 2, (50, 50));
 
-        var doc = BuildDocument(vectorRecords: new[] { n1, n2, e1 });
+        var feature = Feat(
+            recordId: 1, primitive: 2, objectClass: 30, // COALNE → Coastline
+            spatialPointers: new[] { Sp(RcnmEdge, 10, 1, 0, 0) });
+
+        var doc = BuildDocument(vectorRecords: new[] { n1, n2, e1 }, features: new[] { feature });
         var s101 = new S57ToS101Translator().Translate(doc);
 
         Assert.Equal(2, s101.Points.Count);
@@ -1079,7 +1089,47 @@ public class S57ToS101TranslatorTests
 
         Assert.Same(S57TranslationTarget.S101, translator.Target);
         Assert.Equal("S-101", s101.Identification.ProductSpecification);
-        Assert.Equal("2.0.0", s101.Identification.ProductSpecificationEdition);
+        Assert.Equal("2.1.0", s101.Identification.ProductSpecificationEdition);
+    }
+
+    // The edition a translated cell declares is the one it is validated against,
+    // so it must be the edition of the catalogue the translation followed.
+    [Theory]
+    [InlineData("S-101")]
+    [InlineData("S-401")]
+    public void BundledTarget_DeclaresTheEditionOfTheCatalogueItIsCheckedAgainst(string spec)
+    {
+        var target = spec == "S-401" ? S57TranslationTarget.S401 : S57TranslationTarget.S101;
+        using var stream = Specification.TryOpenFeatureCatalogue(spec);
+        Assert.NotNull(stream);
+
+        Assert.Equal(FeatureCatalogueReader.Read(stream).VersionNumber, target.Edition);
+    }
+
+    // Every class and top-level attribute the translation writes must be defined
+    // by the declared edition's Feature Catalogue: S-101 2.0.0 has no
+    // HighConfidenceDepthArea (SWPARE), and binds orientationValue only inside
+    // orientation on the streams (CURENT, TS_FEB).
+    [Theory]
+    [InlineData(36)]  // CURENT
+    [InlineData(134)] // SWPARE
+    [InlineData(160)] // TS_FEB
+    public void Translate_WritesOnlyWhatTheDeclaredEditionBinds(ushort objl)
+    {
+        var s101 = new S57ToS101Translator().Translate(
+            LineFeatureWithS57Attributes(objl, Attr(AttlOrient, "123.5")));
+
+        var declared = SpecVersion.Parse(s101.Identification.ProductSpecificationEdition);
+        using var stream = Specification.TryOpenFeatureCatalogue("S-101", declared);
+        Assert.NotNull(stream);
+        var bindings = S101FeatureAttributeBindings.FromFeatureCatalogue(FeatureCatalogueReader.Read(stream));
+
+        var feature = Assert.Single(s101.Features);
+        var featureClass = s101.FeatureTypeCatalogue[feature.FeatureTypeCode];
+        Assert.True(bindings.DefinesFeatureType(featureClass), featureClass);
+        Assert.All(
+            feature.Attributes.Where(a => a.ParentIndex == 0),
+            a => Assert.True(bindings.Binds(featureClass, s101.AttributeTypeCatalogue[a.NumericCode])));
     }
 
     [Fact]
@@ -2296,18 +2346,25 @@ public class S57ToS101TranslatorTests
         Assert.Contains((ushort)144, diag.UnmappedObjectClasses.Keys);
     }
 
-    [Fact]
-    public void Translate_TopmarSlave_OnNonTopmarkBindingMaster_StaysUnmapped()
+    [Theory]
+    [InlineData((ushort)90, "Pile")]       // PILPNT (#1290)
+    [InlineData((ushort)77, "LightVessel")] // LITVES (Annex B §12.6)
+    public void Translate_TopmarSlave_OnNonTopmarkBindingMaster_IsNotConverted(ushort masterObjl, string masterClass)
     {
-        // DEPARE (OBJL 42) → DepthArea does not bind `topmark`; a Slave FFPT to a
-        // TOPMAR must not fold in, and the TOPMAR is left unmapped.
+        // The master's class doesn't bind `topmark`, so S-65 Annex B §12.6
+        // leaves the TOPMAR unconverted: no topmark, no feature of its own
+        // (not an S57UnknownObject drawn "?"), and no unmapped class.
         var diag = new S57TranslationDiagnostics();
         var s101 = new S57ToS101Translator().Translate(TopmarkScenario(
-            masterObjl: 42,
+            masterObjl: masterObjl,
             topmarkAttrs: new[] { Attr(171, "1"), Attr(75, "3") }), diag);
 
         Assert.Equal(0, diag.TopmarksAbsorbed);
-        Assert.Contains((ushort)144, diag.UnmappedObjectClasses.Keys);
+        Assert.Equal(1, diag.TopmarksDropped);
+        Assert.DoesNotContain((ushort)144, diag.UnmappedObjectClasses.Keys);
+        var feature = Assert.Single(s101.Features);
+        Assert.Equal(masterClass, s101.FeatureTypeCatalogue[feature.FeatureTypeCode]);
+        Assert.Empty(feature.FeatureAssociations);
     }
 
     [Fact]
@@ -5951,6 +6008,32 @@ public class S57ToS101TranslatorTests
             },
             AttributeSequence(s101, feat.Attributes));
         Assert.Empty(diag.UnmappedAttributes);
+    }
+
+    // S-101 2.1.0 binds verticalUncertainty on the hazards, so their SOUACC
+    // becomes its uncertaintyFixed (S-65 Annex B §2.2.3.4) and comes back as
+    // SOUACC (S-65 Annex C §29.40).
+    [Theory]
+    [InlineData(86, "Obstruction")]     // OBSTRN
+    [InlineData(159, "Wreck")]          // WRECKS
+    [InlineData(153, "UnderwaterAwashRock")] // UWTROC
+    public void Translate_HazardSouacc_RoundTripsThroughVerticalUncertainty(int objl, string s101Class)
+    {
+        var diag = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(
+            PointFeatureWithS57Attributes((ushort)objl, Attr(179, "4.2"), Attr(144, "0.1")), diag);
+
+        var feat = Assert.Single(s101.Features, f => s101.FeatureTypeCatalogue[f.FeatureTypeCode] == s101Class);
+        var sequence = AttributeSequence(s101, feat.Attributes);
+        var at = Array.IndexOf(sequence, ("verticalUncertainty", ""));
+        Assert.True(at >= 0, "verticalUncertainty missing");
+        Assert.Equal(("uncertaintyFixed", "0.1"), sequence[at + 1]);
+        Assert.DoesNotContain((ushort)144, diag.UnmappedAttributes.Keys.Select(k => k.AttributeCode));
+
+        var s57 = new S101ToS57Translator().Translate(s101);
+
+        var hazard = Assert.Single(s57.FeatureRecords, f => (int)f.ObjectCode == objl);
+        Assert.Equal("0.1", Assert.Single(hazard.Attributes, a => a.AttributeCode == 144).Value);
     }
 
     // ZOC D has no table accuracy, but its own POSACC still has a home.

@@ -98,95 +98,121 @@
                                    FontWeight="SemiBold"
                                    TextWrapping="Wrap" />
 
-                        <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
-                                   Text="{x:Static loc:Strings.Status_DepthBasisPopup_DepthsHeader}" />
-                        <TextBlock Classes="flyoutLine" Text="{Binding BasisLine}" />
-
-                        <TextBlock Classes="flyoutLabel"
-                                   Text="{x:Static loc:Strings.Status_DepthBasisPopup_DatumLabel}" />
-                        <TextBlock Classes="flyoutLine"
-                                   Text="{Binding DatumHeading}"
-                                   IsVisible="{Binding HasDatumHeading}" />
-                        <ItemsControl ItemsSource="{Binding DatumLines}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="depth:DepthBasisDatumLine">
-                                    <StackPanel Margin="0,1">
-                                        <TextBlock Classes="flyoutLine" Text="{Binding Label}" FontWeight="SemiBold" />
-                                        <TextBlock Classes="flyoutLine" Text="{Binding Datasets}" Opacity="0.75"
-                                                   IsVisible="{Binding Datasets, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Classes="flyoutLabel"
-                                   Text="{x:Static loc:Strings.Status_DepthBasisPopup_SourcesLabel}" />
-                        <ItemsControl ItemsSource="{Binding SourceLines}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <!-- S-102 relief shading is on and in view: a display aid,
-                             not the portrayal (s102-relief-design.md section 3). -->
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,4,0,0"
-                              IsVisible="{Binding IsReliefShown}">
-                            <TextBlock Grid.Column="0" Classes="flyoutLine" TextWrapping="Wrap"
-                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_ReliefOn}" />
-                            <Button Grid.Column="1" VerticalAlignment="Top"
-                                    Content="{x:Static loc:Strings.Status_DepthBasisPopup_ReliefOff}"
-                                    Command="{Binding TurnOffReliefCommand}"
-                                    AutomationProperties.AutomationId="DepthBasis.Relief.Off"
-                                    AutomationProperties.Name="{x:Static loc:Strings.Status_DepthBasisPopup_ReliefOff}" />
-                        </Grid>
-
-                        <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
-                                   Text="{x:Static loc:Strings.Status_DepthBasisPopup_WaterLevelHeader}" />
-                        <ItemsControl ItemsSource="{Binding WaterLevelLines}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <!-- Tide predictions design D2: the offer where it helps. -->
-                        <StackPanel IsVisible="{Binding OffersTidePredictions}"
-                                    Spacing="4" Margin="0,6,0,0"
-                                    AutomationProperties.AutomationId="DepthBasis.TideOffer">
-                            <TextBlock Classes="flyoutLine" FontWeight="SemiBold"
-                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_OfferHeading}" />
-                            <TextBlock Classes="flyoutLine" TextWrapping="Wrap"
-                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_OfferBody}" />
-                            <Button HorizontalAlignment="Left"
-                                    Content="{x:Static loc:Strings.Tides_UsePredictions}"
-                                    Command="{Binding UseTidePredictionsCommand}"
-                                    AutomationProperties.AutomationId="DepthBasis.TideOffer.Use" />
+                        <!-- The live sonar (#2139): on as long as this section shows. -->
+                        <StackPanel Spacing="6"
+                                    IsVisible="{Binding IsSonarOn}"
+                                    AutomationProperties.AutomationId="DepthBasis.Sonar">
+                            <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_SonarHeader}" />
+                            <TextBlock Classes="flyoutLine" Text="{Binding SonarStatusLine}" FontWeight="SemiBold" />
+                            <TextBlock Classes="flyoutLine" Text="{Binding SonarLine}" />
                         </StackPanel>
 
-                        <!-- D15: only when NOAA has newer data than the cached list. -->
-                        <StackPanel IsVisible="{Binding IsStationListStale}"
-                                    Spacing="4" Margin="0,6,0,0"
-                                    AutomationProperties.AutomationId="DepthBasis.TideStale">
-                            <TextBlock Classes="flyoutLine" TextWrapping="Wrap"
-                                       Text="{Binding StationListStaleText}" />
-                            <Button HorizontalAlignment="Left"
-                                    Content="{x:Static loc:Strings.Status_DepthBasisPopup_Refresh}"
-                                    Command="{Binding RefreshStationListCommand}"
-                                    AutomationProperties.AutomationId="DepthBasis.TideStale.Refresh" />
-                        </StackPanel>
+                        <StackPanel Spacing="6" IsVisible="{Binding HasBasis}">
+                            <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_DepthsHeader}" />
+                            <TextBlock Classes="flyoutLine" Text="{Binding BasisLine}" />
 
-                        <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
-                                   Text="{x:Static loc:Strings.Status_DepthBasisPopup_WhereHeader}" />
-                        <ItemsControl ItemsSource="{Binding WhereAppliedLines}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            <TextBlock Classes="flyoutLabel"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_DatumLabel}" />
+                            <TextBlock Classes="flyoutLine"
+                                       Text="{Binding DatumHeading}"
+                                       IsVisible="{Binding HasDatumHeading}" />
+                            <ItemsControl ItemsSource="{Binding DatumLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="depth:DepthBasisDatumLine">
+                                        <StackPanel Margin="0,1">
+                                            <TextBlock Classes="flyoutLine" Text="{Binding Label}" FontWeight="SemiBold" />
+                                            <TextBlock Classes="flyoutLine" Text="{Binding Datasets}" Opacity="0.75"
+                                                       IsVisible="{Binding Datasets, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Clearance water level adjustment section 2.7. -->
+                            <TextBlock Classes="flyoutLabel"
+                                       AutomationProperties.AutomationId="DepthBasis.Clearances"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_ClearancesLabel}"
+                                       IsVisible="{Binding HasClearanceLines}" />
+                            <ItemsControl ItemsSource="{Binding ClearanceLines}"
+                                          IsVisible="{Binding HasClearanceLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Classes="flyoutLabel"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_SourcesLabel}" />
+                            <ItemsControl ItemsSource="{Binding SourceLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- S-102 relief shading is on and in view: a display aid,
+                                 not the portrayal (s102-relief-design.md section 3). -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,4,0,0"
+                                  IsVisible="{Binding IsReliefShown}">
+                                <TextBlock Grid.Column="0" Classes="flyoutLine" TextWrapping="Wrap"
+                                           Text="{x:Static loc:Strings.Status_DepthBasisPopup_ReliefOn}" />
+                                <Button Grid.Column="1" VerticalAlignment="Top"
+                                        Content="{x:Static loc:Strings.Status_DepthBasisPopup_ReliefOff}"
+                                        Command="{Binding TurnOffReliefCommand}"
+                                        AutomationProperties.AutomationId="DepthBasis.Relief.Off"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Status_DepthBasisPopup_ReliefOff}" />
+                            </Grid>
+
+                            <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_WaterLevelHeader}" />
+                            <ItemsControl ItemsSource="{Binding WaterLevelLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Tide predictions design D2: the offer where it helps. -->
+                            <StackPanel IsVisible="{Binding OffersTidePredictions}"
+                                        Spacing="4" Margin="0,6,0,0"
+                                        AutomationProperties.AutomationId="DepthBasis.TideOffer">
+                                <TextBlock Classes="flyoutLine" FontWeight="SemiBold"
+                                           Text="{x:Static loc:Strings.Status_DepthBasisPopup_OfferHeading}" />
+                                <TextBlock Classes="flyoutLine" TextWrapping="Wrap"
+                                           Text="{x:Static loc:Strings.Status_DepthBasisPopup_OfferBody}" />
+                                <Button HorizontalAlignment="Left"
+                                        Content="{x:Static loc:Strings.Tides_UsePredictions}"
+                                        Command="{Binding UseTidePredictionsCommand}"
+                                        AutomationProperties.AutomationId="DepthBasis.TideOffer.Use" />
+                            </StackPanel>
+
+                            <!-- D15: only when NOAA has newer data than the cached list. -->
+                            <StackPanel IsVisible="{Binding IsStationListStale}"
+                                        Spacing="4" Margin="0,6,0,0"
+                                        AutomationProperties.AutomationId="DepthBasis.TideStale">
+                                <TextBlock Classes="flyoutLine" TextWrapping="Wrap"
+                                           Text="{Binding StationListStaleText}" />
+                                <Button HorizontalAlignment="Left"
+                                        Content="{x:Static loc:Strings.Status_DepthBasisPopup_Refresh}"
+                                        Command="{Binding RefreshStationListCommand}"
+                                        AutomationProperties.AutomationId="DepthBasis.TideStale.Refresh" />
+                            </StackPanel>
+
+                            <TextBlock Classes="flyoutHeader" Margin="0,6,0,0"
+                                       Text="{x:Static loc:Strings.Status_DepthBasisPopup_WhereHeader}" />
+                            <ItemsControl ItemsSource="{Binding WhereAppliedLines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </Flyout>

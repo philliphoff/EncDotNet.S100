@@ -199,6 +199,22 @@ public sealed class MultiDockActivityTabTests : IDisposable
     }
 
     [Fact]
+    public void Escape_EndsTheActiveToolFirst_ThenLeavesChartOnly()
+    {
+        var vm = CreateViewModel(new IActivityTab[] { new FakeTab { Id = "Datasets", Order = 10 } });
+        vm.Layout.IsChartOnly = true;
+        vm.MapTools.ToggleMeasureModeCommand.Execute(null);
+        Assert.True(vm.MapTools.IsMeasureModeActive);
+
+        vm.EscapeCommand.Execute(null);
+        Assert.False(vm.MapTools.IsMeasureModeActive);
+        Assert.True(vm.Layout.IsChartOnly);
+
+        vm.EscapeCommand.Execute(null);
+        Assert.False(vm.Layout.IsChartOnly);
+    }
+
+    [Fact]
     public void Tabs_PartitionByDock()
     {
         var datasets = new FakeTab { Id = "Datasets", Order = 30, Dock = TabDock.Left };
@@ -461,6 +477,37 @@ public sealed class MultiDockActivityTabTests : IDisposable
         Assert.False(logs.IsTabShown);
 
         // View › Timeline opens the Timeline, not the Logs tab the dock last showed.
+        vm.Layout.ToggleTimelineCommand.Execute(null);
+        Assert.True(vm.Layout.IsBottomDockOpen);
+        Assert.True(vm.Layout.IsTimelineTabSelected);
+    }
+
+    // ── Validation tab (validation-findings-ux D15, D16) ───────────────
+
+    [Fact]
+    public void Show_validation_opens_its_tab_unless_the_window_is_narrow_and_t_still_opens_the_timeline()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var validation = new EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel(datasets);
+        var timeline = new FakeTab { Id = ShellLayoutViewModel.TimelineTabId, Order = 10, Dock = TabDock.Bottom };
+        var validationTab = new ActivityTab<EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel, ContentControl>(
+            ShellLayoutViewModel.ValidationTabId, 25, "Validation", "Validation", () => new ContentControl(), validation, false, visibility: null, TabDock.Bottom);
+        var vm = CreateViewModel(new IActivityTab[] { timeline, validationTab });
+
+        vm.Layout.WindowWidth = 850;
+        vm.Layout.ShowValidationCommand.Execute(null);
+        Assert.False(vm.Layout.IsBottomDockOpen);
+
+        vm.Layout.WindowWidth = 1200;
+        vm.Layout.ShowValidationCommand.Execute(null);
+        Assert.True(vm.Layout.IsBottomDockOpen);
+        Assert.Same(validationTab, vm.Layout.SelectedBottomTab);
+        Assert.True(validation.IsTabShown);
+
+        vm.Layout.CloseDockCommand.Execute("Bottom");
+        Assert.False(validation.IsTabShown);
+
+        // View › Timeline opens the Timeline, not the Validation tab the dock last showed.
         vm.Layout.ToggleTimelineCommand.Execute(null);
         Assert.True(vm.Layout.IsBottomDockOpen);
         Assert.True(vm.Layout.IsTimelineTabSelected);

@@ -198,6 +198,8 @@ public sealed class PredictedSampleCoverageTests
             public DateTimeOffset? Time => time;
 
             public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => null;
+
+            public DateTimeOffset? TimeOf(LoadedDataset dataset) => time;
         }
     }
 

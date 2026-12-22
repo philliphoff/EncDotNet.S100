@@ -42,5 +42,7 @@ internal static class TestMcpServerHost
     {
         public DateTimeOffset? Time => null;
         public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => null;
+
+        public DateTimeOffset? TimeOf(LoadedDataset dataset) => null;
     }
 }

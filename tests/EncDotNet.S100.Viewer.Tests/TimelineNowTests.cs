@@ -38,6 +38,21 @@ public sealed class TimelineNowTests
         return (service, timeline, clock);
     }
 
+    [Fact]
+    public void A_disposed_timeline_stops_following_the_clock()
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(Run));
+        var ticks = 0;
+        var timeline = new TimelineViewModel(new TestTime().WithClock(clock), timeFormat: null, _ => ticks++, refresher: null, progress: null, scope: null, library: null);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(1, ticks);
+
+        timeline.Dispose();
+        clock.Advance(TimeSpan.FromMinutes(5));
+
+        Assert.Equal(1, ticks);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

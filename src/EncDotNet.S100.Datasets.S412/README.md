@@ -51,15 +51,17 @@ foreach (var warning in model.Warnings)
   stream. `ReadMetadata` (static, for a path or stream, or on an open dataset)
   returns the declared product specification and the WGS 84 extent of the
   warning areas without running portrayal.
-- **`S412Feature`**: a warning feature with its type code, area, simple
-  attributes, complex attributes and references. **`S412InformationType`** is a
-  `DataProvider`. **`S412ComplexAttribute`** holds a complex attribute's
-  sub-attributes; its `Groups` hold nested complex attributes, such as one
-  `information` per language.
+- **`S412Feature`**: a warning feature with its type code, area, attributes
+  and references. **`S412InformationType`** is a `DataProvider`. `Attributes`
+  is an `S100AttributeSet` that keeps nested complex attributes, such as one
+  `information` per language, and an enumeration written as
+  `<windWarningThreshold code="3">storm force</windWarningThreshold>` with the
+  code as its value and the text as its `Label`.
 - **`S412MarineWeatherWarnings`**: the typed model. See
   [Typed data model](#typed-data-model).
-- **`S412PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules and colour profile.
+- **`S412PortrayalWorkarounds`**: the S-412 portrayal workarounds.
+  `WaveHeightRule` (`s412.wave-height-rule`, a catalogue overlay) serves the
+  corrected significant wave height rule. See [Portrayal](#portrayal).
 
 S-100 Part 10b 5.0 writes an enumeration as its label with a `code` attribute,
 such as `<windWarningThreshold code="3">storm force</windWarningThreshold>`.
@@ -131,8 +133,9 @@ plane the rules name.
 
 The draft catalogue's `main.xsl` includes a significant wave height rule file
 that isn't there, and the file that is there matches the wrong feature and
-attribute names. `S412PortrayalCatalogue` serves a corrected copy at load time,
-without editing the bundled files. The catalogue's
+attribute names. The `s412.wave-height-rule` portrayal workaround on
+`PortrayalProfiles.S412` serves a corrected copy at load time, without editing
+the bundled files. The catalogue's
 [README](../EncDotNet.S100.Specifications/content/S412/README.md) lists this
 correction and the other known gaps in the draft.
 
@@ -192,6 +195,7 @@ warning. Each finding names its feature and is located on the warning area.
 | `S412-R-5.4` | `nextUpdateDateTime` isn't before the warning was issued. |
 | `S412-R-6.1` | Enumeration values are listed in the feature catalogue, including a `DataProvider`'s `metareaName` (1 to 14). |
 | `S412-R-6.2` | A wind warning's `beaufortForce` matches its `windWarningThreshold`: force 7 for near gale, 8 or 9 for gale, 10 or 11 for storm, and 12 for hurricane force. |
+| `S412-GML-GEOM-REF` | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The upstream sample gets seven warnings: no `maximumWindSpeed`, four
 incomplete dates and times, a cancellation before the warning starts, and

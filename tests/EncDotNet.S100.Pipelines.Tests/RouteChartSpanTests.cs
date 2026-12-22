@@ -66,12 +66,50 @@ public sealed class RouteChartSpanTests : IDisposable
         Assert.Contains(span.Alerts, a => a.Alert == RouteFindingAlert.NavHazard);
     }
 
+    [Fact]
+    public void A_span_above_the_safety_height_comes_with_its_clearance_datum()
+    {
+        // Clearance §2.6: the check judges it at the ETA, so it comes without an alert.
+        var charts = Charts(new FeatureAttribute("verticalClearanceFixed", string.Empty,
+        [
+            FeatureAttribute.Number("verticalClearanceValue", 25),
+            new FeatureAttribute("datumDifferenceInformation", string.Empty,
+            [
+                FeatureAttribute.Number("datumSeparationValue", 4.6),
+                FeatureAttribute.Number("verticalDatum", 16),
+            ]),
+        ]), datums: true);
+
+        var span = Assert.Single(charts.FeaturesInCorridor(Corridor, Extent, new RouteChartQuery(SafetyHeightMeters: 15)), f => f.FeatureType == "SpanFixed");
+        Assert.DoesNotContain(span.Alerts, a => a.Alert == RouteFindingAlert.NavHazard);
+        Assert.Equal(RouteChartFeatureKind.Alerted, span.Kind);
+        Assert.Equal(25, span.VerticalClearanceMeters);
+        Assert.Equal(new ClearanceDatum(16, 4.6, ClearanceDatumOrigin.DatumDifferenceInformation), span.ClearanceDatum);
+        Assert.Equal(23, span.SoundingDatum);
+    }
+
+    [Fact]
+    public void A_span_without_its_own_datum_takes_the_vertical_datum_of_data()
+    {
+        var span = Assert.Single(Charts(Span(clearance: 25), datums: true).FeaturesInCorridor(Corridor, Extent, new RouteChartQuery(SafetyHeightMeters: 15)), f => f.FeatureType == "SpanFixed");
+
+        Assert.Equal(new ClearanceDatum(16, null, ClearanceDatumOrigin.VerticalDatumOfData), span.ClearanceDatum);
+    }
+
     private static FeatureAttribute Span(double clearance) =>
         new("verticalClearanceFixed", string.Empty, [FeatureAttribute.Number("verticalClearanceValue", clearance)]);
 
-    private IRouteChartSource Charts(FeatureAttribute clearance)
+    private IRouteChartSource Charts(FeatureAttribute clearance, bool datums = false)
     {
         var builder = new S101DocumentBuilder(agency: 550, subdivision: 1);
+        if (datums)
+        {
+            // LAT soundings; heights and clearances above MHW.
+            IReadOnlyList<GeoPosition> cell = [new(49.99, -0.01), new(50.01, -0.01), new(50.01, 0.11), new(49.99, 0.11), new(49.99, -0.01)];
+            builder.AddSurface("SoundingDatum", cell, [], FeatureAttribute.Number("verticalDatum", 23));
+            builder.AddSurface("VerticalDatumOfData", cell, [], FeatureAttribute.Number("verticalDatum", 16));
+        }
+
         builder.AddCurve("SpanFixed", [new GeoPosition(49.995, 0.05), new GeoPosition(50.005, 0.05)], clearance);
         var name = $"101AA00S{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}.000";
         var document = builder.Build(new S101DatasetIdentification

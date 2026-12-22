@@ -64,6 +64,35 @@ public sealed record SourceCreationContext
     }
 
     /// <summary>
+    /// Returns a copy of <paramref name="values"/> with any
+    /// <see cref="SourceOptionKind.Secret"/> entries declared in
+    /// <paramref name="fields"/> resolved via <see cref="ResolveSecret"/>.
+    /// </summary>
+    /// <param name="fields">The option schema fields.</param>
+    /// <param name="values">The configured option values, or <see langword="null"/>.</param>
+    public IReadOnlyDictionary<string, string> ResolveSecretOptions(
+        IReadOnlyList<SourceOptionField> fields,
+        IReadOnlyDictionary<string, string>? values)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        var resolved = values is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : new Dictionary<string, string>(values, StringComparer.Ordinal);
+        foreach (var field in fields)
+        {
+            if (field.Kind != SourceOptionKind.Secret)
+                continue;
+            resolved.TryGetValue(field.Name, out var raw);
+            var secret = ResolveSecret(raw, field.EnvironmentVariable);
+            if (secret is not null)
+                resolved[field.Name] = secret;
+            else
+                resolved.Remove(field.Name);
+        }
+        return resolved;
+    }
+
+    /// <summary>
     /// The options as <typeparamref name="T"/>: <see cref="Options"/> when
     /// it's set, else <paramref name="defaults"/>.
     /// </summary>

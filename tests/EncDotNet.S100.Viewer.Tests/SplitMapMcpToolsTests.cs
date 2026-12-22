@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
@@ -157,6 +156,51 @@ public sealed class SplitMapMcpToolsTests
         Assert.Contains("Fling(1500,0)", f.Map("map-1").Host.Calls);
         Assert.Empty(f.Map("map-2").Host.Calls);
         Assert.Same(f.Map("map-2"), f.Views.Active);
+    }
+
+    [Fact]
+    public async Task Set_viewport_reports_the_map_it_moved()
+    {
+        await using var f = await StartAsync();
+
+        var named = Json(await f.CallAsync("set_viewport", Args(("centerLatitude", 47.6), ("centerLongitude", -122.4), ("zoom", 12.0), ("map", "map-1")), Ct));
+        Assert.Equal("map-1", named["map"]!.GetValue<string>());
+        Assert.Empty(named["linkedMaps"]!.AsArray());
+
+        // No map: the active map.
+        var active = Json(await f.CallAsync("set_viewport", Args(("centerLatitude", 47.6), ("centerLongitude", -122.4), ("zoom", 12.0)), Ct));
+        Assert.Equal("map-2", active["map"]!.GetValue<string>());
+        Assert.Empty(active["linkedMaps"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task Set_viewport_reports_the_maps_that_moved_with_it_through_the_link()
+    {
+        await using var f = await StartAsync();
+        Json(await f.CallAsync("set_map_link", Args(("linked", true)), Ct));
+
+        var named = Json(await f.CallAsync("set_viewport", Args(("south", 47.0), ("west", -123.0), ("north", 48.0), ("east", -122.0), ("map", "map-1")), Ct));
+        Assert.Equal("map-1", named["map"]!.GetValue<string>());
+        Assert.Equal(["map-2"], named["linkedMaps"]!.AsArray().Select(m => m!.GetValue<string>()));
+
+        var active = Json(await f.CallAsync("set_viewport", Args(("centerLatitude", 47.6), ("centerLongitude", -122.4), ("zoom", 12.0)), Ct));
+        Assert.Equal("map-2", active["map"]!.GetValue<string>());
+        Assert.Equal(["map-1"], active["linkedMaps"]!.AsArray().Select(m => m!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Fling_reports_the_map_it_flung_and_the_maps_linked_to_it()
+    {
+        await using var f = await StartAsync();
+
+        var named = Json(await f.CallAsync("fling", Args(("velocityX", 1500.0), ("velocityY", 0.0), ("map", "map-1")), Ct));
+        Assert.Equal("map-1", named["map"]!.GetValue<string>());
+        Assert.Empty(named["linkedMaps"]!.AsArray());
+
+        Json(await f.CallAsync("set_map_link", Args(("linked", true)), Ct));
+        var active = Json(await f.CallAsync("fling", Args(("velocityX", 0.0), ("velocityY", 1500.0)), Ct));
+        Assert.Equal("map-2", active["map"]!.GetValue<string>());
+        Assert.Equal(["map-1"], active["linkedMaps"]!.AsArray().Select(m => m!.GetValue<string>()));
     }
 
     [Fact]
@@ -698,8 +742,7 @@ public sealed class SplitMapMcpToolsTests
                         FeatureType = "NavwarnPart",
                         GeometryType = S100GeometryType.Point,
                         Points = [new GeoPosition(0.0, 0.0)],
-                        Attributes = ReadOnlyDictionary<string, string>.Empty,
-                        ComplexAttributes = [],
+                        Attributes = S100AttributeSet.Empty,
                     },
                 ],
                 InformationTypes = [],

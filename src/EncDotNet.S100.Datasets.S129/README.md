@@ -45,16 +45,12 @@ foreach (var cp in typed.ControlPoints)
   a path or stream, or on an open dataset) returns the declared product
   specification and the WGS 84 extent of the feature geometry without running
   portrayal. The extent is `null` when no feature has geometry.
-- **`S129Feature`**: a feature with its type code, geometry, simple attributes,
-  complex attributes and `xlink:href` references. **`S129ComplexAttribute`**
-  holds a complex attribute's sub-attributes.
-- **`S129Reference`**: an `xlink:href` reference on a feature's child element
-  (S-100 Part 10b §7.2).
+- **`S129Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`, with repeated values and nested complex attributes kept)
+  and `xlink:href` references (`GmlReference`, S-100 Part 10b §10b-11.4.1).
 - **`S129UnderKeelClearancePlan`**: the typed plan. See
   [Typed data model](#typed-data-model).
 - **`S129UkcRules`**: the validation rule set. See [Validate](#validate).
-- **`S129PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
 
 ## Typed data model
 
@@ -127,6 +123,7 @@ foreach (var finding in report.Findings)
 | `S129-R-4.1` | Error | The plan's `maximumDraught`, when present, is greater than 0. |
 | `S129-R-5.1` | Error | Control-point UKC and speed values are finite. |
 | `S129-R-5.2` | Warning | Each control point has a point position. |
+| `S129-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing a
 control point's UKC margin with an S-102 bathymetric grid, aren't included. A
@@ -136,7 +133,11 @@ rule that needs other datasets would reach them through
 ## Portrayal
 
 The S-129 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs the
-bundled S-129 portrayal catalogue's XSLT rules over the dataset.
+bundled S-129 portrayal catalogue's XSLT rules over the dataset. It uses the
+default portrayal profile with no workarounds: the catalogue's `templates/`
+sub-folder includes resolve through the generic rule resolver of
+`VectorPortrayalCatalogue`, and the bundled 2.0.0 rules fill every area, so the
+library no longer adds a fallback fill.
 
 ## See also
 

@@ -1,0 +1,246 @@
+namespace EncDotNet.S100.Addins.Sdk
+{
+    public sealed class AddinApplication : System.IAsyncDisposable
+    {
+        public string? Address { get; }
+        public EncDotNet.S100.Addins.Sdk.IAddinEnvironment Environment { get; }
+        public EncDotNet.S100.Addins.Sdk.AddinIdentity Identity { get; }
+        public EncDotNet.S100.Addins.Protocol.V1.AddinManifest Manifest { get; }
+        public System.IServiceProvider Services { get; }
+        public System.Collections.Generic.IReadOnlyList<string> CompareWithManifestJson(string json) { }
+        public string CreateManifestJson(string executable, System.Collections.Generic.IReadOnlyList<string> arguments) { }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
+        public System.Threading.Tasks.Task<int> RunAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task StartAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task StopAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder CreateBuilder(string[] args) { }
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder CreateBuilder(string[] args, EncDotNet.S100.Addins.Sdk.AddinIdentity identity) { }
+    }
+    public sealed class AddinApplicationBuilder
+    {
+        public Microsoft.Extensions.Configuration.ConfigurationManager Configuration { get; }
+        public EncDotNet.S100.Addins.Sdk.AddinIdentity Identity { get; set; }
+        public Microsoft.Extensions.Logging.ILoggingBuilder Logging { get; }
+        public Microsoft.Extensions.DependencyInjection.IServiceCollection Services { get; }
+        public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddCapability<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.None | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicMethods | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.NonPublicMethods)]  TService>(string capabilityId)
+            where TService :  class { }
+        public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddHostService(string serviceId) { }
+        public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddOptions<TOptions>()
+            where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions> { }
+        public EncDotNet.S100.Addins.Sdk.AddinApplication Build() { }
+        public EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder UseHostServices(System.Action<EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder> configure) { }
+    }
+    public sealed class AddinHostContextOptions
+    {
+        public AddinHostContextOptions() { }
+        public string? SocketPath { get; set; }
+        public string? Token { get; set; }
+    }
+    public sealed class AddinHostServicesBuilder
+    {
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Add(string serviceId) { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Environment() { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder OwnShip() { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder View() { }
+    }
+    public sealed class AddinIdentity : System.IEquatable<EncDotNet.S100.Addins.Sdk.AddinIdentity>
+    {
+        public const string DescriptionMetadataKey = "EncDotNet.S100.AddinDescription";
+        public const string DisplayNameMetadataKey = "EncDotNet.S100.AddinDisplayName";
+        public const string IdMetadataKey = "EncDotNet.S100.AddinId";
+        public const string PublisherMetadataKey = "EncDotNet.S100.AddinPublisher";
+        public const string VersionMetadataKey = "EncDotNet.S100.AddinVersion";
+        public AddinIdentity(string Id, string Version) { }
+        public string? Description { get; init; }
+        public string? DisplayName { get; init; }
+        public string Id { get; init; }
+        public string? Publisher { get; init; }
+        public string Version { get; init; }
+        public void Validate() { }
+        public static EncDotNet.S100.Addins.Sdk.AddinIdentity FromAssembly(System.Reflection.Assembly assembly) { }
+    }
+    public sealed class AddinNoOptions : EncDotNet.S100.Addins.Sdk.IAddinOptions<EncDotNet.S100.Addins.Sdk.AddinNoOptions>, System.IEquatable<EncDotNet.S100.Addins.Sdk.AddinNoOptions>
+    {
+        public AddinNoOptions() { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.AddinOptionDescriptor> Descriptors { get; }
+        public static EncDotNet.S100.Addins.Sdk.AddinNoOptions Instance { get; }
+        public static EncDotNet.S100.Addins.Sdk.AddinNoOptions? Bind(System.Collections.Generic.IReadOnlyDictionary<string, string> config, System.Collections.Generic.ICollection<string> errors) { }
+    }
+    [System.AttributeUsage(System.AttributeTargets.Property, Inherited=false)]
+    public sealed class AddinOptionAttribute : System.Attribute
+    {
+        public AddinOptionAttribute(string label) { }
+        public string? Description { get; set; }
+        public string? EnvironmentVariable { get; set; }
+        public string Label { get; }
+        public string? Name { get; set; }
+        public bool Secret { get; set; }
+    }
+    public sealed class AddinOptionDescriptor : System.IEquatable<EncDotNet.S100.Addins.Sdk.AddinOptionDescriptor>
+    {
+        public AddinOptionDescriptor(string Name, string Label, EncDotNet.S100.Addins.Sdk.AddinOptionKind Kind) { }
+        public System.Collections.Generic.IReadOnlyList<string> Choices { get; init; }
+        public string? DefaultValue { get; init; }
+        public string? Description { get; init; }
+        public string? EnvironmentVariable { get; init; }
+        public EncDotNet.S100.Addins.Sdk.AddinOptionKind Kind { get; init; }
+        public string Label { get; init; }
+        public string Name { get; init; }
+        public bool Required { get; init; }
+    }
+    public enum AddinOptionKind
+    {
+        Text = 0,
+        Secret = 1,
+        Boolean = 2,
+        Integer = 3,
+        Number = 4,
+        Duration = 5,
+        Url = 6,
+        Choice = 7,
+    }
+    public static class AddinOptionValues
+    {
+        public static string Format(System.TimeSpan value) { }
+        public static string Format(System.Uri value) { }
+        public static string Format(bool value) { }
+        public static string Format(double value) { }
+        public static string Format(int value) { }
+        public static string Format(long value) { }
+        public static string FormatChoice<TEnum>(TEnum value)
+            where TEnum :  struct, System.Enum { }
+        public static string InvalidMessage(string name, EncDotNet.S100.Addins.Sdk.AddinOptionKind kind) { }
+        public static string RangeMessage(string name, string minimum, string maximum) { }
+        public static string RequiredMessage(string name) { }
+        public static bool TryGetText(System.Collections.Generic.IReadOnlyDictionary<string, string> config, string name, out string text) { }
+        public static bool TryParseBoolean(string text, out bool value) { }
+        public static bool TryParseChoice<TEnum>(string text, out TEnum value)
+            where TEnum :  struct, System.Enum { }
+        public static bool TryParseDouble(string text, out double value) { }
+        public static bool TryParseDuration(string text, out System.TimeSpan value) { }
+        public static bool TryParseInt32(string text, out int value) { }
+        public static bool TryParseInt64(string text, out long value) { }
+        public static bool TryParseUrl(string text, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out System.Uri? value) { }
+    }
+    [System.AttributeUsage(System.AttributeTargets.Class, Inherited=false)]
+    public sealed class AddinOptionsAttribute : System.Attribute
+    {
+        public AddinOptionsAttribute() { }
+    }
+    public sealed class AddinOptionsBinder<TOptions>
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        public AddinOptionsBinder(System.Collections.Generic.IEnumerable<Microsoft.Extensions.Options.IValidateOptions<TOptions>> validators) { }
+        public EncDotNet.S100.Addins.Sdk.AddinOptionsResult<TOptions> Bind(System.Collections.Generic.IReadOnlyDictionary<string, string> config) { }
+        public TOptions BindOrThrow(System.Collections.Generic.IReadOnlyDictionary<string, string> config) { }
+    }
+    public sealed class AddinOptionsResult<TOptions>
+        where TOptions :  class
+    {
+        public System.Collections.Generic.IReadOnlyList<string> Errors { get; }
+        [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, "Value")]
+        [get: System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, "Value")]
+        public bool IsValid { get; }
+        public TOptions Value { get; }
+    }
+    public enum AddinTransport
+    {
+        UnixSocket = 0,
+        Tcp = 1,
+    }
+    public sealed class HostDepthChoice : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostDepthChoice>
+    {
+        public HostDepthChoice(EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue Value, double DepthMetres, bool IsWaterLevelApplied) { }
+        public double DepthMetres { get; init; }
+        public bool IsWaterLevelApplied { get; init; }
+        public EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue Value { get; init; }
+    }
+    public static class HostDepths
+    {
+        public static EncDotNet.S100.Addins.Sdk.HostDepthChoice? Choose(EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample sample) { }
+        public static EncDotNet.S100.Addins.Sdk.HostDepthChoice Of(EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue value) { }
+        public static EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue? Sonar(EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample sample) { }
+    }
+    public enum HostServiceAvailability
+    {
+        Available = 0,
+        NotGranted = 1,
+        NotInHost = 2,
+        NotDeclared = 3,
+        NoHost = 4,
+    }
+    public interface IAddinEnvironment
+    {
+        string AddinId { get; }
+        string DataDirectory { get; }
+        EncDotNet.S100.Addins.Sdk.AddinTransport Transport { get; }
+    }
+    public interface IAddinOptions<TSelf>
+        where TSelf : EncDotNet.S100.Addins.Sdk.IAddinOptions<TSelf>
+    {
+        System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.AddinOptionDescriptor> Descriptors { get; }
+        TSelf? Bind(System.Collections.Generic.IReadOnlyDictionary<string, string> config, System.Collections.Generic.ICollection<string> errors);
+    }
+    public interface IAddinProvider
+    {
+        void AddOptionsTo(EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder);
+    }
+    public interface IHostContext
+    {
+        EncDotNet.S100.Addins.Sdk.IHostEnvironmentClient Environment { get; }
+        bool IsConnected { get; }
+        EncDotNet.S100.Addins.Sdk.IHostOwnShipClient OwnShip { get; }
+        EncDotNet.S100.Addins.Sdk.IHostViewClient View { get; }
+        System.Threading.Tasks.Task<string?> GetHostNameAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostEnvironmentClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample>> SampleDepthAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint> points, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample> SampleDepthAsync(double latitude, double longitude, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostOwnShipClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.OwnShipState> GetAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Protocol.Host.V1.OwnShipState> WatchAsync(System.TimeSpan minimumInterval, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostServiceClient
+    {
+        string ServiceId { get; }
+        System.Threading.Tasks.ValueTask<EncDotNet.S100.Addins.Sdk.HostServiceAvailability> GetStatusAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostViewClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.ViewState> GetAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Protocol.Host.V1.ViewState> WatchAsync(System.TimeSpan minimumInterval, System.Threading.CancellationToken cancellationToken = default);
+    }
+}
+namespace EncDotNet.S100.Addins.Sdk.Streaming
+{
+    public sealed class AddinEventQueue<TItem, TStatus>
+        where TStatus :  class
+    {
+        public AddinEventQueue(EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions options) { }
+        public void Complete() { }
+        public bool Report(TItem item) { }
+        public System.Threading.Tasks.ValueTask<bool> ReportAsync(TItem item, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task RunAsync(System.Func<System.Collections.Generic.IReadOnlyList<TItem>, TStatus?, System.Threading.CancellationToken, System.Threading.Tasks.Task> write, System.Threading.CancellationToken cancellationToken) { }
+        public void SetStatus(TStatus status) { }
+    }
+    public sealed class AddinStreamOptions : System.IEquatable<EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions>
+    {
+        public AddinStreamOptions() { }
+        public System.TimeSpan BatchInterval { get; init; }
+        public int Capacity { get; init; }
+        public int MaxBatchSize { get; init; }
+        public void Validate() { }
+    }
+    public static class AddinStreams
+    {
+        public const string FirstCommandMessage = "The first command must be Subscribe.";
+        public static System.Threading.CancellationTokenSource LinkToCall(Grpc.Core.ServerCallContext context, Microsoft.Extensions.Hosting.IHostApplicationLifetime lifetime) { }
+        public static System.Threading.Tasks.Task ReadCommandsAsync<TCommand>(Grpc.Core.IAsyncStreamReader<TCommand> commands, System.Action<TCommand> handle, System.Threading.CancellationToken cancellationToken) { }
+        public static System.Threading.Tasks.Task<TCommand> ReadSubscribeAsync<TCommand>(Grpc.Core.IAsyncStreamReader<TCommand> commands, System.Func<TCommand, bool> isSubscribe, System.Threading.CancellationToken cancellationToken) { }
+        public static System.Threading.Tasks.Task RunProviderAsync<TItem, TStatus>(EncDotNet.S100.Addins.Sdk.Streaming.AddinEventQueue<TItem, TStatus> queue, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task> run, System.Func<System.Collections.Generic.IReadOnlyList<TItem>, TStatus?, System.Threading.CancellationToken, System.Threading.Tasks.Task> write, System.Func<System.Exception, TStatus> errorStatus, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task>? readCommands, Microsoft.Extensions.Logging.ILogger logger, System.Threading.CancellationToken cancellationToken)
+            where TStatus :  class { }
+    }
+}

@@ -1,0 +1,35 @@
+# fixture: S101/S-101/DATASET_FILES/101AA00DS0021.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=3
+Area "13" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "13" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=25
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "7" vg=38010 priority=12 symbol="DRFSTA02"
+Point "12" vg=38010 priority=12 symbol="RDOSTA02"
+Point "4" vg=21020 priority=18 alert="NavHazard",, symbol="VATON02"
+Point "9" vg=21020 priority=18 alert="NavHazard",, symbol="VATON09"
+Point "10" vg=21020 priority=18 alert="NavHazard",, symbol="VATON11"
+Point "11" vg=21020 priority=18 alert="NavHazard",, symbol="VATON12"
+Point "14" vg=21020 priority=18 alert="NavHazard",, symbol="VATON10"
+Point "16" vg=21020 priority=18 alert="NavHazard",, symbol="VATON06"
+Point "17" vg=27210 priority=18 symbol="RTPBCN02"
+Point "18" vg=27210 priority=18 symbol="RTPBCN02"
+Point "5" vg=27010 priority=24 alert="NavHazard",, symbol="BOYPIL50"
+Point "5" vg=27010 vgMore="27050" priority=24 alert="NavHazard",, symbol="TOPMAR10"
+Point "6" vg=27240 priority=24 alert="NavHazard",, symbol="AISPHY05"
+Point "8" vg=27010 priority=24 alert="NavHazard",, symbol="BOYCAN10"
+Point "15" vg=27240 priority=24 alert="NavHazard",, symbol="AISPHY05"
+Text "4" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="East Owers" vAlign="Top" offsetY=-3.51
+Text "7" vg=32 vgMore="38010" priority=24 text="South Jussland" vAlign="Top" offsetY=-3.51
+Text "9" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="Wolf Rock" vAlign="Top" offsetY=-3.51
+Text "10" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="scientific instrument D001" vAlign="Top" offsetY=-3.51
+Text "11" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="wreck mark" vAlign="Top" offsetY=-3.51
+Text "14" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="Outer Fairway" vAlign="Top" offsetY=-3.51
+Text "15" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="fairway outer" vAlign="Top" offsetY=-3.51
+Text "16" vg=32 vgMore="27240" priority=24 alert="NavHazard",, text="Thorn" vAlign="Top" offsetY=-3.51
+Text "17" vg=32 vgMore="27210" priority=24 text="Varne" vAlign="Top" offsetY=-3.51

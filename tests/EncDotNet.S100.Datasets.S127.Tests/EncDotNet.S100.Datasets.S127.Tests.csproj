@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Datasets.S127\EncDotNet.S100.Datasets.S127.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Features\EncDotNet.S100.Features.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Portrayals\EncDotNet.S100.Portrayals.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Specifications\EncDotNet.S100.Specifications.csproj" />
   </ItemGroup>
@@ -27,4 +28,7 @@
     <Content Include="..\datasets\S127\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\_shared\GmlAttributeTreeProbe.cs" Link="TestSupport\GmlAttributeTreeProbe.cs" />
+  </ItemGroup>
 </Project>

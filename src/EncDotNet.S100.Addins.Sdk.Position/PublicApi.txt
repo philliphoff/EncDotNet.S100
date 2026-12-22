@@ -1,0 +1,102 @@
+namespace EncDotNet.S100.Addins.Sdk.Position
+{
+    public sealed class HeadingReading : System.IEquatable<EncDotNet.S100.Addins.Sdk.Position.HeadingReading>
+    {
+        public HeadingReading() { }
+        public double? HeadingDegrees { get; init; }
+        public double? MagneticVariationDegrees { get; init; }
+        public double? RateOfTurnDegreesPerMinute { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public interface IPositionSession<out TOptions>
+        where out TOptions :  class
+    {
+        TOptions Options { get; }
+        EncDotNet.S100.Addins.Protocol.Position.V1.PositionSubscribeCommand Raw { get; }
+        EncDotNet.S100.Addins.Sdk.Position.PositionRequest Request { get; }
+        void ReportFix(EncDotNet.S100.Addins.Sdk.Position.PositionFix fix);
+        System.Threading.Tasks.ValueTask ReportFixAsync(EncDotNet.S100.Addins.Sdk.Position.PositionFix fix, System.Threading.CancellationToken cancellationToken = default);
+        void ReportHeading(EncDotNet.S100.Addins.Sdk.Position.HeadingReading heading);
+        System.Threading.Tasks.ValueTask ReportHeadingAsync(EncDotNet.S100.Addins.Sdk.Position.HeadingReading heading, System.Threading.CancellationToken cancellationToken = default);
+        void SetStatus(EncDotNet.S100.Addins.Sdk.Position.PositionProviderState state, string? message = null);
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Position.PositionRequest> WaitForRequestChangeAsync(System.Threading.CancellationToken cancellationToken);
+    }
+    public enum PositionAccuracy
+    {
+        Unspecified = 0,
+        High = 1,
+        Balanced = 2,
+        Coarse = 3,
+    }
+    public static class PositionAddinBuilderExtensions
+    {
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddPositionProvider<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TProvider>(this EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder)
+            where TProvider : EncDotNet.S100.Addins.Sdk.Position.PositionProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider { }
+    }
+    public sealed class PositionFix : System.IEquatable<EncDotNet.S100.Addins.Sdk.Position.PositionFix>
+    {
+        public PositionFix() { }
+        public double? AltitudeMetres { get; init; }
+        public double? CourseOverGroundDegrees { get; init; }
+        public double? Hdop { get; init; }
+        public double? HeadingDegrees { get; init; }
+        public double? HorizontalAccuracyMetres { get; init; }
+        public required double Latitude { get; init; }
+        public required double Longitude { get; init; }
+        public double? MagneticVariationDegrees { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Position.PositionFixQuality Quality { get; init; }
+        public double? RateOfTurnDegreesPerMinute { get; init; }
+        public int? SatellitesInUse { get; init; }
+        public double? SpeedOverGroundKnots { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+        public double? VerticalAccuracyMetres { get; init; }
+    }
+    public enum PositionFixQuality
+    {
+        Unknown = 0,
+        NoFix = 1,
+        Network = 2,
+        Autonomous = 3,
+        Differential = 4,
+        RtkFloat = 5,
+        RtkFixed = 6,
+        DeadReckoned = 7,
+        Simulated = 8,
+    }
+    public abstract class PositionProvider
+    {
+        public virtual double MaxUpdateRateHz { get; }
+        public virtual bool ProvidesAccuracy { get; }
+        public virtual bool ProvidesHeading { get; }
+        public virtual bool ProvidesSatellites { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
+        public virtual bool SupportsRateControl { get; }
+    }
+    public enum PositionProviderState
+    {
+        Connecting = 0,
+        AcquiringFix = 1,
+        Streaming = 2,
+        NoFix = 3,
+        PermissionDenied = 4,
+        Unavailable = 5,
+        Reconnecting = 6,
+        AuthenticationFailed = 7,
+        Error = 8,
+    }
+    public abstract class PositionProvider<TOptions> : EncDotNet.S100.Addins.Sdk.Position.PositionProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        protected PositionProvider() { }
+        protected virtual System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Position.PositionFix?> GetCurrentPositionAsync(TOptions options, EncDotNet.S100.Addins.Sdk.Position.PositionAccuracy accuracy, EncDotNet.S100.Addins.Sdk.Position.PositionFix? latest, System.Threading.CancellationToken cancellationToken) { }
+        protected virtual System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Sdk.Position.PositionFix> ReadAsync(EncDotNet.S100.Addins.Sdk.Position.IPositionSession<TOptions> session, System.Threading.CancellationToken cancellationToken) { }
+        protected virtual System.Threading.Tasks.Task RunAsync(EncDotNet.S100.Addins.Sdk.Position.IPositionSession<TOptions> session, System.Threading.CancellationToken cancellationToken) { }
+    }
+    public sealed class PositionRequest : System.IEquatable<EncDotNet.S100.Addins.Sdk.Position.PositionRequest>
+    {
+        public PositionRequest() { }
+        public EncDotNet.S100.Addins.Sdk.Position.PositionAccuracy DesiredAccuracy { get; init; }
+        public double? MinDistanceMetres { get; init; }
+        public System.TimeSpan? MinUpdateInterval { get; init; }
+    }
+}

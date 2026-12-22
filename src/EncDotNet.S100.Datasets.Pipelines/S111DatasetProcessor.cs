@@ -25,7 +25,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// positioned station/node series (station-arrow point layers; S-111 Edition
 /// 2.0.0 §10.2.2.6–10.2.2.9).
 /// </summary>
-public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayalSource, IHeadlessImageRenderer, ITimeAwareDatasetProcessor, IDisposable, ILoadedDatasetProjection, ICoverageSampler
+public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayalSource, IHeadlessImageRenderer, ITimeAwareDatasetProcessor, IDisposable, ILoadedDatasetProjection, ICoverageSampler, ICatalogueEditionProcessor
 {
     // dcf2 only
     private readonly S111CoverageSource? _source;
@@ -74,6 +74,9 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
 
     /// <inheritdoc/>
     public SpecRef Spec { get; }
+
+    /// <inheritdoc/>
+    public CatalogueEditionChoice CatalogueEdition { get; }
 
     /// <inheritdoc/>
     public SpecVersionAssessment? VersionAssessment { get; }
@@ -211,6 +214,11 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     /// Creates the WGS84-to-native CRS transforms used when sampling a gridded
     /// dataset for <see cref="GetCoverageInfo"/>.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     /// <exception cref="S100DatasetSchemaException">
     /// The file does not match the S-111 HDF5 schema. The exception carries the file name.
     /// </exception>
@@ -220,8 +228,9 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     public S111DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
-        ICrsTransformFactory crsTransformFactory)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, crsTransformFactory)
+        ICrsTransformFactory crsTransformFactory,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, crsTransformFactory, catalogueEditions)
     {
     }
 
@@ -237,6 +246,11 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     /// Creates the WGS84-to-native CRS transforms used when sampling a gridded
     /// dataset for <see cref="GetCoverageInfo"/>.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     /// <exception cref="S100DatasetSchemaException">
     /// The file does not match the S-111 HDF5 schema. The exception carries the file name.
     /// </exception>
@@ -247,12 +261,14 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         IAssetSource source,
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
-        ICrsTransformFactory crsTransformFactory)
+        ICrsTransformFactory crsTransformFactory,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
-            crsTransformFactory)
+            crsTransformFactory,
+            catalogueEditions)
     {
     }
 
@@ -260,7 +276,8 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         Stream datasetStream,
         string fileName,
         PortrayalCatalogueManager catalogueManager,
-        ICrsTransformFactory crsTransformFactory)
+        ICrsTransformFactory crsTransformFactory,
+        CatalogueEditions? catalogueEditions)
     {
         ArgumentNullException.ThrowIfNull(datasetStream);
         _fileName = fileName;
@@ -314,13 +331,21 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
 
         Spec = HdfDeclaredSpec.Resolve(_data.DeclaredProductSpecification, "S-111");
 
+        // The catalogue edition that draws this dataset (Latest unless the
+        // host set a policy), and the manager slot holding its portrayal.
+        SpecVersion? declared = Spec.Edition == default ? null : Spec.Edition;
+        var selection = catalogueEditions?.Select(Spec.Name, declared)
+            ?? CatalogueEditions.SelectLatest(Spec.Name, declared);
+        CatalogueEdition = selection.Choice;
+        var portrayalCatalogue = selection.PortrayalCatalogue;
+
         switch (_data)
         {
             case S111DatasetData.GriddedCoverage g:
                 _dataset = g.Dataset;
                 _source = new S111CoverageSource(g.Dataset);
-                _provider = catalogueManager.HasCatalogue("S-111")
-                    ? catalogueManager.GetProvider("S-111")
+                _provider = catalogueManager.HasCatalogue(portrayalCatalogue)
+                    ? catalogueManager.GetProvider(portrayalCatalogue)
                     : throw new InvalidOperationException(
                         "S-111 portrayal catalogue is not registered. " +
                         "Ensure the S-111 portrayal catalogue is loaded before opening S-111 datasets.");
@@ -338,8 +363,8 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                 // Every station-series DCF (1, 3, 8) is portrayed with the
                 // catalogue's SCAROW arrows, exactly like dcf2 (S-111 Ed 2.0.0
                 // §9.2.4, §9.2.9, §9.3.3), so the catalogue is required.
-                _provider = catalogueManager.HasCatalogue("S-111")
-                    ? catalogueManager.GetProvider("S-111")
+                _provider = catalogueManager.HasCatalogue(portrayalCatalogue)
+                    ? catalogueManager.GetProvider(portrayalCatalogue)
                     : throw new InvalidOperationException(
                         "S-111 portrayal catalogue is not registered. " +
                         "Ensure the S-111 portrayal catalogue is loaded before opening S-111 datasets.");
@@ -443,7 +468,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         var info = $"{geoId} — {metadata.GridMetadata.NumColumns}×{metadata.GridMetadata.NumRows} grid, CRS: EPSG:{crs}{timeInfo}";
 
         // The bundled S-111 portrayal catalogue
-        // (content/S111/pc/Rules/select_arrow.xsl) defines arrow symbology
+        // (content/S111/2.0.0/pc/Rules/select_arrow.xsl) defines arrow symbology
         // only — no coverageFill on surfaceCurrentSpeed. S-111 therefore emits
         // a single arrow sub-layer; rendering a synthetic colour-band heatmap
         // on top of S-101 ENC was removed because it obscured the base chart.

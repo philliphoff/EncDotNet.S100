@@ -54,8 +54,7 @@ foreach (var diagnostic in diagnostics)
 | `S128CatalogueQuery` | Static filters over entries: `FilterByExtent`, `FilterByProductType`, `FilterBySpecification` and `FilterByStatus`. |
 | `S128ProductCatalogue` | The typed catalogue, in the `DataModel` namespace. See [Typed data model](#typed-data-model). |
 | `S128CatalogueRules` | The validation rule set, in the `Validation` namespace. See [Validate](#validate). |
-| `S128FeatureXmlSource` | Converts the dataset to the S-100 Part 9 FeatureXML form that the bundled XSLT reads. |
-| `S128PortrayalCatalogue` | An `IVectorPortrayalCatalogue` over the bundled portrayal catalogue (Day, Dusk and Night palettes), with an outline-only adapter on the `main` rule. See [Portrayal](#portrayal). |
+| `S128PortrayalWorkarounds` | The S-128 portrayal workarounds. `OutlineOnly` (`s128.outline-only`) overlays an outline-only adapter on the `main` rule while the upstream rules still fill coverages. See [Portrayal](#portrayal). |
 
 ## What an S-128 dataset contains
 
@@ -138,6 +137,7 @@ foreach (var finding in report.Findings)
 | `S128-R-12.5` | Error | Product `gml:id` values are unique in the catalogue. |
 | `S128-R-12.6` | Warning | `onlineResource/linkage` values, when present, parse as absolute URIs. |
 | `S128-R-12.7` | Warning | The catalogue has at least one `ProducerInformation` or `DistributorInformation` record. |
+| `S128-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one catalogue at a time. Checking entries against the datasets
 you've actually loaded isn't included.
@@ -163,16 +163,20 @@ Upstream reached the same view:
 [issue #51](https://github.com/iho-ohi/S-128-Product-Specification-Development/issues/51)
 recommends outlines only, and the Lua port of the catalogue
 ([pull request #56](https://github.com/iho-ohi/S-128-Product-Specification-Development/pull/56))
-comments the fills out. `S128PortrayalCatalogue` does the same with an adapter,
+comments the fills out. The `s128.outline-only` portrayal workaround
+(`S128PortrayalWorkarounds.OutlineOnly`, a catalogue overlay registered on
+`PortrayalProfiles.S128`) does the same with an adapter,
 `Adapter/outlineOnly.xsl`. The adapter imports the upstream `main.xsl` with
 `xsl:import`. For `ElectronicProduct`, `PhysicalProduct` and `S100Service`
 surfaces, it keeps everything the upstream rule emits except its
 `areaInstruction`, so coverages draw as the upstream dashed outlines.
 
-`S128CoverageOverlayTests` checks that the adapter's output equals the upstream
-output without the fills, and that the upstream rule still emits them. When a
-catalogue update drops the fills, that test fails and the adapter can be
-removed. Moving to the upstream Lua catalogue is tracked in
+The workaround applies only while one of the upstream product rules still
+contains an `<areaInstruction>`; when a catalogue update drops the fills, the
+overlay stops being applied and `OutlineOnly_defect_is_still_present` in
+`S128CoverageOverlayTests` fails, so the adapter can be removed.
+`S128CoverageOverlayTests` also checks that the adapter's output equals the
+upstream output without the fills. Moving to the upstream Lua catalogue is tracked in
 [issue #763](https://github.com/philliphoff/EncDotNet.S100/issues/763).
 
 ## Encoding notes

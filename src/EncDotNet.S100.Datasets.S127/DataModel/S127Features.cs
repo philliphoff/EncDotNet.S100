@@ -6,8 +6,8 @@ namespace EncDotNet.S100.Datasets.S127.DataModel;
 /// <summary>
 /// Typed projection of an S-127 <c>PilotBoardingPlace</c> feature
 /// (S-127 Edition 2.0.0 §12). The boarding place may be a point or a
-/// surface; the administering <see cref="Authority"/> is resolved from
-/// the <c>theAuthority</c> xlink when present.
+/// surface; the controlling <see cref="Authority"/> is resolved from
+/// the <c>controlAuthority</c> association when present.
 /// </summary>
 public sealed class S127PilotBoardingPlace : IS127Feature
 {
@@ -33,8 +33,13 @@ public sealed class S127PilotBoardingPlace : IS127Feature
     /// </summary>
     public int? CategoryOfPilotBoardingPlace { get; init; }
 
-    /// <summary>The administering authority, resolved from the <c>theAuthority</c> xlink when present.</summary>
-    public IS127Feature? Authority { get; init; }
+    /// <summary>
+    /// The controlling authority, resolved from the <c>controlAuthority</c>
+    /// role of the <c>ServiceControl</c> information association (S-127
+    /// Edition 2.0.0 Annex A) or the earlier <c>theAuthority</c> role, when
+    /// present.
+    /// </summary>
+    public S127Authority? Authority { get; init; }
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
@@ -71,8 +76,8 @@ public sealed class S127RouteingMeasure : IS127Feature
 
 /// <summary>
 /// Typed projection of an S-127 <c>VesselTrafficServiceArea</c> feature
-/// (S-127 Edition 2.0.0 §12). The administering <see cref="Authority"/>
-/// is resolved from the <c>theAuthority</c> xlink when present.
+/// (S-127 Edition 2.0.0 §12). The controlling <see cref="Authority"/>
+/// is resolved from the <c>controlAuthority</c> association when present.
 /// </summary>
 public sealed class S127VesselTrafficServiceArea : IS127Feature
 {
@@ -91,8 +96,13 @@ public sealed class S127VesselTrafficServiceArea : IS127Feature
     /// <inheritdoc/>
     public required S127Feature Source { get; init; }
 
-    /// <summary>The administering authority, resolved from the <c>theAuthority</c> xlink when present.</summary>
-    public IS127Feature? Authority { get; init; }
+    /// <summary>
+    /// The controlling authority, resolved from the <c>controlAuthority</c>
+    /// role of the <c>ServiceControl</c> information association (S-127
+    /// Edition 2.0.0 Annex A) or the earlier <c>theAuthority</c> role, when
+    /// present.
+    /// </summary>
+    public S127Authority? Authority { get; init; }
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
@@ -101,8 +111,8 @@ public sealed class S127VesselTrafficServiceArea : IS127Feature
 
 /// <summary>
 /// Typed projection of an S-127 <c>ShipReportingService</c> feature
-/// (S-127 Edition 2.0.0 §12). The administering <see cref="Authority"/>
-/// is resolved from the <c>theAuthority</c> xlink when present.
+/// (S-127 Edition 2.0.0 §12). The controlling <see cref="Authority"/>
+/// is resolved from the <c>controlAuthority</c> association when present.
 /// </summary>
 public sealed class S127ShipReportingService : IS127Feature
 {
@@ -121,8 +131,13 @@ public sealed class S127ShipReportingService : IS127Feature
     /// <inheritdoc/>
     public required S127Feature Source { get; init; }
 
-    /// <summary>The administering authority, resolved from the <c>theAuthority</c> xlink when present.</summary>
-    public IS127Feature? Authority { get; init; }
+    /// <summary>
+    /// The controlling authority, resolved from the <c>controlAuthority</c>
+    /// role of the <c>ServiceControl</c> information association (S-127
+    /// Edition 2.0.0 Annex A) or the earlier <c>theAuthority</c> role, when
+    /// present.
+    /// </summary>
+    public S127Authority? Authority { get; init; }
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
@@ -156,8 +171,13 @@ public sealed class S127SignalStation : IS127Feature
     /// <inheritdoc/>
     public required S127Feature Source { get; init; }
 
-    /// <summary>The administering authority, resolved from the <c>theAuthority</c> xlink when present.</summary>
-    public IS127Feature? Authority { get; init; }
+    /// <summary>
+    /// The controlling authority, resolved from the <c>controlAuthority</c>
+    /// role of the <c>ServiceControl</c> information association (S-127
+    /// Edition 2.0.0 Annex A) or the earlier <c>theAuthority</c> role, when
+    /// present.
+    /// </summary>
+    public S127Authority? Authority { get; init; }
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
@@ -204,8 +224,13 @@ public sealed class S127RegulatedArea : IS127Feature
     /// </summary>
     public int? CategoryCode { get; init; }
 
-    /// <summary>The administering authority, resolved from the <c>theAuthority</c> xlink when present.</summary>
-    public IS127Feature? Authority { get; init; }
+    /// <summary>
+    /// The controlling authority, resolved from the <c>controlAuthority</c>
+    /// role of the <c>ServiceControl</c> information association (S-127
+    /// Edition 2.0.0 Annex A) or the earlier <c>theAuthority</c> role, when
+    /// present.
+    /// </summary>
+    public S127Authority? Authority { get; init; }
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
@@ -213,32 +238,35 @@ public sealed class S127RegulatedArea : IS127Feature
 }
 
 /// <summary>
-/// Typed projection of an S-127 <c>Authority</c> feature
-/// (S-127 Edition 2.0.0 §12). Authorities are container-style features
-/// that may have no geometry; service-area features bind to them via
-/// the <c>theAuthority</c> xlink.
+/// Typed projection of an S-127 <c>Authority</c> information type (S-127
+/// Edition 2.0.0 Annex A). Supervised areas bind to it through the
+/// <c>ServiceControl</c> association (role <c>controlAuthority</c>).
 /// </summary>
-public sealed class S127Authority : IS127Feature
+public sealed class S127Authority
 {
-    /// <inheritdoc/>
+    /// <summary>The GML identifier of the information type.</summary>
     public required string Id { get; init; }
 
-    /// <inheritdoc/>
-    public string FeatureType => "Authority";
+    /// <summary>The information type code, always <c>Authority</c>.</summary>
+    public string TypeCode => "Authority";
 
-    /// <inheritdoc/>
-    public S127GeometryKind GeometryKind { get; init; }
+    /// <summary>The parsed information type this projection was built from.</summary>
+    public required S127InformationType Source { get; init; }
 
-    /// <inheritdoc/>
-    public IReadOnlyList<GeoPosition> Coordinates { get; init; } = [];
-
-    /// <inheritdoc/>
-    public required S127Feature Source { get; init; }
-
-    /// <summary>The authority name (FC: <c>authorityName</c>), when supplied.</summary>
+    /// <summary>
+    /// The authority's name: the first <c>featureName/name</c> (inherited
+    /// from the FC's abstract <c>InformationType</c>), else the
+    /// <c>authorityName</c> attribute earlier producers wrote, when supplied.
+    /// </summary>
     public string? AuthorityName { get; init; }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// The <c>categoryOfAuthority</c> code (S-127 Edition 2.0.0 Annex A), when
+    /// supplied.
+    /// </summary>
+    public int? CategoryOfAuthority { get; init; }
+
+    /// <summary>The first value of every other simple attribute, by code.</summary>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
         ReadOnlyDictionary<string, string>.Empty;
 }

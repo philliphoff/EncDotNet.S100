@@ -1,5 +1,6 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Navigation;
@@ -1590,7 +1591,7 @@ public sealed class NavigabilityGrid
             for (var col = c0; col <= c1; col++)
             {
                 var centre = centres.PositionAt(row, col);
-                if (PlanarGeometry.Contains([surface], centre) && IsFinestAt(feature.Cell, cells, centre))
+                if (GeoGeometry.Contains(surface, centre) && IsFinestAt(feature.Cell, cells, centre))
                 {
                     mark((row * centres.Columns) + col);
                 }

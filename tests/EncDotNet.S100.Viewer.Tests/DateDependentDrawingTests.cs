@@ -159,7 +159,7 @@ public sealed class DateDependentDrawingTests
         public DynamicSourceMetadata Metadata { get; } = new() { DisplayName = "Tide stations", RendererKey = "tides" };
         public IReadOnlyList<DynamicFeature> CurrentFeatures => [];
         public event EventHandler<DynamicFeaturesChanged>? Changed { add { } remove { } }
-        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time) => [];
+        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId) => [];
     }
 
     [Fact]

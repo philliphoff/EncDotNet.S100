@@ -147,14 +147,14 @@ public class MultipleViewingGroupTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var pcProvider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
         var luaEngine = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(pcProvider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(pcProvider, "S-101");
         await catalogue.SwitchPaletteAsync(PaletteType.Day, TestContext.Current.CancellationToken);
 
         async Task<IReadOnlyList<string?>> RenderSymbols()
         {
-            var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
-            var layer = (IVectorLayer)await new PortrayalPipeline(executor)
-                .ProcessAsync(new S101FeatureXmlSource(dataset), catalogue);
+            var executor = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
+            var layer = (IVectorLayer)await new PortrayalPipeline()
+                .ProcessAsync(executor, catalogue);
             return layer.Instructions
                 .OfType<PointInstruction>()
                 .Where(p => p.FeatureReference == "1")

@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Content Include="..\datasets\S131\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\%(Filename)%(Extension)" />
+    <Content Include="..\datasets\PortrayalDataView\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\PortrayalDataView\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,4 +34,7 @@
     <Using Include="EncDotNet.S100.Datasets.S131.DataModel" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\_shared\GmlAttributeTreeProbe.cs" Link="TestSupport\GmlAttributeTreeProbe.cs" />
+  </ItemGroup>
 </Project>

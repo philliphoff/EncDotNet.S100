@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 
@@ -173,6 +175,54 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// in <c>[1, <see cref="MaxAlternatives"/>]</c>. Default 1.
     /// </summary>
     public int Alternatives { get; init; } = 1;
+
+    /// <summary>
+    /// Optional forecast wind/wave limits and tropical cyclone avoidance settings
+    /// applied against <see cref="RouteCheckSources.Weather"/> and
+    /// <see cref="RouteCheckSources.Cyclones"/> (#1983); <c>null</c> ignores weather
+    /// and cyclones during planning.
+    /// </summary>
+    public RoutePlanWeather? Weather { get; init; }
+}
+
+/// <summary>
+/// Forecast wind/wave limits and tropical cyclone avoidance settings for
+/// <see cref="RoutePlanner"/> (#1983).
+/// </summary>
+public sealed record RoutePlanWeather
+{
+    /// <summary>
+    /// Wind speed limit at 10 m, in knots. Cells where a loaded forecast in
+    /// <see cref="RouteCheckSources.Weather"/> exceeds this limit over the
+    /// planning window carry a soft routing penalty so the route detours around
+    /// high winds when a navigable way exists; <c>null</c> does not penalise wind.
+    /// </summary>
+    public double? MaxWindKnots { get; init; }
+
+    /// <summary>
+    /// Significant wave height limit, in metres. Cells where a loaded forecast in
+    /// <see cref="RouteCheckSources.Weather"/> exceeds this limit over the
+    /// planning window carry a soft routing penalty; <c>null</c> does not penalise waves.
+    /// </summary>
+    public double? MaxWaveHeightMeters { get; init; }
+
+    /// <summary>
+    /// Tropical cyclone avoidance settings applied to loaded advisories in
+    /// <see cref="RouteCheckSources.Cyclones"/>. Radii at or above
+    /// <see cref="TropicalCycloneCheckSettings.EffectiveMustReviewInside"/> are
+    /// hard-blocked away from the stops (downgraded to a high penalty within
+    /// <see cref="RoutePlanRequest.BerthRadiusMeters"/>); weaker tested radii and
+    /// the forecast cone carry soft routing penalties. <c>null</c> uses
+    /// <see cref="TropicalCycloneCheckSettings.Default"/> when cyclones are loaded.
+    /// </summary>
+    public TropicalCycloneCheckSettings? Cyclones { get; init; }
+
+    /// <summary>
+    /// End of the forecast window evaluated from <see cref="RoutePlanRequest.At"/>
+    /// (inclusive). When <c>null</c> or earlier than <see cref="RoutePlanRequest.At"/>,
+    /// weather and cyclones are evaluated at <see cref="RoutePlanRequest.At"/> alone.
+    /// </summary>
+    public DateTimeOffset? ForecastEnd { get; init; }
 }
 
 /// <summary>How <see cref="RoutePlanner"/> treats a caller-supplied <see cref="RouteAvoidZone"/>.</summary>
@@ -285,8 +335,8 @@ public sealed record RoutePlan(
 /// <param name="Kind">
 /// What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>,
 /// <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>,
-/// <c>prohibited_area</c>, <c>avoid_zone</c>, <c>clearance_too_wide</c>,
-/// or <c>mixed</c>.
+/// <c>prohibited_area</c>, <c>avoid_zone</c>, <c>weather_or_cyclone</c>,
+/// <c>clearance_too_wide</c>, or <c>mixed</c>.
 /// </param>
 /// <param name="Location">A representative position on the blocking barrier between the two reachable sides.</param>
 /// <param name="ClosestFrom">The closest reachable navigable position on the departure side of the failed leg, or <c>null</c>.</param>
@@ -334,6 +384,142 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
     /// </summary>
     public IReadOnlyList<RoutePlan> Alternatives { get; init; } = [];
 }
+
+/// <summary>What <see cref="RoutePlanner.Repair"/> repairs on an existing route (#1984).</summary>
+/// <param name="Waypoints">The existing route's waypoints in order. At least two valid WGS-84 positions.</param>
+/// <param name="MinimumDepthMeters">The least charted depth repaired stretches keep to away from the route's departure and arrival: the larger of the draft (plus margin) and the safety contour.</param>
+public sealed record RouteRepairRequest(IReadOnlyList<GeoPosition> Waypoints, double MinimumDepthMeters)
+{
+    /// <summary>The default maximum number of local repair passes: 2.</summary>
+    public const int DefaultMaxIterations = 2;
+
+    /// <summary>The maximum allowed value for <see cref="MaxIterations"/>: 5.</summary>
+    public const int MaxAllowedIterations = 5;
+
+    /// <summary>The least charted depth allowed within <see cref="BerthRadiusMeters"/> of the route's departure and arrival; <c>null</c> uses <see cref="MinimumDepthMeters"/>.</summary>
+    public double? BerthDepthMeters { get; init; }
+
+    /// <summary>Dangers at or shallower than this block their cells; <c>null</c> uses <see cref="MinimumDepthMeters"/>.</summary>
+    public double? HazardDepthMeters { get; init; }
+
+    /// <summary>
+    /// The vessel's Safety Height (air draft plus required air gap), in metres:
+    /// overhead features whose portrayal raises <see cref="RouteFindingAlert.NavHazard"/>
+    /// and whose charted vertical clearance is at or below this trigger repair and
+    /// block their cells; <c>null</c> does not block overhead features.
+    /// </summary>
+    public double? SafetyHeightMeters { get; init; }
+
+    /// <summary>
+    /// The least room repaired stretches keep from anything that isn't navigable
+    /// (land, shoal water, dangers, structures, uncharted water), in metres,
+    /// away from the route's departure and arrival. 0 (the default) allows any navigable cell.
+    /// </summary>
+    public double ClearanceMeters { get; init; }
+
+    /// <summary>
+    /// Closer than this to anything that isn't navigable costs more along repaired
+    /// detours, so detours keep to open water where there's room; in metres.
+    /// </summary>
+    public double ComfortMeters { get; init; } = RoutePlanRequest.DefaultComfortMeters;
+
+    /// <summary>
+    /// Within this distance of the route's overall departure (<c>Waypoints[0]</c>)
+    /// and arrival (<c>Waypoints[^1]</c>), findings are ignored, shallower water down
+    /// to <see cref="BerthDepthMeters"/> is allowed, clearance isn't required, and
+    /// blocked regulated areas and avoid zones are downgraded to a high penalty;
+    /// in metres. Intermediate waypoints are not treated as berth ends.
+    /// </summary>
+    public double BerthRadiusMeters { get; init; } = RoutePlanRequest.DefaultBerthRadiusMeters;
+
+    /// <summary>The patch grid's cell size in metres; <c>null</c> uses a 5 m local patch grid (coarser when a patch box would exceed the cell budget).</summary>
+    public double? CellMeters { get; init; }
+
+    /// <summary>Areas repaired detours prefer, such as charted fairways and dredged areas.</summary>
+    public IReadOnlyList<SurfacePart> PreferredAreas { get; init; } = [];
+
+    /// <summary>Lines repaired detours prefer to follow, such as recommended tracks.</summary>
+    public IReadOnlyList<IReadOnlyList<GeoPosition>> PreferredLines { get; init; } = [];
+
+    /// <summary>The cost of a preferred cell relative to an ordinary one, in (0, 1].</summary>
+    public double PreferredCostFactor { get; init; } = 0.5;
+
+    /// <summary>
+    /// Directed traffic lanes whose flow direction repaired detours respect, such as
+    /// S-101 <c>TrafficSeparationSchemeLanePart</c> and <c>RecommendedTrafficLanePart</c>.
+    /// </summary>
+    public IReadOnlyList<RouteDirectedLane> DirectedLanes { get; init; } = [];
+
+    /// <summary>
+    /// The time at which regulated areas' date ranges and seasons and S-124
+    /// navigational warnings' validity and cancellations are judged;
+    /// <c>null</c> uses <see cref="DateTimeOffset.UtcNow"/>.
+    /// </summary>
+    public DateTimeOffset? At { get; init; }
+
+    /// <summary>
+    /// The kinds of prohibited area and area with special conditions to ignore
+    /// (<see cref="RouteAreaKinds"/>; S-164 UserSelectionProhibited Areas),
+    /// matching <see cref="RouteCheckSettings.AreaKindsOff"/>. Empty by
+    /// default: every kind is on.
+    /// </summary>
+    public IReadOnlyCollection<int> AreaKindsOff { get; init; } = [];
+
+    /// <summary>
+    /// Regulated areas and active S-124 navigational warnings to avoid. Defaults to
+    /// <see cref="RoutePlanAvoidance.Warnings"/>, which treats active S-124 warning
+    /// crossings away from the departure and arrival as repair targets and penalises
+    /// warnings on repair patch grids.
+    /// </summary>
+    public RoutePlanAvoidance Avoid { get; init; } = RoutePlanAvoidance.Warnings;
+
+    /// <summary>
+    /// Optional water-level field applied to charted depths when building repair
+    /// patch grids; <c>null</c> repairs on static charted depths. Charted dangers
+    /// and structures remain judged conservatively at static chart datum.
+    /// </summary>
+    public IWaterLevelField? WaterLevel { get; init; }
+
+    /// <summary>
+    /// Caller-supplied polygons and circles to avoid. Any stretch intersecting a zone
+    /// away from the route's departure and arrival triggers local repair around it.
+    /// </summary>
+    public IReadOnlyList<RouteAvoidZone> AvoidZones { get; init; } = [];
+
+    /// <summary>Maximum number of local repair passes, in <c>[1, <see cref="MaxAllowedIterations"/>]</c>. Default 2.</summary>
+    public int MaxIterations { get; init; } = DefaultMaxIterations;
+}
+
+/// <summary>One leg of a <see cref="RouteRepairResult"/>, corresponding to an original segment between consecutive input waypoints.</summary>
+/// <param name="Index">The zero-based leg index in the original route.</param>
+/// <param name="Points">The leg's waypoints in order (exact original endpoints when unchanged, or the repaired sub-polyline).</param>
+/// <param name="DistanceMeters">The leg's length along rhumb lines, in metres.</param>
+/// <param name="Changed">Whether this leg was modified by repair.</param>
+/// <param name="InitialFindings">The number of repair targets originally intersecting this leg away from the route's departure and arrival.</param>
+/// <param name="RemainingFindings">The number of repair targets still intersecting this leg after repair.</param>
+public sealed record RouteRepairLeg(
+    int Index,
+    IReadOnlyList<GeoPosition> Points,
+    double DistanceMeters,
+    bool Changed,
+    int InitialFindings,
+    int RemainingFindings);
+
+/// <summary>The result of <see cref="RoutePlanner.Repair"/>.</summary>
+/// <param name="Waypoints">The repaired route's waypoints (the concatenation of <see cref="Legs"/> without duplicate joining points; identical to the input when <see cref="Changed"/> is <c>false</c>).</param>
+/// <param name="Legs">One entry per original input leg, showing whether it changed and its before/after finding counts.</param>
+/// <param name="DistanceMeters">The repaired route's total length along rhumb lines, in metres.</param>
+/// <param name="Changed">Whether any part of the route was modified.</param>
+/// <param name="InitialFindingCount">The total number of repair targets away from the route's departure and arrival before repair.</param>
+/// <param name="RemainingFindingCount">The total number of repair targets away from the route's departure and arrival after repair.</param>
+public sealed record RouteRepairResult(
+    IReadOnlyList<GeoPosition> Waypoints,
+    IReadOnlyList<RouteRepairLeg> Legs,
+    double DistanceMeters,
+    bool Changed,
+    int InitialFindingCount,
+    int RemainingFindingCount);
+
 
 /// <summary>
 /// Suggests a route through a list of stops (#1560): a least-cost way through
@@ -406,6 +592,12 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
 /// plans ordered by total distance.
 /// </para>
 /// <para>
+/// For multi-stop itineraries, independent legs (and the fine stop approaches
+/// needed by coarse legs) are planned in parallel across cores using the
+/// thread-safe tile cache and single-flight approach deduplication, preserving
+/// deterministic leg order and earliest-leg failure reporting (#1981).
+/// </para>
+/// <para>
 /// Run the full plan through <see cref="RouteChecker"/> for UKC, warnings,
 /// weather and timing checks. Not for navigation.
 /// </para>
@@ -431,11 +623,14 @@ public static class RoutePlanner
     private const double LaneCrossingCostFactor = 1.15;
 
     // Cost multipliers for soft-avoided areas, caller soft avoid zones,
-    // active S-124 warnings (with a soft margin wider than the 50 m default
-    // route-check corridor), and hard-blocked areas/zones downgraded inside a
-    // stop's berth radius.
+    // forecast weather and tropical cyclone zones, active S-124 warnings (with a
+    // soft margin wider than the 50 m default route-check corridor), and
+    // hard-blocked areas/zones/cyclones downgraded inside a stop's berth radius.
     private const float SoftAvoidPenalty = 10f;
+    private const float WeatherPenalty = 15f;
+    private const float CycloneConePenalty = 15f;
     private const float SoftAvoidZonePenalty = 20f;
+    private const float CycloneSoftRadiusPenalty = 35f;
     private const float WarningBufferPenalty = 4f;
     private const double WarningBufferMeters = 60;
     private const float WarningPenalty = 50f;
@@ -511,42 +706,396 @@ public static class RoutePlanner
         var fineCell = Math.Min(request.CellMeters ?? ApproachCellMeters, ApproachCellMeters);
         var approachHalf = request.BerthRadiusMeters + ApproachMarginMeters;
         var hasDirectedLanes = request.DirectedLanes is { Count: > 0 };
-        var approaches = new Dictionary<(GeoPosition Stop, bool Reverse), Approach?>();
+        var legCount = stops.Count - 1;
 
-        Approach? GetApproach(GeoPosition stop, bool reverse)
+        List<List<RoutePlanLeg>> legOptions;
+        if (legCount == 1)
         {
-            var key = (stop, reverse && hasDirectedLanes);
-            if (!approaches.TryGetValue(key, out var built))
+            var singleApproaches = new Dictionary<(GeoPosition Stop, bool Reverse), Approach?>();
+            Approach? GetSingleApproach(GeoPosition stop, bool reverse)
             {
-                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, at, cancellationToken);
-                approaches[key] = built;
+                var key = (stop, reverse && hasDirectedLanes);
+                if (!singleApproaches.TryGetValue(key, out var built))
+                {
+                    built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, at, cancellationToken);
+                    singleApproaches[key] = built;
+                }
+
+                return built;
             }
 
-            return built;
-        }
-
-        var legOptions = new List<List<RoutePlanLeg>>(stops.Count - 1);
-        for (var i = 0; i + 1 < stops.Count; i++)
-        {
             cancellationToken.ThrowIfCancellationRequested();
-            var (candidates, blockage) = PlanLegAlternatives(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, cancellationToken);
+            var (candidates, blockage) = PlanLegAlternatives(sources, request, stops[0], stops[1], berthDepth, hazardDepth, fineCell, approachHalf, GetSingleApproach, at, cancellationToken);
             if (candidates.Count == 0)
             {
                 return Fail(new RoutePlanFailure(
                     "no_navigable_way",
                     null,
-                    i,
-                    FormatNoWayMessage(request, i, blockage),
+                    0,
+                    FormatNoWayMessage(request, 0, blockage),
                     blockage));
             }
 
-            legOptions.Add(candidates);
+            legOptions = [candidates];
+        }
+        else
+        {
+            var approaches = new ConcurrentDictionary<(GeoPosition Stop, bool Reverse), Lazy<Approach?>>();
+            var approachState = (
+                Sources: sources,
+                Request: request,
+                StopPositions: stopPositions,
+                BerthDepth: berthDepth,
+                HazardDepth: hazardDepth,
+                FineCell: fineCell,
+                ApproachHalf: approachHalf,
+                At: at,
+                CancellationToken: cancellationToken);
+
+            Approach? GetApproach(GeoPosition stop, bool reverse)
+            {
+                var key = (stop, reverse && hasDirectedLanes);
+                var lazy = approaches.GetOrAdd(
+                    key,
+                    static (k, state) => new Lazy<Approach?>(
+                        () => BuildApproach(
+                            state.Sources,
+                            state.Request,
+                            k.Stop,
+                            state.StopPositions,
+                            state.BerthDepth,
+                            state.HazardDepth,
+                            state.FineCell,
+                            state.ApproachHalf,
+                            k.Reverse,
+                            state.At,
+                            state.CancellationToken),
+                        LazyThreadSafetyMode.ExecutionAndPublication),
+                    approachState);
+                return lazy.Value;
+            }
+
+            // Prebuild unique fine approaches needed by coarse legs in parallel so
+            // multi-stop itineraries don't serialize on shared intermediate stops,
+            // without building unused approaches for short single-grid legs.
+            var approachKeys = new List<(GeoPosition Stop, bool Reverse)>();
+            var approachKeySet = new HashSet<(GeoPosition Stop, bool Reverse)>();
+            for (var i = 0; i < legCount; i++)
+            {
+                var a = stops[i].Position;
+                var b = stops[i + 1].Position;
+                var single = new NavigabilityGridRequest(Pad(a, b, approachHalf), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
+                if (single.CellCount() > SingleGridCells)
+                {
+                    if (approachKeySet.Add((a, false)))
+                    {
+                        approachKeys.Add((a, false));
+                    }
+
+                    if (approachKeySet.Add((b, hasDirectedLanes)))
+                    {
+                        approachKeys.Add((b, hasDirectedLanes));
+                    }
+                }
+            }
+
+            var maxParallelism = Math.Max(1, Environment.ProcessorCount);
+            if (approachKeys.Count > 1)
+            {
+                Parallel.ForEach(
+                    approachKeys,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Min(approachKeys.Count, maxParallelism),
+                        CancellationToken = cancellationToken,
+                    },
+                    key => _ = GetApproach(key.Stop, key.Reverse));
+            }
+
+            // Plan legs in parallel. When leg i fails, cancel all later legs (> i)
+            // while letting earlier legs (< i) finish so the reported Failure.LegIndex
+            // is deterministically the earliest failing leg.
+            var legResults = new (List<RoutePlanLeg> Legs, RoutePlanBlockage? Blockage)[legCount];
+            var legCts = new CancellationTokenSource[legCount];
+            var minFailedLeg = int.MaxValue;
+            try
+            {
+                for (var i = 0; i < legCount; i++)
+                {
+                    legCts[i] = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                }
+
+                void RecordFailure(int failedIndex)
+                {
+                    while (true)
+                    {
+                        var current = Volatile.Read(ref minFailedLeg);
+                        if (failedIndex >= current)
+                        {
+                            return;
+                        }
+
+                        if (Interlocked.CompareExchange(ref minFailedLeg, failedIndex, current) == current)
+                        {
+                            var upper = Math.Min(current, legCount);
+                            for (var j = failedIndex + 1; j < upper; j++)
+                            {
+                                legCts[j].Cancel();
+                            }
+
+                            return;
+                        }
+                    }
+                }
+
+                Parallel.For(
+                    0,
+                    legCount,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Min(legCount, maxParallelism),
+                        CancellationToken = cancellationToken,
+                    },
+                    i =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var legToken = legCts[i].Token;
+                        if (i >= Volatile.Read(ref minFailedLeg) || legToken.IsCancellationRequested)
+                        {
+                            return;
+                        }
+
+                        try
+                        {
+                            var result = PlanLegAlternatives(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, legToken);
+                            legResults[i] = result;
+                            if (result.Legs.Count == 0)
+                            {
+                                RecordFailure(i);
+                            }
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                        {
+                            // Cancelled because an earlier leg failed; this leg's outcome is superseded.
+                        }
+                    });
+            }
+            finally
+            {
+                foreach (var cts in legCts)
+                {
+                    cts?.Dispose();
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (minFailedLeg < legCount)
+            {
+                return Fail(new RoutePlanFailure(
+                    "no_navigable_way",
+                    null,
+                    minFailedLeg,
+                    FormatNoWayMessage(request, minFailedLeg, legResults[minFailedLeg].Blockage),
+                    legResults[minFailedLeg].Blockage));
+            }
+
+            legOptions = new List<List<RoutePlanLeg>>(legCount);
+            for (var i = 0; i < legCount; i++)
+            {
+                legOptions.Add(legResults[i].Legs);
+            }
         }
 
         var (primary, alternatives) = ComposeItineraries(stops, legOptions, request.Alternatives);
         return new RoutePlanResult(primary, null) { Alternatives = alternatives };
 
         static RoutePlanResult Fail(RoutePlanFailure failure) => new(null, failure);
+    }
+
+    /// <summary>
+    /// Surgically repairs an existing route (#1984): checks the route away from
+    /// its departure (<c>Waypoints[0]</c>) and arrival (<c>Waypoints[^1]</c>)
+    /// against <see cref="ChartCheck"/>, <see cref="AreaCheck"/>, active S-124
+    /// <see cref="WarningCheck"/> findings (when <see cref="RoutePlanAvoidance.Warnings"/>
+    /// is enabled), and caller <see cref="RouteRepairRequest.AvoidZones"/>, and
+    /// locally detours only affected stretches on a fine patch grid while
+    /// preserving unaffected legs and waypoints untouched.
+    /// </summary>
+    /// <param name="sources">The route-check sources: water mask, charted depth, charts, regulated areas and warnings.</param>
+    /// <param name="request">The existing route's waypoints, depths, avoid zones, timing and preferences.</param>
+    /// <param name="cancellationToken">Cancels the repair.</param>
+    /// <returns>The repaired route (or the exact original route when clean or when no improvement is found).</returns>
+    /// <exception cref="ArgumentException">Fewer than two waypoints, an invalid coordinate, or a value out of range.</exception>
+    public static RouteRepairResult Repair(RouteCheckSources sources, RouteRepairRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(request);
+        Validate(request);
+
+        var origWaypoints = request.Waypoints.ToArray();
+        var origLegCount = origWaypoints.Length - 1;
+        var origCumDist = CumulativeDistances(origWaypoints);
+
+        var berthDepth = Math.Min(request.BerthDepthMeters ?? request.MinimumDepthMeters, request.MinimumDepthMeters);
+        var hazardDepth = request.HazardDepthMeters ?? request.MinimumDepthMeters;
+        var at = request.At ?? DateTimeOffset.UtcNow;
+        var planRequest = ToPlanRequest(request, at);
+        var corridorHalfWidth = RouteCheckOptions.Default.DefaultLimit.TotalMetres;
+        var trackClearance = new RouteCheckSettings { At = at }.TrackClearanceMeters;
+
+        var initialTargets = EvaluateRepairTargets(
+            sources,
+            planRequest,
+            origWaypoints,
+            origCumDist,
+            hazardDepth,
+            at,
+            corridorHalfWidth,
+            trackClearance,
+            cancellationToken);
+        var initialLegFindings = CountTargetsPerLeg(initialTargets, origCumDist);
+
+        if (initialTargets.Count == 0)
+        {
+            return BuildUnchangedRepairResult(origWaypoints, origCumDist, initialLegFindings, 0);
+        }
+
+        IReadOnlyList<GeoPosition> bestPoints = origWaypoints;
+        var bestTargets = initialTargets;
+        var boundaryIndices = new int[origWaypoints.Length];
+        for (var k = 0; k < boundaryIndices.Length; k++)
+        {
+            boundaryIndices[k] = k;
+        }
+
+        var hardExclusions = new List<RepairExclusion>();
+        var softExclusions = new List<RepairExclusion>();
+        AddTargetExclusions(hardExclusions, softExclusions, bestTargets);
+
+        GeoPosition[] ends = [origWaypoints[0], origWaypoints[^1]];
+        var patchCellMeters = request.CellMeters ?? ApproachCellMeters;
+
+        for (var iteration = 0; iteration < request.MaxIterations && bestTargets.Count > 0; iteration++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var cumDist = CumulativeDistances(bestPoints);
+            var totalLength = cumDist[^1];
+            var intactBoundaryDists = CollectIntactBoundaryDists(boundaryIndices, cumDist);
+            var windows = BuildSurgicalRepairWindows(bestTargets, cumDist, totalLength, intactBoundaryDists);
+            if (windows.Count == 0)
+            {
+                break;
+            }
+
+            var iterExtraRadius = iteration * 10.0;
+            var basePatchPad = Math.Max(RepairPatchPadMeters + (iteration * 500.0), request.ClearanceMeters + 250.0);
+            var activeExclusions = iteration == 0 || softExclusions.Count == 0
+                ? hardExclusions
+                : [.. hardExclusions, .. softExclusions];
+
+            var patches = new List<RepairPatch>(windows.Count);
+            for (var m = 0; m < windows.Count; m++)
+            {
+                var window = windows[m];
+                var minBound = patches.Count > 0 ? patches[^1].EndDist : 0.0;
+                var maxBound = m + 1 < windows.Count ? windows[m + 1].StartDist : totalLength;
+                var windowSpan = window.EndDist - window.StartDist;
+                var effectivePad = Math.Max(basePatchPad, Math.Min(windowSpan * 0.75, 4_000.0));
+                var patch = TryRepairWindow(
+                    sources,
+                    planRequest,
+                    ends,
+                    bestPoints,
+                    cumDist,
+                    window,
+                    minBound,
+                    maxBound,
+                    activeExclusions,
+                    iterExtraRadius,
+                    effectivePad,
+                    berthDepth,
+                    hazardDepth,
+                    at,
+                    cancellationToken,
+                    patchCellMeters);
+                if (patch is { } built)
+                {
+                    patches.Add(built);
+                }
+            }
+
+            if (patches.Count == 0)
+            {
+                break;
+            }
+
+            var (candidatePoints, candidateBoundaries) = SplicePatchesWithBoundaries(bestPoints, cumDist, patches, boundaryIndices);
+            var candidateCumDist = CumulativeDistances(candidatePoints);
+            var candidateTargets = EvaluateRepairTargets(
+                sources,
+                planRequest,
+                candidatePoints,
+                candidateCumDist,
+                hazardDepth,
+                at,
+                corridorHalfWidth,
+                trackClearance,
+                cancellationToken);
+            AddTargetExclusions(hardExclusions, softExclusions, candidateTargets);
+
+            if (candidateTargets.Count < bestTargets.Count)
+            {
+                bestPoints = candidatePoints;
+                bestTargets = candidateTargets;
+                boundaryIndices = candidateBoundaries;
+            }
+        }
+
+        if (ReferenceEquals(bestPoints, origWaypoints))
+        {
+            return BuildUnchangedRepairResult(origWaypoints, origCumDist, initialLegFindings, initialTargets.Count);
+        }
+
+        var (finalPoints, finalBounds) = ResolveFinalLegBoundaries(origWaypoints, bestPoints, boundaryIndices);
+        var finalCumDist = CumulativeDistances(finalPoints);
+        var finalLegCumDist = new double[origWaypoints.Length];
+        for (var k = 0; k < origWaypoints.Length; k++)
+        {
+            finalLegCumDist[k] = finalCumDist[finalBounds[k]];
+        }
+
+        var remainingLegFindings = CountTargetsPerLeg(bestTargets, finalLegCumDist);
+        var legs = new RouteRepairLeg[origLegCount];
+        var anyChanged = false;
+        for (var k = 0; k < origLegCount; k++)
+        {
+            var startIdx = finalBounds[k];
+            var endIdx = finalBounds[k + 1];
+            var count = endIdx - startIdx + 1;
+            var legPoints = new GeoPosition[count];
+            for (var j = 0; j < count; j++)
+            {
+                legPoints[j] = finalPoints[startIdx + j];
+            }
+
+            var legChanged = count != 2 || !legPoints[0].Equals(origWaypoints[k]) || !legPoints[1].Equals(origWaypoints[k + 1]);
+            anyChanged |= legChanged;
+            legs[k] = new RouteRepairLeg(
+                k,
+                legPoints,
+                Math.Round(finalLegCumDist[k + 1] - finalLegCumDist[k], 1),
+                legChanged,
+                initialLegFindings[k],
+                remainingLegFindings[k]);
+        }
+
+        return new RouteRepairResult(
+            finalPoints,
+            legs,
+            Math.Round(legs.Sum(l => l.DistanceMeters), 1),
+            anyChanged,
+            initialTargets.Count,
+            bestTargets.Count);
     }
 
     private static string FormatNoWayMessage(RoutePlanRequest request, int legIndex, RoutePlanBlockage? blockage)
@@ -579,6 +1128,8 @@ public static class RoutePlanner
                 $" Blocked by a prohibited or traffic-separation area near {loc}. Turn off the area kind in areaKindsOff if appropriate, or choose another route.",
             "avoid_zone" =>
                 $" Blocked by a caller avoid zone near {loc}. Relax the avoid zone or switch it to soft mode.",
+            "weather_or_cyclone" =>
+                $" Blocked by a tropical cyclone wind radius near {loc}. Delay departure, adjust cyclone settings, or choose another route.",
             "clearance_too_wide" =>
                 FormattableString.Invariant($" Blocked by a narrow channel near {loc} with less than {request.ClearanceMeters:0.##} m of clearance. Lower clearanceMeters to pass through."),
             _ =>
@@ -594,71 +1145,159 @@ public static class RoutePlanner
             throw new ArgumentException("A route needs at least two stops.", nameof(request));
         }
 
-        if (!double.IsFinite(request.MinimumDepthMeters))
-        {
-            throw new ArgumentException("The minimum depth must be a number.", nameof(request));
-        }
-
-        if (!(request.ClearanceMeters >= 0) || !(request.ComfortMeters >= 0) || !(request.BerthRadiusMeters >= 0))
-        {
-            throw new ArgumentException("The clearance, comfort and berth radius must be zero or more.", nameof(request));
-        }
-
-        if (request.SafetyHeightMeters is { } safetyHeight && (!(safetyHeight > 0) || !double.IsFinite(safetyHeight)))
-        {
-            throw new ArgumentException("The safety height must be a positive number of metres.", nameof(request));
-        }
+        ValidateCommonParameters(
+            request.MinimumDepthMeters,
+            request.ClearanceMeters,
+            request.ComfortMeters,
+            request.BerthRadiusMeters,
+            request.SafetyHeightMeters,
+            request.CellMeters,
+            request.PreferredCostFactor,
+            request.DirectedLanes,
+            request.AvoidZones,
+            nameof(request));
 
         if (!(request.SnapRadiusMeters > 0) || request.SnapRadiusMeters > NavigableSnap.MaxSearchRadiusMeters)
         {
             throw new ArgumentException($"The snap radius must be more than 0 and at most {NavigableSnap.MaxSearchRadiusMeters} m.", nameof(request));
         }
 
-        if (request.CellMeters is { } cell && !(cell >= 1))
+        if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
         {
-            throw new ArgumentException("The cell size must be at least 1 m.", nameof(request));
+            throw new ArgumentException($"The number of alternatives must be between 1 and {RoutePlanRequest.MaxAlternatives}.", nameof(request));
         }
 
-        if (!(request.PreferredCostFactor > 0) || request.PreferredCostFactor > 1)
+        if (request.Weather is { } weather)
         {
-            throw new ArgumentException("The preferred cost factor must be in (0, 1].", nameof(request));
+            if (weather.MaxWindKnots is { } maxWind && (!(maxWind > 0) || !double.IsFinite(maxWind)))
+            {
+                throw new ArgumentException("The maximum wind speed must be a positive number of knots.", nameof(request));
+            }
+
+            if (weather.MaxWaveHeightMeters is { } maxWave && (!(maxWave > 0) || !double.IsFinite(maxWave)))
+            {
+                throw new ArgumentException("The maximum wave height must be a positive number of metres.", nameof(request));
+            }
+        }
+    }
+
+    private static void Validate(RouteRepairRequest request)
+    {
+        if (request.Waypoints is null || request.Waypoints.Count < 2)
+        {
+            throw new ArgumentException("A route needs at least two waypoints.", nameof(request));
         }
 
-        if (request.DirectedLanes is { } lanes)
+        foreach (var waypoint in request.Waypoints)
+        {
+            if (!IsValidPosition(waypoint))
+            {
+                throw new ArgumentException("Each route waypoint must be a valid WGS-84 position.", nameof(request));
+            }
+        }
+
+        if (request.BerthDepthMeters is { } berthDepth && !double.IsFinite(berthDepth))
+        {
+            throw new ArgumentException("The berth depth must be a number.", nameof(request));
+        }
+
+        if (request.HazardDepthMeters is { } hazardDepth && !double.IsFinite(hazardDepth))
+        {
+            throw new ArgumentException("The hazard depth must be a number.", nameof(request));
+        }
+
+        ValidateCommonParameters(
+            request.MinimumDepthMeters,
+            request.ClearanceMeters,
+            request.ComfortMeters,
+            request.BerthRadiusMeters,
+            request.SafetyHeightMeters,
+            request.CellMeters,
+            request.PreferredCostFactor,
+            request.DirectedLanes,
+            request.AvoidZones,
+            nameof(request));
+
+        if (request.MaxIterations < 1 || request.MaxIterations > RouteRepairRequest.MaxAllowedIterations)
+        {
+            throw new ArgumentException($"MaxIterations must be between 1 and {RouteRepairRequest.MaxAllowedIterations}.", nameof(request));
+        }
+    }
+
+    private static void ValidateCommonParameters(
+        double minimumDepthMeters,
+        double clearanceMeters,
+        double comfortMeters,
+        double berthRadiusMeters,
+        double? safetyHeightMeters,
+        double? cellMeters,
+        double preferredCostFactor,
+        IReadOnlyList<RouteDirectedLane>? directedLanes,
+        IReadOnlyList<RouteAvoidZone>? avoidZones,
+        string paramName)
+    {
+        if (!double.IsFinite(minimumDepthMeters))
+        {
+            throw new ArgumentException("The minimum depth must be a number.", paramName);
+        }
+
+        if (!(clearanceMeters >= 0) || !double.IsFinite(clearanceMeters)
+            || !(comfortMeters >= 0) || !double.IsFinite(comfortMeters)
+            || !(berthRadiusMeters >= 0) || !double.IsFinite(berthRadiusMeters))
+        {
+            throw new ArgumentException("The clearance, comfort and berth radius must be zero or more.", paramName);
+        }
+
+        if (safetyHeightMeters is { } safetyHeight && (!(safetyHeight > 0) || !double.IsFinite(safetyHeight)))
+        {
+            throw new ArgumentException("The safety height must be a positive number of metres.", paramName);
+        }
+
+        if (cellMeters is { } cell && (!(cell >= 1) || !double.IsFinite(cell)))
+        {
+            throw new ArgumentException("The cell size must be at least 1 m.", paramName);
+        }
+
+        if (!(preferredCostFactor > 0) || preferredCostFactor > 1)
+        {
+            throw new ArgumentException("The preferred cost factor must be in (0, 1].", paramName);
+        }
+
+        if (directedLanes is { } lanes)
         {
             foreach (var lane in lanes)
             {
                 if (lane is null || lane.Surface is null)
                 {
-                    throw new ArgumentException("Each directed lane must have a surface.", nameof(request));
+                    throw new ArgumentException("Each directed lane must have a surface.", paramName);
                 }
 
                 if (!double.IsFinite(lane.OrientationDegrees))
                 {
-                    throw new ArgumentException("Each directed lane's orientation must be a finite number.", nameof(request));
+                    throw new ArgumentException("Each directed lane's orientation must be a finite number.", paramName);
                 }
             }
         }
 
-        if (request.AvoidZones is { } avoidZones)
+        if (avoidZones is { } zones)
         {
-            foreach (var zone in avoidZones)
+            foreach (var zone in zones)
             {
                 if (zone is null)
                 {
-                    throw new ArgumentException("Each avoid zone must be non-null.", nameof(request));
+                    throw new ArgumentException("Each avoid zone must be non-null.", paramName);
                 }
 
                 if (zone.Mode is not (RouteAvoidZoneMode.Hard or RouteAvoidZoneMode.Soft))
                 {
-                    throw new ArgumentException("Each avoid zone mode must be Hard or Soft.", nameof(request));
+                    throw new ArgumentException("Each avoid zone mode must be Hard or Soft.", paramName);
                 }
 
                 var hasSurface = zone.Surface is not null;
                 var hasCircle = zone.Center is not null || zone.RadiusMeters is not null;
                 if (hasSurface == hasCircle)
                 {
-                    throw new ArgumentException("Each avoid zone must provide either a surface or a center and radius, not both.", nameof(request));
+                    throw new ArgumentException("Each avoid zone must provide either a surface or a center and radius, not both.", paramName);
                 }
 
                 if (hasSurface)
@@ -667,14 +1306,14 @@ public static class RoutePlanner
                     var uniqueCount = ring is not null && ring.Count > 1 && ring[0].Equals(ring[^1]) ? ring.Count - 1 : ring?.Count ?? 0;
                     if (ring is null || uniqueCount < 3)
                     {
-                        throw new ArgumentException("Each polygon avoid zone must have an exterior ring with at least 3 positions.", nameof(request));
+                        throw new ArgumentException("Each polygon avoid zone must have an exterior ring with at least 3 positions.", paramName);
                     }
 
                     foreach (var p in ring)
                     {
                         if (!IsValidPosition(p))
                         {
-                            throw new ArgumentException("Each avoid zone polygon vertex must be a valid WGS-84 position.", nameof(request));
+                            throw new ArgumentException("Each avoid zone polygon vertex must be a valid WGS-84 position.", paramName);
                         }
                     }
 
@@ -684,7 +1323,7 @@ public static class RoutePlanner
                         {
                             if (!IsValidPosition(p))
                             {
-                                throw new ArgumentException("Each avoid zone hole vertex must be a valid WGS-84 position.", nameof(request));
+                                throw new ArgumentException("Each avoid zone hole vertex must be a valid WGS-84 position.", paramName);
                             }
                         }
                     }
@@ -693,27 +1332,22 @@ public static class RoutePlanner
                 {
                     if (zone.Center is not { } center || !IsValidPosition(center))
                     {
-                        throw new ArgumentException("Each circular avoid zone must have a valid WGS-84 center.", nameof(request));
+                        throw new ArgumentException("Each circular avoid zone must have a valid WGS-84 center.", paramName);
                     }
 
                     if (zone.RadiusMeters is not { } radius || !double.IsFinite(radius) || !(radius > 0))
                     {
-                        throw new ArgumentException("Each circular avoid zone must have a positive finite radius in metres.", nameof(request));
+                        throw new ArgumentException("Each circular avoid zone must have a positive finite radius in metres.", paramName);
                     }
                 }
             }
         }
-
-        if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
-        {
-            throw new ArgumentException($"The number of alternatives must be between 1 and {RoutePlanRequest.MaxAlternatives}.", nameof(request));
-        }
-
-        static bool IsValidPosition(GeoPosition p) =>
-            double.IsFinite(p.Latitude) && double.IsFinite(p.Longitude)
-            && p.Latitude >= -90 && p.Latitude <= 90
-            && p.Longitude >= -180 && p.Longitude <= 180;
     }
+
+    private static bool IsValidPosition(GeoPosition p) =>
+        double.IsFinite(p.Latitude) && double.IsFinite(p.Longitude)
+        && p.Latitude >= -90 && p.Latitude <= 90
+        && p.Longitude >= -180 && p.Longitude <= 180;
 
     // Composes the primary itinerary (optimal leg on every segment) plus up to
     // maxPlans - 1 distinct full-itinerary alternatives ordered by total distance.
@@ -1598,7 +2232,8 @@ public static class RoutePlanner
         double berthDepth,
         double hazardDepth,
         DateTimeOffset at,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        double initialCellMeters = ApproachCellMeters)
     {
         var boxPoints = new List<GeoPosition>
         {
@@ -1616,7 +2251,7 @@ public static class RoutePlanner
         }
 
         var box = Pad(boxPoints, patchPad);
-        var gridRequest = new NavigabilityGridRequest(box, ApproachCellMeters, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
+        var gridRequest = new NavigabilityGridRequest(box, initialCellMeters, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
         if (gridRequest.CellCount() > SingleGridCells)
         {
             var cell = SnapToCanonicalCellMeters(gridRequest.CellMetersFor(SingleGridCells));
@@ -1641,9 +2276,9 @@ public static class RoutePlanner
         }
 
         var simplified = patchField.Simplify(path);
-        var roundedStart = startDist <= 1e-6 ? points[0] : RoundPosition(startPos);
-        var roundedEnd = endDist >= cumDist[^1] - 1e-6 ? points[^1] : RoundPosition(endPos);
-        var patchPoints = patchField.Points(simplified, roundedStart, roundedEnd);
+        var resolvedStart = ExactVertexOrRound(points, cumDist, startDist, startPos);
+        var resolvedEnd = ExactVertexOrRound(points, cumDist, endDist, endPos);
+        var patchPoints = patchField.Points(simplified, resolvedStart, resolvedEnd);
         return new RepairPatch(startDist, endDist, patchPoints, patchField, path);
     }
 
@@ -1658,6 +2293,11 @@ public static class RoutePlanner
         out GeoPosition resolvedPos,
         out int resolvedCell)
     {
+        var hasFallback = false;
+        var fallbackDist = initialDist;
+        var fallbackPos = default(GeoPosition);
+        var fallbackCell = -1;
+
         var maxSteps = (int)Math.Ceiling(RepairAnchorNudgeMaxMeters / Math.Abs(stepMeters));
         for (var s = 0; s <= maxSteps; s++)
         {
@@ -1667,16 +2307,35 @@ public static class RoutePlanner
             var pos = PositionAtDistance(points, cumDist, dist);
             if (field.CellOf(pos) is { } cell && field.Passable(cell))
             {
-                resolvedDist = dist;
-                resolvedPos = pos;
-                resolvedCell = cell;
-                return true;
+                if (field.IsBerth(cell) || field.Penalty(cell) <= 1f)
+                {
+                    resolvedDist = dist;
+                    resolvedPos = pos;
+                    resolvedCell = cell;
+                    return true;
+                }
+
+                if (!hasFallback)
+                {
+                    hasFallback = true;
+                    fallbackDist = dist;
+                    fallbackPos = pos;
+                    fallbackCell = cell;
+                }
             }
 
             if (Math.Abs(dist - boundDist) <= 1e-6)
             {
                 break;
             }
+        }
+
+        if (hasFallback)
+        {
+            resolvedDist = fallbackDist;
+            resolvedPos = fallbackPos;
+            resolvedCell = fallbackCell;
+            return true;
         }
 
         resolvedDist = initialDist;
@@ -1723,7 +2382,7 @@ public static class RoutePlanner
             return;
         }
 
-        var startPos = fromDist <= 1e-6 ? points[0] : RoundPosition(PositionAtDistance(points, cumDist, fromDist));
+        var startPos = ExactVertexOrRound(points, cumDist, fromDist, PositionAtDistance(points, cumDist, fromDist));
         AppendPoint(dest, startPos);
         for (var k = 1; k < points.Count - 1; k++)
         {
@@ -1733,8 +2392,31 @@ public static class RoutePlanner
             }
         }
 
-        var endPos = toDist >= cumDist[^1] - 1e-6 ? points[^1] : RoundPosition(PositionAtDistance(points, cumDist, toDist));
+        var endPos = ExactVertexOrRound(points, cumDist, toDist, PositionAtDistance(points, cumDist, toDist));
         AppendPoint(dest, endPos);
+    }
+
+    private static GeoPosition ExactVertexOrRound(IReadOnlyList<GeoPosition> points, double[] cumDist, double dist, GeoPosition fallback)
+    {
+        if (dist <= 1e-6)
+        {
+            return points[0];
+        }
+
+        if (dist >= cumDist[^1] - 1e-6)
+        {
+            return points[^1];
+        }
+
+        for (var k = 1; k < cumDist.Length - 1; k++)
+        {
+            if (Math.Abs(dist - cumDist[k]) <= 1e-6)
+            {
+                return points[k];
+            }
+        }
+
+        return RoundPosition(fallback);
     }
 
     private static void AppendPoint(List<GeoPosition> dest, GeoPosition point)
@@ -1746,6 +2428,655 @@ public static class RoutePlanner
     }
 
     private static GeoPosition RoundPosition(GeoPosition p) => new(Math.Round(p.Latitude, 6), Math.Round(p.Longitude, 6));
+
+    // Step spacing when sampling a route against caller AvoidZones for RoutePlanner.Repair (#1984).
+    private const double AvoidZoneSampleStepMeters = 10.0;
+
+    private readonly record struct RepairTarget(
+        double StartDist,
+        double EndDist,
+        IReadOnlyList<GeoPosition> ExclusionPath,
+        double ExclusionRadiusMeters,
+        bool HardExcludeOnFirstPass);
+
+    private static RoutePlanRequest ToPlanRequest(RouteRepairRequest request, DateTimeOffset at) =>
+        new([request.Waypoints[0], request.Waypoints[^1]], request.MinimumDepthMeters)
+        {
+            BerthDepthMeters = request.BerthDepthMeters,
+            HazardDepthMeters = request.HazardDepthMeters,
+            SafetyHeightMeters = request.SafetyHeightMeters,
+            ClearanceMeters = request.ClearanceMeters,
+            ComfortMeters = request.ComfortMeters,
+            BerthRadiusMeters = request.BerthRadiusMeters,
+            CellMeters = request.CellMeters,
+            PreferredAreas = request.PreferredAreas,
+            PreferredLines = request.PreferredLines,
+            PreferredCostFactor = request.PreferredCostFactor,
+            DirectedLanes = request.DirectedLanes,
+            At = at,
+            AreaKindsOff = request.AreaKindsOff,
+            Avoid = request.Avoid,
+            RepairFindings = false,
+            WaterLevel = request.WaterLevel,
+            AvoidZones = request.AvoidZones,
+        };
+
+    private static RouteRepairResult BuildUnchangedRepairResult(
+        GeoPosition[] origWaypoints,
+        double[] origCumDist,
+        int[] initialLegFindings,
+        int totalFindings)
+    {
+        var legCount = origWaypoints.Length - 1;
+        var legs = new RouteRepairLeg[legCount];
+        for (var k = 0; k < legCount; k++)
+        {
+            GeoPosition[] pts = [origWaypoints[k], origWaypoints[k + 1]];
+            legs[k] = new RouteRepairLeg(
+                k,
+                pts,
+                Math.Round(origCumDist[k + 1] - origCumDist[k], 1),
+                Changed: false,
+                InitialFindings: initialLegFindings[k],
+                RemainingFindings: initialLegFindings[k]);
+        }
+
+        return new RouteRepairResult(
+            origWaypoints,
+            legs,
+            Math.Round(legs.Sum(l => l.DistanceMeters), 1),
+            Changed: false,
+            InitialFindingCount: totalFindings,
+            RemainingFindingCount: totalFindings);
+    }
+
+    private static List<RepairTarget> EvaluateRepairTargets(
+        RouteCheckSources sources,
+        RoutePlanRequest planRequest,
+        IReadOnlyList<GeoPosition> points,
+        double[] cumDist,
+        double hazardDepth,
+        DateTimeOffset at,
+        double corridorHalfWidth,
+        double trackClearance,
+        CancellationToken cancellationToken)
+    {
+        var totalLength = cumDist[^1];
+        var berth = planRequest.BerthRadiusMeters;
+        if (totalLength <= 2 * berth)
+        {
+            return [];
+        }
+
+        var targets = new List<RepairTarget>();
+        var checkWarnings = planRequest.Avoid.HasFlag(RoutePlanAvoidance.Warnings) && sources.Warnings is not null;
+        if (sources.Charts is not null || sources.Areas is not null || checkWarnings)
+        {
+            var draft = hazardDepth > planRequest.MinimumDepthMeters ? Depth.FromMetres(hazardDepth) : (Depth?)null;
+            var segmentLegs = new PassageLeg[points.Count - 1];
+            for (var k = 1; k < points.Count; k++)
+            {
+                segmentLegs[k - 1] = new PassageLeg
+                {
+                    Points = [points[k - 1], points[k]],
+                    Draft = draft,
+                };
+            }
+
+            var plan = new PassagePlan(segmentLegs, at)
+            {
+                AirDraft = planRequest.SafetyHeightMeters is { } height ? Length.FromMetres(height) : null,
+            };
+            var settings = new RouteCheckSettings
+            {
+                At = at,
+                SafetyContour = Depth.FromMetres(planRequest.MinimumDepthMeters),
+                SafetyDepth = Depth.FromMetres(planRequest.MinimumDepthMeters),
+                BerthRadius = Length.FromMetres(berth),
+                AreaKindsOff = planRequest.AreaKindsOff,
+            };
+            var context = new RouteCheckContext(plan, settings, sources, RouteCheckOptions.Default);
+
+            void CollectFinding(RouteFinding f, double radius)
+            {
+                var start = f.Location?.StartDistanceMeters ?? f.Distance?.TotalMetres ?? 0;
+                var end = f.Location?.EndDistanceMeters ?? start;
+                var away = f.Location is { } location
+                    ? location.StartDistanceMeters > berth && location.EndDistanceMeters < totalLength - berth
+                    : f.Distance is not { } d || (d.TotalMetres > berth && d.TotalMetres < totalLength - berth);
+                if (!away)
+                {
+                    return;
+                }
+
+                IReadOnlyList<GeoPosition> path = f.Location is { Path.Count: > 0 } loc
+                    ? loc.Path
+                    : f.Distance is { } dist
+                        ? [PositionAtDistance(points, cumDist, dist.TotalMetres)]
+                        : [];
+                targets.Add(new RepairTarget(start, end, path, radius, HardExcludeOnFirstPass: true));
+            }
+
+            if (sources.Charts is not null)
+            {
+                foreach (var f in sources.PlannerChartCheck.Run(context, cancellationToken).Findings)
+                {
+                    if (f.Group == RouteFindingGroup.MustReview)
+                    {
+                        CollectFinding(f, ExclusionRadius(f, planRequest, corridorHalfWidth, trackClearance));
+                    }
+                }
+            }
+
+            if (sources.Areas is not null)
+            {
+                foreach (var f in new AreaCheck().Run(context, cancellationToken).Findings)
+                {
+                    if (f.Group == RouteFindingGroup.MustReview)
+                    {
+                        CollectFinding(f, ExclusionRadius(f, planRequest, corridorHalfWidth, trackClearance));
+                    }
+                }
+            }
+
+            if (checkWarnings)
+            {
+                var warningRadius = Math.Max(corridorHalfWidth, planRequest.ClearanceMeters) + 15;
+                foreach (var f in new WarningCheck().Run(context, cancellationToken).Findings)
+                {
+                    if (f.Group == RouteFindingGroup.MustReview
+                        || (f.Group == RouteFindingGroup.Check && f.Code == RouteFindingCodes.WarningOnRoute))
+                    {
+                        CollectFinding(f, warningRadius);
+                    }
+                }
+            }
+        }
+
+        if (planRequest.AvoidZones is { Count: > 0 } avoidZones)
+        {
+            EvaluateAvoidZoneTargets(targets, avoidZones, points, cumDist, berth, totalLength, planRequest.ClearanceMeters, cancellationToken);
+        }
+
+        return targets;
+    }
+
+    private static void EvaluateAvoidZoneTargets(
+        List<RepairTarget> targets,
+        IReadOnlyList<RouteAvoidZone> avoidZones,
+        IReadOnlyList<GeoPosition> points,
+        double[] cumDist,
+        double berth,
+        double totalLength,
+        double clearanceMeters,
+        CancellationToken cancellationToken)
+    {
+        var exclusionRadius = Math.Max(15.0, clearanceMeters + 10.0);
+        foreach (var zone in avoidZones)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (zSouth, zNorth, zWest, zEast, useLonBbox) = AvoidZoneBounds(zone);
+            var inSpan = false;
+            var spanStart = 0.0;
+            var spanEnd = 0.0;
+            List<GeoPosition>? spanPath = null;
+
+            void FlushSpan()
+            {
+                if (!inSpan || spanPath is null || spanPath.Count == 0)
+                {
+                    inSpan = false;
+                    spanPath = null;
+                    return;
+                }
+
+                targets.Add(new RepairTarget(spanStart, spanEnd, spanPath, exclusionRadius, HardExcludeOnFirstPass: false));
+                inSpan = false;
+                spanPath = null;
+            }
+
+            for (var k = 0; k + 1 < points.Count; k++)
+            {
+                var a = points[k];
+                var b = points[k + 1];
+                var segStartDist = cumDist[k];
+                var segEndDist = cumDist[k + 1];
+                var segLen = segEndDist - segStartDist;
+                if (segLen <= 1e-9 || segEndDist <= berth || segStartDist >= totalLength - berth)
+                {
+                    FlushSpan();
+                    continue;
+                }
+
+                if (Math.Max(a.Latitude, b.Latitude) < zSouth || Math.Min(a.Latitude, b.Latitude) > zNorth)
+                {
+                    FlushSpan();
+                    continue;
+                }
+
+                if (useLonBbox && Math.Abs(b.Longitude - a.Longitude) < 180
+                    && (Math.Max(a.Longitude, b.Longitude) < zWest || Math.Min(a.Longitude, b.Longitude) > zEast))
+                {
+                    FlushSpan();
+                    continue;
+                }
+
+                var steps = Math.Max(1, (int)Math.Ceiling(segLen / AvoidZoneSampleStepMeters));
+                for (var s = k == 0 ? 0 : 1; s <= steps; s++)
+                {
+                    var frac = (double)s / steps;
+                    var dist = segStartDist + (segLen * frac);
+                    if (dist <= berth || dist >= totalLength - berth)
+                    {
+                        FlushSpan();
+                        continue;
+                    }
+
+                    var pos = s == 0 ? a : s == steps ? b : PassageGeodesy.RhumbInterpolate(a, b, frac);
+                    if (IsInsideAvoidZone(zone, pos))
+                    {
+                        if (!inSpan)
+                        {
+                            inSpan = true;
+                            spanStart = dist;
+                            spanEnd = dist;
+                            spanPath = [pos];
+                        }
+                        else
+                        {
+                            spanEnd = dist;
+                            spanPath!.Add(pos);
+                        }
+                    }
+                    else
+                    {
+                        FlushSpan();
+                    }
+                }
+            }
+
+            FlushSpan();
+        }
+    }
+
+    private static (double South, double North, double West, double East, bool UseLonBbox) AvoidZoneBounds(RouteAvoidZone zone)
+    {
+        if (zone.Surface is { } surface)
+        {
+            double south = double.MaxValue, north = double.MinValue, west = double.MaxValue, east = double.MinValue;
+            foreach (var p in surface.ExteriorRing)
+            {
+                south = Math.Min(south, p.Latitude);
+                north = Math.Max(north, p.Latitude);
+                west = Math.Min(west, p.Longitude);
+                east = Math.Max(east, p.Longitude);
+            }
+
+            return (south, north, west, east, (east - west) < 180);
+        }
+
+        var center = zone.Center!.Value;
+        var radius = zone.RadiusMeters!.Value;
+        var dLat = (radius / PassageGeodesy.MetersPerDegreeLatitude) + 1e-4;
+        var maxAbsLat = Math.Min(89.9, Math.Max(Math.Abs(center.Latitude - dLat), Math.Abs(center.Latitude + dLat)));
+        var dLon = dLat / Math.Max(0.01, Math.Cos(maxAbsLat * Math.PI / 180));
+        var useLon = dLon < 90 && center.Longitude - dLon >= -180 && center.Longitude + dLon <= 180;
+        return (Math.Max(-90, center.Latitude - dLat), Math.Min(90, center.Latitude + dLat), center.Longitude - dLon, center.Longitude + dLon, useLon);
+    }
+
+    private static bool IsInsideAvoidZone(RouteAvoidZone zone, GeoPosition pos) =>
+        zone.Surface is { } surface
+            ? GeoGeometry.Contains(surface, pos)
+            : PassageGeodesy.GreatCircleDistanceMeters(zone.Center!.Value, pos) <= zone.RadiusMeters!.Value;
+
+    private static void AddTargetExclusions(
+        List<RepairExclusion> hardExclusions,
+        List<RepairExclusion> softExclusions,
+        IReadOnlyList<RepairTarget> targets)
+    {
+        foreach (var target in targets)
+        {
+            if (target.ExclusionPath.Count == 0 || !(target.ExclusionRadiusMeters > 0))
+            {
+                continue;
+            }
+
+            var exclusion = new RepairExclusion(target.ExclusionPath, target.ExclusionRadiusMeters);
+            if (target.HardExcludeOnFirstPass)
+            {
+                hardExclusions.Add(exclusion);
+            }
+            else
+            {
+                softExclusions.Add(exclusion);
+            }
+        }
+    }
+
+    private static int[] CountTargetsPerLeg(IReadOnlyList<RepairTarget> targets, double[] legCumDist)
+    {
+        var counts = new int[legCumDist.Length - 1];
+        foreach (var target in targets)
+        {
+            var isPoint = Math.Abs(target.EndDist - target.StartDist) <= 1e-6;
+            for (var k = 0; k < counts.Length; k++)
+            {
+                var overlaps = isPoint
+                    ? target.StartDist >= legCumDist[k] - 1e-6 && target.StartDist <= legCumDist[k + 1] + 1e-6
+                    : target.EndDist > legCumDist[k] + 1e-6 && target.StartDist < legCumDist[k + 1] - 1e-6;
+                if (overlaps)
+                {
+                    counts[k]++;
+                }
+            }
+        }
+
+        return counts;
+    }
+
+    private static double[] CollectIntactBoundaryDists(int[] boundaryIndices, double[] cumDist)
+    {
+        var dists = new List<double>(boundaryIndices.Length);
+        foreach (var idx in boundaryIndices)
+        {
+            if (idx >= 0 && idx < cumDist.Length)
+            {
+                dists.Add(cumDist[idx]);
+            }
+        }
+
+        return [.. dists];
+    }
+
+    private static List<RepairWindow> BuildSurgicalRepairWindows(
+        IReadOnlyList<RepairTarget> targets,
+        double[] cumDist,
+        double totalLength,
+        double[] intactBoundaryDists)
+    {
+        var raw = new List<RepairWindow>(targets.Count);
+        foreach (var target in targets)
+        {
+            var lead = Math.Max(RepairAnchorLeadMeters, target.ExclusionRadiusMeters + 200);
+            var leftBoundary = 0.0;
+            for (var b = 0; b < intactBoundaryDists.Length; b++)
+            {
+                if (intactBoundaryDists[b] < target.StartDist - 1e-3)
+                {
+                    leftBoundary = intactBoundaryDists[b];
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            var rightBoundary = totalLength;
+            for (var b = 0; b < intactBoundaryDists.Length; b++)
+            {
+                if (intactBoundaryDists[b] > target.EndDist + 1e-3)
+                {
+                    rightBoundary = intactBoundaryDists[b];
+                    break;
+                }
+            }
+
+            var wStart = Math.Max(leftBoundary, target.StartDist - lead);
+            var wEnd = Math.Min(rightBoundary, target.EndDist + lead);
+
+            var startVertex = LastVertexAtOrBefore(cumDist, wStart);
+            if (cumDist[startVertex] >= leftBoundary - 1e-6 && wStart - cumDist[startVertex] <= RepairAnchorSnapMeters)
+            {
+                wStart = Math.Max(leftBoundary, cumDist[startVertex]);
+            }
+
+            var endVertex = FirstVertexAtOrAfter(cumDist, wEnd);
+            if (cumDist[endVertex] <= rightBoundary + 1e-6 && cumDist[endVertex] - wEnd <= RepairAnchorSnapMeters)
+            {
+                wEnd = Math.Min(rightBoundary, cumDist[endVertex]);
+            }
+
+            if (wEnd > wStart + 1e-3)
+            {
+                raw.Add(new RepairWindow(wStart, wEnd));
+            }
+        }
+
+        if (raw.Count == 0)
+        {
+            return raw;
+        }
+
+        raw.Sort((a, b) => a.StartDist.CompareTo(b.StartDist));
+        var merged = new List<RepairWindow> { raw[0] };
+        for (var i = 1; i < raw.Count; i++)
+        {
+            var last = merged[^1];
+            var overlaps = raw[i].StartDist < last.EndDist - 1e-6;
+            var near = raw[i].StartDist <= last.EndDist + 100;
+            if (overlaps || (near && !HasIntactBoundaryBetween(intactBoundaryDists, last.EndDist, raw[i].StartDist)))
+            {
+                merged[^1] = new RepairWindow(last.StartDist, Math.Max(last.EndDist, raw[i].EndDist));
+            }
+            else
+            {
+                merged.Add(raw[i]);
+            }
+        }
+
+        return merged;
+
+        static bool HasIntactBoundaryBetween(double[] boundaries, double a, double b)
+        {
+            var lo = Math.Min(a, b) - 1e-6;
+            var hi = Math.Max(a, b) + 1e-6;
+            for (var k = 1; k < boundaries.Length - 1; k++)
+            {
+                if (boundaries[k] >= lo && boundaries[k] <= hi)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    private static (List<GeoPosition> Points, int[] BoundaryIndices) SplicePatchesWithBoundaries(
+        IReadOnlyList<GeoPosition> points,
+        double[] cumDist,
+        IReadOnlyList<RepairPatch> patches,
+        int[] oldBoundaryIndices)
+    {
+        var newBounds = new int[oldBoundaryIndices.Length];
+        Array.Fill(newBounds, -1);
+
+        var surviving = new List<(int OrigIdx, double OldDist)>(oldBoundaryIndices.Length);
+        for (var j = 0; j < oldBoundaryIndices.Length; j++)
+        {
+            var idx = oldBoundaryIndices[j];
+            if (idx < 0 || idx >= cumDist.Length)
+            {
+                continue;
+            }
+
+            var dist = cumDist[idx];
+            var bridged = false;
+            if (j > 0 && j < oldBoundaryIndices.Length - 1)
+            {
+                foreach (var patch in patches)
+                {
+                    if (patch.StartDist + 1e-6 < dist && dist < patch.EndDist - 1e-6)
+                    {
+                        bridged = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!bridged)
+            {
+                surviving.Add((j, dist));
+            }
+        }
+
+        var result = new List<GeoPosition>();
+        var nextSurviving = 0;
+
+        void MatchUpTo(double dist)
+        {
+            while (nextSurviving < surviving.Count && surviving[nextSurviving].OldDist <= dist + 1e-6)
+            {
+                newBounds[surviving[nextSurviving].OrigIdx] = result.Count - 1;
+                nextSurviving++;
+            }
+        }
+
+        void AppendSliceTracked(double fromDist, double toDist)
+        {
+            if (toDist <= fromDist + 1e-6)
+            {
+                if (result.Count == 0)
+                {
+                    result.Add(points[0]);
+                }
+
+                MatchUpTo(fromDist);
+                return;
+            }
+
+            var startPos = ExactVertexOrRound(points, cumDist, fromDist, PositionAtDistance(points, cumDist, fromDist));
+            AppendPoint(result, startPos);
+            MatchUpTo(fromDist);
+            for (var k = 1; k < points.Count - 1; k++)
+            {
+                if (cumDist[k] > fromDist + 1e-3 && cumDist[k] < toDist - 1e-3)
+                {
+                    AppendPoint(result, points[k]);
+                    MatchUpTo(cumDist[k]);
+                }
+            }
+
+            var endPos = ExactVertexOrRound(points, cumDist, toDist, PositionAtDistance(points, cumDist, toDist));
+            AppendPoint(result, endPos);
+            MatchUpTo(toDist);
+        }
+
+        var cursor = 0.0;
+        var totalLength = cumDist[^1];
+        foreach (var patch in patches)
+        {
+            AppendSliceTracked(cursor, patch.StartDist);
+            if (patch.Points.Count > 0)
+            {
+                AppendPoint(result, patch.Points[0]);
+                MatchUpTo(patch.StartDist);
+                for (var p = 1; p < patch.Points.Count; p++)
+                {
+                    AppendPoint(result, patch.Points[p]);
+                }
+
+                MatchUpTo(patch.EndDist);
+            }
+
+            cursor = patch.EndDist;
+        }
+
+        AppendSliceTracked(cursor, totalLength);
+        if (result.Count >= 2)
+        {
+            result[0] = points[0];
+            result[^1] = points[^1];
+        }
+
+        newBounds[0] = 0;
+        newBounds[^1] = result.Count - 1;
+        return (result, newBounds);
+    }
+
+    private static (List<GeoPosition> Points, int[] BoundaryIndices) ResolveFinalLegBoundaries(
+        GeoPosition[] origWaypoints,
+        IReadOnlyList<GeoPosition> bestPoints,
+        int[] boundaryIndices)
+    {
+        var points = new List<GeoPosition>(bestPoints);
+        var bounds = (int[])boundaryIndices.Clone();
+        bounds[0] = 0;
+        bounds[^1] = points.Count - 1;
+
+        var k = 1;
+        while (k < bounds.Length - 1)
+        {
+            if (bounds[k] >= 0)
+            {
+                k++;
+                continue;
+            }
+
+            var a = k - 1;
+            var b = k + 1;
+            while (b < bounds.Length - 1 && bounds[b] < 0)
+            {
+                b++;
+            }
+
+            var need = b - a - 1;
+            var leftIdx = bounds[a];
+            var rightIdx = bounds[b];
+            while (rightIdx - leftIdx - 1 < need)
+            {
+                // Insert a collinear midpoint on the longest sub-segment in [leftIdx, rightIdx]
+                // so every bridged leg retains at least two points without changing track geometry.
+                var bestSeg = leftIdx;
+                var bestLen = -1.0;
+                for (var s = leftIdx; s < rightIdx; s++)
+                {
+                    var len = PassageGeodesy.RhumbDistanceMeters(points[s], points[s + 1]);
+                    if (len > bestLen)
+                    {
+                        bestLen = len;
+                        bestSeg = s;
+                    }
+                }
+
+                var mid = RoundPosition(PassageGeodesy.RhumbInterpolate(points[bestSeg], points[bestSeg + 1], 0.5));
+                points.Insert(bestSeg + 1, mid);
+                rightIdx++;
+                for (var j = b; j < bounds.Length; j++)
+                {
+                    if (bounds[j] >= 0)
+                    {
+                        bounds[j]++;
+                    }
+                }
+            }
+
+            var prev = leftIdx;
+            for (var m = a + 1; m < b; m++)
+            {
+                var remaining = b - m;
+                var maxChoice = rightIdx - remaining;
+                var bestIdx = prev + 1;
+                var bestDist = double.MaxValue;
+                for (var v = prev + 1; v <= maxChoice; v++)
+                {
+                    var d = PassageGeodesy.GreatCircleDistanceMeters(points[v], origWaypoints[m]);
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        bestIdx = v;
+                    }
+                }
+
+                bounds[m] = bestIdx;
+                prev = bestIdx;
+            }
+
+            k = b;
+        }
+
+        return (points, bounds);
+    }
 
     private static double TotalRhumbDistanceMeters(IReadOnlyList<GeoPosition> points)
     {
@@ -2090,6 +3421,7 @@ public static class RoutePlanner
             None = 0,
             ProhibitedArea = 1,
             AvoidZone = 2,
+            WeatherOrCyclone = 4,
         }
 
         private readonly NavigabilityGrid _grid;
@@ -2160,6 +3492,7 @@ public static class RoutePlanner
             ApplyAreas(sources.Areas, at, cancellationToken);
             ApplyWarnings(sources.Warnings, at, cancellationToken);
             ApplyAvoidZones(cancellationToken);
+            ApplyWeather(sources.Weather, sources.Cyclones, at, cancellationToken);
 
             // A stop's own cell is always passable: the stop was moved to water at the berth depth on a finer grid.
             foreach (var s in stopCells)
@@ -3023,7 +4356,7 @@ public static class RoutePlanner
             {
                 for (var c = c0; c <= c1; c++)
                 {
-                    if (PlanarGeometry.Contains([surface], centres.PositionAt(r, c)))
+                    if (GeoGeometry.Contains(surface, centres.PositionAt(r, c)))
                     {
                         ApplyAvoidZoneCell((r * _cols) + c, mode);
                     }
@@ -3107,6 +4440,399 @@ public static class RoutePlanner
             }
         }
 
+        private void ApplyWeather(
+            IRouteWeatherSource? weatherSource,
+            IReadOnlyList<IRouteCyclone>? cyclones,
+            DateTimeOffset at,
+            CancellationToken cancellationToken)
+        {
+            if (_request.Weather is not { } weather)
+            {
+                return;
+            }
+
+            var end = weather.ForecastEnd is { } fe && fe > at ? fe : at;
+            var sampleTimes = BuildWeatherSampleTimes(at, end);
+
+            if (weatherSource is not null)
+            {
+                ApplyWeatherGrids(weatherSource, weather, sampleTimes, cancellationToken);
+            }
+
+            if (cyclones is { Count: > 0 })
+            {
+                ApplyCyclones(cyclones, weather, sampleTimes, cancellationToken);
+            }
+        }
+
+        private void ApplyWeatherGrids(
+            IRouteWeatherSource weatherSource,
+            RoutePlanWeather weather,
+            DateTimeOffset[] sampleTimes,
+            CancellationToken cancellationToken)
+        {
+            double? maxWindMps = weather.MaxWindKnots is { } wk && weatherSource.Carries(WeatherQuantity.WindSpeed)
+                ? Speed.FromKnots(wk).TotalMetresPerSecond
+                : null;
+            double? maxWaveM = weather.MaxWaveHeightMeters is { } wh && weatherSource.Carries(WeatherQuantity.SignificantWaveHeight)
+                ? wh
+                : null;
+            if (maxWindMps is null && maxWaveM is null)
+            {
+                return;
+            }
+
+            var stride = WeatherBlockStride();
+            var centres = _grid.Centres;
+            for (var r0 = 0; r0 < _rows; r0 += stride)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var r1 = Math.Min(_rows - 1, r0 + stride - 1);
+                var rMid = (r0 + r1) / 2;
+                for (var c0 = 0; c0 < _cols; c0 += stride)
+                {
+                    var c1 = Math.Min(_cols - 1, c0 + stride - 1);
+                    if (!BlockHasPassableCell(r0, r1, c0, c1))
+                    {
+                        continue;
+                    }
+
+                    var pos = centres.PositionAt(rMid, (c0 + c1) / 2);
+                    var exceeds = (maxWindMps is { } windLimit
+                        && ExceedsWeatherLimit(weatherSource.Locate(pos, WeatherQuantity.WindSpeed), windLimit, sampleTimes))
+                        || (maxWaveM is { } waveLimit
+                            && ExceedsWeatherLimit(weatherSource.Locate(pos, WeatherQuantity.SignificantWaveHeight), waveLimit, sampleTimes));
+                    if (!exceeds)
+                    {
+                        continue;
+                    }
+
+                    for (var r = r0; r <= r1; r++)
+                    {
+                        var rowBase = r * _cols;
+                        for (var c = c0; c <= c1; c++)
+                        {
+                            var idx = rowBase + c;
+                            if (_passable[idx])
+                            {
+                                SetPenalty(idx, WeatherPenalty);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void ApplyCyclones(
+            IReadOnlyList<IRouteCyclone> cyclones,
+            RoutePlanWeather weather,
+            DateTimeOffset[] sampleTimes,
+            CancellationToken cancellationToken)
+        {
+            var tc = weather.Cyclones ?? TropicalCycloneCheckSettings.Default;
+            var testedRadii = tc.TestedRadii;
+            var mustReviewInside = tc.EffectiveMustReviewInside;
+            var centres = _grid.Centres;
+            var gridMid = centres.PositionAt(_rows / 2, _cols / 2);
+            var gridHalfDiag = Math.Sqrt(((double)_rows * _rows) + ((double)_cols * _cols)) * 0.5 * _grid.CellMeters;
+            var nearbyThreshold = gridHalfDiag + WeatherCheckOptions.Default.CycloneNearbyMeters;
+
+            foreach (var cyclone in cyclones)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (cyclone.Track.Count > 0)
+                {
+                    var nearby = false;
+                    foreach (var p in cyclone.Track)
+                    {
+                        if (PassageGeodesy.GreatCircleDistanceMeters(gridMid, p) <= nearbyThreshold)
+                        {
+                            nearby = true;
+                            break;
+                        }
+                    }
+
+                    if (!nearby)
+                    {
+                        continue;
+                    }
+                }
+
+                var snapshots = new List<RouteCycloneAt>(sampleTimes.Length);
+                var anyInForecast = false;
+                foreach (var t in sampleTimes)
+                {
+                    if (cyclone.At(t) is { } snap)
+                    {
+                        snapshots.Add(snap);
+                        if (t >= cyclone.ForecastStart && t <= cyclone.ForecastEnd)
+                        {
+                            anyInForecast = true;
+                        }
+                    }
+                }
+
+                if (snapshots.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (var snap in snapshots)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    foreach (var radius in testedRadii)
+                    {
+                        if (snap.RadiiOf(radius) is not { } extent || !(extent.MaximumNauticalMiles > 0))
+                        {
+                            continue;
+                        }
+
+                        var hardBlock = mustReviewInside is { } m && radius >= m;
+                        MarkCycloneRadii(snap.Centre, extent, hardBlock, cancellationToken);
+                    }
+                }
+
+                if (anyInForecast)
+                {
+                    var stride = WeatherBlockStride();
+                    for (var r0 = 0; r0 < _rows; r0 += stride)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var r1 = Math.Min(_rows - 1, r0 + stride - 1);
+                        var rMid = (r0 + r1) / 2;
+                        for (var c0 = 0; c0 < _cols; c0 += stride)
+                        {
+                            var c1 = Math.Min(_cols - 1, c0 + stride - 1);
+                            if (!BlockHasPassableCell(r0, r1, c0, c1))
+                            {
+                                continue;
+                            }
+
+                            if (!cyclone.InCone(centres.PositionAt(rMid, (c0 + c1) / 2)))
+                            {
+                                continue;
+                            }
+
+                            for (var r = r0; r <= r1; r++)
+                            {
+                                var rowBase = r * _cols;
+                                for (var c = c0; c <= c1; c++)
+                                {
+                                    var idx = rowBase + c;
+                                    if (_passable[idx])
+                                    {
+                                        SetPenalty(idx, CycloneConePenalty);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void MarkCycloneRadii(
+            GeoPosition centre,
+            RouteCycloneRadii extent,
+            bool hardBlock,
+            CancellationToken cancellationToken)
+        {
+            var centres = _grid.Centres;
+            var halfCell = _grid.CellMeters * 0.5;
+            var maxMeters = (extent.MaximumNauticalMiles * PassageGeodesy.MetersPerNauticalMile) + halfCell;
+            var minMeters = Math.Min(
+                Math.Min(extent.NortheastNauticalMiles, extent.SoutheastNauticalMiles),
+                Math.Min(extent.SouthwestNauticalMiles, extent.NorthwestNauticalMiles)) * PassageGeodesy.MetersPerNauticalMile;
+
+            var dLat = maxMeters / PassageGeodesy.MetersPerDegreeLatitude;
+            var maxAbsLat = Math.Min(89.9, Math.Max(Math.Abs(centre.Latitude - dLat), Math.Abs(centre.Latitude + dLat)));
+            var dLon = dLat / Math.Max(0.01, Math.Cos(maxAbsLat * Math.PI / 180));
+
+            var r0 = Math.Max(0, (int)Math.Floor((centre.Latitude - dLat - centres.South) / centres.LatitudeStep));
+            var r1 = Math.Min(_rows - 1, (int)Math.Ceiling((centre.Latitude + dLat - centres.South) / centres.LatitudeStep));
+            if (r0 > r1)
+            {
+                return;
+            }
+
+            int c0, c1;
+            if (dLon >= 180)
+            {
+                c0 = 0;
+                c1 = _cols - 1;
+            }
+            else
+            {
+                var lonOffset = (((centre.Longitude - centres.West) + 540) % 360) - 180;
+                if (lonOffset + dLon < 0)
+                {
+                    lonOffset += 360;
+                }
+
+                c0 = Math.Max(0, (int)Math.Floor((lonOffset - dLon) / centres.LongitudeStep));
+                c1 = Math.Min(_cols - 1, (int)Math.Ceiling((lonOffset + dLon) / centres.LongitudeStep));
+            }
+
+            if (c0 > c1)
+            {
+                return;
+            }
+
+            const int block = 16;
+            for (var br0 = r0; br0 <= r1; br0 += block)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var br1 = Math.Min(r1, br0 + block - 1);
+                var brMid = (br0 + br1) / 2;
+                for (var bc0 = c0; bc0 <= c1; bc0 += block)
+                {
+                    var bc1 = Math.Min(c1, bc0 + block - 1);
+                    var blockRows = br1 - br0 + 1;
+                    var blockCols = bc1 - bc0 + 1;
+                    var blockHalfDiag = Math.Sqrt(((double)blockRows * blockRows) + ((double)blockCols * blockCols)) * 0.5 * _grid.CellMeters;
+                    var dMid = Wgs84Geodesy.GeodesicDistanceMetres(centre, centres.PositionAt(brMid, (bc0 + bc1) / 2));
+                    if (dMid > maxMeters + blockHalfDiag + _grid.CellMeters)
+                    {
+                        continue;
+                    }
+
+                    if (minMeters > 0 && dMid + blockHalfDiag < minMeters)
+                    {
+                        for (var r = br0; r <= br1; r++)
+                        {
+                            var rowBase = r * _cols;
+                            for (var c = bc0; c <= bc1; c++)
+                            {
+                                ApplyCycloneCell(rowBase + c, hardBlock);
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    for (var r = br0; r <= br1; r++)
+                    {
+                        var rowBase = r * _cols;
+                        for (var c = bc0; c <= bc1; c++)
+                        {
+                            var pos = centres.PositionAt(r, c);
+                            var dist = Wgs84Geodesy.GeodesicDistanceMetres(centre, pos);
+                            var inside = dist > 0
+                                ? dist <= (extent.ExtentToward(Wgs84Geodesy.GeodesicInitialBearingDegrees(centre, pos)) * PassageGeodesy.MetersPerNauticalMile) + halfCell
+                                : extent.MaximumNauticalMiles > 0;
+                            if (inside)
+                            {
+                                ApplyCycloneCell(rowBase + c, hardBlock);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void ApplyCycloneCell(int index, bool hardBlock)
+        {
+            if (hardBlock)
+            {
+                if (_berth[index])
+                {
+                    SetPenalty(index, BerthBlockedPenalty);
+                }
+                else
+                {
+                    if (_grid.Classes[index] == NavigabilityCellClass.Navigable)
+                    {
+                        SetBlockFlag(index, BlockFlags.WeatherOrCyclone);
+                    }
+
+                    _passable[index] = false;
+                }
+            }
+            else if (_passable[index])
+            {
+                SetPenalty(index, CycloneSoftRadiusPenalty);
+            }
+        }
+
+        private int WeatherBlockStride()
+        {
+            const double targetStepMeters = 1_000;
+            const double maxBlocks = 1_600;
+            var byMeters = Math.Max(1, (int)Math.Round(targetStepMeters / _grid.CellMeters));
+            var byGrid = Math.Max(1, Math.Min(_rows, _cols) / 8);
+            var stride = Math.Min(byMeters, byGrid);
+            var minForCap = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(((double)_rows * _cols) / maxBlocks)));
+            return Math.Max(stride, minForCap);
+        }
+
+        private bool BlockHasPassableCell(int r0, int r1, int c0, int c1)
+        {
+            for (var r = r0; r <= r1; r++)
+            {
+                var rowBase = r * _cols;
+                for (var c = c0; c <= c1; c++)
+                {
+                    if (_passable[rowBase + c])
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static DateTimeOffset[] BuildWeatherSampleTimes(DateTimeOffset start, DateTimeOffset end)
+        {
+            if (end <= start)
+            {
+                return [start];
+            }
+
+            const int maxSteps = 24;
+            var span = end - start;
+            var step = TimeSpan.FromTicks(Math.Max(TimeSpan.FromHours(1).Ticks, (span.Ticks + maxSteps - 1) / maxSteps));
+            var times = new List<DateTimeOffset>();
+            for (var t = start; t < end; t += step)
+            {
+                times.Add(t);
+            }
+
+            times.Add(end);
+            return [.. times];
+        }
+
+        private static bool ExceedsWeatherLimit(IReadOnlyList<IRouteWeatherSeries> series, double limitSi, DateTimeOffset[] times)
+        {
+            if (series.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (var time in times)
+            {
+                foreach (var s in series)
+                {
+                    if (WeatherCheck.Nearest(s, time) is not { } index)
+                    {
+                        continue;
+                    }
+
+                    if (s.ValueAt(index) is { } value && double.IsFinite(value))
+                    {
+                        if (value > limitSi)
+                        {
+                            return true;
+                        }
+
+                        break;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private void ApplyAreaCell(int index, AreaAction action)
         {
             if (action == AreaAction.HardBlock)
@@ -3179,7 +4905,7 @@ public static class RoutePlanner
                 for (var c = c0; c <= c1; c++)
                 {
                     var centre = centres.PositionAt(r, c);
-                    if (!PlanarGeometry.Contains([surface], centre) || IsSuperseded(cell, finerCells, centre))
+                    if (!GeoGeometry.Contains(surface, centre) || IsSuperseded(cell, finerCells, centre))
                     {
                         continue;
                     }
@@ -3445,7 +5171,7 @@ public static class RoutePlanner
             {
                 for (var c = c0; c <= c1; c++)
                 {
-                    if (PlanarGeometry.Contains([surface], centres.PositionAt(r, c)))
+                    if (GeoGeometry.Contains(surface, centres.PositionAt(r, c)))
                     {
                         _preferred[(r * _cols) + c] = true;
                         any = true;
@@ -3479,7 +5205,7 @@ public static class RoutePlanner
                 {
                     for (var c = c0; c <= c1; c++)
                     {
-                        if (PlanarGeometry.Contains([lane.Surface], centres.PositionAt(r, c)))
+                        if (GeoGeometry.Contains(lane.Surface, centres.PositionAt(r, c)))
                         {
                             _laneEast ??= new float[_rows * _cols];
                             _laneNorth ??= new float[_rows * _cols];
@@ -3530,6 +5256,7 @@ public static class RoutePlanner
             BridgeClearance,
             ProhibitedArea,
             AvoidZone,
+            WeatherOrCyclone,
             ClearanceTooWide,
         }
 
@@ -3911,6 +5638,11 @@ public static class RoutePlanner
                         result.Add(BlockCause.AvoidZone);
                     }
 
+                    if (flags.HasFlag(BlockFlags.WeatherOrCyclone))
+                    {
+                        result.Add(BlockCause.WeatherOrCyclone);
+                    }
+
                     if (result.Count == 0)
                     {
                         result.Add(BlockCause.ClearanceTooWide);
@@ -3931,6 +5663,7 @@ public static class RoutePlanner
             BlockCause.BridgeClearance => "bridge_clearance",
             BlockCause.ProhibitedArea => "prohibited_area",
             BlockCause.AvoidZone => "avoid_zone",
+            BlockCause.WeatherOrCyclone => "weather_or_cyclone",
             BlockCause.ClearanceTooWide => "clearance_too_wide",
             _ => "mixed",
         };

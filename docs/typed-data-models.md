@@ -56,6 +56,7 @@ the other ways to read each product.
 | Product | Typed root | Contents |
 |---|---|---|
 | S-122 | `S122MarineProtectedAreaDataset` | Marine protected areas, restricted areas and VTS areas, with typed information-type bindings. |
+| S-123 | `S123RadioServicesDataset` | Radio stations and radio service areas, with resolved information associations and `RadioInformationFor` (frequencies, broadcasts, service hours, contacts). |
 | S-124 | `S124NavigationalWarning` | One navigational warning: its preamble, parts and references. |
 | S-125 | `S125AtonDataset` | Marine aids to navigation, with status and quality information. |
 | S-127 | `S127MarineServicesDataset` | Marine resources and services. |

@@ -11,7 +11,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// instances, and concurrent multi-cell loads corrupted them — surfacing as
 /// <see cref="InvalidOperationException"/> ("Operations that change non-concurrent
 /// collections must have exclusive access") thrown from
-/// <c>S101PortrayalCatalogue.GetLuaSourceAsync</c>. The slots are now backed by
+/// <c>VectorPortrayalCatalogue.GetLuaSourceAsync</c>. The slots are now backed by
 /// <see cref="System.Collections.Concurrent.ConcurrentDictionary{TKey,TValue}"/>.
 /// </summary>
 public class PortrayalAssetCacheConcurrencyTests

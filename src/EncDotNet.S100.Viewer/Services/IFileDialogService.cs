@@ -58,10 +58,32 @@ internal interface IFileDialogService
     /// <summary>Picks a route file for Import route… (#960), filtered to <paramref name="patterns"/>.</summary>
     Task<string?> OpenRouteAsync(TopLevel? topLevel, IReadOnlyList<string> patterns);
 
+    /// <summary>Opens a file picker for a recording of sonar pings (#2161).</summary>
+    Task<string?> OpenSonarRecordingAsync(TopLevel? topLevel);
+
     /// <summary>Picks where Export… writes a route, suggesting <paramref name="suggestedName"/> (#960).</summary>
     /// <param name="topLevel">The window.</param>
     /// <param name="suggestedName">The suggested file name, with its extension.</param>
     /// <param name="formatName">The format, for the file type's label.</param>
     /// <param name="extension">The extension, with its dot.</param>
     Task<string?> SaveRouteAsync(TopLevel? topLevel, string suggestedName, string formatName, string extension);
+
+    /// <summary>Picks where the Watch panel's Export CSV… writes the traffic log (#2047).</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName);
+
+    /// <summary>Picks a JSON or CSV fleet file to import (#2149).</summary>
+    /// <param name="topLevel">The window.</param>
+    Task<string?> OpenFleetFileAsync(TopLevel? topLevel) => Task.FromResult<string?>(null);
+
+    /// <summary>Picks where to save an exported JSON fleet manifest (#2149).</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveFleetJsonAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
+
+    /// <summary>Picks where to save an exported CSV fleet table (#2149).</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveFleetCsvAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
 }

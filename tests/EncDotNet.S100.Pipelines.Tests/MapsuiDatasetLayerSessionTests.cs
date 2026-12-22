@@ -205,6 +205,8 @@ public sealed class MapsuiDatasetLayerSessionTests
         public DepthAdjustmentSample? At(double latitude, double longitude, int? depthDatum) => new(1.0);
 
         public bool Accepts(int? depthDatum) => true;
+
+        public DepthAdjustmentSample? ClearanceWaterLevelAt(double latitude, double longitude, int? soundingDatum) => null;
     }
 
     [Fact]

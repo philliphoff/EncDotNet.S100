@@ -28,6 +28,23 @@ public interface IHostedDatasetProcessor : IDatasetProcessor, IAsyncDisposable
     void UpdateArea(GeographicBounds? area);
 
     /// <summary>
+    /// Sets several separate areas, for a host that also wants data for places
+    /// that aren't in view. A source that fetches only one area gets the first.
+    /// </summary>
+    /// <param name="areas">The areas, at least one, the area in view first.</param>
+    void UpdateAreas(IReadOnlyList<GeographicBounds> areas) => UpdateArea(areas[0]);
+
+    /// <summary>
+    /// Sets the pinned vessel MMSIs that the source should keep tracking
+    /// regardless of the area in view. Sources that do not support pinned
+    /// targets ignore this call.
+    /// </summary>
+    /// <param name="mmsis">The MMSIs to keep pinned, replacing the previous set.</param>
+    void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis)
+    {
+    }
+
+    /// <summary>
     /// When the source last delivered data, or <see langword="null"/> before it
     /// has. A host compares it with <c>SourceRegistration.StaleAfter</c>.
     /// </summary>

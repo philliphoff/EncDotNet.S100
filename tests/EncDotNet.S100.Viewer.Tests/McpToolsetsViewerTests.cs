@@ -31,10 +31,12 @@ public class McpToolsetsViewerTests
         [typeof(PresentationMcpToolGroup)] = McpToolsets.Presentation,
         [typeof(RouteMcpToolGroup)] = McpToolsets.Routes,
         [typeof(ShellMcpToolGroup)] = McpToolsets.Ui,
+        [typeof(SonarMcpToolGroup)] = McpToolsets.Map,
         [typeof(TestHooksMcpToolGroup)] = McpToolsets.Ui,
         [typeof(TideDisplayMcpToolGroup)] = McpToolsets.Display,
         [typeof(TidesMcpToolGroup)] = McpToolsets.Tides,
         [typeof(ViewerStateMcpToolGroup)] = McpToolsets.Map,
+        [typeof(WatchMcpToolGroup)] = McpToolsets.Watch,
     };
 
     [Fact]
@@ -91,7 +93,7 @@ public class McpToolsetsViewerTests
         await host.Apply(ct);
 
         Assert.NotSame(first, host.Server);
-        Assert.Equal(["check_route", "plan_route", "get_navigability_grid"], await ToolNamesAsync(host, ct));
+        Assert.Equal(["check_route", "plan_route", "repair_route", "get_navigability_grid"], await ToolNamesAsync(host, ct));
     }
 
     private static async Task<IReadOnlyList<string>> ToolNamesAsync(McpServerHost host, CancellationToken ct)

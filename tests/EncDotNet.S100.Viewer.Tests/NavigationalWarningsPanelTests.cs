@@ -110,7 +110,7 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
         public ObjectInformationSelection Selection { get; } = new();
         public NavigationalWarningsViewModel Panel { get; }
 
-        public Fixture(bool viewTime = false, FakeProcessor? processor = null, IViewTime? time = null)
+        public Fixture(bool viewTime = false, FakeProcessor? processor = null, IViewTime? time = null, EncDotNet.S100.Viewer.Services.Watch.WatchAreaState? areas = null)
         {
             processor ??= new FakeProcessor("S-124",
                 (Warning("NAVAREA X", "112/26", "Drifting hazard", "Coral Sea", Oct(13, 6)), new GeoPosition(-15.2, 158.3)),
@@ -129,7 +129,8 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
                 viewport: new StaticCapabilityAccessor<IMapViewportController>(Viewport),
                 loader: Loader,
                 clock: new FixedClock(Now),
-                selection: Selection);
+                selection: Selection,
+                watchAreas: areas);
         }
 
         public NavigationalWarningRowItem Row(string number) =>
@@ -471,5 +472,92 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
         var missing = await tool.InvokeAsync("amsa.gml", "nope", TestContext.Current.CancellationToken);
         Assert.True(missing.TryGetError(out var error));
         Assert.IsType<InvalidArgument>(error);
+    }
+
+    // #2050: watch areas round three of the fixture's parts.
+    private static EncDotNet.S100.Viewer.Services.Watch.WatchAreaState WatchAreas()
+    {
+        var areas = new EncDotNet.S100.Viewer.Services.Watch.WatchAreaState(new ViewerSettings { IsReadOnly = true });
+        areas.Put(new EncDotNet.S100.Tracking.Watch.WatchArea("timor", "Timor", Box(-12, 127, -10, 129)), WatchAreaColour.Indigo);
+        areas.Put(new EncDotNet.S100.Tracking.Watch.WatchArea("phillip", "Port Phillip", Box(-38.5, 144.5, -37.8, 145.2)), WatchAreaColour.Magenta);
+        return areas;
+    }
+
+    private static GeoPosition[] Box(double south, double west, double north, double east) =>
+        [new(south, west), new(north, west), new(north, east), new(south, east)];
+
+    [Fact]
+    public void Area_filter_lists_only_the_parts_in_the_area()
+    {
+        var f = new Fixture(areas: WatchAreas());
+        Assert.True(f.Panel.HasAreaChoices);
+        Assert.Equal(["Timor", "Port Phillip"], f.Panel.AreaChoices.Select(c => c.Name));
+
+        f.Panel.AreaFilter = "timor";
+
+        // The text-only bulletin is in no area.
+        Assert.Equal("[NAVAREA X 1 AMSA] | 111/26", Shape(f.Panel));
+        Assert.Equal("1 of 5 in force in Timor", f.Panel.InForceText);
+        Assert.Equal("Timor", f.Panel.SelectedArea?.Name);
+
+        f.Panel.ClearAreaCommand.Execute(null);
+        Assert.Null(f.Panel.SelectedArea);
+        Assert.Equal("5 in force", f.Panel.InForceText);
+    }
+
+    [Fact]
+    public void Area_counts_follow_the_panels_time()
+    {
+        var f = new Fixture(viewTime: true, areas: WatchAreas());
+        var phillip = Assert.Single(WatchAreas().Current.Entries, e => e.Area.Id == "phillip").Area;
+        var changes = 0;
+        f.Panel.InForceChanged += (_, _) => changes++;
+
+        // 320/26 starts on 18 Oct: in force at the view time (20 Oct), not now (14 Oct).
+        Assert.Equal(1, f.Panel.CountInForce(phillip));
+        f.Panel.IsNowFilter = true;
+        Assert.Equal(0, f.Panel.CountInForce(phillip));
+        Assert.True(changes > 0);
+    }
+
+    [Fact]
+    public void Show_in_area_sets_the_filter_and_asks_for_the_panel()
+    {
+        var f = new Fixture(areas: WatchAreas());
+        var revealed = false;
+        f.Panel.RevealRequested += (_, _) => revealed = true;
+
+        f.Panel.ShowInArea("timor");
+
+        Assert.True(revealed);
+        Assert.Equal("timor", f.Panel.AreaFilter);
+    }
+
+    [Fact]
+    public void Removing_the_area_or_opening_a_part_outside_it_clears_the_filter()
+    {
+        var areas = WatchAreas();
+        var f = new Fixture(areas: areas);
+        f.Panel.AreaFilter = "timor";
+
+        Assert.True(f.Panel.Select(f.Service.Warnings.Single(w => w.Warning.Number == "112/26")));
+        Assert.Null(f.Panel.AreaFilter);
+
+        f.Panel.AreaFilter = "timor";
+        areas.Remove("timor");
+        Assert.Null(f.Panel.AreaFilter);
+        Assert.Equal(["Port Phillip"], f.Panel.AreaChoices.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void An_unknown_area_or_no_watch_areas_filter_nothing()
+    {
+        var f = new Fixture();
+        Assert.False(f.Panel.HasAreaChoices);
+
+        f.Panel.AreaFilter = "timor";
+
+        Assert.Null(f.Panel.AreaFilter);
+        Assert.Equal("5 in force", f.Panel.InForceText);
     }
 }

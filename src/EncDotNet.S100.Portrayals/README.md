@@ -37,6 +37,47 @@ another path. The provider disposes the source when you dispose it.
 - `PortrayalCatalogue` is the parsed model: symbols, line styles, area fills,
   colour profiles, pixmaps, style sheets, rule files, viewing groups, display
   modes, display planes and context parameters.
+- `VectorPortrayalCatalogue` is the vector-product catalogue every vector
+  product uses (S-101, S-401 and the GML products), whatever its rule
+  language. `Rules` lists the catalogue's rule files with the language their
+  `fileFormat` declares (S-100 Part 9 §9-13.3.31, case-insensitive; the file
+  extension when the value is neither `xslt` nor `lua`). `SelectEngine` picks
+  the engine and entry rule through `PortrayalEngineSelector`. It serves
+  compiled XSLT rules (with `xsl:include`s resolved case-insensitively and,
+  for files the catalogue doesn't list, fetched from `Rules/<sub-path>` or by
+  bare file name), Lua sources and context parameters, symbols, line styles,
+  area fills and palettes. The class is sealed: `ApplyOverlay` layers a
+  `CatalogueOverlay` of replacement or extra rule files over the upstream
+  files (which stay byte-identical, and which `ReadRuleFileAsync` and
+  `ReadCatalogueDocumentAsync` read), and compiled rules are cached per
+  overlay key. An overlay of `portrayal_catalogue.xml`
+  (`CatalogueOverlay.Document`) replaces the viewing groups, foundation mode,
+  viewing-group layers and display modes (S-100 Part 9 §9-13.3.12 to
+  §9-13.3.18) in `Document`, and rebinds the display modes to the viewing
+  groups over them; rules and assets still come from the upstream document.
+- `PortrayalWorkaround` records an upstream catalogue defect and how the
+  library works around it: an id, the reason, the upstream issue, a scope
+  (`CatalogueMatch`), the editions it was tested against and one
+  `PortrayalHook` (`InputFormHook` H0, `CatalogueOverlayHook` H1,
+  `EnginePreludeHook` H2, `DataViewDecoratorHook` H3,
+  `ContextParameterOverrideHook` H4, `InstructionTransformHook` H5; see the
+  [design note](../../docs/design/encoding-independent-portrayal.md) §6). A
+  hook's defect check (`PortrayalDefectChecks` has the common ones: a rule
+  file's hash, a missing rule file, text in a rule file, a viewing group the
+  rules emit that no display mode shows) decides whether it
+  applies, so a workaround switches itself off when upstream fixes the defect,
+  on any edition. `PortrayalWorkaroundSet.MatchAsync` matches a list once per
+  catalogue load against a `PortrayalWorkaroundContext`; the set reports each
+  `PortrayalWorkaroundOutcome` (`Applied`, `DefectAbsent`, `OutOfScope`,
+  `CheckFailed`), logs them through `Trace`, an `Activity` event and the
+  `s100.portrayal.workaround.count` counter, and gives the overlay, preludes,
+  input, decorators, bindings and transforms of the applied ones, with `Key`
+  for cache keys.
+- `ViewingGroupCoverage` finds the viewing groups a Lua catalogue's rules
+  emit, by a static scan of the rule files (`ScanLua`), and those no display
+  mode of the upstream document shows (`FindUnshownAsync`). Its
+  `AddUnshownGroupsToLayer` builds the H1 overlay entry that adds them to a
+  viewing-group layer (S-123's `s123.viewing-group-layer`).
 - `PortrayalCatalogueReader` parses portrayal catalogue XML from a stream or a
   file path.
 - `ColorProfileReader`, `LineStyleReader` and `AreaFillReader` parse individual
@@ -63,6 +104,19 @@ another path. The provider disposes the source when you dispose it.
   - `SetPath` and `SetSource` then raise `CataloguesChanged` with the
     product's `SpecRef`, so a cache keyed on the catalogue can drop its entry.
     A handler already sees the new catalogue and its new hash.
+  - `GetEffectiveCatalogueAsync(spec)` (and the blocking
+    `GetEffectiveCatalogue`) returns the `EffectivePortrayalCatalogue` the
+    product is drawn with: `Upstream` is the provider's document, `Document`
+    the one after the catalogue overlay of the portrayal workarounds that apply
+    (the same `VectorPortrayalCatalogue.Document` a dataset processor draws
+    with), `Workarounds` the matched set, and `AddedViewingGroups` the groups
+    the overlay declares that upstream doesn't, each with the ids of the
+    workarounds that add it. List viewing groups, layers and display modes
+    from `Document`. The manager builds it with the
+    `EffectivePortrayalCatalogueResolver` passed to its constructor
+    (`ProductRegistry.ResolveEffectiveCatalogueAsync` in
+    `EncDotNet.S100.Datasets.Pipelines`), once per product, and drops it with
+    the provider. Without a resolver, `Document` is `Upstream`.
 
 ## Code-defined portrayal
 
@@ -108,12 +162,43 @@ catalogue does:
   Mapsui renderer is `PortrayedDynamicFeatureRenderer`.
 - `VesselPortrayal` is the vessel symbology, for own-ship
   (`VesselPortrayal.OwnShip`) and AIS targets (`VesselPortrayal.Ais`,
-  coloured by ship type class): a six-minute course vector with an
-  arrowhead, and either a disc or, while the hull is at least 22 px long on
-  screen, the true-scale outline from `DynamicFeature.VesselGeometry` with a
-  cross at the antenna. The outline and disc switch by scale denominator, so
+  coloured by ship type class): a course vector with an arrowhead and a tick
+  across it at each time interval, the past track, and either a disc or,
+  while the hull is at least 22 px long on screen, the true-scale outline
+  from `DynamicFeature.VesselGeometry` (`DynamicVesselGeometry.Outline`), on
+  a halo, with a cross at the antenna. The outline and disc switch by scale denominator, so
   the switch is the same at every latitude, and the outline is drawn as a
-  line, as S-52 draws it.
+  line, as S-52 draws it. The vector and outline are solid while reports
+  keep coming, and dashed when the position is an estimate: the target is
+  `Coasting` or `Lost`, or `isPrediction` says the map's time is ahead of now.
+  A pinned target that has gone `Silent` draws a muted dashed outline or disc
+  with no course vector and a compact last-known age label.
+  Own-ship is orange (the S-52 orange by day, dimmed at night), with a white
+  halo by day and a dark one at dusk and night under its outline and disc. An
+  alerting target (`isDangerous`) keeps its colour
+  and gets a ring, its name or MMSI, the predicted distance and time, and a
+  labelled link between the two predicted positions. A vessel the host marks
+  gets a ring in the mark's colour and the mark's label after its name.
+  Two vessels that pass close to each other both get a ring and a name, and
+  one of them the labelled link: red, or grey when the pair is subdued.
+- `VesselPortrayalOptions` sets the length of the course vectors (six minutes
+  by default, zero for none), the time between their ticks
+  (`CourseVectorTickInterval`: by default the shortest of 1, 2, 5, 10, 15, 30
+  or 60 minutes that puts at most ten on a vector, zero for none), which vessels have a past track
+  (`VesselPastTracks`, plus `ExtraTrackFeatureIds` to keep trails on for
+  additional targets such as fleet members in `SelectedAndAlerts` mode),
+  optional background-traffic dimming (`Emphasize`, dimming non-matching
+  non-alert targets and suppressing their non-alert labels), the alert texts
+  (`VesselAlertText`) and the marked
+  vessels (`Marks`, a `VesselMarkProvider` that returns a `VesselMark`: one
+  of the `VesselMarkColour` values, none of which is the alert red or amber,
+  and a short label). `VesselPortrayal.MarkColourToken` names a mark colour's
+  palette token, so a host can show the same colour elsewhere. `Approaches`
+  returns a vessel's `VesselApproach`es with other vessels; while one is
+  selected, the vessel's course vector ends at the closest approach.
+  `VesselPortrayal.With` returns a portrayal with other options. A vector
+  always reaches where the vessel will be after the whole time, however fast
+  it is.
 - `ApplicationContentScope.For(style, version)` is the style's part of the
   tile disk-cache content scope: the style name and version plus the toolkit
   assembly's version. A code-defined style has no catalogue files to hash, so

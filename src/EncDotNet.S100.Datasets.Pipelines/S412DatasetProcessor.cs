@@ -5,16 +5,16 @@ using EncDotNet.S100.Datasets.S412;
 using EncDotNet.S100.Datasets.S412.DataModel;
 using EncDotNet.S100.Datasets.S412.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// <see cref="IDatasetProcessor"/> for WMO S-412 Marine Weather Warnings GML
-/// datasets. Drives the standard S-100 Part 9 XSLT vector portrayal pipeline
-/// inherited from <see cref="GmlDatasetProcessorBase{TFeature}"/>.
+/// datasets. Drives the S-100 vector portrayal pipeline (Part 9 XSLT or Part 9a Lua, whichever the catalogue uses)
+/// inherited from <see cref="VectorDatasetProcessor{TFeature}"/>.
 /// S-412 is a draft WMO product; its datasets are validated with
 /// <see cref="S412MarineWeatherWarningRules"/>, whose rules are all warnings.
 /// </summary>
@@ -37,18 +37,19 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// directly.
 /// </para>
 /// </remarks>
-public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>, ITimeAwareDatasetProcessor
+public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, ITimeAwareDatasetProcessor
 {
-    private static readonly IReadOnlySet<string> NoneHidden = new HashSet<string>(StringComparer.Ordinal);
-
     private readonly S412Dataset _dataset;
     private readonly S412MarineWeatherWarnings _warnings;
     private readonly TimeSemantics _timeSemantics;
-    private IReadOnlySet<string> _undrawn = NoneHidden;
+
     /// <inheritdoc />
     protected override string ProductDescription => "Marine Weather Warnings";
     /// <inheritdoc />
     protected override IReadOnlyList<S412Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S412DatasetData(_dataset);
@@ -65,12 +66,23 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
     /// Optional source of the S-412 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
+    /// </param>
     public S412DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -85,13 +97,17 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -100,13 +116,18 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            new S412PortrayalCatalogue(catalogueManager.GetProvider("S-412")),
-            featureCatalogueManager?.GetDecoder("S-412"),
+            PortrayalProfiles.S412,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-412")
+            "S-412",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -152,24 +173,6 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
     protected override ValidationReport? ValidateDataset() =>
         S412MarineWeatherWarningRules.Validate(_warnings);
 
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S412Feature>(_dataset.Features);
-
-    /// <summary>
-    /// Leaves out the warnings not in force at the context's time step, so the
-    /// portrayal rules see only those drawn.
-    /// </summary>
-    /// <param name="context">The render context, if any.</param>
-    protected override IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context)
-    {
-        var undrawn = UndrawnAt(context?.TimeStep);
-        _undrawn = undrawn;
-        return undrawn.Count == 0
-            ? CreateFeatureXmlSource()
-            : new GmlFeatureXmlSource<S412Feature>([.. _dataset.Features.Where(f => !undrawn.Contains(f.Id))]);
-    }
-
     /// <summary>Draws nothing, with a status line, when no warning is in force at the time step.</summary>
     /// <param name="context">The render context, if any.</param>
     /// <returns>The status line, or <c>null</c> to render.</returns>
@@ -178,28 +181,31 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
         if (context?.TimeStep is not { } step || _dataset.Features.Count == 0)
             return null;
 
-        var undrawn = UndrawnAt(step);
-        if (undrawn.Count < _dataset.Features.Count)
+        if (UndrawnAt(step).Count < _dataset.Features.Count)
             return null;
 
-        _undrawn = undrawn;
         return $"S-412 Marine Weather Warnings — {FileName}\nHidden (no warning in force at {step:u})";
     }
 
     /// <inheritdoc />
-    protected override bool IsPickable(S412Feature feature) => !_undrawn.Contains(feature.Id);
+    /// <remarks>
+    /// The warnings not in force at the context's time step. The base filters
+    /// the data view with them, so the portrayal rules see only the warnings
+    /// drawn, whichever engine runs them.
+    /// </remarks>
+    protected override IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) => UndrawnAt(context?.TimeStep);
 
     /// <summary>The ids of the features a render at <paramref name="timeStep"/> leaves out.</summary>
     /// <param name="timeStep">The time step, or <c>null</c> to draw every warning.</param>
     internal IReadOnlySet<string> UndrawnAt(DateTime? timeStep)
     {
         if (timeStep is not { } step)
-            return NoneHidden;
+            return NoFeatures;
 
         var time = new DateTimeOffset(DateTime.SpecifyKind(step, DateTimeKind.Utc));
         var drawn = _warnings.DrawnAt(time).Select(w => w.Id).ToHashSet(StringComparer.Ordinal);
         var undrawn = _dataset.Features.Where(f => !drawn.Contains(f.Id)).Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
-        return undrawn.Count == 0 ? NoneHidden : undrawn;
+        return undrawn.Count == 0 ? NoFeatures : undrawn;
     }
 
     // How long the last step stays valid: the longest gap between steps, or

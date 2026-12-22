@@ -40,6 +40,23 @@ internal sealed class MainViewModel : ViewModelBase
     public MapToolsViewModel MapTools { get; }
 
     /// <summary>
+    /// Escape: ends the active map tool; with none active, leaves the
+    /// Chart Only. One command, because the window's key binding marks
+    /// the key handled before a second handler would see it.
+    /// </summary>
+    public System.Windows.Input.ICommand EscapeCommand => _escapeCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(Escape);
+
+    private System.Windows.Input.ICommand? _escapeCommand;
+
+    private void Escape()
+    {
+        if (MapTools.Tools.ActiveTool is not null)
+            MapTools.ExitPickModeCommand.Execute(null);
+        else if (Layout.IsChartOnly)
+            Layout.IsChartOnly = false;
+    }
+
+    /// <summary>
     /// The application-scoped editable route store. Exposed so the host
     /// window can drive the persistent route overlay and the routes side
     /// panel can bind to it.

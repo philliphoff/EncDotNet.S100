@@ -1,8 +1,8 @@
 using System.Text;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.TestSupport;
@@ -40,14 +40,14 @@ public class S125AtonPortrayalTests
         var dataset = S125Dataset.Open(TestData("aton_us4va1bf.gml"));
 
         var sectored = dataset.Features.First(f => f.FeatureType == "LightSectored");
-        var sector = Assert.Single(sectored.AttributeTree, a => a.Code == "sectorCharacteristics");
-        var lightSector = sector.Children.First(c => c.Code == "lightSector");
+        var sector = Assert.Single(sectored.Attributes, a => a.Code == "sectorCharacteristics");
+        var lightSector = sector.SubAttributes.First(c => c.Code == "lightSector");
         Assert.True(lightSector.IsComplex);
-        Assert.Contains(lightSector.Children, c => c.Code == "colour" && c.Value is not null);
-        Assert.Contains(lightSector.Children, c => c.Code == "directionalCharacter" && c.IsComplex);
+        Assert.Contains(lightSector.SubAttributes, c => c.Code == "colour" && c.Value is not null);
+        Assert.Contains(lightSector.SubAttributes, c => c.Code == "directionalCharacter" && c.IsComplex);
 
         // A multi-colour aid keeps every colour occurrence, in order.
-        Assert.Contains(dataset.Features, f => f.AttributeTree.Count(a => a.Code == "colour") > 1);
+        Assert.Contains(dataset.Features, f => f.Attributes.Count(a => a.Code == "colour") > 1);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class S125AtonPortrayalTests
 
         Assert.Equal("LateralBuoy", aid.S101FeatureType);
         var topmark = Assert.Single(aid.Attributes, a => a.Code == "topmark");
-        Assert.Equal("1", topmark.Children.Single(c => c.Code == "topmarkDaymarkShape").Value);
-        Assert.Equal("4", topmark.Children.Single(c => c.Code == "colour").Value);
+        Assert.Equal("1", topmark.SubAttributes.Single(c => c.Code == "topmarkDaymarkShape").Value);
+        Assert.Equal("4", topmark.SubAttributes.Single(c => c.Code == "colour").Value);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class S125AtonPortrayalTests
 
         // Pre-1.0 objectName / MMSICode spellings reach the S-101 rules.
         var landmark = aids.First(a => a.Source.Id == "lm_capehenry");
-        Assert.Contains(landmark.Attributes, a => a.Code == "featureName" && a.Children.Any(c => c.Code == "name"));
+        Assert.Contains(landmark.Attributes, a => a.Code == "featureName" && a.SubAttributes.Any(c => c.Code == "name"));
         Assert.Contains(aids.First(a => a.Source.Id == "pais_1").Attributes, a => a.Code == "mMSICode");
 
         // S-101 RecommendedTrack binds the simple orientationValue; S-101
@@ -108,7 +108,7 @@ public class S125AtonPortrayalTests
         var track = aids.Single(a => a.S101FeatureType == "RecommendedTrack");
         Assert.Equal("315", track.Attributes.Single(a => a.Code == "orientationValue").Value);
         var line = aids.Single(a => a.S101FeatureType == "NavigationLine");
-        Assert.Equal("045", line.Attributes.Single(a => a.Code == "orientation").Children.Single().Value);
+        Assert.Equal("045", line.Attributes.Single(a => a.Code == "orientation").SubAttributes.Single().Value);
     }
 
     [Fact]
@@ -125,31 +125,74 @@ public class S125AtonPortrayalTests
         Assert.Equal("PhysicalAISAidToNavigation", aid.S101FeatureType);
     }
 
-    [Theory]
-    [InlineData("", 2)]
-    [InlineData("sectorCharacteristics:1", 2)]
-    [InlineData("sectorCharacteristics:1;lightSector:2", 1)]
-    [InlineData("sectorCharacteristics:1;lightSector:3", 0)]
-    [InlineData("sectorCharacteristics", 0)]
-    [InlineData("sectorCharacteristics:x", 0)]
-    public void ResolveScope_NavigatesPart9AAttributePaths(string path, int expectedCount)
+    [Fact]
+    public void View_SharesOnePointBetweenCoLocatedAids()
     {
-        S125AttributeNode Sector(string colour) => new()
-        {
-            Code = "lightSector",
-            Children = [new S125AttributeNode { Code = "colour", Value = colour }],
-        };
-        IReadOnlyList<S125AttributeNode> tree =
-        [
-            new S125AttributeNode { Code = "sectorCharacteristics", Children = [Sector("1"), Sector("3")] },
-            new S125AttributeNode { Code = "height", Value = "12" },
-        ];
+        var dataset = Parse($"""
+            <S125:member><S125:LateralBuoy gml:id="buoy">{Point("b", 36.9, -76.0)}
+              <S125:categoryOfLateralMark>1</S125:categoryOfLateralMark>
+            </S125:LateralBuoy></S125:member>
+            <S125:member><S125:LightAllAround gml:id="light">{Point("l", 36.9, -76.0)}
+              <S125:colour>3</S125:colour>
+            </S125:LightAllAround></S125:member>
+            <S125:member><S125:LateralBuoy gml:id="other">{Point("o", 37.0, -76.0)}
+              <S125:categoryOfLateralMark>2</S125:categoryOfLateralMark>
+            </S125:LateralBuoy></S125:member>
+            """);
 
-        var scope = S125AtonLuaDataProvider.ResolveScope(tree, path);
+        var view = new S125AtonPortrayalView(dataset, S101Fc.Value);
 
-        Assert.Equal(expectedCount, scope.Count);
-        if (path.EndsWith("lightSector:2", StringComparison.Ordinal))
-            Assert.Equal("3", scope.Single().Value);
+        Assert.Equal(3, view.FeatureHandles.Length);
+        Assert.True(view.InformationHandles.IsEmpty);
+        var buoy = Assert.Single(view.GetSpatialAssociations(0)).Spatial;
+        var light = Assert.Single(view.GetSpatialAssociations(1)).Spatial;
+        var other = Assert.Single(view.GetSpatialAssociations(2)).Spatial;
+        Assert.Equal(buoy, light);
+        Assert.NotEqual(buoy, other);
+        Assert.Equal([0, 1], view.GetFeaturesUsingSpatial(buoy).ToArray());
+        Assert.Equal([2], view.GetFeaturesUsingSpatial(other).ToArray());
+        Assert.IsType<SpatialPoint>(view.GetSpatial(buoy));
+    }
+
+    [Fact]
+    public void View_MapsStructureEquipmentRoles()
+    {
+        var dataset = Parse($"""
+            <S125:member><S125:LateralBeacon gml:id="beacon">{Point("b", 36.9, -76.0)}
+              <S125:categoryOfLateralMark>1</S125:categoryOfLateralMark>
+              <S125:child xlink:href="#light"/>
+            </S125:LateralBeacon></S125:member>
+            <S125:member><S125:LightAllAround gml:id="light">{Point("l", 36.9, -76.0)}
+              <S125:colour>3</S125:colour>
+              <S125:parent xlink:href="#beacon"/>
+            </S125:LightAllAround></S125:member>
+            """);
+
+        var view = new S125AtonPortrayalView(dataset, S101Fc.Value);
+
+        Assert.Equal(
+            [new PortrayalAssociation(PortrayalAssociationKind.Feature, "StructureEquipment", "theEquipment", 1)],
+            view.GetAssociations(0));
+        Assert.Equal(
+            [new PortrayalAssociation(PortrayalAssociationKind.Feature, "StructureEquipment", "theStructure", 0)],
+            view.GetAssociations(1));
+    }
+
+    [Theory]
+    [InlineData("sectorCharacteristics:1;lightSector:1", "colour", 1)]
+    [InlineData("sectorCharacteristics:1;lightSector:99", "colour", 0)]
+    [InlineData("sectorCharacteristics", "colour", 0)]
+    [InlineData("sectorCharacteristics:x", "colour", 0)]
+    public void View_ReadsPart13AttributePaths(string path, string code, int expectedCount)
+    {
+        var dataset = S125Dataset.Open(TestData("aton_us4va1bf.gml"));
+        var view = new S125AtonPortrayalView(dataset, S101Fc.Value);
+        var sectored = dataset.Features.First(f => f.FeatureType == "LightSectored");
+        Assert.True(view.TryGetHandle(sectored.Id, out var handle));
+
+        Assert.Equal("LightSectored", view.GetCode(handle));
+        Assert.Equal(expectedCount, view.GetSimpleAttribute(handle, path, code).Count);
+        Assert.True(view.GetComplexAttributeCount(handle, "sectorCharacteristics:1", "lightSector") > 0);
     }
 
     [Fact]
@@ -205,7 +248,7 @@ public class S125AtonPortrayalTests
         var engine = TestLuaEngine.Create();
         var manager = new PortrayalCatalogueManager();
         manager.SetSource("S-101", Specification.CreatePortrayalCatalogueSource("S-101"));
-        var catalogue = new S101PortrayalCatalogue(manager.GetProvider("S-101"), engine);
+        var catalogue = new VectorPortrayalCatalogue(manager.GetProvider("S-101"), "S-101");
         var executor = new S125AtonLuaRuleExecutor(engine, dataset, catalogue, S101Fc.Value);
         return await executor.ExecuteAsync(MarinerSettings.Default);
     }

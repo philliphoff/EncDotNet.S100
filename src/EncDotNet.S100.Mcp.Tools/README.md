@@ -105,8 +105,10 @@ These read an `IDatasetCatalog` and never change it.
 | `DescribeFeatureTool` | `describe_feature` | Describes one feature, by dataset and feature ID. `IncludeGeometry = false` replaces an S-101 geometry's coordinates with counts (`WithoutCoordinates`). |
 | `DescribeFeatureTypeTool` | `describe_feature_type` | Lists a product's feature types, or one type's attributes and allowed values, from the bundled feature catalogue. It needs no catalog or loaded dataset. |
 | `SampleTool` | `sample` | Samples a quantity at a point or along a polyline (vertices, or every `SpacingMeters`). `Depth` is charted depth by the route check's rule (S-102, else the finest S-101 cell), with the water mask and, at a time, the water level and available depth, from the host's `RouteCheckSourceCache`. `WaterLevel`, `Current` and `Weather` sample S-104, S-111 and GRIB2 or NetCDF at one time or over a time window, or any product whose catalog payload implements `ICoverageSampler` (its values come back as `CoverageFieldsSample` fields with quantity and unit). A point along a polyline with no value has an error instead of failing the whole call. Given the host's map draw states, a water level, current or weather request with no time uses the map's time (`SampleRequest.Map` names one of several maps). |
+| `SampleCrossSectionTool` | `sample_cross_section` | Evaluates a `CrossSection` between two positions for a needed depth, at one time and optionally over a window: the navigable width, stretches, gaps, dangers, thinned samples, sources and confidence. With no time it uses the map's time, else the first water-level step on the line, else now. |
 | `NavigabilityGridTool` | `get_navigability_grid` | Builds a `NavigabilityGrid` over a box and summarises it; writes the grid (NumPy or raw) to a `ResultFileStore`, which serves it as an `s100://grids/{id}` resource and expires old grids. |
 | `PlanRouteTool` | `plan_route` | Plans a route through stops with `RoutePlanner` on the navigability grid, moving stops to navigable water, then checks it with `CheckRouteTool` and summarises the check. With `RouteName` and a host `IPassageRouteWriter`, creates the route. |
+| `RepairRouteTool` | `repair_route` | Surgically repairs an existing polyline or host route (through `IPassageRouteProvider`) with `RoutePlanner.Repair`, keeping clean legs untouched and locally detouring stretches hitting hazards, prohibited areas, active warnings or `avoidZones`, then summarises `CheckRouteTool`. With `RouteName` and a host `IPassageRouteWriter`, creates the repaired route. |
 | `CheckRouteTool` | `check_route` | Checks a polyline or a host route (through `IPassageRouteProvider`) with `RouteChecker`: charts, areas, S-124 warnings and, with a draft, under-keel clearance. Returns the whole `RouteCheckReport` as a `CheckRouteResult`; `CheckRouteResult.From` projects a report you ran yourself. |
 
 The vector tools (`identify_features`, `nearest_features`, `query_features`
@@ -115,9 +117,11 @@ S-401, S-57 (through its S-101 translation) and the GML products. For S-101,
 S-401 and S-57, the feature type is the acronym, such as `LIGHTS`, and the
 feature ID is the record ID.
 
-`query_features` attribute predicates are ANDed together and compare a
-feature's simple attributes, with the attribute code matched without regard to
-case. The operators are `Exists`, `NotExists`, `Eq`, `Ne`, `Contains`,
+`query_features` attribute predicates are ANDed together and compare the
+first non-empty value of a feature's simple attribute, with the attribute code
+matched without regard to case. A dotted code such as `featureName.name` tests
+a sub-attribute of the first complex attribute of each code on the path, as
+`includeAttributes` names them. The operators are `Exists`, `NotExists`, `Eq`, `Ne`, `Contains`,
 `StartsWith`, `Gt`, `Ge`, `Lt` and `Le`. The numeric operators compare both
 sides as numbers. Over MCP, the `attributes` parameter takes either a map of
 code to value, which tests equality, or an array of
@@ -171,6 +175,51 @@ a `RouteCheckSourceCache` with tide predictions, fill S-104 gaps with a
 tide prediction and S-111 gaps with a tidal current prediction, and say so in
 the result's `Source`. To build them as MCP tools, use `TideMcpTools` in
 [`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
+
+### Watch tools
+
+These are in the `Watch/` folder and read the shore watch through two host
+seams: `IShoreWatch`, which returns a `ShoreWatchSnapshot` of the
+`EncDotNet.S100.Tracking.Watch` types (the `WatchAreaSet`, the sectors the
+operator covers, and what `AreaEncounterMonitor`, `ReportingMonitor` and
+`AnchorWatch` found) and adds areas and answers reports, and
+`IVesselTagging`, which keeps the operator's vessel tags. The tools only
+translate; whether an item is in the operator's sectors comes from
+`WatchSectorSelection`.
+
+| Type | MCP name | What it does |
+|---|---|---|
+| `ListWatchAreasTool` | `list_watch_areas` | Lists the watch areas with their limits, sectors and reporting lines. |
+| `AddWatchAreaTool` | `add_watch_area` | Watches a charted area by feature id, or adds a drawn polygon. |
+| `ListEncountersTool` | `list_encounters` | Lists close approaches between vessels in the areas. |
+| `ListReportsTool` | `list_reports` | Lists the reporting items, due, overdue and answered. |
+| `AnswerReportTool` | `answer_report` | Answers a reporting item. |
+| `ListAnchoredTool` | `list_anchored` | Lists the vessels at anchor, with swing circle, dragging and anchorage. |
+| `TagVesselTool` | `tag_vessel` | Sets a vessel's tags and note. |
+
+SoundCharts runs them over its Watch panel's services. To build them as MCP
+tools, use `WatchMcpTools` in
+[`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
+[Watch tools](../../docs/mcp-server.md#watch-tools) describes them.
+
+### Sonar tools
+
+These are in the `Sonar/` folder and read a live forward-looking sonar through
+one host seam, `ILiveSonar`: `Read` returns a `LiveSonarSnapshot` with the
+swath's metadata and the last `LookAheadReport`, and `ReadAt` a
+`LiveDepthReading` from the host's `LookAheadEvaluator`. The tools only
+translate, so they agree with the evaluator and, for the charted depth and
+water level, with `SampleTool`.
+
+| Type | MCP name | What it does |
+|---|---|---|
+| `GetSonarStatusTool` | `get_sonar_status` | Reads the sonar's status, source, inputs, swath and vertical reference. |
+| `SampleSonarDepthTool` | `sample_sonar_depth` | Reads the observed depth at a place beside the charted depth. |
+| `ListSonarFindingsTool` | `list_sonar_findings` | Lists too little water and differences from the chart ahead. |
+
+To build them as MCP tools, use `SonarMcpTools` in
+[`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
+[Sonar tools](../../docs/mcp-server.md#sonar-tools) describes them.
 
 ### Viewer-only tools
 

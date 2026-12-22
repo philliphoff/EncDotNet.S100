@@ -26,8 +26,8 @@ internal interface IActivityTab : System.ComponentModel.INotifyPropertyChanged
     /// <summary>
     /// Whether this tab is currently visible in the activity bar. Tabs
     /// registered with an <see cref="ITabVisibilitySource"/> toggle this
-    /// dynamically (e.g. the Helm tab is shown only while own-vessel
-    /// tracking is enabled); tabs without a source are always visible.
+    /// dynamically (e.g. the Vessels tab is shown only while an
+    /// AIS entry is loaded); tabs without a source are always visible.
     /// Implementations raise <see cref="System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/>
     /// when this changes so the activity-bar binding and
     /// <see cref="MainViewModel"/> selection fix-up can react.
@@ -135,4 +135,12 @@ internal interface IActivityTab : System.ComponentModel.INotifyPropertyChanged
 
     /// <summary>The badge's accessible name, e.g. "3 new".</summary>
     string BadgeName => string.Empty;
+
+    /// <summary>Whether the badge is red rather than the accent colour.</summary>
+    bool IsBadgeUrgent => false;
+
+    /// <summary>The button's accessible name with the badge's, e.g. "Vessels, 3 new close approaches".</summary>
+    string NameWithBadge => HasBadge
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.ActivityBar_NameWithBadgeFormat, Name, BadgeName)
+        : Name;
 }

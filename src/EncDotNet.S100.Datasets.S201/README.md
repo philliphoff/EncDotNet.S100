@@ -60,27 +60,33 @@ foreach (var diagnostic in diagnostics)
   or on an open dataset) returns the declared product specification and the WGS
   84 extent of the feature geometry without running portrayal. The extent is
   `null` when no feature has geometry.
-- **`S201Feature`**: a feature with its type code, geometry, simple and complex
-  attributes, information references and feature references. It implements
-  `IS100Feature`.
+- **`S201Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`) and references. It implements `IS100Feature`.
+  `References` holds every association as a `GmlReference`;
+  `InformationReferences` and `FeatureReferences` split them by whether the
+  target is an information type, such as equipment's `parent` link to its
+  host structure.
 - **`S201InformationType`**: an information type, such as
   `AtonStatusInformation`, `PositioningInformation`, `AtoNFixingMethod` or
   `SpatialQuality`. It implements `IS100InformationType`.
-- **`S201InformationReference`**: a link from a feature to an information
-  type, read from an `xlink:href` attribute.
-- **`S201FeatureReference`**: a link from a feature to another feature, such as
-  equipment to its host structure, read from an `xlink:href` attribute.
-- **`S201ComplexAttribute`**: a complex attribute's sub-attributes. It
-  implements `IS100ComplexAttribute`.
 - **`S201AtonInventory`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S201AtonRules`**: the validation rule set. See [Validate](#validate).
-- **`S201FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S201Dataset` to the S-100 Part 9 FeatureXML form (`Dataset/Features/*` and
-  `Dataset/InformationTypes/*`) that the S-201 XSLT rules match against.
-- **`S201PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  bundled catalogue's XSLT rules, symbols, line styles, area fills and colour
-  palettes.
+- **`S201ListedValueDataView`**: a decorator over the dataset's
+  `IPortrayalDataView` that presents listed values encoded as labels
+  (`Starboard-Hand Lateral Mark`) as the Feature Catalogue codes the upstream
+  XSLT matches (`2`), and adds the `buoyShape` and `colour` IALA-A defaults a
+  buoy or beacon with only a category needs for a specific symbol. Codes and
+  unknown values pass through. The `s201.listed-value-codes` portrayal
+  workaround (`S201PortrayalWorkarounds.ListedValueCodes`, a data-view
+  decorator registered on `PortrayalProfiles.S201`) applies it, so both
+  engines see the same values; Core's `FeatureXmlWriter` writes the Part 9
+  FeatureXML (`Dataset/Features/*` and `Dataset/InformationTypes/*`) from it.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`), opened with the `PortrayalProfiles.S201` entry rule
+  `main_PaperChart`: it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader recognizes features by namespace, so it doesn't need a list of the
 62 concrete S-201 feature types. It splits xlinks into two kinds:
@@ -212,6 +218,7 @@ foreach (var finding in report.Findings)
 | `S201-R-5.1` | Warning | Equipment resolves to a host structure through `StructureEquipment`. |
 | `S201-R-6.1` | Warning | Each `AtonAggregation` or `AtonAssociation` references at least two aids. |
 | `S201-R-6.2` | Error | Every `AtonAggregation` and `AtonAssociation` peer xlink resolves. |
+| `S201-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 an aid's position with an S-101 chart, aren't included. Problems found while

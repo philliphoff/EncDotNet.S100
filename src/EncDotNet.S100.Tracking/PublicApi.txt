@@ -1,0 +1,977 @@
+namespace EncDotNet.S100.Tracking
+{
+    public enum ColregsEncounterKind
+    {
+        None = 0,
+        HeadOn = 1,
+        CrossingGiveWay = 2,
+        CrossingStandOn = 3,
+        Overtaking = 4,
+        BeingOvertaken = 5,
+    }
+    public sealed class EncounterAlert : System.IEquatable<EncDotNet.S100.Tracking.EncounterAlert>
+    {
+        public EncounterAlert() { }
+        public required EncDotNet.S100.Tracking.EncounterAssessment LatestAssessment { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId ReferenceId { get; init; }
+        public required EncDotNet.S100.Tracking.EncounterAlertState State { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId TargetId { get; init; }
+        public System.DateTimeOffset? TriggeredAt { get; init; }
+    }
+    public enum EncounterAlertState
+    {
+        Clear = 0,
+        PendingAlert = 1,
+        Alerting = 2,
+        PendingClear = 3,
+    }
+    public sealed class EncounterAlertTracker
+    {
+        public EncounterAlertTracker(EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAlert> ActiveAlerts { get; }
+        public EncDotNet.S100.Tracking.EncounterThresholds Thresholds { get; set; }
+        public void Clear() { }
+        public void Remove(EncDotNet.S100.Tracking.TargetId targetId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAlert> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> assessments) { }
+    }
+    public static class EncounterAnalyzer
+    {
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> EvaluateAgainstReference(EncDotNet.S100.Tracking.EncounterParticipant reference, System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.EncounterParticipant> targets, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null, EncDotNet.S100.Tracking.TargetTrackerOptions? kinematicsOptions = null) { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.RouteEncounterAssessment> EvaluateAgainstRoute(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterRouteLeg> legs, EncDotNet.S100.Tracking.RouteProgress progress, EncDotNet.S100.Quantities.Speed speed, System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.EncounterParticipant> targets, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null) { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> EvaluateAllPairs(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterParticipant> participants, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null, EncDotNet.S100.Tracking.TargetTrackerOptions? kinematicsOptions = null, bool dangerousOnly = false) { }
+        public static EncDotNet.S100.Tracking.EncounterAssessment EvaluatePair(EncDotNet.S100.Tracking.EncounterParticipant reference, EncDotNet.S100.Tracking.EncounterParticipant target, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null, EncDotNet.S100.Tracking.TargetTrackerOptions? kinematicsOptions = null) { }
+    }
+    public sealed class EncounterAssessment : System.IEquatable<EncDotNet.S100.Tracking.EncounterAssessment>
+    {
+        public EncounterAssessment() { }
+        public EncDotNet.S100.Quantities.Length? BowCrossingRange { get; init; }
+        public required EncDotNet.S100.Tracking.ColregsEncounterKind ColregsKind { get; init; }
+        public required EncDotNet.S100.Quantities.Length Cpa { get; init; }
+        public required EncDotNet.S100.Quantities.Length CurrentRange { get; init; }
+        public required System.DateTimeOffset EvaluatedAt { get; init; }
+        public EncDotNet.S100.Quantities.Length? HullClearanceCpa { get; init; }
+        public required bool IsApproaching { get; init; }
+        public required bool IsDangerous { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? PathCrossingPoint { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId ReferenceId { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition ReferencePositionAtCpa { get; init; }
+        public System.TimeSpan? ReferenceTimeToCrossing { get; init; }
+        public EncDotNet.S100.Quantities.Angle? RelativeBearing { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId TargetId { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition TargetPositionAtCpa { get; init; }
+        public System.TimeSpan? TargetTimeToCrossing { get; init; }
+        public required System.TimeSpan Tcpa { get; init; }
+        public System.TimeSpan? TimeToBowCrossing { get; init; }
+        public required EncDotNet.S100.Quantities.Angle TrueBearing { get; init; }
+    }
+    public sealed class EncounterParticipant : System.IEquatable<EncDotNet.S100.Tracking.EncounterParticipant>
+    {
+        public EncounterParticipant() { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public double? RateOfTurnDegPerMin { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public EncDotNet.S100.DynamicSources.DynamicVesselGeometry? VesselGeometry { get; init; }
+        public static EncDotNet.S100.Tracking.EncounterParticipant FromProjected(EncDotNet.S100.Tracking.ProjectedTargetState state, EncDotNet.S100.DynamicSources.DynamicVesselGeometry? vesselGeometry = null) { }
+    }
+    public sealed class EncounterRouteLeg : System.IEquatable<EncDotNet.S100.Tracking.EncounterRouteLeg>
+    {
+        public EncounterRouteLeg() { }
+        public required EncDotNet.S100.DataModel.GeoPosition End { get; init; }
+        public bool IsGreatCircle { get; init; }
+        public EncDotNet.S100.Quantities.Length? PortLimit { get; init; }
+        public EncDotNet.S100.Quantities.Length? StarboardLimit { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Start { get; init; }
+    }
+    public sealed class EncounterThresholds : System.IEquatable<EncDotNet.S100.Tracking.EncounterThresholds>
+    {
+        public EncounterThresholds() { }
+        public System.TimeSpan AlertDebounce { get; init; }
+        public EncDotNet.S100.Quantities.Length BroadPhaseRange { get; init; }
+        public EncDotNet.S100.Quantities.Length ExitCpa { get; init; }
+        public System.TimeSpan ExitTcpa { get; init; }
+        public System.TimeSpan LookaheadHorizon { get; init; }
+        public EncDotNet.S100.Quantities.Length MaxCpa { get; init; }
+        public System.TimeSpan MaxTcpa { get; init; }
+        public EncDotNet.S100.Quantities.Length? MinBowCrossingRange { get; init; }
+        public bool UseHullClearance { get; init; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds Coastal { get; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds Default { get; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds Harbour { get; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds ForLimits(EncDotNet.S100.Quantities.Length maxCpa, System.TimeSpan maxTcpa, bool includeCrossingAhead = true) { }
+    }
+    public sealed class ObservationIngestResult : System.IEquatable<EncDotNet.S100.Tracking.ObservationIngestResult>
+    {
+        public ObservationIngestResult() { }
+        public EncDotNet.S100.Tracking.TargetAnomaly Anomaly { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public string? Reason { get; init; }
+        public required EncDotNet.S100.Tracking.ObservationIngestStatus Status { get; init; }
+    }
+    public enum ObservationIngestStatus
+    {
+        Added = 0,
+        Updated = 1,
+        Deduplicated = 2,
+        BackfilledHistory = 3,
+        Rejected = 4,
+    }
+    public sealed class ProjectedTargetState : System.IEquatable<EncDotNet.S100.Tracking.ProjectedTargetState>
+    {
+        public ProjectedTargetState() { }
+        public required System.TimeSpan CoastingDuration { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public required bool IsExtrapolated { get; init; }
+        public required bool IsTurnProjected { get; init; }
+        public required EncDotNet.S100.Tracking.TargetLifecycleState LifecycleState { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public double? RateOfTurnDegPerMin { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public required System.DateTimeOffset Time { get; init; }
+        public required EncDotNet.S100.Quantities.Length UncertaintyRadius { get; init; }
+    }
+    public sealed class RouteEncounterAssessment : System.IEquatable<EncDotNet.S100.Tracking.RouteEncounterAssessment>
+    {
+        public RouteEncounterAssessment() { }
+        public required EncDotNet.S100.Quantities.Angle ApproachBearing { get; init; }
+        public required EncDotNet.S100.Quantities.Length Cpa { get; init; }
+        public required bool IsDangerous { get; init; }
+        public required int LegIndex { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition RoutePositionAtCpa { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId TargetId { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition TargetPositionAtCpa { get; init; }
+        public required System.TimeSpan Tcpa { get; init; }
+        public required System.DateTimeOffset TimeAtCpa { get; init; }
+    }
+    public sealed class RouteProgress : System.IEquatable<EncDotNet.S100.Tracking.RouteProgress>
+    {
+        public RouteProgress() { }
+        public required EncDotNet.S100.Quantities.Length CrossTrack { get; init; }
+        public required EncDotNet.S100.Quantities.Length DistanceToGo { get; init; }
+        public required int LegIndex { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public static EncDotNet.S100.Quantities.Length DefaultCrossTrackLimit { get; }
+        public static EncDotNet.S100.Tracking.RouteProgress? Locate(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterRouteLeg> legs, EncDotNet.S100.Tracking.EncounterParticipant vessel, EncDotNet.S100.Tracking.RouteProgress? previous = null, EncDotNet.S100.Quantities.Length? defaultLimit = default) { }
+    }
+    [System.Flags]
+    public enum TargetAnomaly
+    {
+        None = 0,
+        ImplausiblePosition = 1,
+        ImplausibleJump = 2,
+        AmbiguousIdentity = 4,
+        OutOfOrderTimestamp = 8,
+    }
+    public readonly struct TargetId : System.IComparable<EncDotNet.S100.Tracking.TargetId>, System.IEquatable<EncDotNet.S100.Tracking.TargetId>
+    {
+        public TargetId(string value) { }
+        public string Value { get; }
+        public static EncDotNet.S100.Tracking.TargetId OwnShip { get; }
+        public int CompareTo(EncDotNet.S100.Tracking.TargetId other) { }
+        public bool Equals(EncDotNet.S100.Tracking.TargetId other) { }
+        public override int GetHashCode() { }
+        public override string ToString() { }
+        public static EncDotNet.S100.Tracking.TargetId ForMmsi(uint mmsi) { }
+    }
+    public static class TargetKinematics
+    {
+        public static EncDotNet.S100.Tracking.ProjectedTargetState Project(EncDotNet.S100.Tracking.TrackedTargetSnapshot target, System.DateTimeOffset time, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> SamplePredictedPath(EncDotNet.S100.Tracking.TrackedTargetSnapshot target, System.TimeSpan horizon, System.TimeSpan step, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
+    }
+    public enum TargetLifecycleState
+    {
+        Active = 0,
+        Coasting = 1,
+        Sleeping = 2,
+        Lost = 3,
+        Silent = 4,
+    }
+    public sealed class TargetObservation : System.IEquatable<EncDotNet.S100.Tracking.TargetObservation>
+    {
+        public TargetObservation() { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public bool IsStationaryStatus { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Length? PositionAccuracy { get; init; }
+        public double? RateOfTurnDegPerMin { get; init; }
+        public required string SourceId { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public readonly struct TargetPair : System.IEquatable<EncDotNet.S100.Tracking.TargetPair>
+    {
+        public TargetPair(EncDotNet.S100.Tracking.TargetId a, EncDotNet.S100.Tracking.TargetId b) { }
+        public EncDotNet.S100.Tracking.TargetId First { get; }
+        public EncDotNet.S100.Tracking.TargetId Second { get; }
+        public bool Contains(EncDotNet.S100.Tracking.TargetId id) { }
+        public EncDotNet.S100.Tracking.TargetId Other(EncDotNet.S100.Tracking.TargetId id) { }
+        public override string ToString() { }
+    }
+    public sealed class TargetSweepResult
+    {
+        public TargetSweepResult(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> transitionedIds, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> expiredIds) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> ExpiredIds { get; }
+        public bool HasChanges { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> TransitionedIds { get; }
+        public static EncDotNet.S100.Tracking.TargetSweepResult Empty { get; }
+    }
+    public sealed class TargetTracker
+    {
+        public TargetTracker(EncDotNet.S100.Tracking.TargetTrackerOptions? options = null, System.TimeProvider? timeProvider = null) { }
+        public int Count { get; }
+        public EncDotNet.S100.Tracking.TargetTrackerOptions Options { get; }
+        public System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.TargetId> PinnedTargets { get; }
+        public void Clear() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSegment> GetHistory(EncDotNet.S100.Tracking.TargetId id, System.TimeSpan? window = default) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackedTargetSnapshot> GetSnapshot() { }
+        public EncDotNet.S100.Tracking.ObservationIngestResult Ingest(EncDotNet.S100.Tracking.TargetObservation observation) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.ObservationIngestResult> IngestBatch(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.TargetObservation> observations) { }
+        public bool IsPinned(EncDotNet.S100.Tracking.TargetId id) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.ProjectedTargetState> ProjectAll(System.DateTimeOffset time) { }
+        public bool Remove(EncDotNet.S100.Tracking.TargetId id) { }
+        public void SetPinnedTargets(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.TargetId> pinned) { }
+        public void SetSourcePriorities(System.Collections.Generic.IReadOnlyDictionary<string, int> priorities) { }
+        public EncDotNet.S100.Tracking.TargetSweepResult Sweep() { }
+        public EncDotNet.S100.Tracking.TargetSweepResult Sweep(System.DateTimeOffset now) { }
+        public bool TryGetTarget(EncDotNet.S100.Tracking.TargetId id, out EncDotNet.S100.Tracking.TrackedTargetSnapshot? snapshot) { }
+    }
+    public sealed class TargetTrackerOptions : System.IEquatable<EncDotNet.S100.Tracking.TargetTrackerOptions>
+    {
+        public TargetTrackerOptions() { }
+        public EncDotNet.S100.Quantities.Length BasePositionUncertainty { get; init; }
+        public System.TimeSpan DeduplicationWindow { get; init; }
+        public double DerivedKinematicsSmoothingAlpha { get; init; }
+        public System.TimeSpan ExpireAfterLost { get; init; }
+        public System.TimeSpan HistoryGapThreshold { get; init; }
+        public System.TimeSpan HistoryRetention { get; init; }
+        public EncDotNet.S100.Quantities.Angle HistoryThinningCourseDelta { get; init; }
+        public EncDotNet.S100.Quantities.Length HistoryThinningCrossTrackError { get; init; }
+        public System.TimeSpan HistoryThinningMaxInterval { get; init; }
+        public int JumpRelockCount { get; init; }
+        public EncDotNet.S100.Quantities.Length JumpTolerance { get; init; }
+        public int MaxHistorySamplesPerTarget { get; init; }
+        public EncDotNet.S100.Quantities.Speed MaxPlausibleSpeed { get; init; }
+        public System.TimeSpan MaxProjectionHorizon { get; init; }
+        public double MaxTurnRateDegPerMin { get; init; }
+        public double MinTurnRateDegPerMin { get; init; }
+        public EncDotNet.S100.Quantities.Speed MinimumUncertaintyGrowthRate { get; init; }
+        public System.TimeSpan MovingCoastingAfter { get; init; }
+        public System.TimeSpan MovingLostAfter { get; init; }
+        public System.TimeSpan PinnedHistoryRetention { get; init; }
+        public bool RejectNullIsland { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, int> SourcePriorities { get; init; }
+        public System.TimeSpan StationaryLostAfter { get; init; }
+        public System.TimeSpan StationarySleepingAfter { get; init; }
+        public EncDotNet.S100.Quantities.Speed StationarySpeedThreshold { get; init; }
+        public System.TimeSpan TurnRateDecayTimeConstant { get; init; }
+        public double UncertaintyGrowthFactor { get; init; }
+        public static EncDotNet.S100.Tracking.TargetTrackerOptions Default { get; }
+        public int GetSourcePriority(string sourceId) { }
+    }
+    public sealed class TrackSample : System.IEquatable<EncDotNet.S100.Tracking.TrackSample>
+    {
+        public TrackSample() { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public required string SourceId { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public sealed class TrackSegment
+    {
+        public TrackSegment(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSample> samples) { }
+        public System.DateTimeOffset EndTime { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSample> Samples { get; }
+        public System.DateTimeOffset StartTime { get; }
+    }
+    public sealed class TrackedTargetSnapshot
+    {
+        public TrackedTargetSnapshot(
+                    EncDotNet.S100.Tracking.TargetId id,
+                    System.DateTimeOffset firstSeen,
+                    System.DateTimeOffset lastObserved,
+                    EncDotNet.S100.DataModel.GeoPosition lastPosition,
+                    EncDotNet.S100.Quantities.Angle? courseOverGround,
+                    EncDotNet.S100.Quantities.Angle? heading,
+                    EncDotNet.S100.Quantities.Speed? speedOverGround,
+                    double? rateOfTurnDegPerMin,
+                    EncDotNet.S100.Quantities.Length? positionAccuracy,
+                    bool isKinematicsDerived,
+                    bool isStationary,
+                    EncDotNet.S100.Tracking.TargetLifecycleState lifecycleState,
+                    EncDotNet.S100.Tracking.TargetAnomaly anomalies,
+                    string lastSourceId,
+                    System.Collections.Generic.IReadOnlyList<string> sourceIds,
+                    System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSegment> history,
+                    int observationCount) { }
+        public EncDotNet.S100.Tracking.TargetAnomaly Anomalies { get; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; }
+        public System.DateTimeOffset FirstSeen { get; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSegment> History { get; }
+        public EncDotNet.S100.Tracking.TargetId Id { get; }
+        public bool IsKinematicsDerived { get; }
+        public bool IsStationary { get; }
+        public System.DateTimeOffset LastObserved { get; }
+        public EncDotNet.S100.DataModel.GeoPosition LastPosition { get; }
+        public string LastSourceId { get; }
+        public EncDotNet.S100.Tracking.TargetLifecycleState LifecycleState { get; }
+        public int ObservationCount { get; }
+        public EncDotNet.S100.Quantities.Length? PositionAccuracy { get; }
+        public double? RateOfTurnDegPerMin { get; }
+        public System.Collections.Generic.IReadOnlyList<string> SourceIds { get; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; }
+        public EncDotNet.S100.Tracking.ProjectedTargetState ProjectAt(System.DateTimeOffset time, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
+    }
+}
+namespace EncDotNet.S100.Tracking.Fleet
+{
+    public static class FleetCsv
+    {
+        public static EncDotNet.S100.Tracking.Fleet.FleetDefinition Deserialize(string csv, string fleetId, string fleetName) { }
+        public static string Serialize(EncDotNet.S100.Tracking.Fleet.FleetDefinition fleet) { }
+    }
+    public sealed class FleetDefinition
+    {
+        public FleetDefinition() { }
+        public string? ColourKey { get; init; }
+        public required string Id { get; init; }
+        public bool IsReadOnly { get; init; }
+        public required string Name { get; init; }
+        public string? ShortLabel { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.VesselProfile> Vessels { get; init; }
+    }
+    public static class FleetManifestJson
+    {
+        public const int CurrentSchemaVersion = 1;
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetDefinition> Deserialize(string json) { }
+        public static string Serialize(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetDefinition> fleets) { }
+    }
+    public sealed class FleetMemberSnapshot
+    {
+        public FleetMemberSnapshot() { }
+        public required EncDotNet.S100.Tracking.Fleet.VesselBindingStatus BindingStatus { get; init; }
+        public uint? BoundMmsi { get; init; }
+        public EncDotNet.S100.Quantities.Depth? DraftDiscrepancy { get; init; }
+        public bool HasDraftDiscrepancy { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.VesselBindingChangedEventArgs? LastBindingChange { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.VesselLastKnownState? LastKnown { get; init; }
+        public System.DateTimeOffset? LastSeenAt { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.FleetVesselPresence Presence { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselProfile Profile { get; init; }
+        public EncDotNet.S100.Quantities.Depth? ReportedDraught { get; init; }
+        public System.TimeSpan? SilenceDuration { get; init; }
+        public EncDotNet.S100.Tracking.TrackedTargetSnapshot? TrackedTarget { get; init; }
+    }
+    public sealed class FleetMonitor
+    {
+        public FleetMonitor(EncDotNet.S100.Tracking.Fleet.IVesselLastKnownStore? lastKnownStore = null, EncDotNet.S100.Quantities.Depth? draftDiscrepancyTolerance = default) { }
+        public EncDotNet.S100.Quantities.Depth DraftDiscrepancyTolerance { get; }
+        public static EncDotNet.S100.Quantities.Depth DefaultDraftDiscrepancyTolerance { get; }
+        public event System.EventHandler<EncDotNet.S100.Tracking.Fleet.VesselBindingChangedEventArgs>? VesselBindingChanged;
+        public void AddOrUpdateFleet(EncDotNet.S100.Tracking.Fleet.FleetDefinition fleet) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetSnapshot> Evaluate(EncDotNet.S100.Tracking.TargetTracker tracker, System.DateTimeOffset now) { }
+        public EncDotNet.S100.Tracking.Fleet.FleetSnapshot? EvaluateFleet(string fleetId, EncDotNet.S100.Tracking.TargetTracker tracker, System.DateTimeOffset now) { }
+        public EncDotNet.S100.Tracking.Fleet.FleetDefinition? GetFleet(string fleetId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetDefinition> GetFleets() { }
+        public System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.TargetId> GetPinnedTargetIds() { }
+        public void IngestStaticMetadata(EncDotNet.S100.Tracking.Fleet.VesselStaticMetadata metadata) { }
+        public bool RemoveFleet(string fleetId) { }
+        public bool TryGetStaticMetadata(uint mmsi, out EncDotNet.S100.Tracking.Fleet.VesselStaticMetadata? metadata) { }
+    }
+    public sealed class FleetSnapshot
+    {
+        public FleetSnapshot(EncDotNet.S100.Tracking.Fleet.FleetDefinition fleet, System.DateTimeOffset evaluatedAt, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetMemberSnapshot> members) { }
+        public System.DateTimeOffset EvaluatedAt { get; }
+        public EncDotNet.S100.Tracking.Fleet.FleetDefinition Fleet { get; }
+        public int LiveCount { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetMemberSnapshot> Members { get; }
+        public int SilentCount { get; }
+        public int StaleCount { get; }
+        public int UnheardCount { get; }
+    }
+    public enum FleetVesselPresence
+    {
+        Live = 0,
+        Stale = 1,
+        Silent = 2,
+        Unheard = 3,
+    }
+    public interface IVesselLastKnownStore
+    {
+        System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.VesselLastKnownState> GetAll();
+        bool Remove(EncDotNet.S100.Tracking.Fleet.VesselKey key);
+        void Set(EncDotNet.S100.Tracking.Fleet.VesselLastKnownState state);
+        bool TryGet(EncDotNet.S100.Tracking.Fleet.VesselKey key, out EncDotNet.S100.Tracking.Fleet.VesselLastKnownState? state);
+    }
+    public readonly struct ImoNumber : System.IComparable<EncDotNet.S100.Tracking.Fleet.ImoNumber>, System.IEquatable<EncDotNet.S100.Tracking.Fleet.ImoNumber>
+    {
+        public ImoNumber(int value) { }
+        public int Value { get; }
+        public int CompareTo(EncDotNet.S100.Tracking.Fleet.ImoNumber other) { }
+        public string ToPrefixedString() { }
+        public override string ToString() { }
+        public static bool IsValid(int value) { }
+        public static EncDotNet.S100.Tracking.Fleet.ImoNumber Parse(string text) { }
+        public static bool TryCreate(int value, out EncDotNet.S100.Tracking.Fleet.ImoNumber imo) { }
+        public static bool TryParse(string? text, out EncDotNet.S100.Tracking.Fleet.ImoNumber imo) { }
+    }
+    public sealed class InMemoryVesselLastKnownStore : EncDotNet.S100.Tracking.Fleet.IVesselLastKnownStore
+    {
+        public InMemoryVesselLastKnownStore() { }
+        public int Count { get; }
+        public void Clear() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.VesselLastKnownState> GetAll() { }
+        public bool Remove(EncDotNet.S100.Tracking.Fleet.VesselKey key) { }
+        public void Set(EncDotNet.S100.Tracking.Fleet.VesselLastKnownState state) { }
+        public bool TryGet(EncDotNet.S100.Tracking.Fleet.VesselKey key, out EncDotNet.S100.Tracking.Fleet.VesselLastKnownState? state) { }
+    }
+    public sealed class VesselBindingChangedEventArgs : System.EventArgs
+    {
+        public VesselBindingChangedEventArgs(EncDotNet.S100.Tracking.Fleet.VesselKey vesselKey, uint? previousMmsi, uint newMmsi, System.DateTimeOffset occurredAt, bool isReflag) { }
+        public bool IsReflag { get; }
+        public uint NewMmsi { get; }
+        public System.DateTimeOffset OccurredAt { get; }
+        public uint? PreviousMmsi { get; }
+        public EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; }
+    }
+    public enum VesselBindingStatus
+    {
+        Unbound = 0,
+        Bound = 1,
+        Rebound = 2,
+    }
+    public readonly struct VesselKey : System.IComparable<EncDotNet.S100.Tracking.Fleet.VesselKey>, System.IEquatable<EncDotNet.S100.Tracking.Fleet.VesselKey>
+    {
+        public EncDotNet.S100.Tracking.Fleet.ImoNumber? Imo { get; }
+        public bool IsImoKey { get; }
+        public bool IsMmsiKey { get; }
+        public uint? Mmsi { get; }
+        public string Value { get; }
+        public int CompareTo(EncDotNet.S100.Tracking.Fleet.VesselKey other) { }
+        public bool Equals(EncDotNet.S100.Tracking.Fleet.VesselKey other) { }
+        public override int GetHashCode() { }
+        public override string ToString() { }
+        public static EncDotNet.S100.Tracking.Fleet.VesselKey ForImo(EncDotNet.S100.Tracking.Fleet.ImoNumber imo) { }
+        public static EncDotNet.S100.Tracking.Fleet.VesselKey ForMmsi(uint mmsi) { }
+        public static EncDotNet.S100.Tracking.Fleet.VesselKey FromIdentity(EncDotNet.S100.Tracking.Fleet.ImoNumber? imo, uint? mmsi) { }
+        public static EncDotNet.S100.Tracking.Fleet.VesselKey Parse(string text) { }
+        public static bool TryParse(string? text, out EncDotNet.S100.Tracking.Fleet.VesselKey key) { }
+    }
+    public sealed class VesselLastKnownState : System.IEquatable<EncDotNet.S100.Tracking.Fleet.VesselLastKnownState>
+    {
+        public VesselLastKnownState() { }
+        public uint? BoundMmsi { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselKey Key { get; init; }
+        public required System.DateTimeOffset ObservedAt { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public string? SourceId { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+    }
+    public sealed class VesselProfile
+    {
+        public VesselProfile() { }
+        public EncDotNet.S100.Quantities.Length? AirDraft { get; init; }
+        public EncDotNet.S100.Quantities.Length? Beam { get; init; }
+        public uint? BoundMmsi { get; init; }
+        public EncDotNet.S100.Tracking.TargetId? BoundTargetId { get; }
+        public string? CallSign { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Draft { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.ImoNumber? Imo { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselKey Key { get; init; }
+        public EncDotNet.S100.Quantities.Length? Length { get; init; }
+        public EncDotNet.S100.Quantities.Length? MaxWaveHeight { get; init; }
+        public EncDotNet.S100.Quantities.Speed? MaxWindSpeed { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Metadata { get; init; }
+        public string? Name { get; init; }
+        public string? Notes { get; init; }
+        public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Squat { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.VesselProfile WithBoundMmsi(uint? mmsi) { }
+    }
+    public sealed class VesselStaticMetadata
+    {
+        public VesselStaticMetadata() { }
+        public string? CallSign { get; init; }
+        public string? Destination { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Draught { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.ImoNumber? Imo { get; init; }
+        public required uint Mmsi { get; init; }
+        public string? Name { get; init; }
+        public required System.DateTimeOffset ObservedAt { get; init; }
+        public int? ShipType { get; init; }
+    }
+}
+namespace EncDotNet.S100.Tracking.Voyage
+{
+    public sealed class VoyageAssessment
+    {
+        public VoyageAssessment() { }
+        public required EncDotNet.S100.Quantities.Length ActiveCrossTrackLimit { get; init; }
+        public required EncDotNet.S100.Quantities.Length CrossTrack { get; init; }
+        public required EncDotNet.S100.Quantities.Length DistanceToGo { get; init; }
+        public System.DateTimeOffset? EstimatedArrival { get; init; }
+        public System.DateTimeOffset? EstimatedNextWaypointTime { get; init; }
+        public required System.DateTimeOffset EvaluatedAt { get; init; }
+        public bool IsScheduleDelayed { get; init; }
+        public required int NearestLegIndex { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition NearestPointOnRoute { get; init; }
+        public required int NextWaypointIndex { get; init; }
+        public System.DateTimeOffset? PlannedArrival { get; init; }
+        public required double ProgressFraction { get; init; }
+        public string? RouteName { get; init; }
+        public System.TimeSpan? ScheduleVariance { get; init; }
+        public System.TimeSpan? SilenceDuration { get; init; }
+        public required EncDotNet.S100.Tracking.Voyage.VoyageStatus Status { get; init; }
+        public required EncDotNet.S100.Quantities.Length TotalRouteDistance { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; init; }
+        public required string VoyageId { get; init; }
+    }
+    public sealed class VoyageAssignment
+    {
+        public VoyageAssignment(EncDotNet.S100.Tracking.Fleet.VesselKey vesselKey, string voyageId, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageLeg> legs, string? routeName = null, EncDotNet.S100.Tracking.TargetId? boundTargetId = default, System.DateTimeOffset? departure = default, System.DateTimeOffset? plannedArrival = default, EncDotNet.S100.Tracking.Voyage.VoyageThresholds? thresholds = null) { }
+        public EncDotNet.S100.Tracking.TargetId? BoundTargetId { get; }
+        public System.DateTimeOffset? Departure { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageLeg> Legs { get; }
+        public System.DateTimeOffset? PlannedArrival { get; }
+        public string? RouteName { get; }
+        public EncDotNet.S100.Tracking.Voyage.VoyageThresholds Thresholds { get; }
+        public EncDotNet.S100.Quantities.Length TotalDistance { get; }
+        public EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; }
+        public string VoyageId { get; }
+    }
+    public sealed class VoyageLeg
+    {
+        public VoyageLeg(EncDotNet.S100.Tracking.EncounterRouteLeg leg, EncDotNet.S100.Quantities.Speed? plannedSpeed = default, System.DateTimeOffset? plannedArrival = default, string? name = null) { }
+        public EncDotNet.S100.DataModel.GeoPosition End { get; }
+        public bool IsGreatCircle { get; }
+        public EncDotNet.S100.Tracking.EncounterRouteLeg Leg { get; }
+        public double LengthMetres { get; }
+        public string? Name { get; }
+        public System.DateTimeOffset? PlannedArrival { get; }
+        public EncDotNet.S100.Quantities.Speed? PlannedSpeed { get; }
+        public EncDotNet.S100.Quantities.Length? PortLimit { get; }
+        public EncDotNet.S100.Quantities.Length? StarboardLimit { get; }
+        public EncDotNet.S100.DataModel.GeoPosition Start { get; }
+        public static EncDotNet.S100.Tracking.Voyage.VoyageLeg FromEncounterLeg(EncDotNet.S100.Tracking.EncounterRouteLeg leg, System.DateTimeOffset? plannedArrival = default, string? name = null, EncDotNet.S100.Quantities.Speed? plannedSpeed = default) { }
+    }
+    public sealed class VoyageMonitor
+    {
+        public VoyageMonitor() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageAssignment> Assignments { get; }
+        public void Clear() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageAssessment> Evaluate(EncDotNet.S100.Tracking.TargetTracker tracker, System.DateTimeOffset now) { }
+        public EncDotNet.S100.Tracking.Voyage.VoyageAssessment Evaluate(EncDotNet.S100.Tracking.Voyage.VoyageAssignment assignment, EncDotNet.S100.Tracking.TrackedTargetSnapshot? target, System.DateTimeOffset now) { }
+        public bool RemoveAssignment(EncDotNet.S100.Tracking.Fleet.VesselKey key) { }
+        public void SetAssignment(EncDotNet.S100.Tracking.Voyage.VoyageAssignment assignment) { }
+        public bool TryGetAssignment(EncDotNet.S100.Tracking.Fleet.VesselKey key, out EncDotNet.S100.Tracking.Voyage.VoyageAssignment? assignment) { }
+    }
+    public enum VoyageStatus
+    {
+        BeforeStart = 0,
+        OnTrack = 1,
+        OffTrack = 2,
+        Diverted = 3,
+        Arrived = 4,
+        SignalLost = 5,
+    }
+    public sealed class VoyageThresholds : System.IEquatable<EncDotNet.S100.Tracking.Voyage.VoyageThresholds>
+    {
+        public VoyageThresholds() { }
+        public EncDotNet.S100.Quantities.Length ArrivalRadius { get; init; }
+        public EncDotNet.S100.Quantities.Length DefaultCrossTrackLimit { get; init; }
+        public EncDotNet.S100.Quantities.Angle DiversionCourseDifference { get; init; }
+        public EncDotNet.S100.Quantities.Length DiversionCrossTrack { get; init; }
+        public System.TimeSpan DiversionDwell { get; init; }
+        public System.TimeSpan OffTrackClearDwell { get; init; }
+        public double OffTrackClearFactor { get; init; }
+        public System.TimeSpan OffTrackDwell { get; init; }
+        public System.TimeSpan ScheduleSlipThreshold { get; init; }
+        public System.TimeSpan SignalLostAfter { get; init; }
+        public EncDotNet.S100.Quantities.Length StartRadius { get; init; }
+        public static EncDotNet.S100.Tracking.Voyage.VoyageThresholds Default { get; }
+    }
+}
+namespace EncDotNet.S100.Tracking.Watch
+{
+    public sealed class AnchorBerth
+    {
+        public AnchorBerth(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> lines) { }
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> Lines { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool IsNear(EncDotNet.S100.DataModel.GeoPosition position, EncDotNet.S100.Quantities.Length margin) { }
+    }
+    public sealed class AnchorGround
+    {
+        public AnchorGround(string? name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public string? Name { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public sealed class AnchorGrounds
+    {
+        public AnchorGrounds() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorGround> Anchorages { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorBerth> Berths { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorGround> Fairways { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.AnchorGrounds Empty { get; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? AnchorageAt(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? FairwayAt(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public bool HasAnchorageIn(EncDotNet.S100.Tracking.Watch.WatchArea area) { }
+        public bool IsAtBerth(EncDotNet.S100.DataModel.GeoPosition position, EncDotNet.S100.Quantities.Length margin) { }
+    }
+    public sealed class AnchorWatch
+    {
+        public AnchorWatch(EncDotNet.S100.Tracking.Watch.WatchAreaSet areas, EncDotNet.S100.Tracking.Watch.AnchorWatchOptions? options = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGrounds Grounds { get; set; }
+        public void Clear() { }
+        public bool MoveAnchorToVessel(EncDotNet.S100.Tracking.TargetId vesselId) { }
+        public bool SetSwingRadius(EncDotNet.S100.Tracking.TargetId vesselId, EncDotNet.S100.Quantities.Length? radius) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchoredVessel> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorWatchVessel> vessels) { }
+    }
+    public sealed class AnchorWatchOptions : System.IEquatable<EncDotNet.S100.Tracking.Watch.AnchorWatchOptions>
+    {
+        public AnchorWatchOptions() { }
+        public EncDotNet.S100.Quantities.Length BerthMargin { get; init; }
+        public System.TimeSpan DragFor { get; init; }
+        public System.TimeSpan FasterFor { get; init; }
+        public System.TimeSpan MaximumGap { get; init; }
+        public System.TimeSpan RememberFor { get; init; }
+        public EncDotNet.S100.Quantities.Length ScopeAllowance { get; init; }
+        public System.TimeSpan SlowFor { get; init; }
+        public EncDotNet.S100.Quantities.Speed SlowSpeed { get; init; }
+        public EncDotNet.S100.Quantities.Speed UnderWaySpeed { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.AnchorWatchOptions Default { get; }
+    }
+    public sealed class AnchorWatchVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.AnchorWatchVessel>
+    {
+        public AnchorWatchVessel(EncDotNet.S100.Tracking.Watch.ReportingVessel Vessel, EncDotNet.S100.DataModel.GeoPosition Position, System.DateTimeOffset ReportedAt) { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public System.DateTimeOffset ReportedAt { get; init; }
+        public bool ReportsAtAnchor { get; init; }
+        public bool ReportsFast { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ReportingVessel Vessel { get; init; }
+    }
+    public sealed class AnchoredVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.AnchoredVessel>
+    {
+        public AnchoredVessel() { }
+        public required EncDotNet.S100.DataModel.GeoPosition AnchorPosition { get; init; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? Anchorage { get; init; }
+        public required System.DateTimeOffset AnchoredAt { get; init; }
+        public required EncDotNet.S100.Quantities.Length DistanceFromAnchor { get; init; }
+        public System.DateTimeOffset? DraggingSince { get; init; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? Fairway { get; init; }
+        public EncDotNet.S100.Tracking.TargetId Id { get; }
+        public bool IsDragging { get; }
+        public bool IsOutsideAnchorage { get; init; }
+        public bool IsSwingRadiusSet { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchLocation> Locations { get; init; }
+        public EncDotNet.S100.Quantities.Length? OutsideBy { get; }
+        public required EncDotNet.S100.Tracking.Watch.AnchorWatchVessel Report { get; init; }
+        public required EncDotNet.S100.Quantities.Length SwingRadius { get; init; }
+    }
+    public sealed class AreaEncounter : System.IEquatable<EncDotNet.S100.Tracking.Watch.AreaEncounter>
+    {
+        public AreaEncounter() { }
+        public EncDotNet.S100.Tracking.Watch.WatchArea Area { get; }
+        public required EncDotNet.S100.Tracking.EncounterAssessment Assessment { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition ClosestApproachPosition { get; init; }
+        public bool IsAlerting { get; }
+        public EncDotNet.S100.Tracking.Watch.WatchLimits Limits { get; }
+        public required EncDotNet.S100.Tracking.Watch.WatchLocation Location { get; init; }
+        public required EncDotNet.S100.Tracking.TargetPair Pair { get; init; }
+        public EncDotNet.S100.Tracking.Watch.AreaEncounterQuiet Quiet { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? Sector { get; }
+        public required EncDotNet.S100.Tracking.EncounterAlertState State { get; init; }
+        public System.DateTimeOffset? TriggeredAt { get; init; }
+    }
+    public sealed class AreaEncounterMonitor
+    {
+        public AreaEncounterMonitor(EncDotNet.S100.Tracking.Watch.WatchAreaSet areas, EncDotNet.S100.Tracking.Watch.AreaEncounterOptions? options = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AreaEncounter> Encounters { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.IgnoredPair> IgnoredPairs { get; }
+        public EncDotNet.S100.Tracking.Watch.AreaEncounterOptions Options { get; set; }
+        public void Clear() { }
+        public bool IgnorePair(EncDotNet.S100.Tracking.TargetPair pair, System.DateTimeOffset now, System.TimeSpan? duration = default) { }
+        public void Remove(EncDotNet.S100.Tracking.TargetId id) { }
+        public bool UnignorePair(EncDotNet.S100.Tracking.TargetPair pair) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AreaEncounter> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchVessel> vessels) { }
+    }
+    public sealed class AreaEncounterOptions : System.IEquatable<EncDotNet.S100.Tracking.Watch.AreaEncounterOptions>
+    {
+        public AreaEncounterOptions() { }
+        public bool IncludeStationary { get; init; }
+        public EncDotNet.S100.Tracking.TargetTrackerOptions? KinematicsOptions { get; init; }
+        public bool QuietServicePairs { get; init; }
+        public System.Collections.Generic.IReadOnlySet<int> ServiceShipTypes { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.AreaEncounterOptions Default { get; }
+        public static System.Collections.Generic.IReadOnlySet<int> DefaultServiceShipTypes { get; }
+    }
+    public enum AreaEncounterQuiet
+    {
+        None = 0,
+        ServiceCraft = 1,
+        Ignored = 2,
+    }
+    public sealed class IgnoredPair : System.IEquatable<EncDotNet.S100.Tracking.Watch.IgnoredPair>
+    {
+        public IgnoredPair(EncDotNet.S100.Tracking.TargetPair Pair, string AreaId, System.DateTimeOffset? Until) { }
+        public string AreaId { get; init; }
+        public EncDotNet.S100.Tracking.TargetPair Pair { get; init; }
+        public System.DateTimeOffset? Until { get; init; }
+    }
+    public enum ReportAnswer
+    {
+        Reported = 0,
+        NotRequired = 1,
+    }
+    public sealed class ReportItem : System.IEquatable<EncDotNet.S100.Tracking.Watch.ReportItem>
+    {
+        public ReportItem() { }
+        public System.DateTimeOffset? AnsweredAt { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.WatchArea Area { get; init; }
+        public required EncDotNet.S100.Quantities.Angle Course { get; init; }
+        public required System.DateTimeOffset CrossedAt { get; init; }
+        public System.DateTimeOffset DueBy { get; }
+        public required EncDotNet.S100.Geodesy.LineSide From { get; init; }
+        public required string Id { get; init; }
+        public bool IsOpen { get; }
+        public required EncDotNet.S100.Tracking.Watch.ReportingLine Line { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? Sector { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ReportItemState State { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ReportingVessel Vessel { get; init; }
+    }
+    public enum ReportItemState
+    {
+        Due = 0,
+        Overdue = 1,
+        Reported = 2,
+        NotRequired = 3,
+    }
+    public sealed class ReportItemsChangedEventArgs : System.EventArgs
+    {
+        public ReportItemsChangedEventArgs(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> added, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> changed, System.Collections.Generic.IReadOnlyList<string> removed) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Added { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Changed { get; }
+        public System.Collections.Generic.IReadOnlyList<string> Removed { get; }
+    }
+    public sealed class ReportingLine
+    {
+        public static readonly EncDotNet.S100.Quantities.Length DefaultHalfLength;
+        public static readonly System.TimeSpan DefaultOverdueAfter;
+        public ReportingLine(EncDotNet.S100.Tracking.Watch.ReportingLine other) { }
+        public ReportingLine(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> positions) { }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public string? CallSign { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> CommunicationChannels { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Quantities.Angle> Directions { get; init; }
+        public string Id { get; }
+        public bool IsDirectional { get; }
+        public bool IsFromPoint { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Midpoint { get; }
+        public string Name { get; init; }
+        public System.TimeSpan OverdueAfter { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Positions { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ReportingRule Rule { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchFeatureLink? Source { get; init; }
+        public EncDotNet.S100.Tracking.Watch.TrafficFlow? TrafficFlow { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ReportingLineCrossing? Cross(EncDotNet.S100.DataModel.GeoPosition from, EncDotNet.S100.DataModel.GeoPosition to) { }
+        public override string ToString() { }
+        public static EncDotNet.S100.Tracking.Watch.ReportingLine FromPoint(string id, string name, EncDotNet.S100.DataModel.GeoPosition point, EncDotNet.S100.Quantities.Angle? orientation, EncDotNet.S100.Quantities.Length? halfLength = default) { }
+    }
+    public readonly struct ReportingLineCrossing : System.IEquatable<EncDotNet.S100.Tracking.Watch.ReportingLineCrossing>
+    {
+        public ReportingLineCrossing(double Fraction, EncDotNet.S100.DataModel.GeoPosition Position, EncDotNet.S100.Geodesy.LineSide From, EncDotNet.S100.Quantities.Angle Course, bool Reports) { }
+        public EncDotNet.S100.Quantities.Angle Course { get; init; }
+        public double Fraction { get; init; }
+        public EncDotNet.S100.Geodesy.LineSide From { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public bool Reports { get; init; }
+    }
+    public sealed class ReportingMonitor
+    {
+        public static readonly System.TimeSpan DefaultMaximumGap;
+        public ReportingMonitor(EncDotNet.S100.Tracking.Watch.WatchAreaSet? areas = null, EncDotNet.S100.Tracking.Watch.TrafficLog? log = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Items { get; }
+        public EncDotNet.S100.Tracking.Watch.TrafficLog Log { get; }
+        public System.TimeSpan MaximumGap { get; set; }
+        public event System.EventHandler<EncDotNet.S100.Tracking.Watch.ReportItemsChangedEventArgs>? ItemsChanged;
+        public EncDotNet.S100.Tracking.Watch.ReportItem? Answer(string itemId, EncDotNet.S100.Tracking.Watch.ReportAnswer answer, System.DateTimeOffset time) { }
+        public EncDotNet.S100.Tracking.Watch.ReportItem? Find(string itemId) { }
+        public void Forget(EncDotNet.S100.Tracking.TargetId vesselId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.TrafficLogEntry> Observe(EncDotNet.S100.Tracking.Watch.ReportingVessel vessel, EncDotNet.S100.DataModel.GeoPosition position, System.DateTimeOffset time) { }
+        public int RemoveAnswered() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Update(System.DateTimeOffset now) { }
+    }
+    public sealed class ReportingRule
+    {
+        public ReportingRule(EncDotNet.S100.Quantities.Length? minimumLength, System.Collections.Generic.IEnumerable<int> shipTypes) { }
+        public bool IsAll { get; }
+        public EncDotNet.S100.Quantities.Length? MinimumLength { get; }
+        public System.Collections.Generic.IReadOnlyList<int> ShipTypes { get; }
+        public static EncDotNet.S100.Tracking.Watch.ReportingRule All { get; }
+        public bool Applies(EncDotNet.S100.Quantities.Length? length, int? shipType) { }
+        public override string ToString() { }
+    }
+    public sealed class ReportingVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.ReportingVessel>
+    {
+        public ReportingVessel(EncDotNet.S100.Tracking.TargetId Id) { }
+        public EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public EncDotNet.S100.Quantities.Length? Length { get; init; }
+        public string? Name { get; init; }
+        public int? ShipType { get; init; }
+    }
+    public enum TrafficFlow
+    {
+        Inbound = 1,
+        Outbound = 2,
+        OneWay = 3,
+        TwoWay = 4,
+    }
+    public sealed class TrafficLog
+    {
+        public static readonly System.Collections.Generic.IReadOnlyList<string> CsvColumns;
+        public TrafficLog() { }
+        public int Count { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.TrafficLogEntry> Entries { get; }
+        public event System.EventHandler<EncDotNet.S100.Tracking.Watch.TrafficLogEntry>? EntryAdded;
+        public void Add(EncDotNet.S100.Tracking.Watch.TrafficLogEntry entry) { }
+        public void Clear() { }
+        public string ToCsv() { }
+        public void WriteCsv(System.IO.TextWriter writer) { }
+    }
+    public sealed class TrafficLogEntry : System.IEquatable<EncDotNet.S100.Tracking.Watch.TrafficLogEntry>
+    {
+        public TrafficLogEntry() { }
+        public EncDotNet.S100.Tracking.Watch.ReportAnswer? Answer { get; init; }
+        public required string AreaId { get; init; }
+        public required string AreaName { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Course { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.TrafficLogEntryKind Kind { get; init; }
+        public string? LineId { get; init; }
+        public string? LineName { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? Position { get; init; }
+        public string? ReportItemId { get; init; }
+        public bool? ReportRequired { get; init; }
+        public string? SectorName { get; init; }
+        public required System.DateTimeOffset Time { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId VesselId { get; init; }
+        public string? VesselName { get; init; }
+    }
+    public enum TrafficLogEntryKind
+    {
+        LineCrossed = 0,
+        AreaEntered = 1,
+        AreaExited = 2,
+        ReportAnswered = 3,
+    }
+    public sealed class WatchArea
+    {
+        public WatchArea(EncDotNet.S100.Tracking.Watch.WatchArea other) { }
+        public WatchArea(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public WatchArea(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> exteriorRing, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>>? holes = null) { }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public string Id { get; }
+        public EncDotNet.S100.Tracking.Watch.WatchLimits Limits { get; init; }
+        public string Name { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportingLine> ReportingLines { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchSector> Sectors { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchFeatureLink? Source { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? FindSector(string sectorId) { }
+        public EncDotNet.S100.Tracking.Watch.WatchLocation? Locate(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? SectorAt(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public override string ToString() { }
+    }
+    public sealed class WatchAreaSet
+    {
+        public WatchAreaSet(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.Watch.WatchArea> areas) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchArea> Areas { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchAreaSet Empty { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.WatchArea? Find(string areaId) { }
+        public bool IsOperators(EncDotNet.S100.DataModel.GeoPosition position, EncDotNet.S100.Tracking.Watch.WatchSectorSelection selection) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchLocation> Locate(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public sealed class WatchFeatureLink : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchFeatureLink>
+    {
+        public WatchFeatureLink(string DatasetId, string FeatureId, string FeatureType) { }
+        public string DatasetId { get; init; }
+        public string FeatureId { get; init; }
+        public string FeatureType { get; init; }
+    }
+    public sealed class WatchLimits : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchLimits>
+    {
+        public EncDotNet.S100.Tracking.Watch.WatchLimitsPreset Preset { get; }
+        public EncDotNet.S100.Tracking.EncounterThresholds Thresholds { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Coastal { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Harbour { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Standard { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Custom(EncDotNet.S100.Tracking.EncounterThresholds thresholds) { }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits FromPreset(EncDotNet.S100.Tracking.Watch.WatchLimitsPreset preset) { }
+    }
+    public enum WatchLimitsPreset
+    {
+        Harbour = 0,
+        Standard = 1,
+        Coastal = 2,
+        Custom = 3,
+    }
+    public readonly struct WatchLocation : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchLocation>
+    {
+        public WatchLocation(EncDotNet.S100.Tracking.Watch.WatchArea Area, EncDotNet.S100.Tracking.Watch.WatchSector? Sector) { }
+        public EncDotNet.S100.Tracking.Watch.WatchArea Area { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? Sector { get; init; }
+    }
+    public sealed class WatchSector
+    {
+        public WatchSector(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public WatchSector(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> exteriorRing, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>>? holes = null) { }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public string Id { get; }
+        public string Name { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public readonly struct WatchSectorKey : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchSectorKey>
+    {
+        public WatchSectorKey(string AreaId, string SectorId) { }
+        public string AreaId { get; init; }
+        public string SectorId { get; init; }
+    }
+    public sealed class WatchSectorSelection
+    {
+        public WatchSectorSelection(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.Watch.WatchSectorKey> ticked) { }
+        public System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.Watch.WatchSectorKey> Ticked { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchSectorSelection None { get; }
+        public bool HasTicksIn(EncDotNet.S100.Tracking.Watch.WatchArea area) { }
+        public bool IsOperators(EncDotNet.S100.Tracking.Watch.WatchLocation location) { }
+        public bool IsOperators(EncDotNet.S100.Tracking.Watch.WatchArea area, EncDotNet.S100.DataModel.GeoPosition position) { }
+        public bool IsTicked(EncDotNet.S100.Tracking.Watch.WatchArea area, EncDotNet.S100.Tracking.Watch.WatchSector sector) { }
+        public EncDotNet.S100.Tracking.Watch.WatchSectorSelection With(EncDotNet.S100.Tracking.Watch.WatchSectorKey key, bool ticked) { }
+    }
+    public sealed class WatchVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchVessel>
+    {
+        public WatchVessel() { }
+        public EncDotNet.S100.Tracking.TargetId Id { get; }
+        public bool IsStationary { get; init; }
+        public required EncDotNet.S100.Tracking.EncounterParticipant Participant { get; init; }
+        public int? ShipType { get; init; }
+    }
+}

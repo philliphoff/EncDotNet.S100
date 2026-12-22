@@ -1,0 +1,2 @@
+{"kind":"header","version":1,"startedAtUtc":"2026-12-16T07:28:16.6719073Z"}
+{"kind":"span","name":"perf.iteration","traceId":"9b53fded6c4d9d97f667e03e27ff80af","spanId":"8b450f0a73de01ce","startUnixNs":1797406096677819100,"endUnixNs":1797406096677893400,"durationMs":0.0743,"status":"Error","tags":{"perf.scenario":"s101-pick-warm","perf.round":"1","perf.iter":"0","perf.lua_engine":"luacsharp"}}

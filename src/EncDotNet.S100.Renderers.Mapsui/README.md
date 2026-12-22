@@ -266,10 +266,10 @@ resolves each hit to a full `FeatureInfo` with its pick sections (such as an
 S-411 egg code), and samples coverage datasets that
 have no vector hit at the session's current time. Results are ordered topmost
 first by the S-98 paint order, then within a dataset by geometry (point, then
-curve, then area) and distance. A feature is described as this session last
-drew it (`VectorPortrayalResult.DrawnFeatures`): its drawing priority and any
-water level adjustment are this map's, even when another map has rendered the
-same processor since.
+curve, then area) and distance. Features are hit and described as this session
+last drew them (`VectorPortrayalResult.DrawnFeatures`): the warnings in force,
+a storm's position, the drawing priorities and any water level adjustment are
+this map's, even when another map has rendered the same processor since.
 
 - `RadiusMeters` (default 50 m) sets the tolerance for points and curves.
 - `MaxResults` limits the number of picks returned.
@@ -316,16 +316,19 @@ dimming the chart, is up to your application.
 ## Add your own layers
 
 `session.Layers` (`IS100MapLayerHost`) holds your layers in bands that keep
-their order as datasets come and go: basemap, then datasets, then overlays, then
-tools.
+their order as datasets come and go: basemap, then datasets, overlays, routes,
+dynamic features and tools. Dynamic features such as own ship draw above routes,
+so a waypoint marker never covers the vessel.
 
 ```csharp
 session.Layers.SetBasemapLayer(basemap);
 session.Layers.AddOverlayLayer(validationLayer);
+session.Layers.AddRouteLayer(routeLayer);
 session.Layers.AddToolLayer(measureLayer);
 ```
 
-`RemoveOverlayLayer` and `RemoveToolLayer` remove them. The dataset band isn't
+`RemoveOverlayLayer`, `RemoveRouteLayer` and `RemoveToolLayer` remove them.
+`session.DynamicSources` adds and removes the dynamic-feature layers. The dataset band isn't
 on this interface; the session manages it through `AddDatasetAsync`,
 `RemoveDataset` and `SetOrder`.
 
@@ -421,7 +424,10 @@ replaces the overlay's contents. `S100ValidationFindingStyle` sets the severity
 colours, the point marker and halo, and the box outline and fill alpha; the
 default uses dark red for critical findings, red for errors, amber for warnings
 and blue for information. An expected finding (`Expected` set, from
-`ValidationFinding.ExpectedBy`) is grey whatever its severity.
+`ValidationFinding.ExpectedBy`) is grey whatever its severity. A selected finding
+(`Selected` set) gets a larger marker and a heavier box outline
+(`SelectedPointMarkerScale`, `SelectedBoundingBoxOutlineWidth`), drawn above
+the others.
 
 ## Navigate the viewport
 
@@ -443,18 +449,18 @@ gestures, switch threads, invalidate a control or zoom after a load.
 ## Show dynamic features
 
 The `EncDotNet.S100.Renderers.Mapsui.DynamicSources` namespace draws live
-features from an `IDynamicFeatureSource`, such as own ship or AIS targets, on
-the overlay band. Renderers turn each `DynamicFeature` into Mapsui features and
+features from an `IDynamicFeatureSource`, such as own ship, on the
+dynamic-feature band, above routes and below tools. Renderers turn each `DynamicFeature` into Mapsui features and
 styles. For the source model, see the
 [dynamic feature source](../../docs/design/dynamic-feature-source.md) design
 note.
 
-- **`S100DynamicSourceHost`** registers sources as overlay layers, picks a
+- **`S100DynamicSourceHost`** registers sources as dynamic-feature layers, picks a
   renderer for each source, rebuilds layers when a source changes (coalescing
   frequent updates), and hit-tests features geographically. It implements
   `IS100DynamicSourceRegistry` (registration, per-source visibility and
   hit-testing) and depends only on Mapsui. It takes:
-  - an `IMapsuiOverlayLayerHost` to add layers to (`MapsuiLayerBands`
+  - an `IMapsuiDynamicFeatureLayerHost` to add layers to (`MapsuiLayerBands`
     implements it);
   - an `Action<Action>` to run updates on the UI thread (default: run inline);
   - a `Func<string?, IDynamicFeatureRenderer?>` to resolve renderers (default:
@@ -480,7 +486,9 @@ note.
   `IDynamicFeaturePortrayal` (from `EncDotNet.S100.Portrayals`). It lowers the
   portrayal's drawing instructions with the same scene builder a vector product
   uses into self-styled Mapsui features (`MapsuiDisplayListRenderer.RenderFeatures`),
-  in the palette its accessor returns. The NDBC observations
+  in the palette its accessor returns. Set `Portrayal` to draw later renders
+  with other options; the source has to raise `Changed` for the map to draw
+  again. The NDBC observations
   (`EncDotNet.S100.DynamicSources.Ndbc`), own-ship and AIS targets
   (`VesselPortrayal`) are drawn with it.
 - **`KindMatchingRenderer`**: chooses a renderer by `DynamicFeature.Kind`, by
@@ -551,13 +559,15 @@ renderers and process restarts.
 ### Order layers in bands
 
 `MapsuiLayerBands` keeps a map's layers in band order (basemap, datasets,
-overlays, tools) without a UI control:
+overlays, routes, dynamic features, tools) without a UI control:
 
 ```csharp
 var bands = new MapsuiLayerBands(map);
 bands.SetBasemapLayer(basemap);
 bands.AddDatasetLayer(datasetLayer);
 bands.AddOverlayLayer(validationLayer);
+bands.AddRouteLayer(routeLayer);
+bands.AddDynamicFeatureLayer(ownShipLayer);
 bands.AddToolLayer(measureLayer);
 ```
 
@@ -873,4 +883,29 @@ them as Mapsui custom layer renderers: it hands the engine a `ViewState` and a
 repaints the layer when the engine asks. For how the compositors work, their
 options and their instruments, see the engine's
 [Internals](../EncDotNet.S100.Rendering.Engine/README.md#internals).
+
+### Dynamic coverage layers (live bathymetry swaths)
+
+`EncDotNet.S100.Renderers.Mapsui.DynamicSources` hosts high-rate
+`IDynamicCoverageSource` feeds without triggering full dataset re-renders:
+
+- `MapsuiDynamicCoverageLayer` maintains a cache of Web Mercator `SKImage`
+  tiles drawn through `SmoothRasterStyle`, repainting only dirty tiles on
+  `ApplyUpdates`. It supports `DynamicCoverageRenderMode.Bathymetry` (S-102
+  depth bands via `DynamicCoverageColorSchemes` or `S102PortrayalCatalogue`,
+  optional `ReliefShading`, age fade, swath perimeter border, and localized
+  `IsolineTracer` safety contours) and `DynamicCoverageRenderMode.ChartDifference`
+  (`Δ = d_observed - d_reference` anomaly shading with non-colour diagonal
+  hatching for shoaler-than-charted discrepancies).
+- `MapsuiDynamicCoverageHost` coalesces burst dirty/evicted tile updates onto
+  the map thread. When attached to an `IS100DynamicCoveragePlaneHost` (implemented
+  by `MapsuiDatasetLayerSession`), the layer joins the S-98 stack at its
+  declared plane (`S98DisplayPlane.Bathymetry`, priority `100` — above static
+  S-102 and strictly below `BaseChartOver`) without triggering S-98
+  `R-101-102-B` suppression of S-101 contours, and subsequent pings repaint
+  in-place with zero stack recomposes.
+- `ForwardSonarFeatureRenderer` renders paired `sonar.fan` sectors and
+  `sonar.hazard` markers (distinct shapes for in-water targets vs. shallow
+  seabed peaks) through `S100DynamicSourceHost`.
+
 

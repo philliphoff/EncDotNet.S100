@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package encdotnet.s100.host.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Host.V1";
+
+// The view ("host.view.v1"): what the host's maps show. Reading it needs
+// the user's grant: the add-in lists "host.view.v1" in hostServices in
+// addin.json.
+service View {
+  // The view now.
+  rpc Get(GetViewRequest) returns (ViewState);
+
+  // The view now, then again each time it changes, no more often than
+  // min_interval_ms. The host raises a shorter interval to its own lower
+  // limit.
+  rpc Watch(WatchViewRequest) returns (stream ViewState);
+}
+
+message GetViewRequest {}
+
+message WatchViewRequest {
+  // Shortest time between two states, in milliseconds. 0 means the host's
+  // default, one second.
+  uint32 min_interval_ms = 1;
+}
+
+enum DisplayPalette {
+  DISPLAY_PALETTE_UNSPECIFIED = 0;
+  DISPLAY_PALETTE_DAY = 1;
+  DISPLAY_PALETTE_DUSK = 2;
+  DISPLAY_PALETTE_NIGHT = 3;
+}
+
+message ViewState {
+  // Each map the host shows, in its order on screen.
+  repeated MapView maps = 1;
+  // The colour palette the maps are drawn in.
+  DisplayPalette palette = 2;
+}
+
+// A WGS 84 box, in degrees. east can be less than west when the box crosses
+// the antimeridian.
+message GeoBox {
+  double south = 1;
+  double west = 2;
+  double north = 3;
+  double east = 4;
+}
+
+message MapView {
+  // The map's id, stable while the map is open.
+  string map_id = 1;
+  // Whether it's the map the user is working in.
+  bool active = 2;
+  // The area it shows, unset before it's laid out.
+  GeoBox extent = 3;
+  // Its scale, as the denominator (50000 for 1:50,000) at the centre.
+  optional double scale_denominator = 4;
+  // The time it draws time-dependent data at. When follows_clock is true,
+  // the time is the host's clock plus clock_offset_ms and time_unix_ms is
+  // unset; otherwise time_unix_ms is the time, unset when the map has no
+  // time-dependent data.
+  optional int64 time_unix_ms = 5;
+  bool follows_clock = 6;
+  int64 clock_offset_ms = 7;
+}

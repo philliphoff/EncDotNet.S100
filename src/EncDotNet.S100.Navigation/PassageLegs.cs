@@ -35,6 +35,7 @@ internal static class PassageLegs
             && a.Speed == b.Speed
             && a.Draft == b.Draft
             && a.Squat == b.Squat
+            && a.SquatEstimate == b.SquatEstimate
             && a.RequiredUkc == b.RequiredUkc
             && a.Name == b.Name
             && a.Points.SequenceEqual(b.Points));

@@ -111,6 +111,8 @@ internal sealed record SourceStatus(SourceStatusKind Kind, string Text, string? 
             return new(SourceStatusKind.Starting, Strings.SourceStatus_Starting);
         if (stale)
             return new(SourceStatusKind.Stale, string.Format(culture, Strings.SourceStatus_StaleFormat, Age(now - at)));
+        if (state == SourceRunState.WatchOnly)
+            return new(SourceStatusKind.Live, Strings.SourceStatus_WatchOnly, Strings.SourceStatus_WatchOnlyDetail);
         return new(
             SourceStatusKind.Live,
             now - at < TimeSpan.FromMinutes(1)

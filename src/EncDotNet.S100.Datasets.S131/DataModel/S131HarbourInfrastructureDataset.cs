@@ -23,14 +23,14 @@ namespace EncDotNet.S100.Datasets.S131.DataModel;
 /// Feature-type discrimination is performed against the static FC enum
 /// lists in <c>S131Types.cs</c>; the projection does <b>not</b>
 /// walk the FC supertype graph at runtime. Schema-level introspection
-/// is handled by the Feature Catalogue reader and the Lua data
-/// provider (see <see cref="S131LuaDataProvider"/>).
+/// is handled by the Feature Catalogue reader and the Part 13 Lua host
+/// (see <see cref="EncDotNet.S100.Pipelines.Vector.Lua.PortrayalLuaDataProvider"/>).
 /// </para>
 /// <para>
 /// <b>Portrayal stays untouched.</b> The typed model is independent
-/// of <see cref="S131LuaDataProvider"/> / <see cref="S131LuaRuleExecutor"/> —
-/// portrayal continues to consume the raw <see cref="S131Feature"/>
-/// graph through the Lua Host API.
+/// of Lua portrayal — portrayal continues to consume
+/// the raw <see cref="S131Feature"/> graph, through a portrayal data view
+/// and the Lua Host API.
 /// </para>
 /// </remarks>
 public sealed class S131HarbourInfrastructureDataset
@@ -236,49 +236,49 @@ public sealed class S131HarbourInfrastructureDataset
             "Authority" => new S131Authority
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "ContactDetails" => new S131ContactDetails
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "Applicability" => new S131Applicability
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "AvailablePortServices" => new S131AvailablePortServices
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "Entrance" => new S131Entrance
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "ServiceHours" => new S131ServiceHours
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "NonStandardWorkingDay" => new S131NonStandardWorkingDay
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "SpatialQuality" => new S131SpatialQuality
             {
                 Id = i.Id,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "NauticalInformation" => new S131RxNInformation
@@ -286,7 +286,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Id = i.Id,
                 TypeCode = i.TypeCode,
                 Kind = S131RxNKind.NauticalInformation,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "Recommendations" => new S131RxNInformation
@@ -294,7 +294,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Id = i.Id,
                 TypeCode = i.TypeCode,
                 Kind = S131RxNKind.Recommendations,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "Regulations" => new S131RxNInformation
@@ -302,7 +302,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Id = i.Id,
                 TypeCode = i.TypeCode,
                 Kind = S131RxNKind.Regulations,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             "Restrictions" => new S131RxNInformation
@@ -310,7 +310,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Id = i.Id,
                 TypeCode = i.TypeCode,
                 Kind = S131RxNKind.Restrictions,
-                ExtraAttributes = i.Attributes,
+                ExtraAttributes = i.Attributes.FirstValues,
                 Source = i,
             },
             _ => ProjectUnknownInformationType(i, ctx),
@@ -331,7 +331,7 @@ public sealed class S131HarbourInfrastructureDataset
         {
             Id = i.Id,
             TypeCode = i.TypeCode,
-            ExtraAttributes = i.Attributes,
+            ExtraAttributes = i.Attributes.FirstValues,
             Source = i,
         };
     }
@@ -355,7 +355,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Kind = harbourKind,
                 Geometry = geometry,
                 ResolvedReferences = resolved,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
                 Source = f,
             };
         }
@@ -368,7 +368,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Kind = layoutKind,
                 Geometry = geometry,
                 ResolvedReferences = resolved,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
                 Source = f,
             };
         }
@@ -381,7 +381,7 @@ public sealed class S131HarbourInfrastructureDataset
                 Kind = metaKind,
                 Geometry = geometry,
                 ResolvedReferences = resolved,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
                 Source = f,
             };
         }
@@ -399,7 +399,7 @@ public sealed class S131HarbourInfrastructureDataset
             FeatureType = f.FeatureType,
             Geometry = geometry,
             ResolvedReferences = resolved,
-            ExtraAttributes = f.Attributes,
+            ExtraAttributes = f.Attributes.FirstValues,
             Source = f,
         };
     }
@@ -419,7 +419,7 @@ public sealed class S131HarbourInfrastructureDataset
         {
             // Prefer typed info-type peers; the back-fill pass swaps in
             // typed features for feature-to-feature refs.
-            object? target = infoTypesById.TryGetValue(r.TargetRef, out var info)
+            object? target = infoTypesById.TryGetValue(r.TargetId, out var info)
                 ? info
                 : null;
 
@@ -428,13 +428,13 @@ public sealed class S131HarbourInfrastructureDataset
                 // Defer raising xlink.unresolved until back-fill — the
                 // reference may still resolve to a typed feature peer.
                 target = ctx.Xlinks.ResolveAny(
-                    "#" + r.TargetRef, r.Role, ctx, relatedId: f.Id);
+                    "#" + r.TargetId, r.Role, ctx, relatedId: f.Id);
             }
 
             if (target is null)
             {
                 ctx.Warn(
-                    $"Dangling {r.Role} reference '#{r.TargetRef}'.",
+                    $"Dangling {r.Role} reference '#{r.TargetId}'.",
                     code: "s131.reference.dangling",
                     relatedId: f.Id,
                     relatedAttribute: r.Role);
@@ -443,7 +443,7 @@ public sealed class S131HarbourInfrastructureDataset
             b.Add(new S131ResolvedReference
             {
                 Role = r.Role,
-                TargetRef = r.TargetRef,
+                TargetRef = r.TargetId,
                 Target = target,
             });
         }
@@ -544,18 +544,18 @@ public sealed class S131HarbourInfrastructureDataset
         foreach (var r in src.References)
         {
             IS131InformationType? target = null;
-            if (!string.IsNullOrEmpty(r.TargetRef) && infoTypesById.TryGetValue(r.TargetRef, out var peer))
+            if (!string.IsNullOrEmpty(r.TargetId) && infoTypesById.TryGetValue(r.TargetId, out var peer))
                 target = peer;
 
             if (target is null)
             {
                 ctx.Warn(
-                    $"Unresolved {r.Role} reference '#{r.TargetRef}'.",
+                    $"Unresolved {r.Role} reference '#{r.TargetId}'.",
                     code: "xlink.unresolved",
                     relatedId: src.Id,
                     relatedAttribute: r.Role);
                 ctx.Warn(
-                    $"Dangling {r.Role} reference '#{r.TargetRef}'.",
+                    $"Dangling {r.Role} reference '#{r.TargetId}'.",
                     code: "s131.reference.dangling",
                     relatedId: src.Id,
                     relatedAttribute: r.Role);
@@ -564,7 +564,7 @@ public sealed class S131HarbourInfrastructureDataset
             resolved.Add(new S131ResolvedReference
             {
                 Role = r.Role,
-                TargetRef = r.TargetRef,
+                TargetRef = r.TargetId,
                 Target = target,
             });
 

@@ -39,6 +39,15 @@ public sealed class S411Dataset
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
     /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S411-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
+    /// <summary>
     /// The dataset's reference / issue timestamp, if one was carried in the
     /// source GML. For the IHO 1.2.1 sample shape this is parsed from
     /// <c>S100:DatasetIdentificationInformation/S100:datasetReferenceDate</c>
@@ -145,25 +154,15 @@ public sealed class S411Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups, each containing sub-attribute values.</summary>
-    public required IReadOnlyList<S411ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes =>
-        ComplexAttributes.Cast<IS100ComplexAttribute>().ToArray();
-}
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S411ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
+    /// <inheritdoc/>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }

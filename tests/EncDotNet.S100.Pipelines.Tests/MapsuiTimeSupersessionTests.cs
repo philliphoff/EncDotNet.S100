@@ -64,11 +64,11 @@ public sealed class MapsuiTimeSupersessionTests
     [InlineData(9.25, 9)]
     public void A_step_is_stale_past_its_limit_with_its_age_to_the_nearest_hour(double hours, int? expected)
     {
-        var age = MapsuiTimeSupersession.StaleAge(T0, T0.AddHours(hours), TimeSpan.FromHours(6));
+        var age = TimeSemantics.StaleAge(T0, T0.AddHours(hours), TimeSpan.FromHours(6));
 
         Assert.Equal(expected is { } h ? TimeSpan.FromHours(h) : null, age);
-        Assert.Null(MapsuiTimeSupersession.StaleAge(T0, T0.AddHours(hours), null));
-        Assert.Null(MapsuiTimeSupersession.StaleAge(null, T0.AddHours(hours), TimeSpan.FromHours(6)));
+        Assert.Null(TimeSemantics.StaleAge(T0, T0.AddHours(hours), null));
+        Assert.Null(TimeSemantics.StaleAge(null, T0.AddHours(hours), TimeSpan.FromHours(6)));
     }
 
     [Fact]

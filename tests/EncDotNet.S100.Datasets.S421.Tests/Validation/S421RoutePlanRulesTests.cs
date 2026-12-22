@@ -262,9 +262,9 @@ public class S421RoutePlanRulesTests
     // ── Default ruleset composition ─────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllSixRules()
+    public void Default_ContainsAllSevenRules()
     {
-        Assert.Equal(6, S421RoutePlanRules.Default.Rules.Count);
+        Assert.Equal(7, S421RoutePlanRules.Default.Rules.Count);
         var ids = S421RoutePlanRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S421-R-3.1", ids);
         Assert.Contains("S421-R-3.2", ids);
@@ -285,7 +285,7 @@ public class S421RoutePlanRulesTests
         var report = S421RoutePlanRules.Validate(plan);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(6, report.RulesEvaluated);
+        Assert.Equal(7, report.RulesEvaluated);
     }
 
     [Fact]

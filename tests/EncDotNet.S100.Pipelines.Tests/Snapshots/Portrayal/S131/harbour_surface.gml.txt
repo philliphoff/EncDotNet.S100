@@ -1,0 +1,7 @@
+# fixture: S131/harbour_surface.gml
+# catalogue edition: latest
+# product: S-131 (S-131/0.0.0)
+
+## layer s131.main plane=OtherChartOverlays priority=0 instructions=2
+Line "f1" vg=32440 priority=9 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "f1" vg=32440 priority=9 symbol="131INFRM"

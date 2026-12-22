@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// but the S-101 Feature Catalogue (Edition 1.x) declares <c>nameUsage</c>
 /// with multiplicity <c>0..1</c> — it is optional. FC-conformant ENCs that
 /// omit <c>nameUsage</c> previously rendered no label. The
-/// <see cref="S101LuaRuleExecutor"/> adapter patch corrects this.
+/// S-101 Lua portrayal patch (<see cref="S101LuaPortrayal.FeatureNamePatch"/>) corrects this.
 /// </summary>
 public class S101FeatureNameTextTests
 {
@@ -114,10 +114,10 @@ public class S101FeatureNameTextTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var pcProvider = PortrayalCatalogueProvider.OpenAsync(pcSource).GetAwaiter().GetResult();
         var luaEngine = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(pcProvider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(pcProvider, "S-101");
         catalogue.SwitchPaletteAsync(PaletteType.Day).AsTask().GetAwaiter().GetResult();
 
-        var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
         var emitted = executor.ExecuteRawAsync(MarinerSettings.Default).GetAwaiter().GetResult();
 
         // Classify named features: featureName (NATC=48) holds an empty

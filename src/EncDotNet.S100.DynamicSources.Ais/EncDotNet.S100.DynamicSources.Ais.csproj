@@ -2,12 +2,14 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>AIS vessel targets as a dynamic feature source: AisDynamicFeatureSource keeps a per-MMSI cache with ITU-R M.1371-aligned ageing and projects targets to DynamicFeature, and IAisMessageSource is the interface AIS drivers implement. Decoder-agnostic; pair it with a driver such as EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo. Not for navigation.</Description>
+    <Description>AIS vessel targets as a dynamic feature source: AisDynamicFeatureSource keeps a per-MMSI cache with ITU-R M.1371-aligned ageing and projects targets to DynamicFeature, and IAisMessageSource is the interface AIS drivers implement. Decoder-agnostic; pair it with a driver such as EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters. Not for navigation.</Description>
     <PackageTags>S-100;AIS;vessel;targets;dynamic;IHO;hydrography</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Nmea\EncDotNet.S100.Nmea.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
   </ItemGroup>
 
   <ItemGroup>

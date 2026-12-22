@@ -68,7 +68,7 @@ code, pre { font-family: "JetBrains Mono Variable", ui-monospace, monospace; }
 .theme-toggle svg { display: none; }
 .theme-toggle:not([data-mode]) .auto, .theme-toggle[data-mode="auto"] .auto,
 .theme-toggle[data-mode="light"] .light, .theme-toggle[data-mode="dark"] .dark { display: block; }
-@media (max-width: 760px) { .nav ul { display: none; } .theme-toggle { margin-left: auto; } }
+@media (max-width: 1100px) { .nav ul { display: none; } .theme-toggle { margin-left: auto; } }
 
 /* ---------- hero ---------- */
 .hero {

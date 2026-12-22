@@ -5,6 +5,7 @@
         xmlns:ic="using:FluentIcons.Avalonia"
         xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
         xmlns:activities="using:EncDotNet.S100.Viewer.ViewModels.Activities"
+        xmlns:wvm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
         xmlns:pp="using:EncDotNet.S100.Datasets.Pipelines"
         xmlns:views="using:EncDotNet.S100.Viewer.Views"
         xmlns:notify="using:EncDotNet.S100.Viewer.Views.Notifications"
@@ -44,21 +45,27 @@
     </shadui:Window.DataTemplates>
 
     <shadui:Window.KeyBindings>
-        <!-- Esc exits the active map tool (pick or measure). -->
-        <KeyBinding Gesture="Escape" Command="{Binding MapTools.ExitPickModeCommand}" />
+        <!-- Esc exits the active map tool (pick or measure), else Chart Only. -->
+        <KeyBinding Gesture="Escape" Command="{Binding EscapeCommand}" />
         <!-- Cmd+M / Ctrl+M toggles Measure Mode. -->
         <KeyBinding Gesture="Cmd+M" Command="{Binding MapTools.ToggleMeasureModeCommand}" />
         <KeyBinding Gesture="Ctrl+M" Command="{Binding MapTools.ToggleMeasureModeCommand}" />
         <!-- Cmd+R / Ctrl+R toggles Range & bearing (#1130 D11). -->
         <KeyBinding Gesture="Cmd+R" Command="{Binding MapTools.ToggleRangeBearingModeCommand}" />
         <KeyBinding Gesture="Ctrl+R" Command="{Binding MapTools.ToggleRangeBearingModeCommand}" />
+        <!-- Cmd+D / Ctrl+D toggles Cross section (#2126). -->
+        <KeyBinding Gesture="Cmd+D" Command="{Binding MapTools.ToggleCrossSectionModeCommand}" />
+        <KeyBinding Gesture="Ctrl+D" Command="{Binding MapTools.ToggleCrossSectionModeCommand}" />
         <!-- View › Legend (legends D3). -->
         <KeyBinding Gesture="Ctrl+Shift+L" Command="{Binding Layout.ToggleLegendCommand}" />
+        <!-- View › Appearance › Chart Only: Shift+Cmd+F, Ctrl+Shift+F elsewhere. -->
+        <KeyBinding Gesture="Cmd+Shift+F" Command="{Binding Layout.ToggleChartOnlyCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+F" Command="{Binding Layout.ToggleChartOnlyCommand}" />
+        <!-- View › Full Screen (Windows, Linux); macOS uses its own ⌃⌘F. -->
+        <KeyBinding Gesture="F11" Command="{Binding Layout.ToggleWindowFullScreenCommand}" />
         <!-- Help › Chart reference (#1637). -->
         <KeyBinding Gesture="Ctrl+Shift+K" Command="{Binding Layout.ShowChartReferenceCommand}" />
-        <!-- Enter / Backspace are tool actions while a tool is active. -->
-        <KeyBinding Gesture="Enter" Command="{Binding MapTools.ToolCommitCommand}" />
-        <KeyBinding Gesture="Back" Command="{Binding MapTools.ToolBackstepCommand}" />
+        <!-- Enter / Backspace are tool actions while a tool is active: see MapToolKeys. -->
     </shadui:Window.KeyBindings>
 
     <shadui:Window.Styles>
@@ -303,7 +310,9 @@
           menu bar; on Windows and Linux it renders the same menu inline at
           the top of the window so the File/View menus are reachable there.
         -->
-        <NativeMenuBar DockPanel.Dock="Top"
+        <!-- Hidden in Chart Only (MainWindow.ChartOnly.cs). -->
+        <NativeMenuBar x:Name="InWindowMenuBar"
+                       DockPanel.Dock="Top"
                        IsVisible="{OnPlatform true, macOS=false}" />
 
         <!-- Status bar at bottom -->
@@ -313,7 +322,7 @@
                 BorderThickness="0,1,0,0"
                 Padding="8,4"
                 Height="30"
-                IsVisible="{Binding Layout.IsStatusBarVisible}">
+                IsVisible="{Binding Layout.IsStatusBarShown}">
             <DockPanel x:Name="StatusBarDock" LastChildFill="False">
                 <DockPanel.Styles>
                     <!-- Shared vertical divider between status-bar items. Each
@@ -486,6 +495,14 @@
                     <views:AmlMarkingIndicatorView x:Name="AmlMarkingIndicator"
                                                    DataContext="{Binding StatusBar.AmlMarking}" />
 
+                    <!-- Own ship (own-ship UX design P8): its own compact cell while
+                         own ship is on, beside the close approaches it is the origin of. -->
+                    <views:OwnShipStatusView DataContext="{Binding StatusBar.OwnShip}" />
+
+                    <!-- Close approaches. Right of the cells that come and go with
+                         the pointer, so it stays in one place. -->
+                    <views:TrafficIndicatorView DataContext="{Binding StatusBar.Traffic}" />
+
                     <!-- MCP server (shown only when a client is connected or there is a port conflict) -->
                     <Border Classes="StatusSeparator" IsVisible="{Binding StatusBar.IsMcpStatusVisible}" />
                     <TextBlock Text="{Binding StatusBar.McpStatusText}"
@@ -499,13 +516,22 @@
             </DockPanel>
         </Border>
 
-        <!-- Activity bar (narrow icon strip on far left) -->
+        <!-- Activity bar (narrow icon strip on far left); hidden in Chart Only -->
         <Border DockPanel.Dock="Left"
+                IsVisible="{Binding !Layout.IsChartOnly}"
                 Background="{DynamicResource BackgroundColor}"
                 BorderBrush="{DynamicResource BorderColor}"
                 BorderThickness="0,0,1,0"
                 Width="48"
                 Padding="0">
+            <Border.Styles>
+                <Style Selector="Border.activityBadge">
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                </Style>
+                <Style Selector="Border.activityBadge.urgent">
+                    <Setter Property="Background" Value="{DynamicResource TrafficAlertBrush}" />
+                </Style>
+            </Border.Styles>
             <DockPanel>
                 <!--
                   Activity-tab items. The set of tabs is the IActivityTab
@@ -535,7 +561,7 @@
                                 </Border>
                                 <ToggleButton Classes="ActivityIcon"
                                               AutomationProperties.AutomationId="{Binding Id, StringFormat=ActivityBar.{0}}"
-                                              AutomationProperties.Name="{Binding Name}"
+                                              AutomationProperties.Name="{Binding NameWithBadge}"
                                               AutomationProperties.HelpText="{Binding Tooltip}"
                                               Command="{Binding $parent[shadui:Window].((vm:MainViewModel)DataContext).Layout.SelectTabCommand}"
                                               CommandParameter="{Binding}"
@@ -553,7 +579,9 @@
                                     </ToggleButton.IsChecked>
                                 </ToggleButton>
                                 <!-- A count badge, e.g. new navigational warnings (#932). -->
-                                <Border IsVisible="{Binding HasBadge}"
+                                <Border Classes="activityBadge"
+                                        Classes.urgent="{Binding IsBadgeUrgent}"
+                                        IsVisible="{Binding HasBadge}"
                                         IsHitTestVisible="False"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Top"
@@ -562,7 +590,6 @@
                                         Height="16"
                                         Padding="4,0"
                                         CornerRadius="8"
-                                        Background="{DynamicResource AccentBrush}"
                                         AutomationProperties.AutomationId="{Binding Id, StringFormat=ActivityBar.{0}Badge}"
                                         AutomationProperties.Name="{Binding BadgeName}">
                                     <TextBlock Text="{Binding BadgeCount}"
@@ -599,7 +626,7 @@
                                 </Border>
                                 <ToggleButton Classes="ActivityIcon"
                                               AutomationProperties.AutomationId="{Binding Id, StringFormat=ActivityBar.{0}}"
-                                              AutomationProperties.Name="{Binding Name}"
+                                              AutomationProperties.Name="{Binding NameWithBadge}"
                                               AutomationProperties.HelpText="{Binding Tooltip}"
                                               Command="{Binding $parent[shadui:Window].((vm:MainViewModel)DataContext).Layout.SelectTabCommand}"
                                               CommandParameter="{Binding}"
@@ -617,7 +644,9 @@
                                     </ToggleButton.IsChecked>
                                 </ToggleButton>
                                 <!-- A count badge, e.g. new navigational warnings (#932). -->
-                                <Border IsVisible="{Binding HasBadge}"
+                                <Border Classes="activityBadge"
+                                        Classes.urgent="{Binding IsBadgeUrgent}"
+                                        IsVisible="{Binding HasBadge}"
                                         IsHitTestVisible="False"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Top"
@@ -626,7 +655,6 @@
                                         Height="16"
                                         Padding="4,0"
                                         CornerRadius="8"
-                                        Background="{DynamicResource AccentBrush}"
                                         AutomationProperties.AutomationId="{Binding Id, StringFormat=ActivityBar.{0}Badge}"
                                         AutomationProperties.Name="{Binding BadgeName}">
                                     <TextBlock Text="{Binding BadgeCount}"
@@ -827,6 +855,115 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
+                <!-- Drawing a watch area (#2043): what is being drawn, Done and
+                     Cancel, and the area's name, colour and limits. It sits where
+                     the route editing chip does; the two never show together. -->
+                <Border HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,44,64,0"
+                        MaxWidth="380"
+                        DataContext="{Binding MapTools.WatchDraw}"
+                        x:DataType="wvm:WatchDrawViewModel"
+                        IsVisible="{Binding IsActive, FallbackValue=False}"
+                        AutomationProperties.AutomationId="Watch.Draw"
+                        Background="{DynamicResource MapOverlaySurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,8">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Title}"
+                                           AutomationProperties.AutomationId="Watch.Draw.Title"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource ForegroundColor}" />
+                                <TextBlock Text="{Binding Hint}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedColor}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0" VerticalAlignment="Top">
+                                <Button Classes="Outline"
+                                        Content="{x:Static loc:Strings.Watch_Draw_Cancel}"
+                                        Command="{Binding CancelCommand}"
+                                        Padding="10,3"
+                                        AutomationProperties.AutomationId="Watch.Draw.Cancel"
+                                        AutomationProperties.AcceleratorKey="Escape"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_DrawCancel}" />
+                                <Button Classes="Primary"
+                                        Content="{x:Static loc:Strings.Watch_Draw_Done}"
+                                        Command="{Binding DoneCommand}"
+                                        Padding="10,3"
+                                        AutomationProperties.AutomationId="Watch.Draw.Done"
+                                        AutomationProperties.AcceleratorKey="Enter"
+                                        ToolTip.ShowOnDisabled="True"
+                                        ToolTip.Tip="{Binding DoneTooltip}" />
+                            </StackPanel>
+                        </Grid>
+                        <!-- Name: the area's, or the new sector's. -->
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{x:Static loc:Strings.Label_Watch_Name}" FontSize="11" Foreground="{DynamicResource MutedColor}" />
+                            <TextBox Text="{Binding Name, Mode=TwoWay}"
+                                     FontSize="12"
+                                     AutomationProperties.AutomationId="Watch.Draw.Name"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_Name}" />
+                        </StackPanel>
+                        <!-- Colour and limits belong to the area, not to a sector. -->
+                        <StackPanel Spacing="3" IsVisible="{Binding ShowsDetails}">
+                            <TextBlock Text="{x:Static loc:Strings.Label_Watch_Colour}" FontSize="11" Foreground="{DynamicResource MutedColor}" />
+                            <ItemsControl ItemsSource="{Binding Colours}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="wvm:WatchColourOption">
+                                        <ToggleButton IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                      Command="{Binding ChooseCommand}"
+                                                      Width="26" Height="26" MinHeight="26" Padding="3"
+                                                      CornerRadius="13"
+                                                      AutomationProperties.AutomationId="Watch.Draw.Colour"
+                                                      AutomationProperties.Name="{Binding Name}"
+                                                      ToolTip.Tip="{Binding Name}">
+                                            <Ellipse Width="16" Height="16" Fill="{Binding Brush}" />
+                                        </ToggleButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Spacing="3"
+                                    IsVisible="{Binding $parent[Border].((wvm:WatchDrawViewModel)DataContext).ShowsDetails, FallbackValue=False}"
+                                    DataContext="{Binding Limits}"
+                                    x:DataType="wvm:WatchLimitsChoice">
+                            <TextBlock Text="{x:Static loc:Strings.Label_Watch_Limits}" FontSize="11" Foreground="{DynamicResource MutedColor}" />
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      FontSize="12"
+                                      ItemsSource="{Binding Options}"
+                                      SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Watch.Draw.Limits"
+                                      AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_Limits}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_Limits}"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Limits}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="wvm:WatchLimitsOption">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource MutedColor}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding LimitsHint}"
+                                   IsVisible="{Binding HasLimitsHint}"
+                                   AutomationProperties.AutomationId="Watch.Draw.LimitsHint"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedColor}" />
+                    </StackPanel>
+                </Border>
                 <!--
                   The overlay column: mode buttons above zoom and compass.
                   On a map too short for both, the panel wraps into a second
@@ -839,6 +976,20 @@
                                              ColumnGap="8"
                                              WrappedSecondTop="0">
                     <StackPanel x:Name="MapModeButtons" Orientation="Vertical" Spacing="2">
+                        <!-- The way out of Chart Only for a pointer: the
+                             docks and menu bar are hidden while it's on. -->
+                        <Button x:Name="ExitChartOnlyButton"
+                                AutomationProperties.AutomationId="Map.ExitChartOnly"
+                                AutomationProperties.Name="{x:Static loc:Strings.ChartOnly_Exit}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ExitChartOnly}"
+                                AutomationProperties.AcceleratorKey="{OnPlatform Ctrl+Shift+F, macOS=Shift+Cmd+F}"
+                                Classes="Icon MapOverlay"
+                                Margin="0,0,0,6"
+                                IsVisible="{Binding Layout.IsChartOnly}"
+                                Command="{Binding Layout.ToggleChartOnlyCommand}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExitChartOnly}">
+                            <ic:FluentIcon Icon="FullScreenMinimize" IconVariant="Regular" FontSize="16" />
+                        </Button>
                         <Button x:Name="PickModeButton"
                                 AutomationProperties.AutomationId="Map.PickMode"
                                 AutomationProperties.Name="{x:Static loc:Strings.Label_PickMode}"
@@ -933,6 +1084,39 @@
                             <ic:FluentIcon Icon="Ruler" IconVariant="Regular" FontSize="16" />
                         </Button>
                         <!--
+                          Cross section toggle button (#2126): the depth along
+                          a line. Same accent-fill pattern; Cmd/Ctrl+D toggles it.
+                        -->
+                        <Button x:Name="CrossSectionModeButton"
+                                AutomationProperties.AutomationId="Map.CrossSectionMode"
+                                AutomationProperties.Name="{x:Static loc:Strings.Label_CrossSectionMode}"
+                                AutomationProperties.HelpText="{Binding MapTools.CrossSectionModeTooltip}"
+                                Classes="Icon MapOverlay"
+                                Classes.crossSectionActive="{Binding MapTools.IsCrossSectionModeActive}"
+                                Command="{Binding MapTools.ToggleCrossSectionModeCommand}"
+                                ToolTip.Tip="{Binding MapTools.CrossSectionModeTooltip}">
+                            <Button.Styles>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="Foreground" Value="White" />
+                                </Style>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive /template/ ContentPresenter">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Style>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive ic|FluentIcon">
+                                    <Setter Property="Foreground" Value="White" />
+                                </Style>
+                                <Style Selector="Button#CrossSectionModeButton.crossSectionActive /template/ Border#HoverBackground">
+                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                    <Setter Property="Opacity" Value="1" />
+                                </Style>
+                            </Button.Styles>
+                            <ic:FluentIcon Icon="DataArea" IconVariant="Regular" FontSize="16" />
+                        </Button>
+                        <!--
                           Route Edit Mode toggle button. Mirrors the Measure
                           button's accent-fill pattern; the route icon
                           distinguishes it. Clicking enters the interactive
@@ -968,6 +1152,13 @@
                             </Button.Styles>
                             <ic:FluentIcon Icon="Flow" IconVariant="Regular" FontSize="16" />
                         </Button>
+                        <!--
+                          Own ship (own-ship UX design P1): turns the simulated
+                          own ship on and off; its chevron opens the popover.
+                          The view-model is set from code-behind, and the
+                          button hides in hosts without own ship.
+                        -->
+                        <views:OwnShipRailView x:Name="OwnShipRail" IsVisible="False" />
                         <!--
                           Consolidated display-settings button. Replaces the
                           former Display category / Text / Palette pills with a
@@ -1312,6 +1503,27 @@
                                         <TextBlock Text="{x:Static loc:Strings.Clearance_Sources}" FontSize="11.5" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </ToggleButton>
+                            </StackPanel>
+                            <!-- #2126 D2, D4: the Cross section tab's ends, and closing the section. -->
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="4"
+                                        x:DataType="vm:CrossSectionViewModel"
+                                        DataContext="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.CrossSection}"
+                                        IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.IsCrossSectionTabSelected}">
+                                <Button Classes="Ghost"
+                                        AutomationProperties.AutomationId="CrossSection.Swap"
+                                        Command="{Binding SwapCommand}"
+                                        Content="{x:Static loc:Strings.CrossSection_Swap}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionSwap}"
+                                        Height="22" MinHeight="0" Padding="6,0"
+                                        FontSize="11.5" />
+                                <Button Classes="Ghost"
+                                        AutomationProperties.AutomationId="CrossSection.Close"
+                                        Command="{Binding CloseCommand}"
+                                        Content="{x:Static loc:Strings.CrossSection_Close}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionClose}"
+                                        Height="22" MinHeight="0" Padding="6,0"
+                                        FontSize="11.5" />
                             </StackPanel>
                         </Panel>
                     </views:ApplicationPanel.HeaderContent>

@@ -5,82 +5,73 @@ using EncDotNet.S100.Pipelines.Vector.Xslt;
 namespace EncDotNet.S100.Pipelines.Vector;
 
 /// <summary>
-/// Vector portrayal pipeline (S-100 Part 9). The pipeline composes one or
-/// more <see cref="IVectorRuleExecutor"/> engines, concatenates their typed
-/// drawing instructions, and applies the shared post-processing stage:
+/// Vector portrayal pipeline (S-100 Part 9). The pipeline runs the one
+/// <see cref="IVectorRuleExecutor"/> the catalogue's engine selection built and
+/// applies the shared post-processing stage:
 /// <list type="number">
-///   <item>XSLT rule execution — a built-in <see cref="XsltRuleExecutor"/>
-///     (Part 9 §9.4) handles FeatureXML acquisition, rule selection,
-///     transformation, and display-list assembly.</item>
-///   <item>Lua rule execution — an optional injected
-///     <see cref="IVectorRuleExecutor"/> (Part 9A).</item>
-///   <item>Viewing-group filtering, display-plane filtering, and priority
-///     sorting of the merged instruction list.</item>
+///   <item>Rule execution — the XSLT engine (<see cref="XsltRuleExecutor"/>,
+///     Part 9 §9-10) or the Lua engine (<see cref="Lua.LuaRuleExecutor"/>,
+///     Part 9a §9a-10), whichever <see cref="PortrayalEngineSelector"/> chose
+///     from the catalogue's rule files.</item>
+///   <item>Priority sorting of the instructions, then viewing-group and
+///     display-plane filtering.</item>
 /// </list>
 /// </summary>
 /// <remarks>
-/// The two engines are honest siblings under <see cref="IVectorRuleExecutor"/>:
-/// the XSLT executor is built in (it is the default vector engine), while the
-/// Lua executor is supplied per product. Executor output is merged in
-/// construction order — XSLT instructions first, then Lua — and then re-sorted
-/// by <c>(Plane, DrawingPriority, TypeSortOrder)</c>. The sort is stable, so
-/// that construction order is the tie-breaker for instructions that share an
-/// identical sort key.
+/// A catalogue runs on one engine (Part 9a §9a-13 replaces the XSLT rules with
+/// Lua, it doesn't add to them), so the pipeline holds one executor. A product
+/// that portrays a dataset with a second catalogue, such as S-125 with the
+/// S-101 rules for its aids, runs a second pipeline with that catalogue's own
+/// selection. Instructions are sorted by
+/// <c>(Plane, DrawingPriority, TypeSortOrder)</c>; the sort is stable, so the
+/// executor's emission order breaks ties.
 /// </remarks>
 public class VectorPipeline
 {
-    private readonly IVectorRuleExecutor? _luaExecutor;
+    private readonly IVectorRuleExecutor _executor;
 
-    /// <summary>Creates a vector pipeline.</summary>
-    /// <param name="luaExecutor">
-    /// Optional Lua rule executor (S-100 Part 9A) whose instructions are
-    /// appended after the built-in XSLT executor's. When
-    /// <see langword="null"/> only XSLT rules run.
+    /// <summary>Creates a vector pipeline over one rule executor.</summary>
+    /// <param name="executor">
+    /// The rule executor of the catalogue's selected engine (see
+    /// <see cref="PortrayalEngineSelector"/>).
     /// </param>
-    public VectorPipeline(IVectorRuleExecutor? luaExecutor = null)
+    /// <exception cref="ArgumentNullException"><paramref name="executor"/> is <see langword="null"/>.</exception>
+    public VectorPipeline(IVectorRuleExecutor executor)
     {
-        _luaExecutor = luaExecutor;
+        ArgumentNullException.ThrowIfNull(executor);
+        _executor = executor;
     }
 
     /// <summary>
-    /// Runs the portrayal rules for <paramref name="source"/> and returns the
-    /// filtered, priority-sorted display list.
+    /// Runs the portrayal rules and returns the filtered, priority-sorted
+    /// display list.
     /// </summary>
-    /// <param name="source">Supplies the dataset's FeatureXML to the XSLT rules.</param>
     /// <param name="catalogue">
-    /// The portrayal catalogue supplying the rules, and whose
+    /// The portrayal catalogue whose
     /// <see cref="IVectorPortrayalCatalogue.ViewingGroups"/> and
     /// <see cref="IVectorPortrayalCatalogue.DisplayPlanes"/> controllers
     /// filter the output.
     /// </param>
-    /// <param name="viewport">
-    /// Optional display area; when supplied its
-    /// <see cref="Viewport.ScaleDenominator"/> is passed to the XSLT rules as
-    /// the <c>displayScale</c> parameter.
-    /// </param>
     /// <param name="mariner">
-    /// Mariner display preferences passed to the rule executors; when
+    /// Mariner display preferences passed to the rule executor; when
     /// <see langword="null"/> a default <see cref="MarinerSettings"/> is used.
     /// </param>
     /// <param name="cancellationToken">Signals that the render has been cancelled.</param>
     /// <returns>
-    /// A layer whose <see cref="IVectorLayer.Instructions"/> are the merged
-    /// XSLT and Lua instructions, filtered by viewing group and display plane
-    /// and sorted by display plane, drawing priority and instruction type.
+    /// A layer whose <see cref="IVectorLayer.Instructions"/> are the rule
+    /// output, filtered by viewing group and display plane and sorted by
+    /// display plane, drawing priority and instruction type.
     /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="source"/> or <paramref name="catalogue"/> is <see langword="null"/>.
-    /// </exception>
+    /// <exception cref="ArgumentNullException"><paramref name="catalogue"/> is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="cancellationToken"/> was cancelled.
     /// </exception>
     public async Task<IVectorLayer> ProcessAsync(
-        IFeatureXmlSource source,
         IVectorPortrayalCatalogue catalogue,
-        Viewport? viewport = null,
         MarinerSettings? mariner = null,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(catalogue);
         using var activity = Telemetry.ActivitySource.StartActivity("s100.pipeline.vector.process");
         activity?.SetTag(TelemetryTags.PipelineStage, "portray");
         var start = Stopwatch.GetTimestamp();
@@ -94,7 +85,7 @@ public class VectorPipeline
 
         try
         {
-            var sorted = await ExecuteRulesCoreAsync(source, catalogue, viewport, mariner, activity, cancellationToken)
+            var sorted = await ExecuteRulesCoreAsync(mariner, activity, cancellationToken)
                 .ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -128,9 +119,8 @@ public class VectorPipeline
     }
 
     /// <summary>
-    /// Runs the portrayal rules for <paramref name="source"/> and returns the
-    /// priority-sorted display list <em>before</em> viewing-group and
-    /// display-plane filtering.
+    /// Runs the portrayal rules and returns the priority-sorted display list
+    /// <em>before</em> viewing-group and display-plane filtering.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -149,40 +139,25 @@ public class VectorPipeline
     /// the list is only reusable under the same display mode.
     /// </para>
     /// </remarks>
-    /// <param name="source">Supplies the dataset's FeatureXML to the XSLT rules.</param>
-    /// <param name="catalogue">The portrayal catalogue supplying the rules.</param>
-    /// <param name="viewport">
-    /// Optional display area; when supplied its
-    /// <see cref="Viewport.ScaleDenominator"/> is passed to the XSLT rules as
-    /// the <c>displayScale</c> parameter.
-    /// </param>
     /// <param name="mariner">
-    /// Mariner display preferences passed to the rule executors; when
+    /// Mariner display preferences passed to the rule executor; when
     /// <see langword="null"/> a default <see cref="MarinerSettings"/> is used.
     /// </param>
     /// <param name="cancellationToken">Signals that the render has been cancelled.</param>
     /// <returns>
-    /// The merged XSLT and Lua instructions, sorted by display plane, drawing
-    /// priority and instruction type, with nothing filtered out.
+    /// The rule output, sorted by display plane, drawing priority and
+    /// instruction type, with nothing filtered out.
     /// </returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="source"/> or <paramref name="catalogue"/> is <see langword="null"/>.
-    /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="cancellationToken"/> was cancelled.
     /// </exception>
     public async Task<IReadOnlyList<DrawingInstruction>> ExecuteRulesAsync(
-        IFeatureXmlSource source,
-        IVectorPortrayalCatalogue catalogue,
-        Viewport? viewport = null,
         MarinerSettings? mariner = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(catalogue);
         using var activity = Telemetry.ActivitySource.StartActivity("s100.pipeline.vector.execute_rules");
         activity?.SetTag(TelemetryTags.PipelineStage, "portray");
-        return await ExecuteRulesCoreAsync(source, catalogue, viewport, mariner, activity, cancellationToken)
+        return await ExecuteRulesCoreAsync(mariner, activity, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -224,8 +199,8 @@ public class VectorPipeline
     /// Returns whether the output of <see cref="ExecuteRulesAsync"/> for
     /// <paramref name="catalogue"/> can depend on the active display mode. Only
     /// XSLT rules receive it (as the <c>displayMode</c> parameter); Lua rules
-    /// don't, so a Lua-only catalogue such as S-101's yields the same rule
-    /// output in every display mode.
+    /// don't, so a Lua catalogue such as S-101's yields the same rule output in
+    /// every display mode.
     /// </summary>
     /// <param name="catalogue">The portrayal catalogue.</param>
     /// <returns><see langword="true"/> when the catalogue has any XSLT rule.</returns>
@@ -237,9 +212,6 @@ public class VectorPipeline
     }
 
     private async Task<IReadOnlyList<DrawingInstruction>> ExecuteRulesCoreAsync(
-        IFeatureXmlSource source,
-        IVectorPortrayalCatalogue catalogue,
-        Viewport? viewport,
         MarinerSettings? mariner,
         Activity? activity,
         CancellationToken cancellationToken)
@@ -247,24 +219,20 @@ public class VectorPipeline
         cancellationToken.ThrowIfCancellationRequested();
         var marinerSettings = mariner ?? new MarinerSettings();
 
-        // XSLT rule execution (S-100 Part 9 §9.4). The built-in executor
-        // owns FeatureXML acquisition, rule selection, transformation, and
-        // display-list assembly; its internal telemetry spans cover those
-        // sub-stages. It is render-bound, so it is constructed per call.
-        var xsltExecutor = new XsltRuleExecutor(source, catalogue, viewport);
-        var instructions = (await xsltExecutor.ExecuteAsync(marinerSettings, cancellationToken).ConfigureAwait(false)).ToList();
-        activity?.SetTag("s100.pipeline.feature_types.count", xsltExecutor.LastFeatureTypeCount);
-        activity?.SetTag("s100.pipeline.rules.count", xsltExecutor.LastRuleCount);
-
-        // Lua rule execution (S-100 Part 9A). The optional injected executor
-        // produces typed drawing instructions directly; append them to the
-        // XSLT output before priority sorting.
-        if (_luaExecutor is not null)
+        IReadOnlyList<DrawingInstruction> instructions;
+        if (_executor is XsltRuleExecutor xslt)
+        {
+            // The XSLT executor's own spans cover its FeatureXML, transform
+            // and assembly sub-stages.
+            instructions = await xslt.ExecuteAsync(marinerSettings, cancellationToken).ConfigureAwait(false);
+            activity?.SetTag("s100.pipeline.feature_types.count", xslt.LastFeatureTypeCount);
+        }
+        else
         {
             using (Telemetry.ActivitySource.StartActivity("s100.pipeline.vector.stage.lua"))
             {
                 var stageStart = Stopwatch.GetTimestamp();
-                instructions.AddRange(await _luaExecutor.ExecuteAsync(marinerSettings, cancellationToken).ConfigureAwait(false));
+                instructions = await _executor.ExecuteAsync(marinerSettings, cancellationToken).ConfigureAwait(false);
                 RecordStageDuration(stageStart, "lua");
                 PipelineMetrics.StageInstructionsCount.Record(
                     instructions.Count,

@@ -22,8 +22,7 @@ public class DescribeFeatureGmlBackfillTests
             Curves = [],
             ExteriorRing = [new GeoPosition(0, 0), new GeoPosition(0, 1), new GeoPosition(1, 1), new GeoPosition(0, 0)],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["categoryOfMarineProtectedArea"] = "nature reserve" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["categoryOfMarineProtectedArea"] = "nature reserve" }).Concat([])),
         };
         var model = new S122Dataset
         {
@@ -66,8 +65,7 @@ public class DescribeFeatureGmlBackfillTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["authorityName"] = "Port of Test" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["authorityName"] = "Port of Test" }).Concat([])),
             References = [],
         };
         var model = new S131Dataset

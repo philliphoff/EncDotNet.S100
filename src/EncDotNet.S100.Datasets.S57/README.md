@@ -67,8 +67,9 @@ To convert a cell from the command line, use `s100 s57 convert`. See
 - **`S57TranslationTarget`**: the S-100 product a translation produces: the
   bundled feature catalogue the output is checked against, and the product
   specification and edition the translated document declares. `S101` is the
-  default. `S401` (edition 1.3.0) is for inland ENCs. Both share the S-101
-  document model. A target whose catalogue has no `RangeSystem` class (S-401)
+  default and declares the edition of the latest bundled S-101 catalogue
+  (2.1.0), which the mapping follows. `S401` (edition 1.3.0) is for inland
+  ENCs. Both share the S-101 document model. A target whose catalogue has no `RangeSystem` class (S-401)
   skips the `C_AGGR` → `RangeSystem` step and reports those aggregations as
   unmapped.
 - **`S57ProductSpecification`**: the codes a cell can declare in its
@@ -143,7 +144,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 |---|---|
 | Object/attribute codes | Looked up via the embedded `S57S101Mapping` rules (S-57 numeric code → S-101 acronym/code). Unknown S-57 attribute codes pass through; unknown enumerated values are dropped if the S-101 FC declares an allowable list. |
 | Multi-point soundings (`SOUNDG`) | Exploded into S-101 `MultiPoint` spatial records and a `Sounding` feature so each depth value is independently portrayable. The object's own attributes go through the normal attribute path, gated on what the FC binds on `Sounding` (S-65 Annex B § 11.3): `SCAMIN` → `scaleMinimum` (so soundings hide when zoomed out past it), `SORDAT` → `reportedDate`, `QUASOU` → `qualityOfVerticalMeasurement`, `TECSOU` → `techniqueOfVerticalMeasurement`, `STATUS` → `status`, `OBJNAM` → `featureName` and `INFORM` / `TXTDSC` → `NauticalInformation`. Attributes `Sounding` doesn't bind (`EXPSOU`, `SORIND`, …) are dropped and reported in the diagnostics. |
-| `INFORM` / `TXTDSC` (English) | S-101: carried on a shared `NauticalInformation` **information type** (not on the feature) as a single `information` complex instance with `text` and/or `fileReference` and `language = "eng"`; the feature binds it via an `AdditionalInformation` / `theInformation` information association. S-401: an `information` instance on the feature itself, one for `INFORM` (`text`) and one for `TXTDSC` (`fileReference`), where the class binds `information`; otherwise as for S-101. |
+| `INFORM` / `TXTDSC` (English) | S-101: carried on a shared `NauticalInformation` **information type** (not on the feature) as a single `information` complex instance with `text` and/or `fileReference` and `language = "eng"`; the feature binds it via an `AdditionalInformation` / `theInformation` information association. A meta feature such as `QualityOfBathymetricData` binds no such association and carries the `information` instance itself. S-401: an `information` instance on the feature itself, one for `INFORM` (`text`) and one for `TXTDSC` (`fileReference`), where the class binds `information`; otherwise as for S-101. |
 | National attributes (`NATF`) | S-57 keeps `NINFOM`, `NOBJNM`, `NPLDST` and `NTXTDS` in the feature record's `NATF` field (`S57FeatureRecord.NationalAttributes`), apart from the other attributes. The translator reads them along with the others, so they translate as the rows below describe; an S-57 attribute with no rule (such as `NPLDST`) is reported under `UnmappedAttributes`. |
 | `NINFOM` / `NTXTDS` (national language) | S-101: carried as a second `information` instance on the same `NauticalInformation` record with `language = "und"` (ISO 639-2 *undetermined*). S-57 doesn't say which language national text is in, and an empty `language` reads as English (S-65 Annex C §27.177, §2.4.12.1), so it would come back merged into `INFORM`/`TXTDSC`. Data producers can set the real language after conversion. S-401: further inline instances, with the same `language`. |
 | `OBJNAM` (English) | Carried as an S-101 `featureName` complex attribute instance with `name`, `language = "eng"` and `nameUsage` 1 (default name for chart display, S-101 DCEG 2.5.8). |
@@ -153,6 +154,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | `PERSTA` / `PEREND` (periodic date ranges) | On feature classes that bind it, assembled into a `periodicDateRange` complex attribute instance. Both `dateStart` and `dateEnd` are mandatory in the S-101 FC, so the instance is emitted only when both endpoints are present; otherwise the lone endpoint is dropped (and reported by the translation diagnostics). |
 | `SURSTA` / `SUREND` (survey date ranges) | On feature classes that bind it (`QualityOfBathymetricData`, `QualityOfNonBathymetricData`, `QualityOfSurvey`), assembled into a `surveyDateRange` complex attribute instance. `dateEnd` (`SUREND`) is mandatory, so the instance is emitted only when it is present; `dateStart` (`SURSTA`) is optional. |
 | `CATZOC` (zone of confidence) | On `QualityOfBathymetricData` (the sole feature class binding the complex), carried as the `categoryOfZoneOfConfidenceInData` sub-attribute of a `zoneOfConfidence` complex attribute instance. The S-57 and S-101 enumerations are identical (1=A1, 2=A2, 3=B, 4=C, 5=D, 6=U); an out-of-range code drops the instance. For quantified zones (A1–C) the nested `horizontalPositionUncertainty` and `verticalUncertainty` complexes are populated from the CATZOC-implied accuracy values of the IHO CATZOC table (IHO S-4 §B-290), each as an `uncertaintyFixed` fixed-metre term plus, where the table defines one, an `uncertaintyVariableFactor` percentage-of-depth term (e.g. A1 → ±5 m + 5% horizontal, 0.5 m + 1% vertical). ZOC D and U are unquantified, so only the category is emitted. Where the `M_QUAL` itself carries `POSACC` or `SOUACC`, that value takes precedence: it becomes the `uncertaintyFixed` of `horizontalPositionUncertainty` or `verticalUncertainty` (with no variable factor), whatever the zone, and S-65 Annex C §3.1 / §3.2 convert it back. `fixedDateRange` has no `CATZOC`-side source and is left unpopulated. |
+| `SOUACC` (sounding accuracy) | Outside `M_QUAL`, on a class that binds a top-level `verticalUncertainty` complex, `SOUACC` becomes its `uncertaintyFixed` (S-65 Annex B §2.2.3.4), and S-65 Annex C §29.40 converts it back. S-101 2.1.0 binds the complex on `DredgedArea`, `Obstruction`, `Wreck` and `UnderwaterAwashRock`. S-101 2.0.0 binds it on `DredgedArea` only; Annex B §6.1.2, §6.2.1 and §6.2.2 send a 2.0.0 hazard's `SOUACC` to a `SpatialQuality` information type, which the translator doesn't build, so there it's recorded as unmapped. |
 | `CATPRA` (category of production area) | Feature-dependent. On `ProductionStorageArea` (`PRDARE`) it passes through to `categoryOfProductionArea`, whose enumeration shares codes 1–12 with S-57 `CATPRA`. On `OffshoreProductionArea` (`OSPARE`) the FC binds the *distinct* `categoryOfOffshoreProductionArea` enumeration, so the value is redirected and remapped (8 Tank Farm → 4, 9 Wind Farm → 1, 12 Solar Farm → 6); S-57 production categories with no offshore equivalent (quarry, mine, stockpile, power station, refinery, timber yard, factory, slag/spoil, production plant) are dropped. |
 | `MORFAC` (mooring/warping facility) + `CATMOR` | S-101 has **no** `MooringWarpingFacility` class (it survives only in the sister product S-131); the S-101 portrayal catalogue wires the MORFAC symbols to `Dolphin.lua` (point) and `ShorelineConstruction.lua` (line/area), which sets the geometry default: **point → `Dolphin`, line/area → `ShorelineConstruction`**. `CATMOR` (a near-universal ~99.98% of corpus instances) refines specific point facilities that have their own S-101 class — **3 bollard → `Bollard`, 5 post/pile → `Pile`, 7 mooring buoy → `MooringBuoy`** — which redirect regardless of the geometry default (all such instances are points in practice). On the remaining point `Dolphin`s, `CATMOR` maps to `categoryOfDolphin`, but the S-57 and S-101 enumerations diverge (S-101: Mooring/Deviation/Berthing/Fender; S-57: dolphin/deviation-dolphin/bollard/tie-up-wall/pile/chain/mooring-buoy), so only the two coincident meanings are carried (1 dolphin → 1 Mooring Dolphin, 2 deviation dolphin → 2 Deviation Dolphin); 4 tie-up wall and 6 chain/wire/cable leave a `Dolphin` with no category. `CATMOR` is dropped wherever `MORFAC` redirects to a class that does not bind `categoryOfDolphin` (`Bollard`, `Pile`, `MooringBuoy`, `ShorelineConstruction`). |
 | `M_NSYS` (navigational system of marks) + `ORIENT` | S-65 Annex B § 12.2: an `M_NSYS` with a value in `ORIENT` converts to **`LocalDirectionOfBuoyage`**, which binds `marksNavigationalSystemOf` (`MARSYS`) and `orientationValue` (`ORIENT`) directly. Any other `M_NSYS` stays `NavigationalSystemOfMarks`, which binds no orientation, so an empty (unknown) `ORIENT` is dropped there (a rule drop in the diagnostics). The inland twin `m_nsys` (17018) splits the same way for S-401 (IEHG conversion guidance 3.77 / 3.88). |
@@ -160,7 +162,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | `SIGSEQ` (signal sequence) | Parsed into `signalSequence` complex attribute instances. The S-57 value is a `+`-separated list of phase durations in seconds where a parenthesised duration denotes an eclipse/silence phase; each phase becomes one instance carrying `signalDuration` (real seconds) and `signalStatus` (`1` = Lit/Sound for a bare duration, `2` = Eclipsed/Silent for a parenthesised one). On the light feature classes that bind `rhythmOfLight` the phases are **nested** inside that complex (its last sub-attribute per the FC), and are therefore emitted only when a `rhythmOfLight` instance is present (a valid `LITCHR`); on `FogSignal` / `RadarTransponderBeacon` `signalSequence` binds at the top level. Phases that do not parse as a real duration are dropped and reported. |
 | Sector lights (`SECTR1` / `SECTR2` / `COLOUR` / `VALNMR` / `LITVIS` / `LITCHR` / `SIGGRP` / `SIGPER` / `SIGSEQ`) | A `LIGHTS` object carrying a sector arc (`SECTR1`/`SECTR2` present) is redirected from `LightAllAround` to **`LightSectored`**, and its light attributes are assembled into the mandatory `sectorCharacteristics` [1..*] complex: `lightCharacteristic` (from `LITCHR`, mandatory) plus optional `signalGroup`/`signalPeriod`/`signalSequence`, and one `lightSector` carrying `colour` (from the `COLOUR` list), `valueOfNominalRange` (`VALNMR`), `lightVisibility` (from the `LITVIS` list), and a `sectorLimit` whose `sectorLimitOne`/`sectorLimitTwo` `sectorBearing` come from `SECTR1`/`SECTR2` (three levels of nesting). Since each S-57 `LIGHTS` object encodes a single sector, one `LightSectored` feature is emitted per S-57 sector-light with one `lightSector` (conformant, as `lightSector` is [1..*]); **co-located sector arcs of one physical light — several `LIGHTS` objects sharing the same S-101 point — are merged into a single `LightSectored` feature carrying one `sectorCharacteristics` instance per arc** (see [Limitations](#limitations)). `LightSectored` binds none of these attributes at the top level, so all are diverted into the complex and none pass through as flat simple attributes. |
 | Directional lights (`CATLIT` 1 / 16 + `ORIENT`) | A `LIGHTS` object whose `CATLIT` list contains 1 (directional function) or 16 (moiré effect) is also redirected to **`LightSectored`** (S-65 Annex B §12.8.6.1; the IEHG S-401 guidance matches). Its `ORIENT` becomes `lightSector` → `directionalCharacter` → `orientation` → `orientationValue`, with `moireEffect` = true for `CATLIT` 16. `orientation` is mandatory in `directionalCharacter`, so the complex is only emitted when `ORIENT` has a value. A directional light without `SECTR1`/`SECTR2` gets no `sectorLimit`, so the portrayal draws the direction line and oriented light flare. With a sector arc, it keeps its `sectorLimit`, which the portrayal draws in preference. `ORIENT` on a light that is not directional stays unconverted. `CATLIT` 1 and 16 have no `categoryOfLight` value and are still reported as dropped enumerate values. |
-| `TOPSHP` / `COLOUR` / `COLPAT` (topmark) | A `TOPMAR` object is not an S-101 feature; it is a **slave** of a buoy/beacon/`LightFloat` master (linked by the master's `FFPT` with the master/slave relationship indicator). Its attributes are folded into the master's `topmark` [0..1] complex: `topmarkDaymarkShape` (from `TOPSHP`, the mandatory [1..1] sub-attribute), `colour` (from the `COLOUR` list, split into occurrences), and `colourPattern` (from `COLPAT`). The fold happens only when the master resolves to one of the 12 S-101 classes binding `topmark`; a `TOPMAR` referenced by a non-binding master (or a non-slave relationship) stays unmapped. An instance whose mandatory `topmarkDaymarkShape` is missing or fails S-101 enumeration validation is rolled back and reported. The absorbed `TOPMAR` emits no feature of its own; the `TopmarksAbsorbed` diagnostic counts every `TOPMAR` consumed by a topmark-binding master (a rolled-back instance is still counted as absorbed even though no `topmark` is emitted). The `TOPMAR`'s `INFORM` describes the topmark, so it becomes the complex's `shapeInformation` (`language` "eng", `text`), which S-65 Annex C §29.24 converts back; its `SORDAT` has no home in the complex and is lost. |
+| `TOPSHP` / `COLOUR` / `COLPAT` (topmark) | A `TOPMAR` object is not an S-101 feature; it is a **slave** of a buoy/beacon/`LightFloat` master (linked by the master's `FFPT` with the master/slave relationship indicator). Its attributes are folded into the master's `topmark` [0..1] complex: `topmarkDaymarkShape` (from `TOPSHP`, the mandatory [1..1] sub-attribute), `colour` (from the `COLOUR` list, split into occurrences), and `colourPattern` (from the first `COLPAT` value). The fold happens only when the master resolves to one of the 12 S-101 classes binding `topmark`; a slave `TOPMAR` of a master whose class doesn't bind it (`Pile`, `InstallationBuoy`, `LightVessel`, `MooringBuoy`, …) is not converted, as S-65 Annex B §12.6 directs, and is counted under `TopmarksDropped`; a `TOPMAR` with no master/slave pointer (or only a peer relationship) stays unmapped. An instance whose mandatory `topmarkDaymarkShape` is missing or fails S-101 enumeration validation is rolled back and reported. The absorbed `TOPMAR` emits no feature of its own; the `TopmarksAbsorbed` diagnostic counts every `TOPMAR` consumed by a topmark-binding master (a rolled-back instance is still counted as absorbed even though no `topmark` is emitted). The `TOPMAR`'s `INFORM` describes the topmark, so it becomes the complex's `shapeInformation` (`language` "eng", `text`), which S-65 Annex C §29.24 converts back; its `SORDAT` has no home in the complex and is lost. |
 | `HORCLR` (horizontal clearance) | Assembled into the mandatory `horizontalClearanceValue` [1..1] sub-attribute of a horizontal-clearance complex, selected per feature by the S-101 FC binding: `horizontalClearanceOpen` on `Gate` (`GATCON`) or `horizontalClearanceFixed` on the fixed-span classes that bind it (`SpanFixed`, `SpanOpening`, `Tunnel`, `ShorelineConstruction`, `StructureOverNavigableWater`, `Canal`, `DockArea`, `LockBasin`). The value is a real carried verbatim; the optional `horizontalDistanceUncertainty` has no S-57 source and is left unpopulated. On a feature binding neither complex `HORCLR` has no conformant home and stays unmapped — except on `BRIDGE`, where it moves to the bridge's span (see the `BRIDGE` row). |
 | `VERCLR` / `VERCCL` / `VERCOP` / `VERCSA` (vertical clearances) | The rules target the complexes `verticalClearanceFixed` / `Closed` / `Open` / `Safe`. The translator assembles one where the resolved class binds it (e.g. `CableOverhead`, `PipelineOverhead`, `Conveyor`, `Crane`, `Tunnel`). The S-57 value goes to `verticalClearanceValue`; an empty (unknown) value stays empty, except on `verticalClearanceOpen`, whose value is optional. `verticalClearanceOpen` also gets `verticalClearanceUnlimited = false`. `VERACC` nests in each instance with a known value as `verticalUncertainty`/`uncertaintyFixed` (S-65 Annex B §2.2.4.3). A clearance whose complex the class doesn't bind is rule-dropped. S-401 sends a gate's `VERCLR` to `verticalClearanceOpen` (IEHG conversion guidance clause 3.55). S-65 has no such rule, so the S-101 translation drops it. Bridges are handled separately (see the `BRIDGE` row). |
 | `ORIENT` (orientation) | On directional lights it goes into `directionalCharacter` (see the directional lights row). Otherwise it stays the top-level `orientationValue` on the classes that bind it directly (e.g. `RecommendedTrack`, `RadarLine`). On `NavigationLine`, `CurrentNonGravitational`, `TidalStreamFloodEbb` and `Crane` (and S-401 `Daymark`) it is assembled into the `orientation` complex, the only place those classes bind it. That lets the portrayal rotate current arrows and label navigation-line bearings (S-65 Annex B §3.3.1, §3.4, §10.1.1; IEHG conversion guidance clauses 3.27, 3.28, 3.32). |
@@ -314,7 +316,19 @@ The anchorage rules:
   S-101. Values the destination feature catalogue doesn't permit are dropped
   and reported in the diagnostics. List values are split into separate S-101
   occurrences first, so only the invalid codes are dropped, not the whole
-  attribute.
+  attribute. Where S-101 allows only one value, the first is kept and the rest
+  are counted in `RuleDroppedAttributes`. In practice that's a `COLPAT` with
+  several patterns. S-65 Annex B §2.4 asks the producer to keep the most
+  important one, so check those features after converting.
+- **Wrecks with a sounding and a category.** An S-101 `Wreck` takes
+  `valueOfSounding` or `categoryOfWreck`, not both. As S-65 Annex B §6.2.1
+  directs, a `WRECKS` with both keeps `VALSOU`, or `CATWRK` when `VALSOU` is
+  empty; the other is counted in `RuleDroppedAttributes`. A cell viewed as
+  S-57 is drawn from the translation, so a wreck with a sounding draws by its
+  depth whatever its category was. S-401 output keeps both.
+- **Unused nodes and edges.** Spatial records that no translated feature uses,
+  such as the edges of an `M_COVR` with `CATCOV = 2`, are left out (S-158:100
+  check 100_0030). `UnusedSpatialRecordsRemoved` counts them.
 - **Sector lights.** Co-located sector arcs of one physical light are several
   S-57 `LIGHTS` objects, each with one sector (`SECTR1`/`SECTR2`), that resolve
   to the same S-101 point. They're merged into one `LightSectored` feature with
@@ -332,8 +346,10 @@ The anchorage rules:
   `NTXTDS` become a `NauticalInformation` information type linked to the
   feature by an `AdditionalInformation` / `theInformation` association (the
   "fuller path" in the conversion guidance), not an inline `information`
-  complex. A feature with any of the four attributes gets one
-  `NauticalInformation` record, with an English instance, a national-language
+  complex. The meta features, such as `QualityOfBathymetricData`, bind no such
+  association, so on those the same `information` instances go on the feature
+  itself (S-65 Annex B §2.3). Any other feature with one of the four attributes
+  gets one `NauticalInformation` record, with an English instance, a national-language
   instance, or both. `NauticalInformationTypesEmitted` counts the records. The
   S-101 portrayal reads the linked record (`ProcessNauticalInformation`), so
   text and picture notes render as they did with the inline form. For S-401
@@ -341,8 +357,9 @@ The anchorage rules:
   its own `information` instance on the feature, the IEHG conversion
   guidance's default. Some S-401 rules read the text from there, such as the
   `NoticeMark` text panel, and some classes, `NoticeMark` among them, bind no
-  `AdditionalInformation` association. A class that doesn't bind
-  `information` still gets the `NauticalInformation` record.
+  `AdditionalInformation` association. A class that binds the association but
+  not `information` gets the `NauticalInformation` record; with neither, the
+  text is counted in `RuleDroppedAttributes`.
 - **Area rings.** An S-57 area's boundary edges (`FSPT`) are chained into
   rings by shared begin and end nodes, reversing edges where needed, not by
   their order in `FSPT`. S-57 lists all interior edges together (`USAG` =
@@ -406,6 +423,8 @@ collected. The counters are:
     `LightSectored`.
   - `TopmarksAbsorbed`: `TOPMAR` objects folded into a master that binds
     `topmark`.
+  - `TopmarksDropped`: slave `TOPMAR` objects of a master that can't carry a
+    `topmark`, which S-65 Annex B §12.6 doesn't convert.
   - `NauticalInformationTypesEmitted`: `NauticalInformation` records created
     for `INFORM`, `TXTDSC`, `NINFOM` and `NTXTDS`.
   - `RangeSystemsEmitted`: `RangeSystem` features created from range-system
@@ -419,6 +438,8 @@ collected. The counters are:
   - `StructureEquipmentLinked`: master/slave relationships converted to
     `StructureEquipment`. `UnboundStructureEquipment` lists the pairs the
     Feature Catalogue doesn't bind, which aren't converted.
+  - `UnusedSpatialRecordsRemoved`: spatial records left out because no
+    translated feature uses them.
   - `DerivedFeatureIdentifiersAssigned`: derived features, such as bridge
     spans, given their own `FIDS`.
 
@@ -440,7 +461,11 @@ updates are applied. The S-101 or S-401 translation isn't checked: problems
 translating the cell are reported in the translation diagnostics, not as
 findings. Findings about a feature or spatial record carry its location (a
 point, or the envelope of its geometry), so the viewer's validation overlay can
-mark them.
+mark them. Findings about one attribute also carry the object class and
+attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that any of
+several attributes would fix has only the class. `S58RuleDescriptions` describes
+the most common checks in our own words; other rules have an empty
+`Description`.
 
 ### S-58 checks
 
@@ -511,13 +536,35 @@ AML), whose catalogues extend the IHO attribute sets. On the NOAA corpus
 neither fires; on the IHO test cell AA400012 they report the same 24 and 2
 findings as the reference validator's log.
 
-Check 507 uses the `#` and `(#)` markers of the check 2000 table, so it covers
-the list and enumerated attributes S-58 marks mandatory. COLPAT is only
-required when COLOUR has more than one value, as in the IHO test cell for the
-check. The mandatory attributes of S-57 Supplement No. 3 that aren't list or
-enumerated attributes, such as VALSOU on WRECKS, aren't checked yet. Many
-production cells omit some of the marked attributes (NOAA cells often leave
-out NATQUA on SBDARE), so 507 is the most common Critical finding on real data.
+Check 507 covers the attributes S-57 ENC PS §3.5.2 (Supplement No. 3 Ch. 4
+§3.5.2.1) makes mandatory. The list and enumerated ones come from the `#` and
+`(#)` markers of the check 2000 table. The others, such as DRVAL1 on DEPARE,
+VALSOU on OBSTRN, NATION on EXEZNE or TIMSTA on T_TIMS, aren't in that table;
+`S58Rules` lists them. An attribute encoded with no value counts as present.
+Some attributes are only mandatory under a condition:
+
+| Object class | Mandatory | Clause |
+|--------------|-----------|--------|
+| `LNDRGN` | CATLND or OBJNAM | UOC §4.7.1 |
+| `SEAARE` | CATSEA or OBJNAM | UOC §8 |
+| `SBDARE` | NATSUR or NATQUA | UOC §7.1 |
+| `RESARE` | CATREA or RESTRN | UOC §11.1, S-58 check 509 |
+| `WRECKS` | CATWRK or VALSOU (and always WATLEV) | UOC §6.2.1 |
+| `M_NSYS` | MARSYS or ORIENT | UOC §12.2, S-58 check 509 |
+| `CTNARE`, `PRCARE` | INFORM or TXTDSC | S-58 check 509 |
+| `M_ACCY` | HORACC, POSACC, SOUACC or VERACC | |
+| `LIGHTS` | CATLIT on air obstruction and fog detector lights (CATLIT 6 and 7); COLOUR and LITCHR on all others, and SIGGRP and SIGPER unless the light is fixed (LITCHR 1); ORIENT on directional and moiré effect lights (CATLIT 1 and 16); SECTR1 and SECTR2 together | UOC §12.8.1 |
+| `BRIDGE` | CATBRG over navigable water (a DEPARE or DRGARE); then VERCLR on a fixed bridge and VERCCL on one that opens (CATBRG 2, 3, 4, 5 or 7) | UOC §4.8.10 |
+| `CBLOHD`, `CONVYR`, `PIPOHD` | VERCSA or VERCLR over navigable water | |
+| `OBSTRN`, `UWTROC`, `MARCUL` | VALSOU unless the object is partly submerged at high water or always dry (WATLEV 1 or 2) | |
+| Classes with COLPAT | COLPAT when COLOUR has more than one value | UOC §2.4 |
+
+UOC is S-57 Appendix B.1 Annex A, Ed 4.4.0. The non-enumerated attributes, the
+"or" groups and the conditions follow the IHO report for the check's test
+cell, AA400002: 507 reports the 220 findings it lists there, and nothing
+else. A light with neither CATLIT nor LITCHR gets one finding for the pair.
+The S-101 → S-57 converter only writes the mandatory attributes its Annex C
+clauses name, so its output can have 507 findings for the others.
 
 The §3.2 Error checks look at attribute values, relationships and the
 data set's text, and are reported as `Error`.
@@ -777,8 +824,8 @@ The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); 26a, 27, 28, 29, 30, 32–36b,
 38, 90b, 90c, 520f, 536 and 540b count the update and encoding packs (see
 [Update and encoding checks](#update-and-encoding-checks)); the rest count
-`S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
-is the coverage report.
+`S58Rules.Default`. `S58Rules.CheckCoverage` gives the counts by class, and
+`s100 validate --list-checks` prints them with the S-158 packs'.
 
 Not implemented yet:
 

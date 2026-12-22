@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Datasets.S131.Tests.DataModel;
 
@@ -165,8 +165,7 @@ public class S131HarbourInfrastructureDatasetTests
             {
                 Id = "info-mystery",
                 TypeCode = "MysteryInformation",
-                Attributes = ReadOnlyDictionary<string, string>.Empty,
-                ComplexAttributes = [],
+                Attributes = S100AttributeSet.Empty,
             }],
         };
 

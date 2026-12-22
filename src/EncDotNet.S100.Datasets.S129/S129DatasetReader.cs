@@ -11,7 +11,6 @@ namespace EncDotNet.S100.Datasets.S129;
 internal static class S129DatasetReader
 {
     // S-100 Part 10b GML namespaces
-    private static readonly XNamespace XlinkNs = "http://www.w3.org/1999/xlink";
     private static readonly XNamespace S100Ns1 = "http://www.iho.int/S100/profile/s100gml/1.0";
     private static readonly XNamespace S100Ns5 = "http://www.iho.int/s100gml/5.0";
 
@@ -36,6 +35,10 @@ internal static class S129DatasetReader
         var doc = XDocument.Parse(xml);
         var root = doc.Root
             ?? throw new InvalidOperationException("S-129 GML document has no root element.");
+
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
@@ -75,6 +78,7 @@ internal static class S129DatasetReader
             DatasetIdentifier = datasetId,
             Features = features,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -87,7 +91,7 @@ internal static class S129DatasetReader
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, s100Ns, axisOrder);
 
         // Parse attributes
-        var (simpleAttrs, complexAttrs, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S129Feature
         {
@@ -98,9 +102,9 @@ internal static class S129DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
@@ -169,65 +173,6 @@ internal static class S129DatasetReader
 
         return (geometryType, points, curves, exteriorRing, interiorRings);
     }
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S129ComplexAttribute>, IReadOnlyList<S129Reference>) ParseAttributes(XElement element, XNamespace s100Ns)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S129ComplexAttribute>();
-        var references = new List<S129Reference>();
-        var ns = element.Name.Namespace;
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == s100Ns)
-                continue;
-
-            // xlink:href cross-reference on an empty-leaf element. Capture
-            // it as an S129Reference rather than as a simple attribute so
-            // the typed projection can resolve it through XlinkResolver.
-            var href = child.Attribute(XlinkNs + "href")?.Value;
-            if (!string.IsNullOrEmpty(href) && !child.HasElements && string.IsNullOrEmpty(child.Value))
-            {
-                references.Add(new S129Reference
-                {
-                    Role = localName,
-                    Href = href,
-                });
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements)
-                    {
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                    }
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S129ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(child.Value))
-                    simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, references);
-    }
-
     private static bool IsFeatureType(XName name, XNamespace datasetNs)
     {
         return (name.Namespace == datasetNs || name.Namespace == XNamespace.None) &&

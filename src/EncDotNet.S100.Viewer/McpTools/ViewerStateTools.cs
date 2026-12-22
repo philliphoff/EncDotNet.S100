@@ -185,10 +185,10 @@ internal sealed record DatasetViewingGroupsDto(
         => filter is null ? null : new(filter.ShownOnly?.Order().ToArray(), [.. filter.Hidden.Order()]);
 }
 
-/// <summary>A dataset's validation findings, as its Validation tab shows them.</summary>
-[Description("A dataset's validation findings, as the inspector's Validation tab shows them.")]
+/// <summary>A dataset's validation findings, as the inspector's Validation line counts them.</summary>
+[Description("A dataset's validation findings, as the inspector's Validation line counts them. get_validation_groups lists them grouped; on screen they're in the bottom dock's Validation tab (set_panel 'Validation').")]
 internal sealed record ValidationSummaryDto(
-    [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet) or 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load; counts are 0).")] string State,
+    [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet), 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load), 'checking' (it loaded and its check is still running) or 'failed' (the check itself failed; see the logs). Counts are 0 unless 'ready'.")] string State,
     [property: Description("Total findings, expected ones included.")] int Total,
     [property: Description("Critical findings (S-58 / S-158 Critical Error), not counting expected ones.")] int Criticals,
     [property: Description("Error findings, not counting expected ones.")] int Errors,
@@ -196,7 +196,7 @@ internal sealed record ValidationSummaryDto(
     [property: Description("Info findings, not counting expected ones.")] int Infos,
     [property: Description("Findings of any severity that a standard says to expect (for example S-58 Check 2000 errors that S-65 Annex C says to ignore in a converted cell); they don't count as failures.")] int Expected,
     [property: Description("Findings with a location: the markers the map's validation overlay draws for the selected dataset.")] int Located,
-    [property: Description("The Validation tab's heading as displayed: its counts summary, or its empty-state message ('No findings.', 'Validation rules not yet defined for S-102.'); null when not loaded.")] string? Message);
+    [property: Description("The inspector's Validation line as displayed: the counts in words ('101 critical, 3 warnings') or the check's state ('No findings. 24 rules checked.', 'SoundCharts has no validation rules for S-401.'); null when not loaded.")] string? Message);
 
 /// <summary>Result of select_dataset.</summary>
 [Description("The dataset selected in the Datasets panel and its validation summary.")]
@@ -204,9 +204,44 @@ internal sealed record DatasetSelectionDto(
     [property: Description("Dataset id, as list_datasets reports it.")] string Id,
     [property: Description("Product specification, e.g. 'S-57'.")] string Spec,
     [property: Description("The dataset the inspector showed before the call, or null.")] string? PreviousId,
-    [property: Description("The inspector tab shown: 'dataset', 'layers' or 'validation'.")] string Tab,
+    [property: Description("The inspector tab shown: 'dataset' or 'layers'.")] string Tab,
     [property: Description("True for an exchange-set cell that loads only once it is in view at a relevant scale (zoom to it, await_render_idle, then select it again for its findings).")] bool Deferred,
-    [property: Description("The dataset's validation findings.")] ValidationSummaryDto Validation);
+    [property: Description("The dataset's validation findings.")] ValidationSummaryDto Validation,
+    [property: Description("The portrayal workarounds that concern the catalogue drawing the dataset: named adaptations of known defects in the upstream catalogue, each applied while its defect is present. Empty when none concern it or before it loads.")] IReadOnlyList<PortrayalWorkaroundDto> Workarounds);
+
+/// <summary>A portrayal workaround and whether it applied (encoding-independent portrayal design note §6).</summary>
+[Description("A portrayal workaround matched for the catalogue that draws a dataset.")]
+internal sealed record PortrayalWorkaroundDto(
+    [property: Description("Stable id, e.g. 's128.outline-only'.")] string Id,
+    [property: Description("'applied', 'defect_absent' (the catalogue no longer has the defect) or 'check_failed' (see Detail).")] string Status,
+    [property: Description("The hook it acts through: 'input_form', 'catalogue_overlay', 'engine_prelude', 'data_view_decorator', 'context_parameter_override' or 'instruction_transform'.")] string Hook,
+    [property: Description("The defect it adapts, in one line.")] string Reason,
+    [property: Description("The upstream issue or commit that records the defect, or null.")] string? UpstreamIssue,
+    [property: Description("Why the check failed, or null.")] string? Detail)
+{
+    /// <summary>The DTO for <paramref name="outcome"/>.</summary>
+    public static PortrayalWorkaroundDto From(EncDotNet.S100.Portrayals.PortrayalWorkaroundOutcome outcome) => new(
+        outcome.Workaround.Id,
+        outcome.Status switch
+        {
+            EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.Applied => "applied",
+            EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.DefectAbsent => "defect_absent",
+            EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.CheckFailed => "check_failed",
+            _ => "out_of_scope",
+        },
+        outcome.Workaround.Hook.Kind switch
+        {
+            EncDotNet.S100.Portrayals.PortrayalHookKind.InputForm => "input_form",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.CatalogueOverlay => "catalogue_overlay",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.EnginePrelude => "engine_prelude",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.DataViewDecorator => "data_view_decorator",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.ContextParameterOverride => "context_parameter_override",
+            _ => "instruction_transform",
+        },
+        outcome.Workaround.Reason,
+        outcome.Workaround.UpstreamIssue?.ToString(),
+        outcome.Detail);
+}
 
 /// <summary>A notification as the user sees it.</summary>
 [Description("A notification shown in the viewer.")]
@@ -589,7 +624,7 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         {
             tab = ParseTab(request.Tab);
             if (tab is null)
-                return ToolResult<DatasetSelectionDto>.Err(new InvalidArgument("tab", "expected 'dataset', 'layers' or 'validation'"));
+                return ToolResult<DatasetSelectionDto>.Err(new InvalidArgument("tab", "expected 'dataset' or 'layers'; findings are in the bottom dock's Validation tab (set_panel 'Validation')"));
         }
 
         var timeout = TimeSpan.FromMilliseconds(Math.Clamp(request.TimeoutMs ?? DefaultTimeoutMs, 0, MaxTimeoutMs));
@@ -600,13 +635,22 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         return ToolResult<DatasetSelectionDto>.Ok(ToDto(outcome));
     }
 
-    /// <summary>Parses a tab name ('dataset', 'layers', 'validation'; any casing), or null.</summary>
+    /// <summary>Parses a tab name ('dataset', 'layers'; any casing), or null.</summary>
     internal static DatasetInspectorTab? ParseTab(string text) => text.Trim().ToLowerInvariant() switch
     {
         "dataset" => DatasetInspectorTab.Dataset,
         "layers" => DatasetInspectorTab.Layers,
-        "validation" => DatasetInspectorTab.Validation,
         _ => null,
+    };
+
+    /// <summary>The MCP name of a validation state.</summary>
+    internal static string StateName(DatasetValidationState state) => state switch
+    {
+        DatasetValidationState.Ready => "ready",
+        DatasetValidationState.NoRulePack => "no_rule_pack",
+        DatasetValidationState.Checking => "checking",
+        DatasetValidationState.Failed => "failed",
+        _ => "not_loaded",
     };
 
     internal static DatasetSelectionDto ToDto(DatasetSelectionOutcome outcome) => new(
@@ -616,12 +660,7 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         outcome.Tab.ToString().ToLowerInvariant(),
         outcome.Deferred,
         new ValidationSummaryDto(
-            outcome.ValidationState switch
-            {
-                DatasetValidationState.Ready => "ready",
-                DatasetValidationState.NoRulePack => "no_rule_pack",
-                _ => "not_loaded",
-            },
+            StateName(outcome.ValidationState),
             outcome.Criticals + outcome.Errors + outcome.Warnings + outcome.Infos + outcome.Expected,
             outcome.Criticals,
             outcome.Errors,
@@ -629,7 +668,8 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
             outcome.Infos,
             outcome.Expected,
             outcome.Located,
-            outcome.Message));
+            outcome.Message),
+        [.. outcome.Workarounds.Select(PortrayalWorkaroundDto.From)]);
 }
 
 // ---------------------------------------------------------------------------

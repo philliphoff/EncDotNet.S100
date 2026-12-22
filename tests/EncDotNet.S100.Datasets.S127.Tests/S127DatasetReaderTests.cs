@@ -58,8 +58,8 @@ public class S127DatasetReaderTests
         var ds = LoadTestData("marine_point.gml");
         var f1 = ds.Features.First(f => f.Id == "f1");
 
-        Assert.True(f1.Attributes.ContainsKey("categoryOfPilotBoardingPlace"));
-        Assert.Equal("1", f1.Attributes["categoryOfPilotBoardingPlace"]);
+        Assert.True(f1.Attributes.Contains("categoryOfPilotBoardingPlace"));
+        Assert.Equal("1", f1.Attributes.GetValueOrDefault("categoryOfPilotBoardingPlace"));
     }
 
     [Fact]
@@ -68,10 +68,10 @@ public class S127DatasetReaderTests
         var ds = LoadTestData("marine_point.gml");
         var f1 = ds.Features.First(f => f.Id == "f1");
 
-        var contact = f1.ComplexAttributes.FirstOrDefault(c => c.Code == "contactDetails");
+        var contact = f1.Attributes.FirstComplex("contactDetails");
         Assert.NotNull(contact);
-        Assert.True(contact.SubAttributes.ContainsKey("callName"));
-        Assert.Equal("HAMPTON ROADS PILOT", contact.SubAttributes["callName"]);
+        Assert.True(contact.SubAttributes.Contains("callName"));
+        Assert.Equal("HAMPTON ROADS PILOT", contact.SubAttributes.GetValueOrDefault("callName"));
     }
 
     [Fact]
@@ -166,10 +166,11 @@ public class S127DatasetReaderTests
     // ── Mixed dataset ────────────────────────────────────────────
 
     [Fact]
-    public void MixedDataset_HasFiveFeatures()
+    public void MixedDataset_HasFourFeaturesAndOneInformationType()
     {
         var ds = LoadTestData("marine_mixed.gml");
-        Assert.Equal(5, ds.Features.Count);
+        Assert.Equal(4, ds.Features.Count);
+        Assert.Single(ds.InformationTypes);
     }
 
     [Fact]
@@ -180,7 +181,6 @@ public class S127DatasetReaderTests
         Assert.Contains(ds.Features, f => f.GeometryType == S100GeometryType.Point);
         Assert.Contains(ds.Features, f => f.GeometryType == S100GeometryType.Curve);
         Assert.Contains(ds.Features, f => f.GeometryType == S100GeometryType.Surface);
-        Assert.Contains(ds.Features, f => f.GeometryType == S100GeometryType.None);
     }
 
     [Fact]
@@ -193,19 +193,81 @@ public class S127DatasetReaderTests
         Assert.Contains("RouteingMeasure", types);
         Assert.Contains("RestrictedArea", types);
         Assert.Contains("SignalStationTraffic", types);
-        Assert.Contains("Authority", types);
+        Assert.DoesNotContain("Authority", types);
     }
 
     [Fact]
-    public void MixedDataset_NoGeometryFeature_HasNoPoints()
+    public void MixedDataset_Authority_IsAnInformationType()
     {
+        // Authority is an information type in FC 2.0.0 (S-127 Edition 2.0.0
+        // Annex A), encoded in an imember.
         var ds = LoadTestData("marine_mixed.gml");
-        var f5 = ds.Features.First(f => f.Id == "f5");
+        var f5 = Assert.Single(ds.InformationTypes);
 
-        Assert.Equal(S100GeometryType.None, f5.GeometryType);
-        Assert.True(f5.Points.Count == 0);
-        Assert.True(f5.Curves.Count == 0);
-        Assert.True(f5.ExteriorRing.Count == 0);
+        Assert.Equal("f5", f5.Id);
+        Assert.Equal("Authority", f5.TypeCode);
+        Assert.Equal("Coast Guard", f5.Attributes.FirstComplex("featureName")?.SubAttributes.GetValueOrDefault("name"));
+    }
+
+    [Fact]
+    public void RelationshipsDataset_KeepsInformationTypesAndTheirReferences()
+    {
+        var ds = LoadTestData("marine_relationships.gml");
+
+        Assert.Equal(["auth1", "cd1", "sh1", "ni1"], ds.InformationTypes.Select(i => i.Id));
+        Assert.Equal(["Authority", "ContactDetails", "ServiceHours", "NauticalInformation"], ds.InformationTypes.Select(i => i.TypeCode));
+
+        var authority = ds.InformationTypes[0];
+        Assert.Equal(["theContactDetails", "theServiceHours"], authority.References.Select(r => r.Role));
+
+        var ps1 = ds.Features.Single(f => f.Id == "ps1");
+        Assert.Equal(
+            [("controlAuthority", "auth1"), ("theServiceHours", "sh1"), ("serviceArea", "pbp1")],
+            ps1.References.Select(r => (r.Role, r.TargetId)));
+    }
+
+    [Theory]
+    [InlineData("member")]
+    [InlineData("imember")]
+    public void InformationType_IsToldApartByTypeCode_WhateverItsWrapper(string wrapper)
+    {
+        // An information type in a <member> (as earlier drafts wrote it) is
+        // still an information type: the FC's information-type set decides.
+        var ds = Read($"""
+            <S127:Dataset xmlns:S127="http://www.iho.int/S127/2.0" xmlns:gml="http://www.opengis.net/gml/3.2">
+              <S127:{wrapper}><S127:ServiceHours gml:id="sh1"/></S127:{wrapper}>
+              <S127:member><S127:PilotService gml:id="ps1"/></S127:member>
+            </S127:Dataset>
+            """);
+
+        Assert.Equal("sh1", Assert.Single(ds.InformationTypes).Id);
+        Assert.Equal("ps1", Assert.Single(ds.Features).Id);
+    }
+
+    [Fact]
+    public void MembersAndImembersContainers_AreRead()
+    {
+        // S-100 Part 10b §10b-9.3 also allows <members> / <imembers> containers.
+        var ds = Read("""
+            <S127:Dataset xmlns:S127="http://www.iho.int/S127/2.0" xmlns:gml="http://www.opengis.net/gml/3.2">
+              <S127:members>
+                <S127:PilotService gml:id="ps1"/>
+                <S127:RestrictedArea gml:id="ra1"/>
+              </S127:members>
+              <S127:imembers>
+                <S127:Authority gml:id="a1"/>
+              </S127:imembers>
+            </S127:Dataset>
+            """);
+
+        Assert.Equal(["ps1", "ra1"], ds.Features.Select(f => f.Id));
+        Assert.Equal("a1", Assert.Single(ds.InformationTypes).Id);
+    }
+
+    private static S127Dataset Read(string xml)
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
+        return S127Dataset.Open(stream);
     }
 
     // ── Legacy S-100 GML 1.0 namespace shape (Edition 1.0.1, 2019) ──
@@ -248,5 +310,23 @@ public class S127DatasetReaderTests
         Assert.Equal(
             S100GeometryType.Surface,
             ds.Features.First(f => f.Id == "f2").GeometryType);
+    }
+
+    [Fact]
+    public void Repeated_simple_attributes_keep_every_value()
+    {
+        // S-127 FC 2.0.0: communicationChannel, categoryOfVessel and
+        // orientationValue on a RadioCallingInPoint may repeat.
+        var ds = LoadTestData("watch_vts.gml");
+        var point = ds.Features.Single(f => f.Id == "rcp1");
+
+        Assert.Equal(["14", "16"], point.Attributes.GetValues("communicationChannel"));
+        Assert.Equal(["3", "5"], point.Attributes.GetValues("categoryOfVessel"));
+        Assert.Equal(["45", "225"], point.Attributes.GetValues("orientationValue"));
+        Assert.Equal(["SYNTH VTS"], point.Attributes.GetValues("callSign"));
+        // The convenience accessor takes the first value; the old dictionary kept the last.
+        Assert.Equal("14", point.Attributes.GetValueOrDefault("communicationChannel"));
+        Assert.Empty(point.Attributes.GetValues("featureName"));
+        Assert.NotNull(point.Attributes.FirstComplex("featureName"));
     }
 }

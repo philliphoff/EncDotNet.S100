@@ -6,6 +6,579 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Routes for fleet vessels in SoundCharts.** Assign an open route to a fleet
+  vessel from its detail in the **Vessels** panel or from the route's menu in
+  the **Routes** panel, or accept the offer when a received route names a fleet
+  vessel. SoundCharts shows whether it's on track, off track, delayed or
+  arrived, with the next waypoint, the distance to go and the ETA, draws a line
+  from a vessel off its route back to it, and can show Traffic ahead along the
+  vessel's route. See
+  [Assign a route to a fleet vessel](../src/EncDotNet.S100.Viewer/README.md#assign-a-route-to-a-fleet-vessel).
+- **Chart Only in SoundCharts.** **View** > **Appearance** > **Chart Only**
+  (⇧⌘F, or Ctrl+Shift+F) hides the activity bar, panels, Time HUD and status
+  bar so the chart takes the whole window. Panels you ask for still open. With
+  full screen (**View** > **Full Screen**, F11, on Windows and Linux) the chart
+  takes the whole screen. See
+  [Show only the chart](../src/EncDotNet.S100.Viewer/README.md#show-only-the-chart).
+- **Easier-to-read vessels, picked anywhere on the hull.** A vessel drawn with
+  its true-scale outline is picked by a click anywhere inside the hull, not
+  only near its antenna. The outline and course vector are bolder, the outline
+  has a halo, and a course vector has a tick at each minute (or 2, 5, 10 ...
+  on a longer vector) showing where the vessel will be by then.
+- **MCP identify and pick find live feeds in SoundCharts.** `identify_features`
+  and `pick_features` now return AIS targets, NDBC observations and predicted
+  tide stations, as `s100 mcp serve` already did, and match a vessel anywhere
+  inside its drawn hull.
+- **AIS targets are picked where they're drawn.** A click, and MCP identify
+  at the map's time, hit a vessel at the position the map estimates for it,
+  not at its last report, so a vessel drawn as an estimate is easy to pick.
+- **No not-for-navigation line in Object Information.** SoundCharts no longer
+  starts Object Information with "Weather model data, not for navigation." (or
+  a product's own line) for data that isn't S-100, such as weather, CAP
+  warnings and AIS; the Library and dataset labels already say so.
+  `s100 identify`, `s100 info` and MCP results keep the notice.
+- **Add-in SDK for .NET.** `EncDotNet.S100.Addins.Sdk` handles what every
+  out-of-process add-in repeats: the socket and `READY` handshake, the
+  `AddinHost` lifecycle service, logging and shutdown. An add-in's options
+  are a `partial record`, and a source generator writes their schema,
+  defaults, binding and checks. See [Create an add-in](create-an-addin.md),
+  and [Add-ins](addins.md) for how SoundCharts finds, reviews and starts them.
+- **Add-in capability packages and tests.** `EncDotNet.S100.Addins.Sdk.Ais`,
+  `.Position` and `.Sonar` give an add-in a provider base class per
+  capability: it reports records, and the package applies the host's filters,
+  batches, checks and sends statuses. `EncDotNet.S100.Addins.Sdk.Testing` runs
+  an add-in in a test, or starts it as SoundCharts does, and has a conformance
+  suite per capability that works with an add-in in any language.
+  [Add-in protocol](addin-protocol.md) lists the rules they check.
+- **Add-in build, publish and template.** Building an add-in with the SDK
+  writes its `addin.json` from the add-in itself, so the file can't disagree
+  with it. `dotnet publish -p:AddinPack=true` gives a folder, and optionally a
+  zip, to copy into SoundCharts' add-ins folder; publishing unchanged sources
+  again gives the same files, so SoundCharts doesn't ask for a new review.
+  `dotnet new s100-addin` from `EncDotNet.S100.Addins.Templates` creates an
+  AIS, position or sonar add-in. See [Create an add-in](create-an-addin.md).
+- **Add-in developer tools.** `s100 addin validate` checks an add-in folder as
+  SoundCharts would, `s100 addin probe` prints what an add-in sends as JSON
+  lines, and `s100 addin pack` publishes one; see [`s100 addin`](cli.md#addin-validate).
+  SoundCharts' `--addin-dir` adds a folder of add-ins for one run, so with
+  `--allow-addin` it runs an add-in's build output without a review after each
+  build, and the template has launch profiles for it. See
+  [Run it in SoundCharts while you work](create-an-addin.md#run-it-in-soundcharts-while-you-work).
+- **Add-ins can read from SoundCharts.** An add-in lists the host services it reads
+  in `addin.json` (`hostServices`), SoundCharts shows them in the review, and
+  the add-in calls them over a second socket. `host.ownship.v1` gives own
+  ship's position, course, speed and the vessel's dimensions;
+  `host.environment.v1` gives every depth at given points, from S-102, the
+  charts and the sonar, with the water level; and `host.view.v1` gives the
+  area, scale and time each map shows. See [Host services](addins.md#host-services) and the
+  [add-in protocol](addin-protocol.md#host-services).
+- **Alerts from add-ins.** An add-in that offers `alerts.provider.v1` raises
+  alarms, warnings and cautions, which SoundCharts shows as notifications once
+  **Raise alerts** is on for it in **Settings** > **Add-ins**. Acknowledging
+  or closing a notification tells the add-in. `s100 addin probe --capability
+  alerts` prints what an alerts add-in sends. See
+  [Capabilities](addins.md#capabilities).
+- **Host context and alerts in the add-in SDK.** A .NET add-in declares the
+  host services it reads with `UseHostServices` and reads own ship, the
+  charted depths and the maps through `IHostContext`, which says when a
+  service isn't granted. `HostDepths.Choose` picks the depth SoundCharts uses.
+  `EncDotNet.S100.Addins.Sdk.Alerts` serves `alerts.provider.v1` with
+  `AlertProvider<TOptions>`, and `dotnet new s100-addin --capability alerts`
+  makes a depth alarm. `Sdk.Testing` adds `FakeHostServices` and
+  `AlertsProviderConformance`. See
+  [Read from SoundCharts](create-an-addin.md#read-from-soundcharts).
+- **Forward-looking sonar in SoundCharts.** The new **Sonar** panel draws a live
+  swath of the seabed ahead of own ship, or how it differs from the chart, and
+  warns of too little water or an uncharted shoal ahead. **Object information**
+  shows the observed depth beside the charted one, and the **DEPTHS** pill says
+  what live depths are measured from. A simulator lets you try it without
+  hardware. In the library, `LookAheadEvaluator.ReadAt` compares the sonar with
+  the chart at one place. See [Forward-looking sonar](live-sonar.md).
+- **Several sonars, and recordings.** **Settings** > **Vessels** has a list of
+  sonar inputs: sonars and echo sounders on the network, recordings and the
+  simulator, each with its own transducer position and clock correction. All
+  live ones that are on add to one swath. See
+  [Connect a sonar](live-sonar.md#connect-a-sonar).
+- **Sonar add-ins.** A program that reads a manufacturer's sonar can send its
+  pings to SoundCharts as an add-in, on the same computer or another, through
+  the new `sonar.provider.v1` service. See
+  [Use an add-in](live-sonar.md#use-an-add-in) and
+  [EncDotNet.S100.Addins.Sonar](../src/EncDotNet.S100.Addins.Sonar/README.md).
+- **Sonar tools for agents.** SoundCharts' MCP server has `get_sonar_status`,
+  `sample_sonar_depth` and `list_sonar_findings`. They give what the **Sonar**
+  panel and **Object information** show. See
+  [Sonar tools](mcp-server.md#sonar-tools).
+- **The Cross section tab says when the chart differs.** While the chart is
+  still being redrawn for a new time, the tab shows the time it's at, such as
+  `Chart still shows 09:40`. With **Water level adjustment** off, **Show on
+  chart** adds the water level to the chart too. In a split map, the tab names
+  the map it's for. See
+  [When the chart shows something else](cross-section.md#when-the-chart-shows-something-else).
+- **Tide curve in the Cross section tab.** A curve beside the section shows the
+  water level over the day, with high and low water, and the navigable width
+  under it. Drag it to move the view time. Enter a **Needed width** to list when
+  the line is at least that wide and go to the next such time. In the library,
+  `CrossSection.EvaluatePeriod` and `FindNextAtLeast` give the same. See
+  [Use the tide curve](cross-section.md#use-the-tide-curve).
+- **Depth cross sections in SoundCharts.** The new **Cross section** map tool
+  (Ctrl+D, or ⌘D on macOS) draws a line between two points. Its tab shows the
+  seabed, the water surface at the view time, the keel and the needed depth
+  along the line, with the navigable width: the longest single stretch that's
+  deep enough. The needed depth comes from the active route, or from **Safety
+  Depth**. The MCP tools `set_cross_section`, `get_cross_section` and
+  `clear_cross_section` do the same. See
+  [Depth cross sections](cross-section.md).
+- **Cross sections over MCP.** The new `sample_cross_section` tool, in
+  SoundCharts and `s100 mcp serve`, returns the depth along a line between two
+  positions and how wide the water is at a needed depth, at one time or over a
+  period, with the gaps and charted dangers that limit it. See
+  [Sample a cross section](mcp-server.md#sample-a-cross-section).
+- **AIS subscriptions start explicitly.** `IAisMessageSource.Subscribe` now
+  returns an idle `IAisSubscription`; call its new `Start()` once the event
+  handlers are attached. Drivers previously began reading in `Subscribe`, so a
+  fast input such as a local NMEA stream could raise its first reports before
+  any handler was attached, and those reports were lost.
+  `AisDynamicFeatureSource` and `AggregatedAisFeatureSource` start their
+  subscriptions themselves; a custom driver must implement `Start()` and open
+  its transport there.
+- **Position subscriptions start explicitly.** `IPositionSource.Subscribe`
+  likewise returns an idle `IPositionSubscription` with a new `Start()`, so the
+  first fixes from a fast NMEA, gpsd, add-in or device location source are no
+  longer raised before a handler is attached. `AggregatedPositionProvider` and
+  the default `GetCurrentPositionAsync` start their subscriptions themselves.
+  `NmeaPositionSource` and `GpsdPositionSource` no longer override
+  `GetCurrentPositionAsync`; call it through `IPositionSource`.
+- **S-57 to S-101 conversion passes more S-158 checks.** Four Critical
+  findings that `s100 validate` reported on converted cells are fixed. A wreck
+  with both `VALSOU` and `CATWRK` keeps only the sounding, or the category when
+  the sounding is empty (S-65 Annex B §6.2.1); because S-57 cells are drawn from
+  the translation, such a wreck now draws by its depth whatever its category.
+  Text on meta features such as `QualityOfBathymetricData` goes in the feature's
+  own `information` attribute. Only the first value of a `COLPAT` list is kept.
+  Nodes and edges that no converted feature uses are left out, counted by the
+  new `S57TranslationDiagnostics.UnusedSpatialRecordsRemoved`. See
+  [Known fidelity gaps](s57-to-s101.md#known-fidelity-gaps).
+- **Portrayal workarounds.** Fixes for defects in upstream portrayal
+  catalogues are now named `PortrayalWorkaround`s registered on a product's
+  portrayal profile, each acting through one hook: the XSLT input, a
+  catalogue overlay, a Lua prelude, a data-view decorator, a context-parameter
+  override or an instruction transform. A workaround applies only while its
+  defect is present, so it switches itself off when an upstream catalogue
+  fixes the defect. The existing S-101, S-401, S-128, S-201, S-411 and S-412
+  fixes moved onto it; the S-129 fallback fill was retired because the bundled
+  catalogue no longer needs it. Case-insensitive rule includes and the
+  undeclared-include fallback are now defaults for every catalogue. In
+  SoundCharts the dataset inspector's **Workarounds** line lists the ones
+  applied, and the MCP `select_dataset` tool returns them as `workarounds`.
+  See the [encoding-independent portrayal design note](design/encoding-independent-portrayal.md#61-existing-workarounds-mapped-to-hooks).
+- **S-123 draws in every display category.** The bundled S-123 2.0.0
+  portrayal catalogue's display modes leave out every viewing group its rules
+  draw in, so S-123 drew only under **All**. The `s123.viewing-group-layer`
+  workaround overlays `portrayal_catalogue.xml` to add those groups to the
+  catalogue's single viewing-group layer, so S-123 draws the same in Display
+  Base, Standard, Other and All. A catalogue overlay (hook H1) can now replace
+  a catalogue's viewing groups, layers and display modes, for Lua as well as
+  XSLT catalogues; `ViewingGroupCoverage` finds the groups a Lua catalogue's
+  rules emit that no display mode shows. See the
+  [Datasets.S123 README](../src/EncDotNet.S100.Datasets.S123/README.md#portrayal).
+- **Display controls list the viewing groups S-123 draws in.** SoundCharts'
+  **Display controls** panel, **Text** toolbar and **Chart reference** read
+  viewing groups and display modes from the catalogue a product is drawn with,
+  workaround overlays applied, not the upstream file. With S-123 loaded the
+  panel lists 31020, 32, 21010 and 90020–90022 beside 11 and 38010, marks the
+  added ones **Added by workaround s123.viewing-group-layer**, and hiding one
+  hides it on the chart; Chart reference places them in Display Base,
+  Standard and Other. `PortrayalCatalogueManager.GetEffectiveCatalogueAsync`
+  returns that catalogue (`EffectivePortrayalCatalogue`) when the manager is
+  built with `ProductRegistry.ResolveEffectiveCatalogueAsync`, and
+  `ChartReferenceIndex.BuildAsync` takes its document. `s100 reference export`
+  uses it too.
+- **S-57 cells convert to S-101 2.1.0, and now say so.** `s100 s57 convert`
+  and `S57ToS101Translator` have written S-101 2.1.0 content since 0.32.0 but
+  still declared Edition 2.0.0. Validation checks a dataset against the
+  edition it declares, so converted cells with tidal streams, currents or
+  swept areas got Critical S-158 findings (`S158-100-100_0001`, `_0004`,
+  `_0100`). The output now declares the edition of the bundled catalogue it
+  follows (`S57TranslationTarget.S101.Edition`). Convert cells again if you
+  converted them with 0.32.0. See
+  [Bringing S-57 into the pipeline](s57-to-s101.md#convert-a-cell-to-s-101).
+- **S-123 Marine Radio Services.** The new `EncDotNet.S100.Datasets.S123`
+  package reads S-123 Edition 2.0.0 GML: radio stations, NAVAREAs, METAREAs,
+  NAVTEX and GMDSS sea areas, search and rescue regions and the information
+  types that carry their frequencies, broadcast times, service hours and
+  contacts. `S123RadioServicesDataset` resolves the information associations
+  and `RadioInformationFor` gathers a feature's radio information;
+  `S123RadioServicesRules` validates the dataset (S-123 PS §4.5, §4.6, §7.5,
+  §7.7, §7.8). The IHO feature and Lua portrayal catalogues 2.0.0 are bundled
+  and drawn by the generic GML Lua host. S-123 is detected by its
+  `productIdentifier` before its namespace, so the official S-122 sample,
+  which uses the old S-123 namespace, still opens as S-122. In SoundCharts,
+  Object Information shows a **RADIO** card with frequencies, schedules and
+  contacts, from the new `RadioServiceSection` pick section. See
+  [Look up radio services in S-123](scenarios/look-up-s123-radio-services.md).
+- **Low-accuracy S-101 linework and symbols.** Since S-101 moved to the
+  generic Lua host, a curve or point whose `SpatialQuality` has a
+  `qualityOfHorizontalMeasurement` other than 1, 10 or 11 draws as low
+  accuracy, as S-52 has it: dashed depth contours and safety-contour edges,
+  `LOWACC21` coastline and land-area edges, and the `LOWACC01` symbol on
+  obstructions and wrecks. Before, the host returned no information
+  associations for spatial records and these drew as surveyed. A rule that
+  asks for one association role also no longer sees the feature's other roles,
+  so a light on a structure no longer takes the structure's text placement.
+  Of the 36 distinct S-164 2.0.0 S-101 cells, the three with spatial-quality
+  records changed in this way and the rest are identical. S-57 cells don't
+  change: their translation has no spatial-quality records. See the
+  [S-101 README](../src/EncDotNet.S100.Datasets.S101/README.md#portrayal).
+- **S-101, S-401 and S-57 on the generic Lua host.** The S-101 Lua pass, which
+  S-401 and translated S-57 cells share, now runs on Core's
+  `PortrayalLuaDataProvider` over the dataset's `S101PortrayalDataView`, as
+  S-131 and the S-125 aids already do. `S101LuaPortrayal` builds the pass:
+  `CreateRuleExecutor` returns a `LuaRuleExecutor` with the S-101 anchor
+  provider, mask-aware spatial references and `SAFCON` transform, and
+  `CreateDataView` applies the legacy feature-name mapping and the water
+  level adjustment as a decorator over the view. Lua names features `1` to
+  `N`; drawing instructions, pick, alerts and depth-adjustment sessions keep
+  using record ids, through the new `ILuaDataProvider.TryGetLuaFeatureId`.
+  Associations now match the role a rule names, and spatial records return
+  their information associations (S-100 Part 13 §13-8.2.1). Portrayal output
+  of every committed fixture is unchanged. `S101LuaRuleExecutor` and
+  `S101LuaDataProvider` are removed. See the
+  [S-101 README](../src/EncDotNet.S100.Datasets.S101/README.md#portrayal).
+- **S-122 draws with its final Lua catalogue.** The bundled S-122 Edition
+  2.0.0 feature and portrayal catalogues are now the final ones from the IHO
+  repository (tag `ed2.0.0`), copied unchanged. The portrayal catalogue is
+  Lua (S-100 Part 9a) and replaces the pre-release XSLT one. It runs on the
+  generic Lua host with no S-122-specific portrayal code. Area boundaries
+  and symbols draw as before; the rules also draw feature names and add a
+  date range (`Date`, `TimeValid`) to features with a `fixedDateRange` or
+  `periodicDateRange`. See the
+  [S-122 README](../src/EncDotNet.S100.Datasets.S122/README.md#portrayal).
+- **S-127 draws with its final Edition 2.0.0 catalogues.** The bundled S-127
+  feature catalogue (2026-09-01) and Lua portrayal catalogue come from the
+  IHO `ed2.0.0` tag and replace the pre-release XSLT catalogue. They draw
+  through the shared Lua host with no S-127 portrayal code. An area's
+  information symbol now sits at its centre, and feature names are placed.
+  The reader now keeps information types (`Authority`, `ContactDetails`,
+  `ServiceHours`, `NauticalInformation` and the rest of FC 2.0.0) as
+  information types even when a producer wraps them in `<member>`, and reads
+  `<members>` / `<imembers>` containers. Breaking: `S127Authority` is now the
+  projection of the `Authority` information type rather than an
+  `IS127Feature`, and the typed features' `Authority` comes from the FC 2.0.0
+  `controlAuthority` role (`theAuthority` is still read). See the
+  [S-127 README](../src/EncDotNet.S100.Datasets.S127/README.md#portrayal).
+- **Engine chosen by the portrayal catalogue.** Every vector product (S-101,
+  S-401, S-57 and the GML products) now opens its catalogue as one
+  `VectorPortrayalCatalogue` and runs the engine its rule files declare:
+  all `lua` runs Lua (S-100 Part 9a), all `xslt` runs XSLT (Part 9), and a
+  catalogue mixing them fails to load (§9a-10, §9a-13).
+  `PortrayalEngineSelector` runs exactly one entry rule: the product's
+  default (S-201 `main_PaperChart`, S-421 `main_Simplified`), else `main` or
+  `mainRule`, else the only top-level rule. `VectorDatasetProcessor` replaces
+  `GmlDatasetProcessorBase` and `S131DatasetProcessor`'s separate Lua path, so
+  any GML product draws with a Lua catalogue and S-131 with an XSLT one.
+  `ProductRegistration.PortrayalProfile` holds a product's entry rule and
+  catalogue adapter, and `LuaContextParameterBindings` is one binding table
+  for every Lua catalogue. `GmlPortrayalCatalogueBase`, `S101PortrayalCatalogue`,
+  `S131PortrayalCatalogue`, `S131LuaRuleExecutor` and the S-122, S-124, S-125,
+  S-127, S-201 and S-421 catalogue classes are removed. Portrayal output of
+  the bundled catalogues is unchanged. See
+  [Portrayal engine and profiles](../src/EncDotNet.S100.Datasets.Pipelines/README.md#portrayal-engine-and-profiles).
+- **Portrayal data view.** `IPortrayalDataView` in Core is a read-only view
+  of a dataset's features, information types, attributes, associations and
+  spatial objects, in the shape the S-100 Part 9a rules read through the
+  Part 13 host functions. `GmlPortrayalDataView` implements it over the shared
+  GML model, with geometry shared by reference as one spatial object, and
+  `S101PortrayalDataView` over ISO 8211 records without copying them.
+  `FeatureCatalogue` implements `IAssociationBindingResolver`, which gives the
+  association code for a GML role. `S101LuaDataProvider` now reads S-101 data
+  through the view; portrayal output is unchanged. See the
+  [Core README](../src/EncDotNet.S100.Core/README.md#portrayal-data-view)
+  and the design note
+  [Encoding-independent portrayal](design/encoding-independent-portrayal.md).
+- **One FeatureXML writer.** `FeatureXmlWriter` in Core writes the S-100
+  Part 9 §9-7 FeatureXML that XSLT rules read from any `IPortrayalDataView`,
+  once, into a compact store that the XSLT engine navigates directly.
+  `IFeatureXmlSource.GetFeatureXml` now returns an `XPathNavigator` instead
+  of an `XmlReader`. It writes every product's information types and
+  associations (`<role featureRef="…"/>`, `<role informationRef="…"/>`) the
+  same way.
+  The features a render leaves out (S-124 hidden parts, S-412 warnings not in
+  force) are now left out of the data view with `FilteredPortrayalDataView`,
+  so a Lua catalogue doesn't see them either. S-201's label-to-code
+  translation is the data-view decorator `S201ListedValueDataView` on
+  `PortrayalProfiles.S201`. `GmlFeatureXmlSource<TFeature>`, the S-125,
+  S-128, S-201 and S-421 FeatureXML sources and `S101FeatureXmlSource` are
+  removed. Portrayal output of the bundled catalogues is unchanged, except
+  that a GML feature whose only geometry is a dangling reference no longer
+  gets instructions that had nothing to draw. See the
+  [Core README](../src/EncDotNet.S100.Core/README.md#portrayal-data-view).
+- **Generic Lua host for GML products.** `PortrayalLuaDataProvider` in Core
+  implements the S-100 Part 13 host functions (§13-8.2) over any
+  `IPortrayalDataView`, with type information from the new
+  `ITypeInformationResolver`, which `FeatureCatalogue` implements. S-131
+  portrayal and the S-125 S-101 AtoN pass now run on it: S-131 over
+  `GmlPortrayalDataView`, S-125 over `S125AtonPortrayalView`, a view that
+  presents the aids projected onto S-101 types. The standard Lua shims
+  (`HostGetSpatial`, `SpatialAssociation`, `HostSpatialRelate`, the
+  `contains` guard) are in `PortrayalLuaShims`, and `HostSpatialRelate` is
+  evaluated over the view for every product, S-101 included. Portrayal
+  output is unchanged. `S131LuaDataProvider`, `S125AtonLuaDataProvider` and
+  `S101SpatialRelate` are removed. See the
+  [Core README](../src/EncDotNet.S100.Core/README.md#lua-host-over-the-data-view).
+- **Full GML attribute trees.** Every GML product reader (S-122, S-124,
+  S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421) now reads
+  features and information types through one shared routine,
+  `GmlObjectReader`. `Attributes` is an `S100AttributeSet` that keeps every
+  value of a repeated attribute, every level of nested complex attributes and
+  attributes the typed models don't know (S-100 Part 3 §3-5.3); `References`
+  holds every association as a `GmlReference`; and `SpatialAttributes` keeps
+  scale ranges, masks and spatial information associations. The pick report,
+  `query_features`, `describe_feature` and FeatureXML show the repeats and
+  nesting. This replaces `ComplexAttributes` and the per-product reference
+  and complex-attribute types. See
+  [Read product data](reading-product-data.md).
+- **Catalogue editions for every product.** Every product's bundled
+  catalogues are now in an edition folder,
+  `content/<SXXX>/<edition>/{fc,pc}` (S-122 `2.0.0`, S-102 `3.0.0`, …), with
+  a README per product, so a new edition can sit beside the current one. The
+  GML products, S-131, S-102 and S-111 choose their catalogues through
+  `CatalogueEditions.Select` from the edition a dataset declares, with the
+  policy, pin and custom-catalogue precedence S-101 uses, and report the
+  choice through the new `ICatalogueEditionProcessor.CatalogueEdition`. A
+  product bundled at one edition draws as before, with no edition shown.
+  `CatalogueEditions` takes its own list of `CatalogueEditionBundle`s, and the
+  portrayal cache scope of S-131 and the XSLT GML products now names their
+  feature and portrayal catalogue hashes. Breaking: the GML processor
+  constructors take an optional `CatalogueEditions`, and
+  `GmlDatasetProcessorBase` takes a catalogue factory and the managers instead
+  of an opened catalogue and decoder.
+- **Portrayal snapshots and a performance baseline.** Every vector product's
+  test fixtures, and each bundled S-101 catalogue edition, now have a
+  committed drawing-instruction snapshot that the tests compare against, so a
+  portrayal change shows up as a text diff. `DrawingInstructionTextWriter`
+  writes a display list as that text. A new PerfRunner baseline and its
+  measured run-to-run noise are committed for the portrayal refactors that
+  follow. See [Portrayal snapshots and performance baseline](design/portrayal-safety-net.md).
+- **Review of S-98 Edition 3.0.0 and S-164 Edition 2.0.0.** A design note
+  compares the October 2026 S-98, which withdraws the Interoperability
+  Catalogue and adds S-122, S-123, S-127 and S-131 to the ECDIS products, and
+  the published S-164 manual with what the library and SoundCharts do, and
+  lists the work that follows. See
+  [S-98 Edition 3.0.0 and S-164 Edition 2.0.0 review](design/s98-s164-edition-review.md).
+- **Design note: catalogue-driven portrayal for gridded products.**
+  [Encoding-independent portrayal for gridded products](design/gridded-portrayal.md)
+  plans how S-102 and S-111 portrayal catalogues run through the same engine
+  selection and adapters as vector products: one coverage drawing-instruction
+  model for Lua and XSLT, mapped onto `ICoverageStyle`, with the S-111
+  catalogue driving the existing arrow renderers.
+- **S-131 published Edition 2.0.0 catalogues.** The bundled S-131 feature
+  and portrayal catalogues are now the published Edition 2.0.0 files
+  (tag `ed2.0.0`, feature catalogue of 1 September 2026). S-131 now gets the
+  whole **Preferred Languages** list, as S-101 2.1.0 does. The Lua data
+  provider now finds information associations that GML encodes by role name
+  alone, such as `theInformation` for `AdditionalInformation`. Known defects in the
+  published catalogue are listed in
+  `src/EncDotNet.S100.Specifications/content/S131/README.md`.
+
+- **Navigational warnings by watch area.** The **Navigational warnings**
+  panel can list only the warnings in or crossing one watch area, and each
+  area in **Watch** › **Areas** says how many are in force in it and opens the
+  panel filtered to it. The new `GeoGeometry.Intersects` in
+  `EncDotNet.S100.Core` does the test. See the
+  [viewer README](../src/EncDotNet.S100.Viewer/README.md#find-navigational-warnings).
+
+- **Anchor watch.** The **Watch** panel's **Anchored** tab lists the vessels
+  at anchor in your watch areas with a swing circle for each, and alerts when
+  one drags or is anchored in a fairway or traffic separation scheme. A vessel
+  outside every charted anchorage is a notice. You can change a vessel's
+  circle or move it to where the vessel is now. In the libraries, `AnchorWatch`
+  (`EncDotNet.S100.Tracking.Watch`) does the calculations,
+  `ChartWatchFeatureSource.GetAnchorGrounds` reads the anchorages, fairways and
+  berths from charts, and `ReportedVessel` gained `SpeedOverGround`,
+  `CourseOverGround` and `NavigationStatus`. See the
+  [viewer README](../src/EncDotNet.S100.Viewer/README.md#vessels-at-anchor).
+
+- **Reporting lines and reports.** The **Watch** panel's **Reports** tab lists
+  the vessels that crossed a reporting line in your sectors and must report,
+  with **Reported** and **Not required** for each, and keeps a traffic log you
+  can export as CSV. The chart's calling-in points become an area's reporting
+  lines; **Areas** lists them with who must report and when a report is
+  overdue, and you can draw your own. The map draws the lines grey, amber with
+  a count when a report is due, and red when one is overdue. Overdue reports
+  count on the **Watch** icon and in **TRAFFIC**, without a notification. In
+  the libraries, `ChartWatchFeatureSource.AddReportingLines` adds an area's
+  charted lines, `AggregatedAisFeatureSource.GetReportedVessels` gives
+  `ReportingMonitor` its vessels, and `ReportingLine.Midpoint` places a line's
+  symbol.
+
+- **Encounters between vessels.** The **Watch** panel's **Encounters** tab
+  lists pairs of vessels predicted to pass close to each other in a watch
+  area, with or without own ship: your sectors first, then other sectors in
+  grey. Each pair can be acknowledged, muted or ignored, is ringed on the map
+  with a line between the predicted positions, and shares the close approach
+  notification and **TRAFFIC** with own ship's alerts. In the libraries,
+  `AggregatedAisFeatureSource.GetWatchVessels` gives `AreaEncounterMonitor`
+  its vessels, and `VesselPortrayalOptions.Approaches` draws the pairs.
+
+- **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
+  Its **Areas** tab lists the areas you watch, made with **Watch this area**
+  on a charted VTS area, ship reporting area or anchorage, or drawn on the map
+  with **New area** or **Draw watch area here**. Each area has encounter
+  limits, and sectors you can tick as **My sectors**; areas are outlined on
+  the map, kept between sessions, and AIS is asked for vessels in them at any
+  zoom. `ChartWatchFeatureSource.SuggestLimits` gives a new area's starting
+  limits from the chart.
+
+- **AIS without aisstream.io.** aisstream.io stops issuing API keys and shuts
+  down on 31 December 2026. The new
+  `EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters` package streams AIS
+  from [Open Waters](https://openwaters.io/ais/) with no key
+  (`OpenWatersMessageSource`), and `S100Sources.OpenWaters` (`ais.openwaters`)
+  makes it a live source for `s100` and the MCP server. The aisstream.io
+  driver now connects to any service that speaks its protocol
+  (`AisStreamIoOptions.Endpoint`, `AisFeedOptions.Endpoint`), with the key
+  optional. In SoundCharts, **Open Waters** is a new AIS input, and the
+  aisstream.io input has an **Endpoint**. Breaking: `IAisStreamIoTransport`
+  and `ClientWebSocketTransport` are now `IWebSocketTextTransport` and
+  `ClientWebSocketTextTransport` in `EncDotNet.S100.DynamicSources.Ais`, and
+  take request headers; `SourceRegistry.Remove` takes a built-in source out of
+  a registry.
+
+- **Tags and notes on vessels.** In SoundCharts, **Edit tags and note…** in a
+  vessel's detail tags it **Dangerous cargo**, **Watch**, **Deep draught**,
+  **Pilot required**, **Tow** or a tag you make, and adds a note. Tags show as
+  chips in the **Vessels** panel, which can list only vessels with one tag,
+  and as a coloured ring and label on the map. Dangerous cargo, Deep draught
+  and Tow are also automatic from AIS, and each can be turned off. Tags and
+  notes are kept by MMSI until the end of the shift, for 12 hours or for good.
+  In the libraries, `AisShipTypeFacts` gives a ship type's hazard category,
+  harbour service craft and towing, and a deep-draught test, and
+  `VesselPortrayalOptions.Marks` rings and labels marked vessels.
+
+- **Validation findings from the map.** In SoundCharts, selecting a
+  validation marker on the map opens the **Validation** tab at that finding,
+  and selecting the same spot again steps through the findings under it.
+  **Zoom to** no longer zooms past the cell's compilation scale, and it moves
+  into the details pane's header. The new MCP tool `get_validation_groups`
+  lists a dataset's findings grouped as the tab groups them, with the same
+  search syntax.
+
+- **Own ship follows a route.** Choose **Steer by** > **Track** in the **Own
+  ship** panel, **Follow route…** on own ship's context menu, or **Own ship
+  follows this route** on a route's **⋯** menu. Own ship joins at the nearest
+  point ahead, or asks how to join when it's outside the cross-track limit,
+  then follows the legs at their passage speeds, turns at the waypoints and
+  stops at the last one. The panel shows the cross-track error, the next
+  waypoint and the distance and time to it, and the status bar shows **TRK**
+  and the cross-track error. The helm is locked in Track; choose **Heading**
+  to take control. Track is saved: after a restart own ship comes back held on
+  the same route, and **Resume** carries on along it.
+
+- **Own ship panel.** The **Helm** panel is now **Own ship**, always in the
+  activity bar. It has a heading dial with a draggable set-heading bug, a
+  port and starboard keypad, an engine telegraph (**STOP** to **FULL**) with
+  trim, **Gentle**, **Standard** and **Hard** turns with a rate-of-turn bar,
+  **Pick on map**, **Move to**, and **Centre** and **Follow**. Own ship gathers
+  way and turns like a ship. The status bar shows own ship's course and speed,
+  and picking own ship shows **Simulated position**. Set the order speeds and
+  turn rates in **Settings** > **Vessels**.
+
+- **Shadow an AIS vessel.** Besides **Start from this vessel**, which copies
+  a vessel once, **Shadow this vessel** keeps own ship on the vessel with each
+  of its reports. If the vessel goes quiet, own ship dead-reckons and the
+  **Own ship** panel says how long ago it was lost. **Release** is in the
+  **Own ship** panel, **Object information**, the **Vessels** panel and the
+  map's context menu. While shadowing, the map doesn't move or steer own
+  ship either: release the vessel to take control.
+- **Place and steer own ship on the map.** An **Own ship** button on the map's
+  right rail turns the simulated own ship on and off, and its popover has
+  **Centre**, **Follow** and **Open own ship**. Click own ship to select it,
+  then drag the hull to move it or the tip of its course vector to set course
+  and speed (Shift snaps to 5° and 0.5 kn). While it's selected the arrow keys
+  steer it, Space holds or resumes it and Ctrl+Z (⌘Z) undoes the last change.
+  Right-click the map for **Put own ship here**, **Steer own ship toward
+  here** or **Show own ship here**.
+- **Add a live feed works again.** In an empty **Datasets** panel, **Add a live
+  feed** didn't open its menu. It now lists the feeds you can add, such as
+  **AIS targets** and **Tide stations · predicted**.
+
+- **Close approach alerts.** SoundCharts notifies you when an AIS vessel is
+  predicted to pass close to the own ship, with limits in **Settings** >
+  **Vessels** and a **TRAFFIC** indicator in the status bar. AIS is followed
+  around the own ship as well as in view: `AisSubscriptionRequest.Areas`
+  replaces `Area`, `IAisSubscription.TryUpdateAreas` replaces `TryUpdateArea`,
+  and the `ais.provider.v1` add-in protocol has a repeated `areas` field.
+- **Close approaches and route traffic on the chart.** A vessel with a close
+  approach alert has a ring, its name, and the predicted distance and time, and
+  a labelled link shows where the two vessels pass. Course vectors follow the
+  chosen length for AIS targets and own ship, and are no longer cut off at
+  10 NM. Past tracks are drawn for the selected vessel and vessels with an
+  alert. **Traffic ahead** in the **Routes** panel lists the vessels predicted
+  to pass close along the active route in the next 30 minutes, apart from the
+  route check. In the libraries, `VesselPortrayalOptions` holds the portrayal's
+  options, replacing `VesselPortrayal.CourseVectorSeconds` and
+  `CourseVectorMaxMetres`, and `EncounterAnalyzer.EvaluateAgainstRoute` starts
+  from a `RouteProgress` and reports the route's own leg. Live datasets also
+  keep a new palette: their next update used to bring the previous one back.
+- **Solid course vectors for vessels that are reporting.** On a live map every
+  moving AIS vessel's course vector and outline were dashed, however fresh its
+  last report. They are now dashed only when the position is an estimate: the
+  vessel has stopped reporting, or the map's time is ahead of now. Breaking:
+  the `isExtrapolated` attribute of `AggregatedAisFeatureSource` features is
+  now `isPrediction` (`AisTargetAttributes.IsPrediction`), which is true only
+  for a time more than a minute after now.
+- **AIS vessels move smoothly on a live map.** They were drawn where they
+  were at the start of each minute, so they stood still and then jumped.
+  `AggregatedAisFeatureSource.FeaturesAt` now takes a time up to a minute before
+  now as now.
+
+- **Busy live feeds are redrawn.** A live source that changed more often than
+  every 250 ms, such as AIS in a busy port, wasn't drawn until it paused.
+  `MapsuiDatasetLayerSession` now draws it while it keeps changing.
+
+- **AIS inputs in the Library.** Select **AIS targets** under **Live feeds** to
+  manage every input in one list: receivers, aisstream.io, remote endpoints and
+  add-ins. Switch each on or off, put them in order, and see which ones are
+  receiving and why one isn't. Changes apply without reloading AIS targets,
+  which now load without an aisstream.io key. Keys are saved in the computer's
+  secret store and deleted with their input. Earlier AIS settings move to the
+  list. In the libraries, `AisEndpointProbe` tries a remote endpoint,
+  `AisConnectionStatus.Failure` gives the kind of failure,
+  `AisProviderEntry.AreaUse` says what a provider does with the area in view,
+  `OutOfProcAddinOptions.StableAfter` gives a stable add-in its restarts back,
+  and `SourceActivation.BelowViewportSpan` takes a limit that can change.
+  `AisAddinManager` is removed: use `OutOfProcAddinHost` with
+  `GrpcAisMessageSource`.
+
+- **A Validation tab in SoundCharts.** The bottom dock's new **Validation**
+  tab lists the selected dataset's findings, one row per kind of finding (rule,
+  severity, object class and attribute), with severity buttons, `rule:`,
+  `class:` and `attribute:` search tokens, a details pane, **Zoom to** and
+  copying as tab-separated text. While it's shown, the map marks only the
+  findings that pass its filters, and the selection's markers are larger. It
+  replaces the inspector's Validation tab: the inspector now has a
+  **Validation** line with the counts and **Show findings**, and a dataset
+  row's findings badge opens the tab. `select_dataset` no longer accepts
+  `validation` as a tab; `set_panel Validation` opens the dock tab.
+  `S100ValidationFinding` has a `Selected` flag.
+
+- **S-58 check 507 no longer over-reports.** `S58-507` treated every attribute
+  S-58 marks mandatory as required on its own. It now accepts either attribute
+  where one is enough (CATLND or OBJNAM on LNDRGN, CATSEA or OBJNAM on SEAARE,
+  NATSUR or NATQUA on SBDARE, CATREA or RESTRN on RESARE, CATWRK or VALSOU on
+  WRECKS, MARSYS or ORIENT on M_NSYS), asks for CATLIT, COLOUR and LITCHR by
+  the kind of light, and asks for CATBRG only on a bridge over navigable
+  water. On 25 NOAA cells its findings drop from 2,554 to 0.
+
+- **Clearer validation status in SoundCharts.** A dataset's row shows its
+  number of Error findings when nothing is Critical; before, only Critical
+  findings showed. The **Exchange sets** tab's dataset rows show the same
+  badge. The Validation tab no longer says a product has no rules when the
+  dataset isn't loaded, is being checked or couldn't be checked, and
+  `select_dataset` reports `checking` and `failed`. Findings have a
+  `FeatureType` and `Attribute`, and `ValidationReport.Rules` describes the
+  rules that had findings.
+
 - **Overscale indication for S-57 cells.** S-57 cells now get the overscale
   pattern and the status bar's **OVERSCALE** indicator, measured against the
   cell's DSPM compilation scale (`CSCL`); before, only cells with a catalogue
@@ -482,8 +1055,7 @@ month. For package versions and release assets, see
   slave dates. Each fires on its IHO S-58 Ed 8.0 test cell. Breaking change:
   `S57DatasetProcessor.Validate()` no longer runs the S-101 pack on the
   translated cell, so S-57 reports have no `S101-as-S57/*` findings; S-57
-  cells are judged by S-58 alone. Production cells often fail check 507 (NOAA
-  cells leave out attributes such as NATQUA on SBDARE)
+  cells are judged by S-58 alone
   ([#1825](https://github.com/philliphoff/EncDotNet.S100/issues/1825)).
 - **S-158:101 checks for S-101 cells.** `S101DatasetRules` now implements
   IHO S-158:101 Ed 1.1.0 *ENC Validation Checks*: 52 of the 71 Critical

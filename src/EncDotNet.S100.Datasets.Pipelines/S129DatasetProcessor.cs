@@ -5,26 +5,23 @@ using EncDotNet.S100.Datasets.S129;
 using EncDotNet.S100.Datasets.S129.DataModel;
 using EncDotNet.S100.Datasets.S129.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// <see cref="IDatasetProcessor"/> for IHO S-129 Under Keel Clearance
-/// Management GML datasets. Drives the standard S-100 Part 9 XSLT vector
-/// portrayal pipeline inherited from
-/// <see cref="GmlDatasetProcessorBase{TFeature}"/>, then fills any
-/// under-keel-clearance areas the portrayal left unfilled (see
-/// <see cref="PostProcessInstructions"/>).
+/// Management GML datasets. Drives the S-100 vector portrayal pipeline (Part 9 XSLT or Part 9a Lua, whichever the catalogue uses) inherited from
+/// <see cref="VectorDatasetProcessor{TFeature}"/>.
 /// </summary>
 /// <remarks>
 /// Normally created through the <see cref="S100Products.S129"/> registration
 /// (used by <see cref="DatasetPipelineFactory"/>) rather than constructed
 /// directly.
 /// </remarks>
-public sealed class S129DatasetProcessor : GmlDatasetProcessorBase<S129Feature>
+public sealed class S129DatasetProcessor : VectorDatasetProcessor<S129Feature>
 {
     private readonly S129Dataset _dataset;
     private ValidationReport? _validationReport;
@@ -49,12 +46,23 @@ public sealed class S129DatasetProcessor : GmlDatasetProcessorBase<S129Feature>
     /// Optional source of the S-129 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
+    /// </param>
     public S129DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -68,13 +76,17 @@ public sealed class S129DatasetProcessor : GmlDatasetProcessorBase<S129Feature>
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -83,13 +95,18 @@ public sealed class S129DatasetProcessor : GmlDatasetProcessorBase<S129Feature>
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            new S129PortrayalCatalogue(catalogueManager.GetProvider("S-129")),
-            featureCatalogueManager?.GetDecoder("S-129"),
+            PortrayalProfile.Default,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-129")
+            "S-129",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -103,10 +120,6 @@ public sealed class S129DatasetProcessor : GmlDatasetProcessorBase<S129Feature>
     }
 
     /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S129Feature>(_dataset.Features);
-
-    /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()
     {
         if (!_validationCached)
@@ -118,59 +131,5 @@ public sealed class S129DatasetProcessor : GmlDatasetProcessorBase<S129Feature>
             _validationCached = true;
         }
         return _validationReport;
-    }
-
-    /// <summary>
-    /// Gives every area instruction that the portrayal left without a fill
-    /// colour or pattern a semi-transparent (0.7) fallback fill keyed on the
-    /// feature type: <c>RED</c> for non-navigable areas, <c>GOLDN</c> for
-    /// almost non-navigable areas, and <c>CHMGD</c> otherwise. All other
-    /// instructions pass through unchanged.
-    /// </summary>
-    /// <param name="instructions">Drawing instructions produced by the portrayal pipeline.</param>
-    /// <returns>A new list with the fallback fills applied.</returns>
-    protected override IReadOnlyList<DrawingInstruction> PostProcessInstructions(
-        IReadOnlyList<DrawingInstruction> instructions) => ApplyAreaFillFallback(instructions);
-
-    private List<DrawingInstruction> ApplyAreaFillFallback(IReadOnlyList<DrawingInstruction> instructions)
-    {
-        var byId = new Dictionary<string, S129Feature>(StringComparer.OrdinalIgnoreCase);
-        foreach (var f in _dataset.Features) byId[f.Id] = f;
-
-        var result = new List<DrawingInstruction>(instructions.Count);
-        foreach (var instr in instructions)
-        {
-            if (instr is AreaInstruction { FillColor: null, AreaFillReference: null } area
-                && byId.TryGetValue(area.FeatureReference, out var feature))
-            {
-                var token = feature.FeatureType switch
-                {
-                    var t when string.Equals(t, "UnderKeelClearanceNonNavigableArea", StringComparison.OrdinalIgnoreCase)
-                        => "RED",
-                    var t when string.Equals(t, "UnderKeelClearanceAlmostNonNavigableArea", StringComparison.OrdinalIgnoreCase)
-                        => "GOLDN",
-                    _ => "CHMGD",
-                };
-
-                result.Add(new AreaInstruction
-                {
-                    FeatureReference = area.FeatureReference,
-                    ViewingGroup = area.ViewingGroup,
-                    AdditionalViewingGroups = area.AdditionalViewingGroups,
-                    DrawingPriority = area.DrawingPriority,
-                    Plane = area.Plane,
-                    ScaleMinimum = area.ScaleMinimum,
-                    ScaleMaximum = area.ScaleMaximum,
-                    AreaFillReference = area.AreaFillReference,
-                    FillColor = token,
-                    Transparency = 0.7,
-                });
-            }
-            else
-            {
-                result.Add(instr);
-            }
-        }
-        return result;
     }
 }

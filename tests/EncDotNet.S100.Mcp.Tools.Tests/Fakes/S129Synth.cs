@@ -44,17 +44,13 @@ internal static class S129Synth
             foreach (var kv in extra) attrs[kv.Key] = kv.Value;
         }
 
-        IReadOnlyList<S129ComplexAttribute> complex = [];
+        IReadOnlyList<S100Attribute> complex = [];
         if (timeStart is not null || timeEnd is not null)
         {
             var sub = new Dictionary<string, string>();
             if (timeStart is not null) sub["timeStart"] = timeStart;
             if (timeEnd is not null) sub["timeEnd"] = timeEnd;
-            complex = [new S129ComplexAttribute
-            {
-                Code = "fixedTimeRange",
-                SubAttributes = sub.ToDictionary(),
-            }];
+            complex = [S100Attribute.CreateComplex("fixedTimeRange", S100AttributeSet.FromValues(sub.ToDictionary()))];
         }
 
         return new S129Feature
@@ -66,8 +62,7 @@ internal static class S129Synth
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = attrs.ToDictionary(),
-            ComplexAttributes = complex,
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(attrs.ToDictionary()).Concat(complex)),
         };
     }
 
@@ -86,8 +81,7 @@ internal static class S129Synth
             Curves = [],
             ExteriorRing = ext,
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 
@@ -102,8 +96,7 @@ internal static class S129Synth
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 
@@ -128,8 +121,7 @@ internal static class S129Synth
             Curves = [],
             ExteriorRing = ext,
             InteriorRings = [],
-            Attributes = attrs.ToDictionary(),
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(attrs.ToDictionary()).Concat([])),
         };
     }
 
@@ -157,8 +149,7 @@ internal static class S129Synth
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = attrs.ToDictionary(),
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(attrs.ToDictionary()).Concat([])),
         };
     }
 }

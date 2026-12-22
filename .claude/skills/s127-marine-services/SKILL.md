@@ -3,8 +3,8 @@ name: s127-marine-services
 description: |
   S-127 Marine Traffic Management / Marine Resources and Services
   (Edition 2.0.0, GML) specifics for this repo: namespaces, the
-  namespace-driven reader, the information-type gap, and the
-  case-mismatched upstream XSLT includes. USE FOR: changes under
+  reader, information types and their associations, and the bundled
+  Lua portrayal catalogue (S-100 Part 9a) drawn through the generic host. USE FOR: changes under
   src/EncDotNet.S100.Datasets.S127/, tests/EncDotNet.S100.Datasets.S127.Tests/,
   src/EncDotNet.S100.Specifications/content/S127/, S127DatasetProcessor;
   pilot boarding places, routeing measures, VTS areas, signal stations,
@@ -19,14 +19,23 @@ description: |
 Load `s100-gml-products` too; this skill records only S-127 specifics.
 
 ## Code map
-- Reader/model/catalogue: `src/EncDotNet.S100.Datasets.S127/`
+- Reader/model: `src/EncDotNet.S100.Datasets.S127/`
   (`S127DatasetReader`, `S127Dataset`, typed model
-  `DataModel/S127MarineServicesDataset` with `S127Authority`,
-  `S127OtherFeature`, …; `S127PortrayalCatalogue`).
-- Processor: `src/EncDotNet.S100.Datasets.Pipelines/S127DatasetProcessor.cs`.
-- Bundled FC 2.0.0 / PC 2.0: `src/EncDotNet.S100.Specifications/content/S127/`.
+  `DataModel/S127MarineServicesDataset` with `S127Authority` (an
+  information type), `S127OtherFeature`, …; no catalogue or Lua class —
+  the processor opens the plain `VectorPortrayalCatalogue`).
+- Processor: `src/EncDotNet.S100.Datasets.Pipelines/S127DatasetProcessor.cs`
+  — a thin `VectorDatasetProcessor<S127Feature>`, information types
+  included.
+- Bundled FC 2.0.0 (2026-09-01) / Lua PC 2.0.0:
+  `src/EncDotNet.S100.Specifications/content/S127/2.0.0/{fc,pc}` from
+  `iho-ohi/S-127-Product-Specification-Development` @ `18fa060` (tag
+  `ed2.0.0`); provenance and quirks in `content/S127/README.md`.
 - Fixtures: `tests/datasets/S127/` — all synthetic; no upstream sample
-  data is published.
+  data is published. `marine_relationships.gml` has `imember`
+  information types (Authority, ContactDetails, ServiceHours,
+  NauticalInformation) and feature → information / feature associations.
+- Host tests: `tests/EncDotNet.S100.Datasets.S127.Tests/S127LuaHostTests.cs`.
 
 ## Spec anchors
 - Canonical: **S-127 Edition 2.0.0**; upstream
@@ -37,30 +46,51 @@ Load `s100-gml-products` too; this skill records only S-127 specifics.
   (legacy, as in S-124 Ed 1.0.0). When copying S-124 code, check the
   namespace constants.
 
-## S-127 quirks and gaps
-1. The reader is the namespace-driven reference: any `member` /
-   `imember` child not in the GML or s100gml namespace is taken
-   (`IsApplicationSchema`). Keep it that way.
-2. **Only per-item `<member>` / `<imember>` wrappers are read** —
-   `EnumerateChildren` looks at root children only; `<members>` /
-   `<imembers>` containers are not supported yet.
-3. **Information types are a known gap.** FC 2.0.0 defines information
-   types (`Authority`, `ContactDetails`, `Applicability`,
-   `Regulations`, `Restrictions`, `Recommendations`,
-   `NauticalInformation`, `ServiceHours`, `NonStandardWorkingDay`,
-   `ShipReport`, `SpatialQuality`). The reader parses `imember`, but the
-   typed model's remarks still say Ed 2.0.0 has none and ignores them,
-   and the fixtures encode `Authority` as a geometry-less `member`
-   feature. Treat that as a deviation to fix, not as spec truth.
+## S-127 quirks
+1. Features are namespace-driven: any object in a `member` / `imember`
+   / `members` / `imembers` wrapper not in the GML or s100gml namespace
+   is taken (`IsApplicationSchema`). Information types are those whose
+   code is in the reader's closed `InformationTypeCodes` set (FC 2.0.0:
+   `Authority`, `ContactDetails`, `Applicability`, `Regulations`,
+   `Restrictions`, `Recommendations`, `NauticalInformation`,
+   `ServiceHours`, `NonStandardWorkingDay`, `ShipReport`,
+   `SpatialQuality`, plus the abstract `InformationType`,
+   `AbstractRxN`), whatever the wrapper. Keep that set in step with the
+   FC.
+2. **Authority is an information type** in FC 2.0.0. Supervised areas
+   (`RestrictedArea`, `MilitaryPracticeArea`, `WaterwayArea` and the
+   `ReportableServiceArea` subtypes: VTS, PilotService,
+   ShipReportingService, …) reference it through `ServiceControl` /
+   `controlAuthority`. `PilotBoardingPlace` has no `controlAuthority`
+   (it is an `OrganizationContactArea`: `theContactDetails`). The typed
+   model also reads the pre-release `theAuthority` role and
+   `authorityName` attribute.
+3. Feature codes from pre-release drafts that aren't in FC 2.0.0
+   (`ShipReportingServiceArea`, `RestrictedAreaNavigational`) draw with
+   the `Default` rule (`QUESMRK1`).
 
 ## Portrayal
-- `content/S127/pc/` is upstream, byte-identical: `main.xsl` includes
-  per-feature templates plus a `Default.xsl` fallback. Day, Dusk and
+- `content/S127/2.0.0/pc/` is upstream, byte-identical Lua: `main.lua`
+  plus one rule per feature type and the S-100 framework scripts
+  (`S100Scripting`, `PortrayalModel`, `PortrayalAPI`). Day, Dusk and
   Night palettes ship.
-- Upstream `main.xsl` includes some files with the wrong case
-  (`ConcentrationOfShippingHazardArea.xsl` vs
-  `ConcentrationofShippingHazardArea.xsl`, `ISPSCodeSecurityLevel.xsl`
-  vs `IspsCodeSecurityLevel.xsl`). `GmlPortrayalCatalogueBase`
-  pre-fetches rule files into an `OrdinalIgnoreCase` dictionary that
-  `AssetSourceXmlResolver` serves includes from, so this works on
-  case-sensitive filesystems too — don't rename the upstream files.
+- No product code: `PortrayalEngineSelector` picks Lua from the rule
+  files, and Core's `PortrayalLuaDataProvider` over a
+  `GmlPortrayalDataView` (FC as `IAssociationBindingResolver`, bindings
+  inherited from supertypes) answers the host calls. Lua ids: features
+  first, then information types. Fix host gaps in Core, workarounds
+  only through the registry (#2087).
+- What the rules read: feature attributes (`featureName` with
+  `nameUsage` — no `nameUsage` 1/2 means no name is placed),
+  `GetFeatureAssociations('TextAssociation')` and
+  `('StructureEquipment', 'theEquipment')` when placing a name. No S-127
+  rule calls `ProcessNauticalInformation`, so information associations
+  don't change the drawing today; the host still answers them
+  (`S127LuaHostTests`).
+- Upstream names: `portrayal_catalogue.xml` lists
+  `ISPSCodeSecurityLevel.lua` for `Rules/IspsCodeSecurityLevel.lua`.
+  `EmbeddedAssetSource`'s case-insensitive fallback and the
+  case-insensitive Lua `require()` loader make it load on
+  case-sensitive file systems — don't rename the upstream file.
+- Rules handle only some geometries (e.g. `PilotService` surfaces only,
+  `TextPlacement` is empty); others fall back to `Default`.

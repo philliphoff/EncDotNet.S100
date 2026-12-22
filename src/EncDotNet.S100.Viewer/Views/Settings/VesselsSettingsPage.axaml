@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:viewer="using:EncDotNet.S100.Viewer"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              x:Class="EncDotNet.S100.Viewer.Views.Settings.VesselsSettingsPage"
              x:DataType="vm:VesselsSettingsPageViewModel">
 
-    <!-- Settings → Vessels: own vessel and the AIS overlay (#845). -->
+    <!-- Settings → Vessels: own vessel, close approach alerts and the AIS overlay (#845). -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
         <StackPanel Classes="settingsPage">
@@ -71,6 +72,273 @@
                                ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_PortOffset_Tooltip}"
                                MinWidth="120"
                                HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasPositionInputs}">
+                <Separator Margin="0,8,0,0" />
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_PositionInputs_Section}" />
+                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_PositionInputs_Help}" />
+                <views:PositionInputsView DataContext="{Binding PositionInputs}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasSonarInputs}">
+                <Separator Margin="0,8,0,0" />
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_SonarInputs_Section}" />
+                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_SonarInputs_Help}" />
+                <views:SonarInputsView DataContext="{Binding SonarInputs}"
+                                       AutomationProperties.AutomationId="Settings.SonarInputs" />
+            </StackPanel>
+
+            <!-- Own-ship UX design Q7: the engine orders' speeds and the turn rates belong to the vessel. -->
+            <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_OwnVessel_EngineOrders}" />
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_OwnVessel_EngineOrders_Help}" />
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_DeadSlow}" FontSize="12" />
+                <NumericUpDown Value="{Binding DeadSlowKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipDeadSlowKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_DeadSlow}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Slow}" FontSize="12" />
+                <NumericUpDown Value="{Binding SlowKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipSlowKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Slow}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Half}" FontSize="12" />
+                <NumericUpDown Value="{Binding HalfKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipHalfKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Half}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Full}" FontSize="12" />
+                <NumericUpDown Value="{Binding FullKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipFullKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Full}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+            </StackPanel>
+            <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_OwnVessel_TurnRates}" />
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_OwnVessel_TurnRates_Help}" />
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Gentle}" FontSize="12" />
+                <NumericUpDown Value="{Binding GentleTurnDegPerMin}"
+                               AutomationProperties.AutomationId="Settings.OwnShipGentleTurnDegPerMin"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Gentle}"
+                               Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTurnDegPerMin}"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTurnDegPerMin}"
+                               Increment="10"
+                               FormatString="0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_TurnRate_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Standard}" FontSize="12" />
+                <NumericUpDown Value="{Binding StandardTurnDegPerMin}"
+                               AutomationProperties.AutomationId="Settings.OwnShipStandardTurnDegPerMin"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Standard}"
+                               Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTurnDegPerMin}"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTurnDegPerMin}"
+                               Increment="10"
+                               FormatString="0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_TurnRate_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Hard}" FontSize="12" />
+                <NumericUpDown Value="{Binding HardTurnDegPerMin}"
+                               AutomationProperties.AutomationId="Settings.OwnShipHardTurnDegPerMin"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Hard}"
+                               Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTurnDegPerMin}"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTurnDegPerMin}"
+                               Increment="10"
+                               FormatString="0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_TurnRate_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <Separator Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_CloseApproach_Section}"
+                           VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" Classes="setting"
+                              IsChecked="{Binding CloseApproachAlertsEnabled}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_Help}"
+                              AutomationProperties.AutomationId="Settings.CloseApproach.Enabled"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Section}" />
+            </Grid>
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_CloseApproach_Help}" />
+            <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left"
+                        IsEnabled="{Binding CloseApproachAlertsEnabled}">
+                <Border Classes="segmentTrack">
+                    <Grid ColumnDefinitions="*,*,*,*">
+                        <RadioButton Grid.Column="0" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
+                                     IsChecked="{Binding IsHarbourPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Harbour"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
+                                     AutomationProperties.HelpText="{Binding HarbourTooltip}"
+                                     ToolTip.Tip="{Binding HarbourTooltip}" />
+                        <RadioButton Grid.Column="1" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
+                                     IsChecked="{Binding IsStandardPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Standard"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
+                                     AutomationProperties.HelpText="{Binding StandardTooltip}"
+                                     ToolTip.Tip="{Binding StandardTooltip}" />
+                        <RadioButton Grid.Column="2" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
+                                     IsChecked="{Binding IsCoastalPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Coastal"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
+                                     AutomationProperties.HelpText="{Binding CoastalTooltip}"
+                                     ToolTip.Tip="{Binding CoastalTooltip}" />
+                        <RadioButton Grid.Column="3" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
+                                     IsChecked="{Binding IsCustomPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Custom"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
+                                     AutomationProperties.HelpText="{Binding CustomTooltip}"
+                                     ToolTip.Tip="{Binding CustomTooltip}" />
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_CloseApproach_Distance}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding CloseApproachDistance}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinDistance}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxDistance}"
+                                   Increment="0.1"
+                                   FormatString="0.##"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.CloseApproach.Distance"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_DistanceName}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_NumberTooltip}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_CloseApproach_DistanceUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_CloseApproach_Time}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding CloseApproachTime}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTime}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTime}"
+                                   Increment="1"
+                                   FormatString="0.##"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.CloseApproach.Time"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_TimeName}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_NumberTooltip}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_CloseApproach_TimeUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <StackPanel>
+                    <CheckBox Content="{x:Static loc:Strings.Settings_CloseApproach_CrossingAhead}"
+                              IsChecked="{Binding IncludeCrossingAhead}"
+                              ToolTip.Tip="{Binding CrossingAheadHelp}"
+                              AutomationProperties.AutomationId="Settings.CloseApproach.CrossingAhead"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_CrossingAhead}"
+                              AutomationProperties.HelpText="{Binding CrossingAheadHelp}" />
+                    <TextBlock Classes="settingsHelp" Margin="28,0,0,0" Text="{Binding CrossingAheadHelp}" />
+                </StackPanel>
+                <StackPanel>
+                    <CheckBox Content="{x:Static loc:Strings.Settings_CloseApproach_Stationary}"
+                              IsChecked="{Binding IncludeStationary}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_StationaryHelp}"
+                              AutomationProperties.AutomationId="Settings.CloseApproach.Stationary"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_StationaryName}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_CloseApproach_StationaryHelp}" />
+                    <TextBlock Classes="settingsHelp" Margin="28,0,0,0"
+                               Text="{x:Static loc:Strings.Settings_CloseApproach_StationaryHelp}" />
+                </StackPanel>
+                <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="11,9">
+                    <TextBlock Text="{Binding CloseApproachSummary}" FontSize="12" Opacity="0.75" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="Settings.CloseApproach.Summary" />
+                </Border>
+            </StackPanel>
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_CloseApproach_Disclaimer}"
+                       AutomationProperties.AutomationId="Settings.CloseApproach.Disclaimer" />
+
+            <!-- Shore watch design note P6: automatic tags and when End of shift is. -->
+            <StackPanel Spacing="10" IsVisible="{Binding HasTags}">
+                <Separator Margin="0,8,0,0" />
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_Tags_Section}" />
+                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_Help}" />
+                <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left">
+                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo}"
+                              IsChecked="{Binding AutomaticDangerousCargo}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo_Help}"
+                              AutomationProperties.AutomationId="Settings.Tags.AutomaticDangerousCargo"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo_Help}" />
+                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught}"
+                              IsChecked="{Binding AutomaticDeepDraught}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}"
+                              AutomationProperties.AutomationId="Settings.Tags.AutomaticDeepDraught"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}" />
+                    <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
+                          IsEnabled="{Binding AutomaticDeepDraught}">
+                        <TextBlock Text="{x:Static loc:Strings.Settings_Tags_DeepDraught}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1"
+                                       Value="{Binding DeepDraughtMetres}"
+                                       Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinDeepDraughtMetres}"
+                                       Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxDeepDraughtMetres}"
+                                       Increment="0.5"
+                                       FormatString="0.#"
+                                       Width="130"
+                                       AutomationProperties.AutomationId="Settings.Tags.DeepDraught"
+                                       AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_DeepDraught}"
+                                       ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}" />
+                        <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Tags_MetresUnit}"
+                                   Opacity="0.7" VerticalAlignment="Center" />
+                    </Grid>
+                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticTow}"
+                              IsChecked="{Binding AutomaticTow}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticTow_Help}"
+                              AutomationProperties.AutomationId="Settings.Tags.AutomaticTow"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticTow}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticTow_Help}" />
+                    <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
+                        <TextBlock Text="{x:Static loc:Strings.Settings_Tags_ShiftChange}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1"
+                                       Value="{Binding ShiftChangeHour}"
+                                       Minimum="0"
+                                       Maximum="23"
+                                       Increment="1"
+                                       FormatString="00"
+                                       Width="130"
+                                       AutomationProperties.AutomationId="Settings.Tags.ShiftChange"
+                                       AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_ShiftChange}"
+                                       ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
+                        <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Tags_HourUnit}"
+                                   Opacity="0.7" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
+                </StackPanel>
             </StackPanel>
 
             <Separator Margin="0,8,0,0" />

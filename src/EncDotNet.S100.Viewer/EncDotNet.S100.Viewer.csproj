@@ -127,10 +127,17 @@
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S201\EncDotNet.S100.Datasets.S201.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S421\EncDotNet.S100.Datasets.S421.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.Pipelines\EncDotNet.S100.Datasets.Pipelines.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Ais\EncDotNet.S100.Addins.Ais.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Position\EncDotNet.S100.Addins.Position.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Alerts\EncDotNet.S100.Addins.Alerts.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Sonar\EncDotNet.S100.Addins.Sonar.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters\EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ndbc\EncDotNet.S100.DynamicSources.Ndbc.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Nmea\EncDotNet.S100.DynamicSources.Nmea.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Position\EncDotNet.S100.DynamicSources.Position.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Sonar\EncDotNet.S100.DynamicSources.Sonar.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Collections\EncDotNet.S100.Collections.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.ExchangeSets\EncDotNet.S100.ExchangeSets.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Features\EncDotNet.S100.Features.csproj" />
@@ -145,6 +152,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Scripting.LuaCSharp\EncDotNet.S100.Scripting.LuaCSharp.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Scripting.MoonSharp\EncDotNet.S100.Scripting.MoonSharp.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Specifications\EncDotNet.S100.Specifications.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
   </ItemGroup>
 
 </Project>

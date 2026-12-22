@@ -9,7 +9,8 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// The window's docks and activity tabs: which tab each dock shows, whether
 /// it is open, the panel sizes, and the status bar and Timeline toggles. All
-/// of it is kept in <see cref="ViewerSettings"/>.
+/// of it is kept in <see cref="ViewerSettings"/>, except Chart Only
+/// (<see cref="IsChartOnly"/>) and full screen, which last for the session.
 /// </summary>
 internal sealed class ShellLayoutViewModel : ViewModelBase
 {
@@ -64,6 +65,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
             // restores the same tab).
             if (value is not null
                 && _isLeftDockOpen
+                && !_hideLeftDock
                 && _selectedLeftTab is { } current
                 && ReferenceEquals(current, value))
             {
@@ -103,6 +105,10 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
             {
                 IsLeftDockOpen = true;
             }
+            else if (value is { FillsContent: false })
+            {
+                RevealDock(TabDock.Left);
+            }
         }
     }
 
@@ -141,6 +147,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 }
             }
             if (value is not null && !_isRightDockOpen) IsRightDockOpen = true;
+            else if (value is not null) RevealDock(TabDock.Right);
         }
     }
 
@@ -162,6 +169,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 OnPropertyChanged(nameof(BottomDockTitle));
                 OnPropertyChanged(nameof(IsTimelineTabSelected));
                 OnPropertyChanged(nameof(IsClearanceTabSelected));
+                OnPropertyChanged(nameof(IsCrossSectionTabSelected));
                 OnPropertyChanged(nameof(IsTimeHudVisible));
                 OnPropertyChanged(nameof(IsMapStampVisible));
                 UpdateBottomTabsShown();
@@ -173,6 +181,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 }
             }
             if (value is not null && !_isBottomDockOpen) IsBottomDockOpen = true;
+            else if (value is not null) RevealDock(TabDock.Bottom);
         }
     }
 
@@ -198,6 +207,9 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 value = _coveredLeftDockOpen;
             }
 
+            if (value && _selectedLeftTab is not { FillsContent: true })
+                RevealDock(TabDock.Left);
+
             if (SetProperty(ref _isLeftDockOpen, value) && _settingsInitialized)
             {
                 // A full-content tab is not a side panel: persist the state of
@@ -221,7 +233,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     public bool IsContentPanelOpen => _isLeftDockOpen && _selectedLeftTab is { FillsContent: true };
 
     /// <summary>True when the left dock's column is shown (open, and not replaced by a full-content tab).</summary>
-    public bool IsLeftDockShown => _isLeftDockOpen && !IsContentPanelOpen;
+    public bool IsLeftDockShown => _isLeftDockOpen && !IsContentPanelOpen && !_hideLeftDock;
 
     /// <summary>The tab shown in the left dock's column, or <c>null</c> while a full-content tab is open.</summary>
     public IActivityTab? LeftDockContent => IsContentPanelOpen ? null : _selectedLeftTab;
@@ -261,7 +273,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         foreach (var tab in LeftTabs)
         {
             if (tab.ViewModel is IActivityTabShown shown)
-                shown.IsTabShown = _isLeftDockOpen && ReferenceEquals(_selectedLeftTab, tab);
+                shown.IsTabShown = (IsContentPanelOpen || IsLeftDockShown) && ReferenceEquals(_selectedLeftTab, tab);
         }
     }
 
@@ -291,6 +303,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 _isRightDockFolded = false;
                 OnPropertyChanged(nameof(IsRightDockFolded));
             }
+            if (value)
+                RevealDock(TabDock.Right);
             if (!SetProperty(ref _isRightDockOpen, value))
                 return;
             OnRightDockShownChanged();
@@ -373,7 +387,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     }
 
     /// <summary>Whether the user can see the right dock's panel: docked beside the map, or over it (D9).</summary>
-    public bool IsRightDockPanelVisible => IsRightDockShown || (IsRightDockOpen && _isRightDockOverlaid);
+    public bool IsRightDockPanelVisible => IsRightDockShown || (IsRightDockOpen && _isRightDockOverlaid && !_hideRightDock);
 
     /// <summary>
     /// True when docking the right dock now would leave the map narrower than
@@ -390,6 +404,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// </summary>
     public void ShowFoldedRightDock()
     {
+        RevealDock(TabDock.Right);
         if (_isRightDockNarrowFolded)
             IsRightDockOverlaid = true;
         else
@@ -421,7 +436,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     }
 
     /// <summary>Whether the right dock's panel is shown: open and not folded.</summary>
-    public bool IsRightDockShown => IsRightDockOpen && !IsRightDockFolded;
+    public bool IsRightDockShown => IsRightDockOpen && !IsRightDockFolded && !_hideRightDock;
 
     private bool _isMapSplit;
 
@@ -444,7 +459,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     public bool IsRightDockDocked => IsRightDockShown && !_isMapSplit;
 
     /// <summary>Whether the folded dock's edge tab is shown.</summary>
-    public bool IsRightDockEdgeTabVisible => IsRightDockOpen && IsRightDockFolded;
+    public bool IsRightDockEdgeTabVisible => IsRightDockOpen && IsRightDockFolded && !_hideRightDock;
 
     /// <summary>The folded dock's edge tab tooltip and name: "Show Object information", "Show Legend".</summary>
     public string RightDockEdgeTooltip => string.Format(
@@ -473,6 +488,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         get => _isBottomDockOpen;
         set
         {
+            if (value)
+                RevealDock(TabDock.Bottom);
             if (SetProperty(ref _isBottomDockOpen, value))
             {
                 RaiseTimeSurfaces();
@@ -517,21 +534,24 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// True when the bottom dock is shown: open, and the window wide enough
     /// for it. A narrow window hides it without forgetting that it was open.
     /// </summary>
-    public bool IsBottomDockShown => IsBottomDockOpen && !IsWindowNarrow;
+    public bool IsBottomDockShown => IsBottomDockOpen && !IsWindowNarrow && !_hideBottomDock;
 
     /// <summary>
     /// True when the Time HUD is on the map (#712, handoff F5): something is
-    /// time-aware and the Timeline dock is not shown (closed, or the window too narrow).
+    /// time-aware and the Timeline dock is not shown (closed, or the window too
+    /// narrow). Never in Chart Only, which shows the map stamp.
     /// </summary>
-    public bool IsTimeHudVisible => _timeline.IsActive && !(IsBottomDockShown && IsTimelineTabSelected);
+    public bool IsTimeHudVisible => _timeline.IsActive && !_isChartOnly && !(IsBottomDockShown && IsTimelineTabSelected);
 
     /// <summary>
     /// True when the map stamp is on the map: while the Timeline tab is shown
     /// in the dock (#713 B4). It's the exact complement of
     /// <see cref="IsTimeHudVisible"/>, so the map has one time surface at a
-    /// time, and whichever is shown says "Display Not Real Time" (#993).
+    /// time, and whichever is shown says "Display Not Real Time" (#993). The
+    /// Chart Only keeps the stamp in place of the HUD, so the chart
+    /// still says what time it shows.
     /// </summary>
-    public bool IsMapStampVisible => _timeline.IsActive && IsBottomDockShown && IsTimelineTabSelected;
+    public bool IsMapStampVisible => _timeline.IsActive && (_isChartOnly || (IsBottomDockShown && IsTimelineTabSelected));
 
     /// <summary>Opens or closes the Timeline dock from the Time HUD; unavailable in a narrow window.</summary>
     public ICommand ToggleTimelineDockCommand { get; private set; } = null!;
@@ -544,6 +564,113 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsMapStampVisible));
         UpdateBottomTabsShown();
         (ToggleTimelineDockCommand as RelayCommand)?.NotifyCanExecuteChanged();
+    }
+
+    private bool _isChartOnly;
+    private bool _hideLeftDock;
+    private bool _hideRightDock;
+    private bool _hideBottomDock;
+    private bool _hideStatusBar;
+    private bool _suppressReveal;
+
+    /// <summary>
+    /// Chart Only (View › Appearance › Chart Only, ⇧⌘F; Ctrl+Shift+F
+    /// elsewhere): the chart takes the whole window. The activity bar, docks,
+    /// Time HUD, status bar and the in-window menu bar are hidden; the map's
+    /// own controls stay. It is independent of the window being full screen
+    /// (<see cref="IsWindowFullScreen"/>). Hiding a dock doesn't close it, so
+    /// nothing here is persisted and leaving puts the layout back as it was.
+    /// While on, asking for a dock (a View menu toggle, a pick, a link to a
+    /// panel) shows it.
+    /// </summary>
+    public bool IsChartOnly
+    {
+        get => _isChartOnly;
+        set
+        {
+            if (!SetProperty(ref _isChartOnly, value))
+                return;
+            _hideLeftDock = value;
+            _hideRightDock = value;
+            _hideBottomDock = value;
+            _hideStatusBar = value;
+            RaiseChromeVisibility();
+        }
+    }
+
+    /// <summary>Turns Chart Only on or off (⇧⌘F on macOS, Ctrl+Shift+F elsewhere).</summary>
+    public ICommand ToggleChartOnlyCommand => _toggleChartOnlyCommand ??= new RelayCommand(() => IsChartOnly = !IsChartOnly);
+
+    private ICommand? _toggleChartOnlyCommand;
+
+    private bool _isWindowFullScreen;
+
+    /// <summary>
+    /// Whether the window is full screen. The window keeps this in step with
+    /// its state both ways, so it changes when the system takes the window in
+    /// or out of full screen too (the macOS green button and View › Enter
+    /// Full Screen). Not persisted.
+    /// </summary>
+    public bool IsWindowFullScreen
+    {
+        get => _isWindowFullScreen;
+        set => SetProperty(ref _isWindowFullScreen, value);
+    }
+
+    /// <summary>
+    /// Takes the window in or out of full screen (View › Full Screen, F11, on
+    /// Windows and Linux; macOS has its own View › Enter Full Screen).
+    /// </summary>
+    public ICommand ToggleWindowFullScreenCommand => _toggleWindowFullScreenCommand ??= new RelayCommand(() => IsWindowFullScreen = !IsWindowFullScreen);
+
+    private ICommand? _toggleWindowFullScreenCommand;
+
+    /// <summary>
+    /// Whether Chart Only is hiding <paramref name="dock"/>: it is
+    /// open but not shown until the user asks for it.
+    /// </summary>
+    /// <param name="dock">The dock to ask about.</param>
+    public bool IsDockHiddenByChartOnly(TabDock dock) => dock switch
+    {
+        TabDock.Left => _hideLeftDock && _isLeftDockOpen,
+        TabDock.Right => _hideRightDock && _isRightDockOpen,
+        TabDock.Bottom => _hideBottomDock && _isBottomDockOpen,
+        _ => false,
+    };
+
+    /// <summary>
+    /// Shows <paramref name="dock"/> in Chart Only: the user asked
+    /// for it. Does nothing outside Chart Only, or during a system
+    /// fix-up of the selected tabs.
+    /// </summary>
+    /// <param name="dock">The dock the user asked for.</param>
+    public void RevealDock(TabDock dock)
+    {
+        if (_suppressReveal)
+            return;
+        switch (dock)
+        {
+            case TabDock.Left when _hideLeftDock:
+                _hideLeftDock = false;
+                break;
+            case TabDock.Right when _hideRightDock:
+                _hideRightDock = false;
+                break;
+            case TabDock.Bottom when _hideBottomDock:
+                _hideBottomDock = false;
+                break;
+            default:
+                return;
+        }
+        RaiseChromeVisibility();
+    }
+
+    private void RaiseChromeVisibility()
+    {
+        OnContentPanelChanged();
+        OnRightDockShownChanged();
+        RaiseTimeSurfaces();
+        OnPropertyChanged(nameof(IsStatusBarShown));
     }
 
     /// <summary>Pane header text for the left dock chrome.</summary>
@@ -670,6 +797,21 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         }
     }
 
+    private double? _validationDetailsWidth;
+    /// <summary>Persisted width of the Validation-tab details pane once its splitter is dragged; <c>null</c> is the default.</summary>
+    public double? ValidationDetailsWidth
+    {
+        get => _validationDetailsWidth;
+        set
+        {
+            if (SetProperty(ref _validationDetailsWidth, value) && _settingsInitialized)
+            {
+                _settings.Panels.ValidationDetailsWidth = value;
+                _sizeSaver.RequestSave();
+            }
+        }
+    }
+
     private double? _vesselsInnerSplit;
     /// <summary>Persisted fraction <c>[0,1]</c> of the Vessels-tab master/detail splitter.</summary>
     public double? VesselsInnerSplit
@@ -747,12 +889,13 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>
     /// Selects the tab with the given <see cref="IActivityTab.Id"/>, or
     /// no-ops if no such tab is registered. Routes to whichever dock
-    /// owns the tab.
+    /// owns the tab. Unlike the activity bar button it never closes the dock.
     /// </summary>
     public void SelectTab(string id)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
-        if (_tabsById.TryGetValue(id, out var tab))
+        if (_tabsById.TryGetValue(id, out var tab)
+            && !(ReferenceEquals(_selectedLeftTab, tab) && IsLeftDockOpen))
         {
             RouteSelection(tab);
         }
@@ -760,8 +903,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
     private void RouteSelection(IActivityTab tab)
     {
-        // Never route selection to a hidden tab (e.g. the Helm tab while
-        // own-vessel tracking is disabled). The activity-bar button is
+        // Never route selection to a hidden tab (e.g. the Vessels tab while
+        // no AIS entry is loaded). The activity-bar button is
         // hidden by binding, but selection can also be driven
         // programmatically (restore, default, content auto-open).
         if (!tab.IsVisible) return;
@@ -782,6 +925,22 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// does not persist <see cref="ViewerSettings.LastSelectedActivity"/>.
     /// </summary>
     private void OnTabVisibilityChanged(IActivityTab tab)
+    {
+        // A system fix-up, not the user asking for a dock: Chart Only
+        // chart keeps hiding the docks it hides.
+        var suppressed = _suppressReveal;
+        _suppressReveal = true;
+        try
+        {
+            ApplyTabVisibilityChange(tab);
+        }
+        finally
+        {
+            _suppressReveal = suppressed;
+        }
+    }
+
+    private void ApplyTabVisibilityChange(IActivityTab tab)
     {
         if (tab.Dock == TabDock.Bottom)
             OnBottomTabVisibilityChanged(tab);
@@ -835,8 +994,14 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>Id of the Clearance tab in the bottom dock (#902), shown while Check passage is on.</summary>
     internal const string ClearanceTabId = "Clearance";
 
+    /// <summary>Id of the Cross section tab in the bottom dock (#2126), shown only while there's a section.</summary>
+    internal const string CrossSectionTabId = "CrossSection";
+
     /// <summary>Id of the Logs tab in the bottom dock (#1080).</summary>
     internal const string LogsTabId = "Logs";
+
+    /// <summary>Id of the Validation tab in the bottom dock (validation-findings-ux D1).</summary>
+    internal const string ValidationTabId = "Validation";
 
     /// <summary>
     /// Tells the bottom-dock tabs that care (<see cref="IActivityTabShown"/>)
@@ -1001,6 +1166,44 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         IsBottomDockOpen = true;
     }
 
+    /// <summary>
+    /// Opens the bottom dock on the Validation tab (View › Validation, a
+    /// dataset row's findings badge and the inspector's Show findings,
+    /// validation-findings-ux D15). Does nothing in a window too narrow for
+    /// the dock (D16).
+    /// </summary>
+    internal void ShowValidation()
+    {
+        if (IsWindowNarrow || !_tabsById.TryGetValue(ValidationTabId, out var validation))
+            return;
+        SelectedBottomTab = validation;
+        IsBottomDockOpen = true;
+    }
+
+    private IActivityTab? _bottomTabBeforeSection;
+    private bool _bottomDockOpenBeforeSection;
+
+    /// <summary>
+    /// Opens the bottom dock on the Cross section tab, when B is placed
+    /// (cross-section design note D4). Closing the section goes back to the
+    /// tab and open state found here. Does nothing while there's no section,
+    /// or in a window too narrow for the dock.
+    /// </summary>
+    internal void ShowCrossSection()
+    {
+        if (IsWindowNarrow || !_tabsById.TryGetValue(CrossSectionTabId, out var section) || !section.IsVisible)
+            return;
+        if (!ReferenceEquals(_selectedBottomTab, section) || !IsBottomDockOpen)
+        {
+            if (!ReferenceEquals(_selectedBottomTab, section))
+                _bottomTabBeforeSection = _selectedBottomTab;
+            _bottomDockOpenBeforeSection = _isBottomDockOpen;
+        }
+
+        SelectedBottomTab = section;
+        IsBottomDockOpen = true;
+    }
+
     private IActivityTab? _bottomTabBeforeCheck;
     private bool _bottomDockOpenBeforeCheck;
 
@@ -1016,6 +1219,13 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>Whether the bottom dock is showing the Clearance profile.</summary>
     public bool IsClearanceTabSelected => SelectedBottomTabId == ClearanceTabId;
 
+    /// <summary>Whether the bottom dock is showing the cross section.</summary>
+    public bool IsCrossSectionTabSelected => SelectedBottomTabId == CrossSectionTabId;
+
+    /// <summary>The Cross section tab's view model, for its controls in the dock header.</summary>
+    public CrossSectionViewModel? CrossSection =>
+        _tabsById.TryGetValue(CrossSectionTabId, out var tab) ? tab.ViewModel as CrossSectionViewModel : null;
+
     /// <summary>The Clearance tab's view model, for its controls in the dock header.</summary>
     public ClearanceViewModel? Clearance =>
         _tabsById.TryGetValue(ClearanceTabId, out var tab) ? tab.ViewModel as ClearanceViewModel : null;
@@ -1028,6 +1238,16 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(VisibleBottomTabs));
         OnPropertyChanged(nameof(HasBottomDockTabs));
+        if (tab.Id == CrossSectionTabId && !tab.IsVisible && ReferenceEquals(_selectedBottomTab, tab))
+        {
+            // The section was closed: back to what it covered (cross-section D4).
+            SelectedBottomTab = _bottomTabBeforeSection is { IsVisible: true } before
+                ? before
+                : BottomTabs.FirstOrDefault(t => t.IsVisible);
+            IsBottomDockOpen = _bottomDockOpenBeforeSection;
+            return;
+        }
+
         if (tab.Id != ClearanceTabId)
             return;
 
@@ -1064,6 +1284,11 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
 
     private bool _isStatusBarVisible;
+    /// <summary>
+    /// Whether the status bar is on (View › Status bar). Persisted in
+    /// <see cref="ViewerSettings.IsStatusBarVisible"/>; Chart Only
+    /// hides it without changing this (<see cref="IsStatusBarShown"/>).
+    /// </summary>
     public bool IsStatusBarVisible
     {
         get => _isStatusBarVisible;
@@ -1071,11 +1296,15 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         {
             if (SetProperty(ref _isStatusBarVisible, value))
             {
+                OnPropertyChanged(nameof(IsStatusBarShown));
                 _settings.IsStatusBarVisible = value;
                 _settings.Save();
             }
         }
     }
+
+    /// <summary>Whether the status bar is shown: on, and not hidden by Chart Only.</summary>
+    public bool IsStatusBarShown => _isStatusBarVisible && !_hideStatusBar;
 
     public ICommand ToggleStatusBarCommand { get; }
 
@@ -1094,6 +1323,9 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
     /// <summary>Opens the bottom dock on the Logs tab (Help › Show logs, #1080).</summary>
     public ICommand ShowLogsCommand { get; }
+
+    /// <summary>Opens the bottom dock on the Validation tab (View › Validation, D15).</summary>
+    public ICommand ShowValidationCommand { get; }
 
     /// <summary>Creates the layout over the registered tabs.</summary>
     /// <param name="settings">Where the dock state, the selected tabs and the panel sizes are kept.</param>
@@ -1160,7 +1392,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         LeftDockBottomTabs = LeftTabs.Where(t => t.ShowsInActivityBar && t.Order >= 1000).ToArray();
 
         // Watch for tabs whose visibility toggles dynamically (e.g. the
-        // Helm tab, shown only while own-vessel tracking is enabled). When
+        // Vessels tab, shown only while an AIS entry is loaded). When
         // the currently-selected tab becomes hidden we move selection to
         // another visible tab (or close the dock). ActivityTab marshals the
         // PropertyChanged onto the UI thread, so this handler is UI-safe.
@@ -1205,6 +1437,12 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
         TogglePrimarySideBarCommand = new RelayCommand(() =>
         {
+            // In Chart Only an open, hidden dock is shown, not closed.
+            if (IsLeftDockOpen && _hideLeftDock)
+            {
+                RevealDock(TabDock.Left);
+                return;
+            }
             if (IsLeftDockOpen)
             {
                 IsLeftDockOpen = false;
@@ -1232,16 +1470,33 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
         _isStatusBarVisible = settings.IsStatusBarVisible;
 
-        ToggleStatusBarCommand = new RelayCommand(() => IsStatusBarVisible = !IsStatusBarVisible);
+        ToggleStatusBarCommand = new RelayCommand(() =>
+        {
+            // In Chart Only a hidden status bar is shown, not turned off.
+            if (_hideStatusBar && _isStatusBarVisible)
+            {
+                _hideStatusBar = false;
+                OnPropertyChanged(nameof(IsStatusBarShown));
+                return;
+            }
+            _hideStatusBar = false;
+            IsStatusBarVisible = !IsStatusBarVisible;
+            OnPropertyChanged(nameof(IsStatusBarShown));
+        });
 
         ToggleTimelineCommand = new RelayCommand(() =>
         {
-            // View › Timeline and T open the Timeline, not the Logs tab the dock
-            // last showed (#1080).
-            if (!IsBottomDockOpen && SelectedBottomTabId == LogsTabId && _tabsById.TryGetValue(TimelineTabId, out var timeline))
+            // View › Timeline and T open the Timeline, not the Logs or
+            // Validation tab the dock last showed (#1080, validation D15).
+            if (!IsBottomDockOpen && SelectedBottomTabId is (LogsTabId or ValidationTabId) && _tabsById.TryGetValue(TimelineTabId, out var timeline))
             {
                 SelectedBottomTab = timeline;
                 IsBottomDockOpen = true;
+                return;
+            }
+            if (IsBottomDockOpen && _hideBottomDock)
+            {
+                RevealDock(TabDock.Bottom);
                 return;
             }
             IsBottomDockOpen = !IsBottomDockOpen;
@@ -1252,6 +1507,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
                 // From the HUD while the dock shows another tab (Clearance): switch to the Timeline.
                 if (IsBottomDockOpen && !IsTimelineTabSelected && _tabsById.TryGetValue(TimelineTabId, out var timelineTab))
                     SelectedBottomTab = timelineTab;
+                else if (IsBottomDockOpen && _hideBottomDock)
+                    RevealDock(TabDock.Bottom);
                 else
                     IsBottomDockOpen = !IsBottomDockOpen;
             },
@@ -1259,13 +1516,16 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
         TogglePickPanelCommand = new RelayCommand(() =>
         {
-            if (IsRightDockFolded && !_isRightDockOverlaid)
+            if (IsRightDockOpen && _hideRightDock)
+                RevealDock(TabDock.Right);
+            else if (IsRightDockFolded && !_isRightDockOverlaid)
                 ShowFoldedRightDock();
             else
                 IsRightDockOpen = !IsRightDockOpen;
         });
 
         ShowLogsCommand = new RelayCommand(ShowLogs);
+        ShowValidationCommand = new RelayCommand(ShowValidation);
 
         // Restore last selected left-dock tab. We assign _selectedLeftTab
         // directly so restoration doesn't re-write settings. If the
@@ -1313,7 +1573,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         }
         if (settings.LastSelectedBottomTab is { } bottomId
             && _tabsById.TryGetValue(bottomId, out var bottomTab)
-            && bottomTab.Dock == TabDock.Bottom)
+            && bottomTab.Dock == TabDock.Bottom
+            && bottomTab.IsVisible)
         {
             _selectedBottomTab = bottomTab;
         }
@@ -1327,6 +1588,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         _vesselsInnerSplit = settings.Panels.VesselsInnerSplit;
         _routesListHeight = settings.Panels.RoutesListHeight;
         _logsDetailsWidth = settings.Panels.LogsDetailsWidth;
+        _validationDetailsWidth = settings.Panels.ValidationDetailsWidth;
 
         // Enable persistence write-backs only after hydration is complete.
         // Setters check this flag to avoid writing during initial assignment.

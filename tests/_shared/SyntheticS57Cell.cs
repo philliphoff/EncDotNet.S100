@@ -33,26 +33,25 @@ internal static class SyntheticS57Cell
 
     /// <summary>
     /// Writes a copy of the NOAA fixture into <paramref name="directory"/> with
-    /// source errors a validator must report: the second <c>DEPARE</c> feature
-    /// is given the FOID of the first (a duplicate feature object identifier,
-    /// <c>S158-101-101_0005</c> once translated) and, when
+    /// source errors a validator must report: the first <c>LNDARE</c> feature
+    /// is given the FOID of the first <c>DEPARE</c> (features that share a FOID
+    /// must have the same object class, <c>S58-560a</c>) and, when
     /// <paramref name="zeroCompilationScale"/> is set, the DSPM compilation
     /// scale is zeroed (<c>S58-1549</c>). Returns the cell's full path.
     /// </summary>
     public static string WriteWithSourceErrors(string directory, string fileName, bool zeroCompilationScale = false)
     {
         const ushort depareObjl = 42;
+        const ushort lndareObjl = 71;
         var document = Iso8211DocumentReader.ReadFromFile(FixturePath());
 
         // FRID (binary): RCNM b11, RCID b14, PRIM b11, GRUP b11, OBJL b12, …
-        var depthAreas = document.DataRecords
-            .Where(r => r.Fields.FirstOrDefault(f => f.Tag == "FRID") is { } frid
-                && BitConverter.ToUInt16(frid.Data.Span[7..]) == depareObjl)
-            .Take(2)
-            .Select(r => r.Fields.First(f => f.Tag == "FOID"))
-            .ToList();
+        Iso8211Field FirstFoid(ushort objl) => document.DataRecords
+            .First(r => r.Fields.FirstOrDefault(f => f.Tag == "FRID") is { } frid
+                && BitConverter.ToUInt16(frid.Data.Span[7..]) == objl)
+            .Fields.First(f => f.Tag == "FOID");
         // FOID (binary): AGEN b12, FIDN b14, FIDS b12.
-        depthAreas[0].Data.Span[..8].CopyTo(Writable(depthAreas[1]));
+        FirstFoid(depareObjl).Data.Span[..8].CopyTo(Writable(FirstFoid(lndareObjl)));
 
         if (zeroCompilationScale)
         {

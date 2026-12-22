@@ -77,6 +77,7 @@ public static class S101ExchangeSetValidation
     {
         ArgumentNullException.ThrowIfNull(cells);
         var findings = new List<ValidationFinding>();
+        var rules = new List<ValidationRuleInfo>();
         foreach (var cell in cells)
         {
             if (cell.Base.Document is not { } baseDocument)
@@ -96,6 +97,7 @@ public static class S101ExchangeSetValidation
             var appliedName = applied.Identification.DatasetName;
             var decoder = featureCatalogues is null ? null : CatalogueEditions.ValidationDecoder(featureCatalogues, "S-101", DeclaredEdition(applied));
             var report = S101DatasetRules.Default.Run(S101DatasetView.From(applied, decoder), new ValidationContext { Services = cell });
+            rules.AddRange(report.Rules);
             findings.AddRange(report.Findings.Select(f =>
                 string.IsNullOrEmpty(f.DatasetId) || string.Equals(f.DatasetId, appliedName, StringComparison.OrdinalIgnoreCase)
                     ? f with { DatasetId = cell.Base.Name }
@@ -105,7 +107,10 @@ public static class S101ExchangeSetValidation
         return new ValidationReport(
             findings,
             S101DatasetRules.Default.Rules.Count,
-            findings.Select(f => f.RuleId).Distinct(StringComparer.Ordinal).Count());
+            findings.Select(f => f.RuleId).Distinct(StringComparer.Ordinal).Count())
+        {
+            Rules = [.. rules.DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
+        };
     }
 
     /// <summary>The rule id of the Error written for an S-101 base cell that can't be read.</summary>

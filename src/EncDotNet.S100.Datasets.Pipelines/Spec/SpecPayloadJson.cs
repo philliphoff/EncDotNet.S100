@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text.Json;
+using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Spec;
 
@@ -18,6 +19,39 @@ namespace EncDotNet.S100.Datasets.Pipelines.Spec;
 /// </remarks>
 internal static class SpecPayloadJson
 {
+    /// <summary>
+    /// The simple attributes of <paramref name="attributes"/> as a payload
+    /// object: a code with one non-empty value maps to that string, a code
+    /// repeated with several values (S-100 Part 3 §3-5.3 multiplicity) maps to
+    /// an array of them, in encoded order.
+    /// </summary>
+    public static Dictionary<string, object?> SimpleAttributes(S100AttributeSet attributes)
+    {
+        var payload = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var code in attributes.FirstValues.Keys)
+        {
+            var values = attributes.GetValues(code);
+            payload[code] = values.Count == 1 ? values[0] : values.ToArray();
+        }
+
+        return payload;
+    }
+
+    /// <summary>
+    /// The complex attributes of <paramref name="attributes"/> as payload
+    /// objects: each with its <c>code</c>, its simple <c>subAttributes</c> and
+    /// its nested complex attributes as <c>groups</c> (S-100 Part 3 §3-5.3.3).
+    /// </summary>
+    public static Dictionary<string, object?>[] ComplexAttributes(S100AttributeSet attributes) =>
+        [.. attributes.Complex.Select(ComplexAttribute)];
+
+    private static Dictionary<string, object?> ComplexAttribute(S100Attribute attribute) => new(StringComparer.Ordinal)
+    {
+        ["code"] = attribute.Code,
+        ["subAttributes"] = SimpleAttributes(attribute.SubAttributes),
+        ["groups"] = ComplexAttributes(attribute.SubAttributes),
+    };
+
     /// <summary>Writes <paramref name="payload"/> and parses it back as a detached element.</summary>
     public static JsonElement ToElement(object? payload)
     {

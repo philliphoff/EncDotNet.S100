@@ -7,6 +7,30 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
   </PropertyGroup>
 
+  <!--
+    The perf gate builds this harness against the PR's base library code too.
+    The area-encounters scenario needs AreaEncounterMonitor (#2044), so it is
+    compiled only where the library has it. Drop the guard once every base has it.
+  -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Tracking\Watch\AreaEncounterMonitor.cs')">
+    <DefineConstants>$(DefineConstants);HAS_AREA_ENCOUNTER_MONITOR</DefineConstants>
+  </PropertyGroup>
+
+  <!-- The portrayal data-view scenarios need IPortrayalDataView (#2080); drop the guard once every base has it. -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Core\Pipelines\Vector\Portrayal\IPortrayalDataView.cs')">
+    <DefineConstants>$(DefineConstants);HAS_PORTRAYAL_DATA_VIEW</DefineConstants>
+  </PropertyGroup>
+
+  <!-- The generic Lua host replaced S131LuaDataProvider (#2081); drop the guard once every base has it. -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Core\Pipelines\Vector\Lua\PortrayalLuaDataProvider.cs')">
+    <DefineConstants>$(DefineConstants);HAS_PORTRAYAL_LUA_DATA_PROVIDER</DefineConstants>
+  </PropertyGroup>
+
+  <!-- S-101 moved onto the generic Lua host (#2088), replacing S101LuaDataProvider; drop the guard once every base has it. -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Datasets.S101\S101LuaPortrayal.cs')">
+    <DefineConstants>$(DefineConstants);HAS_S101_LUA_PORTRAYAL</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="EncDotNet.S100.PerfRunner.Tests" />
   </ItemGroup>
@@ -35,6 +59,7 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Scripting.LuaCSharp\EncDotNet.S100.Scripting.LuaCSharp.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Scripting.MoonSharp\EncDotNet.S100.Scripting.MoonSharp.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Specifications\EncDotNet.S100.Specifications.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
   </ItemGroup>
 
 </Project>

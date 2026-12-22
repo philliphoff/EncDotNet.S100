@@ -109,9 +109,10 @@ internal sealed class TestLibrary
         ITimeFormatProvider? timeFormat,
         LibrarySync? sync,
         SecomIdentityDirectory? identities = null,
-        Action<KeysTab>? openKeys = null) =>
+        Action<KeysTab>? openKeys = null,
+        AisInputsViewModel? aisInputs = null) =>
         new TestLibrary(library, loader, downloader, time, timeFormat, notifications)
-            .CreatePanel(importer, dispatch, coalesce, time, feedHealth, viewTime, timeFormat, sync, identities, openKeys);
+            .CreatePanel(importer, dispatch, coalesce, time, feedHealth, viewTime, timeFormat, sync, identities, openKeys, aisInputs);
 
     /// <summary>A Library panel, and its tree and details, over these rows and workflows.</summary>
     public LibraryPanelViewModel CreatePanel(
@@ -124,13 +125,17 @@ internal sealed class TestLibrary
         ITimeFormatProvider? timeFormat,
         LibrarySync? sync,
         SecomIdentityDirectory? identities = null,
-        Action<KeysTab>? openKeys = null)
+        Action<KeysTab>? openKeys = null,
+        AisInputsViewModel? aisInputs = null)
     {
         var tree = new LibraryTreeViewModel(
-            _library, importer, new LibraryNodeStatus(_downloader, Download, sync, feedHealth, time), timeFormat, dispatch, time, identities, openKeys);
+            _library, importer, new LibraryNodeStatus(_downloader, Download, sync, feedHealth, time), timeFormat, dispatch, time, identities, openKeys)
+        {
+            LiveFeedSettings = aisInputs is null ? null : new LiveFeedSettingsViewModel(_ => null, _library.UpdateSource, secrets: null),
+        };
         var details = new LibraryDetailsViewModel(_library, _downloader, Open, Download, OpenAsRoute, LoadLatest, PinRun, viewTime?.View);
         var list = new LibraryListViewModel(tree, Rows, _downloader, Open, Download, new CoalescingUiDispatcher(coalesce), viewTime?.View);
-        return new(tree, list, details, portrayalWarm: null);
+        return new(tree, list, details, portrayalWarm: null, aisInputs);
     }
 
     /// <summary>A UI thread that is always current, and queues posted work with <c>coalesce</c> (inline, or held for the test to run).</summary>

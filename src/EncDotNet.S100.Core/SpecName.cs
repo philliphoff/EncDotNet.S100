@@ -79,10 +79,18 @@ public static partial class SpecName
     public const string TidePredictions = "TIDES";
 
     /// <summary>
+    /// A host's own ship, canonical name <c>"OWNSHIP"</c>: the vessel the host
+    /// measures from, simulated (dead-reckoned and steered by the user) until
+    /// a position input supplies it. A live source, not a product; its
+    /// instruments' NMEA 0183 data is <see cref="Nmea"/>.
+    /// </summary>
+    public const string OwnShip = "OWNSHIP";
+
+    /// <summary>
     /// The non-S-100 format names <see cref="Normalize"/> accepts, in their
     /// canonical casing. The set is closed: a new format is added here.
     /// </summary>
-    public static IReadOnlyList<string> NonS100Formats { get; } = [Grib2, NetCdf, Cap, Codsus, TropicalCyclone, Aml, Ndbc, Nmea, Ais, TidePredictions];
+    public static IReadOnlyList<string> NonS100Formats { get; } = [Grib2, NetCdf, Cap, Codsus, TropicalCyclone, Aml, Ndbc, Nmea, Ais, TidePredictions, OwnShip];
 
     /// <summary>
     /// Whether <paramref name="name"/> (trimmed, any casing) is one of the

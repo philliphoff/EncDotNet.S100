@@ -870,6 +870,10 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             if (depthAdjustedOnly && !entry.AdjustsDepths)
                 return false;
 
+            // Also when it's deferred below: a live refresh must not bring back
+            // the presentation from before this one.
+            entry.LastPresentation = presentation;
+
             // Viewport gating and stale tracking apply to presentation refreshes
             // and their reveal passes, never to time refreshes (gate is null and
             // the stale flag is left untouched, so a time scrub does not clear a
@@ -1702,18 +1706,20 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         HashSet<string>? suppressed,
         List<(int StackRank, int PrimitiveRank, double Distance, S100Pick Pick)> ranked)
     {
-        var hits = processor.HitTestFeatures(latitude, longitude, radius);
+        // What this map drew (its time, hidden features and water level), when
+        // the render returned it; the processor may have drawn another map since.
+        var hits = drawn is not null
+            ? drawn.HitTestFeatures(latitude, longitude, radius)
+            : processor.HitTestFeatures(latitude, longitude, radius);
         if (suppressed is not null)
             hits = [.. hits.Where(hit => !suppressed.Contains(hit.FeatureRef))];
         if (hits.Count > 0)
         {
             foreach (var hit in hits)
             {
-                // The report of what this map drew (its time and water
-                // level), when the render returned one.
                 var info = drawn is not null
                     ? drawn.GetFeatureInfoAt(hit.Ordinal) ?? drawn.GetFeatureInfo(hit.FeatureRef)
-                    : processor.GetFeatureInfoAt(hit.Ordinal) ?? processor.GetFeatureInfo(hit.FeatureRef, currentTime);
+                    : processor.GetFeatureInfoAt(hit.Ordinal, currentTime) ?? processor.GetFeatureInfo(hit.FeatureRef, currentTime);
                 if (info is null)
                     continue;
                 info = PickContributorRegistry.Default.Apply(info, processor);
@@ -1725,7 +1731,9 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                     {
                         DatasetId = id,
                         Info = info,
-                        Geometry = processor.GetFeatureGeometryAt(hit.Ordinal),
+                        Geometry = drawn is not null
+                            ? drawn.GetFeatureGeometryAt(hit.Ordinal)
+                            : processor.GetFeatureGeometryAt(hit.Ordinal),
                         IsCoverage = false,
                         FeatureType = hit.FeatureType,
                         Primitive = hit.Primitive,
@@ -1776,6 +1784,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                 DetachLive(entry);
             _entries.Clear();
             _order.Clear();
+            _dynamicCoverages.Clear();
             _stackEntries = [];
             _stackedLayers = [];
             _time = MapsuiMapTimeSnapshot.Empty;
@@ -2136,6 +2145,19 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             perDataset.Add(syntheticItems);
         }
 
+        foreach (var dynamicCoverage in input.DynamicCoverages)
+        {
+            const string layerKey = "__dynamic_coverage__";
+            var item = new SubLayerStackItem(
+                new SyntheticStackPayload(layerKey),
+                dynamicCoverage.Plane,
+                WithinPlanePriority: dynamicCoverage.WithinPlanePriority,
+                SourceDatasetId: dynamicCoverage.SourceId);
+            prebuilt[(dynamicCoverage.SourceId, layerKey)] =
+                new LayerStackEntry(dynamicCoverage.Layer, item);
+            perDataset.Add([item]);
+        }
+
         var topFirst = perDataset.AsEnumerable().Reverse().ToArray();
         var sorted = LayerStackBuilder.Build(authority, topFirst);
         var loaded = BuildLoadedDatasetInfos(snapshots);
@@ -2149,6 +2171,10 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             snapshot => snapshot.Dataset.Id.Value,
             snapshot => snapshot.Dataset.IsActive,
             StringComparer.Ordinal);
+        foreach (var dynamicCoverage in input.DynamicCoverages)
+        {
+            activeById[dynamicCoverage.SourceId] = true;
+        }
         var activeEntries = stackEntries
             .Where(entry => activeById.GetValueOrDefault(entry.SourceDatasetId))
             .ToArray();
@@ -2211,10 +2237,15 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
     private static void ValidateProjection(
         IReadOnlyList<MapsuiProjectedDatasetLayer> projected,
-        IReadOnlyList<MapsuiMapDatasetSnapshot> snapshots)
+        IReadOnlyList<MapsuiMapDatasetSnapshot> snapshots,
+        IReadOnlyList<DynamicCoveragePlaneEntry> dynamicCoverages)
     {
         ArgumentNullException.ThrowIfNull(projected);
         var known = snapshots.Select(snapshot => snapshot.Dataset.Id).ToHashSet();
+        foreach (var dynamicCoverage in dynamicCoverages)
+        {
+            known.Add(new MapDatasetId(dynamicCoverage.SourceId));
+        }
         var layers = new HashSet<ILayer>();
         foreach (var item in projected)
         {
@@ -2864,9 +2895,9 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         if (_time.Current is not { } clock || selectedTime is null)
             return null;
         if (entry.TimePolicy is { StaleAfterIssue: { } fromIssue })
-            return MapsuiTimeSupersession.StaleAgeFromIssue(entry.IssueTime, clock, Clock.GetUtcNow().UtcDateTime, fromIssue);
+            return TimeSemantics.StaleAgeFromIssue(entry.IssueTime, clock, Clock.GetUtcNow().UtcDateTime, fromIssue);
         return entry.TimePolicy is { StaleAfter: { } limit }
-            ? MapsuiTimeSupersession.StaleAge(selectedTime, clock, limit)
+            ? TimeSemantics.StaleAge(selectedTime, clock, limit)
             : null;
     }
 
@@ -2921,7 +2952,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
         public CancellationTokenSource? RenderCts { get; set; }
 
-        /// <summary>The presentation the dataset was last rendered with, which a live refresh renders with again.</summary>
+        /// <summary>The presentation last asked for, which a live refresh renders with.</summary>
         public MapPresentationState? LastPresentation { get; set; }
 
         /// <summary>The live processor whose <see cref="ILiveDatasetProcessor.Changed"/> this entry listens to, or null.</summary>
@@ -2930,8 +2961,11 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         /// <summary>The handler subscribed to <see cref="LiveProcessor"/>.</summary>
         public EventHandler<DatasetChangedEventArgs>? LiveHandler { get; set; }
 
-        /// <summary>Cancels the pending live refresh when a newer change supersedes it.</summary>
+        /// <summary>The live refresh under way, or null; cancelled when the entry stops listening.</summary>
         public CancellationTokenSource? LiveRefreshCts { get; set; }
+
+        /// <summary>Whether the live processor changed since the refresh under way read it.</summary>
+        public bool LiveChangedAgain { get; set; }
 
         public IReadOnlyList<ILayer> Layers { get; set; } = [];
 

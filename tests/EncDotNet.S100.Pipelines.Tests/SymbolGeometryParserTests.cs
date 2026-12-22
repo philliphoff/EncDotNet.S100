@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -235,7 +234,7 @@ public sealed class SymbolGeometryParserTests
     {
         var ct = TestContext.Current.CancellationToken;
         var provider = await OpenS101ProviderAsync();
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
         await catalogue.SwitchPaletteAsync(PaletteType.Day, ct);
         var palette = catalogue.ActivePalette;
 
@@ -277,8 +276,8 @@ public sealed class SymbolGeometryParserTests
     private static SymbolGeometry Parse(string svg) =>
         SymbolGeometryParser.TryParse(svg, "TEST") ?? throw new InvalidOperationException("parse failed");
 
-    private static async Task<S101PortrayalCatalogue> OpenS101Async() =>
-        new(await OpenS101ProviderAsync());
+    private static async Task<VectorPortrayalCatalogue> OpenS101Async() =>
+        new(await OpenS101ProviderAsync(), "S-101");
 
     private static async Task<PortrayalCatalogueProvider> OpenS101ProviderAsync()
     {

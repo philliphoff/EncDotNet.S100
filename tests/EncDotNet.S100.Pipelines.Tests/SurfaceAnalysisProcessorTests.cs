@@ -212,12 +212,11 @@ public sealed class SurfaceAnalysisProcessorTests : IDisposable
 
         var result = await processor.BuildVectorPortrayalAsync(null, TestContext.Current.CancellationToken);
 
-        Assert.Same(processor.Bulletin.Analyses[0], processor.DrawnAnalysis);
         Assert.All(result.SubLayers[0].Instructions, i => Assert.DoesNotContain("+24h", i.FeatureReference, StringComparison.Ordinal));
         var later = processor.EnumerateFeatures().First(f => f.FeatureRef == "+24h COLD 1");
         var line = processor.GetFeatureGeometryAt(later.Ordinal)!.Curves[0];
         var middle = line[line.Count / 2];
-        Assert.DoesNotContain(processor.HitTestFeatures(middle.Latitude, middle.Longitude, 2_000), h => h.FeatureRef == "+24h COLD 1");
+        Assert.DoesNotContain(result.DrawnFeatures!.HitTestFeatures(middle.Latitude, middle.Longitude, 2_000), h => h.FeatureRef == "+24h COLD 1");
     }
 
     [Fact]
@@ -244,11 +243,12 @@ public sealed class SurfaceAnalysisProcessorTests : IDisposable
         Assert.Equal("CODSUS", dataset.Spec.Name);
         Assert.IsType<SurfaceAnalysisDatasetData>(dataset.Data);
         var features = FeatureAccessor.GetFeatures(dataset)!.ToArray();
-        Assert.Equal(processor.DrawnAnalysis!.Fronts.Count + processor.DrawnAnalysis.PressureCentres.Count, features.Length);
+        var drawn = Assert.IsType<SurfaceAnalysis>(processor.AnalysisAt(null));
+        Assert.Equal(drawn.Fronts.Count + drawn.PressureCentres.Count, features.Length);
         Assert.DoesNotContain(features, f => f.Id.StartsWith('+'));
         var cold = features.First(f => f.Id == "COLD 1");
         Assert.Equal(SurfaceAnalysisDatasetProcessor.FrontFeatureType, cold.FeatureType);
-        Assert.Equal("Weather analysis, not for navigation.", cold.Attributes["notice"]);
+        Assert.Equal("Weather analysis, not for navigation.", cold.Attributes.GetValueOrDefault("notice"));
         Assert.Single(cold.Curves);
     }
 

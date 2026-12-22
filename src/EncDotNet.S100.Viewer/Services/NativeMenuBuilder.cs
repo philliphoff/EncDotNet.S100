@@ -6,8 +6,8 @@ using EncDotNet.S100.Viewer.ViewModels;
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
-/// Builds the application's <see cref="NativeMenu"/> tree (File menu and
-/// View › Appearance toggles) and keeps the toggle items' check state in
+/// Builds the application's <see cref="NativeMenu"/> tree (File menu,
+/// View › Appearance toggles and View › Full-Screen Chart) and keeps the toggle items' check state in
 /// sync with <see cref="MainViewModel"/>. Owns the subscriptions for the
 /// lifetime of the window it is attached to — call <see cref="Attach"/>
 /// once during window construction.
@@ -89,6 +89,10 @@ internal sealed class NativeMenuBuilder
             propertyName: nameof(ShellLayoutViewModel.IsBottomDockOpen),
             checkedSelector: () => _viewModel.Layout.IsBottomDockOpen);
 
+        // View › Validation (validation-findings-ux D15): opens the dock on the tab.
+        var validationItem = new NativeMenuItem(Strings.Menu_Validation);
+        validationItem.Click += (_, _) => _viewModel.Layout.ShowValidationCommand.Execute(null);
+
         var pickPanelItem = BuildToggleItem(
             Strings.Menu_PickReport,
             _viewModel.Layout,
@@ -133,6 +137,15 @@ internal sealed class NativeMenuBuilder
             checkedSelector: () => _viewModel.MapTools.IsRangeBearingModeActive,
             gesture: new KeyGesture(Key.R, KeyModifiers.Meta));
 
+        var crossSectionModeItem = BuildToggleItem(
+            Strings.Menu_CrossSectionMode,
+            _viewModel.MapTools,
+            initiallyChecked: _viewModel.MapTools.IsCrossSectionModeActive,
+            execute: () => _viewModel.MapTools.ToggleCrossSectionModeCommand.Execute(null),
+            propertyName: nameof(MapToolsViewModel.IsCrossSectionModeActive),
+            checkedSelector: () => _viewModel.MapTools.IsCrossSectionModeActive,
+            gesture: new KeyGesture(Key.D, KeyModifiers.Meta));
+
         // ⌘E is also handled by Tools.RouteEditorKeys; the menu's copy of the
         // shortcut must not fire while a text field has focus either.
         var routeEditModeItem = BuildToggleItem(
@@ -148,9 +161,22 @@ internal sealed class NativeMenuBuilder
             checkedSelector: () => _viewModel.MapTools.IsRouteEditModeActive,
             gesture: new KeyGesture(Key.E, KeyModifiers.Meta));
 
+        // View › Appearance › Chart Only: ⇧⌘F, Ctrl+Shift+F elsewhere. The
+        // window's key bindings handle both, so the menu only shows the key.
+        var chartOnlyItem = BuildToggleItem(
+            Strings.Menu_ChartOnly,
+            _viewModel.Layout,
+            initiallyChecked: _viewModel.Layout.IsChartOnly,
+            execute: () => _viewModel.Layout.ToggleChartOnlyCommand.Execute(null),
+            propertyName: nameof(ShellLayoutViewModel.IsChartOnly),
+            checkedSelector: () => _viewModel.Layout.IsChartOnly,
+            gesture: OperatingSystem.IsMacOS()
+                ? new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Shift)
+                : new KeyGesture(Key.F, KeyModifiers.Control | KeyModifiers.Shift));
+
         var appearanceMenu = new NativeMenuItem(Strings.Menu_Appearance)
         {
-            Menu = new NativeMenu { sideBarItem, statusBarItem, timelineItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, routeEditModeItem },
+            Menu = new NativeMenu { chartOnlyItem, new NativeMenuItemSeparator(), sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, crossSectionModeItem, routeEditModeItem },
         };
 
         // View › Split Map (⌘\), with the existing view items (split map D1).
@@ -175,8 +201,24 @@ internal sealed class NativeMenuBuilder
 
         var viewMenu = new NativeMenuItem(Strings.Menu_View)
         {
-            Menu = new NativeMenu { appearanceMenu, splitMapItem, linkMapViewsItem },
+            Menu = new NativeMenu { appearanceMenu, splitMapItem, linkMapViewsItem, new NativeMenuItemSeparator() },
         };
+
+        // Full screen ends the View menu behind a separator. macOS appends its
+        // own Enter/Exit Full Screen (⌃⌘F) to a menu titled View, after the
+        // separator; Windows and Linux get View › Full Screen (F11). The
+        // window's key binding handles F11, so the menu only shows the key.
+        if (!OperatingSystem.IsMacOS())
+        {
+            viewMenu.Menu.Items.Add(BuildToggleItem(
+                Strings.Menu_FullScreen,
+                _viewModel.Layout,
+                initiallyChecked: _viewModel.Layout.IsWindowFullScreen,
+                execute: () => _viewModel.Layout.ToggleWindowFullScreenCommand.Execute(null),
+                propertyName: nameof(ShellLayoutViewModel.IsWindowFullScreen),
+                checkedSelector: () => _viewModel.Layout.IsWindowFullScreen,
+                gesture: new KeyGesture(Key.F11)));
+        }
 
         var fileMenu = BuildFileMenu();
 

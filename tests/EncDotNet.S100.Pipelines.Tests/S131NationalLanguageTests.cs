@@ -1,5 +1,7 @@
 using EncDotNet.S100.Datasets.S131;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.TestSupport;
@@ -7,10 +9,11 @@ using EncDotNet.S100.TestSupport;
 namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
-/// The S-131 portrayal catalogue declares a <c>NationalLanguage</c> context
-/// parameter that its <c>GetFeatureName</c> uses to choose among a feature's
-/// <c>featureName</c> entries. These tests run the real S-131 Lua rules to
-/// check that the first of <see cref="MarinerSettings.PreferredLanguages"/> reaches them.
+/// The S-131 portrayal catalogue declares a <c>PreferredLanguage</c> context
+/// parameter (<c>NationalLanguage</c> in draft editions) that its
+/// <c>GetFeatureName</c> uses to choose among a feature's <c>featureName</c>
+/// entries. These tests run the real S-131 Lua rules to check that
+/// <see cref="MarinerSettings.PreferredLanguages"/> reaches them in order.
 /// </summary>
 public class S131NationalLanguageTests
 {
@@ -57,9 +60,10 @@ public class S131NationalLanguageTests
     [InlineData("eng", EnglishName)]
     [InlineData("fra", FrenchName)]
     [InlineData("deu", EnglishName)] // no German name: falls back to the default
-    public async Task FeatureName_FollowsNationalLanguage(string language, string expected)
+    [InlineData("deu,fra", FrenchName)] // the first language with a name wins
+    public async Task FeatureName_FollowsPreferredLanguages(string languages, string expected)
     {
-        var texts = await RunAsync(MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of(language) });
+        var texts = await RunAsync(MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of(languages.Split(',')) });
 
         Assert.Contains(texts, t => t.Contains(expected, StringComparison.Ordinal));
         var other = expected == EnglishName ? FrenchName : EnglishName;
@@ -78,10 +82,15 @@ public class S131NationalLanguageTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-131");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource);
         var luaEngine = TestLuaEngine.Create();
-        var catalogue = new S131PortrayalCatalogue(provider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-131");
         await catalogue.SwitchPaletteAsync(PaletteType.Day);
 
-        var executor = new S131LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var executor = new LuaRuleExecutor(
+            luaEngine,
+            catalogue,
+            new PortrayalLuaDataProviderFactory(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, fc), fc),
+            "S-131",
+            LuaContextParameterBindings.All);
         var emitted = await executor.ExecuteRawAsync(mariner);
 
         return [.. emitted

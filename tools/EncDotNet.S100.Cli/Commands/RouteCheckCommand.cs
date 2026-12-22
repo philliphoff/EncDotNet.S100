@@ -53,6 +53,14 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         [Description("Squat allowance in metres, for every leg. RTZ and S-421 have none, so the default is 0.")]
         public double? SquatMeters { get; init; }
 
+        [CommandOption("--block-coefficient <CB>")]
+        [Description("Block coefficient Cb (greater than 0, at most 1). With it, each leg with a speed has its squat estimated from that speed over ground (Barrass: Cb × V² / 100 m in open water, V in knots) instead of --squat, which stays the fallback for legs without a speed.")]
+        public double? BlockCoefficient { get; init; }
+
+        [CommandOption("--confined")]
+        [Description("With --block-coefficient: the route runs in a confined channel, so the squat estimate is doubled (Cb × V² / 50 m).")]
+        public bool Confined { get; init; }
+
         [CommandOption("--speed <KNOTS>")]
         [Description("Speed over ground in knots, for every leg; overrides the route's schedule. Speeds give ETAs, which time-dependent checks (S-124 warnings, seasonal areas, S-104 water levels) use.")]
         public double? SpeedKnots { get; init; }
@@ -187,6 +195,10 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
                     return ValidationResult.Error($"{name} must be {(allowZero ? "zero or more" : "a positive number")}.");
             }
 
+            if (BlockCoefficient is { } cb && (!double.IsFinite(cb) || cb <= 0 || cb > 1))
+                return ValidationResult.Error("--block-coefficient must be greater than 0 and at most 1.");
+            if (Confined && BlockCoefficient is null)
+                return ValidationResult.Error("--confined goes with --block-coefficient.");
             if (CycloneRadiusKnots is { } radius && CheckRouteTool.CycloneRadius(radius) is null)
                 return ValidationResult.Error("--cyclone-radius must be 34, 50 or 64.");
             if (CycloneMustReview is { } inside && !string.Equals(inside, "never", StringComparison.OrdinalIgnoreCase)
@@ -341,6 +353,9 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
             Draft = settings.DraftMeters is { } draft ? Depth.FromMetres(draft) : l.Draft,
             Speed = settings.SpeedKnots is { } knots ? Speed.FromKnots(knots) : l.Speed,
             Squat = settings.SquatMeters is { } squat ? Depth.FromMetres(squat) : l.Squat,
+            SquatEstimate = settings.BlockCoefficient is { } cb
+                ? new SquatEstimate(cb, settings.Confined ? SquatWaterway.Confined : SquatWaterway.OpenWater)
+                : l.SquatEstimate,
             RequiredUkc = settings.RequiredUkcMeters is { } ukc ? Depth.FromMetres(ukc) : l.RequiredUkc,
             Name = l.Name,
         }).ToList(),
@@ -450,6 +465,9 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
             settingsNode["areaKindsOff"] = new JsonArray(Settings.AreaKindsOff(areasOff).Select(k => (JsonNode?)k.Name).ToArray());
         Add("draftMeters", settings.DraftMeters);
         Add("squatMeters", settings.SquatMeters);
+        Add("blockCoefficient", settings.BlockCoefficient);
+        if (settings.Confined)
+            settingsNode["confinedWater"] = true;
         Add("speedKnots", settings.SpeedKnots);
         Add("requiredUkcMeters", settings.RequiredUkcMeters);
         Add("airDraftMeters", settings.AirDraftMeters);

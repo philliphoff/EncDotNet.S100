@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -19,7 +18,7 @@ public class S101PortrayalCatalogueDisplayModeTests
     {
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         // The bundled S-101 PC must declare the three ECDIS modes.
         var modeIds = provider.Catalogue.DisplayModes.Select(m => m.Id).ToList();
@@ -57,7 +56,7 @@ public class S101PortrayalCatalogueDisplayModeTests
         // The PC's text layer groups belong to no display mode (#1140).
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         var chartText = DisplayModeMembership.ResolveChartText(provider.Catalogue);
         Assert.Equal([11, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32], chartText.Order());

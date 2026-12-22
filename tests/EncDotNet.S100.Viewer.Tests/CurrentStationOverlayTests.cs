@@ -31,11 +31,31 @@ public sealed class CurrentStationOverlayTests : IDisposable
         source.UpdateView(View(47.95, -122.58, 200_000));
         var later = new DateTimeOffset(ViewTime.AddHours(3));
 
-        Assert.Same(source.CurrentFeatures, source.FeaturesAt(new DateTimeOffset(ViewTime)));
-        var atLater = source.FeaturesAt(later);
+        Assert.Same(source.CurrentFeatures, source.FeaturesAt(new DateTimeOffset(ViewTime), mapId: null));
+        var atLater = source.FeaturesAt(later, mapId: null);
         Assert.NotEmpty(atLater);
         Assert.All(atLater, f => Assert.Equal(later.UtcDateTime, CurrentStationSource.GetState(f)!.Time));
         Assert.All(source.CurrentFeatures, f => Assert.Equal(ViewTime, CurrentStationSource.GetState(f)!.Time));
+    }
+
+    [Fact]
+    public async Task Each_map_draws_the_current_stations_in_its_own_view()
+    {
+        // #1836: a pane that isn't active draws the stations in its own view.
+        var source = await Source((_, _) => false);
+        var inlet = View(47.95, -122.58, 200_000);
+        var ocean = View(45.0, -127.0, 200_000);
+        source.UpdateView(ocean, new Dictionary<string, MapViewportSnapshot>(StringComparer.Ordinal)
+        {
+            ["map-1"] = inlet,
+            ["map-2"] = ocean,
+        });
+        var time = new DateTimeOffset(ViewTime);
+
+        Assert.Empty(source.CurrentFeatures);
+        Assert.Empty(source.FeaturesAt(time, "map-2"));
+        var feature = Assert.Single(source.FeaturesAt(time, "map-1"));
+        Assert.Equal("PUG0001_1", CurrentStationSource.GetState(feature)!.StationId);
     }
 
     [Fact]

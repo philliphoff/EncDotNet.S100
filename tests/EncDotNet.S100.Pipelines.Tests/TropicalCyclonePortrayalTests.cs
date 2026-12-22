@@ -190,7 +190,7 @@ public sealed class TropicalCyclonePortrayalTests
         var features = FeatureAccessor.GetFeatures(dataset, extent: null)!.ToArray();
 
         Assert.Equal(processor.EnumerateFeatures().Select(f => f.FeatureRef), features.Select(f => f.Id));
-        Assert.Equal("HURRICANE IAN", features[0].Attributes["name"]);
+        Assert.Equal("HURRICANE IAN", features[0].Attributes.GetValueOrDefault("name"));
         Assert.Empty(FeatureAccessor.GetFeatures(dataset, new BoundingBox(-10, -10, 10, 10))!);
     }
 

@@ -5,9 +5,9 @@ using EncDotNet.S100.Specifications;
 namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
-/// Tests for the version-aware members of <see cref="Specification"/>: catalogues
-/// bundled per version under <c>content/&lt;SXXX&gt;/&lt;M.m.c&gt;/{fc,pc}</c>,
-/// and products still bundled without a version folder.
+/// Tests for the version-aware members of <see cref="Specification"/>: every
+/// product's catalogues are bundled per edition under
+/// <c>content/&lt;SXXX&gt;/&lt;M.m.c&gt;/{fc,pc}</c>.
 /// </summary>
 public class SpecificationCatalogueVersionTests
 {
@@ -30,12 +30,17 @@ public class SpecificationCatalogueVersionTests
     }
 
     [Fact]
-    public void A_product_bundled_without_version_folders_has_no_versions_and_still_opens()
+    public void Every_product_is_bundled_in_an_edition_folder()
     {
-        Assert.Empty(Specification.GetCatalogueVersions("S-102"));
-        Assert.Null(Specification.GetLatestCatalogueVersion("S-102"));
+        foreach (var spec in Specification.AvailableSpecs)
+        {
+            Assert.NotEmpty(Specification.GetCatalogueVersions(spec));
+            Assert.True(Specification.HasFeatureCatalogue(spec), spec);
+        }
+
+        Assert.Equal([new SpecVersion(3, 0, 0)], Specification.GetCatalogueVersions("S-102"));
         Assert.True(Specification.HasPortrayalCatalogue("S-102"));
-        Assert.True(Specification.HasFeatureCatalogue("S-102"));
+        Assert.True(Specification.HasPortrayalCatalogue("S-102", new SpecVersion(3, 0, 0)));
     }
 
     [Fact]
@@ -74,10 +79,12 @@ public class SpecificationCatalogueVersionTests
     }
 
     /// <summary>
-    /// The folder a catalogue pair is bundled in must match the versions the
-    /// catalogues declare: the Feature Catalogue's <c>versionNumber</c>
-    /// (S-100 Part 5) and the Portrayal Catalogue's <c>version</c> attribute
-    /// (S-100 Part 9).
+    /// The edition folder a catalogue pair is bundled in must match the Feature
+    /// Catalogue's <c>versionNumber</c> (S-100 Part 5), which names the product
+    /// edition. The Portrayal Catalogue's <c>version</c> attribute (S-100 Part 9)
+    /// is versioned on its own (S-127 PC 2.0, S-201 PC 1.0 and S-412 PC 1.0 go
+    /// with FC 2.0.0, 2.0.0 and 1.1.0), so it is only checked where the two are
+    /// published together, as for S-101.
     /// </summary>
     [Fact]
     public async Task Each_version_folder_holds_catalogues_of_that_version()
@@ -93,6 +100,9 @@ public class SpecificationCatalogueVersionTests
                     var declared = doc.Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "versionNumber")?.Value;
                     Assert.Equal(version, SpecVersion.Parse(declared ?? ""));
                 }
+
+                if (Specification.GetCatalogueVersions(spec).Count < 2 || !Specification.HasPortrayalCatalogue(spec, version))
+                    continue;
 
                 using var pc = Specification.CreatePortrayalCatalogueSource(spec, version);
                 await using var pcStream = await pc.OpenAsync("portrayal_catalogue.xml", TestContext.Current.CancellationToken);

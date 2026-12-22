@@ -199,11 +199,12 @@ internal sealed class OwnShipSource : IDynamicFeatureSource, INotifyPropertyChan
         ApplyFix(fix, raise: true);
     }
 
-    private void OnGeometryChanged(object? sender, EventArgs e)
+    // The new vessel-geometry sidecar reaches the renderer at once.
+    private void OnGeometryChanged(object? sender, EventArgs e) => Republish();
+
+    /// <summary>Publishes the last fix again, so own ship is redrawn without waiting for the next one.</summary>
+    public void Republish()
     {
-        // Re-publish the most recent fix so the new vessel-geometry
-        // sidecar reaches the renderer without waiting for the next
-        // position update.
         OwnShipPosition? fix;
         lock (_gate)
         {
@@ -258,6 +259,43 @@ internal sealed class OwnShipSource : IDynamicFeatureSource, INotifyPropertyChan
                     SpeedOverGround = fix.SpeedOverGround,
                 };
 
+        var attributes = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["isSimulated"] = _provider.IsSimulated,
+            ["quality"] = fix.Quality.ToString(),
+            ["isStale"] = fix.IsStale,
+        };
+        if (fix.HorizontalAccuracy is { } accuracy
+            && double.IsFinite(accuracy.TotalMetres)
+            && accuracy.TotalMetres >= 0.0)
+        {
+            attributes["horizontalAccuracyMetres"] = accuracy.TotalMetres;
+        }
+        if (!string.IsNullOrWhiteSpace(fix.ProviderId))
+        {
+            attributes["providerId"] = fix.ProviderId;
+        }
+        if (!string.IsNullOrWhiteSpace(fix.ProviderName))
+        {
+            attributes["providerName"] = fix.ProviderName;
+        }
+        if (fix.SatellitesInUse is { } satellites)
+        {
+            attributes["satellitesInUse"] = satellites;
+        }
+        if (fix.Hdop is { } hdop && double.IsFinite(hdop))
+        {
+            attributes["hdop"] = hdop;
+        }
+        if (fix.RateOfTurnDegPerMin is { } rot && double.IsFinite(rot))
+        {
+            attributes["rateOfTurnDegPerMin"] = rot;
+        }
+        if (fix.ReceivedAt is { } receivedAt)
+        {
+            attributes["receivedAtUtc"] = receivedAt;
+        }
+
         return new DynamicFeature
         {
             Id = FeatureId,
@@ -266,6 +304,7 @@ internal sealed class OwnShipSource : IDynamicFeatureSource, INotifyPropertyChan
             Coordinates = new[] { new GeoPosition(fix.Latitude, fix.Longitude) },
             Motion = motion,
             VesselGeometry = _geometryProvider?.Current,
+            Attributes = attributes,
             LastUpdated = fix.Timestamp,
         };
     }

@@ -37,7 +37,6 @@ internal sealed record RoundTripDifference(
     /// </summary>
     public string? Issue => Class != RoundTripClass.Unexplained ? null : (ObjectClass, Attribute) switch
     {
-        ("BRIDGE" or "PILPNT", "(pointers)") or ("TOPMAR", "(geometry)") => "#1290",
         (_, "(pointers)") => "#1220",
         ("SOUNDG", _) => "#1219",
         (_, "CONRAD" or "CATDIS" or "CATTRK" or "CATTSS") => "#1218",
@@ -205,6 +204,14 @@ internal sealed class S57RoundTripComparer
         var pairs = new List<(S57FeatureRecord Source, S57FeatureRecord Result, bool ByPosition)>();
         foreach (var feature in source.FeatureRecords)
         {
+            // A TOPMAR the reverse re-creates from a topmark (Annex C §18.1)
+            // takes the next free FOID after its master, which can be another
+            // TOPMAR's source FOID; it is matched by position instead.
+            if (ClassName((int)feature.ObjectCode) == "TOPMAR")
+            {
+                unmatched.Add(feature);
+                continue;
+            }
             if (resultByFoid.TryGetValue(Foid(feature), out var candidates))
             {
                 var pick = candidates.FirstOrDefault(c => !matched.Contains(c.Index) && c.Feature.ObjectCode == feature.ObjectCode);
@@ -365,7 +372,7 @@ internal sealed class S57RoundTripComparer
         if (!_mapping.FeatureRules.ContainsKey(objl))
         {
             if (name == "TOPMAR")
-                return new(name, "(feature)", "missing", RoundTripClass.ExpectedRestructure, "topmark not re-created (no topmark-binding master)", null, null);
+                return new(name, "(feature)", "missing", RoundTripClass.ExpectedLoss, "Annex B §12.6: topmark not converted (no topmark-binding master)", null, null);
             return new(name, "(feature)", "missing", RoundTripClass.Unexplained, "no forward rule", null, null);
         }
 
@@ -422,9 +429,7 @@ internal sealed class S57RoundTripComparer
         {
             var (cls, reason) = resultPointers > sourcePointers
                 ? (RoundTripClass.ExpectedRestructure, "Annex C §18.2 (master/slave)")
-                : UnboundSlaves(source) is { Count: > 0 } unbound && sourcePointers - resultPointers <= unbound.Count
-                    ? (RoundTripClass.ExpectedLoss, $"S-101 binds no StructureEquipment {string.Join(", ", unbound.Distinct())}")
-                    : (RoundTripClass.Unexplained, "FFPT relationships not carried to S-101");
+                : ExplainLostPointers(source, result, s101, intermediate);
             differences.Add(new(name, "(pointers)", "pointers", cls, reason,
                 sourcePointers.ToString(CultureInfo.InvariantCulture), resultPointers.ToString(CultureInfo.InvariantCulture)));
         }
@@ -618,6 +623,17 @@ internal sealed class S57RoundTripComparer
         if ((acronym, sourceValue.Trim(), resultValue) is ("CONRAD", "3", "1") or ("CATDIS", "2" or "3", "4"))
             return D(RoundTripClass.ExpectedLoss, $"Annex C §{(acronym == "CONRAD" ? "27.146" : "27.90")} (S-101 Boolean)");
 
+        // Annex B §6.2.1: an S-101 Wreck takes a sounding or a category, and
+        // the sounding wins.
+        if (resultValue is null && name == "WRECKS" && acronym == "CATWRK"
+            && Attributes(source).TryGetValue(179, out var wreckSounding) && !string.IsNullOrWhiteSpace(wreckSounding))
+            return D(RoundTripClass.ExpectedLoss, "Annex B §6.2.1 (VALSOU converts, not CATWRK)");
+
+        // Annex B §2.4: colourPattern takes one value; the first is kept.
+        if (acronym == "COLPAT" && resultValue is not null
+            && sourceValue.Contains(',') && sourceValue.Split(',')[0].Trim() == resultValue.Trim())
+            return D(RoundTripClass.ExpectedLoss, "Annex B §2.4 (colourPattern takes one value)");
+
         if (resultValue is not null && !S101ToS57Rules.IsS57ListAttribute(acronym)
             && sourceValue.Contains(',') && sourceValue.Split(',')[0].Trim() == resultValue.Trim())
             return D(RoundTripClass.ExpectedLoss, "Annex C §2.4.1 (Enumerated keeps first value)");
@@ -708,6 +724,59 @@ internal sealed class S57RoundTripComparer
 
     // The slaves of a master whose S-101 classes the Feature Catalogue doesn't
     // let it carry as StructureEquipment, as "structure → equipment".
+    // Why a master lost feature pointers in the round trip. A slave the S-101
+    // intermediate linked to the master (StructureEquipment) but the result
+    // doesn't point to is the reverse's loss; a slave the forward can't link
+    // (an unbound pair, or a TOPMAR its master can't carry) is an expected one.
+    private (RoundTripClass, string) ExplainLostPointers(
+        S57FeatureRecord source, S57FeatureRecord result, S101FeatureRecord? s101, S101Document intermediate)
+    {
+        var resultNames = result.FeaturePointers.Select(p => p.Name).ToHashSet();
+        var carried = CarriedEquipment(s101, intermediate);
+        if (source.FeaturePointers.Any(p => p.Relationship == S57RelationshipIndicator.Slave
+                && carried.Contains(p.Name) && !resultNames.Contains(p.Name)))
+            return (RoundTripClass.ReverseBug, "S-101 carried the StructureEquipment link");
+
+        var lost = source.FeaturePointers.Count - result.FeaturePointers.Count;
+        var unbound = UnboundSlaves(source);
+        var topmarks = UnconvertedTopmarks(source);
+        if (unbound.Count + topmarks > 0 && lost <= unbound.Count + topmarks)
+        {
+            var reasons = new List<string>();
+            if (unbound.Count > 0) reasons.Add($"S-101 binds no StructureEquipment {string.Join(", ", unbound.Distinct())}");
+            if (topmarks > 0) reasons.Add("Annex B §12.6: TOPMAR on a master that can't carry a topmark isn't converted");
+            return (RoundTripClass.ExpectedLoss, string.Join("; ", reasons));
+        }
+        return (RoundTripClass.Unexplained, "FFPT relationships not carried to S-101");
+    }
+
+    // The long names of the features the S-101 feature links as its
+    // equipment (StructureEquipment, either side).
+    private static HashSet<S57LongName> CarriedEquipment(S101FeatureRecord? s101, S101Document intermediate)
+    {
+        var names = new HashSet<S57LongName>();
+        if (s101 is null) return names;
+        var byId = intermediate.Features.ToDictionary(f => f.RecordId);
+        foreach (var a in s101.FeatureAssociations)
+        {
+            if (intermediate.FeatureAssociationCatalogue.GetValueOrDefault(a.NumericCode) != "StructureEquipment"
+                || !byId.TryGetValue(a.RecordId, out var other))
+                continue;
+            names.Add(new S57LongName(other.ProducingAgency, other.FeatureIdentificationNumber, other.FeatureIdentificationSubdivision));
+        }
+        return names;
+    }
+
+    // Slave TOPMARs of a master whose S-101 class doesn't bind `topmark`,
+    // which the forward doesn't convert (S-65 Annex B §12.6).
+    private int UnconvertedTopmarks(S57FeatureRecord master)
+    {
+        if (ResolveForward(master) is not { } structure || _bindings.Binds(structure.S101Code, "topmark")) return 0;
+        return master.FeaturePointers.Count(p => p.Relationship == S57RelationshipIndicator.Slave
+            && _sourceByLnam.TryGetValue(p.Name, out var slave)
+            && ClassName((int)slave.ObjectCode) == "TOPMAR");
+    }
+
     private List<string> UnboundSlaves(S57FeatureRecord master)
     {
         var unbound = new List<string>();

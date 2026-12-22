@@ -1,0 +1,6 @@
+# fixture: S125/aton_curve.gml
+# catalogue edition: latest
+# product: S-125 (S-125/0.0.0)
+
+## layer S-125 plane=OtherChartOverlays priority=0 instructions=1
+Line "f1" vg=25010 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4

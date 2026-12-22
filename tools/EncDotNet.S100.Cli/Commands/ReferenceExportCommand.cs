@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using EncDotNet.S100.Cli.Reference;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
@@ -89,7 +90,9 @@ internal sealed class ReferenceExportCommand : AsyncCommand<ReferenceExportComma
             : File.Exists(settings.Catalogue)
                 ? ZipAssetSource.Create(Path.GetFullPath(settings.Catalogue))
                 : FileSystemAssetSource.Create(Path.GetFullPath(settings.Catalogue));
-        using var portrayals = new PortrayalCatalogueManager();
+        // The effective catalogue places viewing groups where the renderer
+        // shows them, with portrayal workarounds' overlays applied.
+        using var portrayals = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
         portrayals.SetSource(spec, portrayalSource);
         using var features = settings.FeatureCatalogue is null
             ? new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue)
@@ -107,7 +110,9 @@ internal sealed class ReferenceExportCommand : AsyncCommand<ReferenceExportComma
         }
 
         var featureCatalogue = features.GetCatalogue(spec);
-        var index = await ChartReferenceIndex.BuildAsync(spec, featureCatalogue, provider, cancellationToken).ConfigureAwait(false);
+        var effective = await portrayals.GetEffectiveCatalogueAsync(spec, cancellationToken).ConfigureAwait(false);
+        var index = await ChartReferenceIndex.BuildAsync(spec, featureCatalogue, provider, effective.Document, cancellationToken)
+            .ConfigureAwait(false);
 
         string probeNote;
         if (settings.NoProbes)

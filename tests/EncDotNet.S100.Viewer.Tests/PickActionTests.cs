@@ -46,7 +46,7 @@ public sealed class PickActionTests
     }
 
     [Fact]
-    public void Take_helm_is_offered_only_for_a_vessel_with_an_MMSI()
+    public void Start_from_and_Shadow_are_offered_only_for_a_vessel_with_an_MMSI()
     {
         var registry = new PickActionRegistry();
         TakeHelmPickAction.Register(registry);
@@ -61,8 +61,13 @@ public sealed class PickActionTests
             Sections = sections,
         };
 
-        Assert.Single(registry.Actions);
-        Assert.Equal(TakeHelmPickAction.Id, Assert.Single(registry.ActionsFor(Context(Vessel("366000001")))).Id);
+        Assert.Equal(2, registry.Actions.Count);
+        Assert.Equal(
+            [TakeHelmPickAction.Id, TakeHelmPickAction.ShadowId],
+            registry.ActionsFor(Context(Vessel("366000001"))).Select(a => a.Id));
+        Assert.Equal(HelmVesselMode.StartFrom, TakeHelmPickAction.ModeOf(TakeHelmPickAction.Id));
+        Assert.Equal(HelmVesselMode.Shadow, TakeHelmPickAction.ModeOf(TakeHelmPickAction.ShadowId));
+        Assert.Null(TakeHelmPickAction.ModeOf("other"));
         Assert.Empty(registry.ActionsFor(Context(Vessel(null))));
         Assert.Empty(registry.ActionsFor(Context()));
     }

@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.FleetVesselAddView"
+             x:DataType="vm:FleetVesselAddViewModel"
+             Width="290">
+
+    <StackPanel Spacing="10">
+        <TextBlock Text="{Binding Title}"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" />
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_Imo}" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding ImoText, Mode=TwoWay}"
+                         PlaceholderText="{x:Static loc:Strings.Fleet_AddVessel_ImoPlaceholder}"
+                         AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Imo"
+                         AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Imo}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_Mmsi}" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding MmsiText, Mode=TwoWay}"
+                         PlaceholderText="{x:Static loc:Strings.Fleet_AddVessel_MmsiPlaceholder}"
+                         AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Mmsi"
+                         AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Mmsi}" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_VesselName}" FontSize="12" FontWeight="SemiBold" />
+            <TextBox Text="{Binding VesselName, Mode=TwoWay}"
+                     PlaceholderText="{x:Static loc:Strings.Fleet_AddVessel_VesselNamePlaceholder}"
+                     AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Name"
+                     AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_VesselName}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_Draft}" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding DraftText, Mode=TwoWay}"
+                         AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Draft"
+                         AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Draft}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.Fleet_AddVessel_AirDraft}" FontSize="12" FontWeight="SemiBold" />
+                <TextBox Text="{Binding AirDraftText, Mode=TwoWay}"
+                         AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.AirDraft"
+                         AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_AirDraft}" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="{Binding ErrorText}"
+                   IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Error"
+                   FontSize="12"
+                   Foreground="{DynamicResource DestructiveColor}"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+            <Button Classes="Outline"
+                    Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                    Content="{x:Static loc:Strings.Fleet_Editor_Cancel}"
+                    Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Cancel"
+                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_Editor_Cancel}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetAddVesselCancel}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetAddVesselCancel}" />
+            <Button Classes="Primary"
+                    Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                    Content="{x:Static loc:Strings.Fleet_AddVessel_Save}"
+                    Command="{Binding SaveCommand}"
+                    AutomationProperties.AutomationId="Vessels.Fleet.AddVessel.Save"
+                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_AddVessel_Save}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetAddVesselSave}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetAddVesselSave}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

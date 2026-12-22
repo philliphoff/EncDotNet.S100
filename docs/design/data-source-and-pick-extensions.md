@@ -69,7 +69,7 @@ There are two ways to get data onto the map.
 | Contract | `IDatasetProcessor` plus optional capabilities (`ITimeAwareDatasetProcessor`, `ICoverageSampler`, `IVectorPortrayalSource`, `ICoveragePortrayalSource`) | `IDynamicFeatureSource` (`CurrentFeatures`, `Changed`) |
 | Created by | `ProductRegistration.CreateFromPath` / `CreateFromSource`, after byte- or envelope-based detection | Hand-written DI wiring per source in `App.axaml.cs` (`AddAisOverlay`, `AddNdbcObservations`, `AddNmeaWeather`, own-ship singletons) |
 | Drawn by | Part 9 drawing instructions (Lua, XSLT or the code-defined toolkit), lowered to the renderer-neutral `VectorScene` | `IDynamicFeatureRenderer`, which returns Mapsui `IFeature`. NDBC and NMEA weather go through `IDynamicFeaturePortrayal` (Part 9 instructions) and `PortrayedDynamicFeatureRenderer`; AIS and own-ship use the Mapsui-only `AisVesselRenderer` and `OwnShipRenderer`. |
-| Layer order | S-98 planes, with dataset layers ordered among themselves | The overlay band, above every dataset (`MapsuiLayerBands.AddOverlayLayer`). `DynamicSourceMetadata.Plane` is shown in the layer stack but doesn't order the layer against datasets. |
+| Layer order | S-98 planes, with dataset layers ordered among themselves | The dynamic-feature band, above every dataset, overlay and route and below the tools (`MapsuiLayerBands.AddDynamicFeatureLayer`; #2031). `DynamicSourceMetadata.Plane` is shown in the layer stack but doesn't order the layer against datasets. |
 | Pick | `HitTestFeatures`, `GetFeatureInfo` → `FeatureInfo` with typed `PickAttribute` rows | `DynamicSourcePickService`, 12 px point distance, `IDynamicFeatureDescriber` → `(Label, Value)` strings |
 | Time | `ITimeAwareDatasetProcessor` | Always "now" |
 | Headless, Skia, MCP | Yes | No |
@@ -326,7 +326,7 @@ The rest of slice 7 was settled on 2026-11-14:
   above every dataset, and slice 3's vessel step replaces that. As built,
   the ask is a `S98DisplayPlane.Vessels` plane (75), between
   `MarinerOverlay` and `EcdisAlerts`: the vessel step's place in D6, with
-  no special case in the map session. Own-ship stays in the overlay band.
+  no special case in the map session. Own-ship stays in its own band above routes (#2031).
 - **The vessel list and pirate mode follow the loaded AIS entry** through
   `ISourceHostExtension`, and go empty or stop when it's removed; the
   pirate-mode exclusion moves into how SoundCharts builds the AIS source.

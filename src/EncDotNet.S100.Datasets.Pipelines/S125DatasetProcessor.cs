@@ -1,7 +1,6 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S125;
 using EncDotNet.S100.Datasets.S125.DataModel;
 using EncDotNet.S100.Datasets.S125.Validation;
@@ -16,7 +15,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// Dataset processor that loads an S-125 Marine Aids to Navigation GML
-/// dataset, executes the bundled XSLT portrayal pipeline, and produces a
+/// dataset, executes the vector portrayal pipeline, and produces a
 /// Mapsui layer ready for display in the viewer.
 /// </summary>
 /// <remarks>
@@ -28,7 +27,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <see cref="S125AtonPortrayalProjection"/>), merging both outputs into one
 /// layer. Without them the dataset renders the S-125 catalogue output only.
 /// </remarks>
-public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
+public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
 {
     private readonly S125Dataset _dataset;
     private readonly AtonPortrayal? _atonPortrayal;
@@ -39,6 +38,9 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     protected override string ProductDescription => "Marine Aids to Navigation";
     /// <inheritdoc />
     protected override IReadOnlyList<S125Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S125DatasetData(_dataset);
@@ -52,13 +54,19 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     /// Lua engine for the S-101 AtoN rules; <see langword="null"/> renders the
     /// S-125 catalogue output (status indications) only.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     public S125DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        ILuaEngine? luaEngine = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, luaEngine)
+        ILuaEngine? luaEngine = null,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, luaEngine, catalogueEditions)
     {
     }
 
@@ -76,20 +84,26 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     /// Lua engine for the S-101 AtoN rules; <see langword="null"/> renders the
     /// S-125 catalogue output (status indications) only.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset; see
+    /// <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// </param>
     public S125DatasetProcessor(
         IAssetSource source,
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        ILuaEngine? luaEngine = null)
+        ILuaEngine? luaEngine = null,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
             featureCatalogueManager,
-            luaEngine)
+            luaEngine,
+            catalogueEditions)
     {
     }
 
@@ -99,13 +113,17 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager,
-        ILuaEngine? luaEngine)
+        ILuaEngine? luaEngine,
+        CatalogueEditions? catalogueEditions)
         : base(
-            new S125PortrayalCatalogue(catalogueManager.GetProvider("S-125")),
-            featureCatalogueManager?.GetDecoder("S-125"),
+            PortrayalProfiles.S125,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-125")
+            "S-125",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -123,7 +141,7 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
         {
             _atonPortrayal = new AtonPortrayal(
                 luaEngine,
-                new S101PortrayalCatalogue(catalogueManager.GetProvider("S-101"), luaEngine),
+                new VectorPortrayalCatalogue(catalogueManager.GetProvider("S-101"), "S-101"),
                 featureCatalogueManager);
         }
     }
@@ -134,12 +152,13 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     /// lazily-built rule executor.
     /// </summary>
     private sealed class AtonPortrayal(
-        ILuaEngine luaEngine, S101PortrayalCatalogue catalogue, FeatureCatalogueManager featureCatalogues)
+        ILuaEngine luaEngine, VectorPortrayalCatalogue catalogue, FeatureCatalogueManager featureCatalogues)
     {
         public ILuaEngine LuaEngine { get; } = luaEngine;
-        public S101PortrayalCatalogue Catalogue { get; } = catalogue;
+        public VectorPortrayalCatalogue Catalogue { get; } = catalogue;
         public FeatureCatalogueManager FeatureCatalogues { get; } = featureCatalogues;
         public S125AtonLuaRuleExecutor? Executor { get; set; }
+        public PortrayalWorkaroundSet? Workarounds { get; set; }
     }
 
     // ECDIS settings that hide nothing, for renders without explicit display
@@ -161,11 +180,13 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
         if (_atonPortrayal is not { } aton)
             return null;
 
-        var fc = aton.FeatureCatalogues.GetCatalogue("S-101");
-        if (fc is null)
+        if (await MatchAtonWorkaroundsAsync(cancellationToken).ConfigureAwait(false) is not { } workarounds
+            || aton.FeatureCatalogues.GetCatalogue("S-101") is not { } fc)
+        {
             return null;
+        }
 
-        aton.Executor ??= new S125AtonLuaRuleExecutor(aton.LuaEngine, _dataset, aton.Catalogue, fc);
+        aton.Executor ??= new S125AtonLuaRuleExecutor(aton.LuaEngine, _dataset, aton.Catalogue, fc, workarounds);
         if (aton.Executor.FeatureCount == 0)
             return null;
 
@@ -175,12 +196,10 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
 
         // Run through the vector pipeline (as the S-57 processor does) so the
         // S-101 viewing-group, display-mode and display-plane state set above
-        // filters the AtoN instructions exactly as it filters an ENC's. The
-        // S-101 catalogue has no XSLT rules, so only the Lua stage emits.
+        // filters the AtoN instructions exactly as it filters an ENC's.
         var mariner = context?.Mariner ?? MarinerSettings.Default;
-        var pipeline = new PortrayalPipeline(aton.Executor);
-        var layer = await pipeline
-            .ProcessAsync(CreateFeatureXmlSource(), catalogue, mariner: mariner, cancellationToken: cancellationToken)
+        var layer = await new PortrayalPipeline()
+            .ProcessAsync(aton.Executor, catalogue, mariner, cancellationToken)
             .ConfigureAwait(false);
         var instructions = ((IVectorLayer)layer).Instructions;
         var prewarm = await CataloguePreWarm.ForInstructionsAsync(catalogue, instructions, cancellationToken).ConfigureAwait(false);
@@ -195,8 +214,32 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     }
 
     /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new S125FeatureXmlSource(_dataset);
+    /// <remarks>
+    /// When the aids are drawn by the S-101 rules, the workarounds of that
+    /// pass (<see cref="S125PortrayalWorkarounds.AidsPass"/>); the S-125
+    /// catalogue itself has none.
+    /// </remarks>
+    public override async ValueTask<PortrayalWorkaroundSet> GetPortrayalWorkaroundsAsync(CancellationToken cancellationToken = default) =>
+        await MatchAtonWorkaroundsAsync(cancellationToken).ConfigureAwait(false)
+        ?? await MatchCatalogueWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
+
+    // The workarounds of the AtoN pass over the S-101 catalogue, matched once;
+    // null when the aids aren't drawn by the S-101 Lua rules.
+    private async ValueTask<PortrayalWorkaroundSet?> MatchAtonWorkaroundsAsync(CancellationToken cancellationToken)
+    {
+        if (_atonPortrayal is not { } aton)
+            return null;
+        if (aton.Workarounds is { } matched)
+            return matched;
+
+        var fc = aton.FeatureCatalogues.GetCatalogue("S-101");
+        // The AtoN pass runs the S-101 Lua rules; a custom XSLT S-101
+        // catalogue has none, so the S-125 catalogue draws alone.
+        if (fc is null || aton.Catalogue.SelectEngine().Engine != PortrayalRuleType.Lua)
+            return null;
+
+        return aton.Workarounds = await PortrayalProfiles.S125.MatchWorkaroundsAsync(aton.Catalogue, fc, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     protected override IReadOnlyList<FeatureReference> BuildFeatureReferences(S125Feature feature)
@@ -204,12 +247,12 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
         var references = new List<FeatureReference>();
         foreach (var infoRef in feature.InformationReferences)
         {
-            if (string.IsNullOrWhiteSpace(infoRef.InformationRef))
+            if (string.IsNullOrWhiteSpace(infoRef.TargetId))
                 continue;
             references.Add(new FeatureReference
             {
                 Role = infoRef.Role,
-                TargetRef = infoRef.InformationRef,
+                TargetRef = infoRef.TargetId,
             });
         }
         return references;

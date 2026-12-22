@@ -207,6 +207,39 @@ public sealed class DepthBasisServiceTests : IDisposable
     }
 
     [Fact]
+    public void The_sonar_tool_gives_the_tide_adjusted_depth_the_pick_does()
+    {
+        var start = new EncDotNet.S100.DataModel.GeoPosition(0.05, 0.05);
+        using var rig = Sonar.SonarRig.Running();
+        rig.Charted = new(5, EncDotNet.S100.Navigation.ChartedDepthKind.DepthArea, VerticalDatum: Mllw);
+        rig.ReportPosition(start);
+        rig.Run(5);
+        var (entry, processor) = Cell("US5TEST7", Mllw);
+        var at = EncDotNet.S100.Geodesy.Wgs84Geodesy.GeodesicDestination(start, 0, 80);
+        var hit = new PickHit
+        {
+            FeatureType = "DepthArea",
+            FeatureRef = "1",
+            DatasetFileName = entry.DisplayName,
+            OwningProcessor = processor,
+            Attributes = [new PickAttribute { Code = "depthRangeMinimumValue", RawValue = "5", DepthMetresValue = 5 }],
+        };
+
+        var sonar = new EncDotNet.S100.Mcp.Tools.Sonar.SampleSonarDepthTool(
+            new EncDotNet.S100.Viewer.McpTools.Groups.ViewerLiveSonar(rig.Service, rig.Time, () => null)).Invoke(at);
+        Assert.True(sonar.TryGetValue(out var sampled));
+        var pick = new LocationDepthProbe().Evaluate(
+            [new(entry, processor)], [hit], at.Latitude, at.Longitude, rig.Charts.WaterLevel, viewTimeUtc: sampled!.ObservedAt.UtcDateTime).Depth;
+
+        Assert.NotNull(pick);
+        var level = pick.WaterLevelAt(sampled.ObservedAt.UtcDateTime);
+        Assert.NotNull(level);
+        Assert.Equal(pick.Base.DepthMeters, sampled.Charted?.DepthMeters);
+        Assert.Equal(level.Value.HeightMeters, sampled.WaterLevel?.HeightMeters);
+        Assert.Equal(pick.Base.DepthMeters + level.Value.HeightMeters, sampled.AdjustedChartedDepthMeters);
+    }
+
+    [Fact]
     public void Another_map_is_read_at_its_own_time_with_its_own_applied_adjustment()
     {
         // Split map step 3 §2.5: get_depth_basis and get_legend with a map
@@ -248,6 +281,8 @@ public sealed class DepthBasisServiceTests : IDisposable
             Asked.Add(map);
             return null;
         }
+
+        public bool IsUpdatingIn(MapViewId? map) => false;
 
         public event EventHandler? Changed { add { } remove { } }
     }

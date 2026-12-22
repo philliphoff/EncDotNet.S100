@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>An IAisMessageSource driver for the aisstream.io WebSocket AIS service, for EncDotNet.S100.DynamicSources.Ais. Needs your own aisstream.io API key; none is bundled. Uses only the .NET base class library (ClientWebSocket and System.Text.Json). Not affiliated with aisstream.io. Not for navigation.</Description>
+    <Description>An IAisMessageSource driver for the aisstream.io WebSocket AIS protocol, for EncDotNet.S100.DynamicSources.Ais: aisstream.io itself, which needs your own API key (none is bundled), or another service that speaks the protocol. Uses only the .NET base class library (ClientWebSocket and System.Text.Json). Not affiliated with aisstream.io. Not for navigation.</Description>
     <PackageTags>S-100;AIS;aisstream.io;WebSocket;vessel;IHO;hydrography</PackageTags>
   </PropertyGroup>
 

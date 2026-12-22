@@ -24,6 +24,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S122\EncDotNet.S100.Datasets.S122.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S124\EncDotNet.S100.Datasets.S124.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S125\EncDotNet.S100.Datasets.S125.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Datasets.S123\EncDotNet.S100.Datasets.S123.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S127\EncDotNet.S100.Datasets.S127.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S128\EncDotNet.S100.Datasets.S128.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.S129\EncDotNet.S100.Datasets.S129.csproj" />
@@ -45,6 +46,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Datasets.TropicalCyclones\EncDotNet.S100.Datasets.TropicalCyclones.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Datasets.Weather\EncDotNet.S100.Datasets.Weather.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters\EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ndbc\EncDotNet.S100.DynamicSources.Ndbc.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Nmea\EncDotNet.S100.DynamicSources.Nmea.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.ExchangeSets\EncDotNet.S100.ExchangeSets.csproj" />
@@ -55,6 +57,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Renderers.Skia\EncDotNet.S100.Renderers.Skia.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Specifications\EncDotNet.S100.Specifications.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Tides.Stations\EncDotNet.S100.Tides.Stations.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
   </ItemGroup>
 
 </Project>

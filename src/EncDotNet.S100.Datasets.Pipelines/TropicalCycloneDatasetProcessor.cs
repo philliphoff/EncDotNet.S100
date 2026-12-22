@@ -66,7 +66,8 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <see cref="FeatureInfo.FeatureRef"/> (the ATCF id), class and attributes,
 /// with the part that was picked as one of them, so a pick shows one storm.
 /// <see cref="HitTestFeatures"/> gives one hit per storm, on the part
-/// nearest the pick (points before lines before areas).
+/// nearest the pick (points before lines before areas). A pick on a render
+/// finds the storm where it drew it (<see cref="VectorPortrayalResult.DrawnFeatures"/>).
 /// </description></item>
 /// </list>
 /// </remarks>
@@ -105,13 +106,9 @@ public sealed class TropicalCycloneDatasetProcessor :
     private readonly DateTime[] _times;
     private readonly TimeSemantics _timeSemantics;
 
-    // What the last portrayal drew, for picks: the fixed parts, then the
-    // storm and its radii at the time.
-    private Drawn _drawn;
-
-    // How old the advisory was at the last portrayal, once stale (V28), for the
-    // pick card's stale line; null while current.
-    private TimeSpan? _staleAge;
+    // What is drawn without a time step, which the processor's own lookups
+    // answer for; a render's picks are its result's DrawnFeatures.
+    private readonly Drawn _undated;
 
     /// <summary>Reads the advisory at <paramref name="path"/>: a forecast zip or a folder of one storm's zips.</summary>
     /// <param name="path">The forecast zip or folder.</param>
@@ -152,7 +149,7 @@ public sealed class TropicalCycloneDatasetProcessor :
             TimeStepSelection.Continuous,
             lead > TimeSpan.Zero ? lead : null,
             StaleAfterIssue: advisory.IsFinal ? null : AdvisoryStaleAfter);
-        _drawn = Draw(timeStep: null);
+        _undated = Draw(timeStep: null, staleAge: null);
     }
 
     /// <summary>The spec every advisory reports: <c>TC/1.0.0</c>, this model's version.</summary>
@@ -262,9 +259,8 @@ public sealed class TropicalCycloneDatasetProcessor :
         cancellationToken.ThrowIfCancellationRequested();
         var palette = context?.Palette ?? PaletteType.Day;
         var zone = context?.DisplayTimeZone ?? TimeZoneInfo.Utc;
-        var drawn = Select(context?.TimeStep);
-        _staleAge = Advisory.IsFinal ? null : context?.TimeStepAge;
-        var (areas, track) = BuildInstructions(drawn, palette, zone, CultureInfo.CurrentCulture, context?.EcdisDisplay, _staleAge);
+        var drawn = Draw(context);
+        var (areas, track) = BuildInstructions(drawn, palette, zone, CultureInfo.CurrentCulture, context?.EcdisDisplay);
         VectorSubLayer[] subLayers =
         [
             new VectorSubLayer
@@ -310,6 +306,7 @@ public sealed class TropicalCycloneDatasetProcessor :
             LayerNames = [TropicalCycloneStyle.AreasLayerKey, TropicalCycloneStyle.TrackLayerKey],
             GeographicExtent = DrawnExtent(drawn.Parts),
             PreferLiveDrawing = true,
+            DrawnFeatures = new DrawnFeatureInfo(this, drawn),
         });
     }
 
@@ -335,7 +332,7 @@ public sealed class TropicalCycloneDatasetProcessor :
         cancellationToken.ThrowIfCancellationRequested();
 
         var bg = background ?? new RgbaColor(255, 255, 255, 255);
-        var drawn = Select(context?.TimeStep);
+        var drawn = Draw(context);
         var viewport = context?.Viewport;
         if (viewport is null && drawn.Parts.Length > 0)
         {
@@ -351,8 +348,7 @@ public sealed class TropicalCycloneDatasetProcessor :
 
         var palette = context?.Palette ?? PaletteType.Day;
         var (areas, track) = BuildInstructions(
-            drawn, palette, context?.DisplayTimeZone ?? TimeZoneInfo.Utc, CultureInfo.CurrentCulture, context?.EcdisDisplay,
-            Advisory.IsFinal ? null : context?.TimeStepAge);
+            drawn, palette, context?.DisplayTimeZone ?? TimeZoneInfo.Utc, CultureInfo.CurrentCulture, context?.EcdisDisplay);
         return Task.FromResult(HeadlessVectorRenderer.Render(
             [.. areas, .. track],
             new FeatureGeometryProvider<TropicalCyclonePart>(drawn.Parts),
@@ -374,13 +370,34 @@ public sealed class TropicalCycloneDatasetProcessor :
     /// <remarks>
     /// <paramref name="featureRef"/> is any part's id; the storm's own id,
     /// <see cref="StormId"/>, is the storm. Every part reports the storm, with
-    /// the part as its Picked part attribute. The parts are those the last
-    /// portrayal drew, so the storm and radii are at its time step.
+    /// the part as its Picked part attribute. The storm and radii are at the
+    /// advisory, as drawn without a time step.
     /// </remarks>
     public FeatureInfo? GetFeatureInfo(string featureRef)
     {
         ArgumentNullException.ThrowIfNull(featureRef);
-        var drawn = _drawn;
+        return InfoOf(_undated, featureRef);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The storm and radii at <paramref name="time"/>, and the advisory's age
+    /// then once it's stale (or now, when that's earlier);
+    /// <see langword="null"/> for a part that isn't drawn then.
+    /// </remarks>
+    public FeatureInfo? GetFeatureInfo(string featureRef, DateTime? time)
+    {
+        ArgumentNullException.ThrowIfNull(featureRef);
+        return InfoOf(DrawnAt(time), featureRef);
+    }
+
+    private Drawn DrawnAt(DateTime? time) =>
+        time is { } t
+            ? Draw(t, TimeSemantics.StaleAgeFromIssue(IssueTime, t, DateTime.UtcNow, _timeSemantics.StaleAfterIssue))
+            : _undated;
+
+    private FeatureInfo? InfoOf(Drawn drawn, string featureRef)
+    {
         var index = Array.FindIndex(drawn.Parts, p => string.Equals(p.Id, featureRef, StringComparison.OrdinalIgnoreCase));
         return index < 0 ? null : InfoOf(drawn, index);
     }
@@ -396,7 +413,12 @@ public sealed class TropicalCycloneDatasetProcessor :
     /// part picked; the 64, 50 and 34 kn radii by quadrant; and NHC's caution
     /// about the cone.
     /// </remarks>
-    public FeatureInfo? GetFeatureInfoAt(int ordinal) => InfoOf(_drawn, ordinal);
+    public FeatureInfo? GetFeatureInfoAt(int ordinal) => InfoOf(_undated, ordinal);
+
+    /// <inheritdoc />
+    /// <remarks>As <see cref="GetFeatureInfo(string, DateTime?)"/> for the part <see cref="EnumerateFeatures"/> lists there.</remarks>
+    public FeatureInfo? GetFeatureInfoAt(int ordinal, DateTime? time) =>
+        ordinal >= 0 && ordinal < _undated.Parts.Length ? GetFeatureInfo(_undated.Parts[ordinal].Id, time) : null;
 
     private FeatureInfo? InfoOf(Drawn drawn, int ordinal)
     {
@@ -404,7 +426,7 @@ public sealed class TropicalCycloneDatasetProcessor :
             return null;
         var part = drawn.Parts[ordinal];
         var attributes = Describe(Advisory, part, drawn.TimeStep, drawn.Storm);
-        if (_staleAge is { } age)
+        if (drawn.StaleAge is { } age)
             attributes.Insert(1, PickAttribute.StaleNotice(StaleText(Advisory, age)));
         return new FeatureInfo
         {
@@ -418,9 +440,10 @@ public sealed class TropicalCycloneDatasetProcessor :
     }
 
     /// <inheritdoc />
-    public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal)
+    public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) => GeometryOf(_undated.Parts, ordinal);
+
+    private static S100FeatureGeometry? GeometryOf(TropicalCyclonePart[] parts, int ordinal)
     {
-        var parts = _drawn.Parts;
         if (ordinal < 0 || ordinal >= parts.Length)
             return null;
         var part = parts[ordinal];
@@ -438,9 +461,12 @@ public sealed class TropicalCycloneDatasetProcessor :
     /// the storm and the forecast and best-track points first, then the
     /// tracks, then the radii from the 64 kt core out, then the cone.
     /// </remarks>
-    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters)
+    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+        HitTest(_undated.Parts, latitude, longitude, radiusMeters);
+
+    private static IReadOnlyList<FeatureGeometryHit> HitTest(
+        TropicalCyclonePart[] parts, double latitude, double longitude, double radiusMeters)
     {
-        var parts = _drawn.Parts;
         var hits = FeatureHitTester.HitTest(parts, latitude, longitude, radiusMeters);
         if (hits.Count == 0)
             return hits;
@@ -449,9 +475,10 @@ public sealed class TropicalCycloneDatasetProcessor :
     }
 
     /// <inheritdoc />
+    /// <remarks>The parts drawn without a time step: the storm and radii at the advisory.</remarks>
     public IEnumerable<FeatureSummary> EnumerateFeatures()
     {
-        var drawn = _drawn;
+        var drawn = _undated;
         var className = StormClassName(Advisory, drawn.Storm);
         for (var i = 0; i < drawn.Parts.Length; i++)
         {
@@ -616,24 +643,35 @@ public sealed class TropicalCycloneDatasetProcessor :
             ? advisory.StormAt(t)
             : advisory.StormAt(advisory.SynopticTime);
 
-    // What a portrayal at the time step draws; the last is kept for picks.
-    private Drawn Select(DateTime? timeStep)
-    {
-        var drawn = _drawn;
-        if (drawn.TimeStep == timeStep)
-            return drawn;
-        drawn = Draw(timeStep);
-        _drawn = drawn;
-        return drawn;
-    }
+    // What a portrayal draws: the fixed parts, then the storm and its radii at
+    // the time step, and how old the advisory is once stale (V28).
+    private Drawn Draw(RenderContext? context) =>
+        Draw(context?.TimeStep, Advisory.IsFinal ? null : context?.TimeStepAge);
 
-    private Drawn Draw(DateTime? timeStep)
+    private Drawn Draw(DateTime? timeStep, TimeSpan? staleAge)
     {
         var storm = StormOf(Advisory, timeStep);
-        return new Drawn(timeStep, storm, [.. _fixedParts, .. BuildTimedParts(Advisory, storm)]);
+        return new Drawn(timeStep, storm, [.. _fixedParts, .. BuildTimedParts(Advisory, storm)], staleAge);
     }
 
-    private sealed record Drawn(DateTime? TimeStep, TropicalCycloneStormAt? Storm, TropicalCyclonePart[] Parts);
+    private sealed record Drawn(DateTime? TimeStep, TropicalCycloneStormAt? Storm, TropicalCyclonePart[] Parts, TimeSpan? StaleAge);
+
+    /// <summary>The picks of one render: the storm and radii where it drew them (<see cref="VectorPortrayalResult.DrawnFeatures"/>).</summary>
+    private sealed class DrawnFeatureInfo(TropicalCycloneDatasetProcessor owner, Drawn drawn) : IDrawnFeatureInfoSource
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            HitTest(drawn.Parts, latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfo(string featureRef) => owner.InfoOf(drawn, featureRef);
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) => owner.InfoOf(drawn, ordinal);
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) => GeometryOf(drawn.Parts, ordinal);
+    }
 
     // The storm and its wind radii at the time: after the fixed parts, so
     // their ordinals don't move with the time.
@@ -744,8 +782,9 @@ public sealed class TropicalCycloneDatasetProcessor :
     // section's switches (V26) and the storm's label on the advisory's age
     // once it's stale (V29).
     private (IReadOnlyList<DrawingInstruction> Areas, IReadOnlyList<DrawingInstruction> Track) BuildInstructions(
-        Drawn drawn, PaletteType palette, TimeZoneInfo zone, CultureInfo culture, EcdisDisplaySettings? display, TimeSpan? staleAge)
+        Drawn drawn, PaletteType palette, TimeZoneInfo zone, CultureInfo culture, EcdisDisplaySettings? display)
     {
+        var staleAge = drawn.StaleAge;
         var areas = new List<DrawingInstruction>();
         var track = new List<DrawingInstruction>();
         var radii = TropicalCycloneStyle.IsShown(display, TropicalCycloneStyle.WindRadiiKey);
@@ -960,7 +999,7 @@ internal enum TropicalCyclonePartKind
 /// </summary>
 internal sealed record TropicalCyclonePart : IS100Feature
 {
-    private IReadOnlyDictionary<string, string>? _attributes;
+    private S100AttributeSet? _attributes;
 
     public required string Id { get; init; }
 
@@ -1004,11 +1043,9 @@ internal sealed record TropicalCyclonePart : IS100Feature
 
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings => Surfaces.Count > 0 ? Surfaces[0].InteriorRings : [];
 
-    public IReadOnlyDictionary<string, string> Attributes => _attributes ??= Advisory is null
-        ? new Dictionary<string, string>(StringComparer.Ordinal)
-        : TropicalCycloneDatasetProcessor.Describe(Advisory, this, timeStep: null, Advisory.StormAt(Advisory.SynopticTime)).ToDictionary(a => a.Code, a => a.RawValue, StringComparer.Ordinal);
-
-    public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+    public S100AttributeSet Attributes => _attributes ??= Advisory is null
+        ? S100AttributeSet.Empty
+        : S100AttributeSet.FromValues(TropicalCycloneDatasetProcessor.Describe(Advisory, this, timeStep: null, Advisory.StormAt(Advisory.SynopticTime)).Select(a => KeyValuePair.Create(a.Code, a.RawValue)));
 
     public static TropicalCyclonePart Point(string id, TropicalCyclonePartKind kind, string description, GeoPosition position, int drawingPriority, int pickRank) => new()
     {

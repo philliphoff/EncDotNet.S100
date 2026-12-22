@@ -22,10 +22,19 @@ Load `s100-gml-products` too; this skill records only S-125 specifics.
 
 ## Code map
 - Reader/model/FeatureXML/catalogue: `src/EncDotNet.S100.Datasets.S125/`
-  (`S125DatasetReader`, `S125Dataset`, `S125FeatureXmlSource`,
-  `S125PortrayalCatalogue` with `FetchRuleFallbackXmlResolver`).
+  (`S125DatasetReader`, `S125Dataset`; FeatureXML comes from Core's
+  `FeatureXmlWriter` over the dataset's `GmlPortrayalDataView`; the
+  processor opens the plain `VectorPortrayalCatalogue`, whose rule
+  resolver falls back to undeclared includes under `Rules/`).
 - S-101 AtoN portrayal: `S125AtonPortrayalProjection`,
-  `S125AtonLuaDataProvider`, `S125AtonLuaRuleExecutor` (same project).
+  `S125AtonPortrayalView` (an `IPortrayalDataView` decorator that
+  presents the projected aids), `S125AtonLuaRuleExecutor` (same
+  project). The rules run on Core's generic `PortrayalLuaDataProvider`
+  over that view, with the S-101 `FeatureCatalogue` as type resolver.
+  The projection is a library choice, not a portrayal workaround; the
+  aids pass applies `S125PortrayalWorkarounds.AidsPass`
+  (`s101.feature-name-usage`), matched against the S-101 catalogue and
+  listed by `GetPortrayalWorkaroundsAsync`.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S125DatasetProcessor.cs`.
 - Bundled FC/PC 1.0.0: `src/EncDotNet.S100.Specifications/content/S125/`.
 - Fixtures: `tests/datasets/S125/` (`derive-s125-from-enc.cs` builds
@@ -57,8 +66,8 @@ Load `s100-gml-products` too; this skill records only S-125 specifics.
 2. The reader classifies a child with an `xlink:href` (or
    `informationRef`) and no content as an information reference, not a
    simple attribute.
-3. `S125FeatureXmlSource` emits each reference as
-   `<RoleName informationRef="…"/>` under the feature and writes
+3. Core's `FeatureXmlWriter` emits each resolved reference as
+   `<RoleName informationRef="…"/>` (or `featureRef`) under the feature and writes
    `<Dataset><InformationTypes>`; upstream `AtoNStatusInformation.xsl`
    walks `/Dataset/InformationTypes/AtoNStatusInformation[@id=$ref]`.
 

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Query;
@@ -44,6 +45,7 @@ internal static class S100McpServerToolFactory
         DescribeFeatureTool describeFeature,
         DescribeFeatureTypeTool describeFeatureType,
         SampleTool sample,
+        SampleCrossSectionTool sampleCrossSection,
         IdentifyFeaturesTool identifyFeatures,
         NearestFeaturesTool nearestFeatures,
         QueryFeaturesTool queryFeatures,
@@ -51,12 +53,14 @@ internal static class S100McpServerToolFactory
         ListSpecsTool listSpecs,
         ListTimeStepsTool listTimeSteps,
         CheckRouteTool checkRoute,
-        PlanRouteTool planRoute)
+        PlanRouteTool planRoute,
+        RepairRouteTool repairRoute)
     {
         yield return McpToolsets.Assign(McpToolsets.Query, CreateListDatasetsTool(listDatasets));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateDescribeFeatureTool(describeFeature));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateDescribeFeatureTypeTool(describeFeatureType));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateSampleTool(sample));
+        yield return McpToolsets.Assign(McpToolsets.Query, CreateSampleCrossSectionTool(sampleCrossSection));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateIdentifyFeaturesTool(identifyFeatures));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateNearestFeaturesTool(nearestFeatures));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateQueryFeaturesTool(queryFeatures));
@@ -65,6 +69,7 @@ internal static class S100McpServerToolFactory
         yield return McpToolsets.Assign(McpToolsets.Query, CreateListTimeStepsTool(listTimeSteps));
         yield return McpToolsets.Assign(McpToolsets.Routes, CreateCheckRouteTool(checkRoute));
         yield return McpToolsets.Assign(McpToolsets.Routes, CreatePlanRouteTool(planRoute));
+        yield return McpToolsets.Assign(McpToolsets.Routes, CreateRepairRouteTool(repairRoute));
     }
 
     private static McpServerTool CreateListDatasetsTool(ListDatasetsTool inner)
@@ -250,6 +255,80 @@ internal static class S100McpServerToolFactory
             Description = description,
             SerializerOptions = JsonOptions,
         });
+    }
+
+    private static McpServerTool CreateSampleCrossSectionTool(SampleCrossSectionTool inner)
+    {
+        var description =
+            "Depth cross section along a straight line between two positions, such as across a channel: how wide the water is at a needed " +
+            "depth, and when. Charted depth and water level are read as 'sample' and check_route read them (S-102 first, else S-101 areas at " +
+            "their minimum depth; S-104, else a tide prediction where the host has them on), and added. Returns 'navigableWidthMeters' (the " +
+            "longest single stretch at least the needed depth; isAtLeast when it may be wider), 'stretches' with what ends each (too_shallow, " +
+            "danger, gap, line_end), 'gaps' with why (no_charted_depth, sounding_only, outside_water_level_time, danger), charted 'dangers' " +
+            "within 50 m, thinned 'samples', the sources, and 'confidence' (charted_depth_from_s101, datum_unconfirmed, water_level_predicted). " +
+            "A range or series in 'times' adds 'widths', the width at each step. Where the water level is on another datum, missing or NoData, " +
+            "depths are at chart datum and 'waterLevelReasons' says so. A time outside the water-level data returns time_out_of_range (as " +
+            "'sample' does) unless outOfRange=\"nearest\". Widths are along the line: draw it square to the channel. Not for navigation. Read-only.";
+
+        var del = ([Description("The start of the line: {\"latitude\":…,\"longitude\":…} or [lat, lon], decimal degrees WGS-84.")] JsonElement a,
+                   [Description("The end of the line, in the same shapes.")] JsonElement b,
+                   [Description("The depth the vessel needs, in metres. Give this or draftMeters.")] double? neededDepthMeters = null,
+                   [Description("Draft in metres: the needed depth is then draft + squat + required UKC.")] double? draftMeters = null,
+                   [Description("With draftMeters, the squat allowance in metres. Default 0.")] double? squatMeters = null,
+                   [Description("With draftMeters, the required under-keel clearance in metres. Default 0.")] double? requiredUkcMeters = null,
+                   [Description("Optional UTC ISO-8601 time of the water level. Omitted, it follows the host's map (SoundCharts: that map's view time), or in a headless host takes the first water-level step on the line, or now when no dataset has one; 'timeBasis' says which.")] DateTimeOffset? time = null,
+                   [Description("Optional temporal query JSON envelope for the width over time, beside the section at 'time': {\"kind\":\"range\",\"from\":\"…\",\"to\":\"…\"} (every 30 minutes) or {\"kind\":\"series\",\"from\":\"…\",\"to\":\"…\",\"stepSeconds\":600}; at most 500 times. An instant stands in for 'time'.")] string? times = null,
+                   [Description("When 'time' is outside the water-level data: \"error\" (default) returns time_out_of_range with the nearest step; \"nearest\" uses that step and sets timeStatus. Windows in 'times' are unaffected.")] string? outOfRange = null,
+                   [Description("The most samples to return: the ends and the shallowest of each run between. Default 50; 0 returns none. Widths always use every sample.")] int maxSamples = SampleCrossSectionTool.DefaultMaxSamples,
+                   [Description("SoundCharts with its map split: the map (an id from list_maps, such as 'map-2') whose view time to follow when time is omitted. Omit for the active map. A host with one map takes no map id.")] string? map = null,
+                   CancellationToken ct = default) =>
+            DispatchAsync(() => inner.InvokeAsync(
+                new SampleCrossSectionRequest(
+                    ParsePosition(a, nameof(a)),
+                    ParsePosition(b, nameof(b)),
+                    neededDepthMeters,
+                    draftMeters,
+                    squatMeters,
+                    requiredUkcMeters,
+                    time,
+                    ParseTimeQuery(times),
+                    ParseOutOfRange(outOfRange),
+                    maxSamples,
+                    map),
+                ct));
+
+        return McpServerTool.Create(del, new McpServerToolCreateOptions
+        {
+            Name = SampleCrossSectionTool.Name,
+            Description = description,
+            SerializerOptions = JsonOptions,
+            ReadOnly = true,
+            Idempotent = true,
+        });
+    }
+
+    // A position inside a value, as PositionArguments reads it; a string holding one is taken too.
+    private static GeoPosition ParsePosition(JsonElement element, string name)
+    {
+        try
+        {
+            if (element.ValueKind == JsonValueKind.String)
+            {
+                using var document = JsonDocument.Parse(element.GetString() ?? string.Empty);
+                element = document.RootElement.Clone();
+            }
+
+            if (PositionArguments.TryRead(element, out var latitude, out var longitude))
+            {
+                return new GeoPosition(latitude, longitude);
+            }
+        }
+        catch (JsonException)
+        {
+            // Reported below, with the parameter's name.
+        }
+
+        throw new ArgumentException($"{name} must be {{\"latitude\":…,\"longitude\":…}} or a [lat, lon] pair.", name);
     }
 
     private static McpServerTool CreateIdentifyFeaturesTool(IdentifyFeaturesTool inner)
@@ -656,9 +735,14 @@ internal static class S100McpServerToolFactory
             "static chart datum). It searches the same grid as get_navigability_grid, then keeps few waypoints. Returns the legs (distanceNm, " +
             "runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the shape append_waypoint takes, 'polyline' to pass to " +
             "check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops and the worst findings. " +
-            "With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
-            "deltaDistanceNm, legs, waypoints, polyline, check). In SoundCharts, routeName creates the primary route and returns its routeId. No tide " +
-            "gates or currents. Errors: no_route_planned (stop_not_navigable or no_navigable_way, with structured 'blockage' diagnostics). Not for navigation.";
+            "With window (requires check: true; same from/to/stepMinutes/constraints object as check_route, {} sweeps the S-104 range), sweeps departures " +
+            "across the primary route and every alternative and adds check.window (clearanceWindows, timingWindows, weatherWindows, combinedWindows and " +
+            "bestDeparture). With weather (same maxWindKnots/maxWaveHeightMeters/cyclones object as check_route), steers around forecast wind/wave " +
+            "exceedances, cyclone cones and weaker tested cyclone radii, hard-blocks must-review cyclone wind radii away from stops, and forwards weather " +
+            "into the trailing check. With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
+            "deltaDistanceNm, legs, waypoints, polyline, check). In SoundCharts, routeName creates the primary route and returns its routeId. Routing " +
+            "itself does not optimise around currents or tidal gates (use window.constraints to evaluate them on the planned corridors). Errors: " +
+            "no_route_planned (stop_not_navigable or no_navigable_way, with structured 'blockage' diagnostics). Not for navigation.";
 
         return McpServerTool.Create(new PlanRouteFunction(inner), new McpServerToolCreateOptions
         {
@@ -724,57 +808,68 @@ internal static class S100McpServerToolFactory
         // and each avoidZones[].center or avoidZones[].vertices[] element.
         static JsonNode? Point(string name, JsonNode? node)
         {
-            static JsonNode? One(JsonNode? n) => n is JsonArray { Count: 2 } pair && pair[0] is JsonValue && pair[1] is JsonValue
-                ? new JsonObject { ["latitude"] = pair[0]!.DeepClone(), ["longitude"] = pair[1]!.DeepClone() }
-                : n;
-
             if (string.Equals(name, "from", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "to", StringComparison.OrdinalIgnoreCase))
             {
-                return One(node);
+                return NormalizePointNode(node);
             }
 
             if (string.Equals(name, "via", StringComparison.OrdinalIgnoreCase) && node is JsonArray list)
             {
-                return new JsonArray([.. list.Select(item => One(item?.DeepClone()))]);
+                return new JsonArray([.. list.Select(item => NormalizePointNode(item?.DeepClone()))]);
             }
 
-            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase) && node is JsonArray zones)
+            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase))
             {
-                var normalized = new JsonArray();
-                foreach (var item in zones)
-                {
-                    if (item is JsonObject zoneObj)
-                    {
-                        var copy = new JsonObject();
-                        foreach (var (key, val) in zoneObj)
-                        {
-                            if (string.Equals(key, "center", StringComparison.OrdinalIgnoreCase))
-                            {
-                                copy[key] = One(val?.DeepClone());
-                            }
-                            else if (string.Equals(key, "vertices", StringComparison.OrdinalIgnoreCase) && val is JsonArray verts)
-                            {
-                                copy[key] = new JsonArray([.. verts.Select(v => One(v?.DeepClone()))]);
-                            }
-                            else
-                            {
-                                copy[key] = val?.DeepClone();
-                            }
-                        }
-
-                        normalized.Add((JsonNode)copy);
-                    }
-                    else
-                    {
-                        normalized.Add(item?.DeepClone());
-                    }
-                }
-
-                return normalized;
+                return NormalizeAvoidZonesNode(node);
             }
 
             return node;
         }
+    }
+
+    private static JsonNode? NormalizePointNode(JsonNode? n) =>
+        n is JsonArray { Count: 2 } pair && pair[0] is JsonValue && pair[1] is JsonValue
+            ? new JsonObject { ["latitude"] = pair[0]!.DeepClone(), ["longitude"] = pair[1]!.DeepClone() }
+            : n;
+
+    private static JsonNode? NormalizeAvoidZonesNode(JsonNode? node)
+    {
+        if (node is not JsonArray zones)
+        {
+            return node;
+        }
+
+        var normalized = new JsonArray();
+        foreach (var item in zones)
+        {
+            if (item is JsonObject zoneObj)
+            {
+                var copy = new JsonObject();
+                foreach (var (key, val) in zoneObj)
+                {
+                    if (string.Equals(key, "center", StringComparison.OrdinalIgnoreCase))
+                    {
+                        copy[key] = NormalizePointNode(val?.DeepClone());
+                    }
+                    else if (string.Equals(key, "vertices", StringComparison.OrdinalIgnoreCase) && val is JsonArray verts)
+                    {
+                        copy[key] = new JsonArray([.. verts.Select(v => NormalizePointNode(v?.DeepClone()))]);
+                    }
+                    else
+                    {
+                        copy[key] = val?.DeepClone();
+                    }
+                }
+
+                normalized.Add((JsonNode)copy);
+            }
+            else
+            {
+                normalized.Add(item?.DeepClone());
+            }
+        }
+
+        return normalized;
     }
 
     /// <summary><c>plan_route</c> as an <see cref="AIFunction"/> whose schema and binding are <see cref="PlanRouteRequest"/>'s.</summary>
@@ -788,6 +883,174 @@ internal static class S100McpServerToolFactory
 
         protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
             await DispatchAsync(() => inner.InvokeAsync(ReadPlanRouteRequest(arguments), cancellationToken)).ConfigureAwait(false);
+    }
+
+    private static McpServerTool CreateRepairRouteTool(RepairRouteTool inner)
+    {
+        var description =
+            "Surgically repairs an existing route (given as 'polyline' or a SoundCharts host route via 'routeId' / active route) without replanning clean legs. " +
+            "Checks the route away from its departure and arrival against charts (land, shoals, dangers, structures, low bridges with vessel.airDraftMeters), " +
+            "in-force S-101 prohibited areas / areas to be avoided / traffic separation zones (unless turned off in limits.areaKindsOff), " +
+            "active S-124 navigational warnings (on by default in avoid: [\"warnings\"]), and any caller-supplied avoidZones (polygons or circles, mode \"hard\" or \"soft\"). " +
+            "Clean legs keep their exact original waypoints with zero grids built; only stretches with findings or avoidZone intersections are locally detoured on a fine patch grid and spliced back. " +
+            "Set useWaterLevel: true to apply loaded S-104 or tide-prediction water levels on repair patch grids. " +
+            "Returns changed, distanceNm, deltaDistanceNm, initialFindingCount, remainingFindingCount, per-leg status, 'waypoints' in append_waypoint shape, 'polyline' for check_route, " +
+            "and with check (default true) a short check_route summary. In SoundCharts, routeName creates the repaired route and returns its routeId. Not for navigation.";
+
+        return McpServerTool.Create(new RepairRouteFunction(inner), new McpServerToolCreateOptions
+        {
+            Name = RepairRouteTool.Name,
+            Description = description,
+            SerializerOptions = JsonOptions,
+        });
+    }
+
+    /// <summary>The <c>repair_route</c> input schema: <see cref="RepairRouteRequest"/>'s properties and descriptions, with <c>polyline</c> as JSON text.</summary>
+    internal static JsonElement RepairRouteInputSchema { get; } = CreateRepairRouteInputSchema();
+
+    private static JsonElement CreateRepairRouteInputSchema()
+    {
+        var schema = AIJsonUtilities.CreateJsonSchema(
+            typeof(RepairRouteRequest),
+            serializerOptions: JsonOptions,
+            inferenceOptions: new AIJsonSchemaCreateOptions { IncludeSchemaKeyword = false });
+        var node = JsonNode.Parse(schema.GetRawText())!.AsObject();
+        var properties = node["properties"]!.AsObject();
+        properties[CheckRoutePolylineArgument] = new JsonObject
+        {
+            ["description"] =
+                "Polyline JSON: {\"vertices\":[[lat,lon],...],\"corridorWidthMeters\":w?}; each pair of consecutive vertices is a leg. " +
+                "WGS-84 decimal degrees. Takes precedence over routeId.",
+            ["type"] = "string",
+        };
+        node.Remove("required");
+        RemoveNullDefaults(node);
+        using var doc = JsonDocument.Parse(node.ToJsonString());
+        return doc.RootElement.Clone();
+    }
+
+    /// <summary>Reads a <see cref="RepairRouteRequest"/> from <c>repair_route</c>'s arguments.</summary>
+    /// <param name="arguments">The call's arguments, by name.</param>
+    /// <returns>The request.</returns>
+    /// <exception cref="ArgumentException">The polyline isn't a polyline.</exception>
+    /// <exception cref="JsonException">An argument has the wrong type.</exception>
+    internal static RepairRouteRequest ReadRepairRouteRequest(IEnumerable<KeyValuePair<string, object?>> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var body = new JsonObject();
+        GeoPolyline? polyline = null;
+        foreach (var (name, value) in arguments)
+        {
+            var node = value switch
+            {
+                null => null,
+                JsonElement element => JsonNode.Parse(element.GetRawText()),
+                JsonNode n => n.DeepClone(),
+                _ => JsonSerializer.SerializeToNode(value, JsonOptions.GetTypeInfo(value.GetType())),
+            };
+
+            if (string.Equals(name, CheckRoutePolylineArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                polyline = ParsePolylineNode(node);
+                continue;
+            }
+
+            if (node is JsonValue text && text.TryGetValue<string>(out var json) && json.TrimStart() is ['{' or '[', ..]
+                && !string.Equals(name, "routeName", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(name, "routeId", StringComparison.OrdinalIgnoreCase))
+            {
+                node = JsonNode.Parse(json);
+            }
+
+            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase))
+            {
+                node = NormalizeAvoidZonesNode(node);
+            }
+
+            body[name] = node;
+        }
+
+        var request = body.Deserialize(JsonOptions.GetTypeInfo(typeof(RepairRouteRequest))) as RepairRouteRequest
+            ?? throw new JsonException("repair_route takes an object of arguments.");
+        return request with { Polyline = polyline };
+    }
+
+    private static GeoPolyline? ParsePolylineNode(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is JsonValue textVal && textVal.TryGetValue<string>(out var str))
+        {
+            if (string.IsNullOrWhiteSpace(str))
+            {
+                return null;
+            }
+
+            node = JsonNode.Parse(str);
+        }
+
+        if (node is JsonArray rawVertices)
+        {
+            node = new JsonObject { ["vertices"] = NormalizeVerticesToPairs(rawVertices) };
+        }
+        else if (node is JsonObject obj && obj["vertices"] is JsonArray verts)
+        {
+            var copy = obj.DeepClone().AsObject();
+            copy["vertices"] = NormalizeVerticesToPairs(verts);
+            node = copy;
+        }
+
+        return node is null ? null : ParsePolyline(node.ToJsonString());
+
+        static JsonArray NormalizeVerticesToPairs(JsonArray vertices)
+        {
+            var normalized = new JsonArray();
+            foreach (var v in vertices)
+            {
+                if (v is JsonObject pt)
+                {
+                    JsonNode? lat = null;
+                    JsonNode? lon = null;
+                    foreach (var (k, val) in pt)
+                    {
+                        if (string.Equals(k, "latitude", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "lat", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lat = val;
+                        }
+                        else if (string.Equals(k, "longitude", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "lon", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lon = val;
+                        }
+                    }
+
+                    if (lat is not null && lon is not null)
+                    {
+                        normalized.Add((JsonNode)new JsonArray(lat.DeepClone(), lon.DeepClone()));
+                        continue;
+                    }
+                }
+
+                normalized.Add(v?.DeepClone());
+            }
+
+            return normalized;
+        }
+    }
+
+    /// <summary><c>repair_route</c> as an <see cref="AIFunction"/> whose schema and binding are <see cref="RepairRouteRequest"/>'s.</summary>
+    private sealed class RepairRouteFunction(RepairRouteTool inner) : AIFunction
+    {
+        public override string Name => RepairRouteTool.Name;
+
+        public override JsonElement JsonSchema => RepairRouteInputSchema;
+
+        public override JsonSerializerOptions JsonSerializerOptions => JsonOptions;
+
+        protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
+            await DispatchAsync(() => inner.InvokeAsync(ReadRepairRouteRequest(arguments), cancellationToken)).ConfigureAwait(false);
     }
 
     private static McpServerTool CreateListSpecsTool(ListSpecsTool inner)

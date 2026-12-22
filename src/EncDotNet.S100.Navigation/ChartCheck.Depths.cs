@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Navigation;
@@ -202,7 +203,7 @@ public sealed partial class ChartCheck
             IReadOnlyList<int>? band = null;
             foreach (var area in shallow)
             {
-                if (PlanarGeometry.Contains(area.Surfaces, position) && InBand(_cellIndex[area.Cell], band ??= Band(position)))
+                if (GeoGeometry.Contains(area.Surfaces, position) && InBand(_cellIndex[area.Cell], band ??= Band(position)))
                 {
                     return true;
                 }

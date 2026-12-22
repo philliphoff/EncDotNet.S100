@@ -41,6 +41,15 @@ public sealed class S201Dataset
     /// </summary>
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
+    /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S201-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
     /// <summary>Feature instances contained in the dataset.</summary>
     public required IReadOnlyList<S201Feature> Features { get; init; }
 
@@ -114,7 +123,7 @@ public sealed class S201Dataset
 
             foreach (var target in Features)
             {
-                if (string.Equals(target.Id, reference.TargetRef, StringComparison.Ordinal))
+                if (string.Equals(target.Id, reference.TargetId, StringComparison.Ordinal))
                     yield return target;
             }
         }
@@ -142,7 +151,7 @@ public sealed class S201Dataset
 
             foreach (var target in InformationTypes)
             {
-                if (string.Equals(target.Id, reference.InformationRef, StringComparison.Ordinal))
+                if (string.Equals(target.Id, reference.TargetId, StringComparison.Ordinal))
                     yield return target;
             }
         }
@@ -183,32 +192,39 @@ public sealed class S201Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups, each containing sub-attribute values.</summary>
-    public required IReadOnlyList<S201ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => ComplexAttributes;
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
-    /// Information-type association references (e.g. <c>AtoNStatus</c>
-    /// bindings to <see cref="S201InformationType"/> instances such as
-    /// <c>AtonStatusInformation</c>, <c>PositioningInformation</c>,
-    /// <c>SpatialQuality</c>, <c>AtoNFixingMethod</c>). Preserved so XSLT
-    /// portrayal rules can resolve cross-references.
+    /// Every association of the feature, in encoded order (S-100 Part 10b
+    /// §10b-11.4.1). <see cref="InformationReferences"/> and
+    /// <see cref="FeatureReferences"/> split them by target.
     /// </summary>
-    public required IReadOnlyList<S201InformationReference> InformationReferences { get; init; }
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 
     /// <summary>
-    /// Feature-to-feature association references (e.g.
-    /// <c>theParentFeature</c> / <c>theSubordinateFeature</c> on the
-    /// <c>Structure/Equipment</c> association — S-201 Edition 2.0.0
-    /// Annex A). Preserved so callers and portrayal rules can navigate
-    /// equipment-on-structure or aggregation relationships.
+    /// The associations whose target is an information type (e.g.
+    /// <c>AtoNStatus</c> bindings to <see cref="S201InformationType"/>
+    /// instances such as <c>AtonStatusInformation</c>,
+    /// <c>PositioningInformation</c>, <c>SpatialQuality</c>,
+    /// <c>AtoNFixingMethod</c>). Preserved so XSLT portrayal rules can
+    /// resolve cross-references.
     /// </summary>
-    public required IReadOnlyList<S201FeatureReference> FeatureReferences { get; init; }
+    public required IReadOnlyList<GmlReference> InformationReferences { get; init; }
+
+    /// <summary>
+    /// The associations whose target is not an information type in the
+    /// dataset: feature-to-feature references (e.g. <c>theParentFeature</c> /
+    /// <c>theSubordinateFeature</c> on the <c>Structure/Equipment</c>
+    /// association — S-201 Edition 2.0.0 Annex A).
+    /// </summary>
+    public required IReadOnlyList<GmlReference> FeatureReferences { get; init; }
 }
 
 /// <summary>
@@ -224,55 +240,15 @@ public sealed class S201InformationType : IS100InformationType
     /// <summary>The information type code (e.g. <c>"AtonStatusInformation"</c>).</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S201ComplexAttribute> ComplexAttributes { get; init; }
-}
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S201ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-}
-
-/// <summary>
-/// A reference from a feature to an information type instance,
-/// represented in S-201 GML as a child element bearing an
-/// <c>xlink:href</c> attribute that resolves to an information type's
-/// gml:id (e.g. <c>AtoNStatus</c>, <c>Positioning</c>,
-/// <c>AtoNFixingMethod</c>, <c>SpatialQuality</c>).
-/// </summary>
-public sealed class S201InformationReference
-{
-    /// <summary>The role / association name (e.g. <c>"AtoNStatus"</c>).</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The referenced information type's gml:id (without leading <c>#</c>).</summary>
-    public required string InformationRef { get; init; }
-}
-
-/// <summary>
-/// A reference from a feature to another feature, represented in S-201
-/// GML as a child element bearing an <c>xlink:href</c> attribute that
-/// resolves to a feature's gml:id (e.g. <c>theParentFeature</c>,
-/// <c>theSubordinateFeature</c>, <c>peer</c>). Used for the S-201
-/// <c>Structure/Equipment</c> aggregation, <c>Aggregations</c>, and
-/// <c>Associations</c> roles defined in the Edition 2.0.0 Feature
-/// Catalogue.
-/// </summary>
-public sealed class S201FeatureReference
-{
-    /// <summary>The role / association name (e.g. <c>"theParentFeature"</c>).</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The referenced feature's gml:id (without leading <c>#</c>).</summary>
-    public required string TargetRef { get; init; }
+    /// <summary>
+    /// The associations of the information type, in encoded order (S-100
+    /// Part 10b §10b-11.4.1).
+    /// </summary>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }

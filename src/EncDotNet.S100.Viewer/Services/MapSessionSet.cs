@@ -33,7 +33,9 @@ namespace EncDotNet.S100.Viewer.Services;
 /// Each map also has its own water level adjustment, from its own time (split
 /// map step 3 §2.5): the set keeps one per map (<see cref="SetDepthAdjustment"/>)
 /// and renders each session with the presentation it's given, carrying that
-/// map's adjustment in place of the presentation's own.
+/// map's adjustment in place of the presentation's own, and that map's id
+/// (<see cref="MapPresentationState.MapId"/>), so a live source whose features
+/// depend on the view draws each map's own (#1836).
 /// </para>
 /// </remarks>
 internal sealed class MapSessionSet
@@ -635,14 +637,19 @@ internal sealed class MapSessionSet
 
         /// <summary>
         /// <paramref name="presentation"/> with this map's water level
-        /// adjustment in place of its own; the last one built is reused, so a
-        /// map keeps one presentation until either changes.
+        /// adjustment in place of its own, and this map's id, so a live source
+        /// draws the features in this map's view (#1836); the last one built
+        /// is reused, so a map keeps one presentation until either changes.
         /// </summary>
         public MapPresentationState Presentation(MapPresentationState presentation)
         {
             var adjustment = set.DepthAdjustmentOf(Id);
-            if (ReferenceEquals(presentation.DepthAdjustment, adjustment))
+            if (ReferenceEquals(presentation.DepthAdjustment, adjustment)
+                && string.Equals(presentation.MapId, Id.Value, StringComparison.Ordinal))
+            {
                 return presentation;
+            }
+
             if (_derived is { } derived
                 && ReferenceEquals(_derivedFrom, presentation)
                 && ReferenceEquals(derived.DepthAdjustment, adjustment))
@@ -651,7 +658,7 @@ internal sealed class MapSessionSet
             }
 
             _derivedFrom = presentation;
-            _derived = presentation.WithDepthAdjustment(adjustment);
+            _derived = presentation.WithDepthAdjustment(adjustment).WithMapId(Id.Value);
             return _derived;
         }
 

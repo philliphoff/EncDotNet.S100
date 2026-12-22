@@ -134,14 +134,14 @@ public sealed class S124NavigationalWarning
 
     private static S124NavwarnPreamble ProjectPreamble(S124InformationType p, ProjectionContext ctx)
     {
-        var msiBlock = p.ComplexAttributes.FirstOrDefault(c =>
+        var msiBlock = p.Attributes.Complex.FirstOrDefault(c =>
             string.Equals(c.Code, "messageSeriesIdentifier", StringComparison.OrdinalIgnoreCase));
         var msi = msiBlock is null ? null : ProjectMessageSeriesIdentifier(msiBlock, p.Id, ctx);
 
         // Edition 2.0.0 gives the general area and title as complex
         // attributes with a text per language; the first is used.
         var generalArea = p.Attributes.GetValueOrDefault("generalArea")
-            ?? Complex(p, "generalArea")?.SubAttributes.GetValueOrDefault("locationName.text");
+            ?? PathValue(Complex(p, "generalArea")?.SubAttributes, "locationName", "text");
         var title = p.Attributes.GetValueOrDefault("title")
             ?? Complex(p, "navwarnTitle")?.SubAttributes.GetValueOrDefault("text");
 
@@ -160,18 +160,19 @@ public sealed class S124NavigationalWarning
             PublicationTime = AttributeParser.TryParseDateTimeOffset(p.Attributes.GetValueOrDefault("publicationTime"), ctx, p.Id, "publicationTime"),
             CancellationDate = AttributeParser.TryParseDateTimeOffset(p.Attributes.GetValueOrDefault("cancellationDate"), ctx, p.Id, "cancellationDate"),
             NavwarnTypeGeneral = Code(p.Attributes, "navwarnTypeGeneral", ctx, p.Id),
-            NavwarnTypeGeneralName = p.Attributes.GetValueOrDefault("navwarnTypeGeneral") is { Length: > 0 } general
+            NavwarnTypeGeneralName = (Labelled(p.Attributes, "navwarnTypeGeneral")?.Label
+                ?? p.Attributes.GetValueOrDefault("navwarnTypeGeneral")) is { Length: > 0 } general
                 && !int.TryParse(general, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)
                     ? general.Trim()
                     : null,
             ExtraAttributes = ExtraAttributes.ExcludeKnown(p.Attributes,
                 "generalArea", "locality", "title", "NAVAREA", "navarea",
                 "NAVTEX", "navtex", "promulgatingAuthority", "publicationTime",
-                "cancellationDate", "navwarnTypeGeneral", "navwarnTypeGeneral.code"),
+                "cancellationDate", "navwarnTypeGeneral"),
         };
     }
 
-    private static S124MessageSeriesIdentifier ProjectMessageSeriesIdentifier(S124ComplexAttribute block, string relatedId, ProjectionContext ctx)
+    private static S124MessageSeriesIdentifier ProjectMessageSeriesIdentifier(S100Attribute block, string relatedId, ProjectionContext ctx)
     {
         var sub = block.SubAttributes;
         return new S124MessageSeriesIdentifier
@@ -186,18 +187,28 @@ public sealed class S124NavigationalWarning
         };
     }
 
-    private static S124ComplexAttribute? Complex(S124InformationType info, string code) =>
-        info.ComplexAttributes.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+    private static S100Attribute? Complex(S124InformationType info, string code) =>
+        info.Attributes.Complex.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// An enumeration or code list value: its <c>code</c> attribute
-    /// (Edition 2.0.0, kept as <c>"&lt;name&gt;.code"</c>), else the value
-    /// itself (Edition 1.0.0 writes the number).
+    /// The first value of <paramref name="leaf"/> inside the first
+    /// <paramref name="complex"/> of <paramref name="attributes"/>, for
+    /// Edition 2.0.0's nested complex attributes (<c>information/text</c>).
     /// </summary>
-    private static int? Code(IReadOnlyDictionary<string, string> attributes, string name, ProjectionContext ctx, string relatedId) =>
-        attributes.TryGetValue(name + ".code", out var code)
-            ? AttributeParser.TryParseInt(code, ctx, relatedId, name)
-            : AttributeParser.TryParseInt(attributes.GetValueOrDefault(name), ctx, relatedId, name);
+    private static string? PathValue(S100AttributeSet? attributes, string complex, string leaf) =>
+        attributes?.FirstComplex(complex)?.SubAttributes.GetValueOrDefault(leaf);
+
+    /// <summary>
+    /// An enumeration or code list value: its listed-value code, whether
+    /// given in the <c>code</c> attribute beside the label (Edition 2.0.0,
+    /// S-100 Part 10b §10b-8.2.4) or as the text (Edition 1.0.0).
+    /// </summary>
+    private static int? Code(S100AttributeSet attributes, string name, ProjectionContext ctx, string relatedId) =>
+        AttributeParser.TryParseInt(attributes.GetValueOrDefault(name), ctx, relatedId, name);
+
+    // The first value of the attribute that carries both a code and a label.
+    private static S100Attribute? Labelled(S100AttributeSet attributes, string name) =>
+        attributes.FirstOrDefault(a => !a.IsComplex && a.Code == name && a.Label is not null);
 
     private static IReadOnlyList<S124WarningReference> ResolveReferences(S124Dataset dataset, ProjectionContext ctx)
     {
@@ -211,13 +222,13 @@ public sealed class S124NavigationalWarning
                 Id = i.Id,
                 ReferenceCategory = Code(i.Attributes, "referenceCategory", ctx, i.Id),
                 MessageReference = i.Attributes.GetValueOrDefault("messageReference"),
-                Warnings = i.ComplexAttributes
+                Warnings = i.Attributes.Complex
                     .Where(c => string.Equals(c.Code, "messageSeriesIdentifier", StringComparison.OrdinalIgnoreCase))
                     .Select(c => ProjectMessageSeriesIdentifier(c, i.Id, ctx))
                     .ToArray(),
                 NoMessageOnHand = AttributeParser.TryParseBool(i.Attributes.GetValueOrDefault("noMessageOnHand"), ctx, i.Id, "noMessageOnHand"),
                 ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
-                    "referenceCategory", "referenceCategory.code", "messageReference", "noMessageOnHand"),
+                    "referenceCategory", "messageReference", "noMessageOnHand"),
             });
         }
         return b;
@@ -250,13 +261,13 @@ public sealed class S124NavigationalWarning
         string? navwarnType = null;
         int? navwarnTypeCode = null;
         var information = new List<S124WarningText>();
-        var winfo = f.ComplexAttributes.FirstOrDefault(c =>
+        var winfo = f.Attributes.Complex.FirstOrDefault(c =>
             string.Equals(c.Code, "warningInformation", StringComparison.OrdinalIgnoreCase));
         if (winfo is not null)
         {
-            warningText = winfo.SubAttributes.GetValueOrDefault("information.text")
+            warningText = PathValue(winfo.SubAttributes, "information", "text")
                 ?? winfo.SubAttributes.GetValueOrDefault("information");
-            foreach (var group in (winfo as S124ComplexAttribute)?.Groups ?? [])
+            foreach (var group in winfo.SubAttributes.Complex)
             {
                 if (string.Equals(group.Code, "information", StringComparison.OrdinalIgnoreCase)
                     && group.SubAttributes.GetValueOrDefault("text") is { } text)
@@ -268,8 +279,11 @@ public sealed class S124NavigationalWarning
             }
             if (information.Count == 0 && warningText is not null)
                 information.Add(new S124WarningText(null, warningText));
-            navwarnType = winfo.SubAttributes.GetValueOrDefault("navwarnTypeDetails") is { Length: > 0 } type ? type.Trim() : null;
-            navwarnTypeCode = int.TryParse(winfo.SubAttributes.GetValueOrDefault("navwarnTypeDetails.code"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var code)
+            // Edition 2.0.0 gives the code and label; text-only producers the label.
+            var details = Labelled(winfo.SubAttributes, "navwarnTypeDetails");
+            var typeText = details is null ? winfo.SubAttributes.GetValueOrDefault("navwarnTypeDetails") : details.Label;
+            navwarnType = typeText is { Length: > 0 } ? typeText.Trim() : null;
+            navwarnTypeCode = int.TryParse(details?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var code)
                 ? code
                 : null;
         }
@@ -316,7 +330,7 @@ public sealed class S124NavigationalWarning
     private static IReadOnlyList<S124DateRange> ProjectValidity(S124Feature f, ProjectionContext ctx)
     {
         var ranges = new List<S124DateRange>();
-        foreach (var range in f.ComplexAttributes.Where(c => string.Equals(c.Code, "fixedDateRange", StringComparison.OrdinalIgnoreCase)))
+        foreach (var range in f.Attributes.Complex.Where(c => string.Equals(c.Code, "fixedDateRange", StringComparison.OrdinalIgnoreCase)))
         {
             var sub = range.SubAttributes;
             var start = Moment(sub, "dateStart", "timeOfDayStart", ctx, f.Id);
@@ -331,9 +345,9 @@ public sealed class S124NavigationalWarning
     // Edition 2.0.0: <dateStart><S100:date>…</S100:date></dateStart> plus an
     // optional timeOfDayStart (S-100 Time, UTC). Edition 1.0.0: the date or
     // date-time as the element's text.
-    private static DateTimeOffset? Moment(IReadOnlyDictionary<string, string> sub, string dateName, string timeName, ProjectionContext ctx, string relatedId)
+    private static DateTimeOffset? Moment(S100AttributeSet sub, string dateName, string timeName, ProjectionContext ctx, string relatedId)
     {
-        var date = sub.GetValueOrDefault(dateName) ?? sub.GetValueOrDefault(dateName + ".date");
+        var date = sub.GetValueOrDefault(dateName);
         if (string.IsNullOrWhiteSpace(date))
             return null;
         var time = sub.GetValueOrDefault(timeName);
@@ -375,11 +389,11 @@ public sealed class S124NavigationalWarning
         var text = f.Attributes.GetValueOrDefault("text");
         if (text is null)
         {
-            var ca = f.ComplexAttributes.FirstOrDefault(c =>
+            var ca = f.Attributes.Complex.FirstOrDefault(c =>
                 string.Equals(c.Code, "textContent", StringComparison.OrdinalIgnoreCase));
             if (ca is not null)
                 text = ca.SubAttributes.GetValueOrDefault("text")
-                    ?? ca.SubAttributes.Values.FirstOrDefault();
+                    ?? ca.SubAttributes.FirstValues.Values.FirstOrDefault();
         }
 
         return new S124TextPlacement

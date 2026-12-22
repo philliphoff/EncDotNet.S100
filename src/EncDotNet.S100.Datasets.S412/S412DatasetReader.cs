@@ -46,6 +46,10 @@ internal static class S412DatasetReader
         var root = doc.Root
             ?? throw new InvalidOperationException("S-412 GML document has no root element.");
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
 
@@ -69,7 +73,7 @@ internal static class S412DatasetReader
             if (FeatureTypeCodes.Contains(element.Name.LocalName))
                 features.Add(ParseFeature(element, s100Ns, axisOrder));
             else if (InformationTypeCodes.Contains(element.Name.LocalName))
-                informationTypes.Add(ParseInformationType(element, s100Ns));
+                informationTypes.Add(ParseInformationType(element));
         }
 
         return new S412Dataset
@@ -80,6 +84,7 @@ internal static class S412DatasetReader
             Features = features,
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -109,7 +114,7 @@ internal static class S412DatasetReader
     private static S412Feature ParseFeature(XElement element, XNamespace s100Ns, GmlAxisOrder axisOrder)
     {
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, s100Ns, axisOrder);
-        var (simple, complex, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S412Feature
         {
@@ -120,23 +125,22 @@ internal static class S412DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simple,
-            ComplexAttributes = complex,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
-    private static S412InformationType ParseInformationType(XElement element, XNamespace s100Ns)
+    private static S412InformationType ParseInformationType(XElement element)
     {
-        var (simple, complex, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S412InformationType
         {
             Id = element.Attribute(GmlNamespaces.Gml + "id")?.Value ?? "",
             TypeCode = element.Name.LocalName,
-            Attributes = simple,
-            ComplexAttributes = complex,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -177,114 +181,6 @@ internal static class S412DatasetReader
         }
 
         return (geometryType, points, curves, exteriorRing, interiorRings);
-    }
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S412ComplexAttribute>, IReadOnlyList<GmlReference>) ParseAttributes(
-        XElement element, XNamespace s100Ns)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S412ComplexAttribute>();
-        var refs = new List<GmlReference>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            if (localName is "geometry" or "boundedBy"
-                || child.Name.Namespace == GmlNamespaces.Gml
-                || child.Name.Namespace == s100Ns)
-                continue;
-
-            // xlink:href cross-reference: the element's local name is the
-            // association role (dataProviderInformation in FC 1.1.0).
-            if (child.Attribute(XLinkNs + "href")?.Value is { } href)
-            {
-                refs.Add(new GmlReference
-                {
-                    Role = localName,
-                    Href = href,
-                    ArcRole = child.Attribute(XLinkNs + "arcrole")?.Value,
-                });
-                continue;
-            }
-
-            if (LeafValue(child, s100Ns) is { } value)
-            {
-                if (value.Length > 0)
-                    simple[localName] = value;
-            }
-            else if (ParseComplex(child, s100Ns) is { } attribute)
-            {
-                complex.Add(attribute);
-            }
-        }
-
-        return (simple, complex, refs);
-    }
-
-    /// <summary>
-    /// Parses a complex attribute: its leaves into
-    /// <see cref="S412ComplexAttribute.SubAttributes"/> and each nested complex
-    /// attribute into <see cref="S412ComplexAttribute.Groups"/>, its leaves also
-    /// copied up under dotted keys.
-    /// </summary>
-    private static S412ComplexAttribute? ParseComplex(XElement element, XNamespace s100Ns)
-    {
-        var subAttributes = new Dictionary<string, string>();
-        List<S412ComplexAttribute>? groups = null;
-
-        foreach (var sub in element.Elements())
-        {
-            if (sub.Attribute(XLinkNs + "href") is not null)
-                continue;
-
-            if (LeafValue(sub, s100Ns) is { } value)
-            {
-                if (value.Length > 0)
-                    subAttributes.TryAdd(sub.Name.LocalName, value);
-                continue;
-            }
-
-            if (ParseComplex(sub, s100Ns) is not { } group)
-                continue;
-
-            (groups ??= []).Add(group);
-            foreach (var (code, nested) in group.SubAttributes)
-                subAttributes.TryAdd(sub.Name.LocalName + "." + code, nested);
-        }
-
-        return subAttributes.Count == 0
-            ? null
-            : new S412ComplexAttribute
-            {
-                Code = element.Name.LocalName,
-                SubAttributes = subAttributes,
-                Groups = (IReadOnlyList<S412ComplexAttribute>?)groups ?? [],
-            };
-    }
-
-    /// <summary>
-    /// The value of a simple attribute or sub-attribute, or <c>null</c> when
-    /// <paramref name="element"/> is a complex one. An enumeration's value is
-    /// its <c>code</c> attribute (S-100 Part 10b 5.0 writes the label as the
-    /// text). An <c>S100_TruncatedDate</c> wrapper (<c>dateStart</c> holding
-    /// <c>S100:date</c>) yields the date text.
-    /// </summary>
-    private static string? LeafValue(XElement element, XNamespace s100Ns)
-    {
-        if (!element.HasElements)
-        {
-            return element.Attribute("code")?.Value is { Length: > 0 } code
-                ? code.Trim()
-                : element.Value.Trim();
-        }
-
-        using var children = element.Elements().GetEnumerator();
-        children.MoveNext();
-        var only = children.Current;
-        return !children.MoveNext() && only.Name.Namespace == s100Ns && !only.HasElements
-            ? only.Value.Trim()
-            : null;
     }
 
     private static bool IsDatasetName(XName name, XNamespace datasetNs) =>

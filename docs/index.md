@@ -29,10 +29,11 @@ It includes:
 | **S-102** | Bathymetric Surfaces | HDF5 | Bundled FC & PC; Coverage (Lua) | ✅ | — | [Datasets.S102](../src/EncDotNet.S100.Datasets.S102/README.md) |
 | **S-104** | Water Level Information | HDF5 | Bundled FC; SoundCharts portrayal (Ed 2.0.0 defines no PC) | ✅ (gridded & stations) | — | [Datasets.S104](../src/EncDotNet.S100.Datasets.S104/README.md) |
 | **S-111** | Surface Currents | HDF5 | Bundled FC & PC; Coverage arrows | ✅ (gridded & stations) | — | [Datasets.S111](../src/EncDotNet.S100.Datasets.S111/README.md) |
-| **S-122** | Marine Protected Areas | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S122](../src/EncDotNet.S100.Datasets.S122/README.md) |
+| **S-122** | Marine Protected Areas | GML | Bundled FC & PC; Lua | ✅ | — | [Datasets.S122](../src/EncDotNet.S100.Datasets.S122/README.md) |
+| **S-123** | Marine Radio Services | GML | Bundled FC & PC; Lua (Part 9A) | ✅ | — | [Datasets.S123](../src/EncDotNet.S100.Datasets.S123/README.md) |
 | **S-124** | Navigational Warnings | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S124](../src/EncDotNet.S100.Datasets.S124/README.md) |
 | **S-125** | Marine Aids to Navigation | GML | Bundled FC & PC (XSLT status flags) + S-101 Lua AtoN projection | ✅ | AtoN portrayal projection onto S-101 Lua rules | [Datasets.S125](../src/EncDotNet.S100.Datasets.S125/README.md) |
-| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S127](../src/EncDotNet.S100.Datasets.S127/README.md) |
+| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; Lua | ✅ | — | [Datasets.S127](../src/EncDotNet.S100.Datasets.S127/README.md) |
 | **S-128** | Catalogue of Nautical Products | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S128](../src/EncDotNet.S100.Datasets.S128/README.md) |
 | **S-129** | Under Keel Clearance Management | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S129](../src/EncDotNet.S100.Datasets.S129/README.md) |
 | **S-131** | Marine Harbour Infrastructure | GML | Bundled FC & PC; Lua (Part 9A; no headless PNG) | ✅ | — | [Datasets.S131](../src/EncDotNet.S100.Datasets.S131/README.md) |
@@ -57,6 +58,7 @@ navigation, and draws it with its own styles. See
 | Surface analyses | WPC coded surface bulletins (`CODSUS`) | [Datasets.Weather](../src/EncDotNet.S100.Datasets.Weather/README.md#surface-analyses) |
 | Buoy and coastal station observations | NOAA NDBC, fetched live | [DynamicSources.Ndbc](../src/EncDotNet.S100.DynamicSources.Ndbc/README.md) |
 | Own-ship wind | NMEA 0183 | [DynamicSources.Nmea](../src/EncDotNet.S100.DynamicSources.Nmea/README.md) |
+| Live vessel targets | AIS (Open Waters, aisstream.io or custom driver) | [DynamicSources.Ais](../src/EncDotNet.S100.DynamicSources.Ais/README.md) |
 
 ## How the pieces fit
 
@@ -100,9 +102,19 @@ flowchart LR
   cells, update cells and exchange sets, and ISO 8211 files, with EncDotNet.
 - [SoundCharts for ArcGIS](../external/EncDotNet.ArcGIS/docs/index.md): show
   S-100 charts in ArcGIS Pro, with the add-in built on these libraries.
+- [Route planning and navigability](route-planning.md): navigability grids,
+  snapping stops to navigable water, A* route planning around hazards,
+  regulated areas, warnings, weather and directed traffic lanes, surgical
+  route repair, alternatives and bottleneck diagnostics.
 - [Route checks and under-keel clearance](route-checks.md): what each route
   finding means, UKC and confidence, wind, wave and tropical cyclone checks,
   and the RTZ and S-421 route formats.
+- [How a route check works](how-a-route-check-works.md): which dataset feeds
+  each check, the time and keel rules, the verdict and each check's status.
+- [AIS vessel tracking](ais-tracking.md): live AIS targets (Open Waters,
+  aisstream.io, local NMEA `!AIVDM`/`!AIVDO`, and gRPC add-ins), multi-source target
+  tracking, dead reckoning, CPA/TCPA encounters, headless and Mapsui
+  rendering, and writing custom AIS drivers.
 
 **Tasks**
 

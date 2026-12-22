@@ -31,8 +31,10 @@ framework abstractions.
 ## Code map
 - `src/EncDotNet.S100.Datasets.S201/` — `S201DatasetReader`,
   `S201Dataset` (`ResolveReferencedFeatures` /
-  `ResolveReferencedInformationTypes`), `S201FeatureXmlSource`,
-  `S201PortrayalCatalogue`, `S201ListedValueIndex`, typed
+  `ResolveReferencedInformationTypes`), `S201ListedValueDataView`
+  (data-view decorator, the `s201.listed-value-codes` workaround in
+  `S201PortrayalWorkarounds` on `PortrayalProfiles.S201`),
+  `S201ListedValueIndex`, typed
   `DataModel/S201AtonInventory` + `S201AtonObject` hierarchy,
   `Validation/S201AtonRules`.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S201DatasetProcessor.cs`.
@@ -85,23 +87,28 @@ framework abstractions.
   `theSubordinateFeature`; the typed model accepts both. Preserve role
   names verbatim; strip the leading `#` from targets.
 - The reader classifies after parsing against known info-type ids;
-  unknown targets default to feature references. FeatureXML emits
-  `<Role informationRef="…"/>` vs `<Role featureRef="…"/>` so XSLT can
-  tell them apart.
+  unknown targets default to feature references. FeatureXML (Core's
+  `FeatureXmlWriter`) emits `<Role informationRef="…"/>` vs
+  `<Role featureRef="…"/>` so XSLT can tell them apart; a reference whose
+  target isn't in the dataset isn't written.
 
 ## Portrayal
-XSLT; top-level `main_PaperChart.xsl` (discovered via
-`ruleType="TopLevelTemplate"`), sub-templates `*_PAPER_CHART.xsl` via
-`xsl:include`.
+XSLT; top-level `main_PaperChart.xsl` (rule id `26`), sub-templates
+`*_PAPER_CHART.xsl` via `xsl:include`. The catalogue is the plain
+`VectorPortrayalCatalogue`; `PortrayalProfiles.S201` names
+`main_PaperChart` as the entry rule, so it stays the one that runs if a
+catalogue adds other top-level rules.
 
 ## Pitfalls
 - Real datasets carry **listed-value labels**
   (`Starboard-Hand Lateral Mark`), but the upstream XSLT predicates
   match **numeric codes** (`buoyShape=1`). Keep the label in the
-  dataset model; `S201FeatureXmlSource` normalises label → code via
-  `S201ListedValueIndex` (FC-derived, unknowns pass through) only when
-  writing FeatureXML. Without it, features fall back to generic
-  symbols such as `BOYGEN03`.
+  dataset model; `S201ListedValueDataView` (H3 workaround
+  `s201.listed-value-codes` on `PortrayalProfiles.S201`)
+  normalises label → code via `S201ListedValueIndex` (FC-derived, unknowns
+  pass through) for both engines, and adds the IALA-A `buoyShape` /
+  `colour` defaults a category-only buoy or beacon needs. Without it,
+  features fall back to generic symbols such as `BOYGEN03`.
 - Real-dataset tests are gated by `S201_REAL_DATASET_PATH`
   (`S201RealDatasetTests`, `Assert.SkipUnless`). Never commit samples
   from `s-201tool.gla-rad.org` (unclear licence); fixtures are

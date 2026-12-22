@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <AddinId>sample.ais.simulator</AddinId>
+    <AddinVersion>1.0.0</AddinVersion>
+    <AddinDisplayName>Sample Out-of-Proc AIS Simulator</AddinDisplayName>
+    <AddinDescription>Reference out-of-process gRPC AIS add-in streaming synthetic vessels over UDS.</AddinDescription>
+    <AddinPublisher>SoundCharts</AddinPublisher>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Ais\EncDotNet.S100.Addins.Sdk.Ais.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Position\EncDotNet.S100.Addins.Sdk.Position.csproj" />
+    <!-- A package reference brings the generator and the targets; a project reference needs both named. -->
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\EncDotNet.S100.Addins.Sdk\build\EncDotNet.S100.Addins.Sdk.targets" />
+
+</Project>

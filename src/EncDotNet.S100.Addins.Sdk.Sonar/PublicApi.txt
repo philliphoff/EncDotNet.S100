@@ -1,0 +1,63 @@
+namespace EncDotNet.S100.Addins.Sdk.Sonar
+{
+    public interface ISonarSession<out TOptions>
+        where out TOptions :  class
+    {
+        TOptions Options { get; }
+        EncDotNet.S100.Addins.Protocol.Sonar.V1.SonarSubscribeRequest Raw { get; }
+        void ReportPing(EncDotNet.S100.Addins.Sdk.Sonar.SonarPing ping);
+        System.Threading.Tasks.ValueTask ReportPingAsync(EncDotNet.S100.Addins.Sdk.Sonar.SonarPing ping, System.Threading.CancellationToken cancellationToken = default);
+        void SetStatus(EncDotNet.S100.Addins.Sdk.Sonar.SonarProviderState state, string? message = null);
+    }
+    public static class SonarAddinBuilderExtensions
+    {
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddSonarProvider<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TProvider>(this EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder)
+            where TProvider : EncDotNet.S100.Addins.Sdk.Sonar.SonarProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider { }
+    }
+    public sealed class SonarMotion : System.IEquatable<EncDotNet.S100.Addins.Sdk.Sonar.SonarMotion>
+    {
+        public SonarMotion() { }
+        public double? HeaveMetres { get; init; }
+        public double? PitchDegrees { get; init; }
+        public double? RollDegrees { get; init; }
+    }
+    public sealed class SonarPing
+    {
+        public SonarPing() { }
+        public required float MaxRangeMetres { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Sonar.SonarMotion? Motion { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Sonar.SonarReturn> Returns { get; init; }
+        public required float SectorWidthDegrees { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public abstract class SonarProvider
+    {
+        public virtual bool IsMotionCompensated { get; }
+        public virtual bool IsSimulated { get; }
+        public abstract string Model { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
+    }
+    public enum SonarProviderState
+    {
+        Connecting = 0,
+        Streaming = 1,
+        Error = 2,
+    }
+    public abstract class SonarProvider<TOptions> : EncDotNet.S100.Addins.Sdk.Sonar.SonarProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        protected SonarProvider() { }
+        protected virtual System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Sdk.Sonar.SonarPing> ReadAsync(EncDotNet.S100.Addins.Sdk.Sonar.ISonarSession<TOptions> session, System.Threading.CancellationToken cancellationToken) { }
+        protected virtual System.Threading.Tasks.Task RunAsync(EncDotNet.S100.Addins.Sdk.Sonar.ISonarSession<TOptions> session, System.Threading.CancellationToken cancellationToken) { }
+    }
+    public readonly struct SonarReturn : System.IEquatable<EncDotNet.S100.Addins.Sdk.Sonar.SonarReturn>
+    {
+        public SonarReturn(float ForwardMetres, float StarboardMetres, float DepthMetres) { }
+        public float? Confidence { get; init; }
+        public float DepthMetres { get; init; }
+        public float ForwardMetres { get; init; }
+        public bool IsInWaterTarget { get; init; }
+        public float StarboardMetres { get; init; }
+        public float? UncertaintyMetres { get; init; }
+    }
+}

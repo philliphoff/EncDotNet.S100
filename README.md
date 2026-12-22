@@ -88,8 +88,10 @@ checks a passage against synthetic charts, depths, water levels, areas and
 warnings with `RouteChecker`.
 
 For non-visual C# services and QA pipelines, start with
-[Validating datasets in C#](docs/validation.md) and
-[Headless feature inspection and spatial queries](docs/headless-api.md).
+[Validating datasets in C#](docs/validation.md),
+[Headless feature inspection and spatial queries](docs/headless-api.md),
+[Route planning and navigability](docs/route-planning.md) and
+[AIS vessel tracking](docs/ais-tracking.md).
 
 ## Choosing an entry point
 
@@ -114,10 +116,11 @@ and every product with a ✅ below ships a normative validation rule pack.
 | **S-102** | Bathymetric Surfaces | HDF5 | Bundled FC & PC; Coverage (Lua) | ✅ | — |
 | **S-104** | Water Level Information | HDF5 | Bundled FC; SoundCharts portrayal (Ed 2.0.0 defines no PC) | ✅ (gridded & stations) | — |
 | **S-111** | Surface Currents | HDF5 | Bundled FC & PC; Arrow symbology | ✅ (gridded & stations) | — |
-| **S-122** | Marine Protected Areas | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-122** | Marine Protected Areas | GML | Bundled FC & PC; Lua | ✅ | — |
+| **S-123** | Marine Radio Services | GML | Bundled FC & PC; Lua (Part 9A) | ✅ | — |
 | **S-124** | Navigational Warnings | GML | Bundled FC & PC; XSLT | ✅ | — |
 | **S-125** | Marine Aids to Navigation | GML | Bundled FC & PC (XSLT status flags) + S-101 Lua AtoN projection | ✅ | AtoN portrayal projection onto S-101 Lua rules |
-| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; Lua | ✅ | — |
 | **S-128** | Catalogue of Nautical Products | GML | Bundled FC & PC; XSLT | ✅ | — |
 | **S-129** | Under Keel Clearance Management | GML | Bundled FC & PC; XSLT | ✅ | — |
 | **S-131** | Marine Harbour Infrastructure | GML | Bundled FC & PC; Lua (Part 9A; no headless PNG) | ✅ | — |
@@ -240,9 +243,10 @@ offline basemap (Natural Earth land; OpenStreetMap optional). Headline features:
   next-startup detection and reporting of unclean shutdowns.
 - **Live overlays** through the dynamic-feature-source abstraction —
   an own-ship glyph with true-scale hull + arrowhead + CCRP cross at
-  zoom, plus an **AIS-target overlay** backed by the
-  [aisstream.io](https://aisstream.io) WebSocket service and rendered
-  with a per-class palette using the same hull/arrowhead vocabulary.
+  zoom, plus an **AIS-target overlay** that combines your own receiver,
+  [Open Waters](https://openwaters.io/ais/), [aisstream.io](https://aisstream.io),
+  remote endpoints and add-ins,
+  rendered with a per-class palette using the same hull/arrowhead vocabulary.
 - **Optional MCP server** (off by default) exposing the loaded
   datasets to AI agents.
 - **NATO Additional Military Layers** (AML) cells, drawn with
@@ -378,10 +382,11 @@ split into focused packages.
 | **EncDotNet.S100.Datasets.S102** | S-102 bathymetry reader, coverage pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S104** | S-104 water level reader, station-series writer (including tide predictions), coverage pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S111** | S-111 surface currents reader, coverage pipeline (per-feature arrow symbology), validation pack. |
-| **EncDotNet.S100.Datasets.S122** | S-122 marine protected areas reader, XSLT portrayal pipeline, validation pack. |
+| **EncDotNet.S100.Datasets.S122** | S-122 marine protected areas reader, Lua portrayal pipeline, validation pack. |
+| **EncDotNet.S100.Datasets.S123** | S-123 marine radio services reader, typed model with radio information, validation pack. |
 | **EncDotNet.S100.Datasets.S124** | S-124 navigational warnings reader, XSLT portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S125** | S-125 marine aids to navigation reader (with typed AtoN projection and xlink-resolved status), XSLT portrayal of status indications plus AtoN symbology via the S-101 Lua rules, validation pack. |
-| **EncDotNet.S100.Datasets.S127** | S-127 marine resources and services reader, XSLT portrayal pipeline, validation pack. |
+| **EncDotNet.S100.Datasets.S127** | S-127 marine resources and services reader, Lua portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S128** | S-128 catalogue of nautical products reader (with typed `DataModel` projection), XSLT portrayal, validation pack. |
 | **EncDotNet.S100.Datasets.S129** | S-129 under keel clearance reader, XSLT portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S131** | S-131 marine harbour infrastructure reader, Lua portrayal pipeline (GML+Lua hybrid), validation pack. |
@@ -402,7 +407,7 @@ split into focused packages.
 
 | Package | Description |
 |---|---|
-| **EncDotNet.S100.Navigation** | Leg ETAs and `RouteChecker`, which checks a route against the chart, navigational warnings, regulated areas, the under-keel clearance (charted depth from S-102 or S-101 plus S-104 or predicted water level, minus draft and squat, at each sample's ETA), and forecast wind, waves and tropical cyclone wind radii. Depends only on Core. |
+| **EncDotNet.S100.Navigation** | Route planning (`RoutePlanner`, `NavigabilityGrid`, `NavigableSnap`), leg ETAs, tidal-gate timing checks (`TimingCheck`) and `RouteChecker` (chart, navigational warnings, regulated areas, under-keel clearance from S-102/S-101 plus S-104 or predicted water level, forecast wind, waves and tropical cyclone wind radii). Depends only on Core. See [Route planning and navigability](docs/route-planning.md) and [How a route check works](docs/how-a-route-check-works.md). |
 | **EncDotNet.S100.Routes.Rtz** | RTZ route plan reader and writer (IEC 61174 Annex S, versions 1.0, 1.1 and 1.2), keeping unknown attributes and vendor extensions for round trips. Depends only on Core. |
 | **EncDotNet.S100.Tides** | Harmonic tide prediction at a station: height at a time, a series at a fixed step, and high and low waters, for NOAA's 37 standard constituents and the 83 further ones it lists at some stations. Equilibrium arguments and node factors from Schureman (SP 98). No dependencies. Not for navigation. |
 | **EncDotNet.S100.Tides.Stations** | Tide station catalogue for `EncDotNet.S100.Tides`: NOAA CO-OPS reference and subordinate stations with constituents, offsets and datums (MLLW, MLW, MHW, MHHW, LAT, HAT), a cheap check for newer NOAA data, an offline JSON cache that is also the format for your own stations, stations near a point or in a box, and predictions on an S-100 vertical datum with their provenance. Not for navigation. |
@@ -427,8 +432,9 @@ the plan.
 
 | Package | Description |
 |---|---|
-| **EncDotNet.S100.DynamicSources.Ais** | Decoder-agnostic AIS dynamic feature source: per-MMSI cache, ITU-R M.1371-aligned aging, projection to `DynamicFeature` with sentinel-collapsed motion. See [its README](src/EncDotNet.S100.DynamicSources.Ais/README.md). |
-| **EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo** | Production driver implementing `IAisMessageSource` over [aisstream.io](https://aisstream.io)'s WebSocket service, a third-party service that needs your own API key. BCL-only (no third-party AIS or WebSocket deps). See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md). |
+| **EncDotNet.S100.DynamicSources.Ais** | Decoder-agnostic AIS dynamic feature source: per-MMSI cache, ITU-R M.1371-aligned aging, projection to `DynamicFeature` with sentinel-collapsed motion. See [its README](src/EncDotNet.S100.DynamicSources.Ais/README.md) and [AIS vessel tracking](docs/ais-tracking.md). |
+| **EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo** | Driver implementing `IAisMessageSource` over [aisstream.io](https://aisstream.io)'s WebSocket protocol, for aisstream.io (which needs an API key and shuts down on 31 December 2026) or another service that speaks it. BCL-only (no third-party AIS or WebSocket deps). See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md). |
+| **EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters** | Driver implementing `IAisMessageSource` over the [Open Waters](https://openwaters.io/ais/) AIS stream, a third-party service that needs no key. BCL-only. See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/README.md). |
 | **EncDotNet.S100.DynamicSources.Ndbc** | NOAA NDBC buoy and C-MAN observations as a dynamic feature source: station table, `realtime2` parser, viewport-gated polling with backoff and ageing, and a station-model glyph (wind barb and wave height) built with the portrayal toolkit. Not for navigation. See [its README](src/EncDotNet.S100.DynamicSources.Ndbc/README.md). |
 | **EncDotNet.S100.DynamicSources.Nmea** | Own-ship wind, water and air temperature and pressure from NMEA 0183 as a dynamic feature source: true wind from `MWD` or derived from apparent wind and the vessel's motion, drawn as a wind barb next to own ship; relative wind labelled as such. Not for navigation. See [its README](src/EncDotNet.S100.DynamicSources.Nmea/README.md). |
 | **EncDotNet.S100.Nmea** | Minimal NMEA 0183 reader: checksums, talker-agnostic `MWV`, `MWD`, `MTW`, `XDR`, `HDT`, `HDG`, `VHW`, `RMC` and `VTG`, true wind from apparent, and stream, replay-file, TCP and UDP line sources. See [its README](src/EncDotNet.S100.Nmea/README.md). |

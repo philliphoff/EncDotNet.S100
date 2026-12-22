@@ -45,15 +45,19 @@ internal sealed class DynamicSourcePickService : IDynamicSourcePickService
     {
         ArgumentNullException.ThrowIfNull(hit);
         var info = DynamicSourceProcessor.Describe(hit.Source, hit.Feature, CultureInfo.CurrentCulture);
+        var isOwnShip = hit.Source is OwnShip.OwnShipSource;
+        IReadOnlyList<PickSection> sections = isOwnShip
+            ? BuildOwnShipSections(info.Sections, hit.Feature)
+            : info.Sections;
         var context = new PickContext
         {
-            // An overlay source has no product of its own; own-ship's position
-            // and motion come from the ship's instruments.
-            Spec = new SpecRef(SpecName.Nmea, default),
+            // An overlay source has no product of its own: own ship is
+            // SoundCharts' own, not an instrument's NMEA data.
+            Spec = new SpecRef(isOwnShip ? SpecName.OwnShip : SpecName.Nmea, default),
             FeatureRef = info.FeatureRef,
             FeatureType = info.FeatureType,
             Attributes = info.Attributes,
-            Sections = info.Sections,
+            Sections = sections,
         };
         return new PickHit
         {
@@ -62,8 +66,77 @@ internal sealed class DynamicSourcePickService : IDynamicSourcePickService
             FeatureRef = info.FeatureRef,
             Attributes = info.Attributes,
             Geometry = info.Geometry,
-            Sections = info.Sections,
+            Sections = sections,
             Actions = PickActionRegistry.Default.ActionsFor(context),
         };
+    }
+
+    private static IReadOnlyList<PickSection> BuildOwnShipSections(
+        IReadOnlyList<PickSection> existing,
+        EncDotNet.S100.DynamicSources.DynamicFeature feature)
+    {
+        var hasVessel = false;
+        var result = new List<PickSection>(existing.Count + 1);
+        foreach (var section in existing)
+        {
+            if (section is VesselSection vessel)
+            {
+                hasVessel = true;
+                result.Add(BuildOwnShipSection(vessel, feature));
+            }
+            else
+            {
+                result.Add(section);
+            }
+        }
+
+        if (!hasVessel)
+        {
+            var synthetic = new VesselSection(
+                Name: null,
+                Mmsi: null,
+                CourseOverGroundDegrees: feature.Motion?.CourseOverGround?.TotalDegrees,
+                HeadingDegrees: feature.Motion?.Heading?.TotalDegrees,
+                SpeedOverGroundKnots: feature.Motion?.SpeedOverGround?.TotalKnots,
+                LengthMetres: feature.VesselGeometry is { LengthMetres: > 0 } g ? g.LengthMetres : null,
+                BeamMetres: feature.VesselGeometry is { BeamMetres: > 0 } b ? b.BeamMetres : null);
+            result.Insert(0, BuildOwnShipSection(synthetic, feature));
+        }
+
+        return result;
+    }
+
+    private static OwnShip.OwnShipSection BuildOwnShipSection(
+        VesselSection vessel,
+        EncDotNet.S100.DynamicSources.DynamicFeature feature)
+    {
+        var attrs = feature.Attributes;
+        var isSimulated = !attrs.TryGetValue("isSimulated", out var simObj) || simObj is not false;
+        var sourceName = attrs.TryGetValue("providerName", out var nameObj) && nameObj is string name && !string.IsNullOrWhiteSpace(name)
+            ? name
+            : attrs.TryGetValue("providerId", out var idObj) && idObj is string id && !string.IsNullOrWhiteSpace(id)
+                ? id
+                : null;
+        var quality = attrs.TryGetValue("quality", out var qObj) && qObj is string q && !string.IsNullOrWhiteSpace(q) ? q : null;
+        double? accuracy = attrs.TryGetValue("horizontalAccuracyMetres", out var accObj) && accObj is double acc && double.IsFinite(acc)
+            ? acc
+            : null;
+        var isStale = attrs.TryGetValue("isStale", out var staleObj) && staleObj is true;
+        DateTimeOffset? receivedAt = attrs.TryGetValue("receivedAtUtc", out var rxObj) && rxObj is DateTimeOffset rx
+            ? rx
+            : isSimulated ? null : feature.LastUpdated;
+        int? satellites = attrs.TryGetValue("satellitesInUse", out var satObj) && satObj is int sats ? sats : null;
+        double? hdop = attrs.TryGetValue("hdop", out var hdopObj) && hdopObj is double h && double.IsFinite(h) ? h : null;
+
+        return OwnShip.OwnShipSection.From(
+            vessel,
+            isSimulated,
+            sourceName,
+            quality,
+            accuracy,
+            isStale,
+            receivedAt,
+            satellites,
+            hdop);
     }
 }

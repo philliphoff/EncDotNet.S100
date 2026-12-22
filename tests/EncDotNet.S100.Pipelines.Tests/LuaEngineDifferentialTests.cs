@@ -35,6 +35,11 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// what that divergence changes in the corpus.
 /// </para>
 /// <para>
+/// The GML products portrayed through Lua (S-131, and the S-125 aids through
+/// the S-101 rules) are in the corpus, with the synthetic S-131 data-view
+/// fixture that exercises shared geometry, rings and spatial quality.
+/// </para>
+/// <para>
 /// Committed fixtures always run. Real data runs when its environment
 /// variable is set and is skipped otherwise: <c>ENCDOTNET_S101_BASE_CELL</c>,
 /// <c>ENCDOTNET_S57_BASE_CELL</c>, <c>ENC_DOTNET_PERF_REAL_S101</c> (a
@@ -70,6 +75,57 @@ public sealed class LuaEngineDifferentialTests
     {
         var path = Path.Combine(DatasetsRoot(), relativePath);
         await AssertSameOutputAsync(path, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// The GML products portrayed through Lua, S-131 with its own rules and
+    /// the S-125 aids with the S-101 rules, run on the generic Part 13 host
+    /// (<c>PortrayalLuaDataProvider</c>). Every fixture but the ones in
+    /// <see cref="GmlFixturesWithoutLua"/> must reach the rules on both
+    /// engines, so the corpus comparison never passes by comparing nothing.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(GmlLuaCells))]
+    public async Task GmlLuaCell_ReachesTheRulesOnBothEngines(string relativePath)
+    {
+        var path = Path.Combine(DatasetsRoot(), relativePath);
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var luaCSharp = await PortrayAsync(path, LuaEngineKind.LuaCSharp, cancellationToken);
+        var moonSharp = await PortrayAsync(path, LuaEngineKind.MoonSharp, cancellationToken);
+
+        Assert.Null(luaCSharp.Error);
+        Assert.Null(moonSharp.Error);
+        if (GmlFixturesWithoutLua.Contains(relativePath))
+        {
+            Assert.Empty(luaCSharp.Output);
+            Assert.Empty(moonSharp.Output);
+            return;
+        }
+
+        Assert.NotEmpty(luaCSharp.Output);
+        Assert.Equal(Hash(luaCSharp.Output), Hash(moonSharp.Output));
+    }
+
+    /// <summary>S-125 fixtures with no aid the S-101 rules portray (an area-only dataset).</summary>
+    private static readonly HashSet<string> GmlFixturesWithoutLua = new(StringComparer.Ordinal) { "S125/aton_surface.gml" };
+
+    public static TheoryData<string> GmlLuaCells
+    {
+        get
+        {
+            var root = DatasetsRoot();
+            var cells = new TheoryData<string>();
+            foreach (var dir in new[] { "S131", "S125", "PortrayalDataView" })
+            {
+                foreach (var file in Directory.EnumerateFiles(Path.Combine(root, dir), "*.gml").Order(StringComparer.Ordinal))
+                {
+                    cells.Add(Path.GetRelativePath(root, file).Replace('\\', '/'));
+                }
+            }
+
+            return cells;
+        }
     }
 
     [Fact]
@@ -144,9 +200,11 @@ public sealed class LuaEngineDifferentialTests
         var differing = luaCSharp.Output.Keys
             .Where(f => !luaCSharp.Output[f].SequenceEqual(moonSharp.Output.GetValueOrDefault(f) ?? [], StringComparer.Ordinal))
             .ToList();
-        Assert.Equal(["72"], differing);
-        Assert.All(luaCSharp.Output["72"], item => Assert.Contains("TextInstruction:Q WRY 25m15/6M", item, StringComparison.Ordinal));
-        Assert.All(moonSharp.Output["72"], item => Assert.Contains("TextInstruction:Q RWY 25m15/6M", item, StringComparison.Ordinal));
+        // Emits are recorded as Lua names the feature: 44 is record 72, the
+        // 44th feature of the cell.
+        Assert.Equal(["44"], differing);
+        Assert.All(luaCSharp.Output["44"], item => Assert.Contains("TextInstruction:Q WRY 25m15/6M", item, StringComparison.Ordinal));
+        Assert.All(moonSharp.Output["44"], item => Assert.Contains("TextInstruction:Q RWY 25m15/6M", item, StringComparison.Ordinal));
     }
 
     private static async Task AssertSameOutputAsync(string path, CancellationToken cancellationToken)
@@ -264,6 +322,7 @@ public sealed class LuaEngineDifferentialTests
             "S57/**/*.000",
             "S131/*.gml",
             "S125/*.gml",
+            "PortrayalDataView/*.gml",
             "S102/*.h5",
         ];
 

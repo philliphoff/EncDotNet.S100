@@ -122,8 +122,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
 
         // Bind the notification overlay to the DI-managed notification
         // service so background services can surface notifications.
-        NotificationHost.ItemsSource =
-            App.Services.GetRequiredService<Services.Notifications.INotificationService>().Active;
+        var notifications = App.Services.GetRequiredService<Services.Notifications.INotificationService>();
+        NotificationHost.ItemsSource = notifications.Active;
+        notifications.Announced += (_, text) => NotificationHost.Announce(text);
 
         _viewModel = viewModel;
         _libraryImporter = libraryImporter;
@@ -133,6 +134,18 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         _fileDialog = fileDialog;
         _exchangeSetService = exchangeSetService;
         _updateNotificationCoordinator = updateNotificationCoordinator;
+
+        // Own ship (own-ship UX design P1, P3): the right rail's button, and
+        // its keys while it's selected on the map. Attached ahead of the
+        // Timeline's and the route editor's keys so ←/→ and Ctrl+Z steer and
+        // undo own ship while it's selected.
+        if (App.Services.GetService<OwnShipMapViewModel>() is { } ownShipRail)
+        {
+            OwnShipRail.DataContext = ownShipRail;
+            OwnShipRail.IsVisible = true;
+        }
+        if (App.Services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>() is { } ownShipEditor)
+            Tools.OwnShipKeys.Attach(this, ownShipEditor, IsMapKeyScope);
 
         // Timeline keys (#708 C8): ←/→ step, Home/End, N, +/−/0 and T, while
         // the map, the Timeline or nothing has focus (never while typing).
@@ -145,12 +158,19 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             _viewModel.RoutesService,
             IsMapKeyScope);
 
+        // Enter finishes and Backspace takes back the active tool's input; never while typing.
+        Tools.MapToolKeys.Attach(this, _viewModel.MapTools.ToolCommitCommand, _viewModel.MapTools.ToolBackstepCommand);
+
         // Measure keys (#1130, D20): G geometry, Delete clears, Ctrl+C (⌘C) copies.
         Tools.MeasureKeys.Attach(
             this,
             _viewModel.MapTools.MeasureSession,
             _viewModel.MapTools.MeasureCard,
             IsMapKeyScope);
+
+        // Watch-area drawing (shore watch P1): Delete removes the selected corner.
+        if (App.Services.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaEditor>() is { } watchEditor)
+            Tools.WatchAreaKeys.Attach(this, watchEditor, IsMapKeyScope);
 
         // Range & bearing keys (#1130 D20): G geometry, Delete clears, Ctrl+C
         // (⌘C) copies; only while the tool is on and never while typing.
@@ -190,6 +210,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         }, RoutingStrategies.Tunnel);
         MapArea.AddHandler(PointerPressedEvent, (_, _) => _viewModel.Layout.FoldOverlaidRightDock(),
             RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        // View › Full-Screen Chart (F11): the chart takes the whole screen.
+        InitializeChartOnly();
         SizeChanged += (_, e) => _viewModel.Layout.WindowWidth = e.NewSize.Width;
 
         // The maps (#1729, #1730, #1732): a MapView per pane owns the map host
@@ -230,6 +253,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         // While split, Datasets and Layer stack rows carry a number chip per
         // pane in place of the eye (split map step 2 §2.6, D18, #1769).
         _viewModel.Datasets.AttachPanes(_timelinePanes, UiThread.Post);
+        // The Cross section tab names the map it's for while split (#2128).
+        App.Services.GetRequiredService<CrossSectionChartViewModel>().AttachPanes(_timelinePanes);
         _statusFocus = new MapStatusFocus(_mapViews);
         _statusFocus.Changed += (_, _) => OnStatusMapChanged();
         _splitServices = new MapSplitServices(
@@ -279,6 +304,13 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         // Wire validation finding click-to-zoom: each finding view-model
         // routes its <c>ZoomToFindingCommand</c> through this dispatcher.
         _viewModel.Datasets.ZoomDispatcher = extent => ActiveView?.Host.ZoomToExtent(extent);
+        // The Validation tab's Zoom to stops at the cell's compilation scale
+        // (validation-findings-ux D21).
+        _viewModel.Datasets.FindingZoomDispatcher = (extent, entry) =>
+        {
+            if (ActiveView is { } view)
+                ScaleLimitedZoom.Zoom(view.Host, extent, view.DatasetSession.GetDataset(entry.Id)?.EffectiveCompilationScale);
+        };
         // Open the maps: the saved split with each pane's view (D2), or one
         // map. A view set on the command line wins over the saved views.
         _split.Restore(
@@ -1336,12 +1368,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         {
             _rightDockOverlayBackground = RightDockPanel.Bind(
                 BackgroundProperty,
-                Avalonia.Controls.ResourceNodeExtensions.GetResourceObservable(this, "BackgroundColor", static value => value switch
-                {
-                    Color c => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(c.R, c.G, c.B)),
-                    ISolidColorBrush b => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(b.Color.R, b.Color.G, b.Color.B)),
-                    _ => Brushes.White,
-                }));
+                Avalonia.Controls.ResourceNodeExtensions.GetResourceObservable(
+                    this, RightDockOverlaySurfaceKey, RightDockOverlaySurface));
         }
         else
         {
@@ -1350,6 +1378,29 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
     }
 
     private IDisposable? _rightDockOverlayBackground;
+
+    /// <summary>
+    /// The resource the right dock's surface comes from while it lies over the
+    /// map: the window's own background, which is what the docked panel shows
+    /// through its translucent <c>BackgroundColor</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>BackgroundColor</c> itself can't be made opaque by dropping its alpha:
+    /// ShadUI's is a translucent white in the dark theme too, so that gave the
+    /// dark theme a white panel.
+    /// </remarks>
+    internal const string RightDockOverlaySurfaceKey = "WindowBackgroundColor";
+
+    /// <summary>
+    /// Turns the <see cref="RightDockOverlaySurfaceKey"/> resource into the
+    /// opaque brush the overlaid right dock is painted with.
+    /// </summary>
+    internal static IBrush RightDockOverlaySurface(object? value) => value switch
+    {
+        Color c => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(c.R, c.G, c.B)),
+        ISolidColorBrush b => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(b.Color.R, b.Color.G, b.Color.B)),
+        _ => Brushes.White,
+    };
 
     private void OnTimelineKeyDown(object? sender, KeyEventArgs e)
     {
@@ -1407,6 +1458,14 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             PushRelief();
         }
 
+        // The live sonar is always named beside the chart's basis (#2139).
+        if (App.Services.GetService<EncDotNet.S100.Viewer.Services.Sonar.SonarService>() is { } sonar)
+        {
+            void PushSonar() => _viewModel.StatusBar.DepthBasis.SetSonar(sonar.Current);
+            sonar.Changed += (_, _) => Dispatcher.UIThread.Post(PushSonar);
+            PushSonar();
+        }
+
         // Tide predictions (#1453, D2, D15): the flyout's offer and stale notice.
         if (App.Services.GetService<ViewerSettingsService>() is { } viewerSettings
             && App.Services.GetService<EncDotNet.S100.Viewer.Services.Tides.TideStationListService>() is { } tideList)
@@ -1433,6 +1492,11 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         // the status bar is short of room (#1371, decision 10).
         StatusBarDock.SizeChanged += (_, _) =>
             _viewModel.StatusBar.AmlMarking.ShowsLabel = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
+        if (_viewModel.StatusBar.Traffic is { } traffic)
+            StatusBarDock.SizeChanged += (_, _) => traffic.ShowsLabel = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
+        // A narrow window keeps the own-ship cell's glyph and tag (own-ship UX design P8).
+        if (_viewModel.StatusBar.OwnShip is { } ownShip)
+            StatusBarDock.SizeChanged += (_, _) => ownShip.ShowsValues = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
         StatusRightCluster.SizeChanged += (_, _) => FitDepthBasis();
         _viewModel.StatusBar.DepthBasis.PropertyChanged += (_, e) =>
         {

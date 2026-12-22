@@ -55,6 +55,45 @@ public sealed class FileSystemAssetSource : IAssetSource
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Matches each path segment against the directory's entries, ignoring
+    /// case; an exact match wins over a case-insensitive one.
+    /// </remarks>
+    public string? FindPathIgnoringCase(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(relativePath);
+        var current = _basePath;
+        var segments = relativePath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var found = new List<string>(segments.Length);
+        foreach (var segment in segments)
+        {
+            if (segment is "." or ".." || !Directory.Exists(current))
+                return null;
+
+            string? match = null;
+            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                var name = Path.GetFileName(entry);
+                if (string.Equals(name, segment, StringComparison.Ordinal))
+                {
+                    match = name;
+                    break;
+                }
+
+                if (match is null && string.Equals(name, segment, StringComparison.OrdinalIgnoreCase))
+                    match = name;
+            }
+
+            if (match is null)
+                return null;
+            found.Add(match);
+            current = Path.Combine(current, match);
+        }
+
+        return found.Count == 0 ? null : string.Join('/', found);
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         // No unmanaged resources to release.

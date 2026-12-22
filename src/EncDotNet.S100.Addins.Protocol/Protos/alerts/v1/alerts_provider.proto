@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.alerts.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Alerts.V1";
+
+// Alerts provider capability service ("alerts.provider.v1"). The add-in
+// watches for something, often by reading the host services, and raises
+// alerts that the host shows to the user. The host keeps the add-in running
+// while the user has its alerts switched on.
+service AlertsProvider {
+  // The host sends a subscribe command first, then an acknowledge command
+  // each time the user acknowledges an alert. The add-in sends a status
+  // first, then the alerts it raises, changes and clears, until the host
+  // cancels the call. When the call ends, the host clears every alert the
+  // add-in raised on it.
+  rpc Stream(stream AlertsClientCommand) returns (stream AlertsServerEvent);
+}
+
+message AlertsClientCommand {
+  oneof command {
+    AlertsSubscribeCommand subscribe = 1;
+    AlertAcknowledgedCommand acknowledged = 2;
+  }
+}
+
+message AlertsSubscribeCommand {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+}
+
+// The user acknowledged an alert. It stays raised until the add-in clears it.
+message AlertAcknowledgedCommand {
+  string alert_id = 1;
+}
+
+message AlertsServerEvent {
+  // Alerts to raise, or to change: an alert with the id of one already
+  // raised replaces it. One whose severity goes up needs acknowledging again.
+  repeated Alert raised = 1;
+  // Ids of alerts that are over. An id that isn't raised is ignored.
+  repeated string cleared = 2;
+  optional AlertsStreamStatus status = 3;
+}
+
+// How urgent an alert is, after IMO's bridge alert management
+// (MSC.302(87)): an alarm needs action now, a warning needs attention, and a
+// caution is for awareness.
+enum AlertSeverity {
+  ALERT_SEVERITY_UNSPECIFIED = 0;
+  ALERT_SEVERITY_ALARM = 1;
+  ALERT_SEVERITY_WARNING = 2;
+  ALERT_SEVERITY_CAUTION = 3;
+}
+
+message Alert {
+  // The add-in's id for the alert: up to 128 characters, unique among the
+  // ones it has raised.
+  string id = 1;
+  // An alert without a severity is refused.
+  AlertSeverity severity = 2;
+  // What's wrong, in a few words, such as "Shallow water ahead"; up to 120
+  // characters. An alert without one is refused.
+  string title = 3;
+  // More detail, such as the depth and the limit; up to 1,000 characters.
+  string text = 4;
+  // Where it is, when it has a place: WGS 84 degrees.
+  optional double latitude = 5;
+  optional double longitude = 6;
+  // When the add-in found it, in Unix milliseconds; 0 for when it was sent.
+  int64 time_unix_ms = 7;
+}
+
+enum AlertsStreamState {
+  ALERTS_STREAM_STATE_UNKNOWN = 0;
+  // Starting, such as reading the host services for the first time.
+  ALERTS_STREAM_STATE_STARTING = 1;
+  // Watching: alerts will be raised when there's something to say.
+  ALERTS_STREAM_STATE_WATCHING = 2;
+  // It can't watch now; the message says why. Send WATCHING again when it can.
+  ALERTS_STREAM_STATE_ERROR = 3;
+}
+
+message AlertsStreamStatus {
+  AlertsStreamState state = 1;
+  string message = 2;
+}

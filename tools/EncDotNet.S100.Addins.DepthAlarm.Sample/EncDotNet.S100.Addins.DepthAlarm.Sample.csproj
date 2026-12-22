@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <AddinId>sample.alerts.depth</AddinId>
+    <AddinVersion>1.0.0</AddinVersion>
+    <AddinDisplayName>Sample depth alarm</AddinDisplayName>
+    <AddinDescription>Raises an alarm when the charted depth under own ship, or ahead of it, is less than the draught plus a clearance. A sample of an add-in that reads the host's own ship and depths.</AddinDescription>
+    <AddinPublisher>SoundCharts</AddinPublisher>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Alerts\EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
+    <!-- A package reference brings the generator and the targets; a project reference needs both named. -->
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\EncDotNet.S100.Addins.Sdk\build\EncDotNet.S100.Addins.Sdk.targets" />
+
+</Project>

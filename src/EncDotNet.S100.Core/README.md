@@ -36,6 +36,9 @@ await using Stream catalogue = await source.OpenAsync("CATALOG.XML");
 `IAssetSource` (namespace `EncDotNet.S100.Core`) reads files by relative path.
 `FileSystemAssetSource` reads from a folder, `ZipAssetSource` from a ZIP
 archive, and `CachingAssetSource` caches reads from another source.
+`FindPathIgnoringCase` returns the stored spelling of a path that differs only
+in letter case (upstream catalogues often reference files with the wrong
+case), or `null`; the three built-in sources implement it.
 
 ### HDF5
 
@@ -123,24 +126,170 @@ a name such as `luacsharp` and reads the `S100_LUA_ENGINE` override.
 `PointInstruction`, `TextInstruction`), modelled on the S-100 Part 9 display
 list.
 
+- `PortrayalEngineSelector` chooses a catalogue's engine and its one entry
+  rule from its `PortrayalRule` list. Every rule file `lua` selects Lua (S-100
+  Part 9a), every rule file `xslt` selects XSLT (Part 9); the `fileFormat`
+  (Part 9 §9-13.3.31) is read case-insensitively, and a catalogue mixing the
+  two throws `PortrayalCatalogueLoadException` (Part 9a §9a-10, §9a-13). The
+  entry rule is the product's default if the catalogue has it, else the
+  top-level rule `main` or `mainRule`, else the only top-level rule; anything
+  else throws, listing the candidates.
 - Rule execution is pluggable behind `IVectorRuleExecutor`. There are two
   implementations:
-  - `Pipelines.Vector.Xslt.XsltRuleExecutor` (S-100 Part 9 §9.4) gets the
-    FeatureXML, selects rules, runs the XSLT transformation and assembles the
-    display list.
+  - `Pipelines.Vector.Xslt.XsltRuleExecutor` (S-100 Part 9 §9.4) loads the
+    FeatureXML from an `IFeatureXmlSource` as an `XPathNavigator`, runs the
+    entry rule's XSLT transformation over it and assembles the display list.
+    `FeatureXmlWriter` is the `IFeatureXmlSource` every product uses: it
+    writes the Part 9 §9-7 input from an `IPortrayalDataView` (see
+    [Portrayal data view](#portrayal-data-view)).
+    `SourceDocumentFeatureXmlSource` passes a dataset's source XML through
+    instead, for catalogues whose rules match the encoding (S-411, through an
+    input-form portrayal workaround).
   - `Pipelines.Vector.Lua.LuaRuleExecutor` (S-100 Part 9A) is one
     product-independent executor. Products supply their own parts through
     `ILuaDataProvider` and `ILuaDataProviderFactory` (the host bridge),
     `LuaContextParameterBinding` (mariner settings to context parameters),
-    `IFeatureAnchorProvider` and `IDrawingInstructionTransform`. S-101 and
-    S-131 share the executor this way.
-- `VectorPipeline` runs the built-in XSLT executor, appends the output of an
-  optional injected Lua executor, then filters by viewing group and display
-  plane and sorts by priority. It contains no XSLT-specific code.
+    `IFeatureAnchorProvider` and `IDrawingInstructionTransform`. S-101, every
+    GML product with a Lua catalogue (S-131 bundled) and the S-125 AtoN pass
+    share the executor this way. `LuaContextParameterBindings` is the shared
+    binding table, keyed by declared parameter id, so one table serves every
+    product and edition.
+- `VectorPipeline` takes the selected `IVectorRuleExecutor`, runs it, then
+  filters by viewing group and display plane and sorts by priority. It
+  contains no engine-specific code.
 - `DrawingInstructionParser` parses Lua-emitted drawing instructions.
 - `Part9DisplayListReader` parses the Part 9 display-list XML produced by the
   XSLT pipelines (S-124, S-129, S-421) into the same `DrawingInstruction`
   hierarchy that S-101's Lua pipeline emits, so one renderer handles both.
+- `DrawingInstructionTextWriter` writes a display list as text, one
+  instruction a line with only its non-default fields, so two lists can be
+  compared with a text diff. Numbers are rounded to 10 decimal places, so
+  last-digit differences between platforms don't show. The portrayal
+  snapshot tests use it; it isn't read back.
+
+### Portrayal data view
+
+`IPortrayalDataView` (namespace `EncDotNet.S100.Pipelines.Vector.Portrayal`)
+is a read-only view of a dataset's features, information types and spatial
+objects. It has the shape of the data that the S-100 Part 9a portrayal rules
+read through the Part 13 host functions, whatever the encoding, and holds no
+copy of the data.
+
+- Each feature and information type has an integer handle. Handles are dense,
+  with features first. `GetCode` and `GetExternalId` return the type code and
+  the dataset's own identifier, and `TryGetHandle` maps that identifier back.
+- `GetSimpleAttribute` and `GetComplexAttributeCount` take a Part 13
+  §13-8.2.1 attribute path, such as `"featureName:2"` or
+  `"rhythmOfLight:1;sectorCharacteristics:1"`.
+- `VisitAttributes` walks every attribute in encoded order for an
+  `IPortrayalAttributeVisitor`: each simple value, and each complex attribute
+  instance around its sub-attributes. `S100AttributeSet.Accept` does the walk
+  for views over the GML attribute tree.
+- `GetAssociations` returns `PortrayalAssociation` values: the kind, the
+  association code, the role and the target handle.
+- `GetSpatialAssociations`, `GetMasks`, `GetSpatial` and
+  `GetFeaturesUsingSpatial` expose the spatial objects (S-100 Part 3 §3-6 and
+  §3-8) as `SpatialRecord` subtypes keyed by `SpatialId` (`"RCNM:RCID"`):
+  `SpatialPoint`, `SpatialMultiPoint`, `SpatialCurve`,
+  `SpatialCompositeCurve` and `SpatialSurface`.
+
+`GmlPortrayalDataView` implements the view over the shared GML model
+(`IS100Feature`, `IS100InformationType`). A geometry instance that several
+features share by `xlink:href` (S-100 Part 10b §10b-10.1.4) is one spatial
+object used by all of them. A surface's rings and a curve's end points are
+spatial objects of their own, as in ISO 8211 data. Records are built on first
+use. GML encodes only an association's role (Part 10b §10b-11.4.1), so the
+association code comes from `xlink:title` when present, otherwise from an
+`IAssociationBindingResolver`; `FeatureCatalogue` implements it.
+`S101PortrayalDataView` (in `EncDotNet.S100.Datasets.S101`) implements the
+view over ISO 8211 records.
+
+`FilteredPortrayalDataView` presents only some of another view's features,
+renumbering the handles and dropping associations and spatial users that lead
+to a left-out feature. `FilteredPortrayalDataView.Without(view, ids)` leaves
+out the features with the given external identifiers; the vector processors
+use it for the features a render doesn't draw (S-124 hidden parts, S-412
+warnings not in force), so neither engine's rules see them.
+
+`FeatureXmlWriter` writes the S-100 Part 9 §9-7 FeatureXML from any view to a
+forward-only `XmlWriter` (`Write`). `GetFeatureXml` writes it straight into a
+compact read-only node store and returns an `XPathNavigator` over it for the
+XSLT engine. Nothing is serialised to text and parsed back, and nothing is
+copied into a second tree:
+
+- `<Dataset>` holds `<Points>` (each position once, `p1`, `p2`, … in feature
+  order), `<Features>` and `<InformationTypes>`.
+- A feature is an element named after its code with `id` and `primitive`
+  (`Point`, `Curve`, `Surface` or `NoGeometry`, from its first spatial
+  association), `<Point ref="…"/>` for each position (points and
+  multi-points; curves in traversal order; the first surface's exterior
+  ring), then its attributes and associations.
+- Attributes are written as the view visits them: one element per value,
+  nested elements for complex attributes. A complex attribute with no valued
+  sub-attribute isn't written.
+- Associations of features and information types are written generically as
+  `<role featureRef="id"/>` or `<role informationRef="id"/>`, so rules resolve
+  them with `/Dataset/Features/*[@id=$ref]` or
+  `/Dataset/InformationTypes/*[@id=$ref]`.
+
+```csharp
+var view = new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes);
+var selection = portrayalCatalogue.SelectEngine();   // XSLT, entry rule main.xsl
+var executor = new XsltRuleExecutor(new FeatureXmlWriter(view), portrayalCatalogue, selection.EntryRule);
+```
+
+### Lua host over the data view
+
+`PortrayalLuaDataProvider` (namespace `EncDotNet.S100.Pipelines.Vector.Lua`)
+is an `ILuaDataProvider` that implements the S-100 Part 13 host functions over
+any `IPortrayalDataView`: data access (§13-8.2.1), type information
+(§13-8.2.2), spatial access and `HostSpatialRelate` (§13-8.2.3) and
+`HostPortrayalEmit` (Part 9a §9a-14.2). Every Lua portrayal runs on it: the
+GML products' Lua path, the S-125 AtoN pass, and S-101, S-401 and S-57 over
+`S101PortrayalDataView` (built by `S101LuaPortrayal` in
+`EncDotNet.S100.Datasets.S101`).
+
+- Lua sees a feature or information type as the number `handle + 1`, so
+  features are `1` to `N` in dataset order. `HostPortrayalEmit` replaces the
+  number with the view's external identifier (the `gml:id` for GML, the
+  record id for S-101). `ILuaDataProvider.TryGetLuaFeatureId` maps an external
+  identifier back to the number, so `LuaPortrayalSession.Portray` takes the
+  identifiers drawing instructions carry.
+- An association matches a rule's call when the role matches (if the rule
+  names one) and the association code matches, or the role element is named
+  after the association, or the catalogue binds no association to the role.
+- Type information comes from an `ITypeInformationResolver`.
+  `FeatureCatalogue` implements it, including attribute bindings inherited
+  from supertypes (S-100 Part 5). The answers are `ObjectTypeInformation`,
+  `SimpleAttributeInformation` and `ComplexAttributeInformation`.
+- `PortrayalLuaShims` holds the Lua side of the host, which runs after
+  `main.lua` for every Lua catalogue: `SpatialAssociationShim`,
+  `HostGetSpatialShim`, `HostSpatialRelateShim` and `ContainsGuard`. A product
+  passes extra post-load scripts, such as the engine-prelude portrayal
+  workarounds that patch upstream rules, to the provider's constructor. A product that reads its data differently from how
+  it is encoded, such as S-101's legacy feature names and water level
+  adjustment, wraps the view in a decorator.
+- The data and spatial host functions are compiled optimized at once
+  (`MethodImplOptions.AggressiveOptimization`), as they are hot during a
+  dataset's first portrayal.
+- `HostSpatialRelate` evaluates the DE-9IM pattern `T*****FF*` with a surface
+  as the first spatial, over the view's records. Other patterns raise a Lua
+  error, so the rule falls back to Default symbology.
+
+```csharp
+var view = new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, featureCatalogue);
+var selection = portrayalCatalogue.SelectEngine();   // Lua, entry rule main.lua
+var executor = new LuaRuleExecutor(
+    luaEngine,
+    portrayalCatalogue,
+    new PortrayalLuaDataProviderFactory(view, featureCatalogue),
+    "S-131",
+    LuaContextParameterBindings.All,
+    entryFileName: selection.EntryRule.FileName);
+```
+
+Build the view once per dataset and a provider per render: the provider
+collects the instructions the rules emit.
 
 ### Portrayal-instruction caching
 
@@ -248,15 +397,23 @@ for checking normative clauses against the typed data models:
 - `ValidationRuleSet<TModel>` runs a set of rules, collects every finding, and
   catches exceptions from individual rules.
 - `ValidationFinding` has the rule id, severity, message, an optional
-  `GeoPosition` or `BoundingBox`, a related feature id, and `ExpectedBy`: the
-  clause that says to expect the finding (for example S-65 Annex C §4.8.10),
+  `GeoPosition` or `BoundingBox`, a related feature id, the `FeatureType` and
+  `Attribute` it's about (for grouping repeats), and `ExpectedBy`: the clause
+  that says to expect the finding (for example S-65 Annex C §4.8.10),
   or `null`.
 - `ValidationSeverity` is ordered `Info < Warning < Error < Critical`; the top
   three are the S-58 / S-158 check classes.
 - `ValidationReport` holds the findings. Its `Counts` (`ValidationCounts`)
   counts them by severity with expected findings apart, and `Fails(strict)`
   is `true` for an unexpected `Critical` or `Error` finding (or `Warning`,
-  with `strict`).
+  with `strict`). Its `Rules` (`ValidationRuleInfo`: id, description and
+  source check) describe the rules that had findings, each once.
+- `ValidationCatalogueCoverage` counts how many of a check catalogue's live
+  checks a rule pack implements, by class (`ValidationCheckCount`), and lists
+  the ids it doesn't. `S58Rules.CheckCoverage`,
+  `S101DatasetRules.S158Part101CheckCoverage` and
+  `S158Part100Rules.CheckCoverage` build one from the generated catalogues;
+  `s100 validate --list-checks` prints them.
 - `ValidationContext` carries `ReferenceTime` and an optional
   `IServiceProvider` for rules that look across datasets.
 - `ValidationRuleBuilder` builds rules fluently:
@@ -272,11 +429,16 @@ measure and editions, with no IHO message text. `S158Part100Checks.ForS101`
 returns the data checks S-158:101 §5 applies to S-101: Parts 4a, 5/5a, 7,
 10a, 11 and 17, without the arc, circle and spline checks.
 
+`GmlGeometryReferenceRules.UnresolvedReferences` builds the
+`{product}-GML-GEOM-REF` rule, such as `S127-GML-GEOM-REF`, that every GML rule
+pack includes. It reports each geometry reference the reader couldn't resolve
+as an error, naming the feature.
+
 Each product's rule pack lives in the `Validation/` folder of its
 `EncDotNet.S100.Datasets.Sxxx` project.
 
-- S-101, S-102, S-104, S-111, S-122, S-124, S-125, S-127, S-128, S-129, S-131,
-  S-201, S-411 and S-421 ship a rule pack. S-57 delegates to the S-101 pack.
+- S-101, S-102, S-104, S-111, S-122, S-123, S-124, S-125, S-127, S-128, S-129,
+  S-131, S-201, S-411 and S-421 ship a rule pack. S-57 delegates to the S-101 pack.
 - S-401 (IEHG Inland ENC) is read and portrayed but has no rule pack. The S-101
   pack checks S-101 clauses and doesn't run against inland data, so
   `Validate()` reports that no rules are available.
@@ -318,7 +480,29 @@ bearings, solves the direct problem, and places points along geodesics and
 rhumb lines on the WGS-84 ellipsoid. `GeodesicHelper` uses it to draw the
 arcs and rays of augmented line geometry (S-100 Part 9A §11.5).
 
-Both are built on [GeographicLib.NET](https://github.com/noelex/GeographicLib.NET),
+`GeoGeometry` (same namespace) does planar tests on `GeoPosition`s, treating
+longitude and latitude as plane coordinates:
+
+- `RingContains(ring, point)` and `Contains(exteriorRing, interiorRings, point)`
+  (or a `SurfacePart`, or a list of them) test whether a position is inside a
+  ring or a polygon with holes, by the even-odd rule. A point on an edge or
+  vertex shared by two polygons is inside exactly one of them, so the areas of
+  a tiling never both claim it.
+- `Crossing(from, to, lineStart, lineEnd)` returns a `SegmentCrossing`: the
+  fraction along each segment and the `LineSide` of the line that `from` was
+  on, so a caller can tell which way a track crossed a line.
+- `Intersects(surfaces, shape)` tests whether any part of an
+  `S100FeatureGeometry` (its points, curves or polygon) lies inside or crosses
+  the edge of any of the surfaces, or encloses one of them. A shape with no
+  coordinates meets nothing. SoundCharts uses it to find the navigational
+  warnings in a watch area.
+- `Bounds(positions)` returns a `BoundingBox`. A box across the antimeridian
+  has its west edge east of its east edge.
+
+Each step along a ring or segment is taken the short way round, so shapes may
+cross the antimeridian and longitudes may be in −180..180 or 0..360.
+
+`Wgs84Geodesy` and `GeodesicHelper` are built on [GeographicLib.NET](https://github.com/noelex/GeographicLib.NET),
 a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.io/)
 (MIT; see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
@@ -336,6 +520,41 @@ a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.
   codes, map the 20 ISO 639-2/B codes (such as `fre` and `ger`) to their /T
   forms, and drop repeats. `LanguageCodes` does the same for one code and says
   whether a code is a known language.
+- `GmlGeometryStore` (namespace `EncDotNet.S100.Features`): the geometry
+  instances of a GML dataset keyed by `gml:id`. Every GML reader calls
+  `GmlGeometryStore.ResolveGeometryReferences(root)` before it parses geometry,
+  so a geometry property given by reference (`xlink:href="#id"`, S-100 Part
+  10b §10b-10.1.4) gets a copy of the referenced point, curve or surface. Inline
+  geometry wins over a reference (§10b-11.3.1). It returns the references it
+  can't resolve as `GmlUnresolvedGeometryReference` values; the readers keep
+  them on the dataset's `UnresolvedGeometryReferences`.
+- `GmlObjectReader` (namespace `EncDotNet.S100.Features`): the one GML
+  parsing routine every GML product reader uses for the content of a feature
+  or information type. `Read(element)` returns a `GmlObject` with the
+  `gml:id`, the type code, the attributes as an `S100AttributeSet`, the
+  associations as `GmlReference` values (one per role element, S-100 Part 10b
+  §10b-11.4.1) and the geometry properties as `GmlSpatialAttribute` values
+  (scale range, `maskReference` masks §10b-10.1.7, and spatial information
+  associations §10b-11.3). It reads every element generically, so repeated,
+  nested and unknown attributes are kept. A role element with inline content
+  (an association class, §10b-8.4.1) is read as both a reference and a complex
+  attribute. A wrapper around one S-100 GML leaf, such as
+  `dateStart/S100:date`, reads as a simple attribute.
+- `S100AttributeSet` and `S100Attribute`: the ordered attribute tree of a
+  feature or information type (S-100 Part 3 §3-5.3), which
+  `IS100Feature.Attributes` and `IS100InformationType.Attributes` return. The
+  set keeps encoded order, every value of a repeated attribute and every level
+  of nested complex attributes, empty values included. The convenience
+  accessors (`GetValueOrDefault`, `TryGetValue`, `Contains`, `FirstValues`)
+  take the first non-empty value of a top-level simple attribute; `GetValues`,
+  `GetComplex`, `FirstComplex` and `ResolvePath` (S-100 Part 13 §13-6.2
+  attribute paths) read the rest. An enumeration written with code and label
+  (Part 10b §10b-8.2.4) has the code as its `Value` and the text as its
+  `Label`; `GetLabelOrValue` prefers the text. `FromValues` builds a flat set
+  from code/value pairs for non-GML features.
+- `FeatureXmlWriter` writes the attribute tree into FeatureXML in encoded
+  order: one element per value, nested elements for complex attributes,
+  enumerations as codes. Attributes without a value aren't written.
 - `DepthUnit` and `DepthFormatting`: culture-invariant conversion, formatting
   and parsing of depths in metres, feet, fathoms, and fathoms and feet.
 - [`EncDotNet.S100.Crs.ProjNet`](../EncDotNet.S100.Crs.ProjNet/README.md)
@@ -364,7 +583,9 @@ types don't depend on any graphics library.
 - `DynamicMotion` adds motion to a moving point feature.
 - `DynamicVesselGeometry` adds vessel dimensions: length, beam, and the CCRP
   and GPS-antenna offsets (IEC 62388). It matches the AIS type 5
-  `dimA`/`dimB`/`dimC`/`dimD` fields.
+  `dimA`/`dimB`/`dimC`/`dimD` fields. `Outline` gives the hull ring that
+  renderers draw around the antenna at a heading, and `Contains` tests a
+  position against it, so a pick inside the drawn hull finds the vessel.
 - `DynamicSourceMetadata` carries `DisplayName` and `RendererKey`.
   `EncDotNet.S100.Renderers.Mapsui` uses the key to find the renderer. Its
   `Plane` (default `DynamicArrows`) and `WithinPlanePriority` say which S-98
@@ -373,9 +594,13 @@ types don't depend on any graphics library.
   implements it describes a feature for a pick report as a title and
   labelled values with units (`DynamicFeatureDescription`).
 - `ITimeDependentDynamicSource` is an optional capability for a source whose
-  features are values at a time, such as predicted tide stations:
-  `FeaturesAt(time)` gives them at any time, so each map draws them at its
-  own portrayal time (S-98 §12.8.1).
+  features are values at a time and depend on what a map shows, such as
+  predicted tide stations: `FeaturesAt(time, mapId)` gives the features in
+  that map's view at any time, so each map draws them at its own portrayal
+  time (S-98 §12.8.1) in its own view. The map id is
+  `RenderContext.MapId`, which a host sets with
+  `MapPresentationState.WithMapId`; a source that doesn't know the map uses
+  its own view.
 - `DynamicFeatureGeometryProvider` is an `IFeatureGeometryProvider` over
   dynamic features, so drawing instructions built for them (feature
   reference = id) go through the vector renderers.
@@ -385,3 +610,22 @@ types don't depend on any graphics library.
 
 [Dynamic feature sources](../../docs/design/dynamic-feature-source.md)
 explains the design.
+
+### Dynamic coverage sources
+
+Also in `EncDotNet.S100.DynamicSources`, the graphics-agnostic live coverage
+contract supports high-rate gridded sensor feeds (such as forward-looking sonar
+bathymetry swaths) with incremental dirty-tile updates:
+
+- `IDynamicCoverageSource` exposes tiled grid snapshots (`GetTileSnapshot`),
+  point sampling (`Sample`), resident tile keys (`ActiveTileKeys`), and an
+  incremental `Changed` event.
+- `DynamicCoverageMetadata` and `DynamicCoverageVerticalReferenceKind` describe
+  the grid CRS, cell/tile geometry, S-98 display plane (defaulting to
+  `S98DisplayPlane.Bathymetry`, priority `100`), and vertical reference basis
+  (`InstantaneousWaterline`, `VerticalDatum`, or `Unreduced`).
+- `DynamicCoverageTileKey`, `DynamicCoverageTileSnapshot`,
+  `DynamicCoverageCellSample`, and `DynamicCoverageChangedEventArgs` carry
+  immutable per-tile depth/uncertainty/confidence/timestamp arrays and
+  dirty/evicted tile notifications.
+

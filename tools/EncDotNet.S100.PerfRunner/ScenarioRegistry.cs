@@ -29,6 +29,19 @@ public static class ScenarioRegistry
         Register(() => new Scenarios.S101PickWarmScenario());
         Register(() => new Scenarios.S102RealWarmScenario());
         Register(() => new Scenarios.S111RealWarmScenario());
+        Register(() => new Scenarios.S101HostAttributeScenario());
+        Register(() => new Scenarios.S101HostSpatialScenario());
+        Register(() => new Scenarios.S131HostDataScenario());
+        Register(() => new Scenarios.S131PortrayWarmScenario());
+        Register(() => new Scenarios.S125PortrayWarmScenario());
+#if HAS_PORTRAYAL_DATA_VIEW
+        Register(() => new Scenarios.S101ViewAttributeScenario());
+        Register(() => new Scenarios.S101ViewSpatialScenario());
+        Register(() => new Scenarios.S131ViewDataScenario());
+#endif
+#if HAS_AREA_ENCOUNTER_MONITOR
+        Register(() => new Scenarios.AreaEncountersScenario());
+#endif
     }
 
     /// <summary>Registers a scenario factory keyed by its <see cref="IPerfScenario.Name"/>.</summary>

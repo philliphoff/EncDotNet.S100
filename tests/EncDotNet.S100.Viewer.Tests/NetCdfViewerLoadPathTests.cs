@@ -86,13 +86,12 @@ public sealed class NetCdfViewerLoadPathTests : IDisposable
     }
 
     [Fact]
-    public void The_pick_report_leads_with_the_notice_and_names_the_portrayal()
+    public void The_pick_report_names_the_portrayal()
     {
         var vm = TestPickReport.Create();
 
         vm.SetPick("WeatherGridPoint", "Weather grid point", "(4,7)", "waves.nc", "NetCDF", []);
 
-        Assert.Equal("Weather model data, not for navigation.", vm.NavigationNotice);
         Assert.Equal("SoundCharts portrayal: NetCDF-CF defines no symbology", vm.PortrayalNote);
     }
 }

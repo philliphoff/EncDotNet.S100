@@ -17,8 +17,7 @@ public class GeometryDistanceTests
             FeatureType = "MarineProtectedArea",
             GeometryType = S100GeometryType.Point,
             Points = points.ToArray(),
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
 
     private static S124Feature CurveFeature(params GeoPosition[] vertices)
@@ -28,8 +27,7 @@ public class GeometryDistanceTests
             FeatureType = "MarineProtectedArea",
             GeometryType = S100GeometryType.Curve,
             Curves = [vertices.ToArray()],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
 
     private static S124Feature SurfaceFeature(
@@ -42,8 +40,7 @@ public class GeometryDistanceTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = exterior,
             InteriorRings = holes ?? [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
 
     [Fact]
@@ -129,8 +126,7 @@ public class GeometryDistanceTests
             Id = "empty",
             FeatureType = "MarineProtectedArea",
             GeometryType = S100GeometryType.None,
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
 
         Assert.Null(GeometryDistance.Measure(feature, new GeoPoint(0, 0)));

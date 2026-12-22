@@ -72,7 +72,7 @@ both editions mapped into one typed model.
 ## Language-bearing attributes
 `warningInformation/information`, `generalArea/locationName` and
 `navwarnTitle` carry one language per instance, repeated per language
-(§4 Figure 4-5). Read every instance (`S124ComplexAttribute.Groups`,
+(§4 Figure 4-5). Read every instance (`Attributes.GetComplex`, nested `SubAttributes`,
 `S124NavwarnPart.Information`), not only the first.
 
 ## Display

@@ -322,7 +322,7 @@ public class ChartReferenceIndexTests
         using (portrayal)
         {
             var index = await ChartReferenceIndex.BuildAsync(
-                new SpecRef("S-101", default), null, portrayal, TestContext.Current.CancellationToken);
+                new SpecRef("S-101", default), null, portrayal, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Empty(index.Attributes);
             Assert.Contains(index.FeatureTypes, f => f.Code == "LateralBeacon" && f.Uses.Any(u => u.ItemId == "BCNLAT21"));
@@ -339,13 +339,13 @@ public class ChartReferenceIndexTests
 
             // The first build in a process pays for JIT; the budget is for a warm build.
             var first = Stopwatch.StartNew();
-            await ChartReferenceIndex.BuildAsync(spec, features, portrayal, TestContext.Current.CancellationToken);
+            await ChartReferenceIndex.BuildAsync(spec, features, portrayal, cancellationToken: TestContext.Current.CancellationToken);
             var cold = first.Elapsed.TotalMilliseconds;
             var timings = new List<double>();
             for (var i = 0; i < 3; i++)
             {
                 var stopwatch = Stopwatch.StartNew();
-                await ChartReferenceIndex.BuildAsync(spec, features, portrayal, TestContext.Current.CancellationToken);
+                await ChartReferenceIndex.BuildAsync(spec, features, portrayal, cancellationToken: TestContext.Current.CancellationToken);
                 timings.Add(stopwatch.Elapsed.TotalMilliseconds);
             }
 

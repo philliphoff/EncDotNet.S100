@@ -11,7 +11,8 @@ namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
 /// Tests for the host-side corrections to the bundled IEHG S-401 portrayal
-/// catalogue (<see cref="S401PortrayalPatches"/> and the array-tolerant
+/// catalogue (the S-401 workarounds of <see cref="S101PortrayalWorkarounds"/>,
+/// <see cref="S401PortrayalPatches"/>, and the array-tolerant
 /// <c>contains</c> guard). On the EuRIS inland cells these defects sent every
 /// Dolphin, WaterwayProfile and CommunicationArea to Default (question mark)
 /// symbology.
@@ -43,16 +44,32 @@ public sealed class S401PortrayalPatchTests
     [Fact]
     public void S401Patches_AreNotAppliedToOtherProducts()
     {
-        var s101 = new S101LuaDataProvider(
+        var s101 = S101LuaPortrayal.CreateDataProvider(
             S101Dataset.FromDocument(BuildDocument()),
             new FeatureCatalogue { Name = "S-101", ProductId = "S-101", VersionNumber = "2.0.0", VersionDate = "2025-01-01" });
-        var s401 = new S101LuaDataProvider(
+        var s401 = S101LuaPortrayal.CreateDataProvider(
             S101Dataset.FromDocument(BuildDocument()),
             new FeatureCatalogue { Name = "S-401", ProductId = "S-401", VersionNumber = "1.3.0", VersionDate = "2026-05-15" });
 
         Assert.DoesNotContain(S401PortrayalPatches.WaterwayProfileEntryPoint, s101.PostLoadScripts);
         Assert.Contains(S401PortrayalPatches.WaterwayProfileEntryPoint, s401.PostLoadScripts);
         Assert.Contains(S401PortrayalPatches.CommunicationAreaViewingGroup, s401.PostLoadScripts);
+    }
+
+    [Fact]
+    public void S401Workarounds_AreScopedToTheS401Catalogue()
+    {
+        var featureCatalogue = new FeatureCatalogue { Name = "S-401", ProductId = "S-401", VersionNumber = "1.3.0", VersionDate = "2026-05-15" };
+
+        var s101 = S101PortrayalWorkarounds.Match("S-101", featureCatalogue);
+        var s401 = S101PortrayalWorkarounds.Match("S-401", featureCatalogue);
+
+        Assert.DoesNotContain(S101PortrayalWorkarounds.S401WaterwayProfileEntryPoint, s101.Applied);
+        Assert.Equal(PortrayalWorkaroundStatus.OutOfScope, s101.Outcomes.Single(o => o.Workaround.Id == "s401.communication-area-viewing-group").Status);
+        Assert.Equal(S101PortrayalWorkarounds.All, s401.Applied);
+        Assert.Equal(
+            [S101LuaPortrayal.FeatureNamePatch, S101LuaPortrayal.SpanClearanceGuard, S401PortrayalPatches.WaterwayProfileEntryPoint, S401PortrayalPatches.CommunicationAreaViewingGroup],
+            s401.PreludeScripts);
     }
 
     // ── Upstream defect sentinels ────────────────────────────────────────────
@@ -65,7 +82,7 @@ public sealed class S401PortrayalPatchTests
         var source = await ReadRuleAsync("WaterwayProfile.lua");
         Assert.True(
             !source.Contains("function WaterwayProfile(", StringComparison.Ordinal),
-            "IEHG #40 is fixed upstream: remove S401PortrayalPatches.WaterwayProfileEntryPoint.");
+            "IEHG #40 is fixed upstream: delete the s401.waterway-profile-entry-point workaround.");
     }
 
     [Fact]
@@ -74,7 +91,7 @@ public sealed class S401PortrayalPatchTests
         var source = await ReadRuleAsync("CommunicationArea.lua");
         Assert.True(
             Regex.IsMatch(source, @"local viewingGroup\s*\n"),
-            "IEHG #41 is fixed upstream: remove S401PortrayalPatches.CommunicationAreaViewingGroup.");
+            "IEHG #41 is fixed upstream: delete the s401.communication-area-viewing-group workaround.");
     }
 
     [Fact]
@@ -88,7 +105,7 @@ public sealed class S401PortrayalPatchTests
         Assert.True(
             source.Contains("contains(2,categoryOfDolphin)", StringComparison.Ordinal) && binding.Multiplicity.Upper == 1,
             "The S-401 Dolphin rule and categoryOfDolphin binding agree upstream: the scalar branch of " +
-            "S101LuaDataProvider.ContainsGuard is no longer needed for S-401.");
+            "PortrayalLuaShims.ContainsGuard is no longer needed for S-401.");
     }
 
     private static async Task<string> ReadRuleAsync(string fileName)
@@ -112,8 +129,8 @@ public sealed class S401PortrayalPatchTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-401");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource);
         var lua = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(provider, lua);
-        var executor = new S101LuaRuleExecutor(lua, S101Dataset.FromDocument(BuildDocument()), catalogue, fc);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-401");
+        var executor = S101LuaPortrayal.CreateRuleExecutor(lua, S101Dataset.FromDocument(BuildDocument()), catalogue, fc);
         return await executor.ExecuteRawAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
     }
 

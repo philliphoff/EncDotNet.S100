@@ -122,7 +122,7 @@ public class MapToolsViewModelTests
     }
 
     [Fact]
-    public void IsToolSummaryVisible_TrueOnlyWhileRouteEditing()
+    public void IsToolSummaryVisible_TrueForRouteEditAndCrossSectionOnly()
     {
         var vm = CreateTools();
         Assert.False(vm.IsToolSummaryVisible);
@@ -134,6 +134,9 @@ public class MapToolsViewModelTests
         Assert.False(vm.IsToolSummaryVisible);
 
         vm.ToggleRouteEditModeCommand.Execute(null);
+        Assert.True(vm.IsToolSummaryVisible);
+
+        vm.ToggleCrossSectionModeCommand.Execute(null);
         Assert.True(vm.IsToolSummaryVisible);
     }
 

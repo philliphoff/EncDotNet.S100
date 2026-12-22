@@ -66,6 +66,25 @@ public sealed record ValidationFinding
     public string? RelatedFeatureId { get; init; }
 
     /// <summary>
+    /// Catalogue code of the feature or information type the finding is about
+    /// (e.g. <c>"LNDRGN"</c> in S-57, <c>"LandRegion"</c> in S-101), or
+    /// <see langword="null"/> when the rule doesn't report by type.
+    /// </summary>
+    /// <remarks>
+    /// A rule sets this and <see cref="Attribute"/> when they change what has to
+    /// be fixed. Findings with the same rule, severity, type and attribute are
+    /// the same kind of problem, and a host can show them as one group.
+    /// </remarks>
+    public string? FeatureType { get; init; }
+
+    /// <summary>
+    /// Catalogue code of the attribute the finding is about (e.g.
+    /// <c>"CATLND"</c>), or <see langword="null"/> when it isn't about one
+    /// attribute. See <see cref="FeatureType"/>.
+    /// </summary>
+    public string? Attribute { get; init; }
+
+    /// <summary>
     /// The clause that says to expect this finding, or <see langword="null"/>
     /// for an ordinary finding. For example, S-65 Annex C §4.8.10 tells
     /// producers of S-101 → S-57 conversions to ignore some S-58 Check 2000

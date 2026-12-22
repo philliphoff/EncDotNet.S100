@@ -52,11 +52,8 @@ foreach (var authority in typed.Authorities)
 | Type | Description |
 |---|---|
 | `S131Dataset` | The parsed dataset: features and information types. `Open` takes a path or a stream. `ReadMetadata` (static, for a path or stream, or on an open dataset) returns the declared product specification and the WGS 84 extent of the feature geometry without running portrayal; the extent is `null` when no feature has geometry, for example a dataset with only an `Authority`. |
-| `S131Feature` | A feature with geometry, attributes, complex attributes and xlink references. |
+| `S131Feature` | A feature with geometry, attributes (`S100AttributeSet`, with repeated values and nested complex attributes kept) and xlink references (`GmlReference`). |
 | `S131InformationType` | An information type with attributes and xlink references. |
-| `S131LuaDataProvider` | Serves the GML dataset to the Lua rules through the Part 9A host API, and collects the drawing instructions they emit. |
-| `S131LuaRuleExecutor` | An `ILuaVectorRuleExecutor` that wraps the core `LuaRuleExecutor` (Part 9A), with the S-131 data provider and the `TwoShades` context parameter. |
-| `S131PortrayalCatalogue` | The portrayal catalogue: symbols, palettes and rules. |
 | `S131HarbourInfrastructureDataset` | The typed model, in the `DataModel` namespace. See [Typed data model](#typed-data-model). |
 | `S131HarbourInfrastructureRules` | The validation rule set. See [Validate](#validate). |
 
@@ -162,6 +159,7 @@ foreach (var finding in report.Findings)
 | `S131-R-4.1` | Error | Feature and information type `gml:id` values are unique within the dataset. |
 | `S131-R-5.1` | Warning | Every `xlink:href`, from features and information types, resolves to an object in the dataset. |
 | `S131-R-6.1` | Warning | Feature and information type codes are declared in the S-131 feature catalogue. |
+| `S131-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 `Berth` depths with a loaded S-102 surface, aren't included. A rule that needs
@@ -169,33 +167,60 @@ other datasets would reach them through `ValidationContext.Services`.
 
 ## Portrayal
 
-S-131 is the only GML product whose portrayal catalogue is written in Lua
-(S-100 Part 9A); the other GML products' catalogues use XSLT. The pipeline
-reads GML like the other GML products and runs Lua rules like S-101:
+S-131's bundled portrayal catalogue is written in Lua (S-100 Part 9A), as
+S-122's and S-127's are; most other GML products' catalogues use XSLT. It goes
+through the same `VectorDatasetProcessor` and `VectorPortrayalCatalogue` as
+the other GML products, which pick the engine from the catalogue's rule files,
+so it reads GML like them and runs Lua rules like S-101:
 
 ```mermaid
 flowchart TD
   A[S-131 GML] --> B[S131Dataset]
-  B --> C[S131LuaDataProvider<br/>GML to Lua host API]
-  C --> D[S131LuaRuleExecutor<br/>MoonSharp, Lua 5.2]
+  B --> V[GmlPortrayalDataView<br/>Part 13 record shape]
+  V --> C[PortrayalLuaDataProvider<br/>Part 13 host functions]
+  C --> D[LuaRuleExecutor<br/>Lua-CSharp or MoonSharp, Lua 5.2]
   D --> E[DrawingInstructionParser<br/>from S-101]
   E --> F[Vector pipeline and renderer]
 ```
 
-- The S-131 dataset processor, in `EncDotNet.S100.Datasets.Pipelines`, doesn't
-  derive from `GmlDatasetProcessorBase`, which assumes XSLT. It follows the
-  S-101 processor's Lua design instead.
-- The Lua host API expects numeric IDs, so GML string IDs (`gml:id`) are mapped
-  to sequential numbers.
-- GML has its geometry inline. The data provider builds spatial records from it
-  in the shape S-101's `HostGetSpatialData` expects.
+- `S131DatasetProcessor`, in `EncDotNet.S100.Datasets.Pipelines`, is a thin
+  subclass of `VectorDatasetProcessor<S131Feature>`: it adds the layer key
+  `s131.main`, the information types and the validation rules. Given an XSLT
+  catalogue, the same processor runs the XSLT engine instead.
+- Nothing in the Lua host is specific to S-131: the processor runs Core's
+  `LuaRuleExecutor` with a `PortrayalLuaDataProviderFactory` over a
+  `GmlPortrayalDataView` (see the
+  [Core README](../EncDotNet.S100.Core/README.md#lua-host-over-the-data-view)).
+  The view is built once per dataset; a provider is created per render.
+- The Lua host API expects numeric IDs. Features are numbered `1` to `N` in
+  dataset order and information types follow; emitted instructions carry the
+  `gml:id`.
+- GML has its geometry inline. The view presents it as spatial records in the
+  shape of S-100 Part 13 §13-8.2.1: a surface has ring curves with their own
+  end points, geometry shared by `xlink:href` is one record used by every
+  feature that references it, and a spatial object's information
+  associations (`theQualityInformation`) are reachable through
+  `HostSpatialGetAssociatedInformationIDs`.
+- Lua rules ask for associations by association code and role
+  (`GetInformationAssociation('AdditionalInformation', 'theInformation', …)`)
+  but GML names only the role element. The view resolves the role to its
+  association through the feature catalogue's bindings, including those
+  inherited from supertypes (S-100 Part 13 §13-8.2.1).
+- `HostGetFeatureTypeInfo` lists the attribute bindings a feature type
+  inherits from its supertypes (S-100 Part 5).
+- The attribute host functions follow the Part 13 attribute path (such as
+  `featureName:1`) into nested complex attributes, and return every value of a
+  repeated simple attribute.
 - S-131 puts features and information types in one `<S131:members>` container,
   with no `<member>`/`<imember>` split. The reader tells them apart with the
   list of information type codes from the feature catalogue.
 
 The S-131 portrayal catalogue declares the `TwoShades` context parameter where
-S-101 declares `FourShades`. `S131LuaRuleExecutor` binds it as the inverse of
-`FourShades`.
+S-101 declares `FourShades`. The shared `LuaContextParameterBindings` table
+binds it as the inverse of `FourShades`. It also binds the language: the published Edition 2.0.0
+catalogue declares `PreferredLanguage`, the ordered list from
+`MarinerSettings.PreferredLanguages`; draft catalogues declare
+`NationalLanguage`, its first language.
 
 ## Encoding notes
 
@@ -221,8 +246,8 @@ A dataset puts every feature and information type in one container:
 
 | Asset | Edition | Notes |
 |---|---|---|
-| Feature catalogue | 2.0.0 | |
-| Portrayal catalogue | 2.0.0 | 41 Lua rule files, 6 SVG symbols |
+| Feature catalogue | 2.0.0 (2026-09-01) | Final published edition |
+| Portrayal catalogue | 2.0.0 | Final published edition; 41 Lua rule files, 6 SVG symbols. Known upstream defects are listed in `content/S131/README.md` |
 | GML application schema | 2.0.0 | Not bundled. Namespace `http://www.iho.int/S131/2.0` (`http://www.iho.int/S131/1.0` in Edition 1.0.0); the reader takes it from the root element |
 
 ## Dependencies

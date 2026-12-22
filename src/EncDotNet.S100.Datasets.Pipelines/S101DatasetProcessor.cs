@@ -8,10 +8,12 @@ using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Interoperability;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Caching;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Xslt;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Rendering.Scene;
@@ -45,12 +47,12 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// in-memory cache is used.
 /// </para>
 /// </remarks>
-public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource, IDateDependentDatasetProcessor
+public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IClearanceAdjustmentSource, IRuleTraceSource, IDateDependentDatasetProcessor, ICatalogueEditionProcessor, IPortrayalWorkaroundSource
 {
     private readonly S101Dataset _dataset;
     private readonly S101UpdateReport? _updateReport;
     private readonly PortrayalCatalogueProvider _provider;
-    private readonly S101PortrayalCatalogue _catalogue;
+    private readonly VectorPortrayalCatalogue _catalogue;
     private readonly PortrayalCatalogueManager _catalogueManager;
     private readonly ILuaEngine _luaEngine;
     private readonly FeatureCatalogueManager _featureCatalogueManager;
@@ -81,6 +83,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     private (CellRank? Rank, IReadOnlyList<CoverageArea> Coverage)? _cellExtent;
     private VectorCellSummary? _cellSummary;
     private IReadOnlyList<SoundingDatumArea>? _soundingDatums;
+    private IReadOnlyList<SoundingDatumArea>? _dataDatums;
     private Dictionary<long, S101FeatureRecord>? _featureRecords;
     private FeatureCatalogueDecoder? _decoder;
     private bool _decoderLoaded;
@@ -108,6 +111,10 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     // re-portrayal doesn't re-run on every render. Memory only; guarded by
     // _renderGate.
     private readonly List<(string Key, S101DepthAdjustmentPortrayal.Result? Result)> _adjustedPortrayals = [];
+
+    // The adjusted display list last drawn, or null when the last draw was
+    // charted: what ClearancesIn counts.
+    private volatile S101DepthAdjustmentPortrayal.Result? _lastAdjusted;
 
     /// <summary>How many adjusted display lists <see cref="_adjustedPortrayals"/> keeps.</summary>
     internal const int AdjustedPortrayalCapacity = 4;
@@ -202,6 +209,12 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// </summary>
     private readonly string _catalogueSpec;
 
+    // The product's portrayal profile (its workarounds), and the set matched
+    // for the catalogue on first use: the S-101 workarounds match without
+    // reading the catalogue (S101PortrayalWorkarounds), so synchronously.
+    private readonly PortrayalProfile _profile;
+    private PortrayalWorkaroundSet? _workarounds;
+
     /// <summary>
     /// Lower-case, hyphen-free spec used to prefix this processor's vector
     /// sub-layer keys (<c>s101.areas</c> / <c>s101.linework</c> for S-101,
@@ -279,10 +292,45 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
         // Its own executor and Lua state: the render path's state and caches
         // are left alone, and the catalogue is only read for its rule text.
-        var executor = new S101LuaRuleExecutor(_luaEngine, _dataset, _catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, fc, workarounds: Workarounds(fc));
         return RuleTrace.TraceAsync(
             ct => executor.OpenTraceSessionAsync(traceEngine, mariner, ct), featureReference, cancellationToken);
     }
+
+    // The rule executor for the engine the catalogue's rule files call for
+    // (S-100 Part 9 / Part 9a): the S-101 Lua executor for the bundled
+    // catalogues, the XSLT executor over the Part 9 FeatureXML of the S-101 data view otherwise.
+    private IVectorRuleExecutor CreateRuleExecutor(FeatureCatalogue featureCatalogue)
+    {
+        var selection = _catalogue.SelectEngine();
+        var workarounds = Workarounds(featureCatalogue);
+        return selection.Engine == PortrayalRuleType.Lua
+            ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue, workarounds: workarounds)
+            : new XsltRuleExecutor(
+                new FeatureXmlWriter(workarounds.Decorate(new S101PortrayalDataView(_dataset, featureCatalogue))),
+                _catalogue,
+                selection.EntryRule);
+    }
+
+    // The profile's workarounds, matched once against the catalogue (design
+    // note §6). The S-101 ones read no catalogue file, so they match synchronously.
+    private PortrayalWorkaroundSet Workarounds(FeatureCatalogue featureCatalogue)
+    {
+        if (_workarounds is { } matched)
+            return matched;
+
+        var set = PortrayalWorkaroundSet.Match(_profile.Workarounds, PortrayalWorkaroundContext.For(_catalogue, featureCatalogue, _profile.EntryRule));
+        _catalogue.ApplyOverlay(set.Overlay);
+        return _workarounds = set;
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<PortrayalWorkaroundSet> GetPortrayalWorkaroundsAsync(CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(_featureCatalogueManager.GetCatalogue(_featureCatalogueRef) is { } fc
+            ? Workarounds(fc)
+            : PortrayalWorkaroundSet.Empty);
+
+    private bool IsLuaCatalogue => _catalogue.SelectEngine().Engine == PortrayalRuleType.Lua;
 
     private S101AlertPortrayal? _alertPortrayal;
 
@@ -448,6 +496,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         _fileName = fileName;
         _luaEngine = luaEngine;
         _catalogueSpec = spec;
+        _profile = string.Equals(spec, "S-401", StringComparison.Ordinal) ? PortrayalProfiles.S401 : PortrayalProfiles.S101;
         _catalogueManager = catalogueManager;
         _externalTextResolver = externalTextResolver;
 
@@ -472,7 +521,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         _featureCatalogueRef = selection.FeatureCatalogue;
         _portrayalCatalogueRef = selection.PortrayalCatalogue;
         _provider = catalogueManager.GetProvider(_portrayalCatalogueRef);
-        _catalogue = new S101PortrayalCatalogue(_provider, _luaEngine);
+        _catalogue = _profile.OpenCatalogue(_provider, _catalogueSpec);
 
         // Content-addressed hash of the raw dataset bytes (including any applied
         // updates), used as the dataset scope prefix in the pattern-clip cache
@@ -745,9 +794,14 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         AppendModuleVersion(sb, typeof(PortrayalPipeline).Assembly);          // Core (pipeline)
         AppendModuleVersion(sb, typeof(PortrayalCatalogue).Assembly);         // Portrayals (PC parse / asset load)
         AppendModuleVersion(sb, typeof(FeatureCatalogue).Assembly);           // Features (FC decode)
-        AppendModuleVersion(sb, typeof(S101LuaRuleExecutor).Assembly);        // Datasets.S101 (executor)
+        AppendModuleVersion(sb, typeof(S101LuaPortrayal).Assembly);        // Datasets.S101 (executor)
         AppendModuleVersion(sb, typeof(S101DatasetProcessor).Assembly);       // Datasets.Pipelines (this)
         AppendModuleVersion(sb, _luaEngine.GetType().Assembly);               // Lua engine: each engine keeps its own entries
+
+        // The applied portrayal workarounds (design note §6).
+        var workarounds = await GetPortrayalWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
+        if (workarounds.Key.Length > 0)
+            sb.Append("|wa:").Append(workarounds.Key);
 
         _portrayalContentHash = Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))
@@ -847,11 +901,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             (context?.EcdisDisplay ?? UnfilteredEcdisDisplay).ApplyTo(s101Cat);
             var palette = s101Cat.ActivePalette;
 
-            var executor = new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc);
-            var featureSource = new S101FeatureXmlSource(_dataset);
-            var pipeline = new PortrayalPipeline(executor);
-            var portrayalLayer = await pipeline
-                .ProcessAsync(featureSource, s101Cat, mariner: mariner, cancellationToken: cancellationToken)
+            var portrayalLayer = await new PortrayalPipeline()
+                .ProcessAsync(CreateRuleExecutor(fc), s101Cat, mariner, cancellationToken)
                 .ConfigureAwait(false);
             var prepared = ((IVectorLayer)portrayalLayer).Instructions;
             if (context?.SafetyContourHalo == true)
@@ -937,13 +988,10 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             var instructionKey = $"{await GetPortrayalContentHashAsync(cancellationToken).ConfigureAwait(false)}|{ruleKey}";
             unfiltered = await _instructionCache.GetOrComputeAsync(instructionKey, async ct =>
             {
-                // Drive the unified VectorPipeline with the S-101 Lua rule
-                // executor (Part 9A). XSLT rules in the S-101 catalogue (if
-                // any) are also honoured by the pipeline.
-                var executor = new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc);
-                var featureSource = new S101FeatureXmlSource(_dataset);
-                return await new VectorPipeline(executor)
-                    .ExecuteRulesAsync(featureSource, s101Cat, mariner: mariner, cancellationToken: ct)
+                // Drive the VectorPipeline with the engine the catalogue's
+                // rule files call for: the bundled catalogues are Lua (Part 9a).
+                return await new VectorPipeline(CreateRuleExecutor(fc))
+                    .ExecuteRulesAsync(mariner, ct)
                     .ConfigureAwait(false);
             }, cancellationToken).ConfigureAwait(false);
             _cachedPortrayalKey = ruleKey;
@@ -959,7 +1007,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         // charted list above stays cached; the adjusted one is memory-only
         // and keyed on the adjustment, so scrubbing back reuses it.
         S101DepthAdjustmentPortrayal.Result? adjusted = null;
-        if (context?.DepthAdjustment is { } depthAdjustment)
+        // The re-portrayal opens Lua sessions, so it needs a Lua catalogue.
+        if (context?.DepthAdjustment is { } depthAdjustment && IsLuaCatalogue)
         {
             _featureIndex ??= BuildFeatureIndex();
             var adjustedKey = $"{ruleKey}|{depthAdjustment.Key}";
@@ -978,7 +1027,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     _featureIndex,
                     depthAdjustment,
                     (lat, lon) => SoundingDatumAt(lat, lon) ?? SoundingDatum,
-                    (shift, ct) => new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift).OpenSessionAsync(mariner, ct),
+                    (shift, ct) => S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift, Workarounds(fc)).OpenSessionAsync(mariner, ct),
+                    ClearancesOf,
+                    (lat, lon) => SoundingDatumResolver.At(DataDatumAreas, lat, lon),
                     cancellationToken).ConfigureAwait(false);
                 DepthAdjustmentPasses++;
                 _adjustedPortrayals.Insert(0, (adjustedKey, adjusted));
@@ -989,6 +1040,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             if (adjusted is not null)
                 unfiltered = adjusted.Instructions;
         }
+
+        _lastAdjusted = adjusted;
 
         // S-100 Part 9 timeValid: leave out what isn't drawn at the view
         // time. The cached list keeps every instruction, so moving the view
@@ -1420,6 +1473,64 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <inheritdoc/>
     public int? SoundingDatum => SoundingDatumResolver.Predominant(SoundingDatumAreas);
 
+    // The VerticalDatumOfData areas: the datum of heights and clearances
+    // encoded as attributes (S-101 §5.1 note).
+    private IReadOnlyList<SoundingDatumArea> DataDatumAreas
+    {
+        get
+        {
+            if (_dataDatums is { } areas)
+                return areas;
+
+            _featureIndex ??= BuildFeatureIndex();
+            areas = SoundingDatumResolver.Resolve(_featureIndex.Values, SoundingDatumResolver.VerticalDatumOfDataFeatureType);
+            _dataDatums = areas;
+            return areas;
+        }
+    }
+
+    /// <inheritdoc/>
+    public ClearanceAdjustmentCounts ClearancesIn(BoundingBox view)
+    {
+        if (_lastAdjusted is not { Clearances.Count: > 0 } adjusted || _featureIndex is not { } index)
+            return ClearanceAdjustmentCounts.None;
+
+        var adjustedCount = 0;
+        var notAdjusted = new Dictionary<ClearanceAdjustmentStatus, int>();
+        foreach (var (id, rows) in adjusted.Clearances)
+        {
+            if (!index.TryGetValue(id, out var feature)
+                || !feature.Coordinates.Any(p => p.Latitude >= view.SouthLatitude && p.Latitude <= view.NorthLatitude
+                    && p.Longitude >= view.WestLongitude && p.Longitude <= view.EastLongitude))
+            {
+                continue;
+            }
+
+            foreach (var row in rows)
+            {
+                if (row.Status == ClearanceAdjustmentStatus.Adjusted)
+                    adjustedCount++;
+                else
+                    notAdjusted[row.Status] = notAdjusted.GetValueOrDefault(row.Status) + 1;
+            }
+        }
+
+        return new ClearanceAdjustmentCounts(adjustedCount, notAdjusted);
+    }
+
+    // A feature's vertical clearances from its record, keeping the complex
+    // attribute structure; null for a feature without one.
+    private S101DepthAdjustmentPortrayal.FeatureClearances? ClearancesOf(EncDotNet.S100.Pipelines.Vector.Feature feature)
+    {
+        if (FeatureRecord(feature.Id) is not { } record)
+            return null;
+
+        var clearances = S101VerticalClearances.Read(_dataset.Document, record);
+        return clearances.Count == 0
+            ? null
+            : new S101DepthAdjustmentPortrayal.FeatureClearances(clearances, S101VerticalClearances.FeatureVerticalDatum(_dataset.Document, record));
+    }
+
     private IReadOnlyList<SoundingDatumArea> SoundingDatumAreas
     {
         get
@@ -1766,9 +1877,86 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         }
     }
 
+    // What the water level does to each vertical clearance (clearance water
+    // level adjustment §2.7): the water level on its datum, the water level
+    // above the clearance datum and the clearance at it, or why it isn't
+    // adjusted.
+    private static IEnumerable<PickAttribute> ClearanceRows(IReadOnlyList<S101ClearanceAdjustment.Row> rows)
+    {
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        static string Datum(int? code) =>
+            code is { } d && VerticalDatums.TryGetLabel(d, out var label) ? label : "an undeclared datum";
+        static string Signed(double metres) => metres.ToString("+0.0;-0.0;0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+        foreach (var row in rows)
+        {
+            var code = row.Clearance.AttributeCode;
+            if (row.WaterLevel is { } level)
+            {
+                var uncertainty = level.UncertaintyMeters is { } u ? $" ±{u.ToString("0.0#", c)} m" : "";
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}.waterLevel",
+                    Name = "Water level",
+                    RawValue = level.HeightMeters.ToString("0.0#", c),
+                    DisplayValue = $"{Signed(level.HeightMeters)} m above {Datum(level.VerticalDatum)}{uncertainty}",
+                };
+            }
+
+            if (row.Status != ClearanceAdjustmentStatus.Adjusted || row.AboveClearanceDatum is not { } above)
+            {
+                var charted = row.Clearance.ValueMeters is { } value ? $" The charted {value.ToString("0.0#", c)} m is shown." : "";
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}",
+                    Name = "Adjusted clearance",
+                    RawValue = row.Status.ToString(),
+                    DisplayValue = $"Not adjusted: {ClearanceAdjustmentText.Reason(row.Status)}.{charted}",
+                };
+                continue;
+            }
+
+            if (row.WaterLevel is { } wl && Math.Abs(wl.HeightMeters - above) > 0.05)
+            {
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}.aboveClearanceDatum",
+                    Name = "Above clearance datum",
+                    RawValue = above.ToString("0.0", c),
+                    DisplayValue = $"{Signed(above)} m above {Datum(row.Datum.VerticalDatum)} (highest over the feature, rounded up to 0.1 m)",
+                };
+            }
+
+            if (row.AdjustedMeters is { } adjusted && row.Clearance.ValueMeters is { } chartedValue)
+            {
+                var combined = Combined(row.Clearance.UncertaintyMeters, row.WaterLevel?.UncertaintyMeters) is { } sigma
+                    ? $" ±{sigma.ToString("0.0#", c)} m"
+                    : "";
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}",
+                    Name = "Adjusted clearance",
+                    RawValue = adjusted.ToString("0.0#", c),
+                    DisplayValue = $"{adjusted.ToString("0.0#", c)} m{combined} (charted {chartedValue.ToString("0.0#", c)} m)",
+                };
+            }
+        }
+    }
+
+    // Independent uncertainties combine as the root of the sum of squares
+    // (chart-wide water level adjustment §3.3); null when neither is known.
+    private static double? Combined(double? a, double? b) =>
+        a is null && b is null ? null : Math.Sqrt(((a ?? 0) * (a ?? 0)) + ((b ?? 0) * (b ?? 0)));
+
     private static IEnumerable<PickAttribute> AdjustmentRows(S101DepthAdjustmentPortrayal.Result drawn, EncDotNet.S100.Pipelines.Vector.Feature feature)
     {
         var c = System.Globalization.CultureInfo.InvariantCulture;
+        if (drawn.Clearances.TryGetValue(feature.Id, out var clearances))
+        {
+            foreach (var row in ClearanceRows(clearances))
+                yield return row;
+        }
+
         if (drawn.AdjustedSoundings.Contains(feature.Id))
         {
             yield return new PickAttribute
@@ -1791,7 +1979,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             RawValue = h.ToString("0.0", c),
             DisplayValue = $"{h.ToString("+0.0;-0.0;0.0", c)} m (lowest over the feature in the adjusted area, rounded down to 0.1 m)",
         };
-        foreach (var attribute in S101DepthShift.DepthAttributes)
+        foreach (var attribute in S101VerticalShift.DepthAttributes)
         {
             if (feature.Attributes.TryGetValue(attribute, out var raw)
                 && raw is not null
@@ -1838,6 +2026,14 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         IReadOnlyDictionary<string, int> drawingPriorities,
         S101DepthAdjustmentPortrayal.Result? adjustment) : IDrawnFeatureInfoSource
     {
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            owner.HitTestFeatures(latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) =>
+            ((IDatasetProcessor)owner).GetFeatureGeometryAt(ordinal);
+
         /// <inheritdoc />
         public FeatureInfo? GetFeatureInfo(string featureRef) =>
             owner.FeatureAt(featureRef) is { } feature

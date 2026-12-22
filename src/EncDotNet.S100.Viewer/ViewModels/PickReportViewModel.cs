@@ -169,12 +169,10 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     private void PopulateAttributeSections(IReadOnlyList<PickAttribute> reformatted)
     {
         Attributes.Clear();
-        // The panel leads with NavigationNotice for a product that isn't
-        // S-100; the processor's own notice row (kept for MCP, the CLI and
-        // the Mapsui pick query) would repeat it (#1096).
-        if (NavigationNotice is not null)
-            reformatted = PickAttributeFormatter.WithoutNavigationNotice(reformatted);
-        // The stale line shows under the notice (StaleNotice), not as a row.
+        // The processor's not-for-navigation row is for MCP and the CLI; the
+        // viewer says so elsewhere (the Library and dataset labels).
+        reformatted = PickAttributeFormatter.WithoutNavigationNotice(reformatted);
+        // The stale line shows above the rows (StaleNotice), not as a row.
         if (reformatted.Any(r => r.IsStaleNotice))
             reformatted = [.. reformatted.Where(r => !r.IsStaleNotice)];
         var rows = FeatureInfoBuilder.WithoutResolvedFileReferences(reformatted);
@@ -406,17 +404,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     public bool HasAmlNotDrawnNote => AmlNotDrawnNote is not null;
 
     /// <summary>
-    /// The pick report's first line for a product that isn't S-100, such as
-    /// "Weather model data, not for navigation."; <see langword="null"/> for an
-    /// S-100 product (see <see cref="NavigationNoticeText"/>).
-    /// </summary>
-    public string? NavigationNotice => _selectedHit is null ? null : NavigationNoticeText.For(ProductSpec);
-
-    /// <summary>True when <see cref="NavigationNotice"/> has a value to show.</summary>
-    public bool HasNavigationNotice => NavigationNotice is not null;
-
-    /// <summary>
-    /// A warning line under the notice when the data picked is old: "This
+    /// A warning line at the top when the data picked is old: "This
     /// analysis is 9 h old. A newer one is likely." (vector-weather.md
     /// §7); the processor's <see cref="PickAttribute.IsStaleNotice"/> row, else null.
     /// </summary>
@@ -436,8 +424,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     public bool HasDataCredit => DataCredit is not null;
 
     /// <summary>
-    /// Clipboard text for the copy-identity action: heading plus caption, after
-    /// the <see cref="NavigationNotice"/> when there is one.
+    /// Clipboard text for the copy-identity action: heading plus caption.
     /// </summary>
     private string? IdentityClipboardText
     {
@@ -456,8 +443,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             if (!string.IsNullOrEmpty(FeatureType))
                 codes.Append('\n').Append(PickTerms.CodeText(FeatureType, _featureTypeEntry?.Code, _featureTypeEntry?.Alias));
             AppendCodes(codes, AttributeRows, 0);
-            identity = codes.ToString();
-            return NavigationNotice is { } notice ? $"{notice}\n{identity}" : identity;
+            return codes.ToString();
         }
     }
 
@@ -560,6 +546,53 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         if (_locationDepth is not null)
             _locationDepth.ChartBasisLine = _chartBasisLine;
     }
+
+    /// <summary>
+    /// What the live sonar saw at the pick, under the depth card, or
+    /// <see langword="null"/> where it saw nothing. It never changes the card.
+    /// </summary>
+    public SonarDepthViewModel? SonarDepth
+    {
+        get => _sonarDepth;
+        private set
+        {
+            if (SetProperty(ref _sonarDepth, value))
+                OnPropertyChanged(nameof(HasSonarDepth));
+        }
+    }
+
+    private SonarDepthViewModel? _sonarDepth;
+    private Services.Sonar.ISonarDepths? _sonar;
+    private int _sonarRefreshPending;
+
+    /// <summary>Whether the sonar saw the seabed at the pick.</summary>
+    public bool HasSonarDepth => _sonarDepth is not null;
+
+    /// <summary>Shows the live sonar's depth at each pick, and keeps it current (#2139).</summary>
+    /// <param name="sonar">The sonar.</param>
+    internal void AttachSonar(Services.Sonar.ISonarDepths sonar)
+    {
+        ArgumentNullException.ThrowIfNull(sonar);
+        if (_sonar is not null)
+            return;
+        _sonar = sonar;
+        sonar.Changed += (_, _) =>
+        {
+            if (Interlocked.Exchange(ref _sonarRefreshPending, 1) != 0)
+                return;
+            Post(() =>
+            {
+                Volatile.Write(ref _sonarRefreshPending, 0);
+                RefreshSonarDepth();
+            });
+        };
+        RefreshSonarDepth();
+    }
+
+    private void RefreshSonarDepth() =>
+        SonarDepth = _location is { } at && _sonar?.ReadAt(new DataModel.GeoPosition(at.Latitude, at.Longitude)) is { } reading
+            ? new SonarDepthViewModel(reading, _sonar.SourceKind, _charts.MarinerSettings.Current.DepthUnit)
+            : null;
 
     /// <summary>True when a depth-assimilation card is available for the pick.</summary>
     public bool HasLocationDepthSeries => _locationDepth is not null;
@@ -748,7 +781,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// Whether the attribute table shows inline: not when a station chart
     /// or a Warning card leads, where it folds into an expander.
     /// </summary>
-    public bool ShowInlineAttributes => !HasStationSeries && !Warnings.HasCard;
+    public bool ShowInlineAttributes => !HasStationSeries && !Warnings.HasCard && !HasVesselCard && !HasOwnShipCard;
 
     /// <summary>
     /// Whether the attributes folded beneath a Warning card are open. Closed
@@ -892,6 +925,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
         Location = result.Location;
         LocationDepthSeries = BuildDepthCard(result);
+        RefreshSonarDepth();
         var hadPick = _hasPick;
         HasPick = true;
         // Every pick shows Object information, even while the right dock is on
@@ -902,6 +936,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(ShowHitList));
         OnPropertyChanged(nameof(SelectedOtherHit));
         OnPropertyChanged(nameof(HasDatasetPick));
+        OnPropertyChanged(nameof(ShowIdentity));
         SelectedHit = Warnings.Cards.Count > 0 ? Warnings.Cards[0].Hit : hits.Count > 0 ? hits[0] : null;
         RefreshLegendKey();
         if (hits.Count == 0)
@@ -1014,6 +1049,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         PickedMap = null;
         Location = null;
         LocationDepthSeries = null;
+        RefreshSonarDepth();
         HasPick = false;
         OnPropertyChanged(nameof(HasAttributes));
         OnPropertyChanged(nameof(HasTextCards));
@@ -1023,12 +1059,14 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(ShowInlineAttributes));
         OnPropertyChanged(nameof(SelectedSections));
         OnPropertyChanged(nameof(HasSections));
+        RaiseVesselCardChanged();
         OnPropertyChanged(nameof(SelectedActions));
         OnPropertyChanged(nameof(HasActions));
         OnPropertyChanged(nameof(SelectedEggCode));
         OnPropertyChanged(nameof(HasEggCode));
         OnPropertyChanged(nameof(HasMultipleHits));
         OnPropertyChanged(nameof(HasDatasetPick));
+        OnPropertyChanged(nameof(ShowIdentity));
         RefreshLegendKey();
     }
 
@@ -1071,6 +1109,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             OnPropertyChanged(nameof(ShowInlineAttributes));
             OnPropertyChanged(nameof(SelectedSections));
             OnPropertyChanged(nameof(HasSections));
+            RaiseVesselCardChanged();
             OnPropertyChanged(nameof(SelectedEggCode));
             OnPropertyChanged(nameof(HasEggCode));
             RaiseIdentityChanged();
@@ -1093,7 +1132,13 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
         ReleaseSections();
         _sections = [.. hit.Sections.Where(s => !ShownByOwnPanel(s)).Select(PickSectionPresenters.Default.Present)];
-        _actions = [.. hit.Actions.Select(a => new PickActionViewModel(a))];
+        // A vessel's card has its own Start from and Shadow buttons.
+        _actions =
+        [
+            .. hit.Actions
+                .Where(a => !HasVesselCard || !TakeHelmPickAction.IsHelmAction(a.Id))
+                .Select(a => new PickActionViewModel(a)),
+        ];
         OnPropertyChanged(nameof(SelectedActions));
         OnPropertyChanged(nameof(HasActions));
 
@@ -1102,6 +1147,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(ShowInlineAttributes));
         OnPropertyChanged(nameof(SelectedSections));
         OnPropertyChanged(nameof(HasSections));
+        RaiseVesselCardChanged();
         OnPropertyChanged(nameof(SelectedEggCode));
         OnPropertyChanged(nameof(HasEggCode));
         RaiseIdentityChanged();
@@ -1203,8 +1249,6 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(HasAml));
         OnPropertyChanged(nameof(AmlNotDrawnNote));
         OnPropertyChanged(nameof(HasAmlNotDrawnNote));
-        OnPropertyChanged(nameof(NavigationNotice));
-        OnPropertyChanged(nameof(HasNavigationNotice));
         OnPropertyChanged(nameof(DataCredit));
         OnPropertyChanged(nameof(HasDataCredit));
         OnPropertyChanged(nameof(StaleNotice));
@@ -1237,11 +1281,54 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// <summary>True when <see cref="SelectedSections"/> isn't empty.</summary>
     public bool HasSections => _sections.Count > 0;
 
+    /// <summary>
+    /// The detail of a picked AIS target among <see cref="SelectedSections"/>,
+    /// which takes the place of the identity block and the attributes.
+    /// </summary>
+    public VesselDetailViewModel? VesselCard => _sections.OfType<VesselDetailViewModel>().FirstOrDefault();
+
+    /// <summary>True when <see cref="VesselCard"/> is non-null.</summary>
+    public bool HasVesselCard => VesselCard is not null;
+
+    /// <summary>
+    /// The card of own ship among <see cref="SelectedSections"/> (own-ship UX
+    /// design P8), which has its own title in place of the identity block.
+    /// </summary>
+    public OwnShipPickCardViewModel? OwnShipCard => _sections.OfType<OwnShipPickCardViewModel>().FirstOrDefault();
+
+    /// <summary>True when <see cref="OwnShipCard"/> is non-null.</summary>
+    public bool HasOwnShipCard => OwnShipCard is not null;
+
+    /// <summary>Whether the identity block shows.</summary>
+    public bool ShowIdentity => HasDatasetPick && !HasVesselCard && !HasOwnShipCard;
+
     /// <summary>The selected hit's pick actions (data source design note P4), as buttons.</summary>
     public IReadOnlyList<PickActionViewModel> SelectedActions => _actions;
 
     /// <summary>True when <see cref="SelectedActions"/> isn't empty.</summary>
     public bool HasActions => _actions.Count > 0;
+
+    /// <summary>
+    /// Asks the pick actions again for the selected hit, after carrying one
+    /// out changed which apply (Watch this area becomes Stop watching).
+    /// </summary>
+    public void RefreshActions()
+    {
+        if (SelectedHit is not { OwningProcessor: { } processor } hit
+            || processor.GetFeatureInfo(hit.FeatureRef) is not { } info)
+        {
+            return;
+        }
+
+        _actions =
+        [
+            .. PickActionRegistry.Default.ActionsFor(PickContext.For(info, processor))
+                .Where(a => !HasVesselCard || !TakeHelmPickAction.IsHelmAction(a.Id))
+                .Select(a => new PickActionViewModel(a)),
+        ];
+        OnPropertyChanged(nameof(SelectedActions));
+        OnPropertyChanged(nameof(HasActions));
+    }
 
     /// <summary>Carries out a pick action on the selected hit: raises <see cref="PickActionRequested"/>.</summary>
     public ICommand InvokeActionCommand { get; }
@@ -1260,6 +1347,15 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
     /// <summary>True when <see cref="SelectedEggCode"/> is non-null.</summary>
     public bool HasEggCode => SelectedEggCode is not null;
+
+    private void RaiseVesselCardChanged()
+    {
+        OnPropertyChanged(nameof(VesselCard));
+        OnPropertyChanged(nameof(HasVesselCard));
+        OnPropertyChanged(nameof(OwnShipCard));
+        OnPropertyChanged(nameof(HasOwnShipCard));
+        OnPropertyChanged(nameof(ShowIdentity));
+    }
 
     // A presented section that follows the view time, such as a predicted tide
     // station's card (slice 7d), stops when the selection moves on.

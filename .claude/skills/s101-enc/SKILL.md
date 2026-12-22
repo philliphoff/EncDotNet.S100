@@ -9,8 +9,8 @@ description: |
   patches to upstream rules. USE FOR: S-101 or S-401 datasets, ENC
   files, ISO 8211 parsing/writing, src/EncDotNet.S100.Datasets.S101,
   S101DatasetProcessor, S101DocumentReader/Writer, S101Dataset,
-  S101VectorSource, S101LuaRuleExecutor, S101LuaDataProvider,
-  S401PortrayalPatches, S101PortrayalCatalogue, DrawingInstructionParser
+  S101VectorSource, S101LuaPortrayal, S101PortrayalDataView,
+  S401PortrayalPatches, VectorPortrayalCatalogue as used by S-101, DrawingInstructionParser
   as used by S-101, bundled content/S101 or content/S401 catalogues,
   Lua portrayal rules, tools/TestS101Lua. DO NOT USE FOR: GML products
   (s100-gml-products + product skill), HDF5 coverages (s102/s104/s111
@@ -55,10 +55,15 @@ description: |
 `S100Products.S401` reuses `S101DatasetProcessor` with the S-401
 catalogues; `S101VectorSource` reports the product the DSID declares.
 Everything in the S-101 library except the validation rule pack applies
-to S-401. S-401 rule defects are corrected at load time by
-`S401PortrayalPatches` (via `S101LuaDataProvider`'s post-load scripts),
-and `S401PortrayalPatchTests` fails once upstream fixes one — then delete
-the patch.
+to S-401. Upstream rule defects are corrected at load time by the
+portrayal workarounds in `S101PortrayalWorkarounds` (registered on
+`PortrayalProfiles.S101`/`S401`/`S57`): H2 preludes `s101.feature-name-usage`,
+`s101.span-clearance-guard`, the S-401-only
+`s401.waterway-profile-entry-point` / `s401.communication-area-viewing-group`
+(`S401PortrayalPatches` scripts), H3 `s101.legacy-feature-names`, H5
+`s101.safcon-label-merge`. `PortrayalWorkaroundRegistryTests` and
+`S401PortrayalPatchTests` fail once upstream fixes a defect — then delete
+the workaround.
 
 ## Review checklist
 1. ISO 8211 reads/writes go through the `EncDotNet.Iso8211` package; do
@@ -67,11 +72,18 @@ the patch.
 2. Records map to the model in `S101Document.cs`; `S101DocumentWriter`
    must keep read → write → read identical. Updates go through
    `S101UpdateApplicator` / `S101Document.ApplyChanges`.
-3. `S101LuaDataProvider` is the only contract the rules see; every
-   addition is a Part 9a host function with its section cited.
-   `S101LuaRuleExecutor` wraps Core's product-neutral `LuaRuleExecutor`.
+3. The rules see Core's generic `PortrayalLuaDataProvider` (Part 13
+   §13-8.2) over `S101PortrayalDataView`, wrapped by `S101WaterLevelView`
+   (water-level shift, a feature) and then the matched H3 workarounds
+   (`S101LegacyFeatureNameView`). `S101LuaPortrayal.CreateRuleExecutor`
+   builds the `LuaRuleExecutor` with the S-101 anchor provider, mask-aware
+   spatial-reference resolver, and the workaround set's preludes, bindings
+   and transforms. A new host function goes in the Core provider, with its
+   section cited; a catalogue or data defect goes in a
+   `PortrayalWorkaround`. Lua ids
+   are `1..N` (dataset order); drawing instructions carry the RCID.
 4. Bundled catalogues are byte-identical to upstream. Fix a broken rule
-   with an ordered post-load patch in `S101LuaDataProvider` (or
+   with an ordered post-load patch in `S101LuaPortrayal` (or
    `S401PortrayalPatches`), never by editing `content/`; document it in
    the README and remove it when upstream fixes the defect.
 5. Drawing instructions are parsed by `DrawingInstructionParser`

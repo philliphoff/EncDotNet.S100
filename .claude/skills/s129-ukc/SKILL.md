@@ -24,10 +24,14 @@ Load `s100-gml-products` too; this skill records only S-129 specifics.
 ## Code map
 - `src/EncDotNet.S100.Datasets.S129/` — `S129DatasetReader`,
   `S129Dataset`, typed `DataModel/S129UnderKeelClearancePlan`,
-  `Validation/S129UkcRules` (IDs `S129-R-{clause}`),
-  `S129PortrayalCatalogue` (XSLT, Day/Dusk/Night).
+  `Validation/S129UkcRules` (IDs `S129-R-{clause}`). The processor
+  opens the plain `VectorPortrayalCatalogue` with the default profile
+  and no portrayal workarounds: the `templates/` sub-folder includes
+  resolve through the catalogue's generic rule resolver, and the bundled
+  2.0.0 rules fill every area (the old fallback fill was retired). The
+  bundled PC has one top-level rule, `main`, which is the entry rule.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S129DatasetProcessor.cs`
-  (uses the shared `GmlFeatureXmlSource<S129Feature>`).
+  (FeatureXML from Core's shared `FeatureXmlWriter`).
 - Catalogue: `content/S129/{fc,pc}/` (FC 2.0.0; rules `main.xsl` plus
   one per feature class and `InformationBox.xsl`, `PlannedRoute.xsl`).
 - Fixtures: `tests/datasets/S129/12900MCTDS200TS.gml`,

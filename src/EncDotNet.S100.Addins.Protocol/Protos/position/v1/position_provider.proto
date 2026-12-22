@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.position.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Position.V1";
+
+// Own-ship position provider capability service ("position.provider.v1").
+// Emits normalized WGS-84 position fixes, optional standalone heading/ROT
+// readings, and receiver/stream status updates so the host's
+// AggregatedPositionProvider provides uniform failover, staleness, and UI
+// reporting across all built-in and out-of-process providers.
+service PositionProvider {
+  // Returns provider position/heading/query capability flags.
+  rpc GetCapabilities(GetPositionCapabilitiesRequest) returns (PositionProviderCapabilities);
+
+  // Optional unary one-shot query ("Where am I?"). Providers that do not
+  // implement this return UNIMPLEMENTED and the host falls back to opening
+  // Stream briefly for the first valid fix.
+  rpc GetCurrentPosition(GetCurrentPositionRequest) returns (GetCurrentPositionResponse);
+
+  // Bi-directional subscription stream. Host sends Subscribe, live
+  // UpdateRequest (rate/accuracy adjustments), and Heartbeat; provider streams
+  // position fixes, optional standalone heading readings, and status updates.
+  rpc Stream(stream PositionClientCommand) returns (stream PositionServerEvent);
+}
+
+message GetPositionCapabilitiesRequest {}
+
+message PositionProviderCapabilities {
+  bool provides_position = 1;
+  bool provides_heading = 2;
+  bool supports_one_shot_query = 3;
+  bool provides_accuracy = 4;
+  bool provides_satellites = 5;
+  bool supports_rate_control = 6;
+  // 0 means unspecified.
+  double max_update_rate_hz = 7;
+}
+
+enum PositionAccuracyPreference {
+  POSITION_ACCURACY_UNSPECIFIED = 0;
+  POSITION_ACCURACY_HIGH = 1;
+  POSITION_ACCURACY_BALANCED = 2;
+  POSITION_ACCURACY_COARSE = 3;
+}
+
+message GetCurrentPositionRequest {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+  PositionAccuracyPreference desired_accuracy = 2;
+  uint32 timeout_ms = 3;
+}
+
+message GetCurrentPositionResponse {
+  optional PositionFixProto fix = 1;
+  optional PositionStreamStatusProto status = 2;
+}
+
+message PositionClientCommand {
+  oneof command {
+    PositionSubscribeCommand subscribe = 1;
+    PositionUpdateRequestCommand update_request = 2;
+    PositionHeartbeatCommand heartbeat = 3;
+  }
+}
+
+message PositionSubscribeCommand {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+  PositionAccuracyPreference desired_accuracy = 2;
+  optional uint32 min_update_interval_ms = 3;
+  optional double min_distance_metres = 4;
+}
+
+message PositionUpdateRequestCommand {
+  PositionAccuracyPreference desired_accuracy = 1;
+  optional uint32 min_update_interval_ms = 2;
+  optional double min_distance_metres = 3;
+}
+
+message PositionHeartbeatCommand {
+  int64 unix_time_milliseconds = 1;
+}
+
+message PositionServerEvent {
+  // Repeated fixes allow high-rate RTK/IMU providers to batch frames while 1 Hz
+  // providers simply send a single fix per event.
+  repeated PositionFixProto fixes = 1;
+  optional HeadingReadingProto heading = 2;
+  optional PositionStreamStatusProto status = 3;
+}
+
+enum PositionFixQualityProto {
+  POSITION_FIX_QUALITY_UNKNOWN = 0;
+  POSITION_FIX_QUALITY_NO_FIX = 1;
+  POSITION_FIX_QUALITY_NETWORK = 2;
+  POSITION_FIX_QUALITY_AUTONOMOUS = 3;
+  POSITION_FIX_QUALITY_DIFFERENTIAL = 4;
+  POSITION_FIX_QUALITY_RTK_FLOAT = 5;
+  POSITION_FIX_QUALITY_RTK_FIXED = 6;
+  POSITION_FIX_QUALITY_DEAD_RECKONED = 7;
+  POSITION_FIX_QUALITY_SIMULATED = 8;
+}
+
+message PositionFixProto {
+  int64 timestamp_unix_ms = 1;
+  double latitude = 2;
+  double longitude = 3;
+  optional double altitude_metres = 4;
+  optional double course_over_ground_deg = 5;
+  optional double speed_over_ground_knots = 6;
+  optional double heading_deg = 7;
+  optional double rate_of_turn_deg_per_min = 8;
+  optional double magnetic_variation_deg = 9;
+  optional double horizontal_accuracy_metres = 10;
+  optional double vertical_accuracy_metres = 11;
+  optional double hdop = 12;
+  optional int32 satellites_in_use = 13;
+  PositionFixQualityProto quality = 14;
+}
+
+message HeadingReadingProto {
+  int64 timestamp_unix_ms = 1;
+  optional double heading_deg = 2;
+  optional double rate_of_turn_deg_per_min = 3;
+  optional double magnetic_variation_deg = 4;
+}
+
+enum PositionStreamState {
+  POSITION_STREAM_STATE_UNKNOWN = 0;
+  POSITION_STREAM_STATE_CONNECTING = 1;
+  POSITION_STREAM_STATE_ACQUIRING_FIX = 2;
+  POSITION_STREAM_STATE_STREAMING = 3;
+  POSITION_STREAM_STATE_NO_FIX = 4;
+  POSITION_STREAM_STATE_PERMISSION_DENIED = 5;
+  POSITION_STREAM_STATE_UNAVAILABLE = 6;
+  POSITION_STREAM_STATE_RECONNECTING = 7;
+  POSITION_STREAM_STATE_AUTH_FAILED = 8;
+  POSITION_STREAM_STATE_ERROR = 9;
+}
+
+message PositionStreamStatusProto {
+  PositionStreamState state = 1;
+  string message = 2;
+}

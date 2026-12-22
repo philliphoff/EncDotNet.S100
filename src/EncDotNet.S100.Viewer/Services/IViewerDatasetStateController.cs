@@ -47,7 +47,31 @@ internal interface IViewerDatasetStateController
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The selection and its validation summary, or null when no dataset has that id.</returns>
     Task<DatasetSelectionOutcome?> SelectAsync(string id, DatasetInspectorTab? tab, TimeSpan validationTimeout, CancellationToken ct = default);
+
+    /// <summary>
+    /// Reads a dataset's validation findings and the rules that emitted them,
+    /// for <c>get_validation_groups</c>. Doesn't change the selection.
+    /// </summary>
+    /// <param name="id">The dataset id, as <c>list_datasets</c> reports it, or null for the selected dataset.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The findings, or null when no dataset has that id (or none is selected).</returns>
+    Task<DatasetValidationSnapshot?> GetValidationAsync(string? id, CancellationToken ct = default);
 }
+
+/// <summary>A dataset's validation findings, as the Validation tab groups them.</summary>
+/// <param name="Id">The dataset id.</param>
+/// <param name="Spec">The product specification, e.g. <c>S-57</c>.</param>
+/// <param name="State">Whether validation has run.</param>
+/// <param name="Message">The inspector's Validation line, or null when not loaded.</param>
+/// <param name="Findings">The findings.</param>
+/// <param name="Rules">What the report keeps about the rules that had findings.</param>
+internal sealed record DatasetValidationSnapshot(
+    string Id,
+    string Spec,
+    DatasetValidationState State,
+    string? Message,
+    IReadOnlyList<ValidationFindingViewModel> Findings,
+    IReadOnlyList<EncDotNet.S100.Validation.ValidationRuleInfo> Rules);
 
 /// <summary>A move in the Datasets list's draw order: the top row paints over the rest.</summary>
 internal enum DatasetOrderMove
@@ -76,6 +100,12 @@ internal enum DatasetValidationState
 
     /// <summary>The dataset has not loaded (still loading, deferred until it is in view, or failed).</summary>
     NotLoaded,
+
+    /// <summary>The dataset loaded and its first check is running.</summary>
+    Checking,
+
+    /// <summary>The check itself failed, so the dataset has no findings to show.</summary>
+    Failed,
 }
 
 /// <summary>A dataset selected in the Datasets panel, with its validation summary.</summary>
@@ -91,7 +121,12 @@ internal enum DatasetValidationState
 /// <param name="Infos">Info findings, not counting expected ones.</param>
 /// <param name="Expected">Findings a standard says to expect (<c>ValidationFinding.ExpectedBy</c>), of any severity.</param>
 /// <param name="Located">Findings with a location, drawn by the map's validation overlay.</param>
-/// <param name="Message">The Validation tab's heading: its counts summary, or its empty-state message.</param>
+/// <param name="Message">The inspector's Validation line: the counts in words, or the check's state.</param>
+/// <param name="Workarounds">
+/// The portrayal workarounds that concern the dataset's catalogue, applied or
+/// skipped (encoding-independent portrayal design note §6); empty when none do
+/// or before it loads.
+/// </param>
 internal sealed record DatasetSelectionOutcome(
     string Id,
     string Spec,
@@ -105,7 +140,8 @@ internal sealed record DatasetSelectionOutcome(
     int Infos,
     int Expected,
     int Located,
-    string? Message);
+    string? Message,
+    IReadOnlyList<EncDotNet.S100.Portrayals.PortrayalWorkaroundOutcome> Workarounds);
 
 /// <summary>A dataset's display state before and after a change.</summary>
 /// <param name="Id">The dataset id.</param>
@@ -223,9 +259,9 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
         var validated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         PropertyChangedEventHandler onChanged = (_, e) =>
         {
-            // The loader sets IsLoaded and then the validation report; an
-            // unload clears IsLoaded first, so only a report on a loaded
-            // entry means validation finished.
+            // The loader sets IsLoaded, and raises Validation when the check
+            // finishes or fails but not when it starts. An unload clears
+            // IsLoaded first, so only a loaded entry has finished.
             if (e.PropertyName == nameof(DatasetEntry.Validation) && entry!.IsLoaded)
                 validated.TrySetResult();
         };
@@ -240,7 +276,9 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             _datasets.SelectDataset(entry);
             if (tab is { } wanted)
                 _datasets.InspectorTab = wanted;
-            if (!entry.IsLoaded && !entry.IsDeferred && validationTimeout > TimeSpan.Zero)
+            var unfinished = !entry.IsLoaded
+                || entry.ValidationState is DatasetValidationState.NotLoaded or DatasetValidationState.Checking;
+            if (unfinished && !entry.IsDeferred && validationTimeout > TimeSpan.Zero)
             {
                 entry.PropertyChanged += onChanged;
                 waiting = true;
@@ -257,7 +295,7 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             }
             catch (TimeoutException)
             {
-                // Report the dataset as not loaded yet.
+                // Report the dataset as not loaded, or still being checked.
             }
             finally
             {
@@ -270,20 +308,39 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
         return outcome;
     }
 
+    /// <inheritdoc />
+    public async Task<DatasetValidationSnapshot?> GetValidationAsync(string? id, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        DatasetValidationSnapshot? snapshot = null;
+        await _dispatch(() =>
+        {
+            var entry = id is null ? _datasets.SelectedEntry : Find(id);
+            if (entry is null)
+                return;
+            var state = entry.ValidationState;
+            snapshot = new DatasetValidationSnapshot(
+                entry.DisplayName,
+                entry.ProductSpec,
+                state,
+                state == DatasetValidationState.NotLoaded ? null : entry.ValidationLine,
+                entry.Findings,
+                entry.Validation?.Rules ?? []);
+        }).ConfigureAwait(false);
+        return snapshot;
+    }
+
     private DatasetEntry? Find(string id) =>
         _datasets.Entries.FirstOrDefault(e => string.Equals(e.DisplayName, id, StringComparison.Ordinal))
         ?? _datasets.Entries.FirstOrDefault(e => string.Equals(e.Id.Value, id, StringComparison.Ordinal));
 
     private static DatasetSelectionOutcome Summarise(DatasetEntry entry, string? previousId, DatasetInspectorTab tab)
     {
-        var state = entry.HasValidationRulePack
-            ? DatasetValidationState.Ready
-            : entry.IsLoaded ? DatasetValidationState.NoRulePack : DatasetValidationState.NotLoaded;
+        var state = entry.ValidationState;
         var message = state switch
         {
             DatasetValidationState.NotLoaded => null,
-            _ when entry.HasValidationFindings => entry.ValidationCountsSummary,
-            _ => entry.ValidationEmptyStateMessage,
+            _ => entry.ValidationLine,
         };
         return new DatasetSelectionOutcome(
             entry.DisplayName,
@@ -298,6 +355,9 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             entry.ValidationInfoCount,
             entry.ValidationExpectedCount,
             entry.Findings.Count(f => f.HasSpatialLocation),
-            message);
+            message,
+            entry.PortrayalWorkarounds?.Outcomes
+                .Where(o => o.Status != EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.OutOfScope)
+                .ToList() ?? []);
     }
 }

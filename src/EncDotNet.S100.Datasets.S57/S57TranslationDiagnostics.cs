@@ -104,11 +104,24 @@ public sealed class S57TranslationDiagnostics
     /// This counts every TOPMAR consumed by a topmark-binding master; the parent's
     /// <c>topmark</c> complex instance may still be dropped afterward (for example
     /// a missing or FC-rejected <c>TOPSHP</c>), so an absorbed TOPMAR does not
-    /// guarantee an emitted <c>topmark</c> instance. A TOPMAR referenced by no
-    /// topmark-binding master is still recorded as unmapped (IHO S-57→S-101
-    /// Conversion Guidance: TOPMAR → parent attribute).
+    /// guarantee an emitted <c>topmark</c> instance. A slave TOPMAR of a master
+    /// that can't carry a topmark is counted under <see cref="TopmarksDropped"/>;
+    /// a TOPMAR with no resolvable master (no master/slave pointer) is recorded
+    /// as unmapped (IHO S-57→S-101 Conversion Guidance: TOPMAR → parent
+    /// attribute).
     /// </summary>
     public int TopmarksAbsorbed { get; internal set; }
+
+    /// <summary>
+    /// Number of S-57 <c>TOPMAR</c> objects not converted because they are the
+    /// slave of a master whose S-101 class doesn't bind the <c>topmark</c>
+    /// complex (for example a <c>PILPNT</c> → <c>Pile</c>, <c>BOYINB</c>,
+    /// <c>LITVES</c>, or a <c>MORFAC</c> that becomes a <c>MooringBuoy</c>).
+    /// S-65 Annex B §12.6 converts a topmark only onto its navigational aid
+    /// structure, so such a TOPMAR emits no feature and is not counted under
+    /// <see cref="UnmappedObjectClasses"/>.
+    /// </summary>
+    public int TopmarksDropped { get; internal set; }
 
     /// <summary>
     /// Number of <c>NauticalInformation</c> information-type records emitted by
@@ -212,6 +225,13 @@ public sealed class S57TranslationDiagnostics
     /// Such a Data Coverage keeps the cell's compilation scale throughout.
     /// </summary>
     public int DataCoverageNotCut { get; internal set; }
+
+    /// <summary>
+    /// Number of S-101 spatial records left out because no translated feature
+    /// uses them (S-100 Part 7 §7-4.2; S-158:100 check 100_0030), such as the
+    /// edges only a CATCOV 2 M_COVR, which isn't translated, uses.
+    /// </summary>
+    public int UnusedSpatialRecordsRemoved { get; internal set; }
 
     /// <summary>
     /// S-57 master/slave pairs not converted because the target Feature

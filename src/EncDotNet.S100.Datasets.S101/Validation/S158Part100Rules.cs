@@ -71,7 +71,7 @@ public static class S158Part100Rules
                 if (f.FeatureTypeAcronym is { } type && !fc.FeatureTypes.ContainsKey(type))
                     findings.Add(rule.Finding(view, f, $"Feature type '{type}' of {Describe(f)} isn't in the feature catalogue."));
                 foreach (var code in f.Attributes.Select(a => a.Acronym).OfType<string>().Distinct().Where(a => !fc.Attributes.Contains(a)))
-                    findings.Add(rule.Finding(view, f, $"{Describe(f)} has attribute '{code}', which isn't in the feature catalogue."));
+                    findings.Add(rule.AttributeFinding(view, f, code, $"{Describe(f)} has attribute '{code}', which isn't in the feature catalogue."));
             }
             foreach (var info in view.Raw.InformationTypes.Values)
             {
@@ -132,21 +132,21 @@ public static class S158Part100Rules
                     if (a.ParentIndex == 0)
                     {
                         if (!bindings.ContainsKey(a.Acronym))
-                            findings.Add(rule.Finding(view, f, $"{Describe(f)} has attribute '{a.Acronym}', which the feature catalogue doesn't bind to {type}."));
+                            findings.Add(rule.AttributeFinding(view, f, a.Acronym, $"{Describe(f)} has attribute '{a.Acronym}', which the feature catalogue doesn't bind to {type}."));
                         continue;
                     }
                     if (a.ParentIndex > f.Attributes.Count || a.ParentIndex == i + 1) continue; // 100_0073
                     var parent = f.Attributes[a.ParentIndex - 1].Acronym;
                     if (parent is null) continue; // 100_0070
                     if (!fc.SubAttributes.TryGetValue(parent, out var subs))
-                        findings.Add(rule.Finding(view, f, $"{Describe(f)} has '{a.Acronym}' whose parent index {a.ParentIndex} points at '{parent}', which isn't a complex attribute."));
+                        findings.Add(rule.AttributeFinding(view, f, a.Acronym, $"{Describe(f)} has '{a.Acronym}' whose parent index {a.ParentIndex} points at '{parent}', which isn't a complex attribute."));
                     else if (!subs.Contains(a.Acronym))
-                        findings.Add(rule.Finding(view, f, $"{Describe(f)} has '{a.Acronym}' inside '{parent}', which doesn't bind it."));
+                        findings.Add(rule.AttributeFinding(view, f, a.Acronym, $"{Describe(f)} has '{a.Acronym}' inside '{parent}', which doesn't bind it."));
                 }
                 foreach (var group in f.Attributes.Where(a => a.ParentIndex == 0 && a.Acronym is not null).GroupBy(a => a.Acronym!, StringComparer.OrdinalIgnoreCase))
                 {
                     if (bindings.TryGetValue(group.Key, out var m) && !m.IsInfinite && m.Upper is { } upper && group.Count() > upper)
-                        findings.Add(rule.Finding(view, f, $"{Describe(f)} has {group.Count()} '{group.Key}' attributes; the feature catalogue allows at most {upper}."));
+                        findings.Add(rule.AttributeFinding(view, f, group.Key, $"{Describe(f)} has {group.Count()} '{group.Key}' attributes; the feature catalogue allows at most {upper}."));
                 }
             }
             return findings;
@@ -170,7 +170,7 @@ public static class S158Part100Rules
                 {
                     if (a.Acronym is null || string.IsNullOrEmpty(a.Value) || !decoder.IsEnumeratedAttribute(a.Acronym)) continue;
                     if (decoder.ResolveListedValue(a.Acronym, a.Value) is not null) continue;
-                    findings.Add(rule.Finding(view, f, $"{Describe(f)} has {a.Acronym} = '{a.Value}', which isn't a listed value."));
+                    findings.Add(rule.AttributeFinding(view, f, a.Acronym, $"{Describe(f)} has {a.Acronym} = '{a.Value}', which isn't a listed value."));
                 }
             }
             return findings;
@@ -196,7 +196,7 @@ public static class S158Part100Rules
                 {
                     if (a.Acronym is null || string.IsNullOrEmpty(a.Value) || decoder.ResolveSimpleAttribute(a.Acronym) is not { } attribute) continue;
                     if (!HasFormat(attribute.ValueType, a.Value))
-                        findings.Add(rule.Finding(view, f, $"{Describe(f)} has {a.Acronym} = '{a.Value}', which isn't a valid {attribute.ValueType}."));
+                        findings.Add(rule.AttributeFinding(view, f, a.Acronym, $"{Describe(f)} has {a.Acronym} = '{a.Value}', which isn't a valid {attribute.ValueType}."));
                 }
             }
             return findings;
@@ -957,6 +957,25 @@ public static class S158Part100Rules
     /// </summary>
     public static IReadOnlyDictionary<string, string> NotImplemented { get; } = BuildNotImplemented();
 
+    /// <summary>
+    /// How many of the S-158:100 Ed 1.0.0 checks that apply to S-101
+    /// (S-158:101 Ed 1.1.0 §5: the data checks of Parts 4a, 5, 5a, 7, 10a, 11
+    /// and 17, less arcs and splines) <see cref="Default"/> implements, by
+    /// class. A check in <see cref="CoveredBy"/> counts as implemented.
+    /// </summary>
+    public static ValidationCatalogueCoverage CheckCoverage => LazyCheckCoverage.Value;
+
+    private static readonly Lazy<ValidationCatalogueCoverage> LazyCheckCoverage = new(() => new(
+        Standard,
+        Edition,
+        nameof(S158Part100Rules),
+        S158Part100Checks.ForS101.Select(c => (c.CheckId, S158CheckRule.SeverityOf(c.Classification))),
+        Default.Rules.Select(r => r.SourceCheck)
+            .OfType<ValidationCheckReference>()
+            .Where(c => c.Standard == Standard)
+            .Select(c => c.CheckId)
+            .Concat(CoveredBy.Keys)));
+
     private static Dictionary<string, string> BuildNotImplemented()
     {
         var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -999,7 +1018,7 @@ public static class S158Part100Rules
             : $"S-100 {string.Join(", ", check.StandardsDocuments)}";
         var rule = new S158CheckRule($"S158-100-{checkId}", S158CheckRule.SeverityOf(check.Classification));
         return S158CheckRule.Build(rule,
-            $"{description} (S-158:100 Ed {Edition} check {checkId}; {clause}).",
+            description,
             new ValidationCheckReference(Standard, Edition, checkId, clause),
             evaluate);
     }

@@ -33,6 +33,15 @@ public sealed class S421Dataset
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
     /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S421-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
+    /// <summary>
     /// Feature instances (parsed from <c>&lt;member&gt;</c> elements). For S-421 these
     /// include <c>Route</c>, <c>RouteWaypoints</c>, <c>RouteWaypoint</c>,
     /// <c>RouteSchedules</c>, <c>RouteSchedule</c>, <c>RouteWaypointLeg</c>,
@@ -116,15 +125,14 @@ public sealed class S421Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups keyed by code, each containing sub-attribute dictionaries.</summary>
-    public required IReadOnlyList<S421ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes =>
-        ComplexAttributes.Cast<IS100ComplexAttribute>().ToArray();
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
     /// Cross-references (xlink:href values) for related objects, keyed by the
@@ -145,24 +153,12 @@ public sealed class S421InformationType : IS100InformationType
     /// <summary>The information type code (e.g. "RouteInfo").</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S421ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <summary>Cross-references (xlink:href values).</summary>
     public required IReadOnlyList<GmlReference> References { get; init; }
-}
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S421ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
 }

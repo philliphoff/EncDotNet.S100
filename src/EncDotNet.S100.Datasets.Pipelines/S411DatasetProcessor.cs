@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
@@ -9,6 +10,7 @@ using EncDotNet.S100.Datasets.S411.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 
@@ -17,8 +19,8 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <summary>
 /// <see cref="IDatasetProcessor"/> for S-411 Ice Information GML datasets,
 /// accepting both the JCOMM operational encoding and the IHO sample encoding.
-/// Drives the standard S-100 Part 9 XSLT vector portrayal pipeline inherited
-/// from <see cref="GmlDatasetProcessorBase{TFeature}"/>. The WMO ice "egg
+/// Drives the S-100 vector portrayal pipeline (Part 9 XSLT or Part 9a Lua, whichever the catalogue uses) inherited
+/// from <see cref="VectorDatasetProcessor{TFeature}"/>. The WMO ice "egg
 /// code" of sea-ice and lake-ice features comes from
 /// <see cref="IceEggCodeContributor"/>, which resolves its definitions through
 /// this processor's feature catalogue.
@@ -37,7 +39,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// </para>
 /// </remarks>
 public sealed class S411DatasetProcessor :
-    GmlDatasetProcessorBase<S411Feature>,
+    VectorDatasetProcessor<S411Feature>,
     ITimeAwareDatasetProcessor
 {
     private readonly S411Dataset _dataset;
@@ -83,12 +85,23 @@ public sealed class S411DatasetProcessor :
     /// Optional source of the S-411 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
+    /// </param>
     public S411DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -102,13 +115,17 @@ public sealed class S411DatasetProcessor :
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -117,13 +134,18 @@ public sealed class S411DatasetProcessor :
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            new S411PortrayalCatalogue(catalogueManager.GetProvider("S-411")),
-            featureCatalogueManager?.GetDecoder("S-411"),
+            PortrayalProfiles.S411,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-411")
+            "S-411",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -137,8 +159,13 @@ public sealed class S411DatasetProcessor :
     }
 
     /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new S411FeatureXmlSource(_dataset);
+    /// <remarks>
+    /// The original GML, which the <see cref="S411PortrayalWorkarounds.SourceGmlInput"/>
+    /// workaround (design note hook H0) passes to the XSLT rules in place of
+    /// the Part 9 §9-7 FeatureXML: the upstream S-411 rules match
+    /// <c>ice:IceDataSet</c> / <c>ice:seaice</c>.
+    /// </remarks>
+    protected override XDocument? SourceDocument => _dataset.SourceDocument;
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()

@@ -62,6 +62,11 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private RoutesService? _routeStore;
     private PassageCheckService? _passageCheck;
     private RouteFindingsService? _routeFindings;
+    private RouteTraffic.RouteTrafficService? _routeTraffic;
+    private DynamicSources.Ais.VesselTrafficState? _vesselTraffic;
+    private Voyages.VoyageBindingService? _voyages;
+    private DynamicSources.Ais.SelectedVessel? _selectedVessel;
+    private bool _drawsVoyages;
     private IMarinerSettingsProvider? _routeMariner;
     private ITimeFormatProvider? _routeTimeFormat;
     private float _routeCheckLegendReserve;
@@ -69,6 +74,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private IDatasetLoaderService? _layerStackLoader;
     private MapToolContext? _toolContext;
     private ToolOverlayController? _toolOverlay;
+    private CrossSections.CrossSectionOverlayController? _crossSectionOverlay;
+    private Watch.WatchAreaOverlayController? _watchOverlay;
+    private Sonar.SonarOverlayController? _sonarOverlay;
+    private OwnShipSelectionOverlayController? _ownShipOverlay;
     private SplitMapOverlayController? _splitOverlay;
     private Navigator? _linkNavigator;
     private Navigator.ViewportChangedEventHandler? _linkViewportChanged;
@@ -258,7 +267,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         // all dataset layers for the currently-selected dataset. The
         // service subscribes to the datasets view-model and lives for
         // the lifetime of the view.
-        _validationOverlay = new ValidationOverlayService(Host, viewModel.Datasets);
+        _validationOverlay = new ValidationOverlayService(
+            Host, viewModel.Datasets, services.GetService<ViewModels.Validation.ValidationViewModel>());
 
         // Apply persisted scale-bar distance unit and react to changes.
         _viewerSettingsService = services.GetRequiredService<ViewerSettingsService>();
@@ -355,6 +365,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             ReferenceMenu = services.GetService<ChartReference.ReferenceTerms>() is { } terms
                 ? new ChartReference.MapReferenceMenu(terms)
                 : null,
+            MenuContributors = services.GetServices<IMapMenuContributor>().ToArray(),
         };
         interactionController.Attach(
             mapControl,
@@ -363,7 +374,13 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             Pane.ZoomToExtentButton,
             Pane.ScaleBar,
             Pane.CompassRose);
-        interactionController.PlainTapped += (_, tap) => _libraryCoverageController?.HandleTap(tap);
+        // A click on a validation marker selects its finding (validation-findings-ux
+        // D20); anything else is the Library coverage's.
+        interactionController.PlainTapped += (_, tap) =>
+        {
+            if (_validationOverlay?.HandleTap(tap) != true)
+                _libraryCoverageController?.HandleTap(tap);
+        };
 
         // A load, removal or hide changes which cells are overscaled, and an
         // S-57 cell's compilation scale is known only once it renders (#694).
@@ -385,10 +402,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     {
         var services = _services;
 
-        // PR-D2: dynamic-source overlay host. Registered *after* the
-        // basemap so MapsuiMapHost's ComputeOverlayInsertIndex places
-        // the overlay above the OSM tile layer rather than at index 0
-        // (where the subsequently-added basemap would cover it).
+        // PR-D2: dynamic-source host. Own ship draws in the dynamic-feature
+        // band, above the overlays and routes and below the tools.
         var host = new DynamicSourceHost(
             Host,
             rendererKey => rendererKey is null
@@ -501,14 +516,6 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         // Legends D8: its outline styles show as the Legend tab's Library
         // coverage section; the window adds the active map's (D27: one entry).
 
-        // Chart-wide water level adjustment (#1132): the edge of the adjusted area.
-        _adjustedAreaBoundary = new AdjustedAreaBoundaryController(
-            Host,
-            services.GetRequiredService<IWaterLevelAdjustmentState>(),
-            Id,
-            // D23: clipped to the loaded charts' water.
-            () => services.GetRequiredService<ViewerWaterLevelCatalog>().WaterMask);
-
         // The other panes of a split (#1733): the extent boxes of much smaller
         // panes (D15) and the cursor echo (D16).
         _splitOverlay = new SplitMapOverlayController(
@@ -521,6 +528,36 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             UiThread.RunOrPost,
             Host.RequestRedraw);
 
+        // Watch areas and the one being drawn (#2043): every map draws them.
+        if (services.GetService<Watch.WatchAreaState>() is { } watchState
+            && services.GetService<Watch.WatchAreaEditor>() is { } watchEditor)
+        {
+            _watchOverlay = new Watch.WatchAreaOverlayController(
+                Host,
+                watchState,
+                watchEditor,
+                services.GetRequiredService<Watch.IWatchReports>(),
+                services.GetRequiredService<Watch.WatchAnchorDrawing>(),
+                services.GetRequiredService<TimeProvider>(),
+                services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
+                UiThread.RunOrPost,
+                Host.RequestRedraw);
+        }
+
+        // The live sonar (#2139): every map draws its swath and what it found ahead.
+        if (services.GetService<Sonar.SonarService>() is { } sonar)
+        {
+            _sonarOverlay = new Sonar.SonarOverlayController(
+                Host.DatasetSession,
+                Host,
+                sonar,
+                appearance,
+                services.GetRequiredService<IMarinerSettingsProvider>(),
+                services.GetRequiredService<TimeProvider>(),
+                UiThread.RunOrPost,
+                Host.RequestRedraw);
+        }
+
         // On-chart overscale curtain: paint a subtle vertical-line pattern over
         // the region of each cell displayed beyond its compilation scale (#441).
         // Each pane's from its own session: the cells it draws (step 2 §2.6).
@@ -531,6 +568,16 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             viewerSettingsService,
             UiThread.RunOrPost,
             UiThread.Post);
+
+        // Chart-wide water level adjustment (#1132): the edge of the adjusted
+        // area. Last, so no other overlay hides it.
+        _adjustedAreaBoundary = new AdjustedAreaBoundaryController(
+            Host,
+            services.GetRequiredService<IWaterLevelAdjustmentState>(),
+            Id,
+            UiThread.RunOrPost,
+            // D23: clipped to the loaded charts' water.
+            () => services.GetRequiredService<ViewerWaterLevelCatalog>().WaterMask);
     }
 
     /// <summary>
@@ -612,6 +659,37 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             UiThread.RunOrPost,
             Host.RequestRedraw);
 
+        // The cross section stays on every map until it's closed, each with the
+        // width at its own time (#2126, D3).
+        _crossSectionOverlay = new CrossSections.CrossSectionOverlayController(
+            Host,
+            _services.GetRequiredService<CrossSections.CrossSectionService>(),
+            Id,
+            _services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
+            UiThread.RunOrPost,
+            Host.RequestRedraw);
+
+        // Own ship on the map (own-ship UX design P3): select, drag and the
+        // context menu, with its handles drawn on every map.
+        if (_services.GetService<DynamicSources.OwnShip.OwnShipMapEditor>() is { } ownShipEditor)
+        {
+            var gestures = new OwnShipMapGestures(
+                ownShipEditor,
+                ScreenToLatLon,
+                LatLonToScreen,
+                () => Pane.MapControl.Map?.Navigator?.Viewport.Resolution ?? 1.0);
+            interactionController.OwnShip = gestures;
+            _ownShipOverlay = new OwnShipSelectionOverlayController(
+                Host,
+                ownShipEditor,
+                _services.GetRequiredService<DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                gestures,
+                _services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
+                Pane.MapControl.Map?.Navigator,
+                UiThread.RunOrPost,
+                Host.RequestRedraw);
+        }
+
         // The route overlay is persistent (unlike the measure overlay, which
         // only exists while its tool is active): routes stay visible whether
         // or not the editor tool is engaged. The view owns the layer and
@@ -633,8 +711,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _routeStore = _viewModel!.RoutesService;
         _routeAppearance = services.GetRequiredService<IMeasureOverlayAppearanceProvider>();
 
+        // The route band sits below own ship (dynamic-feature band), so a
+        // waypoint marker never covers the vessel (#2031).
         _routeOverlayLayer = RouteOverlayLayer.Create();
-        Host.AddToolLayer(_routeOverlayLayer);
+        Host.AddRouteLayer(_routeOverlayLayer);
 
         _routeStore.Changed += OnRouteStoreChanged;
         _routeStore.EditModeChanged += OnRouteStoreChanged;
@@ -658,6 +738,25 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _routeFindings = services.GetService<RouteFindingsService>();
         if (_routeFindings is not null)
             _routeFindings.Changed += OnRouteStoreChanged;
+
+        // The vessels predicted to pass close along the active route.
+        _routeTraffic = services.GetService<RouteTraffic.RouteTrafficService>();
+        _vesselTraffic = services.GetService<DynamicSources.Ais.VesselTrafficState>();
+        if (_routeTraffic is not null)
+            _routeTraffic.Changed += OnRouteTrafficChanged;
+
+        // Fleet vessels' routes (#2151): the selected one's route stands out,
+        // and a vessel off its route is tethered to it.
+        _voyages = services.GetService<Voyages.VoyageBindingService>();
+        _selectedVessel = services.GetService<DynamicSources.Ais.SelectedVessel>();
+        if (_voyages is not null)
+        {
+            _voyages.BindingsChanged += OnRouteStoreChanged;
+            _voyages.Changed += OnVoyagesChanged;
+        }
+
+        if (_selectedVessel is not null)
+            _selectedVessel.Changed += OnRouteStoreChanged;
 
         // #959 C6: clicking a finding's marker selects it; clicking a cluster zooms in.
         Pane.MapControl.AddHandler(InputElement.PointerPressedEvent, OnMapPointerPressedForCheck, RoutingStrategies.Tunnel);
@@ -718,6 +817,49 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _passageCheck.SetCursor(distance);
     }
 
+    private void OnRouteTrafficChanged(object? sender, EventArgs e)
+    {
+        // It changes every few seconds, mostly with no vessel to draw before or after.
+        if (_routeTraffic is { Current.Vessels.Count: > 0 }
+            || (_routeOverlayLayer is { } layer && RouteOverlayLayer.SceneOf(layer).Traffic is not null))
+        {
+            OnRouteStoreChanged(sender, e);
+        }
+    }
+
+    private void OnVoyagesChanged(object? sender, EventArgs e)
+    {
+        // Assessed every few seconds, mostly with no vessel off its route before or after.
+        if (_drawsVoyages || _voyages?.Assessments.Values.Any(a => a.Status is Tracking.Voyage.VoyageStatus.OffTrack or Tracking.Voyage.VoyageStatus.Diverted) == true)
+            OnRouteStoreChanged(sender, e);
+    }
+
+    // The route of the fleet vessel selected in the Vessels panel.
+    private Routing.Route? HighlightedVoyageRoute()
+    {
+        if (_voyages is null || _selectedVessel?.Mmsi is not { } mmsi
+            || _voyages.Fleets.FindProfile(mmsi) is not { } vessel)
+        {
+            return null;
+        }
+
+        return _voyages.RouteOf(vessel.Key);
+    }
+
+    private Tools.VoyageOverlay? BuildVoyageOverlay(MeasureOverlayAppearance appearance)
+    {
+        if (_voyages is null)
+            return null;
+        var inputs = new List<Tools.VoyageMapInput>();
+        foreach (var (key, assessment) in _voyages.Assessments)
+        {
+            if (_voyages.Fleets.FindProfile(key) is { } vessel)
+                inputs.Add(new Tools.VoyageMapInput(Voyages.VoyageBindingService.NameOf(vessel), assessment, _voyages.PositionOf(key)));
+        }
+
+        return Tools.VoyageOverlay.Build(inputs, appearance);
+    }
+
     private void OnRouteStoreChanged(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(RebuildRouteOverlay);
 
@@ -730,6 +872,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (_disposed || _routeOverlayLayer is null || _routeStore is null || _routeAppearance is null)
             return;
 
+        var voyages = BuildVoyageOverlay(_routeAppearance.Current);
+        _drawsVoyages = voyages is not null;
         RouteOverlayLayer.Update(
             _routeOverlayLayer,
             _routeStore.Routes,
@@ -753,7 +897,15 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 ? check with { LegendReserve = _routeCheckLegendReserve }
                 : null,
             // Native-mode received routes are drawn by their dataset (#960).
-            route => ReceivedRoutesService.DrawsWithRouteRenderer(_routeStore, route));
+            route => ReceivedRoutesService.DrawsWithRouteRenderer(_routeStore, route),
+            RouteTrafficOverlay.Build(
+                _routeTraffic?.Current,
+                _routeTraffic?.SelectedMmsi,
+                TimeSpan.FromMinutes(_vesselTraffic?.Current.CourseVectorMinutes ?? 0),
+                _routeAppearance.Current,
+                _routeTimeFormat?.Current ?? TimeFormat.Local),
+            HighlightedVoyageRoute(),
+            voyages);
         Host.RequestRedraw();
     }
 
@@ -864,6 +1016,16 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _passageCheck.Changed -= OnRouteStoreChanged;
         if (_routeFindings is not null)
             _routeFindings.Changed -= OnRouteStoreChanged;
+        if (_routeTraffic is not null)
+            _routeTraffic.Changed -= OnRouteTrafficChanged;
+        if (_voyages is not null)
+        {
+            _voyages.BindingsChanged -= OnRouteStoreChanged;
+            _voyages.Changed -= OnVoyagesChanged;
+        }
+
+        if (_selectedVessel is not null)
+            _selectedVessel.Changed -= OnRouteStoreChanged;
 
         foreach (var reg in _dynamicSourceRegistrations) reg.Dispose();
         _dynamicSourceRegistrations.Clear();
@@ -873,6 +1035,14 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _dynamicSourceOverlayHost = null;
         _toolOverlay?.Dispose();
         _toolOverlay = null;
+        _crossSectionOverlay?.Dispose();
+        _crossSectionOverlay = null;
+        _sonarOverlay?.Dispose();
+        _sonarOverlay = null;
+        _watchOverlay?.Dispose();
+        _watchOverlay = null;
+        _ownShipOverlay?.Dispose();
+        _ownShipOverlay = null;
         _splitOverlay?.Dispose();
         _splitOverlay = null;
         _pickHighlightController?.Dispose();

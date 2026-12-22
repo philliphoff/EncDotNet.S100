@@ -20,13 +20,18 @@ namespace EncDotNet.S100.Viewer.Tools;
 /// <param name="SelectedLegIndex">The active route's selected leg, or <c>null</c>.</param>
 /// <param name="IsEditing">Whether the route editor is on: the active route gets the editing style.</param>
 /// <param name="Colors">The colours for the current accent and chart palette.</param>
+/// <param name="Check">The route check's marks, or <c>null</c> when it's off.</param>
+/// <param name="Traffic">The vessels predicted to pass close on the active route, or <c>null</c>.</param>
+/// <param name="Voyages">The fleet vessels off their routes, or <c>null</c> (#2151).</param>
 internal sealed record RouteOverlayScene(
     IReadOnlyList<RouteOverlayScene.SceneRoute> Routes,
     int? SelectedWaypointIndex,
     int? SelectedLegIndex,
     bool IsEditing,
     RouteOverlayColors Colors,
-    RouteCheckOverlay? Check = null)
+    RouteCheckOverlay? Check = null,
+    RouteTrafficOverlay? Traffic = null,
+    VoyageOverlay? Voyages = null)
 {
     /// <summary>An empty scene.</summary>
     public static RouteOverlayScene Empty { get; } =
@@ -39,10 +44,11 @@ internal sealed record RouteOverlayScene(
     /// <param name="IsActive">Whether this is the collection's active route.</param>
     /// <param name="Waypoints">Waypoint positions, in route order.</param>
     /// <param name="Legs">Legs, in route order; leg <c>i</c> joins waypoint <c>i</c> to <c>i+1</c>.</param>
-    internal sealed record SceneRoute(bool IsActive, IReadOnlyList<GeoPosition> Waypoints, IReadOnlyList<SceneLeg> Legs)
+    /// <param name="IsHighlighted">Whether it's the route of the selected fleet vessel (#2151).</param>
+    internal sealed record SceneRoute(bool IsActive, IReadOnlyList<GeoPosition> Waypoints, IReadOnlyList<SceneLeg> Legs, bool IsHighlighted = false)
     {
         /// <summary>Snapshots <paramref name="route"/>.</summary>
-        public static SceneRoute From(Route route, bool isActive)
+        public static SceneRoute From(Route route, bool isActive, bool isHighlighted = false)
         {
             var waypoints = route.Waypoints.Select(w => w.Position).ToArray();
             var legs = new SceneLeg[route.Legs.Count];
@@ -58,7 +64,7 @@ internal sealed record RouteOverlayScene(
                 var metrics = route.ComputeLegMetrics(i);
                 legs[i] = new SceneLeg(path, LegLabel(metrics.DistanceNm, metrics.InitialBearingDegrees, etas!.LegDuration(i)));
             }
-            return new SceneRoute(isActive, waypoints, legs);
+            return new SceneRoute(isActive, waypoints, legs, isHighlighted);
         }
     }
 
@@ -76,15 +82,19 @@ internal sealed record RouteOverlayScene(
         bool isEditing,
         MeasureOverlayAppearance appearance,
         RouteCheckOverlay? check = null,
-        Func<Route, bool>? draws = null)
+        Func<Route, bool>? draws = null,
+        RouteTrafficOverlay? traffic = null,
+        Route? highlighted = null,
+        VoyageOverlay? voyages = null)
     {
         ArgumentNullException.ThrowIfNull(routes);
+        // The selected fleet vessel's route (#2151) is drawn even where its dataset draws it.
         var scene = routes.Routes
-            .Where(r => draws?.Invoke(r) ?? true)
-            .Select(r => SceneRoute.From(r, ReferenceEquals(r, routes.ActiveRoute)))
+            .Where(r => ReferenceEquals(r, highlighted) || (draws?.Invoke(r) ?? true))
+            .Select(r => SceneRoute.From(r, ReferenceEquals(r, routes.ActiveRoute), ReferenceEquals(r, highlighted)))
             .ToArray();
         return new RouteOverlayScene(
-            scene, selectedWaypointIndex, selectedLegIndex, isEditing, RouteOverlayColors.For(appearance), check);
+            scene, selectedWaypointIndex, selectedLegIndex, isEditing, RouteOverlayColors.For(appearance), check, traffic, voyages);
     }
 
     /// <summary>

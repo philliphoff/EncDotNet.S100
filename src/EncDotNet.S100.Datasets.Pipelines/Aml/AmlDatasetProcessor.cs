@@ -233,7 +233,12 @@ public sealed class AmlDatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         SpecVersion.TryParse(info.Version, out var version) ? version : default);
 
     /// <inheritdoc />
-    /// <remarks>Records which features the result draws, for <see cref="IsFeatureDrawn"/>.</remarks>
+    /// <remarks>
+    /// The result's <see cref="VectorPortrayalResult.DrawnFeatures"/> gives each
+    /// feature's drawing priority in this render. The last render's are also
+    /// kept for <see cref="IsFeatureDrawn"/> and the catalog payload, which
+    /// belong to no one map.
+    /// </remarks>
     public async Task<VectorPortrayalResult> BuildVectorPortrayalAsync(RenderContext? context = null, CancellationToken cancellationToken = default)
     {
         var content = _content.Value;
@@ -251,33 +256,41 @@ public sealed class AmlDatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             },
             context,
             cancellationToken).ConfigureAwait(false);
-        _drawingPriorities = S101DatasetProcessor.DrawingPriorities(result.SubLayers.SelectMany(l => l.Instructions));
-        return result;
+        var drawingPriorities = S101DatasetProcessor.DrawingPriorities(result.SubLayers.SelectMany(l => l.Instructions));
+        _drawingPriorities = drawingPriorities;
+        return result.WithDrawnFeatures(new DrawnFeatureInfo(this, drawingPriorities));
     }
 
     // The feature's drawing priority in the last portrayal, or null when it
     // isn't drawn (or the cell hasn't been portrayed).
-    private int? DrawingPriority(string featureRef) =>
-        _drawingPriorities is { } priorities && priorities.TryGetValue(featureRef, out var priority) ? priority : null;
+    private int? DrawingPriority(string featureRef) => PriorityIn(_drawingPriorities, featureRef);
+
+    private static int? PriorityIn(IReadOnlyDictionary<string, int>? priorities, string featureRef) =>
+        priorities is not null && priorities.TryGetValue(featureRef, out var priority) ? priority : null;
 
     /// <inheritdoc />
     public FeatureInfo? GetFeatureInfo(string featureRef) =>
-        Cell.Find(featureRef) is { } feature ? BuildFeatureInfo(feature) : null;
+        Cell.Find(featureRef) is { } feature ? BuildFeatureInfo(feature, _drawingPriorities) : null;
 
     /// <inheritdoc />
-    public FeatureInfo? GetFeatureInfoAt(int ordinal)
+    public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
+        FeatureAt(ordinal) is { } feature ? BuildFeatureInfo(feature, _drawingPriorities) : null;
+
+    private Feature? FeatureAt(int ordinal)
     {
         var features = _content.Value.Features;
-        return ordinal >= 0 && ordinal < features.Count ? BuildFeatureInfo(features[ordinal]) : null;
+        return ordinal >= 0 && ordinal < features.Count ? features[ordinal] : null;
     }
 
     /// <inheritdoc />
     /// <remarks>
     /// Every feature with geometry is pickable, drawn or not, except the meta
-    /// features (<see cref="AmlCellFeatures.PickableFeatures"/>).
+    /// features (<see cref="AmlCellFeatures.IsMetaClass"/>). The ordinals count
+    /// the meta features, as <see cref="GetFeatureInfoAt(int)"/> does.
     /// </remarks>
     public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
-        FeatureHitTester.HitTest(Cell.PickableFeatures, latitude, longitude, radiusMeters);
+        [.. FeatureHitTester.HitTest(Cell.Features, latitude, longitude, radiusMeters)
+            .Where(hit => !Cell.IsMetaClass(hit.FeatureType))];
 
     /// <inheritdoc />
     public IEnumerable<FeatureSummary> EnumerateFeatures()
@@ -296,8 +309,30 @@ public sealed class AmlDatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         }
     }
 
-    private FeatureInfo BuildFeatureInfo(Feature feature) =>
-        Cell.BuildFeatureInfo(feature, DrawingPriority(feature.Id.ToString(CultureInfo.InvariantCulture)));
+    private FeatureInfo BuildFeatureInfo(Feature feature, IReadOnlyDictionary<string, int>? drawingPriorities) =>
+        Cell.BuildFeatureInfo(feature, PriorityIn(drawingPriorities, feature.Id.ToString(CultureInfo.InvariantCulture)));
+
+    /// <summary>The picks of one render, with its drawing priorities (<see cref="VectorPortrayalResult.DrawnFeatures"/>).</summary>
+    private sealed class DrawnFeatureInfo(
+        AmlDatasetProcessor owner,
+        IReadOnlyDictionary<string, int> drawingPriorities) : IDrawnFeatureInfoSource
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            owner.HitTestFeatures(latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfo(string featureRef) =>
+            owner.Cell.Find(featureRef) is { } feature ? owner.BuildFeatureInfo(feature, drawingPriorities) : null;
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
+            owner.FeatureAt(ordinal) is { } feature ? owner.BuildFeatureInfo(feature, drawingPriorities) : null;
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) =>
+            ((IDatasetProcessor)owner).GetFeatureGeometryAt(ordinal);
+    }
 
     private CellContent ReadContent()
     {

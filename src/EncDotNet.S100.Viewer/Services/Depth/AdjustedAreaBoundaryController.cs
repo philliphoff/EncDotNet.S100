@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Resources;
@@ -55,7 +54,11 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
     /// <param name="layers">The map's layer collection.</param>
     /// <param name="state">The chart adjustment the drawn layers apply.</param>
     /// <param name="map">The map the layers belong to: the edge is drawn from its applied adjustment.</param>
-    /// <param name="marshal">Runs an action on the UI thread.</param>
+    /// <param name="marshal">
+    /// Runs work on the UI thread, at once when already on it (the app passes
+    /// <see cref="UiThread.RunOrPost"/>), so <see cref="Dispose"/> removes the
+    /// layer before the map is disposed.
+    /// </param>
     /// <param name="waterMask">The loaded charts' water mask the edge is clipped to (D23); null where there's none.</param>
     public AdjustedAreaBoundaryController(
         IMapLayerCollection layers,
@@ -77,19 +80,11 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
         _state.Changed += OnStateChanged;
         _marshal(() =>
         {
+            if (_disposed)
+                return;
             _layers.AddOverlayLayer(_layer);
             Rebuild();
         });
-    }
-
-    /// <summary>Creates the controller on the Avalonia UI thread.</summary>
-    /// <param name="layers">The map's layer collection.</param>
-    /// <param name="state">The chart adjustment the drawn layers apply.</param>
-    /// <param name="map">The map the layers belong to.</param>
-    /// <param name="waterMask">The loaded charts' water mask the edge is clipped to (D23); null where there's none.</param>
-    public AdjustedAreaBoundaryController(IMapLayerCollection layers, IWaterLevelAdjustmentState state, MapViewId map, Func<IWaterMask?> waterMask)
-        : this(layers, state, map, action => Dispatcher.UIThread.Post(action), waterMask)
-    {
     }
 
     /// <inheritdoc />

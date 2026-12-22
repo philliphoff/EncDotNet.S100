@@ -19,7 +19,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 public sealed class S102PortrayalCatalogueTests : IDisposable
 {
     // S-102 Day-palette sRGB values from
-    // src/EncDotNet.S100.Specifications/content/S102/pc/ColorProfiles/colorProfile.xml.
+    // src/EncDotNet.S100.Specifications/content/S102/3.0.0/pc/ColorProfiles/colorProfile.xml.
     private const string DayDEPVS = "#61B7FF";
     private const string DayDEPMS = "#82CAFF";
     private const string DayDEPMD = "#A7D9FB";

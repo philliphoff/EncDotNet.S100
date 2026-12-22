@@ -99,10 +99,10 @@ dotnet run --project src/EncDotNet.S100.Viewer
 | **S-102** | Bathymetric Surfaces | HDF5 | Coverage | Yes |
 | **S-104** | Water Level Information | HDF5 | SoundCharts' own: S-104 defines none ([details](../EncDotNet.S100.Datasets.S104/README.md#portrayal)) | Yes |
 | **S-111** | Surface Currents | HDF5 | Arrow symbols | Yes |
-| **S-122** | Marine Protected Areas | GML | XSLT | Yes |
+| **S-122** | Marine Protected Areas | GML | Lua | Yes |
 | **S-124** | Navigational Warnings | GML | XSLT | Yes |
 | **S-125** | Marine Aids to Navigation | GML | XSLT | Yes |
-| **S-127** | Marine Resources and Services | GML | XSLT | Yes |
+| **S-127** | Marine Resources and Services | GML | Lua | Yes |
 | **S-128** | Catalogue of Nautical Products | GML | XSLT | Yes |
 | **S-129** | Under Keel Clearance Management | GML | XSLT | Yes |
 | **S-131** | Marine Harbour Infrastructure | GML | Lua | Yes |
@@ -570,6 +570,26 @@ The map is drawn in Web Mercator (EPSG:3857). Coverage grids in UTM
 coordinate reference systems, which are common for S-102, are reprojected as
 they're drawn.
 
+### Show only the chart
+
+To give the chart the whole window, choose **View** > **Appearance** >
+**Chart Only** (⇧⌘F on macOS, Ctrl+Shift+F on Windows and Linux). The
+activity bar, side and bottom panels, the Time HUD, the status bar and, on
+Windows and Linux, the menu bar are hidden. The map's own controls stay. When
+something is time-aware, the map's time stamp stays in place of the Time HUD,
+so the chart still says what time it shows.
+
+The panels are hidden, not closed. Asking for one, such as **View** >
+**Appearance** > **Timeline**, picking a feature, or following a link to a
+panel, shows it without leaving **Chart Only**. To leave, press the shortcut
+again or Esc, or select **Show panels** at the top of the map's buttons. Esc
+first ends an active map tool, such as **Measure**. The layout you had comes
+back, and **Chart Only** isn't remembered between sessions.
+
+To use the whole screen, combine it with full screen: **View** > **Enter Full
+Screen** (⌃⌘F) on macOS, or **View** > **Full Screen** (F11) on Windows and
+Linux.
+
 ### Split the map
 
 Show two maps side by side, each panned and zoomed on its own, with the
@@ -733,10 +753,17 @@ and safety contour on the chart are relative to:
   (see [Water level adjustment](#water-level-adjustment)). It says **· part of
   view** when the adjusted area doesn't cover every depth in view, and
   **· datum unconfirmed** when a vertical datum isn't declared and the water
-  level is applied anyway.
+  level is applied anyway. It ends with **· updating** while the map is still
+  re-drawing its depths for a newer time: the time shown is the one drawn so
+  far. A map re-draws one water level at a time; if its time moves during a
+  re-draw, it draws the latest time when that one finishes.
 - **Charted · no water level at 14:20** or **Charted · datum mismatch**:
   adjustment is on, but no water level applies in view at that time, or every
   depth source in view is on another datum. The pill has a caution icon.
+
+While the [forward-looking sonar](#forward-looking-sonar) is on, the pill also
+names it and what its depths are measured from, such as
+**· Simulated sonar from waterline**, even with no chart loaded.
 
 ### Water level adjustment
 
@@ -750,7 +777,15 @@ contour labels show the adjusted depth. An S-101 area or contour gets the
 lowest water level over its part inside the adjusted area, rounded down to
 0.1 m; one that crosses the edge is split there, so the part outside stays
 charted. Selecting an adjusted feature shows its water level and adjusted
-values. Where S-102 is drawn, its safety contour is the main one and the
+values.
+
+Bridge spans, overhead cables and pipes and other overhead features get the
+water level above their clearance datum subtracted from their vertical
+clearance, rounded up to 0.1 m, where that datum is the S-104 datum or its
+separation from the sounding datum is given. Their labels show the adjusted
+clearance with ◆, and a span whose adjusted clearance falls to the **Safety
+Height** gains the hazard alert. The **DEPTHS** flyout says how many
+clearances in view are adjusted and why the rest aren't. Where S-102 is drawn, its safety contour is the main one and the
 S-101 safety contour is drawn thin and grey under it. A dash-dot teal line marks the edge of the area that has a water
 level (S-104 grid nodes and 10 km around each station); outside it the chart
 is charted.
@@ -901,6 +936,11 @@ groups, so you can hide or show particular symbol families:
   keep the chart readable and panning smooth: the shallow water pattern
   (90000), survey accuracy and quality (90010), and the low-accuracy marker
   (90011). Turn them on in this panel.
+- The list comes from the catalogue the product is drawn with, including
+  groups a portrayal workaround adds. Those are named like **Viewing group
+  31020** and marked **Added by workaround** with the workaround's id (for
+  S-123, `s123.viewing-group-layer`). Hiding one hides what the rules draw in
+  it. The **Text** toolbar and **Chart reference** read the same catalogue.
 - **Reset overrides** clears hidden viewing groups for one product, and
   **Reset all overrides** clears them for every product.
 
@@ -1242,6 +1282,12 @@ and validity. A text-only part shows a document glyph and "No location".
   110/26", "Cancelled by NAVAREA X 104/26"). Cancellations and in-force bulletins count here, in
   the summary and in the rail badge, as they do on the Warning card and in
   route checks.
+- When you watch areas (see [Watch areas](#watch-areas)), the area box below
+  the search lists them. Choose one to list only the warnings in or crossing
+  it; the summary then reads "1 of 3 in force in Charleston Harbor". Text-only
+  parts are in no area. **Show warnings in all areas** (the cross beside the
+  box) clears it, and opening a warning outside the area from the map clears
+  it too.
 - When a series' latest in-force bulletin lists warnings that aren't loaded,
   its group says so: "Listed in NAVAREA X 110/26 but not received: 103/26,
   107/26" (S-124 §9.2.2).
@@ -1430,18 +1476,46 @@ The timeline keys work when the map or the timeline has focus.
 ## Validate datasets
 
 Every product with validation rules in [Supported products](#supported-products)
-is checked against rules from its IHO product specification. The **VALIDATION**
-tab in the **Datasets** panel's inspector lists the selected dataset's
-findings. S-401 has no rules yet; the tab says "Validation rules not yet
-defined" for it.
+is checked against rules from its IHO product specification when it loads. The
+**Validation** tab in the bottom dock lists the selected dataset's findings.
+Open it with **View** > **Validation**, with **Show findings** in the
+**Datasets** panel's inspector, or by selecting a dataset row's findings badge.
 
-- Each finding shows the rule ID, the severity (**Error**, **Warning** or
-  **Info**), the message and the related feature: its feature object
-  identifier (FOID) for vector features, or its HDF5 group path for coverage
-  records.
-- Select a finding that has a position or bounding box to zoom the map to it.
-- Findings with a location are also marked on the map, colored by severity, so
-  you can see clusters without scrolling the list.
+The inspector's **Validation** line gives the counts in words, such as
+"101 critical, 3 warnings". When there are no findings it says why: the dataset
+is clean, it isn't loaded yet, it's being checked, the check failed (the
+**Logs** tab has details), or its product has no rules, as for S-401.
+
+- A dataset's row shows its number of Critical findings or, when nothing is
+  Critical, its number of Error findings. Warnings, Info findings and findings
+  a standard says to expect don't show on the row. The dataset draws as normal.
+- The tab shows one row per kind of finding: the same rule, severity, object
+  class and attribute. A row gives the rule's description, the class and
+  attribute, the rule ID and the count. Rows are ordered Critical, Error,
+  Warning, Info, then expected findings. Select the chevron, or press Right, to
+  list a kind's findings; Left closes it.
+- The severity buttons in the toolbar show or hide each severity. The search
+  box matches text, and also takes `rule:S58-507`, `class:LNDRGN` and
+  `attribute:CATLND`; put `-` in front of one to hide those findings. A row's
+  menu adds these for you (**Show only S58-507**, **Hide S58-507**,
+  **Hide LNDRGN**). While anything is hidden, a line under the toolbar says how
+  many findings are shown, with **Clear filters**.
+- Selecting a row opens its details on the right: the message, the feature,
+  class, attribute, position and the check it comes from. Selecting doesn't
+  move the map, so you can step through findings with the arrow keys. Press
+  Enter, double-click, or select **Zoom to** (**Zoom to all** for a kind) to
+  zoom the map to it. The map zooms no closer than the cell's compilation
+  scale.
+- Findings with a location are marked on the map, colored by severity. While
+  the **Validation** tab is shown, the map marks only the findings that pass
+  the filters, and the selected finding or kind gets larger markers.
+- Select a marker on the map to open the **Validation** tab at that finding.
+  If the filters hide it, they're cleared. Select the same spot again to step
+  through the findings under it.
+- **Copy all** copies the findings shown, and Ctrl+C (⌘C) copies the selected
+  finding or kind, as tab-separated text with a header row.
+- Below 900 pixels wide the bottom dock is hidden. The inspector still gives the
+  counts, and **Show findings** is unavailable until the window is wider.
 
 S-57 datasets are checked against the IHO S-58 checks on the S-57 cell itself
 (rule IDs `S58-<check>`), such as the `DSID` and `DSPM` fields, the chain-node
@@ -1453,6 +1527,18 @@ topology, the skin of the earth and the attributes each object class needs.
 **Appearance** > **Measure Mode**, or Cmd+M on macOS) measures rhumb-line
 distance and bearing. Select points on the map; double-click or press Enter to
 finish. The status bar shows each leg and the total.
+
+**Cross Section Mode** (the cross section button on the map toolbar, **View** >
+**Appearance** > **Cross Section Mode**, or Ctrl+D, ⌘D on macOS) draws the
+depth along a line. Select A, then B. The **Cross section** tab shows the
+seabed, the water level at the view time, the keel and the needed depth, and
+the navigable width: the longest single stretch that's deep enough. A tide curve
+beside it shows the level and width over the day; drag it to move the view time,
+or enter a **Needed width** to list when the line is that wide. The needed
+depth is the active route's draft, squat and required UKC, or **Safety Depth**.
+The tab also says when the chart beside it shows another time or leaves out the
+water level; **Show on chart** turns **Water level adjustment** on.
+See [Depth cross sections](../../docs/cross-section.md).
 
 Routes are ordered waypoints joined by legs. They stay on the map and are saved
 between sessions. An agent can also create and change them over the
@@ -1795,16 +1881,26 @@ Not for navigation. See the
 ### Show the simulated own ship
 
 SoundCharts can show an own-ship position. It's simulated: a dead-reckoning
-model that starts in the Solent at course 090° T and 5 m/s, which you steer
-from the **Helm** panel, the `set_own_ship` MCP tool or the `--own-ship-*`
-options. A future GPS or NMEA source can replace it without renderer changes;
+model, which you steer from the **Own ship** panel, the `set_own_ship` MCP tool or
+the `--own-ship-*` options. The first time, it starts in the Solent at course
+090° T and 9.7 kn. A future GPS or NMEA source can replace it without renderer changes;
 see [Dynamic feature sources](../../docs/design/dynamic-feature-source.md) and
 [Steerable own ship](../../docs/design/steerable-own-ship.md).
 
-Because the position is simulated, it's off by default. Turn on **Settings** >
-**Vessels** > **Own Vessel** > **Show simulated own-ship position**. The change
-takes effect straight away. While it's off, SoundCharts publishes no own-ship
-position, whatever the layer's visibility.
+Because the position is simulated, it's off by default. Turn it on with the
+**Own ship** button on the map's right rail, or with **Settings** >
+**Vessels** > **Own Vessel** > **Show simulated own-ship position**: they're the
+same switch, and the change takes effect straight away. While it's off, SoundCharts publishes no own-ship
+position. The own-ship row in the **Dynamic arrows** plane of the **Layer
+stack** panel is the same switch: turning one on or off turns the other.
+
+If own ship's position isn't in the view when you turn it on, SoundCharts puts
+it at the centre of the view, held, on course 000°, and says so in a
+notification with **Open own ship** and **Undo**.
+
+SoundCharts saves own ship's position, ordered course, engine order, turn rate
+and source as they change. At the next start own ship is back where it was,
+held: **Resume** gets it under way at its last engine order.
 
 When it's on and has a position, SoundCharts opens with the map centered on the
 own ship at harbor scale, instead of the whole world. `--bbox` or `--center`
@@ -1823,105 +1919,708 @@ Set the vessel's size and antenna position in **Settings** > **Vessels** >
 dimensions A to D. Changes take effect straight away. See
 [Own-ship symbology](../../docs/design/own-ship-symbology.md).
 
-Show or hide the own ship with its row in the **Dynamic arrows** plane of the
-**Layer stack** panel.
+### Steer with the Own ship panel
 
-### Steer with the Helm panel
+The **Own ship** panel in the activity bar steers the simulated own ship. It's
+always there: while own ship is off, it says so and offers **Show own ship**.
+The **SIMULATED** chip says the position isn't real. The **⋯** menu has
+**Vessel dimensions…**, which opens **Settings** > **Vessels**, and **Copy
+position**.
 
-The **Helm** panel steers the simulated own ship: **Course (°T)**, **Speed
-(kn)** and **Rate of turn (°/s)**, with **Port 5°**, **Stbd 5°**, **Steady**,
-and **Hold** or **Resume**. Its readout shows the position, COG, SOG and
-heading.
+- **Source**: **Simulated** steers own ship here. **AIS vessel** is chosen when
+  own ship started from or shadows a vessel, and names it: **Started from**
+  or **Shadowing** and the vessel's name. **Shadow it** and **Start from it**
+  switch between the two. While shadowing, the helm and **Track** are greyed,
+  and a lost vessel shows **Lost N min ago, dead-reckoning**. Choose
+  **Simulated** or **Release** to let the vessel go. **Position input** isn't
+  available yet.
+- **Steer by**: **Heading** steers to the set heading and engine order.
+  **Track** follows the active route; see
+  [Follow a route by Track](#follow-a-route-by-track). Starting from or
+  shadowing a vessel switches back to **Heading**.
+- **Heading dial**: a head-up card under a fixed lubber line, with the heading
+  now below it. Drag the orange bug round the card to set the heading, or type
+  a heading in the centre and press Enter (Esc puts it back). With the dial
+  focused, Left and Right change the set heading by 1°, and with Shift by 10°.
+  **‹ 10**, **‹ 1**, **1 ›** and **10 ›** change it to port and starboard.
+- **Engine telegraph**: **STOP**, **D SLOW**, **SLOW**, **HALF** and **FULL**
+  ahead. **−0.5** and **+0.5** trim the ordered speed. The panel shows the
+  order, any trim, and the speed over ground now, which ramps toward the
+  order. **STOP** holds own ship where it is; **Resume** returns to the order
+  you left.
+- **Turn**: **Gentle**, **Standard** and **Hard** set how fast own ship turns
+  toward the set heading. The bar shows the rate of turn now, in degrees per
+  minute, to port or starboard.
+- **Position**: own ship's position. **Pick on map** puts own ship where you
+  next click the chart; Esc cancels. **Move to** puts it at the centre of the
+  view, the start of the active route, the selected waypoint or the selected
+  vessel.
+- **Centre** centres the chart on own ship. **Follow** keeps it in view: the
+  chart re-centres when own ship leaves the middle third.
+
+Set the speeds of the engine orders (3, 6, 9 and 12 kn to start with) and the
+rates of the turn presets (60, 180 and 600 °/min) in **Settings** > **Vessels**
+> **Own Vessel**.
+
+While own ship is on, the status bar shows a cell with its glyph, **SIM**,
+**TRK** or **AIS**, and its course and speed, such as **057° 9.0 kn**, or
+**STOP 045°** while it's held. In Track it shows the cross-track error, such as
+**XTE 0.03 S** (S to starboard of the leg, P to port). Its tooltip adds the
+position and the order, and in Track the route and the next waypoint. Choose it to open
+the **Own ship** panel. In a narrow window the cell shows only the glyph and the
+tag.
+
+Picking own ship shows **Simulated position** with the **SIMULATED** chip, its
+course, speed and size, and **Open own ship** and **Centre**.
+
+### Follow a route by Track
+
+Own ship can follow a route like an autopilot in Track. Start it in any of
+these ways:
+
+- In the **Own ship** panel, choose **Steer by** > **Track**. It follows the
+  active route.
+- Right-click own ship on the map and choose **Follow route…**.
+- In the **Routes** panel, open a route's **⋯** menu and choose **Own ship
+  follows this route**. The route becomes the active route.
+
+If own ship is within the cross-track limit of the nearest leg (0.25 NM where
+the route sets none), it joins at the nearest point ahead. Otherwise the panel
+says how far off it is and asks: **Join at nearest point** steers back to the
+route at up to 60° to the leg, **Start at WP 1** puts own ship at the first
+waypoint on the first leg's course, and **Cancel** keeps steering by heading.
+
+In Track:
+
+- Own ship goes at each leg's passage speed, or the route's when the leg sets
+  none, or the speed it was ordered when neither does. It turns onto the next
+  leg at the turn rate, starting before the waypoint so it rolls out on the
+  leg.
+- The heading dial, keypad, engine telegraph and trim are locked: the set
+  heading follows the leg and the telegraph the leg's speed. On the map, the
+  arrow keys and Space do nothing, the course-vector handle is hidden, and
+  **Steer own ship toward here** isn't offered. Dragging the hull or **Put own
+  ship here** still moves own ship, and it steers back to the route from there.
+- The turn bar shows the cross-track error within the leg's limit. The panel
+  shows the route, **XTE**, the next waypoint and the distance and time to it.
+- Editing the route changes what own ship follows. Removing it hands back to
+  heading.
+- At the last waypoint own ship stops there, held, and steers by heading again.
+  **Resume** gets it under way at the last leg's order.
+
+Choose **Steer by** > **Heading**, or **Steer by heading** on own ship's
+context menu, to take control at the present heading and speed. A course or
+speed ordered through the `set_own_ship` MCP tool also takes control.
+
+The MCP tools follow the panel: `get_own_ship` reads own ship's state,
+`set_own_ship` steers it (with `routeId` and `join` to follow a route),
+`show_own_ship` turns it on or off, and `helm_vessel` and `release_vessel`
+start from, shadow and let go of an AIS vessel. See
+[MCP server](../../docs/mcp-server.md).
+
+Because own ship is on the route, [Traffic ahead](#see-the-traffic-ahead-on-a-route)
+reports while it follows it. Own ship's Track is saved with the rest of its
+state: at the next start it comes back held on the same route, still in Track,
+with the helm locked and the cross-track error showing. **Resume** sets off
+along the route from the nearest point ahead, or asks how to join when own ship
+is outside the cross-track limit. If the route is gone, own ship comes back
+steering by heading. A route from a dataset that the Library loads after
+start-up is followed once it arrives, unless own ship has been given another
+order by then.
+
+### Place and steer own ship on the map
+
+Own ship is selected first, then edited, so a stray click can't move it.
+
+1. Click own ship to select it. It gets a ring, a square handle on the hull, a
+   round handle at the tip of the course vector and a small **SIM** tag.
+2. Drag the hull to move own ship. Course and speed stay as they were.
+3. Drag the round handle to set course and speed together: the direction is
+   the course, and the length is the speed times the course vector time
+   (**Vessel display** in the **Vessels** panel; 6 minutes while vectors are
+   off). A label beside the pointer shows them, such as `045° · 6.5 kn`. Hold
+   Shift to snap to 5° and 0.5 kn. From a hold, this gets own ship under way.
+4. Click the empty map, or press Esc, to deselect it.
+
+While own ship is selected and the map has focus:
+
+| Key | Does |
+|---|---|
+| ← / → | Ordered course 1° to port or starboard; with Shift, 10° |
+| ↑ / ↓ | Engine order up or down a detent, such as **SLOW** to **HALF**; with Shift, trim the ordered speed 0.5 kn |
+| Space | **Hold**, or **Resume** |
+| Ctrl+Z (⌘Z) | Undo the last move or course or speed change made on the map |
+| Esc | Deselect own ship |
+
+While own ship follows a route by Track, the steering keys do nothing: choose
+**Steer by heading** to take control.
+
+While own ship shadows an AIS vessel, including while it waits for the vessel
+or dead-reckons after losing it, the map doesn't move or steer it, because the
+vessel's next report would put it back. Own ship can be selected, but the
+round handle is hidden, the hull doesn't drag, the arrow keys, Space and
+Ctrl+Z (⌘Z) do nothing, and the context menu on the chart offers nothing for
+own ship. On own ship it offers **Centre**, **Follow**, **Release** and the
+vessel's name, and **Open own ship**. The own-ship popover hides **Hold** and
+says **Shadowing** and the vessel's name. Release the vessel to take control.
+
+Right-click the map (or press Shift+F10) for own ship's commands:
+
+- On the chart, with own ship on: **Put own ship here** (course and speed stay)
+  and **Steer own ship toward here** (orders the course toward that point).
+- With own ship off: **Show own ship here**, which turns it on there, held.
+- On own ship: **Hold** or **Resume**, **Centre**, **Follow**, **Follow
+  route…** (follows the active route by Track) and **Open own ship**, which
+  opens the **Own ship** panel. In Track, **Steer by heading** replaces **Hold**
+  and **Follow route…**, and **Steer own ship toward here** isn't offered.
+
+The chevron at the corner of the right rail's **Own ship** button opens a
+popover. It says own ship is **SIMULATED**, shows the ordered course and speed
+(or the speed **Resume** returns to while held), and has **Hold** or
+**Resume**, **Centre**, **Follow**, **Open own ship** and **Hide** (**Show own
+ship** while it's off).
+
+**Centre** centres the map on own ship once, at the same scale. **Follow**
+keeps it in view: the map re-centres on own ship when it leaves the middle
+third of the view. Panning the map turns **Follow** off.
 
 ### Show AIS vessels
 
-**AIS targets** shows live vessels from [aisstream.io](https://aisstream.io),
-which needs a free API key. It's a live feed, like NDBC observations.
+**AIS targets** shows live vessels. They're a live feed, like NDBC
+observations, and can combine several inputs: your own receiver,
+[Open Waters](https://openwaters.io/ais/), [aisstream.io](https://aisstream.io)
+or a service that speaks its protocol, another computer and add-ins.
 
 1. In the **Library**, choose **Add** and then, under **Live feeds**,
-   **AIS targets**. There's no restart.
-2. Select **AIS targets** in the Library's **Live feeds** collection, enter
-   your **aisstream.io API key** in its settings, and choose **Save**. Or set
-   the `ENCDOTNET_AIS_STREAM_KEY` environment variable, which takes
-   precedence. A key entered in the Library is saved in the computer's
-   secret store: Credential Manager on Windows, the Keychain on macOS, or
-   the Secret Service (libsecret, through `secret-tool`) on Linux; the
-   Library keeps only a reference to it. On a computer with no secret
-   store, such as Linux without `secret-tool`, the key is kept with the
-   Library's settings; use the environment variable to keep it out of the
-   file. A key you'd entered in Settings › Vessels carries over. Until
-   there's a key, the row says **Key needed** (its tooltip says where to
-   enter one) and the feed doesn't start; saving a key starts it.
+   **AIS targets**. In an empty Library, choose **Add a live feed** instead.
+   They're added to the map, and their inputs are shown.
+2. Choose where the data comes from:
+   - **Receiver on this network**: NMEA 0183. Enter `udp:10110` to listen on a
+     port, `tcp://192.168.1.20:10110` to connect to a receiver, or the path of
+     a recording to replay.
+   - **Open Waters**: an internet feed that needs no key. Without a token it
+     covers up to 100 square degrees, so it runs in views up to 10° wide. A
+     token, entered as **Open Waters token**, raises that. While an Open Waters
+     input is on, the AIS targets layer and its vessels' details credit Open
+     Waters, as its terms ask.
+   - **aisstream.io**: an internet feed. Enter your API key. To use another
+     service that speaks its protocol, enter its address as **Endpoint**, such
+     as `wss://ais.openwaters.io/v0/stream`; the key is then optional, and the
+     input is named after the service's host. aisstream.io stops issuing keys
+     and shuts down on 31 December 2026.
+   - **Remote endpoint**: another computer that serves AIS to SoundCharts, such
+     as `https://boat-pi.local:7443`. **Test connection** asks what it offers,
+     without sending any keys, and shows its options.
+   - **Add-in on this computer**: a program in the add-ins folder.
+3. To add another, choose **Add input**.
 
 AIS targets are listed with your datasets under **Vessels**, and added again
-the next time SoundCharts starts, until you remove them from the Library. If you had the old
-**Enable AIS overlay** switch on, they're added for you. They draw above the
-chart (the **Vessels** plane), and their row says what they're doing, such as
-**Waiting for zoom (below 50°)** or **Live · updated just now**.
+the next time SoundCharts starts, until you remove them from the Library. They
+draw above the chart, in the **Vessels** plane.
 
-SoundCharts doesn't subscribe to aisstream.io until you zoom in. The
-subscription opens when the map view's latitude and longitude spans are both
-at or below **Runs in views narrower than (degrees)** in its Library
-settings, 50° by default, and follows the view as you pan and zoom. While
-you're zoomed out or the row is hidden, it stops following the view and the
-targets you have stay. Set it to 0 to subscribe as soon as AIS targets are
-added. Saving new settings restarts the feed; there's no restart of
-SoundCharts. See
+#### Manage AIS inputs
+
+Select **AIS targets** in the Library's **Live feeds** collection to see the
+inputs. Each row says what its input is doing, such as **Receiving**,
+**Waiting for zoom** or **Not connecting** with the time to the next try.
+Select a row for its details, such as the last message and what went wrong.
+
+- All inputs that are on contribute. When two report the same vessel within 3
+  seconds, the higher one is used. Drag a row by its handle to move it, or
+  press Alt+Up or Alt+Down.
+- Switch an input off to disconnect it. An add-in that's off doesn't run.
+- A row's menu has **Edit…** and **Remove**. Removing an input deletes its
+  settings and saved keys from this computer. To stop using an add-in, switch
+  it off, or delete its folder first and then remove it.
+- Changes apply straight away, and only to the input you change.
+
+Keys and passwords are saved in the computer's secret store: Credential Manager
+on Windows, the Keychain on macOS, or the Secret Service (libsecret, through
+`secret-tool`) on Linux. The settings file has only a reference to them. On a
+computer without a secret store they can't be saved; set the
+`ENCDOTNET_AIS_STREAM_KEY` environment variable for the aisstream.io key, or
+`ENCDOTNET_OPENWATERS_TOKEN` for the Open Waters token. Those variables take
+precedence over a saved key. `ENCDOTNET_AIS_NMEA_INPUT` gives
+the address of a receiver whose own address is empty.
+
+A remote endpoint must use `https`, with a certificate this computer trusts.
+`http` works only with `localhost`. If you change the address, enter its keys
+again: the saved ones aren't sent to a new address.
+
+SoundCharts looks for new add-ins when it starts and when you choose
+**Add-in on this computer**. An add-in that stops is restarted a few times;
+after that its row says **Stopped**, with the error and **Start again**.
+
+Internet feeds aren't connected until you zoom in: the map view's latitude and
+longitude spans must both be at or below **Runs in views narrower than
+(degrees)** in their settings, 50° by default for aisstream.io and 10° for
+Open Waters. With both on, the wider limit applies, and Open Waters gets the
+area around the middle of the view that its limit allows. Its subscription follows the view
+as you pan and zoom. While you're zoomed out it stops following the view, and
+the targets you have stay. If the own ship is on and either
+[close approach alerts](#close-approach-alerts) are on or a route is active, it
+still follows the water around the own ship. Set it to 0 to connect whatever
+the view. The other inputs don't wait for zoom. See
 [AIS zoom-gated subscription](../../docs/design/ais-zoom-gated-subscription.md).
 
-Select a target to see its name, MMSI, course, speed, heading and size in
-the **Pick report**, with a **Take helm** button (pirate mode).
+Select a target to see its closest approach, motion, inputs, identity and
+size in the **Object information** panel, as the **Vessels** panel shows them.
+
+On the map:
+
+- Course vectors, for AIS targets and own ship, are off or reach where the
+  vessel will be in 6, 12 or 30 minutes at its present course and speed.
+- A vessel's vector and outline are solid while its reports keep coming. They
+  are dashed when its position is an estimate: it has stopped reporting, or the
+  map's time is ahead of now.
+- Past tracks are drawn for the vessel selected in the **Vessels** panel and
+  for vessels with a close approach alert, unless you choose all or none.
+- A vessel with a close approach alert keeps its ship-type color and gets a red
+  ring, its name or MMSI, and the predicted distance and time, such as "0.20 NM
+  in 8 min". A dashed link joins where the two vessels are predicted to be at
+  their closest. Acknowledging or muting the alert doesn't change this. Where
+  labels overlap, the vessel with less time left keeps its label.
+
+### See the traffic ahead on a route
+
+While own ship is on the active route and moving, **Traffic ahead** in the
+**Routes** panel lists the AIS vessels predicted to pass close to it along the
+route in the next 30 minutes. Close is the distance limit of the close approach
+alerts. Each vessel has its leg, the side it comes from, the distance and the
+time. Select one to see it and the passing point on the map, where an amber link
+joins the two predicted positions.
+
+- The prediction starts from own ship's position, follows the rest of the route
+  at its present speed, not the planned speeds, and assumes the other vessels
+  hold course and speed. It's updated every 3 seconds.
+- Own ship is on the route within the leg's cross-track limit on that side, or
+  within 0.25 NM where none is set.
+- Own ship's own transponder and the vessel it's following are left out, and so
+  are vessels at anchor, moored or stopped unless the alerts include them.
+- Only vessels that SoundCharts has received are included. While own ship is on
+  and a route is active, the inputs are asked for the water within 25 NM of own
+  ship as well as the map view, so you can pan away.
+- When there's nothing to predict from, it says why: own ship is off, no AIS
+  input is receiving, own ship isn't under way, or it isn't on this route. When
+  no vessel is close, it says how many were checked.
+
+It isn't part of the [route check](#check-a-route): it adds no findings, doesn't
+change the verdict and shows no notification.
+
+When a fleet vessel is selected in the **Vessels** panel and the active route
+is the one [assigned to it](#assign-a-route-to-a-fleet-vessel), Traffic ahead
+predicts along that vessel's route from its position instead, at its speed over
+ground, and says so under the list. Own ship doesn't need to be on.
 
 ### The Vessels panel
 
-The **Vessels** panel lists AIS targets nearest first. Its activity-bar icon
-appears only while the AIS overlay is enabled.
+The **Vessels** panel lists the AIS targets over the detail of the selected
+one. Its activity-bar icon appears only while AIS targets are added.
 
-- Each row shows the vessel's name, a ship-type symbol colored by class, its
-  navigation status, and its range and bearing from the own ship.
-- Select a row to center the map on the vessel at the current zoom. The detail
-  pane below the list shows **Identity** (type, status, MMSI, call sign, IMO),
-  **Motion** (speed, course, heading, rate of turn), **Relative to own ship**
-  (bearing and distance), **Voyage** (destination, ETA) and **Dimensions**
-  (length × beam and draught). Each field appears once the AIS report that
-  carries it arrives. You can drag the divider between the list and the detail
-  pane, and its position is saved.
-- When the simulated own ship is on, it's pinned to the top of the list as
-  **Own ship**.
-- When the own ship is off, rows have no range and bearing, the detail pane has
-  no **Relative to own ship** section, and the list is sorted by distance from
-  the center of the map view. Because selecting a vessel centers the map on it,
-  the selected vessel moves to the top.
-- An empty list says why: **AIS overlay is off**, or **No vessels yet** when
-  the overlay is on but hasn't received any vessels. The second is normal until
-  you zoom in far enough to open the subscription.
+- **Find a vessel**: search for part of a name or MMSI, or choose **All**,
+  **Under way** or **Close** (vessels with a close approach alert). Each has
+  its count, which ignores the search.
+- **Sort** by **Distance**, **Closest approach** or **Name**. Closest approach
+  lists the alerts first, soonest first, then approaching vessels by the
+  distance they come within, then the rest by range.
+- **Rows** show the name, or the MMSI when the vessel hasn't sent one, and its
+  type, range and bearing. On the right is the predicted closest approach and
+  the time until then, or why there's none: **At anchor**, **Moving away**, or
+  **Over 30 min** when it's further ahead than SoundCharts predicts.
+- **Alerts** have a bar and an icon: a triangle when new, a check when
+  acknowledged, and a crossed-out bell when muted.
+- **A vessel that stops reporting** shows as **Estimated**, then as **Signal
+  lost**, with when it was last heard, and then leaves the list. One with an
+  alert stays until the alert goes.
+- **Tags** are chips after the name. The tag button next to the search lists
+  only vessels with one tag.
 
-### Follow an AIS target
+While the pointer or the keyboard focus is in the list, values change but rows
+keep their place. The panel says **Order held** and how many vessels would
+move; **Update order** moves them. Otherwise the order changes at most every
+five seconds.
 
-The own ship can follow a live AIS target. Select a vessel and choose **Take
-the helm**, in the **Object information** panel or in the **Vessels** panel's
-detail pane. The own ship then takes on the target's position, course, speed,
-heading and dimensions, and dead-reckons smoothly between the target's reports.
+Click a vessel, or press Enter, to center the map on it at the current zoom.
+The arrow keys select vessels without moving the map. The detail has these
+sections, each once there's something in it:
 
-- The own-ship row shows **Helming** and the target's name, or **Waiting for**
-  and the target's name until the target's first report arrives.
-- The followed target is hidden from the AIS overlay, so it isn't drawn twice.
-- Taking the helm selects the own-ship row, so **Release the helm** is in
-  reach. Releasing it, or turning off the own ship, stops following. The own
-  ship keeps the target's last position and course.
-- The choice is saved and resumes at the next start.
+- **Encounter**: the closest approach, the time, whether the vessel passes
+  ahead or astern, the geometry (such as **Crossing from starboard**), and the
+  range and bearing. It assumes that both vessels hold course and speed, and
+  doesn't say who gives way.
+- **Motion**, **Identity**, **Voyage** and **Dimensions**, from its AIS reports.
+- **Heard from**: the inputs that receive the vessel, how long ago, and which
+  one is used.
+
+**Acknowledge** stops the messages about an alert unless the predicted
+distance halves. **Mute…** stops them for 30 minutes, 1 hour or 2 hours. You
+can drag the divider between the list and the detail; its position is saved.
+
+Own ship is above the list. While it's off, there are no ranges or closest
+approaches and the list is sorted by name; **Show own ship** turns it on. The
+bottom of the panel says how many inputs are receiving, or names one that
+isn't connecting, with a link to the inputs in the Library.
+
+The **Vessel display** button next to the search sets the length of course
+vectors, which vessels draw their past track and how long it is, and the close
+approach limits. **Edit limits…** opens **Settings › Vessels**.
+
+### Assign a route to a fleet vessel
+
+A vessel in one of your fleets can be given a route to follow. SoundCharts then
+compares its AIS reports with the route every 5 seconds and shows how the
+voyage is going.
+
+To assign a route, select the vessel in the **Vessels** panel. Under
+**Assigned route** in its detail, choose **Assign route** and pick one of the
+open routes. From the **Routes** panel, open a route's **⋯** menu, choose
+**Assign to fleet vessel** and tick the vessel; untick it to take the route
+away. A vessel follows one route at a time, and a route can have several
+vessels.
+
+When you open a received route (RTZ or S-421) whose vessel IMO number or MMSI
+matches a fleet vessel, SoundCharts asks whether to assign it. The IMO number
+is matched first.
+
+The detail shows the route, a status, the next waypoint and the distance to go
+(**WP 5 of 11 · 142 NM to go**), and the estimated arrival with the planned one
+when the route has a departure time. **Show route** makes it the active route
+and zooms to it; **Change route** and **Unassign** do what they say. The status
+is one of:
+
+- **Not started**: the vessel hasn't reached the first leg.
+- **On track**, with how far ahead or behind the schedule the ETA is, such as
+  **On track · ETA +15 min**.
+- **Delayed** and by how long, when the ETA is more than 30 minutes late.
+- **Off track** and the distance and side, such as **Off track 0.4 NM stbd**,
+  after 30 seconds outside the leg's cross-track limit (0.25 NM where none is
+  set). **Diverted** after 2 minutes more than 2 NM off.
+- **Arrived** within 0.5 NM of the last waypoint, or **Signal lost** after 15
+  minutes without a report.
+
+Rows in the Vessels panel show the same status under the vessel, and the Routes
+panel lists the vessels on each route. On the map, the selected fleet vessel's
+route is drawn highlighted, and a vessel that is off track or diverted has a
+dashed line to the nearest point of its route, labelled with its name and
+distance.
+
+Assignments are saved and come back when SoundCharts restarts. A received
+route is found again by its file; until it's open the detail says **Route not
+open**. Closing or deleting a route, or removing the vessel from every fleet,
+ends the assignment.
+
+### Tag vessels and add notes
+
+A vessel can carry tags: **Dangerous cargo** (DG), **Watch**, **Deep
+draught**, **Pilot required**, **Tow**, and tags you make. A tagged vessel is
+ringed on the map in its first tag's colour, with its tags after its name
+(such as "NORDIC STAR  DG · Pilot"). Tag colours are never the red or amber
+of an alert.
+
+1. Select the vessel in the **Vessels** panel, or pick it on the map.
+2. Choose **Edit tags and note…** in its detail.
+3. Check the tags, or type a name under them and choose **Add** to make one.
+4. Write a **Note** if you like. It shows in the detail, in **Object
+   information**, and when the pointer rests on the vessel's row.
+5. Choose when they **Expires**: **End of shift**, **12 hours** or **Never**,
+   then **Save**.
+
+Some tags are automatic, from what the vessel sends over AIS: **Dangerous
+cargo** from a ship type with a hazard category (such as 81), **Deep draught**
+from a reported draught of 12 m or more, and **Tow** from ship type 31 or 32
+or a towing navigation status. The editor says where each came from; uncheck
+one to turn it off for that vessel. To turn one off for every vessel, set the
+deep draught, or change when a shift ends (06:00 and 18:00 by default), use
+**Settings › Vessels › Tags**.
+
+Tags and notes are kept by MMSI and saved between sessions until they expire.
+
+### Close approach alerts
+
+SoundCharts tells you when an AIS vessel is predicted to pass close to the own
+ship. It works with the simulated own ship, and says so in the notification.
+
+> [!IMPORTANT]
+> This is a planning aid, not a collision-avoidance system. Only vessels that
+> send AIS are included.
+
+Alerts need **AIS targets** and the own ship. While both are on, SoundCharts
+also asks for vessels within about 25 NM of the own ship, wherever the map is.
+
+A notification names the vessel, the predicted distance and the time to it. New
+alerts share one notification, which lists up to three vessels.
+
+- **Acknowledge** quiets an alert until it clears. It's new again if the
+  predicted distance halves.
+- **Mute…** quiets one vessel for 30 minutes, 1 hour or 2 hours.
+- **Show on chart** selects the vessel and centers the map on it.
+- Closing the notification doesn't acknowledge anything. It comes back only for
+  another new alert.
+
+Acknowledged and muted vessels are still counted. Neither choice is kept after
+a restart. If a vessel stops reporting, its alert stays with the last
+prediction until you acknowledge it or 3 minutes after the predicted closest
+approach.
+
+While AIS targets are added, **TRAFFIC** in the status bar shows the number of
+close approaches and how many are new, **None within limits**, or why nothing
+is watched, such as **Not watching: own ship off**. Click it to open the
+**Vessels** panel, or to turn on the own ship or alerts when that's the reason.
+The **Vessels** icon in the activity bar shows the number of new alerts.
+
+Set the limits in **Settings** > **Vessels** > **Close approach alerts**:
+
+| Preset | Predicted to pass within | In the next |
+|---|---|---|
+| **Harbour** | 0.2 NM | 6 min |
+| **Standard** (default) | 0.5 NM | 15 min |
+| **Coastal** | 1 NM | 20 min |
+
+Changing a number selects **Custom**, which is kept when you choose a preset.
+**Include vessels crossing ahead** also alerts for vessels that cross the own
+ship's bow within the distance. **Include vessels at anchor, moored or
+stopped** is off by default. For the design, see
+[AIS inputs, vessels and close approaches](../../docs/design/ais-traffic-ux.md).
+
+### Watch areas
+
+A shore watch looks after areas rather than one ship. The **Watch** panel
+(the radar icon in the activity bar) shows while AIS targets are added. Its
+tabs are **Encounters**, **Reports**, **Anchored** and **Areas**; a tab shows a
+count only when it has something.
+
+To watch an area, do one of these:
+
+- **Pick one on the chart.** Turn on Pick, click a VTS area, a ship reporting
+  area or an anchorage, and choose **Watch this area** in **Object
+  information**. The area takes the feature's name and outline, and the row
+  says which chart it came from. **Stop watching** in the same place removes
+  it.
+- **Draw one.** Choose **New area** in the panel, or, while the panel is open,
+  right-click the map and choose **Draw watch area here**. Click to add
+  corners, then double-click, press Enter or choose **Done**. Esc or
+  **Cancel** stops without saving. The strip at the top of the map sets the
+  **Name**, **Colour** and **Limits**.
+
+Each row in **Areas** has:
+
+- **Limits**: **Harbour**, **Standard**, **Coastal** or **Custom**, the CPA
+  and TCPA an encounter in the area needs. A drawn area over an anchorage or
+  fairway on the chart starts at **Harbour**.
+- **My sectors**: the area's sectors, each with a check box. Tick the sectors
+  you cover; the others are drawn in grey and aren't counted. With none
+  ticked, the whole area counts. **Draw a sector** adds one inside the area.
+- **Reporting lines**: the lines vessels report on (see
+  [Reporting lines and reports](#reporting-lines-and-reports)).
+- How many navigational warnings are in force in it, at the **Navigational
+  warnings** panel's time (**Now** or **View time**): "2 navigational warnings
+  in force here". Select the line to open that panel filtered to the area.
+  Watch doesn't list warnings itself.
+- Buttons to zoom the map to the area, to **Edit** its corners (drag a corner
+  to move it, drag a midpoint to add one, Delete removes the selected
+  corner), and to stop watching it.
+
+Watch areas are drawn on every map as thin outlines in their colour, with
+their names along the inside of the top edge and their sectors dashed inside.
+The colours stay clear of the vessel tag colours and of alert red and amber in
+Day, Dusk and Night. **Watch areas** in the layer stack's mariner overlay
+plane hides them from the map without forgetting them.
+
+Areas, sectors, limits, reporting lines and **My sectors** are saved in your settings and come
+back when SoundCharts starts. SoundCharts asks the AIS sources for vessels in
+every watch area, at any zoom, as it does for the map's view. For the design,
+see [Shore watch (VTS)](../../docs/design/vts-watch-ux.md).
+
+### Encounters between vessels
+
+The **Encounters** tab of the **Watch** panel lists pairs of vessels predicted
+to pass within an area's limits of each other. It needs a watch area and
+**AIS targets**, not the own ship.
+
+**MY SECTORS** lists the pairs in your sectors, soonest first. **OTHER
+SECTORS** lists the rest in grey; they aren't counted and don't make
+notifications. The vessel in your sector is named first. A row shows how the
+vessels meet (meeting head-on, crossing or overtaking), the sector or area, the
+predicted distance and the time to it. SoundCharts doesn't say which vessel
+gives way.
+
+Select a row to see both vessels, the place and the limits that apply, and to:
+
+- **Acknowledge** or **Mute…** the pair, as for the own ship's alerts.
+- **Ignore this pair…** until a vessel leaves the area, or for 30 minutes,
+  1 hour or 2 hours. Use it for two vessels working together.
+- **Show on chart** to center the map on the closest approach. Double-clicking
+  the row does the same.
+
+On the map, both vessels are ringed and a line joins their predicted positions
+with the distance and time. While a row is selected, both course vectors end at
+the closest approach.
+
+Tugs, pilot vessels, port tenders and vessels towing are quiet near vessels of
+other types. To change that, uncheck **Keep tugs, pilots and tows quiet** in
+**Areas**. Quiet and ignored pairs are counted at the bottom
+of the tab; choose **Show** to list them, and **Stop ignoring** to let a pair
+alert again.
+
+New encounters share the close approach notification with the own ship's
+alerts. The **Watch** icon counts them, and the **Vessels** icon counts the own
+ship's. **TRAFFIC** shows **Watch clear**, the number of encounters, or both
+counts while the own ship is on; its tooltip lists them by sector.
+
+### Reporting lines and reports
+
+A vessel that crosses a reporting line must report to the watch. A new area
+takes the calling-in points in it from the loaded charts: a charted line as it
+is, and a charted point as a line through it, half a nautical mile each side.
+If you load the chart later, choose **Find on charts** in **Areas**. **Draw a
+line** adds your own: click two or more points, then press Enter or choose
+**Done**.
+
+Each line in **Areas** shows who must report and when a report is overdue. The
+gear button opens its settings:
+
+- **Name**.
+- **Overdue after (min)**: 5 minutes unless you change it.
+- **All vessels must report**. Clear it to choose vessels by length or by
+  ship type. A charted point that names vessel or cargo categories starts with
+  the matching ship types.
+- **Move on the map**: drag the line's points. A line charted as a line can't
+  be moved.
+
+The **Reports** tab lists the vessels that crossed a line. **DUE** has those in
+your sectors, overdue first, with the line, the direction, the time and the
+VHF channel and call sign to expect. Choose **Reported** or **Not required**;
+the report moves to **ANSWERED**, where **Change** gives the other answer.
+**OTHER SECTORS** lists the rest in grey; they aren't counted.
+
+On the map, each line has the chart's calling-in symbol in its middle. It's
+grey when nothing is due, amber with a count when a report is, and red when
+one is overdue. A line made from a point is dashed, with a handle at each end.
+
+Overdue reports are counted on the **Watch** icon and in **TRAFFIC**, which is
+amber when nothing else needs you. They don't make a notification.
+
+**TRAFFIC LOG** keeps every crossing, area entry and exit, and answer until
+SoundCharts closes. The tab shows the latest 50 entries; **Export CSV…** saves
+them all, with times in UTC.
+
+### Vessels at anchor
+
+The **Anchored** tab lists the vessels at anchor in your watch areas: those
+that report At anchor, and those that stay under 0.5 kn for 5 minutes away from
+a charted berth. SoundCharts takes where a vessel was when that began as its
+anchor position, and draws a **swing circle** around it: the vessel's length
+plus 0.1 NM.
+
+| State | When | Notification |
+|---|---|---|
+| **Dragging** | Outside its swing circle for 1 minute. | Yes |
+| **Alert** | Anchored in a fairway or a traffic separation scheme, outside any anchorage. | Yes |
+| **Notice** | Outside every charted anchorage, where the area has one. | No |
+| **At anchor** | Otherwise. | No |
+
+**MY SECTORS** lists the vessels in your sectors, dragging first. **OTHER
+SECTORS** lists the rest in grey; they aren't counted and don't make
+notifications. The anchorages, fairways and berths come from the loaded S-101
+and S-57 charts.
+
+Select a row to see when the vessel anchored, its circle and where it is now,
+and to:
+
+- **Acknowledge** its alert. It comes back if the vessel stops dragging and
+  starts again.
+- **Edit swing circle…**: set the radius, choose **Use length + 0.1 NM** to set
+  it back, or choose **Move circle to vessel** once the anchor holds in a new
+  place. Both last until the vessel gets under way or SoundCharts closes.
+- **Show on chart** to center the map on the vessel. Double-clicking the row
+  does the same.
+
+On the map, each circle is dashed with an anchor in its middle, red while the
+vessel drags. Uncheck **Show swing circles on the map** to keep only those of
+dragging vessels and of the selected one.
+
+Dragging vessels and vessels anchored in a fairway share the close approach
+notification, and are counted on the **Watch** icon and in **TRAFFIC**. They
+can't be muted.
+
+### Start from or shadow an AIS vessel
+
+Own ship can use a live AIS vessel in two ways. Select a vessel and choose
+one in the **Object information** panel or the **Vessels** panel's detail
+pane:
+
+- **Start from this vessel** copies the vessel's position, course, speed and
+  dimensions once. Own ship then sails on its own and you steer it: later
+  reports from the vessel don't move it.
+- **Shadow this vessel** puts own ship on the vessel. Each new report moves
+  own ship to the vessel's position, course and speed, until you release it.
+  The status bar shows **AIS**, and the helm is greyed because the reports
+  steer.
+
+While own ship starts from or shadows a vessel:
+
+- The vessel is hidden from the AIS overlay, the **Vessels** list and traffic
+  alerts, so it isn't drawn twice and own ship doesn't alert against itself.
+- The **Own ship** row shows **Started from** or **Shadowing** and the
+  vessel's name, or **Waiting for** and the vessel's name until its first
+  report arrives.
+- A shadowed vessel that stops reporting is lost after 1 minute if its last
+  report had it moving faster than 2 kn, else after 6 minutes. AIS vessels
+  under way report every 2 to 30 seconds, and slow, anchored or moored ones
+  every 3 minutes. Own ship then dead-reckons on the vessel's last course and
+  speed, and the **Own ship** panel says **Lost N min ago, dead-reckoning**.
+  When the vessel reports again, own ship goes back onto it.
+- **Release** lets go of the vessel. It is in the **Own ship** panel's
+  **Source**, in **Object information** on own ship, on own ship in the
+  **Vessels** panel, and in the map's context menu on own ship (**Release**
+  and the vessel's name). Choosing **Simulated** or turning own ship off does
+  the same. Own ship stays simulated at its current position, course and
+  speed, at the dimensions in **Settings** > **Vessels**, and the vessel shows
+  again.
+- The choice is saved. At the next start own ship is back where it was, held,
+  and the vessel stays hidden. A vessel own ship started from isn't copied
+  again; a shadowed vessel's next report moves own ship onto it.
 
 See [Steerable own ship](../../docs/design/steerable-own-ship.md).
+
+### Forward-looking sonar
+
+The **Sonar** panel draws what a forward-looking sonar sees of the seabed ahead
+of own ship, and checks the water ahead. Its depths are shown beside the charted
+ones and never replace them.
+
+- Turn **Forward-looking sonar** on. Pings come from a simulator over the loaded
+  charts, from sonars on the network, from an add-in, or from a recording. **INPUTS** shows what
+  each one is doing and has its switch, and **Set up inputs…** opens **Settings**
+  > **Vessels** > **Sonar inputs** to add and change them. Own ship must be on,
+  except for a recording.
+- All live inputs that are on add to one swath. Simulators and recordings are
+  used on their own.
+- **Swath shows** draws observed depths, their difference from the chart, or
+  nothing. Every pane of a split map draws the same swath, under the chart's
+  lines and symbols.
+- **WATER AHEAD** says how much of the water ahead the sonar has seen and what it
+  found there. Too little water, or a seabed more than 1 m shallower than the
+  chart, also raises an alert with the bearing, range and depths.
+- Selecting a place in the swath shows **Observed sonar depth** in **Object
+  information**, with the charted depth, the difference, the confidence and the
+  age.
+- **Add shoal ahead** puts a simulated shoal in front of own ship, to try the
+  alerts.
+
+Sonar support hasn't been tested with sonar hardware, and no manufacturer's
+protocol is decoded. See [Forward-looking sonar](../../docs/live-sonar.md).
 
 ### Pick vessels and other live features
 
 Select (or, on touch, press and hold) an own-ship or AIS symbol to identify it.
 The **Object information** panel shows a **DYNAMIC FEATURES** section above the
 dataset hits, with the source, the kind of feature, when it was last updated,
-its position, course, heading and speed where known, and all its attributes
-(for AIS: MMSI, vessel name, call sign and so on). One selection shows
-everything under the pointer. An AIS hit has a **Take the helm** button. The
-hit radius is 12 device pixels, the size of the AIS symbol's outer disc. See
+its position, course, heading and speed where known, and all its attributes.
+One selection shows everything under the pointer. An AIS target shows the
+**Vessels** panel's detail and buttons instead of its attributes, and **Show in
+Vessels** selects it there. The hit radius is 12 device pixels, the size of the
+AIS symbol's outer disc. See
 [Dynamic source pick](../../docs/design/dynamic-source-pick.md).
 
 ## Manage catalogues
@@ -2018,7 +2717,7 @@ into categories:
 | **General** | **Distance Units** and **Time Format**. |
 | **Appearance** | **Accent Color**, **Chrome Theme**, **Color Profile** (Day, Dusk or Night), **Symbol Scale** and **Text Scale**. |
 | **Chart display** | **Map** (**Basemap**, **Out-of-scale dataset outlines**, **Overscale indication**) and **Mariner Settings**. |
-| **Vessels** | **Own Vessel** and **AIS Overlay**. |
+| **Vessels** | **Own Vessel**, **Close approach alerts** and **AIS Overlay**. |
 | **Integrations** | **MCP Server** and **S-100 Feature Catalogue eXaminer**. |
 | **Advanced** | **Base-plane rendering** (scene mode, performance profile and tile cache tuning) and **Maintenance**. |
 | **Keys & certificates** | **Identities**, **Trusted authorities** and **System IDs**. |
@@ -2071,8 +2770,13 @@ folder in your per-user application-data folder. Saved settings include:
 - Your saved views and the current view.
 - Hidden viewing groups, display-plane toggles and the ice display mode.
 - Mariner settings, depth and distance units.
-- The own-ship overlay, its visibility, vessel dimensions and any AIS target
-  it follows.
+- Whether own ship is on, its position, ordered course and speed, turn rate,
+  vessel dimensions and any AIS vessel it started from.
+- Close approach alert limits.
+- The forward-looking sonar's settings and inputs, and whether it's on. Simulated shoals and
+  the swath aren't saved.
+- Tags and notes on vessels until they expire, tags you made, and which tags
+  are automatic.
 - The basemap and the base-plane rendering settings.
 - Update-check preferences.
 - Whether the MCP server is on, and its port.
@@ -2290,6 +2994,8 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--data-dir <PATH>` | Put the settings file and all caches under this folder. You can also set `S100_DATA_DIR`. |
 | `--cache-dir <PATH>` | Put only the render caches (portrayal instructions, pattern clips and tiles) under this folder, leaving settings and the Library where they are. You can also set `S100_CACHE_DIR`. `S100_VECTOR_TILE_DISK_DIR` still gives the tile cache a folder of its own (tiles go in its `tiles` subfolder). Performance runs use it to start from empty caches. |
 | `--ephemeral` | Use throwaway settings that are never saved. Can't be combined with `--settings`. |
+| `--addin-dir <PATH>` | Also look for add-ins in this folder, for this run only: a folder with an `addin.json`, or a folder of add-in folders. An add-in here replaces an installed one with the same id. Repeat it for more folders. See [Add-ins](../../docs/addins.md). |
+| `--allow-addin <ID>` | Allow the add-in with this id for this run, without asking and without saving the decision. Repeat it for more add-ins. |
 | `--center <LAT,LON>` | Center the map on this position. Needs `--zoom`. |
 | `--zoom <LEVEL>` | Web Mercator zoom level, 0 to 24, for `--center`. |
 | `--bbox <S,W,N,E>` | Zoom to this WGS-84 bounding box. Can't be combined with `--center` and `--zoom`. |
@@ -2297,8 +3003,9 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--display-category <CATEGORY>` | `DisplayBase`, `Standard`, `OtherInformation` or `All`. |
 | `--basemap <MODE>` | `None`, `Offline` or `Online`. The older values `true` and `false` mean `Online` and `None`. |
 | `--time-step <STEP>` | Go to this time step: a zero-based index or an ISO 8601 UTC timestamp. |
-| `--own-ship-pos <LAT,LON>` | Place the simulated own ship here. |
-| `--own-ship-cog <DEG>` | Own-ship course over ground, in degrees true, from 0 up to (but not including) 360. |
+| `--sonar-input <SPEC>` | Turn on the [forward-looking sonar](#forward-looking-sonar) with this input for this run only: `simulator`, `udp:PORT`, `tcp://HOST:PORT`, `nmea:udp:PORT`, `nmea:tcp://HOST:PORT`, `recording:PATH` or `https://HOST:PORT`. |
+| `--own-ship-pos <LAT,LON>` | Turn on the simulated own ship and place it here. It keeps its speed, so after a restart it stays held unless you also pass `--own-ship-sog`. |
+| `--own-ship-cog <DEG>` | Own-ship course over ground, in degrees true, from 0 up to (but not including) 360. Without `--own-ship-pos` it is an ordered course that own ship turns toward. |
 | `--own-ship-sog <MS>` | Own-ship speed over ground, in metres per second, 0 or more. |
 | `--log-file <PATH>` | Append structured logs to this file. |
 | `--crash-log <PATH>` | Write the crash log here instead of `viewer-crash.log` in the system temp folder. |
@@ -2348,8 +3055,8 @@ SoundCharts is running, use the `set_palette`, `set_display_category` and
 `--basemap` sets the basemap for the run. Use `None` or `Offline` to work
 offline, or to measure dataset rendering without basemap tile activity.
 
-The `--own-ship-*` options apply after the datasets load, whether or not the
-own ship is shown. To move or steer it later, use `set_own_ship`.
+The `--own-ship-*` options apply after the datasets load. `--own-ship-pos`
+also turns the own ship on. To move or steer it later, use `set_own_ship`.
 
 ### Capture images
 
@@ -2478,10 +3185,13 @@ differs. `FollowPassageService` records the map active when it's turned on
 (`FollowedMap`) and sets that map's time. Predicted tide and current stations
 are `ITimeDependentDynamicSource`s: `DateDependentDrawingService` gives their
 live entries each map's `PortrayalTimeIn` (re-set on a move to another
-minute), and `DynamicSourceProcessor` draws `FeaturesAt(portrayal time)`, so
-each session draws its own map's values; `CurrentFeatures` (picks, Legend,
-MCP) stays at the active map's time. The stations in view still follow the
-active map's viewport.
+minute), and `DynamicSourceProcessor` draws `FeaturesAt(portrayal time, map
+id)`, so each session draws its own map's values. The map id comes from
+`MapSessionSet`, which gives each session a presentation with its map's
+`MapId`; `TideStationsOverlay` gives both sources every map's own viewport
+from `IMapViewportSet`, so each pane draws the stations in its own view
+(#1836). `CurrentFeatures` (picks, Legend, MCP) stays at the active map's
+time and view.
 
 `MapTimeViewModel` is one pane's time (#1801): the header chip's text and
 **LW**/**HW** tag, its menu (`BuildMenu`; the tide jumps use

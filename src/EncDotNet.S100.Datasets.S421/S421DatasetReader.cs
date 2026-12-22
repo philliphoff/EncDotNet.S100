@@ -12,8 +12,6 @@ namespace EncDotNet.S100.Datasets.S421;
 /// </summary>
 internal static class S421DatasetReader
 {
-    private static readonly XNamespace XLinkNs = "http://www.w3.org/1999/xlink";
-
     // S-421 sample data uses the lowercase 1.0 namespace, but be liberal:
     // any namespace whose URI ends with "/s100gml/<version>" is accepted.
     private static readonly XNamespace S100Ns_1_0_lower = "http://www.iho.int/s100gml/1.0";
@@ -30,6 +28,10 @@ internal static class S421DatasetReader
         var doc = XDocument.Parse(xml);
         var root = doc.Root
             ?? throw new InvalidOperationException("S-421 GML document has no root element.");
+
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
@@ -60,7 +62,7 @@ internal static class S421DatasetReader
         {
             var element = imember.Elements().FirstOrDefault();
             if (element is null) continue;
-            informationTypes.Add(ParseInformationType(element, s100Ns));
+            informationTypes.Add(ParseInformationType(element));
         }
 
         return new S421Dataset
@@ -71,6 +73,7 @@ internal static class S421DatasetReader
             Features = features,
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -88,7 +91,7 @@ internal static class S421DatasetReader
     {
         var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value ?? "";
         var (geomType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, s100Ns, axisOrder);
-        var (simple, complex, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S421Feature
         {
@@ -99,24 +102,23 @@ internal static class S421DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simple,
-            ComplexAttributes = complex,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
-    private static S421InformationType ParseInformationType(XElement element, XNamespace s100Ns)
+    private static S421InformationType ParseInformationType(XElement element)
     {
         var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value ?? "";
-        var (simple, complex, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S421InformationType
         {
             Id = id,
             TypeCode = element.Name.LocalName,
-            Attributes = simple,
-            ComplexAttributes = complex,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -169,62 +171,6 @@ internal static class S421DatasetReader
         }
 
         return (geomType, points, curves, exterior, interiors);
-    }
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S421ComplexAttribute>, IReadOnlyList<GmlReference>) ParseAttributes(XElement element, XNamespace s100Ns)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S421ComplexAttribute>();
-        var refs = new List<GmlReference>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            // Skip geometry and infrastructure elements.
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == s100Ns)
-                continue;
-
-            // xlink:href reference (often an empty element with attributes only).
-            var href = child.Attribute(XLinkNs + "href")?.Value;
-            if (href is not null)
-            {
-                refs.Add(new GmlReference
-                {
-                    Role = localName,
-                    Href = href,
-                    ArcRole = child.Attribute(XLinkNs + "arcrole")?.Value,
-                });
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var sub = new Dictionary<string, string>();
-                foreach (var s in child.Elements())
-                {
-                    if (!s.HasElements && s.Attribute(XLinkNs + "href") is null)
-                    {
-                        sub[s.Name.LocalName] = s.Value;
-                    }
-                }
-                if (sub.Count > 0)
-                {
-                    complex.Add(new S421ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = sub,
-                    });
-                }
-            }
-            else if (!string.IsNullOrEmpty(child.Value))
-            {
-                simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, refs);
     }
 
     /// <summary>

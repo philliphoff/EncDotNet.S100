@@ -104,10 +104,49 @@ public sealed class HazardDetails : RouteFindingDetails
     public Length Offset { get; init; }
 
     /// <summary>
-    /// A bridge span's charted vertical clearance, or <c>null</c> when it
-    /// charts none or isn't a span (<see cref="RouteChartFeature.VerticalClearanceMeters"/>).
+    /// A bridge span's vertical clearance as compared with
+    /// <see cref="SafetyHeight"/>: the clearance at the water level at the
+    /// ETA when <see cref="ClearanceAdjustment"/> is
+    /// <see cref="ClearanceAdjustmentStatus.Adjusted"/>, else the charted
+    /// clearance; <c>null</c> when it charts none or isn't a span
+    /// (<c>docs/design/clearance-water-level-adjustment.md</c> §2.6).
     /// </summary>
     public Length? VerticalClearance { get; init; }
+
+    /// <summary>
+    /// A bridge span's charted vertical clearance
+    /// (<see cref="RouteChartFeature.VerticalClearanceMeters"/>), above its
+    /// clearance datum; <c>null</c> when it charts none or isn't a span.
+    /// </summary>
+    public Length? ChartedVerticalClearance { get; init; }
+
+    /// <summary>
+    /// The water level read at the span for <see cref="WaterLevelTime"/>, on
+    /// its own datum (<see cref="WaterLevelSourceInfo.VerticalDatum"/>);
+    /// <c>null</c> when none was read.
+    /// </summary>
+    public AppliedWaterLevel? WaterLevel { get; init; }
+
+    /// <summary>
+    /// The time the span was judged at: the ETA at the span; <c>null</c>
+    /// without one.
+    /// </summary>
+    public DateTimeOffset? WaterLevelTime { get; init; }
+
+    /// <summary>
+    /// The water level's height above the span's clearance datum, rounded up
+    /// to 0.1 m, which <see cref="VerticalClearance"/> is reduced by; <c>null</c>
+    /// unless <see cref="ClearanceAdjustment"/> is <see cref="ClearanceAdjustmentStatus.Adjusted"/>.
+    /// </summary>
+    public Length? WaterLevelAboveClearanceDatum { get; init; }
+
+    /// <summary>
+    /// Whether the water level at the ETA was applied to the span's charted
+    /// clearance, and if not, why (<see cref="ClearanceAdjustmentText.Reason"/>);
+    /// <c>null</c> when there is no water level at the span, it charts no
+    /// clearance or it isn't a span.
+    /// </summary>
+    public ClearanceAdjustmentStatus? ClearanceAdjustment { get; init; }
 
     /// <summary>
     /// The air draft plus air gap the span was judged against

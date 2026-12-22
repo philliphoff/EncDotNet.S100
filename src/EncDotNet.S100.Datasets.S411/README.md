@@ -44,17 +44,19 @@ foreach (var seaIce in inventory.IceFeatures.OfType<S411SeaIce>())
   open dataset) returns the declared product specification and the WGS 84
   extent of the feature geometry without running portrayal. The extent is
   `null` when no feature has geometry.
-- **`S411Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. **`S411ComplexAttribute`** holds a complex
-  attribute's sub-attributes. The geometry kind is the shared
+- **`S411Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`, with repeated values and nested complex attributes
+  kept) and references (`GmlReference`). The geometry kind is the shared
   `S100GeometryType` enum from `EncDotNet.S100.Core`.
 - **`S411SeaIceInventory`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S411SeaIceRules`**: the validation rule set. See [Validate](#validate).
-- **`S411FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S411Dataset` to S-100 Part 9 FeatureXML for the XSLT rules.
-- **`S411PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- **`S411PortrayalWorkarounds`**: the S-411 portrayal workarounds.
+  `SourceGmlInput` (`s411.source-gml-input`, input form H0) gives the XSLT rules
+  the original GML (`S411Dataset.SourceDocument`) in place of S-100 Part 9
+  FeatureXML, because the upstream rules match `ice:` elements.
+  `AdapterMainRule` (`s411.adapter-main-rule`, catalogue overlay H1) serves the
+  adapter as `main.xsl`. See [Adapter for the main rule](#adapter-for-the-main-rule).
 
 The reader extracts the ice features (`SeaIce`, `LakeIce`, `Iceberg`,
 `IceEdge`, `IceLead` and others; see the S-411 1.2.1 feature catalogue for the
@@ -127,6 +129,7 @@ To run your own selection of rules, build a
 | `S411-R-4.3` | Error | Egg-code `snowDepth`, when present, is at least 0. |
 | `S411-R-4.4` | Warning | `icebergSize` is one of the codes listed in S-411 Annex A (1 to 9, 99). |
 | `S411-R-5.1` | Error | Feature identifiers are unique in the dataset. |
+| `S411-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 ## Portrayal
 
@@ -141,15 +144,19 @@ The upstream `mainRule` (`pc/Rules/main.xsl`) writes a display-list format that
 this library's `Part9DisplayListReader` can't read. For example, it writes
 `<symbol><symbolReference>X</symbolReference></symbol>` instead of
 `<symbol reference="X"/>`. So this library includes an adapter,
-`Adapter/main.xsl`, and `S411PortrayalCatalogue.GetCompiledRuleAsync("mainRule")`
-returns the adapter in place of the catalogue's `mainRule`. All other rules,
+`Adapter/main.xsl`, and the `s411.adapter-main-rule` workaround overlays it on
+the catalogue as `main.xsl`, so `GetCompiledRuleAsync("mainRule")` returns the
+adapter in place of the catalogue's `mainRule`. The workaround applies only
+while the upstream `main.xsl` is the one the adapter was written against (its
+SHA-256 is checked at load). All other rules,
 such as sub-templates and simple-symbol templates, load from the unchanged
 catalogue. The adapter handles both encodings.
 
-The catalogue has several top-level XSLT rules: `mainRule`, plus rules for each
-ice class, such as `SeaiceClass1ARule`. Only `mainRule` is an active portrayal
-rule by default. The ice-class rules still load by name through
-`GetCompiledRuleAsync`.
+The catalogue marks all 41 of its XSLT rules top-level (S-100 Part 9
+§9-13.3.29): `mainRule`, plus rules for each ice class, such as
+`SeaiceClass1ARule`. The processor runs one entry rule, `mainRule`, which
+`PortrayalEngineSelector` picks by its conventional id. The ice-class rules
+still load by name through `GetCompiledRuleAsync`.
 
 ### Display modes
 

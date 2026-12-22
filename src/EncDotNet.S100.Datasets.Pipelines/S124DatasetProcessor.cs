@@ -8,21 +8,22 @@ using EncDotNet.S100.Datasets.S124.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// <see cref="IDatasetProcessor"/> for IHO S-124 Navigational Warnings GML
-/// datasets. Drives the standard S-100 Part 9 XSLT vector portrayal pipeline
-/// inherited from <see cref="GmlDatasetProcessorBase{TFeature}"/>.
+/// datasets. Drives the S-100 vector portrayal pipeline (Part 9 XSLT or Part 9a Lua, whichever the catalogue uses)
+/// inherited from <see cref="VectorDatasetProcessor{TFeature}"/>.
 /// </summary>
 /// <remarks>
 /// Normally created through the <see cref="S100Products.S124"/> registration
 /// (used by <see cref="DatasetPipelineFactory"/>) rather than constructed
 /// directly.
 /// </remarks>
-public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
+public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
 {
     private readonly S124Dataset _dataset;
     private ValidationReport? _validationReport;
@@ -31,6 +32,9 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     protected override string ProductDescription => "Navigational Warnings";
     /// <inheritdoc />
     protected override IReadOnlyList<S124Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S124DatasetData(_dataset);
@@ -47,12 +51,23 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     /// Optional source of the S-124 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
+    /// </param>
     public S124DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -66,13 +81,17 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -81,13 +100,18 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            new S124PortrayalCatalogue(catalogueManager.GetProvider("S-124")),
-            featureCatalogueManager?.GetDecoder("S-124"),
+            PortrayalProfile.Default,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-124")
+            "S-124",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -100,29 +124,6 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
         SetAxisOrder(_dataset.AxisOrder);
     }
 
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S124Feature>(_dataset.Features);
-
-    /// <summary>
-    /// Leaves out the parts in <see cref="RenderContext.HiddenFeatures"/>,
-    /// with the <c>NavwarnAreaAffected</c> and <c>TextPlacement</c> features
-    /// that only hidden parts reference (S-98 Edition 2.0.0 §12.12). Areas
-    /// and texts no part references, and those a drawn part also references,
-    /// stay. Filtering the input rather than the drawing instructions keeps
-    /// the rules that look across parts right, such as the count label the
-    /// point rule puts on parts that share a point.
-    /// </summary>
-    /// <param name="context">The render context, if any.</param>
-    protected override IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context)
-    {
-        var undrawn = UndrawnFeatures(context?.HiddenFeatures);
-        _undrawn = undrawn;
-        return undrawn.Count == 0
-            ? CreateFeatureXmlSource()
-            : new GmlFeatureXmlSource<S124Feature>([.. _dataset.Features.Where(f => !undrawn.Contains(f.Id))]);
-    }
-
     /// <summary>
     /// Hides the whole warning when every part is in
     /// <see cref="RenderContext.HiddenFeatures"/>, so its unattached areas
@@ -133,15 +134,11 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     protected override string? GetSuppressionInfo(RenderContext? context)
     {
         if (context?.HiddenFeatures is not { Count: > 0 } hidden)
-        {
-            _undrawn = Empty;
             return null;
-        }
 
         if (!HidesEveryPart(_dataset, hidden))
             return null;
 
-        _undrawn = _dataset.Features.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
         return $"S-124 Navigational Warnings — {FileName}\nHidden (no warning drawn)";
     }
 
@@ -216,14 +213,17 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     }
 
     /// <inheritdoc />
-    protected override bool IsPickable(S124Feature feature) => !_undrawn.Contains(feature.Id);
-
-    /// <summary>
-    /// The features a render with <paramref name="hidden"/> leaves out: the
-    /// hidden parts and what only they reference.
-    /// </summary>
-    internal IReadOnlySet<string> UndrawnFeatures(IReadOnlySet<string>? hidden) =>
-        UndrawnFeatures(_dataset, hidden);
+    /// <remarks>
+    /// The parts in <see cref="RenderContext.HiddenFeatures"/>, with the
+    /// <c>NavwarnAreaAffected</c> and <c>TextPlacement</c> features that only
+    /// hidden parts reference (S-98 Edition 2.0.0 §12.12). Areas and texts no
+    /// part references, and those a drawn part also references, stay. The base
+    /// filters the data view rather than the drawing instructions, so the rules
+    /// that look across parts stay right for either engine, such as the count
+    /// label the point rule puts on parts that share a point.
+    /// </remarks>
+    protected override IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) =>
+        UndrawnFeaturesOf(_dataset, context?.HiddenFeatures);
 
     /// <summary>
     /// The features of <paramref name="dataset"/> a render with
@@ -288,9 +288,6 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
         string.Equals(feature.FeatureType, "NavwarnPart", StringComparison.Ordinal);
 
     private static readonly IReadOnlySet<string> Empty = new HashSet<string>();
-
-    // What the last portrayal left out; read by picking on other threads.
-    private volatile IReadOnlySet<string> _undrawn = Empty;
 
     /// <inheritdoc />
     protected override NavigationalWarningInfo? BuildNavigationalWarning(S124Feature feature)

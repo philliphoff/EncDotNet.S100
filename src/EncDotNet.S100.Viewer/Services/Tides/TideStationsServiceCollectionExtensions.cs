@@ -42,7 +42,8 @@ internal static class TideStationsServiceCollectionExtensions
             sp.GetRequiredService<ViewerWaterLevelCatalog>(),
             sp.GetRequiredService<TimeProvider>(),
             () => sp.GetRequiredService<ITimeFormatProvider>().Current,
-            () => sp.GetRequiredService<ViewerDatasetCatalog>().Datasets));
+            () => sp.GetRequiredService<ViewerDatasetCatalog>().Datasets,
+            sp.GetService<ISettledMapViewportSet>()));
 
         // Data source design note D8, slice 7d: the stations are live feeds
         // (TideFeeds, registered with the source registry); removing an entry

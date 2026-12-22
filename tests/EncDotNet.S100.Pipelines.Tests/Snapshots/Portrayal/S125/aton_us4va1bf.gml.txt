@@ -1,0 +1,349 @@
+# fixture: S125/aton_us4va1bf.gml
+# catalogue edition: latest
+# product: S-125 (S-125/1.0.0)
+
+## layer S-125 plane=OtherChartOverlays priority=0 instructions=344
+Point "FogSignal.95" vg=27080 priority=18 scaleMin=259999 symbol="FOGSIG01"
+Point "FogSignal.96" vg=27080 priority=18 scaleMin=259999 symbol="FOGSIG01"
+Point "FogSignal.97" vg=27080 priority=18 scaleMin=259999 symbol="FOGSIG01"
+Point "FogSignal.98" vg=27080 priority=18 scaleMin=259999 symbol="FOGSIG01"
+Point "FogSignal.99" vg=27080 priority=18 scaleMin=259999 symbol="FOGSIG01"
+Point "Landmark.1655" vg=22220 priority=18 scaleMin=259999 symbol="POSGEN03"
+Point "Landmark.1656" vg=22220 priority=18 scaleMin=259999 symbol="POSGEN03"
+Point "Landmark.1657" vg=22220 priority=18 scaleMin=259999 symbol="POSGEN03"
+Point "Daymark.87" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYSQR21"
+Point "Daymark.88" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYSQR21"
+Point "Daymark.89" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYSQR21"
+Point "Daymark.90" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYTRI21"
+Point "Daymark.91" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYTRI21"
+Point "Daymark.92" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYSQR21"
+Point "Daymark.93" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYTRI21"
+Point "Daymark.94" vg=27025 priority=21 scaleMin=259999 alert="NavHazard",, symbol="DAYSQR21"
+Line "LightSectored.104" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="36.9177186,-76.0904761;36.8367525682,-76.0653622457"
+Line "LightSectored.124" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="36.9182444,-76.089455;36.8727668516,-76.1765580768"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="36.92635,-76.0072039;36.9274345697,-76.005411151"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="36.92635,-76.0072039;36.9279697908,-76.0081879471"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=1.28 color="CHBLK" dashInterval=5.4 coordinates="36.9272176579,-76.0057697049;36.9271154981,-76.0056821381;36.9270076747,-76.0056058306;36.9268949854,-76.0055413469;36.9267782641,-76.0054891641;36.9266583743,-76.005449668;36.926536203,-76.0054231511;36.9264126542,-76.0054098092;36.9262886419,-76.0054097412;36.9261650837,-76.0054229474;36.9260428937,-76.00544933;36.9259229759,-76.0054886939;36.9258062176,-76.0055407477;36.9256934826,-76.0056051062;36.9255856049,-76.0056812933;36.9254833827,-76.0057687452;36.9253875722,-76.0058668149;36.9252988823,-76.0059747767;36.9252179692,-76.006091832;36.9251454314,-76.0062171147;36.9250818057,-76.0063496979;36.9250275626,-76.0064886006;36.9249831037,-76.0066327953;36.9249487576,-76.0067812151;36.9249247786,-76.0069327621;36.9249113441,-76.007086315;36.9249085534,-76.0072407378;36.9249164273,-76.007394888;36.9249349073,-76.0075476253;36.9249638569,-76.0076978197;36.9250030618,-76.0078443599;36.925052232,-76.0079861619;36.9251110038,-76.0081221765;36.9251789422,-76.0082513975;36.9252555448,-76.0083728688;36.9253402447,-76.0084856918;36.9254324154,-76.0085890317;36.9255313748,-76.0086821238;36.925636391,-76.0087642796;36.9257466869,-76.008834891;36.9258614465,-76.0088934357;36.9259798208,-76.0089394804;36.926100934,-76.0089726844;36.92622389,-76.0089928021;36.9263477791,-76.0089996844;36.9264716848,-76.0089932804;36.9265946903,-76.0089736374;36.9267158854,-76.0089409007;36.9268343737,-76.0088953125;36.9269492783,-76.0088372099;36.9270597491,-76.0087670229;36.9271649688,-76.0086852706;36.9272641589,-76.0085925579;36.9273565854,-76.0084895706;36.9274415646,-76.0083770709;36.9275184677,-76.0082558909;36.9275867256,-76.0081269273;36.9276458334,-76.0079911343"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.64 color="LITYW" dashInterval=5.4 coordinates="36.9272176579,-76.0057697049;36.9271154981,-76.0056821381;36.9270076747,-76.0056058306;36.9268949854,-76.0055413469;36.9267782641,-76.0054891641;36.9266583743,-76.005449668;36.926536203,-76.0054231511;36.9264126542,-76.0054098092;36.9262886419,-76.0054097412;36.9261650837,-76.0054229474;36.9260428937,-76.00544933;36.9259229759,-76.0054886939;36.9258062176,-76.0055407477;36.9256934826,-76.0056051062;36.9255856049,-76.0056812933;36.9254833827,-76.0057687452;36.9253875722,-76.0058668149;36.9252988823,-76.0059747767;36.9252179692,-76.006091832;36.9251454314,-76.0062171147;36.9250818057,-76.0063496979;36.9250275626,-76.0064886006;36.9249831037,-76.0066327953;36.9249487576,-76.0067812151;36.9249247786,-76.0069327621;36.9249113441,-76.007086315;36.9249085534,-76.0072407378;36.9249164273,-76.007394888;36.9249349073,-76.0075476253;36.9249638569,-76.0076978197;36.9250030618,-76.0078443599;36.925052232,-76.0079861619;36.9251110038,-76.0081221765;36.9251789422,-76.0082513975;36.9252555448,-76.0083728688;36.9253402447,-76.0084856918;36.9254324154,-76.0085890317;36.9255313748,-76.0086821238;36.925636391,-76.0087642796;36.9257466869,-76.008834891;36.9258614465,-76.0088934357;36.9259798208,-76.0089394804;36.926100934,-76.0089726844;36.92622389,-76.0089928021;36.9263477791,-76.0089996844;36.9264716848,-76.0089932804;36.9265946903,-76.0089736374;36.9267158854,-76.0089409007;36.9268343737,-76.0088953125;36.9269492783,-76.0088372099;36.9270597491,-76.0087670229;36.9271649688,-76.0086852706;36.9272641589,-76.0085925579;36.9273565854,-76.0084895706;36.9274415646,-76.0083770709;36.9275184677,-76.0082558909;36.9275867256,-76.0081269273;36.9276458334,-76.0079911343"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="36.92635,-76.0072039;36.9279697908,-76.0081879471"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="36.92635,-76.0072039;36.9274345697,-76.005411151"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=1.28 color="CHBLK" dashInterval=5.4 coordinates="36.9276458334,-76.0079911343;36.927695423,-76.0078492921;36.9277350273,-76.0077026597;36.9277643522,-76.0075523255;36.9277831802,-76.0073994053;36.9277913713,-76.0072450341;36.9277888649,-76.0070903575;36.9277756796,-76.0069365236;36.9277519132,-76.0067846743;36.9277177421,-76.0066359364;36.9276734199,-76.006491414;36.9276192757,-76.0063521797;36.9275557112,-76.0062192669;36.9274831982,-76.006093662;36.9274022749,-76.0059762973;36.927313542,-76.0058680438;36.9272176579,-76.0057697049"
+Line "LightSectored.126" vg=27070 priority=24 scaleMin=259999 style="_simple_" width=0.64 color="LITRD" dashInterval=5.4 coordinates="36.9276458334,-76.0079911343;36.927695423,-76.0078492921;36.9277350273,-76.0077026597;36.9277643522,-76.0075523255;36.9277831802,-76.0073994053;36.9277913713,-76.0072450341;36.9277888649,-76.0070903575;36.9277756796,-76.0069365236;36.9277519132,-76.0067846743;36.9277177421,-76.0066359364;36.9276734199,-76.006491414;36.9276192757,-76.0063521797;36.9275557112,-76.0062192669;36.9274831982,-76.006093662;36.9274022749,-76.0059762973;36.927313542,-76.0058680438;36.9272176579,-76.0057697049"
+Point "SpecialPurposeGeneralBeacon.70" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.71" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.72" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.73" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.74" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.75" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.76" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "SpecialPurposeGeneralBeacon.77" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="NOTBRD11"
+Point "LateralBuoy.78" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON10"
+Point "LateralBuoy.79" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON10"
+Point "LateralBuoy.80" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON10"
+Point "LateralBuoy.81" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCAN11"
+Point "LateralBuoy.82" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCAN11"
+Point "LateralBuoy.83" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON10"
+Point "LateralBuoy.84" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON10"
+Point "LateralBuoy.85" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON10"
+Point "LateralBuoy.86" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYCON30"
+Point "LightAllAround.100" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.101" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.102" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.103" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightSectored.104" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=166 rotationCrs="Geographic"
+Point "LightAllAround.105" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.106" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.107" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.108" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.109" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.110" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.111" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.112" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.113" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.114" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.115" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.116" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.117" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.118" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.119" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.120" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.121" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.122" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.123" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightSectored.124" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=237 rotationCrs="Geographic"
+Point "LightAllAround.125" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.127" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.128" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.129" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.130" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.131" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.132" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.133" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.134" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.135" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.136" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.137" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.138" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.139" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.140" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.141" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.142" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.143" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.144" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.145" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.146" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.147" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.148" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.149" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.150" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.151" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.152" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.153" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.154" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.155" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.156" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.157" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.158" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.159" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.160" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.161" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.162" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.163" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.164" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.165" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.166" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.167" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.168" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LightAllAround.169" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS13" rotation=135
+Point "LightAllAround.170" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.171" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.172" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS11" rotation=135
+Point "LightAllAround.173" vg=27070 priority=24 scaleMin=259999 symbol="LIGHTS12" rotation=135
+Point "LateralBeacon.1584" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNGEN11"
+Point "LateralBeacon.1585" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "LateralBeacon.1586" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "LateralBeacon.1587" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "LateralBeacon.1588" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "LateralBeacon.1589" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNGEN11"
+Point "LateralBeacon.1590" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNGEN10"
+Point "SpecialPurposeGeneralBeacon.1591" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "SpecialPurposeGeneralBeacon.1592" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNGEN03"
+Point "SpecialPurposeGeneralBeacon.1593" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "SpecialPurposeGeneralBeacon.1594" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNTOW13"
+Point "SpecialPurposeGeneralBeacon.1595" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "SpecialPurposeGeneralBeacon.1596" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "SpecialPurposeGeneralBeacon.1597" vg=27020 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BCNSTK02"
+Point "LateralBuoy.1598" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1599" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1600" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1601" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1602" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1603" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1604" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1605" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1606" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1607" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1608" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1609" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL31"
+Point "LateralBuoy.1610" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1611" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1612" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1613" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1614" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1615" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1616" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1617" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1618" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1619" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1620" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1621" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1622" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1623" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1624" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1625" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1626" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1627" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1628" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1629" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1630" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1631" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1632" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1633" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1634" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1635" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1636" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1637" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1638" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1639" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1640" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1641" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1642" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1643" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1644" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1645" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1646" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1647" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1648" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL11"
+Point "LateralBuoy.1649" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "LateralBuoy.1650" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL10"
+Point "SafeWaterBuoy.1651" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL50"
+Point "SafeWaterBuoy.1651" vg=27010 vgMore="27050" priority=24 scaleMin=259999 alert="NavHazard",, symbol="TOPMAR10"
+Point "SpecialPurposeGeneralBuoy.1652" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL12"
+Point "SpecialPurposeGeneralBuoy.1653" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL12"
+Point "SpecialPurposeGeneralBuoy.1654" vg=27010 priority=24 scaleMin=259999 alert="NavHazard",, symbol="BOYPIL01"
+Text "LateralBuoy.78" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 16" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.79" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 18" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.80" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 10" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.81" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 13" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.82" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 11" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.83" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 4" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.84" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 8" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.85" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Buoy 6" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.86" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Latimer Shoal Junction Buoy LS" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LightAllAround.100" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.101" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s4.6m" hAlign="Start" offsetX=7.02
+Text "LightAllAround.102" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s4.6m" hAlign="Start" offsetX=7.02
+Text "LightAllAround.103" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Oc R" hAlign="Start" offsetX=7.02
+Text "LightSectored.104" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="346 deg" vAlign="Top" offsetX=10.53 offsetY=-3.51
+Text "LightSectored.104" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s4.6m5M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.105" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s4.6m5M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.106" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F R" hAlign="Start" offsetX=7.02
+Text "LightAllAround.107" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F R" hAlign="Start" offsetX=7.02
+Text "LightAllAround.108" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F R" hAlign="Start" offsetX=7.02
+Text "LightAllAround.109" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.110" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.111" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.112" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Mo(A) W 8s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.113" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.114" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.115" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.116" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 6s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.117" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.118" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Mo(U) W 20s50m17M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.119" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.120" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.121" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F Y 9.8m" hAlign="Start" offsetX=7.02
+Text "LightAllAround.122" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.123" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightSectored.124" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="057 deg" vAlign="Top" offsetX=10.53 offsetY=-3.51
+Text "LightSectored.124" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s4.6m5M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.125" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightSectored.126" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Mo(U) W 20s50m17M" hAlign="Start" offsetX=7.02
+Text "LightSectored.126" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Mo(U) R 20s50m15M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.127" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.128" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.129" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.130" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.131" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.132" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s7.6m5M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.133" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.134" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.135" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.136" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.137" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.138" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.139" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.140" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.141" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 6s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.142" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s7.6m6M" hAlign="Start" offsetX=7.02
+Text "LightAllAround.143" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl Y 6s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.144" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.145" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl(2+1) G 6s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.146" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.147" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.148" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.149" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.150" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.151" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.152" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl W 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.153" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.154" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.155" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.156" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F Y 9.8m" hAlign="Start" offsetX=7.02
+Text "LightAllAround.157" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.158" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.159" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.160" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F Y 9.8m" hAlign="Start" offsetX=7.02
+Text "LightAllAround.161" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="F Y 9.8m" hAlign="Start" offsetX=7.02
+Text "LightAllAround.162" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.163" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.164" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.165" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.166" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.167" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.168" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q G 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.169" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl(5) Y 20s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.170" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.171" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl R 2.5s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.172" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Q R 1s" hAlign="Start" offsetX=7.02
+Text "LightAllAround.173" vg=23 vgMore="27070" priority=24 scaleMin=259999 text="Fl G 4s" hAlign="Start" offsetX=7.02
+Text "LateralBeacon.1584" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Lynnhaven Inlet Light 1L" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBeacon.1585" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Lynnhaven Inlet Light 2" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBeacon.1586" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Kiptopeke Beach Boat Ramp Entrance Light 1" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBeacon.1587" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Kiptopeke Beach Boat Ramp Entrance Light 2" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBeacon.1588" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Lynnhaven Inlet Light 5" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBeacon.1589" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Little Creek Harbor Jetty Light 3" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBeacon.1590" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Little Creek Harbor Jetty Light 4" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBeacon.1591" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Thimble Shoal Tunnel South Light" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBeacon.1593" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Virginia Inside Passage Warning Daybeacon" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBeacon.1594" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Cape Henry Light" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBeacon.1595" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Chesapeake Channel Tunnel North Light" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBeacon.1596" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Chesapeake Channel Tunnel South Light" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBeacon.1597" vg=21 vgMore="27020" priority=24 scaleMin=259999 alert="NavHazard",, text="bn Thimble Shoal Tunnel North Light" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1598" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 4" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1599" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 13" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1600" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 11" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1601" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 12" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1602" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Tail of The Horseshoe Shoal Lighted Bell Buoy 2T" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1603" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by York River Entrance Channel Lighted Buoy 1YR" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1604" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 22" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1605" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 5" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1606" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 4" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1607" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 7" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1608" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Channel Lighted Buoy 2N" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1609" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Junction Lighted Buoy CY" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1610" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Bay Southern Approach Lighted Buoy 13" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1611" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Bay Southern Approach Lighted Buoy 16" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1612" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 5" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1613" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 6" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1614" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Little Creek Harbor Entrance Lighted Buoy 1LC" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1615" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 19" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1616" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 8" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1617" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 20" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1618" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 11" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1619" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 10" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1620" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 3" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1621" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 10" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1622" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 13" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1623" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 16" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1624" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Bay Southern Approach Lighted Buoy 15" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1625" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by York River Entrance Channel Lighted Buoy 3" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1626" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 12" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1627" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 9" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1628" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 28" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1629" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 7" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1630" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 14" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1631" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by York River Entrance Channel Lighted Buoy 4" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1632" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 2" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1633" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 2C" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1634" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 3" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1635" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Little Creek Harbor Entrance Lighted Buoy 2" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1636" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 1TS" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1637" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 23" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1638" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 18" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1639" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 14" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1640" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 15" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1641" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 25" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1642" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 30" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1643" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Thimble Shoal Lighted Buoy 6" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1644" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by York River Entrance Channel Lighted Buoy 2" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1645" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 24" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1646" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 29" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1647" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 26" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1648" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Channel Lighted Buoy 9" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1649" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by WR2CH" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "LateralBuoy.1650" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Bay Southern Approach Lighted Buoy 14" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SafeWaterBuoy.1651" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Chesapeake Bay Entrance Lighted Buoy CH" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBuoy.1652" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by North Chesapeake Entrance Lighted Buoy NCE" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBuoy.1653" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Scripps Lighted Data Buoy CDIP 240, NDBC 44087" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "SpecialPurposeGeneralBuoy.1654" vg=21 vgMore="27010" priority=24 scaleMin=259999 alert="NavHazard",, text="by Kiptopeke Beach Breakwater Lighted Warning Buoy" hAlign="End" offsetX=-3.51 offsetY=3.51

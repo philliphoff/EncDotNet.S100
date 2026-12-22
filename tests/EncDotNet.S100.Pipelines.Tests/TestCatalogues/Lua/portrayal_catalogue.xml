@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Minimal synthetic portrayal catalogue for PortrayalCatalogueSwapTests: one
+  symbol, one context parameter and Lua rules (S-100 Part 9 §9-13). Every
+  registered vector product must draw its fixtures with it.
+-->
+<pc:portrayalCatalog version="1.0.0" productId="TEST" xmlns:pc="http://www.iho.int/S100PortrayalCatalog/5.2">
+  <pixmaps/>
+  <colorProfiles>
+    <colorProfile id="TestColorProfile">
+      <fileName>colorProfile.xml</fileName>
+      <fileType>ColorProfile</fileType>
+      <fileFormat>XML</fileFormat>
+    </colorProfile>
+  </colorProfiles>
+  <symbols>
+    <symbol id="TESTSYM">
+      <fileName>TESTSYM.svg</fileName>
+      <fileType>Symbol</fileType>
+      <fileFormat>SVG</fileFormat>
+    </symbol>
+  </symbols>
+  <styleSheets>
+    <styleSheet id="daySvgStyle">
+      <fileName>daySvgStyle.css</fileName>
+      <fileType>StyleSheet</fileType>
+      <fileFormat>XML</fileFormat>
+    </styleSheet>
+  </styleSheets>
+  <lineStyles/>
+  <areaFills/>
+  <fonts/>
+  <viewingGroups/>
+  <foundationMode/>
+  <viewingGroupLayers/>
+  <displayModes/>
+  <displayPlanes/>
+  <context>
+    <parameter id="SafetyContour">
+      <type>Real</type>
+      <default>30.0</default>
+    </parameter>
+  </context>
+  <rules>
+    <ruleFile id="main">
+      <fileName>main.lua</fileName>
+      <fileType>Rule</fileType>
+      <fileFormat>LUA</fileFormat>
+      <ruleType>TopLevelTemplate</ruleType>
+    </ruleFile>
+  </rules>
+</pc:portrayalCatalog>

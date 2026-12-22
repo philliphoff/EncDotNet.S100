@@ -103,7 +103,7 @@ public sealed record EcdisDisplaySettings
     /// (which maps to a viewing-group filter), an entry here selects an
     /// alternate <em>portrayal</em> and, when present, wins over the
     /// ECDIS-category-derived mode in
-    /// <c>GmlDatasetProcessorBase.ApplyDisplayMode</c>. Empty by default
+    /// <c>VectorDatasetProcessor.ApplyDisplayMode</c>. Empty by default
     /// (each catalogue renders its default mode). A <c>null</c> value is
     /// equivalent to no entry. Keyed case-insensitively so a producer that
     /// populates the map with a different spec casing (e.g. <c>s-411</c>)

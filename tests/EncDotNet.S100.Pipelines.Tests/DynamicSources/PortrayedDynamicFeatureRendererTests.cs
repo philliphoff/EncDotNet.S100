@@ -93,7 +93,7 @@ public class PortrayedDynamicFeatureRendererTests
     [Fact]
     public void The_host_reports_a_sources_plane_and_priority()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: a => a(), coalesceWindow: TimeSpan.Zero);
 
         sut.Register(new FakeDynamicFeatureSource("obs", new DynamicSourceMetadata

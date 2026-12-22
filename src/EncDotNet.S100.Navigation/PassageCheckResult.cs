@@ -89,6 +89,12 @@ public enum ConfidenceReasons
     /// judged at chart datum (0 m), which may be above the real low.
     /// </summary>
     WaterLevelAtChartDatum = 16,
+
+    /// <summary>
+    /// The depth is a live sonar observation
+    /// (<see cref="ChartedDepthKind.LiveSonar"/>), not a charted one.
+    /// </summary>
+    DepthFromLiveSonar = 32,
 }
 
 /// <summary>How the clearance compares with the required UKC, ignoring confidence.</summary>
@@ -235,7 +241,7 @@ public sealed record UkcWaterLevel(
 /// <param name="Depth">The charted depth, or <c>null</c> when no source covers the sample.</param>
 /// <param name="WaterLevel">The water level and whether it was applied.</param>
 /// <param name="DraftMeters">The draft on the sample's leg.</param>
-/// <param name="SquatMeters">The squat allowance on the sample's leg.</param>
+/// <param name="SquatMeters">The squat on the sample's leg: its fixed allowance, or the speed-based estimate (<see cref="SquatSource"/>).</param>
 /// <param name="RequiredUkcMeters">The required UKC on the sample's leg (0 when unset).</param>
 /// <param name="ClearanceMeters">
 /// UKC = charted depth + water level − draft − squat, or <c>null</c> when
@@ -269,6 +275,13 @@ public sealed record UkcSample(
 {
     /// <summary><c>true</c> when <see cref="Confidence"/> has any reason.</summary>
     public bool IsLowConfidence => Confidence != ConfidenceReasons.None;
+
+    /// <summary>
+    /// Whether <see cref="SquatMeters"/> is the leg's fixed allowance (the
+    /// default) or estimated from its speed; the leg's
+    /// <see cref="PassageLeg.AppliedSquat"/> has the inputs.
+    /// </summary>
+    public SquatSource SquatSource { get; init; }
 }
 
 /// <summary>The smallest margin over the required UKC, and where and when it occurs.</summary>
@@ -342,7 +355,14 @@ public sealed record PassageSources(
     IReadOnlyList<WaterLevelSourceInfo> WaterLevelSources,
     IReadOnlyList<int> DepthDatums,
     IReadOnlyList<int> WaterLevelDatums,
-    double? MaxUncertaintyMeters);
+    double? MaxUncertaintyMeters)
+{
+    /// <summary>
+    /// The live sonar sources that supplied depth, when the check read a
+    /// <see cref="CompositeChartedDepthSource"/>; otherwise empty.
+    /// </summary>
+    public IReadOnlyList<string> LiveDepthSources { get; init; } = [];
+}
 
 /// <summary>The result of a passage check.</summary>
 /// <param name="Departure">The departure time.</param>

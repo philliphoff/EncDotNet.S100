@@ -86,7 +86,7 @@ public class S111PaletteCacheTests
         for (int i = 0; i < 5; i++)
         {
             // S-111 Ed 2.0.0 ResolveColorScheme returns null by design;
-            // see content/S111/pc/Rules/select_arrow.xsl.
+            // see content/S111/2.0.0/pc/Rules/select_arrow.xsl.
             Assert.Null(catalogue.ResolveColorScheme(new MarinerSettings()));
         }
 

@@ -19,7 +19,6 @@ namespace EncDotNet.S100.Datasets.S125;
 /// </remarks>
 internal static class S125DatasetReader
 {
-    private static readonly XNamespace XlinkNs = "http://www.w3.org/1999/xlink";
 
     private static readonly XNamespace S100Ns_5_0 = "http://www.iho.int/s100gml/5.0";
     private static readonly XNamespace S100Ns_1_0_lower = "http://www.iho.int/s100gml/1.0";
@@ -72,6 +71,10 @@ internal static class S125DatasetReader
         var root = doc.Root
             ?? throw new InvalidOperationException("S-125 GML document has no root element.");
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
 
@@ -122,6 +125,7 @@ internal static class S125DatasetReader
             Features = features,
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -162,7 +166,14 @@ internal static class S125DatasetReader
         var featureType = element.Name.LocalName;
 
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, s100Ns, axisOrder);
-        var (simpleAttrs, complexAttrs, infoRefs, featureRefs) = ParseAttributes(element, s100Ns, informationTypeIds);
+        var gml = GmlObjectReader.Read(element);
+
+        // Classify each association by its target: an information type in
+        // this dataset, or otherwise a feature.
+        var infoRefs = new List<GmlReference>();
+        var featureRefs = new List<GmlReference>();
+        foreach (var reference in gml.References)
+            (informationTypeIds.Contains(reference.TargetId) ? infoRefs : featureRefs).Add(reference);
 
         return new S125Feature
         {
@@ -173,11 +184,11 @@ internal static class S125DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
             InformationReferences = infoRefs,
             FeatureReferences = featureRefs,
-            AttributeTree = ParseAttributeTree(element, s100Ns),
         };
     }
 
@@ -188,22 +199,16 @@ internal static class S125DatasetReader
             ?? "";
         var typeCode = element.Name.LocalName;
 
-        // Information types do not themselves carry feature-to-feature xlinks
-        // in the S-125 1.0.0 model. Pass an empty id-set so any xlink child
-        // (if encountered) falls through to the information-reference branch
-        // for backwards compatibility.
-        var (simpleAttrs, complexAttrs, _, _) = ParseAttributes(element, s100Ns, EmptyIdSet);
+        var gml = GmlObjectReader.Read(element);
 
         return new S125InformationType
         {
             Id = id,
             TypeCode = typeCode,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
-
-    private static readonly HashSet<string> EmptyIdSet = new(StringComparer.OrdinalIgnoreCase);
 
     // ── Geometry ───────────────────────────────────────────────────────
 
@@ -252,112 +257,6 @@ internal static class S125DatasetReader
         }
 
         return (geometryType, points, curves, exteriorRing, interiorRings);
-    }    // ── Attributes ─────────────────────────────────────────────────────
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S125ComplexAttribute>, IReadOnlyList<S125InformationReference>, IReadOnlyList<S125FeatureReference>) ParseAttributes(XElement element, XNamespace s100Ns, HashSet<string> informationTypeIds)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S125ComplexAttribute>();
-        var infoRefs = new List<S125InformationReference>();
-        var featureRefs = new List<S125FeatureReference>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == s100Ns)
-                continue;
-
-            // Cross-reference binding: child carries an xlink:href or
-            // informationRef. Classify by target:
-            //  - if the fragment id is a known information-type id, emit an
-            //    information reference (existing behaviour);
-            //  - otherwise emit a feature reference (S-125 1.0.0
-            //    §StructureEquipment / §AtonAggregations / §PhysicalAIS / …).
-            var href = child.Attribute(XlinkNs + "href")?.Value
-                ?? child.Attribute("informationRef")?.Value;
-            if (!string.IsNullOrEmpty(href) && !child.HasElements && string.IsNullOrEmpty(child.Value))
-            {
-                var trimmed = href.TrimStart('#');
-                if (informationTypeIds.Contains(trimmed))
-                {
-                    infoRefs.Add(new S125InformationReference
-                    {
-                        Role = localName,
-                        InformationRef = trimmed,
-                    });
-                }
-                else
-                {
-                    featureRefs.Add(new S125FeatureReference
-                    {
-                        Role = localName,
-                        FeatureRef = trimmed,
-                    });
-                }
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements && !string.IsNullOrEmpty(sub.Value))
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S125ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(child.Value))
-                    simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, infoRefs, featureRefs);
-    }
-
-    /// <summary>
-    /// Builds the ordered, lossless attribute tree of a feature element:
-    /// every non-geometry, non-reference child becomes a node, repeated
-    /// occurrences are kept, and complex attributes recurse.
-    /// </summary>
-    private static IReadOnlyList<S125AttributeNode> ParseAttributeTree(XElement element, XNamespace s100Ns)
-    {
-        var nodes = new List<S125AttributeNode>();
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == s100Ns)
-                continue;
-
-            if (child.HasElements)
-            {
-                var children = ParseAttributeTree(child, s100Ns);
-                if (children.Count > 0)
-                    nodes.Add(new S125AttributeNode { Code = localName, Children = children });
-            }
-            else if (!string.IsNullOrEmpty(child.Value))
-            {
-                // Element-only references (xlink:href with no content) are
-                // associations, not attributes, and are skipped by the empty
-                // value check above.
-                nodes.Add(new S125AttributeNode { Code = localName, Value = child.Value.Trim() });
-            }
-        }
-        return nodes;
     }
 
     private static bool IsFeatureType(XName name, XNamespace datasetNs)

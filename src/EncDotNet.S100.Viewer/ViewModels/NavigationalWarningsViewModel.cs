@@ -4,12 +4,16 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
+using EncDotNet.S100.Viewer.Services.Watch;
+using EncDotNet.S100.Viewer.ViewModels.Watch;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -67,8 +71,13 @@ internal enum NavigationalWarningsSort
 /// near the checked route says so with its ETA ("On route · 06:08"), and a
 /// scope lists only those parts (#959, E3).
 /// </para>
+/// <para>
+/// An area filter lists only the parts that lie in or cross one watch area
+/// (shore watch, #2050). Watch › Areas sets it and counts the parts in force
+/// in each area through <see cref="IWatchAreaWarnings"/>.
+/// </para>
 /// </remarks>
-internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigationalWarningNavigator, Activities.IActivityTabBadge, IDisposable
+internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigationalWarningNavigator, IWatchAreaWarnings, Activities.IActivityTabBadge, IDisposable
 {
     private readonly NavigationalWarningsService _service;
     private readonly OpenNavigationalWarningWorkflow _open;
@@ -76,12 +85,15 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     private readonly RouteScopeViewModel _routeScope;
     private readonly NavigationalWarningDrawingService? _drawing;
     private readonly IViewTime? _viewTime;
+    private readonly WatchAreaState? _watchAreas;
     private readonly ITimeFormatProvider? _timeFormat;
     private readonly TimeProvider _clock;
     private string _query = string.Empty;
     private NavigationalWarningsSort _sort = NavigationalWarningsSort.Number;
     private NavigationalWarningsTimeFilter _timeFilter = NavigationalWarningsTimeFilter.ViewTime;
     private bool _textOnlyFilter;
+    private string? _areaId;
+    private int _areaInForceCount;
     private bool _notInForceExpanded;
     private NavigationalWarningListItem? _selectedItem;
     private NavigationalWarningRowItem? _openRow;
@@ -100,6 +112,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     /// <param name="routeFindings">The checked route's findings, for the route scope (#959 E3); <see langword="null"/> where the host has no route check.</param>
     /// <param name="drawing">Which warnings the map draws (#993), for the "Not in force" group's wording; <see langword="null"/> says nothing about drawing.</param>
     /// <param name="newOptions">The NEW options (#997); <see langword="null"/> when not offered.</param>
+    /// <param name="watchAreas">The watch areas, for the area filter (#2050); <see langword="null"/> offers no area filter.</param>
     /// <param name="viewTime">The Timeline's view time; <see langword="null"/> reads status now.</param>
     /// <param name="timeFormat">The Local/UTC setting; <see langword="null"/> shows local times.</param>
     /// <param name="clock">The clock.</param>
@@ -110,6 +123,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         RouteFindingsService? routeFindings,
         NavigationalWarningDrawingService? drawing,
         NavigationalWarningNewOptionsViewModel? newOptions,
+        WatchAreaState? watchAreas,
         IViewTime? viewTime,
         ITimeFormatProvider? timeFormat,
         TimeProvider clock)
@@ -123,6 +137,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         _selection = selection;
         _drawing = drawing;
         NewOptions = newOptions;
+        _watchAreas = watchAreas;
         _viewTime = viewTime;
         _timeFormat = timeFormat;
         _clock = clock;
@@ -141,6 +156,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
                 _drawing.ShowNavigationalWarnings = true;
         });
         RefreshCommand = new RelayCommand(() => RefreshSources(), () => CanRefresh);
+        ClearAreaCommand = new RelayCommand(() => AreaFilter = null);
 
         _service.Changed += OnServiceChanged;
         if (_viewTime is not null)
@@ -150,6 +166,9 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         _selection.HitChanged += OnSelectionChanged;
         if (_drawing is not null)
             _drawing.Changed += OnDrawingChanged;
+        if (_watchAreas is not null)
+            _watchAreas.Changed += OnWatchAreasChanged;
+        RefreshAreaChoices();
         Rebuild();
     }
 
@@ -330,7 +349,9 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     }
 
     /// <summary>"N in force".</summary>
-    public string InForceText => string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_InForceFormat, _inForceCount);
+    public string InForceText => SelectedArea is { } area
+        ? string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_InForceInAreaFormat, _areaInForceCount, _inForceCount, area.Name)
+        : string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_InForceFormat, _inForceCount);
 
     /// <summary>"N new": the in-force parts whose warnings are new.</summary>
     public string NewText => string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_NewFormat, _newCount);
@@ -389,7 +410,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
 
     /// <summary>None in force: every listed part is outside its validity at <see cref="StatusTime"/>.</summary>
     public bool IsNoneInForceState =>
-        _service.Warnings.Count > 0 && _inForceCount == 0 && string.IsNullOrWhiteSpace(_query) && !_textOnlyFilter && !_routeScope.IsRouteScope;
+        _service.Warnings.Count > 0 && _inForceCount == 0 && string.IsNullOrWhiteSpace(_query) && !_textOnlyFilter && !_routeScope.IsRouteScope && _areaId is null;
 
     /// <summary>"No warnings in force at view time." or "… now."</summary>
     public string NoneInForceText => IsNowFilter ? Strings.NavWarnings_NoneInForceNow : Strings.NavWarnings_NoneInForceViewTime;
@@ -552,6 +573,8 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
                 _query = string.Empty;
             if (_textOnlyFilter && !entry.IsTextOnly)
                 _textOnlyFilter = false;
+            if (_areaId is not null && _watchAreas?.Current.Find(_areaId) is { } watched && !InArea(entry, watched.Area))
+                _areaId = null;
             if (_service.StatusAt(entry, StatusTime).Status != NavigationalWarningStatus.InForce)
                 _notInForceExpanded = true;
             if (_routeScope.IsRouteScope && RouteFindingFor(entry) is null)
@@ -559,6 +582,9 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
 
             OnPropertyChanged(nameof(Query));
             OnPropertyChanged(nameof(IsTextOnlyFilter));
+            OnPropertyChanged(nameof(AreaFilter));
+            OnPropertyChanged(nameof(SelectedArea));
+            OnPropertyChanged(nameof(IsAreaFiltered));
             OnPropertyChanged(nameof(IsNotInForceExpanded));
             Rebuild();
             row = FindRow(entry);
@@ -620,6 +646,92 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
             _service.MarkSeen(row.Entry);
     }
 
+    private void OnWatchAreasChanged(object? sender, EventArgs e)
+    {
+        RefreshAreaChoices();
+        // A removed area takes its filter with it; a changed one is tested again.
+        if (_areaId is not null && _watchAreas?.Current.Find(_areaId) is null)
+        {
+            _areaId = null;
+            OnPropertyChanged(nameof(AreaFilter));
+            OnPropertyChanged(nameof(IsAreaFiltered));
+        }
+
+        OnPropertyChanged(nameof(SelectedArea));
+        Rebuild();
+    }
+
+    private void RefreshAreaChoices()
+    {
+        var entries = _watchAreas?.Current.Entries ?? [];
+        if (AreaChoices.Select(c => (c.Id, c.Name, c.Colour)).SequenceEqual(entries.Select(e => (e.Area.Id, e.Area.Name, e.Colour))))
+            return;
+        AreaChoices.Clear();
+        foreach (var entry in entries)
+            AreaChoices.Add(new NavigationalWarningAreaChoice(entry.Area.Id, entry.Area.Name, entry.Colour));
+        OnPropertyChanged(nameof(HasAreaChoices));
+    }
+
+    /// <summary>The watch areas the list can be limited to (#2050).</summary>
+    public ObservableCollection<NavigationalWarningAreaChoice> AreaChoices { get; } = [];
+
+    /// <summary>Whether there are watch areas to filter by, so the area filter shows.</summary>
+    public bool HasAreaChoices => AreaChoices.Count > 0;
+
+    /// <summary>The id of the watch area the list is limited to; <see langword="null"/> for everywhere.</summary>
+    public string? AreaFilter
+    {
+        get => _areaId;
+        set
+        {
+            if (value is not null && _watchAreas?.Current.Find(value) is null)
+                value = null;
+            if (_areaId == value)
+                return;
+            _areaId = value;
+            OnPropertyChanged(nameof(AreaFilter));
+            OnPropertyChanged(nameof(SelectedArea));
+            OnPropertyChanged(nameof(IsAreaFiltered));
+            Rebuild();
+        }
+    }
+
+    /// <summary>The area filter as the area box shows it.</summary>
+    public NavigationalWarningAreaChoice? SelectedArea
+    {
+        get => AreaChoices.FirstOrDefault(c => c.Id == _areaId);
+        set => AreaFilter = value?.Id;
+    }
+
+    /// <summary>Whether the list is limited to a watch area.</summary>
+    public bool IsAreaFiltered => _areaId is not null;
+
+    /// <summary>Lists warnings everywhere again.</summary>
+    public ICommand ClearAreaCommand { get; }
+
+    /// <inheritdoc />
+    public int CountInForce(WatchArea area)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        var time = StatusTime;
+        return _service.Warnings.Count(w => InArea(w, area) && _service.StatusAt(w, time).Status == NavigationalWarningStatus.InForce);
+    }
+
+    /// <inheritdoc />
+    public void ShowInArea(string areaId)
+    {
+        ArgumentNullException.ThrowIfNull(areaId);
+        AreaFilter = areaId;
+        RevealRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public event EventHandler? InForceChanged;
+
+    // Whether the part lies in or crosses the area; a text-only part is in no area.
+    private static bool InArea(NavigationalWarningEntry entry, WatchArea area) =>
+        entry.Shape is { } shape && GeoGeometry.Intersects(area.Surfaces, shape);
+
     /// <summary>"Listed in NAVAREA X 110/26 but not received: 103/26, 107/26".</summary>
     internal static string NotReceivedText(NavigationalWarningBulletinReport report) =>
         string.Format(
@@ -655,6 +767,8 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         }
 
         _inForceCount = inForce.Count;
+        var area = _areaId is null ? null : _watchAreas?.Current.Find(_areaId)?.Area;
+        _areaInForceCount = area is null ? 0 : inForce.Count(w => InArea(w, area));
         _notInForceCount = notInForce.Count;
         _textOnlyCount = inForce.Count(w => w.IsTextOnly);
         _newCount = inForce.Count(_service.IsNew);
@@ -663,7 +777,8 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         var routeScope = _routeScope.IsRouteScope;
         var departure = _routeScope.Departure;
         bool Listed(NavigationalWarningEntry w) =>
-            (!_textOnlyFilter || w.IsTextOnly) && Matches(w, _query) && (!routeScope || RouteFindingFor(w) is not null);
+            (!_textOnlyFilter || w.IsTextOnly) && Matches(w, _query) && (!routeScope || RouteFindingFor(w) is not null)
+            && (area is null || InArea(w, area));
         string? OnRouteText(NavigationalWarningEntry w) =>
             RouteFindingFor(w)?.Details is WarningDetails onRoute ? RouteText(onRoute, departure, format) : null;
 
@@ -702,7 +817,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         }
 
         // A series whose bulletin has no parts, and nothing else in force, still gets its note.
-        if (string.IsNullOrWhiteSpace(_query) && !_textOnlyFilter)
+        if (string.IsNullOrWhiteSpace(_query) && !_textOnlyFilter && area is null)
         {
             foreach (var orphan in notReceived)
             {
@@ -773,6 +888,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         OnPropertyChanged(nameof(HasList));
         _routeScope.RaiseCounts();
         OnPropertyChanged(nameof(IsSwitchedOff));
+        InForceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>A source's group-header text at the panel's time format.</summary>
@@ -868,6 +984,8 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         _selection.HitChanged -= OnSelectionChanged;
         if (_drawing is not null)
             _drawing.Changed -= OnDrawingChanged;
+        if (_watchAreas is not null)
+            _watchAreas.Changed -= OnWatchAreasChanged;
         _routeScope.ScopeSwitched -= OnScopeSwitched;
         _routeScope.RouteChanged -= OnRouteChanged;
         _routeScope.Dispose();
@@ -1172,4 +1290,17 @@ internal sealed class NavigationalWarningRowItem : NavigationalWarningListItem
     internal static string ShortDate(DateTimeOffset value, TimeFormat format) =>
         (format == TimeFormat.Utc ? value.ToUniversalTime() : value.ToLocalTime())
             .ToString("d MMM", CultureInfo.CurrentCulture);
+}
+
+/// <summary>A watch area in the Navigational warnings panel's area filter (#2050).</summary>
+/// <param name="Id">The watch area's id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Colour">Its colour, as Watch shows it.</param>
+internal sealed record NavigationalWarningAreaChoice(string Id, string Name, WatchAreaColour Colour)
+{
+    /// <summary>The colour's brush, for the swatch beside the name.</summary>
+    public Avalonia.Media.IBrush ColourBrush => WatchAreaRowViewModel.Brush(Colour);
+
+    /// <inheritdoc />
+    public override string ToString() => Name;
 }

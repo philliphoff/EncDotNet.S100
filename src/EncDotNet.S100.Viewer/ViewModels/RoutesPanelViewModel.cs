@@ -7,6 +7,7 @@ using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.Voyages;
 using Mapsui;
 using Mapsui.Projections;
 
@@ -36,6 +37,7 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     private readonly RoutesService _routes;
     private readonly ICapabilityAccessor<IMapViewportController> _viewport;
     private readonly DisplayFormatting _formatting;
+    private readonly VoyageBindingService? _voyages;
     private bool _suppressSync;
     private Route? _shownRoute;
     private int? _openLegIndex;
@@ -46,13 +48,20 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     /// <param name="formatting">The depth unit and time format the rows use.</param>
     /// <param name="check">The Check route content (#901).</param>
     /// <param name="exchange">Import, Copy to edit, Export and the copy notices (#960).</param>
+    /// <param name="ownShipFollows">Makes own ship follow a route by Track (own-ship UX design P6).</param>
+    /// <param name="traffic">Traffic ahead, or <see langword="null"/> where there's none.</param>
+    /// <param name="voyages">The routes assigned to fleet vessels, for Assign to fleet vessel (#2151).</param>
     public RoutesPanelViewModel(
         RoutesService routes,
         ICapabilityAccessor<IMapViewportController> viewport,
         DisplayFormatting formatting,
         PassageCheckViewModel check,
-        RouteExchangeFooterViewModel exchange)
+        RouteExchangeFooterViewModel exchange,
+        Action<Route> ownShipFollows,
+        RouteTrafficViewModel? traffic = null,
+        VoyageBindingService? voyages = null)
     {
+        ArgumentNullException.ThrowIfNull(ownShipFollows);
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(viewport);
         ArgumentNullException.ThrowIfNull(formatting);
@@ -61,9 +70,11 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         _routes = routes;
         _viewport = viewport;
         _formatting = formatting;
+        _voyages = voyages;
         Passage = new RoutePassageCardViewModel(() => _routes.Routes.ActiveRoute, () => DepthUnit, () => TimeFormat);
         Check = check;
         Check.AddDraftRequested += (_, _) => Passage.FocusDraft();
+        Traffic = traffic;
         Exchange = exchange;
         Exchange.Imported += (_, _) => ZoomToActiveRoute();
 
@@ -76,6 +87,11 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         RemoveRouteCommand = new RelayCommand<RouteRowViewModel>(RemoveRoute);
         RenameRouteCommand = new RelayCommand<RouteRowViewModel>(RenameRoute);
         ReverseRouteCommand = new RelayCommand<RouteRowViewModel>(row => Reverse(row?.Route));
+        OwnShipFollowsRouteCommand = new RelayCommand<RouteRowViewModel>(row =>
+        {
+            if (row?.Route is { Legs.Count: > 0 } route)
+                ownShipFollows(route);
+        });
 
         ReverseActiveRouteCommand = new RelayCommand(
             () => Reverse(_routes.Routes.ActiveRoute),
@@ -122,6 +138,13 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         };
         _routes.PassageCardChanged += (_, _) => Passage.IsExpanded = _routes.IsPassageCardExpanded;
         _formatting.Changed += (_, _) => Rebuild();
+        if (_voyages is not null)
+        {
+            // Rows offer the fleet vessels and say which are on them.
+            _voyages.BindingsChanged += (_, _) => RefreshFleetVessels();
+            _voyages.Fleets.Changed += (_, _) => UiThread.RunOrPost(RefreshFleetVessels);
+        }
+
         Rebuild();
     }
 
@@ -223,6 +246,9 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
 
     /// <summary>The verdict card, Legs / Findings switch and check-mode leg rows.</summary>
     public PassageCheckViewModel Check { get; }
+
+    /// <summary>The vessels predicted to pass close along the active route, or <see langword="null"/> where there are none to predict.</summary>
+    public RouteTrafficViewModel? Traffic { get; }
 
     /// <summary>Import route…, Copy to edit, Export… and the edited copy's notices (#960).</summary>
     public RouteExchangeFooterViewModel Exchange { get; }
@@ -386,6 +412,9 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     public ICommand RemoveRouteCommand { get; }
     public ICommand RenameRouteCommand { get; }
     public ICommand ReverseRouteCommand { get; }
+
+    /// <summary>"Own ship follows this route": own ship follows the row's route by Track.</summary>
+    public ICommand OwnShipFollowsRouteCommand { get; }
     public ICommand ReverseActiveRouteCommand { get; }
     public ICommand UndoCommand { get; }
     public ICommand RedoCommand { get; }
@@ -435,6 +464,53 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     {
         if (route is { IsReadOnly: false })
             route.History.Execute(RouteEditLabels.Reverse, route.Reverse);
+    }
+
+    private void RefreshFleetVessels()
+    {
+        foreach (var row in Routes)
+            SetFleetVessels(row);
+    }
+
+    // The fleet vessels a route can be assigned to, each ticked when it's on it.
+    private void SetFleetVessels(RouteRowViewModel row)
+    {
+        if (_voyages is null)
+            return;
+        var on = _voyages.VesselsOn(row.Route);
+        var vessels = _voyages.Fleets.Fleets
+            .SelectMany(f => f.Vessels)
+            .DistinctBy(v => v.Key)
+            .Select(v => new RouteFleetVesselChoice(
+                v.Key,
+                VoyageBindingService.NameOf(v),
+                on.Contains(v.Key),
+                row.Route.Legs.Count > 0,
+                isAssigned =>
+                {
+                    if (isAssigned)
+                        _voyages.Unassign(v.Key);
+                    else if (_voyages.Fleets.FindProfile(v.Key) is not null && row.Route.Legs.Count > 0)
+                        _voyages.Assign(v.Key, row.Route);
+                }))
+            .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+        row.SetFleetVessels(
+            vessels,
+            on.Count == 0
+                ? null
+                : string.Join(", ", vessels.Where(c => c.IsAssigned).Select(c => c.Name)));
+    }
+
+    /// <summary>Makes <paramref name="route"/> the active route and zooms the map to it.</summary>
+    /// <param name="route">An open route.</param>
+    public void ShowRoute(Route route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        if (!_routes.Routes.Routes.Contains(route))
+            return;
+        _routes.Routes.SetActiveRoute(route);
+        ZoomToActiveRoute();
     }
 
     private void ZoomToActiveRoute()
@@ -668,6 +744,7 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
             {
                 var isActive = ReferenceEquals(route, _routes.Routes.ActiveRoute);
                 var row = new RouteRowViewModel(route, isActive, RouteMeta(route));
+                SetFleetVessels(row);
                 Routes.Add(row);
                 if (isActive)
                     activeRow = row;
@@ -940,6 +1017,49 @@ internal sealed class RouteRowViewModel : ViewModelBase
 
     /// <summary>Waypoint-count + total-distance summary (e.g. "4 WP · 4.1 NM").</summary>
     public string Meta { get; }
+
+    private IReadOnlyList<RouteFleetVesselChoice> _fleetVessels = [];
+    /// <summary>The fleet vessels the route can be assigned to (#2151).</summary>
+    public IReadOnlyList<RouteFleetVesselChoice> FleetVessels
+    {
+        get => _fleetVessels;
+        private set
+        {
+            if (SetProperty(ref _fleetVessels, value))
+                OnPropertyChanged(nameof(HasFleetVessels));
+        }
+    }
+
+    /// <summary>Whether there's a fleet vessel to assign the route to.</summary>
+    public bool HasFleetVessels => FleetVessels.Count > 0;
+
+    /// <summary>Whether Assign to fleet vessel is offered: there are fleets to offer.</summary>
+    public bool OffersFleetVessels { get; private set; }
+
+    private string? _vesselsText;
+    /// <summary>The fleet vessels on the route, or <see langword="null"/> when none is.</summary>
+    public string? VesselsText
+    {
+        get => _vesselsText;
+        private set => SetProperty(ref _vesselsText, value);
+    }
+
+    /// <summary>Sets the fleet vessels the menu offers and the ones on the route.</summary>
+    /// <param name="vessels">The choices.</param>
+    /// <param name="vesselsText">The vessels on the route, or <see langword="null"/>.</param>
+    public void SetFleetVessels(IReadOnlyList<RouteFleetVesselChoice> vessels, string? vesselsText)
+    {
+        ArgumentNullException.ThrowIfNull(vessels);
+        if (!OffersFleetVessels)
+        {
+            OffersFleetVessels = true;
+            OnPropertyChanged(nameof(OffersFleetVessels));
+        }
+
+        if (!(FleetVessels.Count == vessels.Count && FleetVessels.Zip(vessels).All(p => p.First.IsSameAs(p.Second))))
+            FleetVessels = vessels;
+        VesselsText = vesselsText;
+    }
 
     private bool _isActive;
     /// <summary>True when this is the collection's active route.</summary>
@@ -1219,4 +1339,41 @@ internal sealed class RouteLegRowViewModel : RouteTimelineRowViewModel
         get => _isSelected;
         set => SetProperty(ref _isSelected, value);
     }
+}
+
+/// <summary>A fleet vessel in a route's Assign to fleet vessel menu (#2151).</summary>
+internal sealed class RouteFleetVesselChoice
+{
+    /// <summary>Creates the choice.</summary>
+    /// <param name="key">The vessel.</param>
+    /// <param name="name">The vessel's name.</param>
+    /// <param name="isAssigned">Whether the route is assigned to it.</param>
+    /// <param name="canAssign">Whether the route has a leg to follow.</param>
+    /// <param name="toggle">Assigns the route, or takes it away when it's assigned.</param>
+    public RouteFleetVesselChoice(Tracking.Fleet.VesselKey key, string name, bool isAssigned, bool canAssign, Action<bool> toggle)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(toggle);
+        Key = key;
+        Name = name;
+        IsAssigned = isAssigned;
+        ToggleCommand = new RelayCommand(() => toggle(IsAssigned), () => isAssigned || canAssign);
+    }
+
+    /// <summary>The vessel.</summary>
+    public Tracking.Fleet.VesselKey Key { get; }
+
+    /// <summary>The vessel's name.</summary>
+    public string Name { get; }
+
+    /// <summary>Whether the route is assigned to the vessel.</summary>
+    public bool IsAssigned { get; }
+
+    /// <summary>Assigns the route to the vessel, or takes it away.</summary>
+    public RelayCommand ToggleCommand { get; }
+
+    /// <summary>Whether <paramref name="other"/> offers the same vessel the same way.</summary>
+    /// <param name="other">The other choice.</param>
+    public bool IsSameAs(RouteFleetVesselChoice other) =>
+        Key == other.Key && Name == other.Name && IsAssigned == other.IsAssigned && ToggleCommand.CanExecute(null) == other.ToggleCommand.CanExecute(null);
 }

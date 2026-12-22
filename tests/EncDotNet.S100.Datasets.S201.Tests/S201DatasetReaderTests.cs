@@ -25,17 +25,17 @@ public class S201DatasetReaderTests
         Assert.Single(lateralBuoy.Points);
         Assert.Equal(36.95, lateralBuoy.Points[0].Latitude, 4);
         Assert.Equal(-76.0133, lateralBuoy.Points[0].Longitude, 4);
-        Assert.Equal("1", lateralBuoy.Attributes["categoryOfLateralMark"]);
+        Assert.Equal("1", lateralBuoy.Attributes.GetValueOrDefault("categoryOfLateralMark"));
 
         Assert.Single(lateralBuoy.InformationReferences);
         Assert.Equal("AtoNStatus", lateralBuoy.InformationReferences[0].Role);
-        Assert.Equal("info1", lateralBuoy.InformationReferences[0].InformationRef);
+        Assert.Equal("info1", lateralBuoy.InformationReferences[0].TargetId);
         Assert.Empty(lateralBuoy.FeatureReferences);
 
         var info = dataset.InformationTypes.Single();
         Assert.Equal("AtonStatusInformation", info.TypeCode);
         Assert.Equal("info1", info.Id);
-        Assert.Equal("1", info.Attributes["changeTypes"]);
+        Assert.Equal("1", info.Attributes.GetValueOrDefault("changeTypes"));
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public class S201DatasetReaderTests
         var dataset = S201Dataset.Open(GetTestDataPath("aton_point.gml"));
         var landmark = dataset.Features.Single(f => f.FeatureType == "Landmark");
 
-        var name = Assert.Single(landmark.ComplexAttributes, c => c.Code == "featureName");
-        Assert.Equal("Cape Henry Light", name.SubAttributes["name"]);
+        var name = Assert.Single(landmark.Attributes.Complex, c => c.Code == "featureName");
+        Assert.Equal("Cape Henry Light", name.SubAttributes.GetValueOrDefault("name"));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public class S201DatasetReaderTests
         var curve = Assert.Single(nav.Curves);
         Assert.Equal(3, curve.Count);
         Assert.Equal(36.95, curve[0].Latitude, 4);
-        Assert.Equal("045", nav.Attributes["orientation"]);
+        Assert.Equal("045", nav.Attributes.GetValueOrDefault("orientation"));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class S201DatasetReaderTests
         var equipment = dataset.Features.Single(f => f.Id == "equipment1");
         var parentRef = Assert.Single(equipment.FeatureReferences);
         Assert.Equal("theParentFeature", parentRef.Role);
-        Assert.Equal("structure1", parentRef.TargetRef);
+        Assert.Equal("structure1", parentRef.TargetId);
         Assert.Empty(equipment.InformationReferences);
 
         var aggregation = dataset.Features.Single(f => f.FeatureType == "AtonAggregation");

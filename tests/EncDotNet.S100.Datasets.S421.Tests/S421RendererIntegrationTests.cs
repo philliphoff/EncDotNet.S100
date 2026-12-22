@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Rendering.Engine;
@@ -14,23 +15,26 @@ namespace EncDotNet.S100.Datasets.S421.Tests;
 /// </summary>
 public class S421RendererIntegrationTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S421Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
     private const string TestDataDir = "TestData";
 
-    private static (XDocument DisplayList, S421Dataset Dataset, S421PortrayalCatalogue Catalogue)
+    private static (XDocument DisplayList, S421Dataset Dataset, VectorPortrayalCatalogue Catalogue)
         RunPipeline(string fileName)
     {
         var dataset = S421Dataset.Open(Path.Combine(TestDataDir, fileName));
 
         var pcSource = Specification.CreatePortrayalCatalogueSource("S-421");
         var provider = PortrayalCatalogueProvider.OpenAsync(pcSource).GetAwaiter().GetResult();
-        var catalogue = new S421PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-421");
 
-        var featureSource = new S421FeatureXmlSource(dataset);
+        var featureSource = CreateFeatureXml(dataset);
         XDocument featureDoc;
-        using (var reader = featureSource.GetFeatureXml())
+        using (var reader = featureSource.GetFeatureXml().ReadSubtree())
             featureDoc = XDocument.Load(reader);
 
-        var rule = catalogue.Rules.First();
+        var rule = catalogue.SelectEngine("main_Simplified").EntryRule;
         var transform = catalogue.GetCompiledRuleAsync(rule.Name).AsTask().GetAwaiter().GetResult();
 
         var displayList = new XDocument();

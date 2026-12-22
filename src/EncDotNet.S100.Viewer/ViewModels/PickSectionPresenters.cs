@@ -15,12 +15,14 @@ internal sealed class PickSectionPresenters
     /// <summary>The presenters SoundCharts uses, with the built-in kinds.</summary>
     public static PickSectionPresenters Default { get; } = CreateDefault();
 
-    /// <summary>Creates presenters for the built-in kinds: the ice egg code.</summary>
+    /// <summary>Creates presenters for the built-in kinds: the ice egg code and the radio card.</summary>
     public static PickSectionPresenters CreateDefault()
     {
         var presenters = new PickSectionPresenters();
         presenters.Register(IceEggCodeSection.KindName,
             section => section is IceEggCodeSection egg ? new EggCodeViewModel(egg.Egg) : null);
+        presenters.Register(RadioServiceSection.KindName,
+            section => section is RadioServiceSection radio ? new RadioServiceCardViewModel(radio.Service) : null);
         return presenters;
     }
 

@@ -133,6 +133,7 @@ public sealed class SurveyGrid
             HorizontalCRS = crs,
             VerticalDatum = datum,
             IssueDate = issueDate,
+            IssueTime = options.IssueTime,
             Coverages =
             [
                 new BathymetryCoverage

@@ -56,26 +56,23 @@ foreach (var aid in typed.Aids)
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
 - **`S125Feature`**: a feature with its type code, geometry, attributes and
-  information references. It implements `IS100Feature`. `AttributeTree` holds
-  the attributes as an ordered tree that keeps every value, including repeated
-  values (such as several `colour` values) and nested complex attributes (such
-  as `sectorCharacteristics/lightSector`). `Attributes` and `ComplexAttributes`
-  are flat views that keep the last value of each.
+  references. It implements `IS100Feature`. `Attributes` is an
+  `S100AttributeSet`: an ordered tree that keeps every value, including
+  repeated values (such as several `colour` values) and nested complex
+  attributes (such as `sectorCharacteristics/lightSector`). `References` holds
+  every `xlink:href` (or `informationRef`) association as a `GmlReference`;
+  `InformationReferences` and `FeatureReferences` split them by whether the
+  target is an information type.
 - **`S125InformationType`**: an information type, such as
   `AtonStatusInformation`. It implements `IS100InformationType`.
-- **`S125InformationReference`**: a link from a feature to an information
-  type, read from an `xlink:href` or `informationRef` attribute.
-- **`S125ComplexAttribute`**: a complex attribute's sub-attributes. It
-  implements `IS100ComplexAttribute`.
 - **`S125AtonDataset`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S125AtonRules`**: the validation rule set. See [Validate](#validate).
-- **`S125FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S125Dataset` to the S-100 Part 9 FeatureXML form (`Dataset/Features/*` and
-  `Dataset/InformationTypes/*`) that the S-125 XSLT rules match against.
-- **`S125PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
-- **`S125AtonPortrayalProjection`**, **`S125AtonLuaDataProvider`** and
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
+- **`S125AtonPortrayalProjection`**, **`S125AtonPortrayalView`** and
   **`S125AtonLuaRuleExecutor`**: portray the aids with the S-101 Lua rules. See
   [Portrayal](#portrayal).
 
@@ -131,6 +128,7 @@ foreach (var finding in report.Findings)
 | `S125-R-3.2` | Error | Status date ranges have `dateStart` on or before `dateEnd`. |
 | `S125-R-4.1` | Warning | Each `AtonAggregation` or `AtonAssociation` binds at least one aid. |
 | `S125-R-5.1` | Warning | Each `AtonStatusIndication` has a point geometry. |
+| `S125-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 Problems found while projecting, such as unresolved xlinks and duplicate IDs,
 aren't on the typed model, so the rules don't report them. Read them from the
@@ -211,11 +209,24 @@ shape.
 - Features the S-125 catalogue portrays itself (`AtonStatusIndication`,
   `DataCoverage`), and meta and aggregation features, aren't projected.
 
-**`S125AtonLuaDataProvider`** serves the projected features to the S-101 rules
-through the S-100 Part 9A host API. It uses the S-101 feature catalogue for type
-information. Point features at the same position share one synthetic point
-record. That reproduces S-101's structure and equipment co-location, which the
-light-flare direction and the stacking of light descriptions depend on.
+**`S125AtonPortrayalView`** is an `IPortrayalDataView` that decorates the
+dataset's `GmlPortrayalDataView` (Core) and presents the projected features as
+S-101 features. `S125AtonLuaRuleExecutor` runs the S-101 rules over it with
+Core's `PortrayalLuaDataProvider`, which implements the S-100 Part 13 host
+functions for every Lua catalogue, plus the portrayal workarounds in
+`S125PortrayalWorkarounds.AidsPass` (the S-101 `s101.feature-name-usage`
+prelude), matched against the S-101 catalogue. The projection itself is a
+library choice, not a workaround. Type information comes from the S-101
+feature catalogue. The view:
+
+- exposes only the projected aids, with their S-101 type codes and attributes,
+  and no information types;
+- maps the S-125 `StructureEquipment` roles `parent` and `child` to the S-101
+  roles `theStructure` and `theEquipment`;
+- gives point features at the same position one shared point record. That
+  reproduces S-101's structure and equipment co-location, which the
+  light-flare direction and the stacking of light descriptions depend on.
+  Curves and surfaces are the underlying view's records.
 
 **`S125DatasetProcessor`**, in `EncDotNet.S100.Datasets.Pipelines`, merges the
 S-101 aid instructions with the S-125 catalogue's own output (status flags drawn

@@ -8,6 +8,8 @@ using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Updates;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -26,6 +28,9 @@ public partial class App : Application
 
     /// <summary>The environment variable holding the password of <c>--secom-identity</c> (#832).</summary>
     internal const string SecomIdentityPasswordVariable = "SOUNDCHARTS_SECOM_IDENTITY_PASSWORD";
+
+    /// <summary>The id of the Own ship activity tab (own-ship UX design P4).</summary>
+    internal const string OwnShipTabId = "OwnShip";
 
     /// <summary>
     /// The User-Agent of the Library's weather requests and downloads (#1075): SoundCharts, its
@@ -166,6 +171,10 @@ public partial class App : Application
         };
 
         _services = ConfigureServices();
+        // The sonar's alerts (#2139) show with its panel closed, so they start with the app.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarAlertService>();
+        // Add-ins' alerts (#2178) show whatever is open.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Addins.AddinAlertService>();
         _services.GetRequiredService<AmlDisplayService>().Attach(
             _services.GetRequiredService<DatasetsViewModel>(),
             _services.GetRequiredService<IDatasetLoaderService>());
@@ -200,6 +209,17 @@ public partial class App : Application
         _services.GetRequiredService<DatasetsViewModel>().AttachCatalogues(
             _services.GetRequiredService<CatalogueRegistry>(),
             spec => services.GetRequiredService<CataloguesViewModel>().ShowProduct(spec));
+        // The dock's Validation tab (validation-findings-ux D14–D16): the row
+        // badge and the inspector's Show findings open it, while the window is
+        // wide enough for the dock.
+        var layout = _services.GetRequiredService<ShellLayoutViewModel>();
+        var datasetsForValidation = _services.GetRequiredService<DatasetsViewModel>();
+        datasetsForValidation.AttachValidation(layout.ShowValidation, () => !layout.IsWindowNarrow);
+        layout.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellLayoutViewModel.IsWindowNarrow))
+                datasetsForValidation.RefreshValidationAvailability();
+        };
         _services.GetRequiredService<DatasetsViewModel>().AttachSchemeAdministrators(
             () => services.GetRequiredService<Services.Secom.KeysNavigator>().Open(ViewModels.Keys.KeysTab.SchemeAdministrators));
         _services.GetRequiredService<DatasetLoaderService>().ChooseCatalogue =
@@ -248,6 +268,8 @@ public partial class App : Application
         _services.GetRequiredService<ShadUI.DialogManager>()
             .Register<Views.AddOnlineCatalogueWizardView, ViewModels.AddOnlineCatalogueWizardViewModel>()
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
+            .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
+            .Register<Views.AddinReviewDialogView, ViewModels.Addins.AddinReviewDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
             .Register<Views.RouteCopyDialogView, ViewModels.RouteCopyDialogViewModel>()
@@ -311,6 +333,8 @@ public partial class App : Application
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningDrawingService>();
         // AML (#1371): the MARKING pill and the first-open notification per set.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Aml.AmlSessionService>();
+        // The close approach notification.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertToast>();
         // S-101 features with date ranges count too (S-98 §12.8.2): their
         // drawing follows the view time as well.
         {
@@ -386,70 +410,158 @@ public partial class App : Application
             viewerSettings.OwnShipOverlayEnabledChanged += enabled => ownShipSource.IsEnabled = enabled;
         }
 
-        // Pirate mode: engage when the user picks "Take the helm of this
-        // vessel" on an AIS hit in the pick report. The coordinator opens
-        // the visibility gates, persists the source selection, and starts
-        // the controller following. Routing the overlay-enable through
-        // the settings service keeps the checkbox + persisted flag in sync.
+        // --own-ship-pos turns own ship on; the main window moves it there once
+        // the map is up. Turned on before the placement below is wired, so it
+        // isn't first placed at the centre of a view that isn't there yet.
+        if (StartupOptions?.ParsedOwnShipPosition is not null)
+            viewerSettings.OwnShipOverlayEnabled = true;
+
+        // One gate (own-ship UX design P1): the Layer Stack's own-ship row
+        // mirrors the Settings switch. Turned on with its position out of
+        // view, own ship is placed at the centre of the view, held.
+        _ = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipLayerMirror(
+            viewerSettings,
+            _services.GetRequiredService<EncDotNet.S100.Renderers.Mapsui.DynamicSources.IS100DynamicSourceRegistry>());
+        var ownShipPlacement = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPlacement(
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+            () => _services.GetService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>()?.Current,
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
+            () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId));
+        viewerSettings.OwnShipOverlayEnabledChanged += enabled =>
+        {
+            if (enabled)
+                ownShipPlacement.PlaceInView();
+        };
+
+        // Own ship's link to an AIS vessel (own-ship UX design P7): Start from
+        // this vessel and Shadow this vessel on a vessel's card and in the
+        // pick report, Release in the Own ship panel, Object information,
+        // Vessels and the map's context menu. The coordinator persists the
+        // source selection and turns own ship on through the settings
+        // service, so the checkbox + persisted flag stay in sync.
         var pirateController = _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>();
         var pickReport = _services.GetService<PickReportViewModel>();
+
+        // Shore watch (#2043, mocks A2 and A3): Watch this area and Stop
+        // watching on a charted VTS area, ship reporting area or anchorage.
+        if (pickReport is not null
+            && _services.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaWorkflow>() is { } watchWorkflow)
+        {
+            EncDotNet.S100.Viewer.Services.Watch.WatchAreaPickActions.Register(
+                EncDotNet.S100.Datasets.Pipelines.PickActionRegistry.Default,
+                _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaState>());
+            pickReport.PickActionRequested += (_, request) =>
+            {
+                var hit = request.Hit;
+                switch (request.Action.Id)
+                {
+                    case EncDotNet.S100.Viewer.Services.Watch.WatchAreaPickActions.WatchId:
+                        watchWorkflow.Watch(hit.DatasetFileName, hit.FeatureRef, hit.FeatureType);
+                        break;
+                    case EncDotNet.S100.Viewer.Services.Watch.WatchAreaPickActions.StopId:
+                        watchWorkflow.StopWatching(hit.FeatureRef, hit.FeatureType);
+                        break;
+                    default:
+                        return;
+                }
+
+                pickReport.RefreshActions();
+            };
+        }
         if (pirateController is not null)
         {
-            var pirateCoordinator = new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator(
-                pirateController,
-                _services.GetRequiredService<EncDotNet.S100.Renderers.Mapsui.DynamicSources.IS100DynamicSourceRegistry>(),
-                _services.GetRequiredService<ViewerSettings>(),
-                enabled => viewerSettings.OwnShipOverlayEnabled = enabled);
+            var vesselLink = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>();
 
             if (pickReport is not null)
             {
-                // P4: "Take helm" is a pick action on any picked vessel with an
-                // MMSI, whatever source it came from.
+                // P4: Start from and Shadow are pick actions on any picked
+                // vessel with an MMSI, whatever source it came from.
                 pickReport.PickActionRequested += (_, request) =>
                 {
-                    if (request.Action.Id == EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.Id
+                    if (EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.ModeOf(request.Action.Id) is { } mode
                         && EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.MmsiOf(request.Hit.Sections) is { } mmsi)
                     {
-                        pirateCoordinator.Engage(mmsi);
+                        vesselLink.Engage(mmsi, mode);
                     }
                 };
                 EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.Register(
                     EncDotNet.S100.Datasets.Pipelines.PickActionRegistry.Default);
             }
 
-            // Take/release the helm from the Vessels panel. Engage hides the
-            // followed target, so after engaging refresh the list and select
-            // the own-ship row (HandleHelmEngaged) to keep the Release button
-            // reachable; disengage just refreshes the label/command state.
+            // Start from, Shadow and Release from the Vessels panel. Engaging
+            // hides the vessel, so after engaging refresh the list and select
+            // the own-ship row (HandleHelmEngaged) to keep Release reachable.
             var vesselList = _services.GetService<VesselListViewModel>();
             if (vesselList is not null)
             {
-                vesselList.TakeHelmRequested += (_, mmsi) =>
+                vesselList.HelmRequested += (_, request) =>
                 {
-                    pirateCoordinator.Engage(mmsi);
+                    vesselLink.Engage(request.Mmsi, request.Mode);
                     vesselList.HandleHelmEngaged();
                 };
-                vesselList.ReleaseHelmRequested += (_, _) =>
-                {
-                    pirateCoordinator.Disengage();
-                    vesselList.HandleHelmDisengaged();
-                };
+                vesselList.ReleaseHelmRequested += (_, _) => vesselLink.Release();
+
+                // Every change of the link (a release from anywhere, a
+                // shadowed vessel lost or found) refreshes own ship's row.
+                vesselLink.Changed += (_, _) => UiThread.RunOrPost(vesselList.HandleHelmDisengaged);
             }
 
-            // If the user turns the own-ship overlay off while pirate mode
-            // is active, disengage: otherwise the followed AIS target stays
-            // excluded (hidden) while own-ship is also hidden, making the
-            // vessel vanish entirely. Disengage clears the exclusion +
-            // geometry override and reverts the source to Simulated.
+            // If the user turns the own-ship overlay off while a vessel is
+            // linked, release it: otherwise the vessel stays excluded
+            // (hidden) while own ship is also hidden, making it vanish
+            // entirely. Release clears the exclusion + geometry override and
+            // reverts the source to Simulated.
             viewerSettings.OwnShipOverlayEnabledChanged += enabled =>
             {
                 if (!enabled && pirateController.IsActive)
-                    pirateCoordinator.Disengage();
+                    vesselLink.Release();
             };
 
-            // Re-arm pirate mode at launch if the last session left it on.
-            pirateCoordinator.RestoreFromSettings();
+            // Re-attach at launch to the vessel own ship last started from or
+            // shadowed, without copying it again (own ship comes back held).
+            vesselLink.RestoreFromSettings();
+
+            // The map's context menu on own ship offers Release.
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().VesselLink = vesselLink;
         }
+
+        // Keep live position inputs started only while own ship is shown and in PositionInput mode.
+        var ownShipCoordinator = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>();
+        viewerSettings.OwnShipOverlayEnabledChanged += ownShipCoordinator.OnOverlayEnabledChanged;
+        var ownShipMapEditor = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>();
+        ownShipMapEditor.SourceController = ownShipCoordinator;
+        var mapNotifications = _services.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>();
+        if (mapNotifications is not null)
+        {
+            ownShipMapEditor.NotifyWarning = (title, message) =>
+                mapNotifications.Create(title)
+                    .WithSeverity(EncDotNet.S100.Viewer.Services.Notifications.NotificationSeverity.Warning)
+                    .WithContent(message)
+                    .AutoDismiss(TimeSpan.FromSeconds(5))
+                    .Show();
+        }
+
+        // Own ship's pick card (own-ship UX design P8): "Simulated position",
+        // or live source provenance, with Open own ship and Centre.
+        EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSection.Register(
+            EncDotNet.S100.Datasets.Pipelines.PickSectionKindRegistry.Default);
+        PickSectionPresenters.Default.Register(
+            EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSection.KindName,
+            section => section is EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSection ownShip
+                ? new OwnShipPickCardViewModel(
+                    ownShip,
+                    () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
+                    () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
+                    _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
+                    _services.GetService<TimeProvider>())
+                : null);
+
+        // The vessel's engine-order speeds (own-ship UX design Q7) follow Settings › Vessels.
+        viewerSettings.OwnShipHandlingChanged += () =>
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>()
+                .SetEngineOrderSpeeds(viewerSettings.OwnShipHandling.Speeds);
 
         // Slice 7d: a picked predicted tide or current station shows its card,
         // presented from its pick section.
@@ -460,6 +572,10 @@ public partial class App : Application
         if (currentCards is not null)
             PickSectionPresenters.Default.Register(EncDotNet.S100.Viewer.Services.Tides.PredictedStationSection.CurrentKind, currentCards.Present);
 
+        // A picked AIS target shows the Vessels panel's detail.
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.RegisterVesselCard(
+            PickSectionPresenters.Default, _services.GetRequiredService<VesselListViewModel>());
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Load persisted routes before the main window (and its route
@@ -468,6 +584,8 @@ public partial class App : Application
             var routePersistence =
                 _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutePersistenceService>();
             routePersistence.Initialize();
+            // Opens the Cross section tab when a line is placed (#2126).
+            _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter>();
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.ReceivedRoutesService>();
             // RTZ files open at the last close come back (F8, #961).
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>().ReopenFilesAsync();
@@ -492,17 +610,88 @@ public partial class App : Application
             // the map is idle (map rendering slice 4, #1276 item 1).
             var idleCompactor = StartIdleCompactor(_services.GetService<ILogger<App>>());
 
+            var addinHostManager = _services.GetRequiredService<EncDotNet.S100.Addins.Host.AddinHostManager>();
+            var nmeaLineHub = _services.GetRequiredService<EncDotNet.S100.Nmea.NmeaLineHub>();
+            var positionInputs = _services.GetRequiredService<PositionInputService>();
+            var aisInputs = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>();
+            // The AIS targets layer carries the credit its inputs ask for, such as
+            // Open Waters' attribution, to its inspector and pick reports.
+            var aisDatasets = _services.GetRequiredService<DatasetsViewModel>();
+            aisInputs.Changed += (_, _) => UiThread.Post(() =>
+            {
+                if (aisDatasets.FindSource(S100Sources.AisStreamId) is { } aisEntry)
+                    aisEntry.Credit = aisInputs.Credit;
+            });
+            positionInputs.Start();
+            var startupPositionSpec = (StartupOptions ?? new ViewerCommandSettings()).ResolveOwnShipInput();
+            if (startupPositionSpec is not null)
+            {
+                if (PositionInputService.TryParseStartupSpec(startupPositionSpec, out var runtimeInput, out var specError)
+                    && runtimeInput is not null)
+                {
+                    positionInputs.AddEphemeralInput(runtimeInput);
+                    ownShipCoordinator.UsePositionInput(persist: false);
+                }
+                else
+                {
+                    _services.GetService<ILogger<App>>()?.LogWarning(
+                        "Ignoring invalid startup position input '{Spec}': {Error}",
+                        startupPositionSpec,
+                        specError);
+                    ownShipCoordinator.RestoreFromSettings();
+                }
+            }
+            else
+            {
+                ownShipCoordinator.RestoreFromSettings();
+            }
+            aisInputs.Start();
+            if (StartupOptions?.SonarInput is { } sonarValue
+                && EncDotNet.S100.Viewer.Services.Sonar.SonarInput.FromStartupValue(sonarValue, out _) is { } sonarInput)
+            {
+                _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarState>().UseForThisRun(sonarInput);
+            }
+
             // Drain the tiled renderer's background Skia workers before the
             // process tears down. Avalonia raises ShutdownRequested on every
             // exit path (explicit Shutdown(), last-window-close, OS quit), so
             // hooking it here covers every graceful quit path. Without this,
             // the managed runtime can begin destroying libSkiaSharp while a
             // worker is mid-rasterise → native SIGSEGV.
+            // Own ship's position and orders are saved as they change and on
+            // the way out, so the next launch puts it back held (P2, Q2), still
+            // in Track when it followed a route (#2032). The saved routes are
+            // loaded by now; a dataset route that comes later is waited for.
+            // Fleet vessels' routes (#2151): the saved routes are open by now,
+            // and a received route that opens later finds its vessel then.
+            var voyages = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>();
+            var ownShipFollower = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>();
+            if (EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.SavedTrackRouteId(
+                    _services.GetRequiredService<ViewerSettings>()) is { } ownShipRouteId)
+                ownShipFollower.RestoreTrack(ownShipRouteId);
+            var ownShipState = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence(
+                _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(),
+                _services.GetRequiredService<ViewerSettings>(),
+                _services.GetRequiredService<TimeProvider>(),
+                UiThread.Post,
+                EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.DefaultSaveInterval,
+                () => ownShipFollower.RestoringRouteId);
+
             desktop.ShutdownRequested += (_, _) =>
             {
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
+                // Before anything closes a route, so the assignments stay saved.
+                voyages.Dispose();
                 routePersistence.Flush();
+                ownShipState.Flush();
+                ownShipState.Dispose();
+                _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()?.Dispose();
+                ownShipCoordinator.Dispose();
+                positionInputs.Dispose();
+                aisInputs.Dispose();
+                nmeaLineHub.Dispose();
+                Task.Run(async () => await addinHostManager.DisposeAsync().ConfigureAwait(false)).GetAwaiter().GetResult();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
                 library.Dispose();
@@ -612,7 +801,8 @@ public partial class App : Application
                 settings,
                 viewport,
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Diagnostics.LogBuffer>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>()),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapSplitControllerAccessor>()),
             new McpTools.Groups.ShellMcpToolGroup(
                 sp.GetRequiredService<IViewerUiControllerAccessor>(),
                 sp.GetRequiredService<IAppScreenshotProvider>(),
@@ -626,7 +816,20 @@ public partial class App : Application
                 new ViewerNotificationController(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
                     UiThread.InvokeAsync),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>()),
+                new McpTools.OwnShipMcpServices(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
+                    () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
+                    shown => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = shown,
+                    () => sp.GetService<IMapViewportNotifier>()?.Current,
+                    () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
+                    () => sp.GetRequiredService<ViewerSettingsService>().OwnShipHandling,
+                    UiThread.InvokeAsync,
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>())),
             new McpTools.Groups.LibraryMcpToolGroup(
                 sp.GetRequiredService<ViewerLibraryController>(),
                 new ViewerLibraryEditor(
@@ -668,6 +871,29 @@ public partial class App : Application
                 sp.GetRequiredService<NavigationalWarningsViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<PickReportViewModel>()),
+            // The shore watch (#2051), over the Watch panel's services.
+            new McpTools.Groups.WatchMcpToolGroup(
+                new McpTools.Groups.ViewerShoreWatch(
+                    new McpTools.Groups.ViewerShoreWatchServices
+                    {
+                        Areas = sp.GetRequiredService<Services.Watch.WatchAreaState>(),
+                        Workflow = sp.GetRequiredService<Services.Watch.WatchAreaWorkflow>(),
+                        Features = sp.GetRequiredService<Services.Watch.ChartWatchFeatures>(),
+                        Encounters = sp.GetRequiredService<Services.Watch.WatchEncounterService>(),
+                        Reports = sp.GetRequiredService<Services.Watch.WatchReportingService>(),
+                        Anchors = sp.GetRequiredService<Services.Watch.WatchAnchorService>(),
+                        Ais = sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>(),
+                        Time = sp.GetRequiredService<TimeProvider>(),
+                    },
+                    UiThread.InvokeAsync),
+                new McpTools.Groups.ViewerVesselTagging(
+                    sp.GetRequiredService<Services.DynamicSources.Ais.VesselTagState>(),
+                    UiThread.InvokeAsync)),
+            new McpTools.Groups.SonarMcpToolGroup(
+                new McpTools.Groups.ViewerLiveSonar(
+                    sp.GetRequiredService<Services.Sonar.SonarService>(),
+                    sp.GetRequiredService<TimeProvider>(),
+                    () => sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>().TidePredictions?.Retrieved)),
             new McpTools.Groups.RouteMcpToolGroup(
                 routes,
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>(),
@@ -703,6 +929,7 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MeasureSession>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
                 settings),
         ];
     }
@@ -715,7 +942,7 @@ public partial class App : Application
         services.GetRequiredService<SettingsViewModel>().ShowSetting(SettingsCategory.Chart, code);
     }
 
-    private static IServiceProvider ConfigureServices()
+    internal static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
 
@@ -758,7 +985,10 @@ public partial class App : Application
             StartupSettingsFactory.Create(StartupOptions, sp.GetRequiredService<ViewerDataPaths>()));
 
         // Shared application-level state
-        services.AddSingleton<PortrayalCatalogueManager>();
+        // The manager builds each product's effective catalogue (its portrayal
+        // workarounds' overlays applied), which the ECDIS panel, text toolbar
+        // and Chart reference list viewing groups and display modes from (#2117).
+        services.AddSingleton(_ => new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync));
 
         // Dataset collections (issue #655): indexed metadata of local folders,
         // exchange sets, online feeds and S-128 catalogues, never the data.
@@ -1317,6 +1547,18 @@ public partial class App : Application
         // the MCP tools; its geometry is kept per user (#1130 D15).
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Tools.RangeBearingState(
             sp.GetRequiredService<ViewerSettings>()));
+        // The cross section (#2126): its line, shared by the map tool, the tab and
+        // the MCP tools, and the section worked out off the UI thread.
+        services.AddSingleton<EncDotNet.S100.Viewer.Tools.CrossSectionState>();
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
+            sp.GetRequiredService<ViewerDatasetCatalog>(),
+            sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+            sp.GetService<IMarinerSettingsProvider>(),
+            sp.GetService<ITimeFormatProvider>(),
+            UiThread.RunOrPost));
         // Loads persisted routes at startup and writes them back (debounced)
         // on change, so user/agent routes survive a restart. Eagerly
         // initialized in OnFrameworkInitializationCompleted and flushed on
@@ -1427,13 +1669,50 @@ public partial class App : Application
             sp.GetRequiredService<AboutDialogViewModel>);
 
         services.AddSingleton<DatasetProcessorOwner>();
+        EncDotNet.S100.Viewer.Services.Addins.AddinsServiceCollectionExtensions.AddAddinHost(services, StartupOptions?.AllowAddins, StartupOptions?.AddinDirectories);
+        services.AddPositionInputs();
+        services.AddAisInputs();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTagState(
+            sp.GetRequiredService<ViewerSettings>(),
+            sp.GetService<TimeProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState(
+            sp.GetRequiredService<ViewerSettingsService>(),
+            sp.GetService<TimeProvider>(),
+            UiThread.Post));
+        services.AddSingleton(sp =>
+        {
+            // Routes assigned to fleet vessels (#2151).
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            var aisSession = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
+            return new EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>(),
+                () => aisSession.Current?.Tracker,
+                settings.Voyages,
+                settings.SaveVoyages,
+                sp.GetRequiredService<TimeProvider>(),
+                UiThread.Post,
+                sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>());
+        });
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
+            new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetWatchTargetsExtension(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()));
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>();
         services.AddSingleton(sp =>
         {
             // D9 (slice 11a): SoundCharts has its own registry, with its own
-            // wrappers: AIS for pirate mode, and the tide and current stations.
+            // wrappers: AIS for pirate mode + multi-provider aggregation, and
+            // the tide and current stations.
             var registry = EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault();
+            // Open Waters is one of the AIS layer's inputs here, not a layer of its own.
+            registry.Remove(EncDotNet.S100.Datasets.Pipelines.S100Sources.OpenWatersId);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisSource.Registration(
-                sp.GetRequiredService<ViewerSettings>()), replace: true);
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>().WidestArea), replace: true);
+            registry.AddDataSource(
+                S100Sources.CreateNmeaWeather(sp.GetRequiredService<EncDotNet.S100.Nmea.NmeaLineHub>()),
+                replace: true);
             var tides = new Lazy<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.Tides.TideFeeds.TideStations(() => tides.Value));
@@ -1448,7 +1727,8 @@ public partial class App : Application
             sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
             sp.GetServices<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(),
-            TimeProvider.System,
+            // The viewer's one clock, so a source's "now" is the maps' "now".
+            sp.GetRequiredService<TimeProvider>(),
             // D8: a source's row status changes off the UI thread.
             UiThread.RunOrPost));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Sources.LiveFeedLibrary(
@@ -1522,16 +1802,19 @@ public partial class App : Application
                 options: null);
         });
 
-        // Own-ship dynamic source. The steerable driver dead-reckons a
-        // moving point seeded at Solent (50.8°N 1.3°W) tracking due east
-        // at 5 m/s (~9.7 kn) and exposes IOwnShipHelm so map gestures,
+        // Own-ship dynamic source. The steerable driver dead-reckons own
+        // ship; on a first run it is seeded at Solent (50.8°N 1.3°W)
+        // tracking due east at 5 m/s (~9.7 kn), and afterwards it comes
+        // back held where it was saved (own-ship UX design P2, Q2). It
+        // exposes IOwnShipHelm so map gestures,
         // the helm panel, the MCP set_own_ship tool, and pirate mode can
         // steer it. A future real-GPS / NMEA-replay driver implements
         // IOwnShipPositionProvider instead. The source is also exposed as
         // IDynamicFeatureSource so the overlay host discovers it via
         // GetServices&lt;IDynamicFeatureSource&gt;().
-        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(_ =>
-            new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider(
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(sp =>
+        {
+            var provider = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider(
                 start: new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPosition(
                     Latitude: 50.8,
                     Longitude: -1.3,
@@ -1539,13 +1822,60 @@ public partial class App : Application
                     SpeedOverGround: EncDotNet.S100.Quantities.Speed.FromMetresPerSecond(5.0),
                     Timestamp: DateTimeOffset.UtcNow),
                 time: TimeProvider.System,
-                cadence: TimeSpan.FromSeconds(1)));
+                cadence: TimeSpan.FromSeconds(1));
+            provider.SetEngineOrderSpeeds(sp.GetRequiredService<ViewerSettingsService>().OwnShipHandling.Speeds);
+            EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.Restore(
+                provider, sp.GetRequiredService<ViewerSettings>());
+            return provider;
+        });
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>(sp =>
+            new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.DynamicSources.Position.AggregatedPositionProvider>(),
+                sp.GetRequiredService<ViewerSettings>(),
+                () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
+                enabled => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = enabled,
+                onBeforeUsePositionInput: () =>
+                {
+                    if (sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>() is { IsActive: true })
+                    {
+                        sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>().Release();
+                    }
+                }));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(sp =>
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>());
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(sp =>
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>());
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
+
+        // Own ship on the map (own-ship UX design P1, P3): the selection,
+        // drags, keys, undo, context menu, Centre and Follow, shared by every
+        // map of a split and by the right rail's Own ship button.
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>(sp =>
+        {
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            var traffic = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+            var viewport = sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>();
+            var editor = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+                () => settings.OwnShipOverlayEnabled,
+                shown => settings.OwnShipOverlayEnabled = shown,
+                () => TimeSpan.FromMinutes(traffic.Current.CourseVectorMinutes),
+                () => sp.GetService<IMapViewportNotifier>()?.Current,
+                () => viewport.Current,
+                () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().CanFollowActiveRoute,
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().FollowActiveRoute(),
+                UiThread.RunOrPost);
+            settings.OwnShipOverlayEnabledChanged += editor.NotifyShownChanged;
+            return editor;
+        });
+        services.AddSingleton<OwnShipMapViewModel>();
 
         // Vessel geometry provider — reads user-configured dimensions
         // from ViewerSettings.OwnShip and pushes them onto every
@@ -1622,11 +1952,36 @@ public partial class App : Application
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
         {
             var presence = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>();
-            return new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisHostExtension(
+            var ownShipSource = sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSource>();
+            var ext = new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisHostExtension(
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
                 () => sp.GetService<VesselListViewModel>(),
-                loaded => UiThread.RunOrPost(() => presence.Set(loaded)));
+                loaded => UiThread.RunOrPost(() => presence.Set(loaded)),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>(),
+                sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryProvider>(),
+                ownShipSource is null ? null : () => ownShipSource.IsEnabled,
+                sp.GetService<TimeProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>());
+            if (ownShipSource is not null)
+            {
+                ownShipSource.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSource.IsEnabled))
+                        ext.RefreshOwnShip();
+                };
+            }
+
+            return ext;
         });
+
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertsServiceCollectionExtensions.AddTrafficAlerts(services);
+        // Shore watch (#2043): watch areas, their drawing and the Watch panel.
+        EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.AddWatch(services);
+        EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.AddSonar(services);
+        EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
+            .AddVesselPortrayalAndRouteTraffic(services);
 
         // #1070: NDBC buoy observations are a data source the user adds to
         // the Datasets panel (S100Sources.NdbcObservations, design note D3).
@@ -1669,7 +2024,17 @@ public partial class App : Application
             new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController(
                 exclusion: null, // Attached while an AIS entry is loaded (AisHostExtension).
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryOverride>()));
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryOverride>(),
+                sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
+            sp.GetRequiredService<ViewerSettings>(),
+            enabled => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = enabled,
+            sp.GetRequiredService<TimeProvider>(),
+            onBeforeEngage: () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>()
+                .DetachPositionInputForExternalMode()));
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(sp =>
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>());
 
         // PR-D2.1: dynamic-source registry accessor. The real registry
         // is the reusable S100DynamicSourceHost constructed in MainWindow
@@ -1865,7 +2230,8 @@ public partial class App : Application
             sp.GetRequiredService<LibraryTreeViewModel>(),
             sp.GetRequiredService<LibraryListViewModel>(),
             sp.GetRequiredService<LibraryDetailsViewModel>(),
-            sp.GetRequiredService<PortrayalWarmStatusViewModel>()));
+            sp.GetRequiredService<PortrayalWarmStatusViewModel>(),
+            sp.GetRequiredService<AisInputsViewModel>()));
         // The Library's rows and workflows (#1394): the panel, the Timeline and
         // the MCP Library tools open and download items through the same ones.
         services.AddSingleton(sp => new Library.LibrarySourceNames(
@@ -1941,11 +2307,7 @@ public partial class App : Application
         {
             Terms = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ChartReference.ReferenceTerms>(),
         });
-        services.AddSingleton<VesselListViewModel>(sp => new VesselListViewModel(
-            sp.GetServices<EncDotNet.S100.DynamicSources.IDynamicFeatureSource>(),
-            sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
-            sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
-            helmTargetSource: null)); // AIS: set while an AIS entry is loaded (AisHostExtension).
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddVesselsPanel(services);
         // Settings (#1398): one service holds them; the Settings panel lists
         // its pages, each registered as an ISettingsPage.
         // Data source design note D7: API keys live in the platform secret store.
@@ -2005,6 +2367,8 @@ public partial class App : Application
             // and F1 / Open in reference open the feature type's entry.
             pick.Terms = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ChartReference.ReferenceTerms>();
             pick.Post = UiThread.RunOrPost;
+            // What the live sonar saw at the pick, under the depth card (#2139).
+            pick.AttachSonar(sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarService>());
             // Object information reads the picked map's time (split map step 3 D11).
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PickedViewTime>().Follow(pick);
             // The depth card's "The chart shows charted depths" line (#1191).
@@ -2266,7 +2630,7 @@ public partial class App : Application
                 sectionId => legend.Show(sectionId));
         });
         services.AddSingleton<EcdisDisplayPanelViewModel>();
-        services.AddSingleton<HelmViewModel>();
+        AddOwnShipPanel(services);
         // The Routes panel (#1400): its Check route content and exchange footer are built here.
         services.AddSingleton(sp => new DisplayFormatting(
             sp.GetRequiredService<ITimeFormatProvider>(),
@@ -2290,7 +2654,10 @@ public partial class App : Application
             sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
             sp.GetRequiredService<DisplayFormatting>(),
             sp.GetRequiredService<PassageCheckViewModel>(),
-            sp.GetRequiredService<RouteExchangeFooterViewModel>()));
+            sp.GetRequiredService<RouteExchangeFooterViewModel>(),
+            route => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().Follow(route),
+            sp.GetRequiredService<RouteTrafficViewModel>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Aml.AmlNoticeStore(
             sp.GetRequiredService<ViewerDataPaths>().AmlNoticesFilePath,
             sp.GetRequiredService<ViewerSettings>().IsReadOnly,
@@ -2371,6 +2738,8 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<ViewerSettings>(),
                 sp.GetRequiredService<TimeProvider>()),
+            // #2050: the area filter; the watch areas need only the settings.
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaState>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.IViewTime>(),
             sp.GetService<ITimeFormatProvider>(),
             sp.GetRequiredService<TimeProvider>()));
@@ -2384,12 +2753,16 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MeasureSession>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
-            sp.GetRequiredService<ViewerSettingsService>()));
+            sp.GetRequiredService<ViewerSettingsService>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaEditor>()));
         services.AddSingleton(sp => new StatusBarViewModel(
             sp.GetRequiredService<McpServerHost>(),
             sp.GetRequiredService<INotificationService>(),
-            UiThread.Post));
+            UiThread.Post,
+            sp.GetRequiredService<TrafficIndicatorViewModel>(),
+            sp.GetRequiredService<OwnShipStatusViewModel>()));
         services.AddSingleton(sp => new AppCommandsViewModel(
             sp.GetRequiredService<IThemeService>(),
             sp.GetRequiredService<ShadUI.DialogManager>(),
@@ -2437,7 +2810,7 @@ public partial class App : Application
         // (ascending top-to-bottom). Data sources come first, then the
         // display / interaction tools, then the live overlays, then the
         // reference catalogues; Settings is pinned to the bottom
-        // (order >= 1000). Tabs that can be hidden (Vessels, Helm) are
+        // (order >= 1000). Tabs that can be hidden (Vessels) are
         // never persisted as last-selected so they can't be restored
         // while hidden.
         services.AddActivityTab<DatasetsViewModel, DatasetsView>(
@@ -2525,20 +2898,46 @@ public partial class App : Application
             persistAsLastSelected: false,
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.AisOverlayVisibilitySource(
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()));
-        // Helm tab — shown only while own-vessel tracking is enabled
-        // (its visibility source bridges ViewerSettingsService.OwnShipOverlayEnabled).
-        services.AddActivityTab<HelmViewModel, HelmView>(
-            id: "Helm",
-            order: 70,
-            title: Strings.Pane_Helm,
-            name: Strings.Label_Activity_Helm,
-            tooltip: Strings.Tooltip_Helm,
-            iconFactory: static () => new FluentIcon { Icon = Icon.TopSpeed, IconVariant = IconVariant.Regular, FontSize = 22 },
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
+            badgeFactory: static sp =>
+                EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge.ForOwnShip(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>()));
+        // Watch (shore watch design note P2, #2043): next to Vessels, shown
+        // whenever AIS is on, so "Nothing watched" has a home.
+        services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Watch.WatchPanelViewModel, EncDotNet.S100.Viewer.Views.WatchPanelView>(
+            id: EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.PanelId,
+            order: 62,
+            title: Strings.Pane_Watch,
+            name: Strings.Label_Activity_Watch,
+            tooltip: Strings.Tooltip_Watch,
+            iconFactory: static () => new FluentIcon { Icon = Icon.Radar, IconVariant = IconVariant.Regular, FontSize = 22 },
             persistAsLastSelected: false,
             visibilitySourceFactory: static sp =>
-                new EncDotNet.S100.Viewer.ViewModels.Activities.OwnShipTrackingVisibilitySource(
-                    sp.GetRequiredService<ViewerSettingsService>()));
+                new EncDotNet.S100.Viewer.ViewModels.Activities.AisOverlayVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
+            badgeFactory: static sp =>
+                EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge.ForWatch(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.IWatchReports>()));
+        // Own ship tab (own-ship UX design P4) — always there: with own ship
+        // off it says so and offers to show it.
+        services.AddActivityTab<OwnShipPanelViewModel, OwnShipPanelView>(
+            id: OwnShipTabId,
+            order: 70,
+            title: Strings.Pane_OwnShip,
+            name: Strings.Label_Activity_OwnShip,
+            tooltip: Strings.Tooltip_OwnShip,
+            iconFactory: static () => new FluentIcon { Icon = Icon.TopSpeed, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false);
+        // Forward-looking sonar (#2139): next to the ship that carries it.
+        services.AddActivityTab<SonarPanelViewModel, SonarPanelView>(
+            id: EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.PanelId,
+            order: 72,
+            title: Strings.Pane_Sonar,
+            name: Strings.Label_Activity_Sonar,
+            tooltip: Strings.Tooltip_Sonar,
+            iconFactory: static () => new FluentIcon { Icon = Icon.SoundWaveCircle, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false);
         // Catalogues (catalogue-panels D1): both of each product's catalogues,
         // replacing the Feature and Portrayal Catalogues activities. Links
         // elsewhere open it at a product (CataloguesViewModel.ShowProduct).
@@ -2651,6 +3050,54 @@ public partial class App : Application
                 new EncDotNet.S100.Viewer.ViewModels.Activities.CheckModeVisibilitySource(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>()));
 
+        // Cross section (#2126): shown only while there's a section; placing B opens it.
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            return new CrossSectionChartViewModel(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentState>(),
+                () => settings.WaterLevelAdjustment = EncDotNet.S100.Viewer.Services.Depth.WaterLevelAdjustmentMode.AtViewTime,
+                sp.GetService<ITimeFormatProvider>());
+        });
+        services.AddSingleton(sp => new CrossSectionViewModel(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionService>(),
+            sp.GetRequiredService<CrossSectionChartViewModel>(),
+            sp.GetService<IMarinerSettingsProvider>(),
+            sp.GetService<ITimeFormatProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.CrossSections.CrossSectionPresenter(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>(),
+            sp.GetRequiredService<ShellLayoutViewModel>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
+            sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
+            UiThread.PostBackground));
+        services.AddActivityTab<CrossSectionViewModel, CrossSectionView>(
+            id: ShellLayoutViewModel.CrossSectionTabId,
+            order: 22,
+            title: Strings.CrossSection_Title,
+            name: Strings.Label_Activity_CrossSection,
+            tooltip: Strings.CrossSection_Title,
+            iconFactory: static () => new FluentIcon { Icon = Icon.DataArea, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            dock: TabDock.Bottom,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.CrossSectionVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.CrossSectionState>()));
+
+        // Validation (validation-findings-ux D1): the selected dataset's
+        // findings, between Clearance and Logs. It never opens by itself.
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel(
+            sp.GetRequiredService<DatasetsViewModel>()));
+        services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel, ValidationView>(
+            id: ShellLayoutViewModel.ValidationTabId,
+            order: 25,
+            title: Strings.Validation_Title,
+            name: Strings.Label_Activity_Validation,
+            tooltip: Strings.Tooltip_Validation,
+            iconFactory: static () => new FluentIcon { Icon = Icon.ShieldError, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            dock: TabDock.Bottom);
+
         // Logs (#1080): the recent entries of the always-on log buffer, next to
         // the Timeline and Clearance. Always visible; it never opens by itself.
         services.AddSingleton(sp => new LogsViewModel(
@@ -2754,5 +3201,76 @@ public partial class App : Application
             : null;
         _services?.GetService<EncDotNet.S100.Viewer.Diagnostics.ICrashHistory>()
             ?.Capture(crashed, tail, sessionLogTail);
+    }
+
+    /// <summary>
+    /// The Own ship panel, its status cell, Centre/Follow and Pick on map
+    /// (own-ship UX design P4, P5, P5a).
+    /// </summary>
+    private static void AddOwnShipPanel(IServiceCollection services)
+    {
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+            () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
+            shown => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = shown,
+            () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId)));
+        services.AddSingleton(sp => new OwnShipPanelViewModel(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+            sp.GetRequiredService<ViewerSettingsService>(),
+            new OwnShipPanelServices
+            {
+                Picker = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapPicker(
+                    sp.GetRequiredService<MapToolsViewModel>().Tools,
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>()),
+                MapEditor = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>(),
+                ViewCentre = () => sp.GetService<IMapViewportNotifier>()?.Current is { } view
+                    ? ToGeo(EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPlacement.Centre(view))
+                    : null,
+                RouteStart = () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>().Routes.ActiveRoute is { Waypoints.Count: > 0 } route
+                    ? route.Waypoints[0].Position
+                    : null,
+                SelectedWaypoint = () =>
+                {
+                    var routes = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>();
+                    return routes.Routes.ActiveRoute is { } route
+                        && routes.SelectedWaypointIndex is { } index
+                        && index >= 0 && index < route.Waypoints.Count
+                        ? route.Waypoints[index].Position
+                        : null;
+                },
+                SelectedVessel = () =>
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>().Mmsi is { } mmsi
+                    && sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>().Current is { } layer
+                    && layer.Tracker.TryGetTarget(Tracking.TargetId.ForMmsi(mmsi), out var target)
+                    && target is not null
+                        ? target.LastPosition
+                        : null,
+                VesselLink = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
+                RouteFollower = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>(),
+                OpenVesselSettings = () =>
+                {
+                    sp.GetRequiredService<ShellLayoutViewModel>().SelectTab("Settings");
+                    sp.GetRequiredService<SettingsViewModel>().SelectedCategory = SettingsCategory.Vessels;
+                },
+                SourceController = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
+                PositionInputs = sp.GetRequiredService<PositionInputService>(),
+                Notifications = sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
+                Time = sp.GetRequiredService<TimeProvider>(),
+            }));
+        services.AddSingleton(sp => new OwnShipStatusViewModel(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+            sp.GetRequiredService<ViewerSettingsService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
+            () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
+            sp.GetRequiredService<TimeProvider>()));
+
+        static EncDotNet.S100.DataModel.GeoPosition ToGeo((double Latitude, double Longitude) p) => new(p.Latitude, p.Longitude);
     }
 }

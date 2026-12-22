@@ -155,4 +155,48 @@ public sealed class SourceOptionsFormTests
         Assert.Equal("udp:10110", Assert.IsType<NmeaWeatherSourceSettings>(
             SourceOptionsForm.Build(S100Sources.NmeaWeather, new Dictionary<string, string> { ["Input"] = "udp:10110" })).Input);
     }
+
+    [Fact]
+    public void Data_driven_option_fields_round_trip_and_resolve_secrets()
+    {
+        var fields = new SourceOptionField[]
+        {
+            new("ApiKey", "API Key", null, SourceOptionKind.Secret, true, "TEST_ADDIN_SECRET", []),
+            new("IntervalMs", "Interval", null, SourceOptionKind.Integer, false, null, []),
+        };
+        var registration = new SourceRegistration
+        {
+            Id = "acme.addin",
+            DisplayName = "Acme Add-in",
+            Spec = SpecName.Ais,
+            OptionFields = fields,
+            DefaultOptionValues = new Dictionary<string, string> { ["IntervalMs"] = "250" },
+            Create = _ => throw new NotSupportedException(),
+        };
+
+        Assert.Equal(2, SourceOptionsForm.Fields(registration).Count);
+        Assert.Equal("250", SourceOptionsForm.Read(registration, null)["IntervalMs"]);
+
+        var built = Assert.IsAssignableFrom<IReadOnlyDictionary<string, string>>(
+            SourceOptionsForm.Build(registration, new Dictionary<string, string>
+            {
+                ["ApiKey"] = "sc-secret:acme.addin.key",
+                ["IntervalMs"] = "500",
+                ["Unknown"] = "ignored",
+            }));
+        Assert.Equal("500", built["IntervalMs"]);
+        Assert.False(built.ContainsKey("Unknown"));
+        Assert.Equal("500", SourceOptionsForm.Read(registration, built)["IntervalMs"]);
+
+        var context = new SourceCreationContext
+        {
+            ReadSecret = name => name == "acme.addin.key" ? "resolved-secret" : null,
+        };
+        var resolved = context.ResolveSecretOptions(fields, built);
+        Assert.Equal("resolved-secret", resolved["ApiKey"]);
+        Assert.Equal("500", resolved["IntervalMs"]);
+
+        Assert.Throws<FormatException>(() =>
+            SourceOptionsForm.Build(registration, new Dictionary<string, string> { ["IntervalMs"] = "not-an-int" }));
+    }
 }

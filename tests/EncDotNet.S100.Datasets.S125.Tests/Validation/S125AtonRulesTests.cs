@@ -360,9 +360,9 @@ public class S125AtonRulesTests
     // ── Default ruleset composition ─────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllSevenRules()
+    public void Default_ContainsAllEightRules()
     {
-        Assert.Equal(7, S125AtonRules.Default.Rules.Count);
+        Assert.Equal(8, S125AtonRules.Default.Rules.Count);
         var ids = S125AtonRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S125-R-1.1", ids);
         Assert.Contains("S125-R-1.2", ids);
@@ -387,7 +387,7 @@ public class S125AtonRulesTests
         var report = S125AtonRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(7, report.RulesEvaluated);
+        Assert.Equal(8, report.RulesEvaluated);
     }
 
     [Fact]

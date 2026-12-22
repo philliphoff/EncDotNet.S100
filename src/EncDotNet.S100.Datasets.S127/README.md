@@ -42,18 +42,26 @@ foreach (var diagnostic in diagnostics)
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S127Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. **`S127ComplexAttribute`** holds a complex
-  attribute's sub-attributes.
-- **`S127InformationType`**: an information type. S-127 Edition 2.0.0 declares
-  none, but the reader keeps any `imember` content so later editions aren't
-  lost.
+- **`S127Feature`**: a feature with its type code, geometry, attributes and
+  references. `Attributes` is an `S100AttributeSet` that keeps every value of
+  an attribute that repeats, such as `communicationChannel` or
+  `categoryOfVessel` on a `RadioCallingInPoint` (read them with `GetValues`),
+  and nested complex attributes. `GetValueOrDefault` gives the first value.
+  `References` holds every association, such as `consistsOf`, as a
+  `GmlReference`.
+- **`S127InformationType`**: an information type, such as `Authority`,
+  `ContactDetails`, `ServiceHours` or `NauticalInformation` (S-127 Edition
+  2.0.0 Annex A), with its attributes and its references (`References`) to
+  other information types.
 - **`S127MarineServicesDataset`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S127MarineServicesRules`**: the validation rule set. See
   [Validate](#validate).
-- **`S127PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, SVG symbols, line styles and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (Lua, S-100 Part 9a, for the bundled
+  Edition 2.0.0 catalogue; or XSLT, Part 9).
 
 Feature geometry reaches the renderers through the shared
 `FeatureGeometryProvider<TFeature>` from `EncDotNet.S100.Core`.
@@ -69,13 +77,17 @@ and the viewer don't use it; they read `S127Dataset` directly.
   `S127ShipReportingService`, `S127SignalStation` (traffic or warning, by
   `S127SignalStationKind`), `S127RegulatedArea` (which covers `RestrictedArea`,
   `RestrictedAreaNavigational`, `MilitaryPracticeArea`, `CautionArea` and
-  others) and `S127Authority`. Every other feature type becomes an
-  `S127OtherFeature`, so no geometry or attribute is lost.
-- Feature-to-feature `xlink:href` bindings, such as `theAuthority`, become
-  typed `IS127Feature` references. The projection builds every typed object
-  first and then binds references, so cycles resolve.
-- Features without geometry, such as `Authority`, have `GeometryKind` `None`
-  and empty `Coordinates`.
+  others). Every other feature type becomes an `S127OtherFeature`, so no
+  geometry or attribute is lost.
+- `Authorities` holds an `S127Authority` for each `Authority` information
+  type, with its name (`featureName/name`) and `categoryOfAuthority`. A
+  feature's `controlAuthority` reference (the `ServiceControl` association;
+  `theAuthority` in earlier drafts) becomes its typed `Authority` property.
+  The projection builds every typed object first and then binds references.
+- Other information types aren't broken out: read them, with their
+  references, from `S127Dataset.InformationTypes`.
+- Features without geometry have `GeometryKind` `None` and empty
+  `Coordinates`.
 - Unresolved xlinks and attributes that don't parse become
   `ProjectionDiagnostic` entries, for example with the code
   `xlink.unresolved`. `From` throws only when the dataset has no features and
@@ -112,9 +124,10 @@ foreach (var finding in report.Findings)
 | `S127-R-12.5` | Warning | Vessel-size minimums (length, draught, beam) don't exceed their maximums. |
 | `S127-R-12.6` | Warning | Availability time-of-day and date ranges have the start on or before the end. |
 | `S127-R-12.7` | Error | Feature identifiers are unique within the dataset. |
-| `S127-R-12.8` | Warning | `Authority` features have a non-empty `authorityName`. |
+| `S127-R-12.8` | Warning | `Authority` information types have a name. |
+| `S127-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
-Features without geometry, such as `Authority`, pass the geometry rules. Two
+Features without geometry pass the geometry rules. Two
 candidate rules aren't included: the geometry of VTS reporting points, which
 needs cross-feature xlink resolution, and checking `categoryOfService` against
 its listed values, which needs typed enumerations. The class remarks on
@@ -122,12 +135,19 @@ its listed values, which needs typed enumerations. The class remarks on
 
 ## Portrayal
 
-The S-127 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
-`S127Dataset` to S-100 Part 9 FeatureXML (`Dataset/Features/*`) with the shared
-`GmlFeatureXmlSource<TFeature>` from `EncDotNet.S100.Core`, then runs the
-bundled `main.xsl` rule over it. There's no S-127-specific FeatureXML source
-type. The bundled portrayal catalogue (Edition 2.0.0) is byte-identical to
-upstream `iho-ohi/S-127-Product-Specification-Development`.
+The bundled S-127 Edition 2.0.0 portrayal catalogue is Lua (S-100 Part 9a),
+byte-identical to upstream `iho-ohi/S-127-Product-Specification-Development`
+(tag `ed2.0.0`); provenance is in
+[`content/S127/README.md`](../EncDotNet.S100.Specifications/content/S127/README.md).
+The S-127 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs it
+through the shared host API (Core's `PortrayalLuaDataProvider` over a
+`GmlPortrayalDataView` of the dataset), with no S-127-specific portrayal code.
+Lua ids number the features first, then the information types, so the rules'
+`GetInformationAssociation` and `GetFeatureAssociations` calls reach both.
+
+An XSLT catalogue still draws through the same processor, which then builds
+S-100 Part 9 FeatureXML with the shared `FeatureXmlWriter` (Core) over the same
+data view.
 
 ## Encoding notes
 
@@ -135,9 +155,11 @@ upstream `iho-ohi/S-127-Product-Specification-Development`.
   for `EPSG:4326` (S-100 Part 10b §6.2).
 - The reader accepts the S-100 GML 5.0 namespace
   (`http://www.iho.int/s100gml/5.0`) and the older 1.0 namespaces.
-- The reader treats every `<member>` child in the dataset's application schema
-  namespace as a feature, so new feature types in the S-127 feature catalogue
-  don't need reader changes.
+- The reader takes every application-schema object, in a per-item `<member>`
+  / `<imember>` or a `<members>` / `<imembers>` container. Objects whose type
+  code is an information type of the Edition 2.0.0 feature catalogue are
+  information types, whatever their wrapper; every other object is a feature,
+  so new feature types don't need reader changes.
 
 ## See also
 

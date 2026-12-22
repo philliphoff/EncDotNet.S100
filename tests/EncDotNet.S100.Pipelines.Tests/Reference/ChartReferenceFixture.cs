@@ -33,7 +33,7 @@ internal static class ChartReferenceFixture
         var (features, portrayal) = await OpenAsync(spec, cancellationToken);
         using (portrayal)
         {
-            return await ChartReferenceIndex.BuildAsync(new SpecRef(spec, default), features, portrayal, cancellationToken);
+            return await ChartReferenceIndex.BuildAsync(new SpecRef(spec, default), features, portrayal, cancellationToken: cancellationToken);
         }
     }
 

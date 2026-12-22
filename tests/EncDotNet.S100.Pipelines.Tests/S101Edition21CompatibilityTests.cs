@@ -217,10 +217,10 @@ public class S101Edition21CompatibilityTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101", version);
         var pcProvider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: ct);
         var luaEngine = TestLuaEngine.Create(engine ?? TestLuaEngine.Kind);
-        var catalogue = new S101PortrayalCatalogue(pcProvider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(pcProvider, "S-101");
         await catalogue.SwitchPaletteAsync(PaletteType.Day, ct);
 
-        var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
         return await executor.ExecuteRawAsync(settings);
     }
 

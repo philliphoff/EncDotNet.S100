@@ -1,0 +1,159 @@
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Mcp.Tools.Watch;
+using EncDotNet.S100.Tracking.Watch;
+using EncDotNet.S100.Viewer.McpTools.Groups;
+using EncDotNet.S100.Viewer.Services.Watch;
+
+namespace EncDotNet.S100.Viewer.Tests;
+
+/// <summary>The shore watch tools (#2051) over SoundCharts' Watch services.</summary>
+public sealed class WatchMcpToolsTests : IAsyncDisposable
+{
+    private readonly WatchRig _rig = new();
+    private readonly ViewerShoreWatch _watch;
+
+    public WatchMcpToolsTests()
+    {
+        var features = new ChartWatchFeatures(new EmptyCatalog());
+        _watch = new ViewerShoreWatch(
+            new ViewerShoreWatchServices
+            {
+                Areas = _rig.Areas,
+                Workflow = new WatchAreaWorkflow(_rig.Areas, () => features.Current),
+                Features = features,
+                Encounters = _rig.Watch,
+                Reports = _rig.Reporting,
+                Anchors = _rig.AnchorWatch,
+                Ais = _rig.Fixture.Session,
+                Time = _rig.Fixture.Clock,
+            },
+            Run);
+    }
+
+    public ValueTask DisposeAsync() => _rig.DisposeAsync();
+
+    [Fact]
+    public void List_watch_areas_reads_the_operators_areas_and_sectors()
+    {
+        _rig.PutHarbour("west");
+        _rig.PutGate();
+
+        var result = Value(new ListWatchAreasTool(_watch).Invoke(null));
+
+        var area = Assert.Single(result.Areas);
+        Assert.Equal(("harbour", "Harbour", true), (area.Id, area.Name, area.HasMySectors));
+        Assert.Equal([("west", true), ("east", false)], area.Sectors.Select(s => (s.Id, s.Mine)));
+        Assert.Equal("RP 1 Gull Point", Assert.Single(area.ReportingLines).Name);
+    }
+
+    [Fact]
+    public async Task Add_watch_area_from_a_polygon_puts_a_saved_area_with_its_limits()
+    {
+        GeoPosition[] ring = [new(47.5, -122.5), new(47.5, -122.4), new(47.6, -122.4)];
+
+        var result = Value(await new AddWatchAreaTool(_watch).InvokeAsync(null, null, null, ring, "Elliott Bay", "harbour", TestContext.Current.CancellationToken));
+
+        var entry = Assert.Single(_rig.Areas.Current.Entries);
+        Assert.Equal((result.Area.Id, "Elliott Bay", WatchLimitsPreset.Harbour), (entry.Area.Id, entry.Area.Name, entry.Area.Limits.Preset));
+    }
+
+    [Fact]
+    public async Task Add_watch_area_from_a_feature_no_chart_has_fails()
+    {
+        var result = await new AddWatchAreaTool(_watch).InvokeAsync("123", null, null, null, null, null, TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal("watch_feature_not_found", error.Code);
+        Assert.Empty(_rig.Areas.Current.Entries);
+    }
+
+    [Fact]
+    public async Task An_overdue_report_is_listed_and_answered_into_the_log()
+    {
+        _rig.PutHarbour("west");
+        _rig.PutGate();
+        _rig.CrossGate();
+        _rig.Run(180);
+
+        var listed = Value(new ListReportsTool(_watch).Invoke("overdue", null));
+        var report = Assert.Single(listed.Reports);
+        Assert.Equal(("SEA SPRITE", WatchRig.Sprite, true, "West"), (report.Vessel.Name, report.Vessel.Mmsi, report.Mine, report.Place));
+        Assert.Equal(1, listed.OverdueInMySectors);
+
+        var answered = Value(await new AnswerReportTool(_watch).InvokeAsync(report.Id, "reported", TestContext.Current.CancellationToken));
+
+        Assert.Equal("reported", answered.Report.State);
+        Assert.Contains(_rig.Reporting.Log.Entries, e => e.Kind == TrafficLogEntryKind.ReportAnswered);
+        Assert.Equal(0, Value(new ListReportsTool(_watch).Invoke(null, null)).OverdueInMySectors);
+    }
+
+    [Fact]
+    public void A_close_pair_in_my_sector_is_listed_as_an_encounter()
+    {
+        _rig.PutHarbour("west");
+        _rig.ReportCrossing();
+        _rig.Run(8);
+
+        var result = Value(new ListEncountersTool(_watch).Invoke(null, null));
+
+        Assert.True(result.Watching);
+        var encounter = Assert.Single(result.Encounters);
+        Assert.Equal([WatchRig.Sprite, WatchRig.Star], encounter.Vessels.Select(v => v.Mmsi!.Value).Order());
+        Assert.Contains("SEA SPRITE", encounter.Vessels.Select(v => v.Name));
+        Assert.True(encounter.Alerting);
+        Assert.Equal(1, result.AlertingInMySectors);
+    }
+
+    [Fact]
+    public void A_dragging_vessel_is_listed_as_anchored()
+    {
+        _rig.PutHarbour("west");
+        _rig.Drag();
+
+        var result = Value(new ListAnchoredTool(_watch).Invoke(null));
+
+        var vessel = Assert.Single(result.Vessels);
+        Assert.Equal((WatchRig.Sprite, true, true, "west"), (vessel.Vessel.Mmsi, vessel.Dragging, vessel.Mine, vessel.SectorId));
+        Assert.Equal(1, result.AlertingInMySectors);
+    }
+
+    [Fact]
+    public async Task Tag_vessel_saves_tags_a_new_tag_and_a_note()
+    {
+        var tool = new TagVesselTool(new ViewerVesselTagging(_rig.Tags, Run));
+
+        var result = Value(await tool.InvokeAsync(WatchRig.Sprite, ["watch", "Late caller"], "Called at 0910", "never", null, TestContext.Current.CancellationToken));
+
+        var entry = _rig.Tags.Entry(WatchRig.Sprite);
+        Assert.NotNull(entry);
+        Assert.Equal(result.Tags.Select(t => t.Id), entry.Tags);
+        Assert.Equal("watch", entry.Tags[0]);
+        Assert.Equal(("Late caller", true), (result.Created.Single().Name, result.Created.Single().IsCustom));
+        Assert.Equal(("Called at 0910", VesselTagExpiry.Never), (entry.Note, entry.Expiry));
+
+        var cleared = Value(await tool.InvokeAsync(WatchRig.Sprite, null, null, null, true, TestContext.Current.CancellationToken));
+        Assert.Empty(cleared.Tags);
+        Assert.Null(_rig.Tags.Entry(WatchRig.Sprite));
+    }
+
+    private static Task Run(Action action)
+    {
+        action();
+        return Task.CompletedTask;
+    }
+
+    private static T Value<T>(ToolResult<T> result)
+    {
+        Assert.True(result.TryGetValue(out var value), result.TryGetError(out var error) ? error.Message : "no value");
+        return value;
+    }
+
+    private sealed class EmptyCatalog : IDatasetCatalog
+    {
+        public IReadOnlyList<LoadedDataset> Datasets => [];
+
+        public event EventHandler<DatasetCatalogChangedEventArgs>? Changed { add { } remove { } }
+    }
+}

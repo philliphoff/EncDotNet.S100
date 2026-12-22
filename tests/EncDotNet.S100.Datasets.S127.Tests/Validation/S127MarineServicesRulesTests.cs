@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S127.DataModel;
 using EncDotNet.S100.Datasets.S127.Validation;
@@ -22,18 +21,15 @@ public class S127MarineServicesRulesTests
         string featureType,
         S100GeometryType geometryType = S100GeometryType.None,
         IDictionary<string, string>? attributes = null,
-        IEnumerable<S127ComplexAttribute>? complex = null)
+        IEnumerable<S100Attribute>? complex = null)
         => new()
         {
             Id = id,
             FeatureType = featureType,
             GeometryType = geometryType,
-            Attributes = attributes is null
-                ? ReadOnlyDictionary<string, string>.Empty
-                : attributes.ToDictionary(),
-            ComplexAttributes = complex is null
-                ? []
-                : complex.ToArray(),
+            Attributes = new S100AttributeSet(
+                S100AttributeSet.FromValues(attributes ?? new Dictionary<string, string>())
+                    .Concat(complex ?? [])),
             Points = [],
             Curves = [],
             ExteriorRing = [],
@@ -80,7 +76,7 @@ public class S127MarineServicesRulesTests
     private static S127VesselTrafficServiceArea VtsArea(
         string id,
         IDictionary<string, string>? attrs = null,
-        IEnumerable<S127ComplexAttribute>? complex = null,
+        IEnumerable<S100Attribute>? complex = null,
         params GeoPosition[] coords)
         => new()
         {
@@ -98,18 +94,18 @@ public class S127MarineServicesRulesTests
         => new()
         {
             Id = id,
-            GeometryKind = S127GeometryKind.None,
             AuthorityName = name,
-            Source = SourceFeature(
-                id, "Authority",
-                attributes: name is null
-                    ? null
-                    : new Dictionary<string, string> { ["authorityName"] = name }),
+            Source = new S127InformationType
+            {
+                Id = id,
+                TypeCode = "Authority",
+                Attributes = S100AttributeSet.Empty,
+            },
         };
 
-    private static S127MarineServicesDataset Dataset(params IS127Feature[] features)
+    private static S127MarineServicesDataset Dataset(params object[] items)
     {
-        var array = features.ToArray();
+        var array = items.OfType<IS127Feature>().ToArray();
         var source = new S127Dataset
         {
             DatasetIdentifier = "TEST",
@@ -122,7 +118,7 @@ public class S127MarineServicesRulesTests
             DatasetIdentifier = "TEST",
             ProductIdentifier = "S-127",
             Features = array,
-            Authorities = array.OfType<S127Authority>().ToArray(),
+            Authorities = items.OfType<S127Authority>().ToArray(),
             OtherFeatures = array.OfType<S127OtherFeature>().ToArray(),
             Source = source,
         };
@@ -149,8 +145,8 @@ public class S127MarineServicesRulesTests
     [Fact]
     public void WgsLatLonInRange_Passes_OnAuthorityWithoutGeometry()
     {
-        // Container-feature tolerance: Authority carries no coordinates,
-        // so the lat/lon rule trivially passes.
+        // Authority is an information type with no coordinates, so the
+        // lat/lon rule has nothing to check.
         var ds = Dataset(Authority("AUTH-1", "Port Authority"));
         Assert.Empty(S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
     }
@@ -375,12 +371,8 @@ public class S127MarineServicesRulesTests
 
     // ── S127-R-12.6 — Service hours validity ───────────────────────
 
-    private static S127ComplexAttribute Availability(IDictionary<string, string> subs)
-        => new()
-        {
-            Code = "availability",
-            SubAttributes = subs.ToDictionary(),
-        };
+    private static S100Attribute Availability(IDictionary<string, string> subs)
+        => S100Attribute.CreateComplex("availability", S100AttributeSet.FromValues(subs));
 
     [Fact]
     public void ServiceHoursValidity_Passes_OnNormalTimeRange()
@@ -521,9 +513,9 @@ public class S127MarineServicesRulesTests
     // ── Default ruleset composition ───────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllEightRules()
+    public void Default_ContainsAllNineRules()
     {
-        Assert.Equal(8, S127MarineServicesRules.Default.Rules.Count);
+        Assert.Equal(9, S127MarineServicesRules.Default.Rules.Count);
         var ids = S127MarineServicesRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S127-R-12.1", ids);
         Assert.Contains("S127-R-12.2", ids);
@@ -547,7 +539,7 @@ public class S127MarineServicesRulesTests
         var report = S127MarineServicesRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(8, report.RulesEvaluated);
+        Assert.Equal(9, report.RulesEvaluated);
     }
 
     [Fact]

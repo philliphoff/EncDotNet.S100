@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 
 /// <summary>
 /// Reusable host that draws <see cref="IDynamicFeatureSource"/> instances on a
-/// map's overlay tier and exposes them as an <see cref="IS100DynamicSourceRegistry"/>.
+/// map's dynamic-feature band and exposes them as an <see cref="IS100DynamicSourceRegistry"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -17,7 +17,7 @@ namespace EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 /// by <see cref="DynamicSourceMetadata.RendererKey"/>, falling back to
 /// <see cref="DefaultDynamicFeatureRenderer"/> when the key is
 /// <see langword="null"/> or unresolved; (2) attaches a backing
-/// <see cref="MemoryLayer"/> to <see cref="IMapsuiOverlayLayerHost.AddOverlayLayer"/>;
+/// <see cref="MemoryLayer"/> to <see cref="IMapsuiDynamicFeatureLayerHost.AddDynamicFeatureLayer"/>;
 /// (3) subscribes to <see cref="IDynamicFeatureSource.Changed"/> and marshals
 /// updates onto the map thread; and (4) rebuilds the layer's features on each
 /// (debounced) change.
@@ -46,7 +46,7 @@ namespace EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 /// </remarks>
 public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegistry
 {
-    private readonly IMapsuiOverlayLayerHost _overlayHost;
+    private readonly IMapsuiDynamicFeatureLayerHost _layerHost;
     private readonly Func<string?, IDynamicFeatureRenderer?> _rendererResolver;
     private readonly Action<Action> _marshal;
     private readonly ILogger<S100DynamicSourceHost> _logger;
@@ -79,10 +79,9 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
     /// <summary>
     /// Creates a new dynamic-source host.
     /// </summary>
-    /// <param name="overlayHost">
-    /// Target overlay band. The map must already be initialised (basemap added)
-    /// before any source is registered when the host's overlay-insert policy
-    /// depends on it.
+    /// <param name="layerHost">
+    /// Target dynamic-feature band, which draws above the overlays and routes
+    /// and below the tools.
     /// </param>
     /// <param name="rendererResolver">
     /// Resolves an <see cref="IDynamicFeatureRenderer"/> for a source's
@@ -103,14 +102,14 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
     /// synchronous (used by tests).
     /// </param>
     public S100DynamicSourceHost(
-        IMapsuiOverlayLayerHost overlayHost,
+        IMapsuiDynamicFeatureLayerHost layerHost,
         Func<string?, IDynamicFeatureRenderer?>? rendererResolver = null,
         Action<Action>? marshal = null,
         ILogger<S100DynamicSourceHost>? logger = null,
         TimeSpan? coalesceWindow = null)
     {
-        ArgumentNullException.ThrowIfNull(overlayHost);
-        _overlayHost = overlayHost;
+        ArgumentNullException.ThrowIfNull(layerHost);
+        _layerHost = layerHost;
         _rendererResolver = rendererResolver ?? (static _ => null);
         _marshal = marshal ?? (static action => action());
         _logger = logger ?? NullLogger<S100DynamicSourceHost>.Instance;
@@ -121,7 +120,7 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
     /// Registers a source. Resolves <see cref="IDynamicFeatureRenderer"/> keyed
     /// by <c>source.Metadata.RendererKey</c>; falls back to the default renderer
     /// when the key is <see langword="null"/> or unresolved. The returned
-    /// <see cref="IDisposable"/> unregisters the source and detaches its overlay
+    /// <see cref="IDisposable"/> unregisters the source and detaches its
     /// layer when disposed.
     /// </summary>
     public IDisposable Register(IDynamicFeatureSource source)
@@ -159,7 +158,7 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
 
         _marshal(() =>
         {
-            _overlayHost.AddOverlayLayer(layer);
+            _layerHost.AddDynamicFeatureLayer(layer);
             Rebuild(registration);
             SourcesChanged?.Invoke();
         });
@@ -215,7 +214,7 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
     }
 
     /// <summary>
-    /// Unregisters all sources and detaches their overlay layers. Safe to call
+    /// Unregisters all sources and detaches their layers. Safe to call
     /// from any thread.
     /// </summary>
     public void Dispose()
@@ -461,7 +460,7 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
             }
             _host._marshal(() =>
             {
-                _host._overlayHost.RemoveOverlayLayer(Layer);
+                _host._layerHost.RemoveDynamicFeatureLayer(Layer);
                 _host.SourcesChanged?.Invoke();
             });
         }
@@ -470,7 +469,7 @@ public sealed class S100DynamicSourceHost : IDisposable, IS100DynamicSourceRegis
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
             Source.Changed -= OnChanged;
-            _host._marshal(() => _host._overlayHost.RemoveOverlayLayer(Layer));
+            _host._marshal(() => _host._layerHost.RemoveDynamicFeatureLayer(Layer));
         }
     }
 }

@@ -32,7 +32,7 @@ public static partial class S58Rules
             {
                 if (!S57ObjectCatalogue.Iho.TryGetAttribute(attribute.AttributeCode, out var definition)) continue;
                 if (!allowed.Contains(definition.Acronym))
-                    findings.Add(rule.Finding(doc, $"{Describe(feature)} has {definition.Acronym}, which S-57 Appendix A doesn't allow on {objectClass.Acronym}.", FeatureId(feature)));
+                    findings.Add(rule.AttributeFinding(doc, feature, definition.Acronym, $"{Describe(feature)} has {definition.Acronym}, which S-57 Appendix A doesn't allow on {objectClass.Acronym}."));
             }
         }
         return findings;
@@ -62,7 +62,7 @@ public static partial class S58Rules
                     || !S57AppendixA.AttributeTypes.TryGetValue(definition.Acronym, out var type)
                     || type is not ('F' or 'I')) continue;
                 if (NumericProblem(definition.Acronym, type, attribute.Value.Trim()) is { } problem)
-                    findings.Add(rule.Finding(doc, $"{Describe(feature)} has {definition.Acronym} = '{attribute.Value}', {problem}.", FeatureId(feature)));
+                    findings.Add(rule.AttributeFinding(doc, feature, definition.Acronym, $"{Describe(feature)} has {definition.Acronym} = '{attribute.Value}', {problem}."));
             }
         }
         return findings;

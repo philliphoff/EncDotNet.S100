@@ -97,7 +97,6 @@ public sealed class FeatureInformationReader : IDisposable
             FeatureTypeName = decoder?.ResolveFeatureTypeName(feature.FeatureType),
             Attributes = FeatureInfoBuilder.Build(
                 feature.Attributes,
-                feature.ComplexAttributes.Select(c => new FeatureInfoBuilder.ComplexAttributeRow(c.Code, c.SubAttributes)),
                 decoder),
             Geometry = feature.GeometryType,
         }, feature);

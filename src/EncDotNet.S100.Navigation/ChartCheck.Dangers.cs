@@ -159,7 +159,7 @@ public sealed partial class ChartCheck
 
             foreach (var s in _stations)
             {
-                if (danger.Surfaces.Count > 0 && PlanarGeometry.Contains(danger.Surfaces, s.Centre))
+                if (danger.Surfaces.Count > 0 && GeoGeometry.Contains(danger.Surfaces, s.Centre))
                 {
                     return (new Projection(s.Distance, 0), s.Centre);
                 }
@@ -185,7 +185,7 @@ public sealed partial class ChartCheck
 
                     for (var k = 0; k + 1 < _stations.Count; k++)
                     {
-                        if (PlanarGeometry.Intersect(_stations[k].Centre, _stations[k + 1].Centre, line[i], line[i + 1]) is { } u)
+                        if (GeoGeometry.Crossing(_stations[k].Centre, _stations[k + 1].Centre, line[i], line[i + 1])?.Fraction is { } u)
                         {
                             var d = Lerp(_stations[k].Distance, _stations[k + 1].Distance, u);
                             return (new Projection(d, 0), Lerp(_stations[k].Centre, _stations[k + 1].Centre, u));

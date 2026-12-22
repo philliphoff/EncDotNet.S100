@@ -29,9 +29,9 @@ public class S412DatasetReaderTests
         var feature = S412Dataset.Open(SampleFile).Features[0];
 
         // <windWarningThreshold code="3">storm force</windWarningThreshold>
-        Assert.Equal("3", feature.Attributes["windWarningThreshold"]);
-        Assert.Equal("8", feature.Attributes["beaufortForce"]);
-        Assert.Equal("stuff", feature.Attributes["weatherWarningNumber"]);
+        Assert.Equal("3", feature.Attributes.GetValueOrDefault("windWarningThreshold"));
+        Assert.Equal("8", feature.Attributes.GetValueOrDefault("beaufortForce"));
+        Assert.Equal("stuff", feature.Attributes.GetValueOrDefault("weatherWarningNumber"));
     }
 
     [Fact]
@@ -49,11 +49,11 @@ public class S412DatasetReaderTests
     {
         var feature = S412Dataset.Open(SampleFile).Features[0];
 
-        var range = Assert.Single(feature.ComplexAttributes, c => c.Code == "fixedDateRange");
-        Assert.Equal("2025-01-01", range.SubAttributes["dateStart"]);
-        Assert.Equal("20250101", range.SubAttributes["dateEnd"]);
-        Assert.Equal("0600", range.SubAttributes["timeOfDayStart"]);
-        Assert.Equal("1800", range.SubAttributes["timeOfDayEnd"]);
+        var range = Assert.Single(feature.Attributes.Complex, c => c.Code == "fixedDateRange");
+        Assert.Equal("2025-01-01", range.SubAttributes.GetValueOrDefault("dateStart"));
+        Assert.Equal("20250101", range.SubAttributes.GetValueOrDefault("dateEnd"));
+        Assert.Equal("0600", range.SubAttributes.GetValueOrDefault("timeOfDayStart"));
+        Assert.Equal("1800", range.SubAttributes.GetValueOrDefault("timeOfDayEnd"));
     }
 
     [Fact]
@@ -71,18 +71,18 @@ public class S412DatasetReaderTests
     {
         var info = S412Dataset.Open(SampleFile).InformationTypes[0];
 
-        var issuing = Assert.Single(info.ComplexAttributes, c => c.Code == "issuingService");
-        Assert.Equal("11", issuing.SubAttributes["metareaName"]);
-        Assert.Equal("UK", issuing.SubAttributes["countryName"]);
-        // The first of the repeated <information> wins the dotted key.
-        Assert.Equal("UK Met Office", issuing.SubAttributes["issuingServiceName.information.text"]);
+        var issuing = Assert.Single(info.Attributes.Complex, c => c.Code == "issuingService");
+        Assert.Equal("11", issuing.SubAttributes.GetValueOrDefault("metareaName"));
+        Assert.Equal("UK", issuing.SubAttributes.GetValueOrDefault("countryName"));
+        // A Part 13 attribute path reaches the first repeated <information>.
+        Assert.Equal("UK Met Office", issuing.SubAttributes.ResolvePath("issuingServiceName:1;information:1")?.GetValueOrDefault("text"));
 
-        var name = Assert.Single(issuing.Groups);
+        var name = Assert.Single(issuing.SubAttributes.Complex);
         Assert.Equal("issuingServiceName", name.Code);
         Assert.Collection(
-            name.Groups,
-            g => Assert.Equal("eng", g.SubAttributes["language"]),
-            g => Assert.Equal("Le bureau meteo", g.SubAttributes["text"]));
+            name.SubAttributes.Complex,
+            g => Assert.Equal("eng", g.SubAttributes.GetValueOrDefault("language")),
+            g => Assert.Equal("Le bureau meteo", g.SubAttributes.GetValueOrDefault("text")));
     }
 
     [Fact]

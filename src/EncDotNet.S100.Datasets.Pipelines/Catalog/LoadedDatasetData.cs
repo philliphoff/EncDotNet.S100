@@ -6,6 +6,7 @@ using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S111;
 using EncDotNet.S100.Datasets.S122;
+using EncDotNet.S100.Datasets.S123;
 using EncDotNet.S100.Datasets.S124;
 using EncDotNet.S100.Datasets.S125;
 using EncDotNet.S100.Datasets.S127;
@@ -92,6 +93,9 @@ public sealed record S128DatasetData(S128Dataset Model) : LoadedDatasetData;
 
 /// <summary>S-129 Under Keel Clearance typed model.</summary>
 public sealed record S129DatasetData(S129Dataset Model) : LoadedDatasetData;
+
+/// <summary>S-123 Marine Radio Services parsed model.</summary>
+public sealed record S123DatasetData(S123Dataset Model) : LoadedDatasetData;
 
 /// <summary>S-131 Marine Harbour Infrastructure typed model.</summary>
 public sealed record S131DatasetData(S131Dataset Model) : LoadedDatasetData;

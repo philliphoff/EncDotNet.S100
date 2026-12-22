@@ -1,5 +1,5 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.Datasets.S125.DataModel;
+using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Datasets.S125.Tests;
 
@@ -133,10 +133,9 @@ public class DataModelTests
                 Id = "buoyX",
                 FeatureType = "LateralBuoy",
                 GeometryType = EncDotNet.S100.Features.S100GeometryType.None,
-                Attributes = ReadOnlyDictionary<string, string>.Empty,
-                ComplexAttributes = [],
+                Attributes = S100AttributeSet.Empty,
                 InformationReferences = [
-                    new S125InformationReference { Role = "AtoNStatus", InformationRef = "missing" }],
+                    new GmlReference { Role = "AtoNStatus", Href = "#missing" }],
             }],
             InformationTypes = [],
         };

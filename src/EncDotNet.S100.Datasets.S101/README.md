@@ -57,17 +57,44 @@ detail.
   (`Feature.InteriorRings`) from the `RIAS` field (`USAG` = 2). A depth area
   encoded around islands (S-100 Part 10a surface topology) renders with the
   land cut out.
-- **`S101PortrayalCatalogue`**: the `IVectorPortrayalCatalogue`. It loads the
-  rules, symbols, line styles, area fills and colour palettes.
-- **`S101LuaRuleExecutor`**: the `ILuaVectorRuleExecutor` for S-101. It wraps
-  the product-neutral `LuaRuleExecutor` from `EncDotNet.S100.Core` and supplies
-  the S-101 parts: the `S101LuaDataProvider` host bridge, the bindings from
-  mariner settings to context parameters, a feature-anchor provider for
-  augmented line geometry, and the `SAFCON` contour label transform.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`). It loads the rules, symbols, line styles, area
+  fills and colour palettes. `S101DatasetProcessor` runs the Lua rules through
+  `S101LuaPortrayal.CreateRuleExecutor` when the catalogue is Lua (S-100
+  Part 9a), and the XSLT engine when it is XSLT (Part 9); alerts need a Lua
+  catalogue.
+- **`S101LuaPortrayal`**: builds the S-101 Lua pass from Core's
+  product-neutral parts. `CreateRuleExecutor` returns a `LuaRuleExecutor`
+  whose host is Core's `PortrayalLuaDataProvider` over the dataset's data view,
+  with the S-101 parts added: the bindings from mariner settings to context
+  parameters, a feature-anchor provider for augmented line geometry, a
+  spatial-reference resolver that honours curve masks, and the `SAFCON`
+  contour label transform. `CreateDataView` and `CreateDataProvider` expose
+  the pieces for hosts that build their own. Both `CreateRuleExecutor` and
+  `CreateDataView` take an optional `PortrayalWorkaroundSet`; without one they
+  match `S101PortrayalWorkarounds` for the feature catalogue's product.
+- **`S101PortrayalWorkarounds`**: the portrayal workarounds registered on the
+  S-101, S-401 and S-57 profiles. See
+  [Workarounds for the bundled Lua rules](#workarounds-for-the-bundled-lua-rules).
 - **`S101SoundingSampler`**: returns the charted sounding nearest to a WGS 84
   position. S-101 stores soundings as multipoint records (`RCNM` = 115) with
   many depths per feature, so the search compares individual depth points, not
   whole features. The viewer's depth pick report uses it.
+- **`S101VerticalClearances`**: reads a feature's `verticalClearanceFixed`,
+  `verticalClearanceClosed`, `verticalClearanceOpen` and
+  `verticalClearanceSafe` complexes as `S101VerticalClearance` records: the
+  value, `verticalClearanceUnlimited`, `verticalUncertainty.uncertaintyFixed`
+  and, from S-101 FC 2.1.0, the `datumDifferenceInformation` datum,
+  separation and station. It follows the record's `PAIX` structure, which
+  `S101VectorSource`'s flat attribute dictionary loses. `FeatureVerticalDatum`
+  reads the FC 2.0.0 `verticalDatum` that structures carried before 2.1.0.
+  The route check and the water level adjustment of clearances use it.
+- **`S101VerticalShift`**: the water level shifts a re-portrayal applies, per
+  feature and per sounding for depths and per feature and clearance complex
+  for vertical clearances. The data view `S101LuaPortrayal.CreateDataView`
+  builds applies it to simple attributes and to soundings, so the rules read
+  adjusted depths and `verticalClearanceValue`s and stay byte-identical
+  (S-100 Part 9a).
 - **`S101UpdateApplicator`** and **`S101Document.ApplyChanges`**: sequential
   update support.
 - **`S101LegacyFeatureNames`**: maps feature class names from earlier editions
@@ -158,14 +185,61 @@ See [Bringing S-57 into the pipeline](../../docs/s57-to-s101.md).
 The portrayal catalogues for S-101 Editions 2.0.0 and 2.1.0 are bundled, and
 2.1.0 is used unless a caller asks for another version (see
 [`content/S101`](../EncDotNet.S100.Specifications/content/S101/README.md)). Their
-Lua rules run through `S101LuaRuleExecutor` and `S101LuaDataProvider`.
+Lua rules run through the `LuaRuleExecutor` and `PortrayalLuaDataProvider` that
+`S101LuaPortrayal.CreateRuleExecutor` puts together; S-401 and S-57 (through
+its translation to S-101) use the same pass.
 
-`S101LuaRuleExecutor` sets the context parameters the catalogue declares from
+The executor sets the context parameters the catalogue declares from
 `MarinerSettings`. `PreferredLanguages`, an ordered list of ISO 639-2/T
 codes, is sent as the 2.1.0 parameter `PreferredLanguage`, a comma-separated
 list, and its first language as the 2.0.0 parameter `NationalLanguage`. `SafetyHeight` (default 20 m) is
 the 2.1.0 parameter at or below which a bridge span's vertical clearance raises
 the `NavHazard` alert (S-101 PC 2.1.0 `SpanFixed` and `SpanOpening` rules).
+
+`S101PortrayalDataView` is the dataset's `IPortrayalDataView` (see the
+[Core README](../EncDotNet.S100.Core/README.md#portrayal-data-view)). It
+reads the `S101Document` records in place: spatial records scale coordinates
+by the DSSI factors on access, and attribute paths are resolved over the
+record's ATTR fields. Feature external ids are the decimal RCID, as in
+drawing-instruction feature references; information types use
+`"150:RCID"`.
+
+The rules read the dataset through a decorator over that view, built once per
+executor and shared across its renders. It reports a feature's class name
+mapped to the catalogue's ([Feature names from earlier
+editions](#feature-names-from-earlier-editions)) and, for a water level
+adjustment, depths, clearances and soundings with the water level applied
+(`S101VerticalShift`). Everything else is the encoded data.
+
+Core's `PortrayalLuaDataProvider` implements the Part 13 host functions over
+the view (S-100 Part 13 §13-8.2). Lua names the features `1` to `N` in dataset
+order; `HostPortrayalEmit` turns the number back into the record id, so
+drawing instructions, pick, the instruction cache and alert and depth
+adjustment sessions keep using record ids. The provider runs Core's standard
+host shims (`PortrayalLuaShims`: the spatial-association and `HostGetSpatial`
+shims, `HostSpatialRelate` and `ContainsGuard`) before the S-101 patches, and
+evaluates `HostSpatialRelate` (§13-8.2.3.1) with Core's relate over the view.
+An association matches the role a rule names (Part 13 §13-8.2.1), and a
+spatial record returns its own information associations, such as
+`SpatialQuality`. The S-101 host this replaced (before #2088) ignored the role
+and returned no information associations for spatial records, so two kinds of
+output changed:
+
+- A curve or point whose `SpatialQuality` (`SpatialAssociation` /
+  `theQualityInformation`) has a `qualityOfHorizontalMeasurement` other than
+  1, 10 or 11 is now drawn as low accuracy, as S-52 has it: DEPCNT03 dashes
+  depth contours, DEPARE03 dashes safety-contour edges, QUALIN02 draws coastline
+  and land-area edges with `LOWACC21`, and QUAPNT02 adds `LOWACC01` to
+  obstructions and wrecks (2.1.0 catalogue; 2.0.0's WRECKS rule doesn't).
+- A rule that asks for one role no longer gets the feature's associations
+  under the other roles of the same association. For example, a light that
+  stands on a pile (`StructureEquipment` / `theStructure`) and carries a fog
+  signal (`theEquipment`) places its description by the fog signal's text
+  placement only, not the pile's.
+
+S-57 cells are unaffected by the first change: the translation to S-101 builds
+no information associations on spatial records. The synthetic cell
+`tests/datasets/S101/Synthetic/101AA00HA0001.000` exercises both changes.
 
 ### Masked curves
 
@@ -192,31 +266,49 @@ A feature without masks costs nothing more: `StrokeCurves` stays
 `null`, and nothing is built for it. A feature with masks looks each curve up
 in its own masks: a short list is scanned, a long one is put in a set once.
 
-### Patches to the bundled Lua rules
+### Workarounds for the bundled Lua rules
 
 The files in `content/S101/<version>/pc/` in `EncDotNet.S100.Specifications` are
 byte-identical to the IHO S-101 portrayal catalogue. When an upstream rule has
-a defect that breaks real cells, `S101LuaDataProvider` patches the affected
-global function after loading, through its ordered `PostLoadScripts`, instead
-of editing the catalogue. The current patches are:
+a defect that breaks real cells, a portrayal workaround in
+`S101PortrayalWorkarounds` corrects it instead of an edit to the catalogue. Each
+is a `PortrayalWorkaround` (from `EncDotNet.S100.Portrayals`) with an id, the
+reason, the upstream issue where there is one and the hook it uses. The
+engine-prelude (H2) workarounds patch the affected global function after the
+rules load, in order. The current workarounds are:
 
-- **`contains`**: defines a global function that the upstream rules use but
-  don't define.
-- **`GetFeatureName` and `PortrayFeatureName`**: the upstream rules only pick a
+- **`contains`** (Core's `PortrayalLuaShims.ContainsGuard`, run for every Lua
+  catalogue): defines a global function that the upstream rules use but don't
+  define.
+- **`GetFeatureName` and `PortrayFeatureName`** (`s101.feature-name-usage`,
+  H2, S-101 and S-401): the upstream rules only pick a
   name when both `name` and `nameUsage` are present, but the S-101 feature
   catalogue declares `nameUsage` as optional (`0..1`). Cells that omit it are
   valid but render without names. The patch treats a missing `nameUsage` as the
   default `1`, so area and point feature names (built-up areas, named sea
   areas, churches, and so on) are drawn. It matches languages in the order of
   `PreferredLanguage` (2.1.0) or, for a 2.0.0 catalogue, `NationalLanguage`.
-- **`SpanFixed` and `SpanOpening`** (2.1.0): the rules read
+- **`SpanFixed` and `SpanOpening`** (`s101.span-clearance-guard`, H2,
+  2.1.0): the rules read
   `verticalClearanceFixed.verticalClearanceValue` (and the closed and open
   clearances) without checking that the complex is present, so a span without
   a clearance fails and gets the default symbol. The patch passes the rule an
   empty complex in that case, and the span is drawn and raises `NavHazard` as
   the rule intends for an unknown clearance.
 
-A patch is removed when upstream fixes the defect.
+- **Legacy feature names** (`s101.legacy-feature-names`, data-view decorator,
+  H3): see [Feature names from earlier editions](#feature-names-from-earlier-editions).
+- **`SAFCON` contour labels** (`s101.safcon-label-merge`, instruction transform,
+  H5): `S101SafconTransform` merges the per-digit `SAFCON` label symbols into
+  one text label. This is a presentation choice rather than a catalogue defect.
+- **S-401 only** (`s401.waterway-profile-entry-point` and
+  `s401.communication-area-viewing-group`, H2): the `S401PortrayalPatches`
+  scripts, scoped to the S-401 catalogue.
+
+`PortrayalWorkaroundRegistryTests` in
+`EncDotNet.S100.Pipelines.Tests` fails when a bundled catalogue no longer has a
+defect, so the workaround can be removed.
+
 
 ### Portrayal trace messages
 
@@ -226,8 +318,8 @@ valueOfSounding or defaultClearanceDepth have a value" for an `Obstruction`,
 `Wreck` or `UnderwaterAwashRock` with no depth value. `main.lua` then uses the
 default symbology and the cell still renders. These messages aren't errors.
 
-`S101LuaDataProvider` sends all Lua and host trace output to the optional
-`trace` constructor parameter, an `Action<string>`. If you don't pass one,
+The host sends all Lua and host trace output to the optional `trace`
+parameter of `S101LuaPortrayal.CreateDataProvider`, an `Action<string>`. If you don't pass one,
 messages go to `System.Diagnostics.Trace`, which prints nothing unless a
 listener is attached. Pass your own action to capture them, for example behind
 a debug option or in tests. `s100 render … --debug` writes the `[Lua]` and
@@ -264,7 +356,9 @@ of complexes: `orientationValue` on `TidalStreamFloodEbb` and
 `multiplicityOfFeatures` complex. The data provider resolves a simple attribute
 at the top level of a feature even when the cell nests it in a complex, so a
 2.0.0 stream still draws its arrow at the encoded orientation. The mapping applies only where the portrayal
-asks for the feature code (`S101LuaDataProvider.HostFeatureGetCode`). The
+asks for the feature code (`HostFeatureGetCode`), through the
+`s101.legacy-feature-names` data-view decorator that
+`S101LuaPortrayal.CreateDataView` applies. The
 reader, vector source, validation and feature info keep the names as encoded.
 
 `MooringWarpingFacility` was removed in 2.0.0, so its mapping depends on
@@ -870,6 +964,12 @@ attributes on associations, the CRS records) or update records (#1827).
 its text is a question and producers encode multi-surface features;
 `100_0135` and `100_0136` wait until the writer writes whole curve segments.
 Part 17 (exchange sets) is #1827.
+
+`S158Part100Rules.CheckCoverage` and
+`S101DatasetRules.S158Part101CheckCoverage` count each catalogue's
+implemented checks by class, and `s100 validate --list-checks` prints them.
+The S-158:100 counts take every check S-158:101 §5 applies to S-101, Part 17
+included, and count a check in `CoveredBy` as implemented.
 
 An update instruction of `None` marks a record built in memory, such as the
 S-57 translator's output; the checks on update instructions skip it.

@@ -32,6 +32,15 @@ public sealed class S124Dataset
     /// </summary>
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
+    /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S124-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
     /// <summary>Feature instances contained in the dataset.</summary>
     public required IReadOnlyList<S124Feature> Features { get; init; }
 
@@ -108,11 +117,14 @@ public sealed class S124Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attribute groups keyed by code, each containing sub-attribute dictionaries.</summary>
-    public required IReadOnlyList<IS100ComplexAttribute> ComplexAttributes { get; init; }
+    /// <inheritdoc/>
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
     /// References to other features and information types resolved via
@@ -135,11 +147,11 @@ public sealed class S124InformationType : IS100InformationType
     /// <summary>The information type code (e.g. "NavwarnPreamble", "References", "SpatialQuality").</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S124ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <summary>
     /// References to other features and information types resolved via
@@ -148,26 +160,3 @@ public sealed class S124InformationType : IS100InformationType
     /// </summary>
     public IReadOnlyList<GmlReference> References { get; init; } = [];
 }
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S124ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-
-    /// <summary>
-    /// The nested complex sub-attributes, one per occurrence in document
-    /// order, each with its own leaf values (Edition 2.0.0, for example one
-    /// <c>information</c> per language inside <c>warningInformation</c>).
-    /// <see cref="SubAttributes"/> keeps only the first of a repeated one.
-    /// Empty when the attribute nests none.
-    /// </summary>
-    public IReadOnlyList<S124ComplexAttribute> Groups { get; init; } = [];
-}
-
-

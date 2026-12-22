@@ -31,6 +31,13 @@ public enum ChartedDepthKind
 
     /// <summary>The nearest S-101 <c>Sounding</c>.</summary>
     Sounding,
+
+    /// <summary>
+    /// A live sonar depth reduced to a vertical datum. It isn't charted: only
+    /// a <see cref="CompositeChartedDepthSource"/> with a fusion policy
+    /// returns it.
+    /// </summary>
+    LiveSonar,
 }
 
 /// <summary>A charted depth at a point and where it came from.</summary>
@@ -57,9 +64,9 @@ public sealed record ChartedDepth(
     double? SoundingDistanceMeters = null)
 {
     /// <summary>
-    /// <c>true</c> when the depth comes from S-101 rather than an S-102
-    /// surface. A vector depth is a band minimum or a single sounding, not a
-    /// surveyed surface, so the check marks it low confidence.
+    /// <c>true</c> when the depth doesn't come from an S-102 surface. An S-101
+    /// depth is a band minimum or a single sounding, and a live sonar depth
+    /// isn't surveyed, so the check marks them low confidence.
     /// </summary>
     public bool IsLowConfidence => Kind != ChartedDepthKind.Bathymetry;
 
@@ -110,6 +117,22 @@ public interface IChartedDepthSource
     /// <param name="position">The point, in WGS-84.</param>
     /// <returns>The depth, or <c>null</c>.</returns>
     ChartedDepth? SampleBathymetry(GeoPosition position);
+
+    /// <summary>
+    /// Every charted depth that covers a point, not only the one
+    /// <see cref="Sample(GeoPosition)"/> picks: each S-102 surface with a value
+    /// there, finest grid first, then each S-101 cell's shoalest dredged area
+    /// and depth area, or its nearest sounding where it has neither, finest
+    /// cell first. A host that lets its user choose a depth (an add-in's
+    /// <c>host.environment.v1</c>) reads this.
+    /// </summary>
+    /// <remarks>
+    /// The default returns <see cref="Sample(GeoPosition)"/>'s depth alone.
+    /// </remarks>
+    /// <param name="position">The point, in WGS-84.</param>
+    /// <returns>The depths, empty where none covers the point.</returns>
+    IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position) =>
+        Sample(position) is { } depth ? [depth] : [];
 
     /// <summary>
     /// The charted depth at every point of a regular grid, by the same

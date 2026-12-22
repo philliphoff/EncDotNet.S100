@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Datasets.S412.DataModel;
 
@@ -153,9 +154,9 @@ public sealed class S412MarineWeatherWarnings
 
     private static S412DataProvider ProjectDataProvider(S412InformationType info, ProjectionContext ctx)
     {
-        var issuing = Complex(info.ComplexAttributes, "issuingService");
-        var contact = Complex(info.ComplexAttributes, "contactInformation");
-        var preparation = Complex(info.ComplexAttributes, "preparationService");
+        var issuing = Complex(info.Attributes, "issuingService");
+        var contact = Complex(info.Attributes, "contactInformation");
+        var preparation = Complex(info.Attributes, "preparationService");
 
         return new S412DataProvider
         {
@@ -181,14 +182,14 @@ public sealed class S412MarineWeatherWarnings
     {
         var a = feature.Attributes;
         var common = new Common(
-            DateRange(Complex(feature.ComplexAttributes, "fixedDateRange"), feature.Id, ctx),
-            Texts(Complex(feature.ComplexAttributes, "weatherWarningMessage")),
-            ParseDate(a.GetValueOrDefault("issueDate"), feature.Id, "issueDate", ctx),
-            a.GetValueOrDefault("issueTime"),
-            a.GetValueOrDefault("weatherWarningNumber"),
-            ParseMoment(a.GetValueOrDefault("cancellationDate"), feature.Id, "cancellationDate", ctx),
-            ParseMoment(a.GetValueOrDefault("nextUpdateDateTime"), feature.Id, "nextUpdateDateTime", ctx),
-            a.GetValueOrDefault("interoperabilityIdentifier"),
+            DateRange(Complex(feature.Attributes, "fixedDateRange"), feature.Id, ctx),
+            Texts(Complex(feature.Attributes, "weatherWarningMessage")),
+            ParseDate(Value(a, "issueDate"), feature.Id, "issueDate", ctx),
+            Value(a, "issueTime"),
+            Value(a, "weatherWarningNumber"),
+            ParseMoment(Value(a, "cancellationDate"), feature.Id, "cancellationDate", ctx),
+            ParseMoment(Value(a, "nextUpdateDateTime"), feature.Id, "nextUpdateDateTime", ctx),
+            Value(a, "interoperabilityIdentifier"),
             ResolveProvider(feature, providers, ctx));
 
         switch (feature.FeatureType)
@@ -200,7 +201,7 @@ public sealed class S412MarineWeatherWarnings
                     Common = common,
                     Threshold = ParseEnum<S412WindWarningThreshold>(a, "windWarningThreshold", feature.Id, ctx),
                     BeaufortForce = ParseInt(a, "beaufortForce", feature.Id, ctx),
-                    MaximumWindSpeed = Texts(Complex(feature.ComplexAttributes, "maximumWindSpeed")),
+                    MaximumWindSpeed = Texts(Complex(feature.Attributes, "maximumWindSpeed")),
                 };
             case "SignificantWaveHeightWarning":
                 return new S412SignificantWaveHeightWarning
@@ -249,15 +250,15 @@ public sealed class S412MarineWeatherWarnings
         return null;
     }
 
-    private static S412FixedDateRange? DateRange(S412ComplexAttribute? range, string id, ProjectionContext ctx)
+    private static S412FixedDateRange? DateRange(S100Attribute? range, string id, ProjectionContext ctx)
     {
         if (range is null)
             return null;
 
-        var dateStart = range.SubAttributes.GetValueOrDefault("dateStart");
-        var dateEnd = range.SubAttributes.GetValueOrDefault("dateEnd");
-        var timeStart = range.SubAttributes.GetValueOrDefault("timeOfDayStart");
-        var timeEnd = range.SubAttributes.GetValueOrDefault("timeOfDayEnd");
+        var dateStart = Value(range.SubAttributes, "dateStart");
+        var dateEnd = Value(range.SubAttributes, "dateEnd");
+        var timeStart = Value(range.SubAttributes, "timeOfDayStart");
+        var timeEnd = Value(range.SubAttributes, "timeOfDayEnd");
 
         return new S412FixedDateRange
         {
@@ -316,10 +317,29 @@ public sealed class S412MarineWeatherWarnings
         return null;
     }
 
-    private static int? ParseInt(IReadOnlyDictionary<string, string> attributes, string code, string id, ProjectionContext ctx) =>
-        AttributeParser.TryParseInt(attributes.GetValueOrDefault(code), ctx, id, code);
+    private static int? ParseInt(S100AttributeSet attributes, string code, string id, ProjectionContext ctx) =>
+        AttributeParser.TryParseInt(Value(attributes, code), ctx, id, code);
 
-    private static TEnum? ParseEnum<TEnum>(IReadOnlyDictionary<string, string> attributes, string code, string id, ProjectionContext ctx)
+    /// <summary>
+    /// The first value of the simple attribute <paramref name="code"/>: an
+    /// enumeration's listed-value code when the producer gives one
+    /// (S-100 Part 10b §10b-8.2.4), else the text, trimmed.
+    /// </summary>
+    internal static string? Value(S100AttributeSet attributes, string code)
+    {
+        foreach (var attribute in attributes)
+        {
+            if (attribute.IsComplex || !string.Equals(attribute.Code, code, StringComparison.Ordinal))
+                continue;
+            var value = attribute.Value?.Trim();
+            if (!string.IsNullOrEmpty(value))
+                return value;
+        }
+
+        return null;
+    }
+
+    private static TEnum? ParseEnum<TEnum>(S100AttributeSet attributes, string code, string id, ProjectionContext ctx)
         where TEnum : struct, Enum
     {
         if (ParseInt(attributes, code, id, ctx) is not { } value)
@@ -331,30 +351,30 @@ public sealed class S412MarineWeatherWarnings
         return null;
     }
 
-    private static S412ComplexAttribute? Complex(IReadOnlyList<S412ComplexAttribute> attributes, string code) =>
-        attributes.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+    private static S100Attribute? Complex(S100AttributeSet attributes, string code) =>
+        attributes.Complex.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
 
-    private static string? Sub(S412ComplexAttribute? attribute, string code) =>
-        attribute?.SubAttributes.GetValueOrDefault(code);
+    private static string? Sub(S100Attribute? attribute, string code) =>
+        attribute is null ? null : Value(attribute.SubAttributes, code);
 
     // The texts of every <information> under the attribute, or under its
     // nested group <groupCode> (issuingServiceName holds information).
-    private static IReadOnlyList<S412Text> Texts(S412ComplexAttribute? attribute, string? groupCode = null)
+    private static IReadOnlyList<S412Text> Texts(S100Attribute? attribute, string? groupCode = null)
     {
         if (attribute is null)
             return [];
 
-        IEnumerable<S412ComplexAttribute> holders = groupCode is null
+        IEnumerable<S100Attribute> holders = groupCode is null
             ? [attribute]
-            : attribute.Groups.Where(g => string.Equals(g.Code, groupCode, StringComparison.OrdinalIgnoreCase));
+            : attribute.SubAttributes.Complex.Where(g => string.Equals(g.Code, groupCode, StringComparison.OrdinalIgnoreCase));
 
         return holders
-            .SelectMany(h => h.Groups)
+            .SelectMany(h => h.SubAttributes.Complex)
             .Where(g => string.Equals(g.Code, "information", StringComparison.OrdinalIgnoreCase))
             .Select(g => new S412Text(
-                g.SubAttributes.GetValueOrDefault("language"),
-                g.SubAttributes.GetValueOrDefault("text"),
-                g.SubAttributes.GetValueOrDefault("fileReference")))
+                Value(g.SubAttributes, "language"),
+                Value(g.SubAttributes, "text"),
+                Value(g.SubAttributes, "fileReference")))
             .ToList();
     }
 

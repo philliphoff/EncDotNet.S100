@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.Settings.AddinsSettingsPage"
+             x:DataType="vm:AddinsSettingsPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.addinCard">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="TextBlock.addinState">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="TextBlock.addinState.warning">
+            <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.addinState.error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.addinState.running">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessColor}" />
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Classes="settingsPage">
+            <StackPanel Spacing="3">
+                <TextBlock Classes="settingsPageTitle" Text="{x:Static loc:Strings.Settings_Category_Addins}" />
+                <TextBlock Classes="settingsPageHelp" Text="{x:Static loc:Strings.Settings_Category_Addins_Help}" />
+            </StackPanel>
+
+            <!-- Toolbar and add-ins folder path -->
+            <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="Outline" Content="{x:Static loc:Strings.Addins_Refresh}"
+                            Command="{Binding RefreshCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.Addins_RefreshTooltip}"
+                            AutomationProperties.AutomationId="Addins.Refresh"
+                            AutomationProperties.Name="{x:Static loc:Strings.Addins_Refresh}" />
+                    <Button Classes="Outline" Content="{x:Static loc:Strings.Addins_OpenFolder}"
+                            Command="{Binding OpenFolderCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.Addins_OpenFolderTooltip}"
+                            AutomationProperties.AutomationId="Addins.OpenFolder"
+                            AutomationProperties.Name="{x:Static loc:Strings.Addins_OpenFolder}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{x:Static loc:Strings.Addins_FolderLabel}" FontSize="12" Opacity="0.65" />
+                    <SelectableTextBlock Text="{Binding AddinsDirectory}" FontFamily="{StaticResource MonoFontFamily}"
+                                         FontSize="12" TextWrapping="Wrap"
+                                         AutomationProperties.AutomationId="Addins.Directory" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Empty state -->
+            <Border IsVisible="{Binding !HasItems}"
+                    BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="14,12"
+                    AutomationProperties.AutomationId="Addins.Empty">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.Addins_EmptyTitle}" FontWeight="SemiBold" FontSize="13" />
+                    <TextBlock Text="{Binding EmptyText}" Classes="settingsHelp" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Discovered add-ins across all capabilities -->
+            <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}"
+                          AutomationProperties.AutomationId="Addins.List">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AddinSettingsItemViewModel">
+                        <Border Classes="addinCard" AutomationProperties.AutomationId="Addins.Row">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <ic:FluentIcon Icon="PuzzlePiece" FontSize="18" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                <StackPanel Grid.Column="1" Spacing="3">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding VersionText}" FontSize="12" Opacity="0.65" VerticalAlignment="Center"
+                                                   IsVisible="{Binding HasVersion}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="addinState" Text="{Binding StateText}"
+                                               Classes.warning="{Binding IsWarning}"
+                                               Classes.error="{Binding IsError}"
+                                               Classes.running="{Binding IsRunning}" />
+                                    <TextBlock Text="{Binding Publisher}" FontSize="12" Opacity="0.7" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasServices}">
+                                        <TextBlock Text="{x:Static loc:Strings.Addins_ServicesLabel}" FontSize="12" Opacity="0.65" />
+                                        <TextBlock Text="{Binding ServicesSummary}" FontSize="12" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <SelectableTextBlock Text="{Binding Location}" FontFamily="{StaticResource MonoFontFamily}"
+                                                         FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
+                                    <ToggleSwitch IsVisible="{Binding OffersAlerts}"
+                                                  IsEnabled="{Binding CanRaiseAlerts}"
+                                                  IsChecked="{Binding RaiseAlerts}"
+                                                  OnContent="{x:Static loc:Strings.Addins_RaiseAlerts}"
+                                                  OffContent="{x:Static loc:Strings.Addins_RaiseAlerts}"
+                                                  ToolTip.Tip="{x:Static loc:Strings.Addins_RaiseAlertsTooltip}"
+                                                  AutomationProperties.AutomationId="Addins.Row.RaiseAlerts"
+                                                  AutomationProperties.Name="{x:Static loc:Strings.Addins_RaiseAlerts}"
+                                                  AutomationProperties.HelpText="{x:Static loc:Strings.Addins_RaiseAlertsTooltip}" />
+                                    <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
+                                               Foreground="{DynamicResource ErrorColor}" FontSize="12" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                    <Button Classes="Outline" IsVisible="{Binding CanReview}"
+                                            Content="{x:Static loc:Strings.Addins_Action_Review}"
+                                            Command="{Binding ReviewCommand}"
+                                            AutomationProperties.AutomationId="Addins.Row.Review" />
+                                    <Button Classes="Outline" IsVisible="{Binding CanShowDetails}"
+                                            Content="{x:Static loc:Strings.Addins_Action_Details}"
+                                            Command="{Binding ReviewCommand}"
+                                            AutomationProperties.AutomationId="Addins.Row.Details" />
+                                    <Button Classes="Outline" IsVisible="{Binding CanRevoke}"
+                                            Content="{x:Static loc:Strings.Addins_Action_Revoke}"
+                                            Command="{Binding RevokeCommand}"
+                                            AutomationProperties.AutomationId="Addins.Row.Revoke" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

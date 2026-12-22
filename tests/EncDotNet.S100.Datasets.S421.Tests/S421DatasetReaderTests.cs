@@ -47,9 +47,9 @@ public class S421DatasetReaderTests
     {
         var ds = Load("RTE-TEST-GMIN.s421.gml");
         var route = ds.Features.Single(f => f.FeatureType == "Route");
-        Assert.Equal("1.0", route.Attributes["routeFormatVersion"]);
-        Assert.Equal("GMINI.00001", route.Attributes["routeID"]);
-        Assert.Equal("1", route.Attributes["routeEditionNo"]);
+        Assert.Equal("1.0", route.Attributes.GetValueOrDefault("routeFormatVersion"));
+        Assert.Equal("GMINI.00001", route.Attributes.GetValueOrDefault("routeID"));
+        Assert.Equal("1", route.Attributes.GetValueOrDefault("routeEditionNo"));
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class S421DatasetReaderTests
         var ds = Load("RTE-TEST-GMIN.s421.gml");
         var info = ds.InformationTypes.Single(i => i.TypeCode == "RouteInfo");
         Assert.Equal("RTE.INFO", info.Id);
-        Assert.Equal("Basic.Implementation", info.Attributes["routeInfoName"]);
-        Assert.Equal("265425000", info.Attributes["routeInfoVesselMMSI"]);
+        Assert.Equal("Basic.Implementation", info.Attributes.GetValueOrDefault("routeInfoName"));
+        Assert.Equal("265425000", info.Attributes.GetValueOrDefault("routeInfoVesselMMSI"));
     }
 
     [Fact]
@@ -89,9 +89,9 @@ public class S421DatasetReaderTests
     {
         var ds = Load("RTE-TEST-GMIN.s421.gml");
         var wp = ds.Features.Single(f => f.Id == "RTE.WPT.1");
-        Assert.Equal("1", wp.Attributes["routeWaypointID"]);
-        Assert.Equal("WP Name 1", wp.Attributes["routeWaypointName"]);
-        Assert.Equal("0.7", wp.Attributes["routeWaypointTurnRadius"]);
+        Assert.Equal("1", wp.Attributes.GetValueOrDefault("routeWaypointID"));
+        Assert.Equal("WP Name 1", wp.Attributes.GetValueOrDefault("routeWaypointName"));
+        Assert.Equal("0.7", wp.Attributes.GetValueOrDefault("routeWaypointTurnRadius"));
     }
 
     [Fact]
@@ -133,8 +133,8 @@ public class S421DatasetReaderTests
     {
         var ds = Load("RTE-TEST-GFULL.s421.gml");
         var info = ds.InformationTypes.Single(i => i.TypeCode == "RouteInfo");
-        Assert.Equal("BALTIC BRIGHT", info.Attributes["routeInfoVesselName"]);
-        Assert.Equal("9129263", info.Attributes["routeInfoVesselIMO"]);
-        Assert.Equal("SIHZ", info.Attributes["routeInfoVesselCallsign"]);
+        Assert.Equal("BALTIC BRIGHT", info.Attributes.GetValueOrDefault("routeInfoVesselName"));
+        Assert.Equal("9129263", info.Attributes.GetValueOrDefault("routeInfoVesselIMO"));
+        Assert.Equal("SIHZ", info.Attributes.GetValueOrDefault("routeInfoVesselCallsign"));
     }
 }

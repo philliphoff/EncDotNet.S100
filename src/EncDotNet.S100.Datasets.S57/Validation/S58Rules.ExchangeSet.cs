@@ -474,6 +474,7 @@ public static partial class S58Rules
         ArgumentNullException.ThrowIfNull(exchangeSet);
         var findings = new List<ValidationFinding>();
         var rules = new HashSet<string>(StringComparer.Ordinal);
+        var emitting = new List<ValidationRuleInfo>();
 
         Add(ExchangeSetRules.Run(exchangeSet, context), ExchangeSetRules.Rules.Select(r => r.RuleId));
 
@@ -522,11 +523,15 @@ public static partial class S58Rules
             Add(cellReport with { Findings = [.. cellReport.Findings.Select(f => f with { DatasetId = cell.Base.Name })] }, Default.Rules.Select(r => r.RuleId));
         }
 
-        return new ValidationReport(findings, rules.Count, findings.Select(f => f.RuleId).Distinct(StringComparer.Ordinal).Count());
+        return new ValidationReport(findings, rules.Count, findings.Select(f => f.RuleId).Distinct(StringComparer.Ordinal).Count())
+        {
+            Rules = [.. emitting.DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
+        };
 
         void Add(ValidationReport report, IEnumerable<string> ruleIds)
         {
             findings.AddRange(report.Findings);
+            emitting.AddRange(report.Rules);
             rules.UnionWith(ruleIds);
         }
     }
@@ -702,7 +707,7 @@ public static partial class S58Rules
         var check = S58Checks.ById[checkId];
         var rule = new CheckRule($"S58-{checkId}", Severity(check.Class));
         return ValidationRuleBuilder.RuleFor<S58ExchangeSet>(rule.RuleId)
-            .WithDescription($"S-58 Ed {Edition} check {checkId} ({check.Clause}).")
+            .WithDescription(S58RuleDescriptions.For(checkId))
             .WithSeverity(rule.Severity)
             .WithSourceCheck(new ValidationCheckReference(Standard, Edition, checkId, check.Clause))
             .Yield((set, _) => evaluate(set, rule))

@@ -22,6 +22,8 @@
                      and the map stamp. White at 72 % by day; dark ink at 72 %
                      (inherited by Dusk and Night). -->
                 <ResourceDictionary x:Key="Light">
+                    <!-- A Critical finding's glyph (validation-findings-ux D17). -->
+                    <SolidColorBrush x:Key="ValidationCriticalGlyphBrush" Color="#750B1C" />
                     <SolidColorBrush x:Key="MapOverlaySurfaceBrush" Color="#B8FFFFFF" />
                     <!-- The Time HUD message chip's warning and error tints (time-overlays D11). -->
                     <SolidColorBrush x:Key="MapOverlayWarningTintBrush" Color="#D1FFFBEB" />
@@ -37,8 +39,18 @@
                     <SolidColorBrush x:Key="DepthBasisCautionBackgroundBrush" Color="#1FD97706" />
                     <SolidColorBrush x:Key="DepthBasisCautionBorderBrush" Color="#80D97706" />
                     <SolidColorBrush x:Key="DepthBasisCautionForegroundBrush" Color="#B45309" />
+                    <!-- Close approaches: the fill white text sits on, and text and outlines on the chrome. -->
+                    <SolidColorBrush x:Key="TrafficAlertBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#B91C1C" />
+                    <!-- Own ship (own-ship UX design P5a, P9): its orange ink, and port red / starboard green keys. -->
+                    <SolidColorBrush x:Key="OwnShipAccentBrush" Color="#EA580C" />
+                    <SolidColorBrush x:Key="OwnShipChipBackgroundBrush" Color="#1FEA580C" />
+                    <SolidColorBrush x:Key="OwnShipPortBrush" Color="#DC2626" />
+                    <SolidColorBrush x:Key="OwnShipStarboardBrush" Color="#15803D" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
+                    <!-- #750B1C is about 1.75:1 on dark chrome; this red reads (D17). -->
+                    <SolidColorBrush x:Key="ValidationCriticalGlyphBrush" Color="#F1707B" />
                     <SolidColorBrush x:Key="MapOverlaySurfaceBrush" Color="#B818181B" />
                     <!-- The Time HUD message chip's warning and error tints (time-overlays D11). -->
                     <SolidColorBrush x:Key="MapOverlayWarningTintBrush" Color="#B8451A03" />
@@ -54,6 +66,14 @@
                     <SolidColorBrush x:Key="DepthBasisCautionBackgroundBrush" Color="#2EF59E0B" />
                     <SolidColorBrush x:Key="DepthBasisCautionBorderBrush" Color="#80F59E0B" />
                     <SolidColorBrush x:Key="DepthBasisCautionForegroundBrush" Color="#FCD34D" />
+                    <!-- Close approaches: the fill white text sits on, and text and outlines on the chrome. -->
+                    <SolidColorBrush x:Key="TrafficAlertBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#FCA5A5" />
+                    <!-- Own ship (own-ship UX design P5a, P9): its orange ink, and port red / starboard green keys. -->
+                    <SolidColorBrush x:Key="OwnShipAccentBrush" Color="#FB923C" />
+                    <SolidColorBrush x:Key="OwnShipChipBackgroundBrush" Color="#2EFB923C" />
+                    <SolidColorBrush x:Key="OwnShipPortBrush" Color="#F87171" />
+                    <SolidColorBrush x:Key="OwnShipStarboardBrush" Color="#4ADE80" />
                 </ResourceDictionary>
                 <!--
                   S-100 Night chrome variant. Inherits from ShadUI's
@@ -221,10 +241,12 @@
 
         <!-- The AML tag and protective-marking chips (#1236). -->
         <StyleInclude Source="avares://SoundCharts/Views/AmlChips.axaml" />
+        <StyleInclude Source="avares://SoundCharts/Views/VesselTagChips.axaml" />
         <StyleInclude Source="avares://SoundCharts/Views/PaneChip.axaml" />
 
         <!-- Segmented controls, kind tags and toolbar icon buttons, shared across the viewer. -->
         <StyleInclude Source="avares://SoundCharts/Views/PanelStyles.axaml" />
+        <StyleInclude Source="avares://SoundCharts/Views/OwnShipStyles.axaml" />
         <StyleInclude Source="avares://SoundCharts/Views/ReferenceTerm.axaml" />
 
         <!--

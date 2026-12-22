@@ -34,6 +34,31 @@ public interface IAreaFilteredDynamicSource : IDynamicFeatureSource
 }
 
 /// <summary>
+/// A source that can fetch several separate areas, such as AIS for the area in
+/// view and for the water around own ship, wherever the view is.
+/// </summary>
+public interface IMultiAreaDynamicSource : IAreaFilteredDynamicSource
+{
+    /// <summary>Sets the areas to fetch, replacing the last ones.</summary>
+    /// <param name="areas">The areas, at least one. A box may cross the antimeridian.</param>
+    void UpdateAreas(IReadOnlyList<BoundingBox> areas);
+}
+
+/// <summary>
+/// A source that tracks specific vessels by MMSI regardless of the area in
+/// view, so pinned targets keep updating even when panned away or zoomed out.
+/// </summary>
+public interface IPinnedTargetsDynamicSource : IDynamicFeatureSource
+{
+    /// <summary>
+    /// Sets the pinned vessel MMSIs, replacing the previous set. Pass an empty
+    /// collection to clear all pinned targets.
+    /// </summary>
+    /// <param name="mmsis">The MMSIs to keep pinned.</param>
+    void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis);
+}
+
+/// <summary>
 /// A source that reports its last failure, such as a feed whose last fetch
 /// failed, so a host can say it's failing rather than only quiet.
 /// </summary>

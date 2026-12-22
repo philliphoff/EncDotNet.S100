@@ -297,6 +297,12 @@ Each fix below is an engine change that keeps one pane exactly as it is.
   the weather processors samples at the time it is given, without
   `SelectTime` on the shared source, or takes the processor's render gate.
   The station series' selected time is passed in, not kept.
+- **Vector picks go through the render (#1809).** A render's
+  `DrawnFeatures` hit-tests, locates and describes the features it drew, so
+  S-412, CAP, S-124, surface analysis, tropical cyclone and AML picks answer
+  for the picked pane. The processors keep no last-render state for picks.
+  The exception is AML's drawing priorities in the catalog payload, which
+  MCP identify reads: they're still the last render's.
 - **Weather steps.** The decoded-step LRU grows to two steps per pane
   (four by default).
 - **The suppression memo** keeps one entry per (base scene, suppressed
@@ -327,6 +333,16 @@ time. So the adjustment is per map; the setting isn't.
   that pane's applied adjustment (D27).
 - The station the adjustment uses is the one in that pane's view
   (`TidePredictionsInViewSource.For(view)`), which is per pane already.
+- A pane's re-draw re-portrays its depth features and can take many
+  seconds. #1836 found that cancelling it for each new time meant no
+  re-draw landed while the time kept moving (a Live tick, linked steps),
+  and that a cancelled pass kept running in Lua. So
+  `ViewerPresentationCoordinator` keeps one re-draw in flight per map and
+  then draws that map's latest request. `MarkApplied` accepts any of a
+  map's requests newer than the one it last drew, so DEPTHS moves forward
+  with each re-draw and never back, and `IsUpdatingIn(map)` drives its
+  "· updating" suffix. `LuaPortrayalSession.Portray` takes a token, checked
+  per feature, so a superseded re-portrayal stops.
 
 With the adjustment on, a pane at low water and a pane at high water
 share no S-101 or S-102 tiles in the adjustment's footprint. That is the
@@ -393,7 +409,7 @@ the link toggle `Timeline.LinkTimes`, and the chip
 | Overlay | Step 3 |
 |---|---|
 | Adjusted-area edge | Each pane, from its own applied adjustment (§2.5) |
-| Tide stations | Each pane, values at its own time. As built (#1803): the stations are one live dataset drawn in every session, so instead of one overlay per pane the tide and current sources are `ITimeDependentDynamicSource`s, each map's entry gets its `PortrayalTimeIn`, and `DynamicSourceProcessor` draws `FeaturesAt` that time. The stations in view still follow the active pane's viewport |
+| Tide stations | Each pane, values at its own time. As built (#1803): the stations are one live dataset drawn in every session, so instead of one overlay per pane the tide and current sources are `ITimeDependentDynamicSource`s, each map's entry gets its `PortrayalTimeIn`, and `DynamicSourceProcessor` draws `FeaturesAt` that time. Each pane draws the stations in its own view (#1836): `RenderContext.MapId` names the pane, and the sources keep every pane's viewport |
 | Map stamp | Each pane not in real time (§2.6) |
 | Pick highlight | Ghost where the feature isn't drawn at the pane's time (§2.8) |
 | AIS and own ship | Every pane, live, unchanged. They never read the view time |

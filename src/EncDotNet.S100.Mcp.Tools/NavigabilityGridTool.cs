@@ -404,6 +404,7 @@ public sealed class NavigabilityGridTool
         ChartedDepthKind.Bathymetry => "bathymetry",
         ChartedDepthKind.DredgedArea => "dredged_area",
         ChartedDepthKind.DepthArea => "depth_area",
+        ChartedDepthKind.LiveSonar => "live_sonar",
         _ => "sounding",
     };
 

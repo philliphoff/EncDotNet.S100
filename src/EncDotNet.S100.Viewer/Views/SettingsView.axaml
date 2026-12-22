@@ -31,6 +31,9 @@
         <DataTemplate DataType="vm:IntegrationsSettingsPageViewModel">
             <settings:IntegrationsSettingsPage />
         </DataTemplate>
+        <DataTemplate DataType="vm:AddinsSettingsPageViewModel">
+            <settings:AddinsSettingsPage />
+        </DataTemplate>
         <DataTemplate DataType="keys:KeysAndCertificatesViewModel">
             <settings:KeysAndCertificatesSettingsPage />
         </DataTemplate>

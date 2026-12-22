@@ -47,9 +47,9 @@ foreach (var diagnostic in diagnostics)
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S122Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. **`S122ComplexAttribute`** holds a complex
-  attribute's sub-attributes. The geometry kind is the shared
+- **`S122Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`, with repeated values and nested complex attributes
+  kept) and references (`GmlReference`). The geometry kind is the shared
   `S100GeometryType` enum from `EncDotNet.S100.Core`.
 - **`S122InformationType`**: an information type without geometry, such as
   `Authority`, `Regulations` or `SpatialQuality`.
@@ -57,8 +57,10 @@ foreach (var diagnostic in diagnostics)
   [Typed data model](#typed-data-model).
 - **`S122MarineProtectedAreaRules`**: the validation rule set. See
   [Validate](#validate).
-- **`S122PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader extracts the features `MarineProtectedArea`, `RestrictedArea`,
 `VesselTrafficServiceArea`, `DataCoverage`, `InformationArea`,
@@ -118,6 +120,7 @@ foreach (var finding in report.Findings)
 | `S122-R-6.2` | Error | Information type `gml:id` values are unique within the dataset. |
 | `S122-R-7.1` | Warning | `scaleMinimum`, when present, is a positive denominator (at least 1). |
 | `S122-R-9.1` | Warning | `productIdentifier`, when present, starts with `S-122`. |
+| `S122-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as an S-122
 restricted area that overlaps an S-101 routing zone, aren't included. A
@@ -126,11 +129,30 @@ rule that needs other datasets would reach them through
 
 ## Portrayal
 
-The S-122 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
-`S122Dataset` to S-100 Part 9 FeatureXML with the shared
-`GmlFeatureXmlSource<TFeature>` from `EncDotNet.S100.Core`, then runs the
-bundled S-122 portrayal catalogue (edition 2.0.0) over it. There's no
-S-122-specific FeatureXML source type.
+The bundled S-122 portrayal catalogue (edition 2.0.0) is the upstream Lua
+catalogue (S-100 Part 9a): `main.lua` dispatches each feature to the rule
+file named after its type code, and `Default.lua` draws a feature whose rule
+fails. The S-122 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs
+it through the generic Lua host, `PortrayalLuaDataProvider` over
+`GmlPortrayalDataView` (both in `EncDotNet.S100.Core`). There's no
+S-122-specific portrayal code. The processor needs an `ILuaEngine`; the
+product registration passes the factory's engine.
+
+The rules draw each area's boundary as a dashed `CHGRN` line, with the
+`MPAPoint`, `MPAInfare` or `MPAVTS` symbol for marine protected areas,
+information areas and vessel traffic service areas. They draw no area fills.
+`DataCoverage` and `QualityOfNonBathymetricData` produce null instructions,
+and `TextPlacement` draws nothing yet (its rule is a stub upstream). A feature
+name with `nameUsage` 1 is drawn as text, and a feature with a
+`fixedDateRange` or `periodicDateRange` gets that date range on its drawing
+instructions.
+
+> [!NOTE]
+> The shared rules add the `CHDATD01` (date-dependent) and `INFORM01`
+> (nautical information) symbols, which the S-122 catalogue doesn't bundle,
+> so those symbols aren't drawn. `INFORM01` never appears for S-122 data in
+> any case: the rules look for an `information` attribute, and S-122
+> `NauticalInformation` carries `textContent` instead.
 
 > [!NOTE]
 > Only the Day palette is available for S-122. The bundled catalogue's

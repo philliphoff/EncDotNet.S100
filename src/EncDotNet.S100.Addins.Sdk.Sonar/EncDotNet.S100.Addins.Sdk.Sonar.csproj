@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>The sonar.provider.v1 capability for EncDotNet.S100 add-ins written with EncDotNet.S100.Addins.Sdk: SonarProvider&lt;TOptions&gt;, its session, and the ping records.</Description>
+    <PackageTags>S-100;addins;plugins;gRPC;SDK;sonar;echo-sounder;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Sdk.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

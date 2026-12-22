@@ -141,7 +141,7 @@ surface isolines (0.5 m, or 0.25 m when the range is under 1 m) in one
 ink colour per Day/Dusk/Night palette, labelled as SoundCharts
 portrayal (`S100Products.S104Portrayal`).
 - Do **not** invent an IHO-shaped PC: `src/EncDotNet.S100.Specifications/
-  content/S104/pc/` stays `.gitkeep`-only until IHO publishes one.
+  content/S104/2.0.0/pc/` stays `.gitkeep`-only until IHO publishes one.
 - No colour fills, no red, green, magenta or depth blues: they compete
   with the ENC. Colour encodes neither trend nor height.
 - Built with the `EncDotNet.S100.Portrayals.Application` toolkit: colours

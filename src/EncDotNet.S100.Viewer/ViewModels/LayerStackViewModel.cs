@@ -90,6 +90,7 @@ internal sealed class LayerStackViewModel : ViewModelBase
     private readonly Action<string>? _showLegend;
     private readonly Func<string, string?>? _dynamicLegend;
     private readonly DatasetsViewModel? _datasets;
+    private readonly IReadOnlyList<ILayerStackOverlay> _overlays;
 
     public LayerStackViewModel(
         IDatasetLoaderService loader,
@@ -97,10 +98,14 @@ internal sealed class LayerStackViewModel : ViewModelBase
         ITimeFormatProvider? timeFormat,
         Services.DisplayCombinations.DisplayCombinationService? displayCombinations,
         DatasetsViewModel? datasets,
-        LegendService? legend)
+        LegendService? legend,
+        IEnumerable<ILayerStackOverlay>? overlays = null)
     {
         ArgumentNullException.ThrowIfNull(loader);
         _loader = loader;
+        _overlays = overlays?.ToArray() ?? [];
+        foreach (var overlay in _overlays)
+            overlay.Changed += (_, _) => OnLayerStackChanged();
         _datasets = datasets;
         if (displayCombinations is not null && datasets is not null)
         {
@@ -181,7 +186,10 @@ internal sealed class LayerStackViewModel : ViewModelBase
                 .OrderByDescending(info => info.WithinPlanePriority)
                 .ToList();
 
-            if (planeEntriesList.Count == 0 && dynamicForPlane.Count == 0 && !_showEmptyPlanes)
+            // The viewer's own overlays (watch areas) in their plane, while they have something to draw.
+            var overlaysForPlane = _overlays.Where(o => o.Plane == plane && o.IsAvailable).ToList();
+
+            if (planeEntriesList.Count == 0 && dynamicForPlane.Count == 0 && overlaysForPlane.Count == 0 && !_showEmptyPlanes)
                 continue;
 
             // Dataset rows: highest WithinPlanePriority first so the
@@ -199,7 +207,10 @@ internal sealed class LayerStackViewModel : ViewModelBase
             var dynamicChildren = dynamicForPlane
                 .Select(info => (ViewModelBase)new LayerStackDynamicEntryViewModel(_dynamicSources!, info, _dynamicLegend?.Invoke(info.Id), _showLegend));
 
-            var children = datasetChildren.Concat(dynamicChildren).ToList();
+            var overlayChildren = overlaysForPlane
+                .Select(o => (ViewModelBase)new LayerStackOverlayEntryViewModel(o));
+
+            var children = datasetChildren.Concat(dynamicChildren).Concat(overlayChildren).ToList();
 
             var isExpanded = !_planeExpansion.TryGetValue(plane, out var prev) || prev;
             var vm = new LayerStackPlaneViewModel(plane, children, isExpanded);
@@ -462,4 +473,47 @@ internal sealed class LayerStackEntryViewModel : ViewModelBase
     /// </summary>
     public string ActiveTooltip =>
         _inactiveReason?.Invoke(Entry.SourceDatasetId) ?? Strings.LayerStack_ActiveTooltip;
+}
+
+/// <summary>
+/// One row of a viewer-drawn overlay (<see cref="ILayerStackOverlay"/>), such
+/// as the watch areas: its name, a line about it, and a checkbox that shows
+/// or hides it.
+/// </summary>
+internal sealed class LayerStackOverlayEntryViewModel : ViewModelBase
+{
+    private readonly ILayerStackOverlay _overlay;
+
+    /// <summary>Creates the row.</summary>
+    /// <param name="overlay">The overlay.</param>
+    public LayerStackOverlayEntryViewModel(ILayerStackOverlay overlay)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        _overlay = overlay;
+    }
+
+    /// <summary>The row's name.</summary>
+    public string DisplayName => _overlay.DisplayName;
+
+    /// <summary>The line under the name.</summary>
+    public string? Description => _overlay.Description;
+
+    /// <summary>Whether there's a line under the name.</summary>
+    public bool HasDescription => !string.IsNullOrEmpty(Description);
+
+    /// <summary>The checkbox's automation id, <c>LayerStack.Overlay.{Id}.Active</c>.</summary>
+    public string AutomationId => $"LayerStack.Overlay.{_overlay.Id}.Active";
+
+    /// <summary>Whether the overlay is drawn.</summary>
+    public bool IsActive
+    {
+        get => _overlay.IsVisible;
+        set
+        {
+            if (_overlay.IsVisible == value)
+                return;
+            _overlay.IsVisible = value;
+            OnPropertyChanged();
+        }
+    }
 }

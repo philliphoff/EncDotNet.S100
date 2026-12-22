@@ -5,16 +5,16 @@ using EncDotNet.S100.Datasets.S421;
 using EncDotNet.S100.Datasets.S421.DataModel;
 using EncDotNet.S100.Datasets.S421.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// <see cref="IDatasetProcessor"/> for IHO S-421 Route Plan GML datasets.
-/// Drives the standard S-100 Part 9 XSLT vector portrayal pipeline inherited
-/// from <see cref="GmlDatasetProcessorBase{TFeature}"/> and exposes route
+/// Drives the S-100 vector portrayal pipeline (Part 9 XSLT or Part 9a Lua, whichever the catalogue uses) inherited
+/// from <see cref="VectorDatasetProcessor{TFeature}"/> and exposes route
 /// xlink references as navigable links in pick reports.
 /// </summary>
 /// <remarks>
@@ -22,7 +22,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// (used by <see cref="DatasetPipelineFactory"/>) rather than constructed
 /// directly.
 /// </remarks>
-public sealed class S421DatasetProcessor : GmlDatasetProcessorBase<S421Feature>
+public sealed class S421DatasetProcessor : VectorDatasetProcessor<S421Feature>
 {
     private readonly S421Dataset _dataset;
     private ValidationReport? _validationReport;
@@ -31,6 +31,9 @@ public sealed class S421DatasetProcessor : GmlDatasetProcessorBase<S421Feature>
     protected override string ProductDescription => "Route Plan";
     /// <inheritdoc />
     protected override IReadOnlyList<S421Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S421DatasetData(_dataset);
@@ -56,12 +59,23 @@ public sealed class S421DatasetProcessor : GmlDatasetProcessorBase<S421Feature>
     /// Optional source of the S-421 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
+    /// </param>
     public S421DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -75,13 +89,17 @@ public sealed class S421DatasetProcessor : GmlDatasetProcessorBase<S421Feature>
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -90,13 +108,18 @@ public sealed class S421DatasetProcessor : GmlDatasetProcessorBase<S421Feature>
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            new S421PortrayalCatalogue(catalogueManager.GetProvider("S-421")),
-            featureCatalogueManager?.GetDecoder("S-421"),
+            PortrayalProfiles.S421,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-421")
+            "S-421",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -108,10 +131,6 @@ public sealed class S421DatasetProcessor : GmlDatasetProcessorBase<S421Feature>
 
         SetAxisOrder(_dataset.AxisOrder);
     }
-
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new S421FeatureXmlSource(_dataset);
 
     /// <inheritdoc />
     protected override IReadOnlyList<FeatureReference> BuildFeatureReferences(S421Feature feature)

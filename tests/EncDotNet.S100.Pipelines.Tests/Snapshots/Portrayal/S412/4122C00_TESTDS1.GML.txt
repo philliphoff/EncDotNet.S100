@@ -1,0 +1,7 @@
+# fixture: S412/4122C00_TESTDS1.GML
+# catalogue edition: latest
+# product: S-412 (S-412/1.0.0)
+
+## layer S-412 plane=CautionsAndWarnings priority=0 instructions=2
+Line "ID1" vg=21010 priority=15 width=0.64 color="WXORG"
+Area "ID1" plane="OverRadar" vg=12210 priority=15 color="WXORG" transparency=0.5

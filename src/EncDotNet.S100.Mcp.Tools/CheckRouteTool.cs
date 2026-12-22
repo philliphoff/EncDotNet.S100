@@ -167,6 +167,7 @@ public sealed class CheckRouteTool
                     Draft = vessel?.DraftMeters is { } draft ? Depth.FromMetres(draft) : null,
                     Speed = vessel?.SpeedKnots is { } speed ? Speed.FromKnots(speed) : null,
                     Squat = Depth.FromMetres(vessel?.SquatMeters ?? 0),
+                    SquatEstimate = vessel?.ToSquatEstimate(),
                     RequiredUkc = vessel?.RequiredUkcMeters is { } ukc ? Depth.FromMetres(ukc) : null,
                     Name = $"Leg {i} → {i + 1}",
                 });
@@ -195,7 +196,7 @@ public sealed class CheckRouteTool
 
             // The request's vessel values replace every leg's; anything it
             // leaves unset keeps the leg's own.
-            legs.AddRange(route.Legs.Select(l => l.ToPassageLeg(request.Vessel?.DraftMeters, request.Vessel?.SpeedKnots, request.Vessel?.SquatMeters, request.Vessel?.RequiredUkcMeters)));
+            legs.AddRange(route.Legs.Select(l => l.ToPassageLeg(request.Vessel?.DraftMeters, request.Vessel?.SpeedKnots, request.Vessel?.SquatMeters, request.Vessel?.RequiredUkcMeters, request.Vessel?.ToSquatEstimate())));
             routeId = route.RouteId;
             routeName = route.Name;
             vesselLimits = route.VesselLimits;
@@ -257,14 +258,7 @@ public sealed class CheckRouteTool
                 MaxWind = weather.MaxWindKnots is { } wind ? Speed.FromKnots(wind) : null,
                 MaxWaveHeight = weather.MaxWaveHeightMeters is { } wave ? Length.FromMetres(wave) : null,
             },
-            TropicalCyclones = cyclones is null || (cyclones.CheckAgainstKnots is null && cyclones.ReportClosestApproach is null && cyclones.MustReviewInside is null)
-                ? null
-                : new TropicalCycloneCheckSettings
-                {
-                    CheckAgainst = cyclones.CheckAgainstKnots is { } against ? CycloneRadius(against)!.Value : TropicalCycloneRadius.Knots34,
-                    ReportClosestApproach = cyclones.ReportClosestApproach ?? true,
-                    MustReviewInside = cyclones.MustReviewInside is { } inside ? MustReviewInside(inside) : TropicalCycloneRadius.Knots50,
-                },
+            TropicalCyclones = BuildCycloneSettings(cyclones),
             Timing = window?.Constraints is { } constraints ? Timing(constraints) : null,
             SpeedsThroughWater = vessel?.SpeedThroughWater ?? false,
             DepartureWindow = window is null ? null
@@ -323,6 +317,28 @@ public sealed class CheckRouteTool
         _ => null,
     };
 
+    internal static TropicalCycloneCheckSettings? BuildCycloneSettings(CycloneCheckArguments? cyclones) =>
+        cyclones is null || (cyclones.CheckAgainstKnots is null && cyclones.ReportClosestApproach is null && cyclones.MustReviewInside is null)
+            ? null
+            : new TropicalCycloneCheckSettings
+            {
+                CheckAgainst = cyclones.CheckAgainstKnots is { } against ? CycloneRadius(against)!.Value : TropicalCycloneRadius.Knots34,
+                ReportClosestApproach = cyclones.ReportClosestApproach ?? true,
+                MustReviewInside = cyclones.MustReviewInside is { } inside ? MustReviewInside(inside) : TropicalCycloneRadius.Knots50,
+            };
+
+    internal static InvalidArgument? ValidateWeather(WeatherCheckArguments weather)
+    {
+        if (Arguments.NotPositive(weather.MaxWindKnots)) return new InvalidArgument("weather.maxWindKnots", "must be a positive number of knots");
+        if (Arguments.NotPositive(weather.MaxWaveHeightMeters)) return new InvalidArgument("weather.maxWaveHeightMeters", "must be a positive number of metres");
+        if (weather.Cyclones?.CheckAgainstKnots is { } against && CycloneRadius(against) is null)
+            return new InvalidArgument("weather.cyclones.checkAgainstKnots", "must be 34, 50 or 64");
+        if (weather.Cyclones?.MustReviewInside is { } inside && !string.Equals(inside, "never", StringComparison.OrdinalIgnoreCase)
+            && !(int.TryParse(inside, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var knots) && CycloneRadius(knots) is not null))
+            return new InvalidArgument("weather.cyclones.mustReviewInside", "must be \"34\", \"50\", \"64\" or \"never\"");
+        return null;
+    }
+
     // "never" or a radius's knots, already validated.
     private static TropicalCycloneRadius? MustReviewInside(string value) =>
         string.Equals(value, "never", StringComparison.OrdinalIgnoreCase)
@@ -344,16 +360,8 @@ public sealed class CheckRouteTool
         if (request.Vessel?.Validate() is { } vesselProblem)
             return new InvalidArgument("vessel." + vesselProblem.Name, vesselProblem.Problem);
 
-        if (request.Weather is { } weather)
-        {
-            if (Arguments.NotPositive(weather.MaxWindKnots)) return new InvalidArgument("weather.maxWindKnots", "must be a positive number of knots");
-            if (Arguments.NotPositive(weather.MaxWaveHeightMeters)) return new InvalidArgument("weather.maxWaveHeightMeters", "must be a positive number of metres");
-            if (weather.Cyclones?.CheckAgainstKnots is { } against && CycloneRadius(against) is null)
-                return new InvalidArgument("weather.cyclones.checkAgainstKnots", "must be 34, 50 or 64");
-            if (weather.Cyclones?.MustReviewInside is { } inside && !string.Equals(inside, "never", StringComparison.OrdinalIgnoreCase)
-                && !(int.TryParse(inside, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var knots) && CycloneRadius(knots) is not null))
-                return new InvalidArgument("weather.cyclones.mustReviewInside", "must be \"34\", \"50\", \"64\" or \"never\"");
-        }
+        if (request.Weather is { } weather && ValidateWeather(weather) is { } weatherProblem)
+            return weatherProblem;
 
         if (request.Samples is { } samples)
         {
@@ -361,16 +369,23 @@ public sealed class CheckRouteTool
             if (samples.Max < 1) return new InvalidArgument("samples.max", "must be at least 1");
         }
 
-        if (request.Window is { } window)
+        if (request.Window is { } window && ValidateWindow(window) is { } windowError)
         {
-            if ((window.From is null) != (window.To is null)) return new InvalidArgument("window.to", "from and to go together");
-            if (window.StepMinutes < 1) return new InvalidArgument("window.stepMinutes", "must be at least 1");
-            if (window.Constraints is { } constraints && ValidateConstraints(constraints) is { } constraintError) return constraintError;
-            if (window.From is { } f && window.To is { } t)
-            {
-                if (t < f) return new InvalidArgument("window.to", "must not be before from");
-                if ((t - f).TotalMinutes / window.StepMinutes > MaxWindowDepartures) return new InvalidArgument("window.stepMinutes", "the sweep would exceed 2000 departures");
-            }
+            return windowError;
+        }
+
+        return null;
+    }
+
+    internal static InvalidArgument? ValidateWindow(DepartureWindowArguments window)
+    {
+        if ((window.From is null) != (window.To is null)) return new InvalidArgument("window.to", "from and to go together");
+        if (window.StepMinutes < 1) return new InvalidArgument("window.stepMinutes", "must be at least 1");
+        if (window.Constraints is { } constraints && ValidateConstraints(constraints) is { } constraintError) return constraintError;
+        if (window.From is { } f && window.To is { } t)
+        {
+            if (t < f) return new InvalidArgument("window.to", "must not be before from");
+            if ((t - f).TotalMinutes / window.StepMinutes > MaxWindowDepartures) return new InvalidArgument("window.stepMinutes", "the sweep would exceed 2000 departures");
         }
 
         return null;

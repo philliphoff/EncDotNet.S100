@@ -77,9 +77,22 @@ description: |
 ## Known pitfalls in this repo
 - Feature catalogues use ISO 19110 namespaces; don't hand-roll XML
   parsing — extend `EncDotNet.S100.Features`.
-- Portrayal catalogues differ in shape between Lua (S-101/S-401/S-131),
-  XSLT (GML products) and coverage (palette/colour tables) products;
-  keep these paths separate.
+- Vector catalogues are one `VectorPortrayalCatalogue`; the engine comes
+  from the rule files' `fileFormat` through `PortrayalEngineSelector`
+  (Part 9 §9-13.3.31; mixed Lua/XSLT is a load failure, Part 9a §9a-10),
+  with one entry rule per catalogue. Product specifics live on
+  `ProductRegistration.PortrayalProfile`. Upstream catalogue defects are
+  `PortrayalWorkaround`s on the profile (`EncDotNet.S100.Portrayals`,
+  hooks H0 input form, H1 catalogue overlay, H2 Lua prelude, H3
+  data-view decorator, H4 context-parameter override, H5 instruction
+  transform; design note `docs/design/encoding-independent-portrayal.md`
+  §6). Each carries a defect check and applies only while the defect is
+  present; `PortrayalProfile.MatchWorkaroundsAsync` matches once per
+  catalogue load into a `PortrayalWorkaroundSet` whose `Key` joins the
+  instruction-cache scope. Case-insensitive rule/include resolution and
+  the undeclared-include fallback are catalogue defaults, not
+  workarounds. Coverage catalogues (palette/colour tables) stay a
+  separate path.
 - Lua-CSharp needs the 5.2 compatibility shims in the LuaCSharp
   project's `Compatibility/`; MoonSharp's `table.sort` is stable where
   reference Lua's isn't — the differential test neutralises that one

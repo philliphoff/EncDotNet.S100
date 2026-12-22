@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </summary>
 /// <param name="Dataset">The dataset entry that holds the part.</param>
 /// <param name="FeatureRef">The part's feature id within the dataset.</param>
-/// <param name="Ordinal">The part's feature ordinal, for <see cref="IDatasetProcessor.GetFeatureInfoAt"/>.</param>
+/// <param name="Ordinal">The part's feature ordinal, for <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/>.</param>
 /// <param name="Warning">The part's message.</param>
 /// <param name="Geometry">The part's geometry primitive; <see cref="S100GeometryType.None"/> for a text-only part.</param>
 /// <param name="Extent">The part's EPSG:3857 bounding box, or <c>null</c> when it has no geometry.</param>

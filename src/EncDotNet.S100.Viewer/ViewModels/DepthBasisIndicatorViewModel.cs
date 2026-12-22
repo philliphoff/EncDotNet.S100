@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Services.Depth;
+using EncDotNet.S100.Viewer.Services.Sonar;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -40,20 +41,68 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
 
     /// <summary>
     /// True when the depth basis deviates from plain charted depths — water level is
-    /// adjusted, adjustment is in caution, S-104 is in view but not applied, or S-102
-    /// relief shading is active. Plain charted depths stay quiet in the status bar.
+    /// adjusted, adjustment is in caution, S-104 is in view but not applied, S-102
+    /// relief shading is active, or the live sonar is on (#2139). Plain charted depths
+    /// stay quiet in the status bar.
     /// </summary>
-    public bool IsVisible => _basis.Kind != DepthBasisKind.None
-        && (_basis.Kind != DepthBasisKind.Charted || _basis.Reason != DepthBasisReason.None || IsReliefShown);
+    public bool IsVisible =>
+        (HasBasis && (_basis.Kind != DepthBasisKind.Charted || _basis.Reason != DepthBasisReason.None || IsReliefShown))
+        || IsSonarOn;
+
+    /// <summary>True when a depth-bearing dataset is loaded and active.</summary>
+    public bool HasBasis => _basis.Kind != DepthBasisKind.None;
+
+    private SonarSnapshot _sonar = SonarSnapshot.Off;
+
+    /// <summary>
+    /// True while the live sonar is on (#2139): the pill then always says so,
+    /// and what the sonar's depths are measured from.
+    /// </summary>
+    public bool IsSonarOn => _sonar.IsOn;
+
+    /// <summary>The flyout's line on the sonar's depths.</summary>
+    public string SonarLine => string.Format(
+        System.Globalization.CultureInfo.CurrentCulture,
+        Resources.Strings.Status_DepthBasisPopup_SonarLine,
+        SonarText.Reference(_sonar.VerticalReference, _sonar.VerticalDatum));
+
+    /// <summary>Whether the sonar works, or why not.</summary>
+    public string SonarStatusLine => (_sonar.Status == SonarStatus.Running ? SonarText.NotLive(_sonar.SourceKind) : null)
+        ?? SonarText.Status(_sonar);
+
+    /// <summary>Shows the live sonar's state.</summary>
+    /// <param name="sonar">What the sonar holds.</param>
+    public void SetSonar(SonarSnapshot sonar)
+    {
+        ArgumentNullException.ThrowIfNull(sonar);
+        var before = _sonar;
+        if (before.Status == sonar.Status && before.SourceKind == sonar.SourceKind
+            && before.VerticalReference == sonar.VerticalReference && before.VerticalDatum == sonar.VerticalDatum
+            && SonarText.Status(before) == SonarText.Status(sonar))
+        {
+            return;
+        }
+
+        _sonar = sonar;
+        RaiseRelief();
+        OnPropertyChanged(nameof(IsSonarOn));
+        OnPropertyChanged(nameof(SonarLine));
+        OnPropertyChanged(nameof(SonarStatusLine));
+        OnPropertyChanged(nameof(IsVisible));
+    }
+
+    private string WithSonar(string basis, string sonar) => !IsSonarOn
+        ? basis
+        : HasBasis ? basis + Resources.Strings.Status_DepthBasis_SonarSeparator + sonar : sonar;
 
     /// <summary>The full form: the tooltip, the flyout's first line and <c>get_depth_basis</c>'s <c>display</c>.</summary>
-    public string FullText => _forms.Full + ReliefSuffix;
+    public string FullText => WithSonar(_forms.Full + ReliefSuffix, SonarText.Basis(_sonar));
 
     /// <summary>The short form.</summary>
-    public string ShortText => _forms.Short + ReliefSuffix;
+    public string ShortText => WithSonar(_forms.Short + ReliefSuffix, SonarText.Basis(_sonar));
 
     /// <summary>The compact form.</summary>
-    public string CompactText => _forms.Compact + ReliefCompactSuffix;
+    public string CompactText => WithSonar(_forms.Compact + ReliefCompactSuffix, SonarText.CompactBasis(_sonar));
 
     /// <summary>The forms, longest first, for the view to measure.</summary>
     public IReadOnlyList<string> FormTexts => [FullText, ShortText, CompactText];
@@ -140,6 +189,26 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         get => _waterLevelLines;
         private set => SetProperty(ref _waterLevelLines, value);
     }
+
+    /// <summary>
+    /// The clearances lines under the depths: how many vertical clearances in
+    /// view are drawn at the water level and why the rest aren't; empty to
+    /// hide them (<c>clearance-water-level-adjustment.md</c> §2.7).
+    /// </summary>
+    public IReadOnlyList<string> ClearanceLines
+    {
+        get => _clearanceLines;
+        private set
+        {
+            if (SetProperty(ref _clearanceLines, value))
+                OnPropertyChanged(nameof(HasClearanceLines));
+        }
+    }
+
+    private IReadOnlyList<string> _clearanceLines = [];
+
+    /// <summary>True when <see cref="ClearanceLines"/> has lines.</summary>
+    public bool HasClearanceLines => _clearanceLines.Count > 0;
 
     /// <summary>Where the viewer applies water level today.</summary>
     public IReadOnlyList<string> WhereAppliedLines
@@ -246,9 +315,18 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         OnPropertyChanged(nameof(CompactText));
         OnPropertyChanged(nameof(FormTexts));
         OnPropertyChanged(nameof(DisplayedText));
-        AccessibleName = IsReliefShown
+        var name = IsReliefShown
             ? _plainAccessibleName + Resources.Strings.Status_DepthBasis_ReliefAccessibleSuffix
             : _plainAccessibleName;
+        if (IsSonarOn)
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            name = HasBasis
+                ? name + string.Format(culture, Resources.Strings.Status_DepthBasis_SonarAccessible, SonarText.Basis(_sonar))
+                : string.Format(culture, Resources.Strings.Status_DepthBasis_SonarOnlyAccessible, SonarText.Basis(_sonar));
+        }
+
+        AccessibleName = name;
     }
 
     /// <summary>Shows a basis.</summary>
@@ -262,6 +340,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         _basis = basis;
         _forms = DepthBasisText.Pill(basis, format);
         OnPropertyChanged(nameof(Basis));
+        OnPropertyChanged(nameof(HasBasis));
         OnPropertyChanged(nameof(FullText));
         OnPropertyChanged(nameof(ShortText));
         OnPropertyChanged(nameof(CompactText));
@@ -284,6 +363,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
             DatumLines = [];
             SourceLines = [];
             WaterLevelLines = [];
+            ClearanceLines = [];
         }
         else
         {
@@ -292,6 +372,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
             DatumLines = DepthBasisText.DatumLines(basis);
             SourceLines = DepthBasisText.SourceLines(basis);
             WaterLevelLines = DepthBasisText.WaterLevelLines(basis, waterLevelLoaded, format);
+            ClearanceLines = DepthBasisText.ClearanceLines(basis, format);
         }
 
         if (wasVisible != IsVisible)

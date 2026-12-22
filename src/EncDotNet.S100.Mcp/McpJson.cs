@@ -5,7 +5,9 @@ using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
+using EncDotNet.S100.Mcp.Tools.Sonar;
 using EncDotNet.S100.Mcp.Tools.Tides;
+using EncDotNet.S100.Mcp.Tools.Watch;
 using ModelContextProtocol;
 
 namespace EncDotNet.S100.Mcp;
@@ -87,6 +89,7 @@ public static class McpJson
 [JsonSerializable(typeof(SearchFeaturesResult))]
 [JsonSerializable(typeof(ChartedDepthSampleResult))]
 [JsonSerializable(typeof(SampleProfileResult))]
+[JsonSerializable(typeof(SampleCrossSectionResult))]
 [JsonSerializable(typeof(ListSpecsResult))]
 [JsonSerializable(typeof(ListTimeStepsResult))]
 [JsonSerializable(typeof(CheckRouteResult))]
@@ -115,6 +118,18 @@ public static class McpJson
 [JsonSerializable(typeof(RemoveSourceResult))]
 [JsonSerializable(typeof(SetSourceOptionsResult))]
 [JsonSerializable(typeof(LibraryIdleResult))]
+// Shore watch tool results (#2051).
+[JsonSerializable(typeof(ListWatchAreasResult))]
+[JsonSerializable(typeof(AddWatchAreaResult))]
+[JsonSerializable(typeof(ListEncountersResult))]
+[JsonSerializable(typeof(ListReportsResult))]
+[JsonSerializable(typeof(AnswerReportResult))]
+[JsonSerializable(typeof(ListAnchoredResult))]
+[JsonSerializable(typeof(TagVesselResult))]
+// Live sonar tool results (#2140).
+[JsonSerializable(typeof(GetSonarStatusResult))]
+[JsonSerializable(typeof(SampleSonarDepthResult))]
+[JsonSerializable(typeof(ListSonarFindingsResult))]
 // Tide prediction tool results (#1452).
 [JsonSerializable(typeof(ListTideStationsResult))]
 [JsonSerializable(typeof(PredictTideResult))]
@@ -128,13 +143,18 @@ public static class McpJson
 [JsonSerializable(typeof(SurfaceCurrentSample))]
 [JsonSerializable(typeof(SurfaceCurrentStationSample))]
 [JsonSerializable(typeof(CoverageFieldsSample))]
-// plan_route (#1560, #1969, #1970, #1971).
+// plan_route (#1560, #1969, #1970, #1971, #1982).
 [JsonSerializable(typeof(PlanRouteRequest))]
 [JsonSerializable(typeof(PlanRouteAvoidZone))]
 [JsonSerializable(typeof(PlanRouteResult))]
 [JsonSerializable(typeof(PlanRouteWaterLevel))]
 [JsonSerializable(typeof(PlanRouteBlockage))]
 [JsonSerializable(typeof(PlanRouteAlternative))]
+[JsonSerializable(typeof(PlanRouteWindowSummary))]
+// repair_route (#1984).
+[JsonSerializable(typeof(RepairRouteRequest))]
+[JsonSerializable(typeof(RepairRouteResult))]
+[JsonSerializable(typeof(RepairRouteLegResult))]
 // Errors, written by their concrete type.
 [JsonSerializable(typeof(InvalidArgument))]
 [JsonSerializable(typeof(DatasetNotFound))]
@@ -155,6 +175,10 @@ public static class McpJson
 [JsonSerializable(typeof(LibrarySourceNotFound))]
 [JsonSerializable(typeof(LibraryItemNotFound))]
 [JsonSerializable(typeof(LibraryChangeRejected))]
+[JsonSerializable(typeof(WatchFeatureNotFound))]
+[JsonSerializable(typeof(ReportNotFound))]
+[JsonSerializable(typeof(SonarOff))]
+[JsonSerializable(typeof(NoSonarDepth))]
 [JsonSerializable(typeof(TideCatalogueNotAvailable))]
 [JsonSerializable(typeof(TideStationNotFound))]
 [JsonSerializable(typeof(NoTideStationNear))]
@@ -176,5 +200,6 @@ public static class McpJson
 [JsonSerializable(typeof(double))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(long?))]
+[JsonSerializable(typeof(long))]
 [JsonSerializable(typeof(string[]))]
 internal sealed partial class McpToolsJsonContext : JsonSerializerContext;

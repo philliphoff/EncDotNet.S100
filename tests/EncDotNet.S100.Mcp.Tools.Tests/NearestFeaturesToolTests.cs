@@ -16,8 +16,7 @@ public class NearestFeaturesToolTests
         FeatureType = type,
         GeometryType = S100GeometryType.Point,
         Points = [new GeoPosition(lat, lon)],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
     };
 
     private static S124Feature Square(string id, double half)
@@ -31,8 +30,7 @@ public class NearestFeaturesToolTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = ring,
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 

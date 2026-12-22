@@ -288,12 +288,12 @@ public sealed class ViewerStateToolsTests
         datasets.SelectDataset(other);
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
-        var result = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "Validation", null), TestContext.Current.CancellationToken);
+        var result = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "Layers", null), TestContext.Current.CancellationToken);
 
         Assert.True(result.TryGetValue(out var selection));
         Assert.Equal(cell.DisplayName, selection!.Id);
         Assert.Equal(other.DisplayName, selection.PreviousId);
-        Assert.Equal("validation", selection.Tab);
+        Assert.Equal("layers", selection.Tab);
         Assert.Equal("ready", selection.Validation.State);
         Assert.Equal(5, selection.Validation.Total);
         Assert.Equal(1, selection.Validation.Criticals);
@@ -301,9 +301,9 @@ public sealed class ViewerStateToolsTests
         Assert.Equal(2, selection.Validation.Warnings);
         Assert.Equal(1, selection.Validation.Expected);
         Assert.Equal(1, selection.Validation.Located);
-        Assert.Equal(cell.ValidationCountsSummary, selection.Validation.Message);
+        Assert.Equal("1 critical, 1 error, 2 warnings, 1 expected", selection.Validation.Message);
         Assert.Same(cell, datasets.SelectedEntry);
-        Assert.Equal(DatasetInspectorTab.Validation, datasets.InspectorTab);
+        Assert.Equal(DatasetInspectorTab.Layers, datasets.InspectorTab);
         Assert.Equal(DatasetsViewModel.DatasetsTabIndex, datasets.ActiveTabIndex);
     }
 
@@ -313,6 +313,7 @@ public sealed class ViewerStateToolsTests
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         var grid = datasets.Add("/data/102CA0047600.h5", "S-102");
         grid.IsLoaded = true;
+        grid.SetValidationReport(null);
         datasets.InspectorTab = DatasetInspectorTab.Layers;
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
@@ -332,7 +333,7 @@ public sealed class ViewerStateToolsTests
         var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
-        var pending = tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "validation", 30_000), TestContext.Current.CancellationToken);
+        var pending = tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "dataset", 30_000), TestContext.Current.CancellationToken);
         Assert.False(pending.IsCompleted);
         cell.IsLoaded = true;
         cell.SetValidationReport(ReportOf(new ValidationFinding { RuleId = "R1", Severity = ValidationSeverity.Info, Message = "i" }));
@@ -340,6 +341,29 @@ public sealed class ViewerStateToolsTests
         Assert.True((await pending).TryGetValue(out var selection));
         Assert.Equal("ready", selection!.Validation.State);
         Assert.Equal(1, selection.Validation.Infos);
+    }
+
+    [Fact]
+    public async Task Select_dataset_waits_while_a_loaded_dataset_is_checked_and_reports_a_failure()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
+        cell.IsLoaded = true;
+        var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
+
+        var pending = tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, null, 30_000), TestContext.Current.CancellationToken);
+        cell.BeginValidation();
+        Assert.False(pending.IsCompleted);
+        var now = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, null, 0), TestContext.Current.CancellationToken);
+        Assert.True(now.TryGetValue(out var checking));
+        Assert.Equal("checking", checking!.Validation.State);
+        Assert.False(pending.IsCompleted);
+
+        cell.FailValidation();
+
+        Assert.True((await pending).TryGetValue(out var selection));
+        Assert.Equal("failed", selection!.Validation.State);
+        Assert.Equal(cell.ValidationEmptyStateMessage, selection.Validation.Message);
     }
 
     [Fact]
@@ -355,6 +379,60 @@ public sealed class ViewerStateToolsTests
         Assert.Equal("not_loaded", selection!.Validation.State);
         Assert.Null(selection.Validation.Message);
         Assert.Same(cell, datasets.SelectedEntry);
+    }
+
+    [Fact]
+    public async Task Select_dataset_lists_the_portrayal_workarounds_that_concern_the_catalogue()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var cell = datasets.Add("/data/catalogue.gml", "S-128");
+        cell.SetPortrayalWorkarounds(Workarounds());
+        var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
+
+        var result = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, null, 0), TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetValue(out var selection));
+        Assert.Equal(["test.applied", "test.fixed"], selection!.Workarounds.Select(w => w.Id));
+        var applied = selection.Workarounds[0];
+        Assert.Equal("applied", applied.Status);
+        Assert.Equal("catalogue_overlay", applied.Hook);
+        Assert.Equal("https://example.org/issues/1", applied.UpstreamIssue);
+        Assert.Equal("defect_absent", selection.Workarounds[1].Status);
+    }
+
+    [Fact]
+    public void Inspector_workarounds_line_names_the_applied_ones()
+    {
+        var entry = new DatasetEntry("/data/catalogue.gml", "S-128");
+        Assert.False(entry.HasPortrayalWorkarounds);
+        Assert.Null(entry.PortrayalWorkaroundsLine);
+
+        entry.SetPortrayalWorkarounds(Workarounds());
+
+        Assert.True(entry.HasPortrayalWorkarounds);
+        Assert.Equal(string.Format(Resources.Strings.Workarounds_AppliedFormat, "test.applied"), entry.PortrayalWorkaroundsLine);
+        Assert.Contains("test.fixed", entry.PortrayalWorkaroundsTooltip);
+        Assert.DoesNotContain("test.other", entry.PortrayalWorkaroundsTooltip);
+    }
+
+    // One applied, one whose defect is gone and one for another product.
+    private static Portrayals.PortrayalWorkaroundSet Workarounds()
+    {
+        static Portrayals.PortrayalWorkaround Workaround(string id, string product, Portrayals.PortrayalDefectCheck? check) => new(
+            id,
+            "A test defect.",
+            new Uri("https://example.org/issues/1"),
+            Portrayals.CatalogueMatch.Xslt(product),
+            ["1.0.0"],
+            new Portrayals.CatalogueOverlayHook([], check));
+
+        return Portrayals.PortrayalWorkaroundSet.Match(
+            [
+                Workaround("test.applied", "S-128", null),
+                Workaround("test.fixed", "S-128", (_, _) => ValueTask.FromResult(false)),
+                Workaround("test.other", "S-999", null),
+            ],
+            new Portrayals.PortrayalWorkaroundContext("S-128", PortrayalRuleType.Xslt));
     }
 
     [Fact]

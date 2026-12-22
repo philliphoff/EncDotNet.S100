@@ -151,7 +151,7 @@ public sealed class ValidateCommandTests
     public void Validate_suppressing_all_rules_drops_findings_and_passes()
     {
         // The S-57 cell's findings are all S-58 checks ("S58-*"); its
-        // duplicate FOID is one of them. Suppressing that family should leave
+        // duplicate FOID (S58-560a) is one of them. Suppressing that family should leave
         // no effective findings and flip the dataset to valid (exit 0).
         var dir = Directory.CreateTempSubdirectory("s100-validate-").FullName;
         try
@@ -160,8 +160,9 @@ public sealed class ValidateCommandTests
 
             var (baselineExit, baselineOut) = RunCapturingStdout(["validate", dataset, "--format", "json"]);
             using var baseline = JsonDocument.Parse(baselineOut);
-            int baselineFindings = baseline.RootElement.GetProperty("findings").GetArrayLength();
-            Assert.True(baselineFindings > 0, "Expected the duplicate FOID to be reported.");
+            var findings = baseline.RootElement.GetProperty("findings");
+            int baselineFindings = findings.GetArrayLength();
+            Assert.Contains(findings.EnumerateArray(), f => f.GetProperty("ruleId").GetString() == "S58-560a");
             Assert.Equal(6, baselineExit);
 
             var (exit, stdout) = RunCapturingStdout(
@@ -194,13 +195,72 @@ public sealed class ValidateCommandTests
             // Suppress just one of the flagged rules; the zero compilation scale
             // (S58-1549, Critical) keeps it failing.
             int exit = CliApp.Build().Run(
-                ["validate", dataset, "--suppress", "S58-560b"], TestContext.Current.CancellationToken);
+                ["validate", dataset, "--suppress", "S58-560a"], TestContext.Current.CancellationToken);
             Assert.Equal(6, exit);
         }
         finally
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    [Fact]
+    public void List_checks_reports_each_catalogue_in_json()
+    {
+        var (exit, stdout) = RunCapturingStdout(["validate", "--list-checks", "--format", "json"]);
+
+        Assert.Equal(0, exit);
+        using var doc = JsonDocument.Parse(stdout);
+        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("standard").GetString() ?? string.Empty);
+        Assert.Equal(["S-58", "S-158:101", "S-158:100"], catalogues.Keys);
+
+        var s58 = catalogues["S-58"];
+        Assert.Equal("8.0.0", s58.GetProperty("edition").GetString());
+        Assert.Equal("S58Rules", s58.GetProperty("rulePack").GetString());
+        var critical = s58.GetProperty("classes").EnumerateArray().Single(c => c.GetProperty("severity").GetString() == "Critical");
+        Assert.True(critical.GetProperty("implemented").GetInt32() < critical.GetProperty("total").GetInt32());
+        // S-58 1518a and 1518b need the S-62 agency list (#1945).
+        Assert.Contains("1518a", s58.GetProperty("notImplemented").EnumerateArray().Select(e => e.GetString()));
+        foreach (var catalogue in catalogues.Values)
+        {
+            var classes = catalogue.GetProperty("classes").EnumerateArray().ToList();
+            Assert.Equal(catalogue.GetProperty("total").GetInt32(), classes.Sum(c => c.GetProperty("total").GetInt32()));
+            Assert.Equal(catalogue.GetProperty("implemented").GetInt32(), classes.Sum(c => c.GetProperty("implemented").GetInt32()));
+            Assert.Equal(
+                catalogue.GetProperty("total").GetInt32() - catalogue.GetProperty("implemented").GetInt32(),
+                catalogue.GetProperty("notImplemented").GetArrayLength());
+        }
+    }
+
+    [Fact]
+    public void List_checks_text_has_a_row_per_catalogue()
+    {
+        var (exit, stdout) = RunCapturingAnsiConsole(["validate", "--list-checks"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("S-58 Ed 8.0.0", stdout);
+        Assert.Contains("S-158:101 Ed 1.1.0", stdout);
+        Assert.Contains("S-158:100 Ed 1.0.0", stdout);
+        Assert.Contains("Not implemented in S-58: 1518a, 1518b", stdout);
+        Assert.DoesNotContain("[grey]", stdout);
+    }
+
+    [Fact]
+    public void List_checks_takes_no_dataset()
+    {
+        var dataset = FixturePath("marine_curve.gml");
+
+        int exit = CliApp.Build().Run(["validate", dataset, "--list-checks"], TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(0, exit);
+    }
+
+    [Fact]
+    public void Validate_without_a_dataset_or_list_checks_fails()
+    {
+        int exit = CliApp.Build().Run(["validate"], TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(0, exit);
     }
 
     /// <summary>

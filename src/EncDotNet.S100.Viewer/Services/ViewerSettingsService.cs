@@ -1261,6 +1261,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _ownShipBeam = own.BeamMetres;
         _ownShipBowOffset = own.BowOffsetMetres;
         _ownShipPortOffset = own.PortOffsetMetres;
+        _ownShipHandling = OwnShipHandling.From(own);
 
 
         var ais = settings.AisOverlay ?? new AisOverlaySettings();
@@ -1515,6 +1516,37 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         }
     }
 
+    /// <summary>
+    /// Raised after own ship's engine-order speeds or turn rates change and
+    /// the settings file has been saved. The viewer passes the new speeds to
+    /// the helm.
+    /// </summary>
+    public event Action? OwnShipHandlingChanged;
+
+    private OwnShipHandling _ownShipHandling = OwnShipHandling.Default;
+
+    /// <summary>
+    /// Own ship's engine-order speeds and turn rates, the vessel's
+    /// (own-ship UX design Q7). Persisted in <see cref="ViewerSettings.OwnShip"/>.
+    /// </summary>
+    public OwnShipHandling OwnShipHandling
+    {
+        get => _ownShipHandling;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            value = value.Clamped();
+            if (value == _ownShipHandling)
+                return;
+            _ownShipHandling = value;
+            EnsureOwnShipSettings();
+            value.WriteTo(_settings.OwnShip!);
+            _settings.Save();
+            OnPropertyChanged();
+            OwnShipHandlingChanged?.Invoke();
+        }
+    }
+
     // ---------------------------------------------------------------
     // AIS overlay (PR-D3). Changes don't take effect until restart;
     // the source is registered as a singleton at app startup.
@@ -1657,6 +1689,47 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
                 _settings.AisOverlay!.ActivationViewportSpanDegrees = normalised;
                 _settings.Save();
             }
+        }
+    }
+
+    /// <summary>
+    /// Managed vessel fleets and last-known positions persisted in settings
+    /// (#2149); <see langword="null"/> until a fleet is saved.
+    /// </summary>
+    public FleetSettings? Fleets => _settings.Fleets;
+
+    /// <summary>The routes assigned to fleet vessels (#2151); <see langword="null"/> until one is assigned.</summary>
+    public VoyageSettings? Voyages => _settings.Voyages;
+
+    /// <summary>Persists <paramref name="voyages"/> to the settings file.</summary>
+    /// <param name="voyages">The voyage settings snapshot to save.</param>
+    public void SaveVoyages(VoyageSettings voyages)
+    {
+        ArgumentNullException.ThrowIfNull(voyages);
+        _settings.Voyages = voyages;
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
+        }
+    }
+
+    /// <summary>Persists <paramref name="fleets"/> to the settings file.</summary>
+    /// <param name="fleets">The fleet settings snapshot to save.</param>
+    public void SaveFleets(FleetSettings fleets)
+    {
+        ArgumentNullException.ThrowIfNull(fleets);
+        _settings.Fleets = fleets;
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
         }
     }
 }

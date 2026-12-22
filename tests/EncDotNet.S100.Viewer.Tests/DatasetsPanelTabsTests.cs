@@ -334,18 +334,18 @@ public class DatasetsPanelTabsTests
         Assert.Equal(DatasetInspectorTab.Dataset, vm.InspectorTab);
         Assert.Equal(0, vm.InspectorTabIndex);
 
-        vm.InspectorTab = DatasetInspectorTab.Validation;
-        Assert.Equal(2, vm.InspectorTabIndex);
+        vm.InspectorTab = DatasetInspectorTab.Layers;
+        Assert.Equal(1, vm.InspectorTabIndex);
         Assert.Contains(nameof(DatasetsViewModel.InspectorTab), changed);
         Assert.Contains(nameof(DatasetsViewModel.InspectorTabIndex), changed);
 
-        vm.InspectorTabIndex = 1;
-        Assert.Equal(DatasetInspectorTab.Layers, vm.InspectorTab);
+        vm.InspectorTabIndex = 0;
+        Assert.Equal(DatasetInspectorTab.Dataset, vm.InspectorTab);
     }
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(3)]
+    [InlineData(2)]
     public void InspectorTabIndex_IgnoresOutOfRangeValues(int index)
     {
         var vm = NewVm();
@@ -363,11 +363,11 @@ public class DatasetsPanelTabsTests
         var a = vm.Add("/disk/a.000", "S-101");
         var b = vm.Add("/disk/b.000", "S-101");
         vm.SelectDataset(a);
-        vm.InspectorTab = DatasetInspectorTab.Validation;
+        vm.InspectorTab = DatasetInspectorTab.Layers;
 
         vm.SelectDataset(b);
 
-        Assert.Equal(DatasetInspectorTab.Validation, vm.InspectorTab);
+        Assert.Equal(DatasetInspectorTab.Layers, vm.InspectorTab);
     }
 
     [Fact]

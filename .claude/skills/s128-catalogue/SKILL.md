@@ -25,7 +25,8 @@ Load `s100-gml-products` too; this skill records only S-128 specifics.
 - `src/EncDotNet.S100.Datasets.S128/` — `S128DatasetReader`,
   `S128Dataset`, `S128ProductEntry` + `S128CatalogueQuery`,
   `DataModel/S128ProductCatalogue`, `Validation/S128CatalogueRules`,
-  `S128FeatureXmlSource`, `S128PortrayalCatalogue`,
+  `S128PortrayalWorkarounds.OutlineOnly` (`s128.outline-only`, an H1
+  catalogue overlay registered on `PortrayalProfiles.S128`),
   `Adapter/outlineOnly.xsl` (embedded resource). The README is the
   reference for status, supersession and encoding notes.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S128DatasetProcessor.cs`.
@@ -63,7 +64,7 @@ Load `s100-gml-products` too; this skill records only S-128 specifics.
 ## Portrayal
 - Upstream rules fill coverages (`CHYLW`/`CHGRN`/`CHMGD`,
   transparency 0.30) on `OVERRADAR`; stacked over an ENC they hide
-  the chart. `S128PortrayalCatalogue` swaps the `main` rule for
+  the chart. The `s128.outline-only` workaround swaps the `main` rule for
   `Adapter/outlineOnly.xsl`, which `xsl:import`s upstream `main.xsl`
   and drops the `areaInstruction` for the three product classes
   (upstream issue #51, Lua port PR #56). Keep it until the bundled

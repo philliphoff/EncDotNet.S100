@@ -22,8 +22,6 @@ internal static class S122DatasetReader
         "http://www.iho.int/s100gml/5.0",
     ];
 
-    private static readonly XNamespace XLinkNs = "http://www.w3.org/1999/xlink";
-
     // S-122 feature type codes (per FC 2.0.0, S-122 § Feature Catalogue).
     private static readonly HashSet<string> FeatureTypeCodes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -59,6 +57,10 @@ internal static class S122DatasetReader
         var doc = XDocument.Load(stream);
         var root = doc.Root
             ?? throw new InvalidOperationException("S-122 GML document has no root element.");
+
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Decide the axis order once for the whole dataset (issue #650).
         // Some real-world S-122 datasets (e.g. the UK trial dataset
@@ -115,6 +117,7 @@ internal static class S122DatasetReader
             Features = features,
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -151,7 +154,7 @@ internal static class S122DatasetReader
         var featureType = element.Name.LocalName;
 
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, s100Ns, axisOrder);
-        var (simpleAttrs, complexAttrs, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S122Feature
         {
@@ -162,9 +165,9 @@ internal static class S122DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
@@ -173,15 +176,14 @@ internal static class S122DatasetReader
         var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value ?? "";
         var typeCode = element.Name.LocalName;
 
-        var (simpleAttrs, complexAttrs, references) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S122InformationType
         {
             Id = id,
             TypeCode = typeCode,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
-            References = references,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -250,88 +252,6 @@ internal static class S122DatasetReader
         }
 
         return (geometryType, points, curves, exteriorRing, interiorRings);
-    }
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S122ComplexAttribute>, IReadOnlyList<GmlReference>) ParseAttributes(XElement element, XNamespace s100Ns)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S122ComplexAttribute>();
-        var refs = new List<GmlReference>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            // Skip geometry, GML id, and S-100 infrastructure elements.
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == s100Ns)
-                continue;
-
-            // xlink:href cross-reference — surface as a typed reference rather
-            // than an attribute. The element's local name is the association
-            // role (e.g. "theAuthority", "theContactDetails"; S-122 FC 2.0.0 §Roles).
-            var href = child.Attribute(XLinkNs + "href")?.Value;
-            if (href is not null)
-            {
-                refs.Add(new GmlReference
-                {
-                    Role = localName,
-                    Href = href,
-                    ArcRole = child.Attribute(XLinkNs + "arcrole")?.Value,
-                });
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements && sub.Attribute(XLinkNs + "href") is null)
-                    {
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                    }
-                    else if (TruncatedDateValue(sub, s100Ns) is { } date)
-                    {
-                        subAttrs[sub.Name.LocalName] = date;
-                    }
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S122ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(child.Value))
-                    simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, refs);
-    }
-
-    /// <summary>
-    /// The text of an <c>S100_TruncatedDate</c> sub-attribute encoded as
-    /// S-100 GML 5.0 does: a wrapper holding one S-100 element
-    /// (<c>S100:date</c>, <c>S100:gMonthDay</c>, <c>S100:gYear</c>, …)
-    /// with the date text, as in <c>fixedDateRange</c>'s <c>dateStart</c>.
-    /// </summary>
-    /// <returns>The date text, or <c>null</c> when <paramref name="sub"/> isn't that shape.</returns>
-    private static string? TruncatedDateValue(XElement sub, XNamespace s100Ns)
-    {
-        using var children = sub.Elements().GetEnumerator();
-        if (!children.MoveNext())
-            return null;
-        var only = children.Current;
-        return !children.MoveNext() && only.Name.Namespace == s100Ns && !only.HasElements && only.Value.Length > 0
-            ? only.Value.Trim()
-            : null;
     }
 
     private static bool IsFeatureType(XName name, XNamespace datasetNs)

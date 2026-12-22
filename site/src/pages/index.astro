@@ -4,7 +4,9 @@ import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
 import Products from '../components/Products.astro';
 import Features from '../components/Features.astro';
+import Reference from '../components/Reference.astro';
 import Passage from '../components/Passage.astro';
+import Traffic from '../components/Traffic.astro';
 import Weather from '../components/Weather.astro';
 import Library from '../components/Library.astro';
 import Palettes from '../components/Palettes.astro';
@@ -14,7 +16,7 @@ import { links } from '../data/content';
 import iconPng from '../../../src/EncDotNet.S100.Viewer/Branding/png/AppIcon-256.png?url';
 
 const description =
-  'SoundCharts is a free, open-source viewer for IHO S-100 charts, depths, tides, currents and more, built on the EncDotNet.S100 .NET SDK.';
+  'SoundCharts is a free, open-source viewer for IHO S-100 charts, depths, tides, currents, AIS traffic and more, built on the EncDotNet.S100 .NET SDK.';
 
 // Lets search engines show the viewer as a free desktop app.
 const jsonLd = {
@@ -45,7 +47,9 @@ const jsonLd = {
     <Hero />
     <Products />
     <Features />
+    <Reference />
     <Passage />
+    <Traffic />
     <Weather />
     <Library />
     <Palettes />

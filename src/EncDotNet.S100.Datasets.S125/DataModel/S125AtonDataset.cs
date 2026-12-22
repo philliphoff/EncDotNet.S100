@@ -234,8 +234,8 @@ public sealed class S125AtonDataset
             _ => S125ChangeType.Unknown,
         };
 
-        var fixedRange = TryProjectDateRange(i.ComplexAttributes, "fixedDateRange", ctx, i.Id);
-        var periodic = i.ComplexAttributes
+        var fixedRange = TryProjectDateRange(i.Attributes, "fixedDateRange", ctx, i.Id);
+        var periodic = i.Attributes.Complex
             .Where(c => string.Equals(c.Code, "periodicDateRange", StringComparison.OrdinalIgnoreCase))
             .Select(c => BuildDateRange(c, ctx, i.Id))
             .Where(r => r is not null)
@@ -266,14 +266,14 @@ public sealed class S125AtonDataset
     }
 
     private static S125DateRange? TryProjectDateRange(
-        IReadOnlyList<IS100ComplexAttribute> complex, string code,
+        S100AttributeSet attributes, string code,
         ProjectionContext ctx, string relatedId)
     {
-        var block = complex.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+        var block = attributes.Complex.FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
         return block is null ? null : BuildDateRange(block, ctx, relatedId);
     }
 
-    private static S125DateRange? BuildDateRange(IS100ComplexAttribute block, ProjectionContext ctx, string relatedId)
+    private static S125DateRange? BuildDateRange(S100Attribute block, ProjectionContext ctx, string relatedId)
     {
         var start = AttributeParser.TryParseDateTimeOffset(
             block.SubAttributes.GetValueOrDefault("dateStart"), ctx, relatedId, "dateStart");
@@ -297,7 +297,7 @@ public sealed class S125AtonDataset
     {
         var position = ExtractPoint(f);
         var status = ResolveStatus(f, statusById, ctx);
-        var extras = f.Attributes; // No consumed keys at this level; subclasses may consume more in the future.
+        var extras = f.Attributes.FirstValues; // No consumed keys at this level; subclasses may consume more in the future.
 
         switch (f.FeatureType)
         {
@@ -473,9 +473,9 @@ public sealed class S125AtonDataset
         {
             Id = f.Id,
             Position = ExtractPoint(f),
-            ExpectedOutage = TryProjectDateRange(f.ComplexAttributes, "expectedOutage", ctx, f.Id),
+            ExpectedOutage = TryProjectDateRange(f.Attributes, "expectedOutage", ctx, f.Id),
             Status = ResolveStatus(f, statusById, ctx),
-            ExtraAttributes = f.Attributes,
+            ExtraAttributes = f.Attributes.FirstValues,
         };
     }
 
@@ -502,7 +502,7 @@ public sealed class S125AtonDataset
             FeatureType = f.FeatureType,
             GeometryKind = kind,
             Coordinates = coords,
-            ExtraAttributes = f.Attributes,
+            ExtraAttributes = f.Attributes.FirstValues,
         };
     }
 
@@ -518,10 +518,10 @@ public sealed class S125AtonDataset
             if (!string.Equals(r.Role, "AtoNStatus", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(r.Role, "AtonStatus", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (statusById.TryGetValue(r.InformationRef, out var info))
+            if (statusById.TryGetValue(r.TargetId, out var info))
                 return info;
             ctx.Warn(
-                $"Unresolved {r.Role} reference '#{r.InformationRef}'.",
+                $"Unresolved {r.Role} reference '#{r.TargetId}'.",
                 code: "xlink.unresolved",
                 relatedId: f.Id,
                 relatedAttribute: r.Role);
@@ -538,10 +538,10 @@ public sealed class S125AtonDataset
         {
             if (!string.Equals(r.Role, "parent", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (aidsById.TryGetValue(r.FeatureRef, out var host))
+            if (aidsById.TryGetValue(r.TargetId, out var host))
                 return host;
             ctx.Warn(
-                $"Unresolved {r.Role} reference '#{r.FeatureRef}'.",
+                $"Unresolved {r.Role} reference '#{r.TargetId}'.",
                 code: "xlink.unresolved",
                 relatedId: f.Id,
                 relatedAttribute: r.Role);
@@ -558,14 +558,14 @@ public sealed class S125AtonDataset
         var b = new List<IS125Aid>();
         foreach (var r in f.FeatureReferences)
         {
-            if (aidsById.TryGetValue(r.FeatureRef, out var aid))
+            if (aidsById.TryGetValue(r.TargetId, out var aid))
             {
                 b.Add(aid);
             }
             else
             {
                 ctx.Warn(
-                    $"Unresolved {r.Role} reference '#{r.FeatureRef}'.",
+                    $"Unresolved {r.Role} reference '#{r.TargetId}'.",
                     code: "xlink.unresolved",
                     relatedId: f.Id,
                     relatedAttribute: r.Role);

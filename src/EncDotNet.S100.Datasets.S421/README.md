@@ -66,7 +66,7 @@ Console.WriteLine($"Information types: {dataset.InformationTypes.Count}");
 foreach (var wp in dataset.Features.Where(f => f.FeatureType == "RouteWaypoint"))
 {
     var (lat, lon) = wp.Points[0];
-    Console.WriteLine($"  Waypoint {wp.Attributes["routeWaypointID"]}: {lat}, {lon}");
+    Console.WriteLine($"  Waypoint {wp.Attributes.GetValueOrDefault("routeWaypointID")}: {lat}, {lon}");
 }
 ```
 
@@ -130,9 +130,9 @@ allowance.
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S421Feature`**: a feature with its type code, optional geometry, simple
-  attributes, complex attributes and `xlink` references.
-  **`S421ComplexAttribute`** holds a complex attribute's sub-attributes. The
+- **`S421Feature`**: a feature with its type code, optional geometry,
+  attributes (`S100AttributeSet`, with repeated values and nested complex
+  attributes kept) and `xlink` references (`GmlReference`). The
   geometry kind is the shared `S100GeometryType` enum from
   `EncDotNet.S100.Core` (`None`, `Point`, `Curve`, `Surface`).
 - **`S421InformationType`**: an information type without geometry, such as
@@ -145,10 +145,11 @@ allowance.
 - **`S421DatasetWriter`**: writes an `S421Route` as S-421 GML. See
   [Write a dataset](#write-a-dataset).
 - **`S421RoutePlanRules`**: the validation rule set. See [Validate](#validate).
-- **`S421FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S421Dataset` to S-100 Part 9 FeatureXML for the XSLT rules.
-- **`S421PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`), opened with the `PortrayalProfiles.S421` entry rule
+  `main_Simplified`: it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader extracts the route features (`Route`, `RouteWaypoints`,
 `RouteWaypoint`, `RouteSchedules`, `RouteSchedule`, `RouteWaypointLeg`,
@@ -215,6 +216,7 @@ foreach (var finding in report.Findings)
 | `S421-R-5.1` | Warning | Leg planned speed over ground, when present, is non-negative, with the minimum no greater than the maximum. |
 | `S421-R-6.1` | Error | The route edition number, when present, is at least 1. |
 | `S421-R-7.1` | Warning | Each `RouteActionPoint` has at least one coordinate. |
+| `S421-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 waypoints with charted depths in an S-102 coverage, aren't included. A rule that
@@ -223,8 +225,10 @@ needs other datasets would reach them through `ValidationContext.Services`.
 ## Portrayal
 
 The S-421 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs the
-bundled S-421 portrayal catalogue's XSLT rules over the FeatureXML that
-`S421FeatureXmlSource` produces.
+bundled S-421 portrayal catalogue's XSLT rules over the S-100 Part 9
+FeatureXML that Core's `FeatureXmlWriter` writes from the dataset's
+`GmlPortrayalDataView`. Route objects' references are written as
+`<role featureRef="…"/>` elements.
 
 ## See also
 

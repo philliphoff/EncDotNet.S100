@@ -254,7 +254,7 @@ internal sealed class SplitMapMcpFixture : IAsyncDisposable
             McpTools.AwaitRenderIdleMcpAdapter.Create(new McpTools.AwaitRenderIdleTool(WindowActivity, Views)),
             McpTools.GetRenderStatsMcpAdapter.Create(new McpTools.GetRenderStatsTool(WindowActivity, Views)),
             McpTools.PerfHarnessMcpAdapters.Create(new McpTools.AwaitSettledTool(Settle, Views)),
-            McpTools.PerfHarnessMcpAdapters.Create(new McpTools.FlingTool(ViewportAccessor, Settle.MarkTrigger)));
+            McpTools.PerfHarnessMcpAdapters.Create(new McpTools.FlingTool(ViewportAccessor, Settle.MarkTrigger, ControllerAccessor)));
         var presentation = new TestToolGroup(
             [.. EncDotNet.S100.Mcp.MutableTools.S100MutableTools.Create(renderer: RendererAccessor)]);
         var datasetState = new TestToolGroup(

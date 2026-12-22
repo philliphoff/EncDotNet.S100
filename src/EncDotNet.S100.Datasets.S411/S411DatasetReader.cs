@@ -108,6 +108,10 @@ internal static class S411DatasetReader
 
         var features = new List<S411Feature>();
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // NWS and NIC write longitude first. The dataset-level axis-order
         // check (issues #760, #650) decides once for the whole dataset: a
         // latitude beyond ±90° proves longitude first, and the gml:Envelope is
@@ -146,6 +150,7 @@ internal static class S411DatasetReader
             Features = features,
             SourceDocument = doc,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -170,16 +175,7 @@ internal static class S411DatasetReader
         var featureType = element.Name.LocalName;
 
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseInlineGmlGeometry(element, axisOrder);
-        var simple = new Dictionary<string, string>();
-
-        foreach (var child in element.Elements())
-        {
-            if (child.Name.Namespace == GmlNamespaces.Gml) continue;
-            if (child.Name.Namespace != IceNs) continue;
-            if (child.HasElements) continue;
-            if (string.IsNullOrEmpty(child.Value)) continue;
-            simple[child.Name.LocalName] = child.Value;
-        }
+        var gml = GmlObjectReader.Read(element);
 
         return new S411Feature
         {
@@ -190,8 +186,8 @@ internal static class S411DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simple,
-            ComplexAttributes = [],
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -258,6 +254,10 @@ internal static class S411DatasetReader
         }
 
         var features = new List<S411Feature>();
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issues #760,
         // #650): a latitude beyond ±90° proves longitude first; the
         // gml:Envelope is the other anchor.
@@ -280,6 +280,7 @@ internal static class S411DatasetReader
             Features = features,
             SourceDocument = doc,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -320,7 +321,7 @@ internal static class S411DatasetReader
         var featureType = element.Name.LocalName;
 
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGenericGeometry(element, s100Ns, axisOrder);
-        var (simpleAttrs, complexAttrs) = ParseGenericAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
 
         return new S411Feature
         {
@@ -331,8 +332,9 @@ internal static class S411DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
@@ -382,49 +384,6 @@ internal static class S411DatasetReader
         }
 
         return (geometryType, points, curves, exteriorRing, interiorRings);
-    }
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S411ComplexAttribute>) ParseGenericAttributes(XElement element, XNamespace s100Ns)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S411ComplexAttribute>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == s100Ns)
-                continue;
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements && !string.IsNullOrEmpty(sub.Value))
-                    {
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                    }
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S411ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(child.Value))
-                    simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex);
     }
 
     private static bool IsFeatureType(XName name, XNamespace datasetNs)

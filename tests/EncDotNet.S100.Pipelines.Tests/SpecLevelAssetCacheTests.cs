@@ -1,8 +1,5 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S101;
-using EncDotNet.S100.Datasets.S124;
-using EncDotNet.S100.Datasets.S131;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 
@@ -56,8 +53,8 @@ public class SpecLevelAssetCacheTests
         // shared IPortrayalAssetCache on it. The two catalogue wrappers
         // below therefore see the same cache, which is the whole point
         // of PR-3.
-        var catalogueA = new S101PortrayalCatalogue(providerA);
-        var catalogueB = new S101PortrayalCatalogue(providerB);
+        var catalogueA = new VectorPortrayalCatalogue(providerA, "S-101");
+        var catalogueB = new VectorPortrayalCatalogue(providerB, "S-101");
 
         Assert.Same(providerA, providerB);
         Assert.Same(providerA.AssetCache, providerB.AssetCache);
@@ -130,8 +127,8 @@ public class SpecLevelAssetCacheTests
         using var manager = new PortrayalCatalogueManager();
         manager.SetSource("S-101", counting);
 
-        var catalogueA = new S101PortrayalCatalogue(manager.GetProvider("S-101"));
-        var catalogueB = new S101PortrayalCatalogue(manager.GetProvider("S-101"));
+        var catalogueA = new VectorPortrayalCatalogue(manager.GetProvider("S-101"), "S-101");
+        var catalogueB = new VectorPortrayalCatalogue(manager.GetProvider("S-101"), "S-101");
 
         const string missing = "definitely-not-a-real-rule.lua";
         var openCountBefore = counting.GetOpenCount($"Rules/{missing}");
@@ -160,8 +157,8 @@ public class SpecLevelAssetCacheTests
         var providerB = manager.GetProvider("S-124");
         Assert.Same(providerA.AssetCache, providerB.AssetCache);
 
-        var catalogueA = new S124PortrayalCatalogue(providerA);
-        var catalogueB = new S124PortrayalCatalogue(providerB);
+        var catalogueA = new VectorPortrayalCatalogue(providerA, "S-124");
+        var catalogueB = new VectorPortrayalCatalogue(providerB, "S-124");
 
         var xsltRule = providerA.Catalogue.RuleFiles
             .FirstOrDefault(r => r.RuleType.Equals("TopLevelTemplate", StringComparison.OrdinalIgnoreCase));
@@ -175,7 +172,7 @@ public class SpecLevelAssetCacheTests
 
         // Exactly one underlying open of the XSLT rule across both
         // catalogues. (The XSLT compiler may open included sub-templates
-        // through the AssetSourceXmlResolver — those don't count toward
+        // through the catalogue's rule resolver — those don't count toward
         // the top-level rule asset.)
         Assert.Equal(openBefore + 1, counting.GetOpenCount(xsltAssetPath));
 
@@ -207,8 +204,8 @@ public class SpecLevelAssetCacheTests
         var s131Provider = manager.GetProvider("S-131");
         Assert.NotSame(s101Provider.AssetCache, s131Provider.AssetCache);
 
-        var s101Catalogue = new S101PortrayalCatalogue(s101Provider);
-        var s131Catalogue = new S131PortrayalCatalogue(s131Provider);
+        var s101Catalogue = new VectorPortrayalCatalogue(s101Provider, "S-101");
+        var s131Catalogue = new VectorPortrayalCatalogue(s131Provider, "S-131");
 
         var s101OpenBefore = s101Counting.GetOpenCount("Rules/main.lua");
         var s131OpenBefore = s131Counting.GetOpenCount("Rules/main.lua");

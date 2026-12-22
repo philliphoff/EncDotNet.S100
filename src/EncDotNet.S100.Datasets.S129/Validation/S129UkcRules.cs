@@ -345,6 +345,22 @@ public static class S129UkcRules
             })
             .Build();
 
+    /// <summary>
+    /// <c>S129-GML-GEOM-REF</c> — every geometry property given by reference
+    /// (<c>xlink:href</c>) names a geometry instance in the dataset.
+    /// </summary>
+    /// <remarks>
+    /// Spec reference: S-100 Part 10b §10b-10.1.4 (inline and by-reference
+    /// encoding). The reader resolves references while parsing
+    /// (<see cref="Features.GmlGeometryStore"/>); this rule reports the ones
+    /// it could not, whose features are left without geometry.
+    /// </remarks>
+    public static IValidationRule<S129UnderKeelClearancePlan> GeometryReferencesResolved { get; } =
+        GmlGeometryReferenceRules.UnresolvedReferences<S129UnderKeelClearancePlan>(
+            "S-129",
+            model => model.Source.UnresolvedGeometryReferences,
+            model => model.DatasetIdentifier);
+
     /// <summary>The canonical default rule set for S-129 UKC plans.</summary>
     public static ValidationRuleSet<S129UnderKeelClearancePlan> Default { get; } = new(
         PlanValidityPeriod,
@@ -353,7 +369,8 @@ public static class S129UkcRules
         PlanAreaGeometryPopulated,
         MaximumDraughtPositive,
         ControlPointMeasurementsFinite,
-        ControlPointHasPosition);
+        ControlPointHasPosition,
+        GeometryReferencesResolved);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

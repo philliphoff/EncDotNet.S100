@@ -298,6 +298,8 @@ public class S58RulesTests
         Assert.Contains("CATCBL = 3", finding.Message, StringComparison.Ordinal);
         Assert.Contains("CBLSUB", finding.Message, StringComparison.Ordinal);
         Assert.Equal(cable.LongName?.ToString(), finding.RelatedFeatureId);
+        Assert.Equal("CBLSUB", finding.FeatureType);
+        Assert.Equal("CATCBL", finding.Attribute);
         Assert.False(finding.IsExpected);
     }
 

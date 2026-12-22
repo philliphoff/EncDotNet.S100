@@ -53,6 +53,8 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Datasets.S128\EncDotNet.S100.Datasets.S128.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Datasets.S421\EncDotNet.S100.Datasets.S421.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Mcp.Tools\EncDotNet.S100.Mcp.Tools.csproj" />
+    <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Ais.Sample\EncDotNet.S100.Addins.Ais.Sample.csproj"
+                      ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\EncDotNet.S100.VisualRegression\EncDotNet.S100.VisualRegression.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Testing.Scenarios\EncDotNet.S100.Testing.Scenarios.csproj" />
   </ItemGroup>
@@ -60,8 +62,8 @@
   <ItemGroup>
     <!-- NHC's archived GIS zips for Hurricane Ian, advisory 20 (issues #1294, #1296); see tests/datasets/TC/README.md. -->
     <Content Include="..\datasets\TC\**\*.zip" CopyToOutputDirectory="PreserveNewest" Link="TestData\TC\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="..\..\src\EncDotNet.S100.Specifications\content\S102\pc\**\*" CopyToOutputDirectory="PreserveNewest" Link="TestData\Catalogues\S102\pc\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="..\..\src\EncDotNet.S100.Specifications\content\S102\fc\FeatureCatalogue.xml" CopyToOutputDirectory="PreserveNewest" Link="TestData\Catalogues\S102\fc\FeatureCatalogue.xml" />
+    <Content Include="..\..\src\EncDotNet.S100.Specifications\content\S102\3.0.0\pc\**\*" CopyToOutputDirectory="PreserveNewest" Link="TestData\Catalogues\S102\pc\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="..\..\src\EncDotNet.S100.Specifications\content\S102\3.0.0\fc\FeatureCatalogue.xml" CopyToOutputDirectory="PreserveNewest" Link="TestData\Catalogues\S102\fc\FeatureCatalogue.xml" />
     <Content Include="..\datasets\S125\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\S125\%(Filename)%(Extension)" />
     <Content Include="..\datasets\S128\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\%(Filename)%(Extension)" />
     <Content Include="..\datasets\S421\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\S421\%(Filename)%(Extension)" />

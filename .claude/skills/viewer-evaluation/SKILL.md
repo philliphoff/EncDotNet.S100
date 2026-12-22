@@ -9,7 +9,9 @@ description: |
   designing integration/regression scenarios; measuring load/render
   performance; capturing reference images; deriving fixtures from real
   datasets; any "does it look/behave right in the viewer?" question,
-  including from renderer, Core pipeline or Datasets.SXXX work. DO NOT USE
+  including from renderer, Core pipeline or Datasets.SXXX work; checking
+  any viewer UI/UX change (panels, menus, keys, layout) on a virtual X
+  display (Xvfb) in a Linux container before handing it back. DO NOT USE
   FOR: pure library unit tests, viewer XAML/localization conventions (see
   .claude/rules/viewer.md), or the MCP tool catalogue (docs/mcp-server.md).
 ---
@@ -27,7 +29,68 @@ operating procedure.
 > The viewer is a GUI app — there is **no fully headless windowing
 > mode**. It still needs a display server (a real desktop, or X11 /
 > XWayland / Xvfb in CI). "Headless" here means *agent-driven without a
-> human at the keyboard*.
+> human at the keyboard*. On Linux with no desktop (a cloud session, CI),
+> Xvfb is that display server: see [Headless on Linux](#headless-on-linux-xvfb).
+
+## Headless on Linux (Xvfb)
+
+**Check every viewer UI/UX change this way before handing it back**, when
+you are in a Linux container: a new or changed panel, menu, key, layout,
+dialog or overlay, as well as rendering. It takes about a minute from
+build to screenshot and catches what view-model tests can't: bindings that
+don't update, controls that never show, keys that another handler
+swallows, a window that doesn't resize. Leave to the user only what this
+can't show (below), and say which parts you didn't see.
+
+```bash
+dotnet build -c Release src/EncDotNet.S100.Viewer
+S=.claude/skills/viewer-evaluation/scripts
+$S/headless-viewer.sh start /tmp/s100-eval      # prints DISPLAY=:99 and the MCP URL
+URL=$(cat /tmp/s100-eval/mcp.url)
+python3 $S/mcp_call.py $URL open_dataset '{"path":"tests/datasets/S101/S-101/DATASET_FILES/101AA00DS0003.000"}'
+python3 $S/mcp_call.py $URL await_render_idle '{"quietPeriodMs":500,"timeoutMs":20000}'
+python3 $S/mcp_call.py $URL capture_app_screenshot '{}' /tmp/s100-eval/shot.png
+$S/headless-viewer.sh stop /tmp/s100-eval
+```
+
+Then read the PNG (the Read tool shows images). `headless-viewer.sh`
+starts Xvfb (1600×1000), openbox when installed, and the Release viewer
+with `--data-dir`, `--mcp` and `--mcp-test-hooks`, and waits until the UI
+answers. Rebuild and `start` again after each code change; `stop` kills
+only what `start` launched. `mcp_call.py` is a one-call MCP client that
+needs only Python `requests`; pass a path to save an image result.
+
+What to drive, and how:
+- **State, not pixels, first.** `list_panels` (`showing` per panel),
+  `ui_tree` (each control's automation id, name, state and bounds) and the
+  domain tools' results are faster and more exact than reading a
+  screenshot. Take a screenshot to see layout, overlap and styling.
+- **Controls:** `ui_invoke` / `ui_toggle` / `ui_expand` by automation id
+  (`{"id":"Map.PickMode"}`) or by a `ref` from `ui_tree`. On Linux the
+  menu bar is in the window: `ui_expand` the **View** item, then
+  `ui_invoke` an entry by the `ref` `ui_tree` gives it. Refs change after
+  a restart and when popups open: look them up again.
+- **Keys and pointer:** `xdotool` sends real input, through the same path
+  as a user's (key bindings, tunnel handlers, focus):
+  `DISPLAY=:99 xdotool search --name SoundCharts` gives the window,
+  `xdotool windowactivate --sync <id>` focuses it, then `xdotool key F11`,
+  `key ctrl+m`, `mousemove X Y click 1`. Use it whenever a change is about
+  a shortcut: MCP calls bypass key routing entirely.
+- **Window state:** `xdotool getwindowgeometry <id>` reports the real size.
+  Maximize and full screen need a window manager; without openbox the
+  window keeps its size and you can't tell whether the request worked.
+- **The whole screen:** `DISPLAY=:99 import -window root shot.png`
+  (ImageMagick) shows the screen as a user would, including where the
+  window sits. `capture_app_screenshot` shows the window's contents only.
+
+Install what's missing once per container (the Ubuntu mirrors are
+allowed): `apt-get install -y xvfb openbox xdotool imagemagick`.
+
+What this can't show — say so, and leave it to a run on a desktop:
+macOS and Windows specifics (the macOS menu bar and its key equivalents,
+native title bars and snap layouts, system dialogs), HiDPI scaling, GPU
+and real-display performance, touch and trackpad gestures, and how a
+screen reader actually speaks the UI (`ui_tree` shows what it would read).
 
 ## Pick the right tool first
 - **Library logic** (parsers, geometry, coverage sampling, display-list
@@ -131,10 +194,9 @@ nohup src/EncDotNet.S100.Viewer/bin/Release/net10.0/<rid>/SoundCharts \
   <pid>`** when done.
 
 ### 2. Connect an MCP Streamable-HTTP client
-The server speaks **MCP over Streamable HTTP**. A throwaway Python
-client (initialize handshake → `tools/call`, parsing both SSE framing
-and `structuredContent`) is enough. Keep it in the session-state
-`files/` dir — **do not commit it**. For manual poking,
+The server speaks **MCP over Streamable HTTP**. Use
+`scripts/mcp_call.py URL TOOL '{json args}' [image.png]`: one call per
+run, handling the initialize handshake and SSE framing. For manual poking,
 `npx @modelcontextprotocol/inspector` (transport: Streamable HTTP) works.
 
 Quirks that bite:
@@ -157,14 +219,18 @@ Core read-only/mutating tools (full table in `docs/mcp-server.md`):
 | `set_palette {palette}` | Day / Dusk / Night — full re-render. |
 | `set_display_category {category}` | DisplayBase / Standard / OtherInformation / All. |
 | `set_time_step {index|timestamp}` | S-104 / S-111 / S-411 time-aware datasets. |
-| `set_own_ship {lat,lon,cog,sog,heading,hold}` | Position/steer simulated own-ship. |
+| `get_sonar_status` / `sample_sonar_depth {latitude,longitude}` / `list_sonar_findings` | Read-only: the forward-looking sonar's status and swath, the observed depth beside the charted one, and what it found ahead. Turn it on with `set_panel Sonar` and `ui_toggle` (test hooks). |
+| `get_own_ship` | Read-only — on/off, source (`simulated`/`ais`), steerBy, position, actual and ordered cog/sog (m/s + knots), engine order, held, turn rate/preset, followed route (leg, next WP, XTE, DTG/TTG) or vessel (mmsi, mode, lost). |
+| `set_own_ship {latitude,longitude,cog,sog\|sogKnots\|order,heading,hold,turn,steerBy,routeId,join}` | Position/steer simulated own ship. `order`: stop/dead_slow/slow/half/full. `routeId` (or `steerBy: track` = active route) follows a route by Track; outside the cross-track limit pass `join: nearest\|first_waypoint` or get `join_required`. Fails `own_ship_shadowing` while shadowing. |
+| `show_own_ship {visible, atCentre?, centreMap?}` | Turn own ship on/off; `atCentre` puts it held at the view centre, `centreMap` centres the map on it. |
+| `helm_vessel {mmsi, mode: start_from\|shadow}` / `release_vessel` | Start from / shadow an AIS vessel (`waiting` until it reports) and let go. |
 | `await_render_idle {quietPeriodMs,timeoutMs}` | Block until the live map settles — the harness clock. |
 | `render_to_image` | Capture the framebuffer (PNG `ImageContentBlock`) for visual eval / diffing. Map surface only. |
 | `capture_app_screenshot` | Capture the **whole app window** (chart + docks/panels/timeline/status bar) as a PNG. Use to *see* non-render UX, e.g. verify `set_panel` opened a panel. |
 | `get_render_stats` | Last on-screen paint: `frameDurationMs`, draw calls, per-style breakdown. |
 | `close_dataset {id}` / `close_all_datasets` | Unload (retention loops without restarting). |
 | `list_panels` | Read-only — enumerate activity panels (left/right/bottom dock tabs) + `available`/`selected`/`dockOpen`/`showing` state. |
-| `set_panel {panel, visible?}` | Show/hide a panel by id (`Datasets`, `LayerStack`, `PickReport`, `Timeline`, …) to drive & verify non-render UX. |
+| `set_panel {panel, visible?}` | Show/hide a panel by id (`Datasets`, `LayerStack`, `PickReport`, `Timeline`, `OwnShip`, …) to drive & verify non-render UX. |
 | `get_timeline_state` | Read-only (with the dock closed the Time HUD shows the same readout at the bottom of the map; `set_panel Timeline` opens the dock) — Timeline mode (`live`/`pinned`), now, view time, coverage gaps, runs, and per layer the sample it draws (null = hidden, no data near the view time). |
 | `set_view_time {time, snap?}` | `now`, an ISO-8601 time, or an offset (`+6h`); `snap: exact` (default) can land between samples, unlike `set_time_step`. `await_render_idle` before reading layer times. |
 | `step_time {direction, unit?, count?}` / `set_timeline_view {preset|zoom|start,end, inMapView?, showOnline?, layout?}` | Step the Timeline by 10min/1h/6h/1d, driver samples, boundaries or data clusters; change the axis window (presets incl. `in_view`, zoom, custom), the In map view lane filter, Show online (Library data not loaded), and lanes vs strip. `get_timeline_state.lanes` lists what the lanes show, with Library item ids for `library_action`. |
@@ -210,12 +276,14 @@ See the cartography skill for the rendering cost model.
   session-state notes — **not** a committed binary screenshot.
 
 ## Hygiene (do not commit)
+- `scripts/` holds the launcher and MCP client, and is committed: improve
+  them there rather than writing a throwaway copy.
 - Real-world datasets for manual runs live under
   `~/Downloads/Complete S10X datasets` (S-101/102/104/111 trial cells).
-  **Never commit** dataset files, captured images, traces, or the
-  throwaway MCP harness.
+  **Never commit** dataset files, captured images or traces.
 - If you add a temporary env-gated `Stopwatch`/timing switch (e.g.
   `S100_*_TIMING=1`) to attribute a stage, **remove it before
   committing** — no diagnostic env switches in shipped code.
-- Always `kill -9` the launched viewer when the loop ends; do not leave
-  orphaned GUI processes or bound MCP ports behind.
+- Always `kill -9` the launched viewer when the loop ends
+  (`headless-viewer.sh stop`); do not leave orphaned GUI processes or bound
+  MCP ports behind.

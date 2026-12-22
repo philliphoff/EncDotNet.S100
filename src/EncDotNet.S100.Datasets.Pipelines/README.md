@@ -68,7 +68,8 @@ more detail.
   (`OwnShipWeatherPortrayal`). It draws the source's features on one
   sub-layer, on the source's plane and priority; picks describe a feature
   through the source's `IDynamicFeatureDescriber`, or list its motion and
-  attributes; and the source's changes are raised as `Changed`. Pass the
+  attributes; and the source's changes are raised as `Changed`, as is setting
+  another `Portrayal`. Pass the
   spec it reports as, such as `SpecName.Ndbc` or `SpecName.Nmea`. Disposing
   the processor unsubscribes from the source and leaves it running, unless
   it's created with `ownsSource: true`. It's an `IHostedDatasetProcessor`:
@@ -76,7 +77,8 @@ more detail.
   `IStartableDynamicSource`, `IPausableDynamicSource` or
   `IAreaFilteredDynamicSource`. For an `ITimeDependentDynamicSource`
   (`IsTimeDependent`), a render with a `RenderContext.PortrayalTime` draws
-  `FeaturesAt` that time, so two maps at two times each draw their own.
+  `FeaturesAt` that time for the render's `RenderContext.MapId`, so two maps
+  at two times, or showing two areas, each draw their own.
 - **`SourceRegistration`** and **`SourceRegistry`**: data sources that
   aren't files. See [Sources that aren't files](#sources-that-arent-files).
 - **`DatasetPipelineFactory`**: detects a file's product and creates its
@@ -112,10 +114,11 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 | `S102DatasetProcessor` | S-102 | Coverage, Lua |
 | `S104DatasetProcessor` | S-104 | Coverage: SoundCharts station gauges and isolines |
 | `S111DatasetProcessor` | S-111 | Coverage, arrow symbols |
-| `S122DatasetProcessor` | S-122 | Vector, XSLT |
+| `S122DatasetProcessor` | S-122 | Vector, Lua |
+| `S123DatasetProcessor` | S-123 | Vector, Lua; radio card pick section |
 | `S124DatasetProcessor` | S-124 | Vector, XSLT |
 | `S125DatasetProcessor` | S-125 | Vector, XSLT |
-| `S127DatasetProcessor` | S-127 | Vector, XSLT |
+| `S127DatasetProcessor` | S-127 | Vector, Lua |
 | `S128DatasetProcessor` | S-128 | Vector, XSLT |
 | `S129DatasetProcessor` | S-129 | Vector, XSLT |
 | `S131DatasetProcessor` | S-131 | Vector, Lua |
@@ -132,6 +135,11 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 
 `S101DatasetProcessor` handles S-401 inland ENCs when it's created with the
 S-401 catalogues.
+
+For the vector products, the Portrayal column names the engine the bundled
+catalogue uses. The processor doesn't fix the engine: it runs whichever one the
+catalogue's rule files declare (see
+[Portrayal engine and profiles](#portrayal-engine-and-profiles)).
 
 ## Product detection
 
@@ -199,7 +207,7 @@ names for:
 | `ReadMetadata` | Cheap path-based metadata reader | The viewer's Library probe (`CachingDatasetMetadataReader`) |
 | `OpenData` | Opens the typed catalog payload | `LoadedDatasetProjector` |
 | `DefaultPlanes` | Default S-98 plane per layer kind (`*` for any other) | `ProductRegistry.DisplayPlanes`, `DisplayPlaneAuthorityProvider` |
-| `PickReportNotice` | A product's own first pick-report line | The viewer's pick report |
+| `PickReportNotice` | A product's own not-for-navigation notice | `s100 identify` and `s100 info` |
 
 `ProductRegistry.Default` is the process-wide registry, pre-loaded with every
 built-in product: the S-100 products in `S100Products` and the weather formats
@@ -322,7 +330,8 @@ codes name. It implements:
 - **Picks.** The notice "Weather warning (CAP), not an S-100 product and not
   for navigation.", then the headline, event, severity, urgency, certainty,
   times, sender, area, zones and zone codes not found, description,
-  instruction and identifier. A hit test only finds what the last render drew.
+  instruction and identifier. A pick on a render
+  (`DrawnFeatures`) only finds the areas in force at its time.
 - **Metadata** and the catalog payload (`CapDatasetData`): the areas' extent
   and the warnings' time coverage. `Warnings` lists every area for
   `s100 info`, including zone codes the zone layer doesn't have.
@@ -669,9 +678,14 @@ SoundCharts dataset list show the warning without blocking.
 
 ## Catalogue editions
 
-When a product's catalogues are bundled at more than one edition (S-101 2.0.0
-and 2.1.0), `CatalogueEditions` chooses which edition draws each chart from a
-per-product `CatalogueEditionPolicy`:
+Every product's catalogues are bundled per edition
+(`content/<SXXX>/<edition>/{fc,pc}` in `EncDotNet.S100.Specifications`), and
+every processor whose product has a bundled catalogue chooses its edition
+through `CatalogueEditions.Select`: S-101, S-401, the GML products (S-122,
+S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421), S-102
+and S-111. When a product is bundled at more than one edition (today, S-101
+2.0.0 and 2.1.0), `CatalogueEditions` chooses which edition draws each chart
+from a per-product `CatalogueEditionPolicy`:
 
 | Policy | Text form | Draws a chart with |
 |---|---|---|
@@ -709,11 +723,24 @@ var processor = factory.CreateProcessor("101AA00DS0001.000");
 - `SetPolicy(policy)` without a product sets it for every product in
   `CatalogueEditions.VersionedProducts` (those bundled at more than one
   edition), as `s100 --catalogue-version` does.
-- `S101DatasetProcessor.CatalogueEdition` (`CatalogueEditionChoice`) says
-  which edition draws the chart, the edition it declares, why
-  (`CatalogueEditionReason`), and whether it was converted forward
-  (`IsConverted`) or is drawn with an older edition than it was made for
-  (`IsOlderThanChart`).
+- `ICatalogueEditionProcessor.CatalogueEdition` (`CatalogueEditionChoice`),
+  implemented by each of those processors, says which edition draws the
+  chart, the edition it declares, why (`CatalogueEditionReason`), and whether
+  it was converted forward (`IsConverted`) or is drawn with an older edition
+  than it was made for (`IsOlderThanChart`). A product bundled at one edition
+  has nothing to choose: its choice is `NotVersioned` with no `Edition`, and
+  it draws from the unversioned slot as before.
+- `CatalogueEditions` chooses from the bundled editions
+  (`CatalogueEditionBundle.Bundled`). A host can pass its own list, for
+  example to add an edition it installed: each `CatalogueEditionBundle` names
+  the product, the edition and functions that open its feature and portrayal
+  catalogue folders. `GetEditions(product)` lists what an instance chooses
+  from.
+- The portrayal cache key of each chart names the content hashes of the
+  feature and portrayal catalogues that draw it, so a pin, a policy change or
+  a custom catalogue never reuses a tile drawn with another edition: the
+  S-101 instruction cache key, and `VectorPortrayalResult.ContentScope` for
+  S-101, S-57, S-131 and the XSLT GML products.
 - `S101DatasetProcessor.ValuesNotInEdition` counts, for a converted chart,
   the attribute values its own edition defines and the drawing edition
   doesn't, such as `categoryOfRestrictedArea` 21, which FC 2.1.0 removed. The
@@ -773,6 +800,108 @@ for an inland ENC), as the processor does. It never opens S-57 bytes with
 `S101Dataset.Open`. It has no portrayal catalogues, so it doesn't fall back to
 S-101 when S-401 is missing.
 
+## Portrayal engine and profiles
+
+Every vector product (S-101, S-401, S-57 and the GML products) opens its
+portrayal catalogue as a `VectorPortrayalCatalogue` (in
+`EncDotNet.S100.Portrayals`) and picks the engine from the catalogue, not from
+the product:
+
+- `PortrayalEngineSelector` reads each rule file's `fileFormat` (S-100 Part 9
+  §9-13.3.31, case-insensitive). All `lua` runs the Lua engine (Part 9a), all
+  `xslt` the XSLT engine (Part 9). A catalogue that mixes them fails to load
+  with a `PortrayalCatalogueLoadException`: Part 9a replaces the XSLT rules
+  rather than adding to them (§9a-10, §9a-13).
+- It runs exactly one entry rule: the product's default entry rule, else the
+  top-level rule with id `main` or `mainRule`, else the only top-level rule.
+  A catalogue with several top-level rules and none of these fails to load,
+  and the message lists the candidates.
+
+`ProductRegistration.PortrayalProfile` carries what a product adds to that.
+`PortrayalProfile.Default` has no default entry rule, no workarounds and the
+shared context-parameter table (`LuaContextParameterBindings.All`, keyed by the
+parameter id the catalogue declares). `PortrayalProfiles` holds the
+products that differ:
+
+| Profile | Adds |
+|---|---|
+| `PortrayalProfiles.S101`, `S401`, `S57` | `S101PortrayalWorkarounds.All` (feature-name and span-clearance preludes, the two S-401 preludes, legacy feature names, `SAFCON` labels). |
+| `PortrayalProfiles.S123` | `S123PortrayalWorkarounds.ViewingGroupLayer` (an overlay of `portrayal_catalogue.xml` that adds the viewing groups the rules draw in to the catalogue's single layer, so every display mode shows S-123). |
+| `PortrayalProfiles.S125` | `S125PortrayalWorkarounds.AidsPass` for the supplemental S-101 Lua pass over the aids. |
+| `PortrayalProfiles.S128` | `S128PortrayalWorkarounds.OutlineOnly` (the `outlineOnly.xsl` adapter on `main`). |
+| `PortrayalProfiles.S201` | Entry rule `main_PaperChart`; `S201PortrayalWorkarounds.ListedValueCodes` wraps the data view in `S201ListedValueDataView` (listed-value labels as FC codes, IALA-A shape and colour defaults). |
+| `PortrayalProfiles.S411` | `S411PortrayalWorkarounds.All` (the source GML as XSLT input, and the `Adapter/main.xsl` substitute for `mainRule`). |
+| `PortrayalProfiles.S412` | `S412PortrayalWorkarounds.WaveHeightRule` (serves the corrected significant wave height rule). |
+| `PortrayalProfiles.S421` | Entry rule `main_Simplified`. |
+
+### Portrayal workarounds
+
+A portrayal workaround (`PortrayalWorkaround` in `EncDotNet.S100.Portrayals`)
+records a defect in an upstream catalogue and how the library works around it,
+so the catalogue files stay byte-identical. It has an id, the reason, the
+upstream issue, a scope (`CatalogueMatch`: products and, optionally, engine),
+the editions it was tested against, and one hook:
+
+| Hook | Type | What it does |
+|---|---|---|
+| H0 input form | `InputFormHook` | Replaces the FeatureXML (S-100 Part 9 §9-7) the XSLT rules read, for example with the source GML. |
+| H1 catalogue overlay | `CatalogueOverlayHook` | Serves replacement or extra XSLT rule files over the catalogue, optionally as a rule id's entry file, or replaces the viewing groups, layers and display modes of `portrayal_catalogue.xml` (Part 9 §9-13.3.12 to §9-13.3.18) for either engine. |
+| H2 engine prelude | `EnginePreludeHook` | Runs a Lua script after the rules load (Part 9a). |
+| H3 data-view decorator | `DataViewDecoratorHook` | Wraps the `IPortrayalDataView` both engines read. |
+| H4 context-parameter override | `ContextParameterOverrideHook` | Replaces the binding of a declared context parameter (Part 9 §9-13.3.22). |
+| H5 instruction transform | `InstructionTransformHook` | Rewrites the drawing instructions the rules emit. |
+
+A hook can carry a defect check. `PortrayalProfile.MatchWorkaroundsAsync`
+matches the profile's workarounds once per catalogue load: a workaround in
+scope whose check finds the defect (or that has no load-time check) is
+`Applied`; otherwise it is `DefectAbsent`, `OutOfScope` or, when the check
+throws, `CheckFailed`. The result is a `PortrayalWorkaroundSet`; its overlay is
+applied to the catalogue and its `Key` (the applied ids) is part of the
+processor's content scope, so instruction caches don't mix output with and
+without a workaround. Every outcome except `OutOfScope` is logged through
+`Trace` and an `Activity` event, and counted on
+`s100.portrayal.workaround.count`. Processors implement
+`IPortrayalWorkaroundSource`, which the viewer's dataset inspector and the MCP
+`select_dataset` tool read.
+
+Hosts that list a product's viewing groups or display modes without a
+dataset read the same overlaid document through the effective catalogue:
+construct `PortrayalCatalogueManager` with
+`ProductRegistry.ResolveEffectiveCatalogueAsync`, then call
+`GetEffectiveCatalogueAsync(spec)`. The registry picks the profile of the
+product registered under the catalogue's spec (`PortrayalProfileFor`), and
+`PortrayalProfile.ResolveEffectiveCatalogueAsync` opens the catalogue, calls
+`MatchWorkaroundsAsync` and keeps `VectorPortrayalCatalogue.Document`, as a
+processor does. SoundCharts' Display controls, Text toolbar and Chart
+reference, and `s100 reference export`, use it.
+
+Two former product-specific fixes are now catalogue defaults: rule includes
+resolve case-insensitively and from the catalogue's sub-folders
+(`IAssetSource.FindPathIgnoringCase`), and includes not listed in the
+catalogue fall back to the rule folder.
+
+`VectorDatasetProcessor<TFeature>` is the base class of the GML processors.
+Both engines read one `GmlPortrayalDataView` of the dataset, built once per
+catalogue and wrapped by the matched H3 decorators. For each render the
+processor leaves out the features `GetUndrawnFeatures` names (S-124 hidden
+parts, S-412 warnings not in force) with a `FilteredPortrayalDataView`, so
+neither engine's rules see them. It then runs `XsltRuleExecutor` over the
+Part 9 FeatureXML that Core's `FeatureXmlWriter` writes from the view (or the
+input an H0 workaround supplies, such as S-411's source GML through
+`SourceDocumentFeatureXmlSource`), or `LuaRuleExecutor` with the Part 13 host
+over the same view with the H2 preludes and H4 bindings, whichever the
+catalogue selects. H5 transforms run on either engine's output. Lua needs the
+`ILuaEngine` and the product's feature catalogue. Other product behaviour stays
+on the processor: S-125's supplemental S-101 Lua pass for the aids, and
+S-101's anchor provider and alert sessions, which need a Lua catalogue. S-101
+and S-57 given an XSLT catalogue write FeatureXML from `S101PortrayalDataView`.
+
+So a product draws with any conforming catalogue of either kind: give
+`PortrayalCatalogueManager.SetSource` an XSLT catalogue for S-131, or a Lua
+catalogue for S-124, and the same processor draws it.
+`PortrayalCatalogueSwapTests` checks this for every registered vector
+product with a minimal catalogue of each kind.
+
 ## S-101 sequential updates
 
 An S-101 cell can come as a base (`….000`) and ordered update files (`….001`,
@@ -806,16 +935,31 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   the scale at which the cell goes out of its scale band, the cell's coverage
   areas (`CoverageAreas`, EPSG:4326 polygons from its `DataCoverage` surfaces,
   used to suppress overlap between cells), and the S-98 display plane
-  metadata. It also carries what that render drew for its pick report:
-  `DrawnFeatures` (`IDrawnFeatureInfoSource`) gives each feature's drawing
-  priority in the render's display list and, for S-101, the water level
-  adjustment it applied (S-98 Appendix D-3), and `PortrayalTimeIntervals`
-  lists its date-dependent intervals. One processor can render a cell for
+  metadata. It also carries what that render drew, for picks:
+  `DrawnFeatures` (`IDrawnFeatureInfoSource`) hit-tests the features as that
+  render drew them and gives their geometry and report. It finds only the
+  S-412 and CAP warnings in force at the render's time, the S-124 parts it
+  didn't hide, the surface analysis it drew, a tropical cyclone where it
+  drew it, and live features (AIS vessels) where they were drawn at the
+  map's time. `DynamicSourceProcessor.HitTestFeaturesAt` does the same for
+  a time without a render, for identify. It reports each AML and S-101 feature's drawing priority and, for
+  S-101, the water level adjustment applied (S-98 Appendix D-3), including
+  what that water level does to each vertical clearance (the clearance on its
+  datum, the water level above that datum, and the adjusted clearance or why
+  it isn't adjusted). `PortrayalTimeIntervals` lists its date-dependent
+  intervals. One processor can render a cell for
   several maps at different times and water levels, so a host that keeps
-  per-map results picks through the result of the map it picks in. The S-101
+  per-map results picks through the result of the map it picks in. A
+  processor's own `HitTestFeatures` and lookups answer for the dataset drawn
+  with no time step, or at the time passed to `GetFeatureInfo` and
+  `GetFeatureInfoAt`. The S-101
   processor keeps the last four adjusted display lists, so maps at different
   water levels don't re-run the depth re-portrayal on each render, and its own
   `GetFeatureInfo` reports the charted feature, with no map's adjustment.
+- `IClearanceAdjustmentSource.ClearancesIn(view)`, on the S-101 processor,
+  counts the vertical clearances in view that its last adjusted render
+  adjusted, and those it didn't by reason (`ClearanceAdjustmentCounts`). The
+  viewer's **DEPTHS** flyout shows them.
 - `IVectorCellSummary.CellSummary`, on the S-57 and S-101 (and S-401)
   processors, gives a chart cell's portrayal-wide values without running the
   portrayal rules: its minimum, maximum and compilation display scales and
@@ -897,6 +1041,7 @@ other:
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |
 | `.Navigation` | `CatalogRouteCheckSources`, which builds the `RouteCheckSources` every route check in `EncDotNet.S100.Navigation` reads (S-101 charts and areas, S-102 depth with S-101 fallback, S-104 water level with harmonic tide predictions after it when `RouteCheckSourceOptions.TidePredictions` is set, the charts' water mask, S-122 protected areas, S-124 warnings, and wind and waves from GRIB2 and NetCDF weather grids) from a catalog snapshot, and `RouteCheckSourceCache`, which keeps one per snapshot and lets a host switch tide predictions on and off; `TidePredictionWaterLevelSource`, the predicted water level of an `EncDotNet.S100.Tides.Stations` catalogue, nearest station by water; and `PassagePlaceNames`, which labels a point on a passage from named S-101 water and land areas ("Thorn Channel · off Calshot"). |
+| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report, and the `ReportingLine`s they make), anchorages, fairways, TSS parts and berths, which `GetAnchorGrounds` gathers for an `AnchorWatch`; and `ChartReportingRules`, which maps those categories to AIS ship types. See [Shore watch features](#shore-watch-features). |
 
 SoundCharts' `ViewerDatasetCatalog` and the headless `FileDatasetCatalog` both
 use `LoadedDatasetProjector`, so a pick from `s100` produces the same catalog
@@ -905,6 +1050,78 @@ cells from their loaded `S57DatasetProcessor`, so its entries include any
 exchange-set updates the processor applied. The MCP `identify_features`,
 `sample` and `describe_feature` tools map `ToolResult<T>` onto the MCP
 protocol.
+
+### Shore watch features
+
+`ChartWatchFeatureSource.FromDatasets` reads the features a shore watch
+(`EncDotNet.S100.Tracking.Watch`) uses from loaded datasets into
+`ChartWatchFeature`, which keeps the feature's dataset and feature ids, its
+geometry and the attributes a watch reads:
+
+| Kind | S-101 FC 2.0.0 / 2.1.0 (and S-57 through it) | S-127 FC 2.0.0 |
+|---|---|---|
+| `VesselTrafficServiceArea` | `VesselTrafficServiceArea` | `VesselTrafficServiceArea`, with the ids its `consistsOf` role names |
+| `ShipReportingService` | — | `ShipReportingService`, with its `consistsOf` ids |
+| `RadioCallingInPoint` | `RadioCallingInPoint` (`RDOCAL`), point or curve | `RadioCallingInPoint`, point or curve, with `callSign`, `categoryOfVessel` and `categoryOfCargo` |
+| `AnchorageArea` | `AnchorageArea` (`ACHARE`), point or surface | — |
+| `Fairway` | `Fairway` (`FAIRWY`) | — |
+| `TrafficSeparationSchemePart` | `TrafficSeparationSchemeLanePart`, `SeparationZoneOrLine` surfaces, `TrafficSeparationSchemeCrossing`, `TrafficSeparationSchemeRoundabout` | — |
+| `Berth` | `Berth` (`BERTHS`), `MooringArea` | — |
+
+Calling-in points carry every `orientationValue`, their `trafficFlow` (as
+`TrafficFlow`) and their `communicationChannel`s. `ToWatchArea()` makes a
+`WatchArea` from a feature with a surface, named after it and linked back to
+it; `In(area)` lists the features that reach into a watch area, such as the
+calling-in points its reporting lines come from. `SuggestLimits(area)` gives
+the encounter limits a new area should start at: **Harbour** when it overlaps
+an anchorage or fairway, otherwise **Standard**. `GetAnchorGrounds(areas)` gives
+the anchorages, fairways, TSS parts and berths that reach into the watch areas,
+for an `AnchorWatch`.
+
+`AddReportingLines(area)` returns the area with the lines of the calling-in
+points in it, and of those its S-127 service area consists of. It leaves out
+the points the area already has a line for, and a point charted twice (within
+50 m, with the same traffic flow and orientations).
+
+`ToReportingLines()` makes a calling-in point's `ReportingLine`s: a solid
+line per curve, and per point a line across its first `orientationValue`,
+half a nautical mile each side, flagged `IsFromPoint`. Each line takes the
+feature's orientations, traffic flow, channels, call sign and link, and a
+`ReportingRule` from `ChartReportingRules.FromCategories`, which maps
+`categoryOfVessel` (S-127 FC 2.0.0) and `categoryOfCargo` (S-127 FC 2.0.0,
+S-101 FC 2.0.0/2.1.0) to AIS ship types (ITU-R M.1371-5 Table 53):
+
+| Category | AIS ship types |
+|---|---|
+| Vessel 1, 2, 4, 7, 16 (general cargo, container, bulk, refrigerated, livestock) | 70–79 cargo |
+| Vessel 3 (tanker) | 80–89 tanker |
+| Vessel 5 (passenger) | 60–69 passenger |
+| Vessel 6 (roll-on roll-off) | 60–79 passenger and cargo |
+| Vessel 8 (fishing) | 30 |
+| Vessel 9 (service) | 31–33 towing, dredging; 52 tug; 53 port tender |
+| Vessel 10 (warship) | 35 military operations |
+| Vessel 11, 12 (towed or pushed unit, tug and tow) | 31–32 towing; 52 tug for tug and tow |
+| Vessel 13 (light recreational), 17 (sport fishing) | 36–37 sailing and pleasure; 37 |
+| Cargo 1 (bulk) | 70–89 cargo and tanker |
+| Cargo 2, 3, 6, 8, 10, 12–15 | 70–79 cargo |
+| Cargo 4, 11 (liquid, liquid bulk) | 80–89 tanker |
+| Cargo 5 (passenger) | 60–69 passenger |
+| Cargo 7 (dangerous or hazardous) | second digit 1–4 (IMO category X, Y, Z, OS) of 2x, 4x, 6x, 7x, 8x, 9x |
+| Vessel 14, 15 (offshore installations), cargo 9 (ballast) | none |
+
+The rule takes the union of both lists. With no category, or none that maps,
+it is `ReportingRule.All`.
+
+```csharp
+using EncDotNet.S100.Datasets.Pipelines.Watch;
+
+var features = ChartWatchFeatureSource.FromDatasets(catalog.Datasets);
+var vts = features.Find(datasetId, featureId)?.ToWatchArea();
+if (vts is not null)
+{
+    var callingInPoints = features.In(vts, ChartWatchFeatureKind.RadioCallingInPoint);
+}
+```
 
 ### Coverage sampling
 
@@ -1051,6 +1268,11 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `FeatureInfoBuilder`, `PickAttribute`, `CoveragePickHelper` and
   `StationTimeSeriesSnapshot`: shared building blocks for the processors'
   render, feature info and coverage info methods.
+- `FeatureInfoBuilder.Build(attributes, decoder)`: the pick rows of a GML
+  feature from its `S100AttributeSet` (S-100 Part 3 §3-5.3), in encoded order:
+  one row per value of a repeated attribute and nested rows for complex
+  attributes at any depth. An enumeration shows the catalogue's label for its
+  code, or the dataset's own label when the catalogue has none.
 - `IceEggCode` and `IceEggCodeBuilder`: the WMO / SIGRID-3 "egg code" of an
   S-411 sea-ice or lake-ice feature, ready to draw (S-411 Ed 1.2.1 Annex A).
   `IceEggCodeBuilder.Build` assembles the total concentration (`iceact`), up to
@@ -1083,7 +1305,11 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `S104DatasetProcessor` and `S111DatasetProcessor` give a station feature a
   `StationSeriesSection` with its whole time series, which hosts chart from
   its channels, and `S124DatasetProcessor` gives a warning part a
-  `NavigationalWarningSection`. `FeatureInfo.EggCode`,
+  `NavigationalWarningSection`. `S123DatasetProcessor` gives an S-123 radio
+  station or service area a `RadioServiceSection`: a `RadioServiceInfo` with
+  its frequencies and channels, schedules and contacts, gathered from the
+  information types it references. A `VectorDatasetProcessor` subclass adds
+  sections by overriding `BuildPickSections`. `FeatureInfo.EggCode`,
   `FeatureInfo.StationSeries` and `FeatureInfo.NavigationalWarning` still
   read their sections, but are obsolete. `PickSectionKindRegistry` registers each kind with a
   description and source-generated JSON metadata, which MCP serializes it
@@ -1102,8 +1328,9 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `FeatureInfoBuilder.CollectResolvedFileReferences` and
   `WithoutResolvedFileReferences` move those texts out of the attribute table
   into their own section.
-- `GmlDatasetProcessorBase`: the base class for the GML processors (S-122,
-  S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-421).
+- `VectorDatasetProcessor<TFeature>`: the base class for the GML processors
+  (S-122, S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412,
+  S-421). See [Portrayal engine and profiles](#portrayal-engine-and-profiles).
   `S124DatasetProcessor` adds a `NavigationalWarningSection` to a
   `NavwarnPart`: a `NavigationalWarningInfo` with the series and number, type,
   validity, area, issuer and the message text in each language, read through
@@ -1184,7 +1411,22 @@ and code):
 - `DisplaySettingEntry`: a portrayal context parameter, such as Simplified
   symbols, and the feature types whose rules branch on it.
 
-The rules are read statically, without running them. Lua rules (S-101, S-131,
+Viewing group names and display categories come from the catalogue document
+you pass as `document`, or from the provider's upstream one when you pass
+none. Pass the effective catalogue's document so that groups a portrayal
+workaround's overlay adds are named and placed in the display modes the
+renderer shows them in (for S-123, `s123.viewing-group-layer` puts 31020 and
+the other rule groups in all three modes):
+
+```csharp
+using var portrayals = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
+portrayals.SetSource("S-123", Specification.CreatePortrayalCatalogueSource("S-123"));
+var spec = new SpecRef("S-123", default);
+var effective = await portrayals.GetEffectiveCatalogueAsync(spec);
+var s123 = await ChartReferenceIndex.BuildAsync(spec, null, portrayals.GetProvider(spec), effective.Document);
+```
+
+The rules are read statically, without running them. Lua rules (S-101, S-123, S-131,
 S-401) give each item the conditions of its enclosing `if`/`elseif`/`else`
 blocks, and `require`d shared rules are followed, so Depth Area's DEPVS fill
 is marked as reached through DEPARE03 and SEABED01. XSLT rules give each

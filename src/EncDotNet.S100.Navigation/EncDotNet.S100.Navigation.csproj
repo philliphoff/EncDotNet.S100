@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Passage planning calculations for IHO S-100 data: leg ETAs and an under-keel clearance (UKC) engine that combines charted depth (S-102, with S-101 fallback) and S-104 water level along a route, and a route check against charted land, drying ground, chart coverage, charted dangers, the safety contour, S-124 warnings, and restricted and S-122 protected areas. Depends only on EncDotNet.S100.Core; data sources plug in through small interfaces.</Description>
+    <Description>Route planning and passage-checking calculations for IHO S-100 data: navigability grids (NavigabilityGrid), navigable-water snapping (NavigableSnap), A* route planning with regulated-area avoidance, directed traffic lanes, finding repair and alternatives (RoutePlanner), leg ETAs, tidal-gate timing checks (TimingCheck), and RouteChecker (chart, areas, S-124 warnings, under-keel clearance from S-102/S-101 plus S-104 or predicted tides, weather and tropical cyclones). Depends only on EncDotNet.S100.Core; data sources plug in through small interfaces.</Description>
   </PropertyGroup>
 
   <ItemGroup>

@@ -21,6 +21,10 @@ all three hosts do. [How a route check works](how-a-route-check-works.md)
 explains which data each check reads, the time and keel rules, the verdict
 and each check's status.
 
+A check doesn't use AIS vessels. SoundCharts predicts those separately, while
+own ship is on the route; see
+[See the traffic ahead on a route](../src/EncDotNet.S100.Viewer/README.md#see-the-traffic-ahead-on-a-route).
+
 The results are an aid for exploring the data, not for navigation.
 
 ## What a check uses
@@ -184,7 +188,7 @@ track. These checks need no depth settings.
 | `route_check.aid_to_navigation` | Check or Info | An aid to navigation (a buoy, beacon, daymark, light float or vessel, or AIS aid) inside the cross-track limits; Info within 0.1 NM beyond them. |
 | `route_check.structure_on_track` | Must review | A structure, such as a pile, dolphin, platform or fishing facility, within the track clearance (30 m) of the track line. |
 | `route_check.structure_in_corridor` | Check or Info | A structure elsewhere inside the limits; Info within 0.1 NM beyond them. |
-| `route_check.overhead_on_route` | Check, Must review or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose charted vertical clearance is at or below the air draft plus the required air gap is Must review. |
+| `route_check.overhead_on_route` | Check, Must review or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose clearance at the water level at the ETA (else charted) is at or below the air draft plus the required air gap is Must review; see [Bridge spans and air draft](#bridge-spans-and-air-draft). |
 
 The route check runs the S-101 portrayal rules on the features in each leg's
 corridor, at the check's safety contour, and keeps the alerts they raise, so a
@@ -205,13 +209,48 @@ portrays with it, so under the S-101 2.1.0 catalogue a `SpanFixed` or
 below it. The finding's meta line shows the clearance, or *no charted
 clearance*.
 
-- A span inside the limits whose clearance is at or below the Safety Height
-  is **Must review**. The check compares the charted clearance itself, so
-  this holds under a 2.0.0 catalogue too.
-- A span with no charted clearance stays **Check**.
+When S-104 water levels or tide predictions cover a span, the check reads
+the water level at the ETA at the span and applies it to the charted
+clearance, as in
+[Water level adjustment of vertical clearances](design/clearance-water-level-adjustment.md).
+More water means less clearance. The water level is related to the
+clearance's own datum (the span's `datumDifferenceInformation`, its
+`verticalDatum`, or the cell's `VerticalDatumOfData`), through the
+`datumSeparationValue` when the water level is on the sounding datum. Its
+height above the clearance datum is rounded up to 0.1 m. The chart source
+returns every span, not only those that raise `NavHazard` at charted values,
+so a span charted above the Safety Height that is below it at the ETA is
+found.
+
+| Clearance compared with the Safety Height | Group | Meta line |
+|---|---|---|
+| At the ETA, at or below it | **Must review** | `clearance 22.3 m at 18:40 (charted 23.0 m), below air draft + gap 23.5 m` |
+| Charted at or below it, above it at the ETA | **Check** | `clearance 24.4 m at 14:20 (charted 23.0 m), clears air draft + gap 23.5 m only with this water level` |
+| Both above it | No finding | |
+| Water level not applied, charted at or below it | **Must review** | `clearance 23.0 m · water level not applied: <reason>` |
+| No charted clearance | **Check** | `no charted clearance` |
+
+- The check compares the clearance itself, so this holds under a 2.0.0
+  catalogue too. A 2.0.0 portrayal raises `NavHazard` on every span; one
+  above the Safety Height stays **Check**.
+- The reason is given only when a water level covers the span: the
+  clearance datum isn't declared or can't be related, the leg has no speed
+  so there's no ETA, or there's no value at the ETA. With no water level
+  the meta line is the charted clearance alone.
+- In the near band a span is **Info**.
 - Without an air draft, every span is listed as **Check**, with its
   clearance. SoundCharts shows *Add an air draft to check bridge spans*
-  above the findings.
+  above the findings. With an air draft, a span listed without an ETA
+  shows *Add a speed to check bridge spans at the water level at each ETA*.
+- `HazardDetails` carries `VerticalClearance` (the value compared),
+  `ChartedVerticalClearance`, `WaterLevel`, `WaterLevelTime`,
+  `WaterLevelAboveClearanceDatum` and `ClearanceAdjustment`. `check_route`
+  and `s100 route check --json` give them as `verticalClearanceMeters`,
+  `chartedVerticalClearanceMeters`, `safetyHeightMeters`, `waterLevel` and
+  `clearanceAdjustment`.
+
+The chart sweep doesn't depend on time, so changing the departure judges
+the spans again without sweeping the charts.
 
 RTZ and S-421 carry no air draft. Set it on SoundCharts' Passage card, with
 `s100 route check --air-draft` and `--air-gap`, or with `check_route`'s
@@ -297,7 +336,18 @@ and compares it with the required UKC (0 m when none is set).
   reach, there's no water level, and the stretch is a gap.
 - **Datums.** When the depth and water-level vertical datums differ, the
   water level is reported but not applied, and the stretch is a gap.
-- **Squat** is a fixed allowance. It isn't modelled from speed.
+- **Squat** is a fixed allowance by default. With a block coefficient
+  (`--block-coefficient`, `check_route` `vessel.blockCoefficient`), each leg
+  with a speed has its squat estimated from that speed with Barrass's
+  formula: `Cb × V² / 100` m in open water, twice that in a confined channel
+  (`--confined`, `vessel.confinedWater`), with `V` in knots. A leg without a
+  speed keeps the fixed allowance. The estimate also sets the keel the
+  chart check judges dangers against. Squat depends on speed through the
+  water, so with speeds over the ground the estimate is approximate in a
+  current. It suits depth-to-draft ratios of about 1.1 to 1.4, overestimates
+  in deep water, and gives one maximum sinkage without trim. `check_route`
+  reports each leg's `squatMeters` and `squatSource` (`fixed`,
+  `estimated_open_water` or `estimated_confined`).
 
 Each sample has a state:
 
@@ -325,6 +375,7 @@ settings and still be lower confidence. The reasons are:
 |---|---|
 | `charted_depth_from_s101` | The depth is from S-101 because no S-102 covers the stretch. |
 | `datum_unconfirmed` | The depth or water-level datum isn't declared, or isn't an S-100 code, so they can't be confirmed to share a reference. The water level is applied anyway. |
+| `depth_from_live_sonar` | The depth is from a live sonar, not an official dataset. Only for an application that gives the check a `CompositeChartedDepthSource`; SoundCharts and `s100` don't. |
 | `water_level_predicted` | The water level is a harmonic tide prediction, not S-104: the astronomical tide only. Wind, pressure and river flow can move the real water level 0.5 m or more. |
 | `water_level_from_lowest_low` | Departure options only. No water level covers part of the route. The departure is judged there with the lowest water level applied anywhere on the route during its passage, capped at chart datum (0 m), and the charted depth at that level meets your settings, so the departure isn't failed for the gap. Where it doesn't meet them, the departure still has no data there and doesn't meet your settings. |
 | `water_level_at_chart_datum` | As `water_level_from_lowest_low`, but no water level was applied anywhere on the route during the passage, so the gap was judged at chart datum (0 m). The real low may be below datum. |

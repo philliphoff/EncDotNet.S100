@@ -56,7 +56,7 @@ public sealed class DynamicSourceProcessor :
     IDisposable
 {
     private readonly IDynamicFeatureSource _source;
-    private readonly IDynamicFeaturePortrayal _portrayal;
+    private volatile IDynamicFeaturePortrayal _portrayal;
     private readonly IFormatProvider? _formatProvider;
     private readonly bool _ownsSource;
     private readonly TimeProvider _time;
@@ -110,6 +110,23 @@ public sealed class DynamicSourceProcessor :
     public IDynamicFeatureSource Source => _source;
 
     /// <summary>
+    /// The portrayal that draws the source's features. Setting another one
+    /// raises <see cref="Changed"/>, so the map draws the source again.
+    /// </summary>
+    public IDynamicFeaturePortrayal Portrayal
+    {
+        get => _portrayal;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (ReferenceEquals(_portrayal, value))
+                return;
+            _portrayal = value;
+            Changed?.Invoke(this, DatasetChangedEventArgs.Empty);
+        }
+    }
+
+    /// <summary>
     /// Whether the source's features depend on the time a map shows
     /// (<see cref="ITimeDependentDynamicSource"/>): a render with a
     /// <see cref="RenderContext.PortrayalTime"/> draws them at that time, so a
@@ -155,10 +172,106 @@ public sealed class DynamicSourceProcessor :
     public FeatureInfo? GetFeatureInfoAt(int ordinal) => null;
 
     /// <inheritdoc />
-    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters)
+    /// <remarks>
+    /// A vessel with <see cref="DynamicFeature.VesselGeometry"/> is also hit
+    /// anywhere inside its hull outline, as
+    /// <see cref="VesselPortrayal"/> draws it when zoomed in, not only near
+    /// its antenna. Such a hit is <see cref="FeatureGeometryHit.Inside"/> at
+    /// distance 0.
+    /// </remarks>
+    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+        HitTest(_source.CurrentFeatures, latitude, longitude, radiusMeters);
+
+    // Hit-tests features, a vessel anywhere inside its hull outline too.
+    private IReadOnlyList<FeatureGeometryHit> HitTest(
+        IReadOnlyList<DynamicFeature> current, double latitude, double longitude, double radiusMeters)
     {
-        var features = _source.CurrentFeatures.Select(f => new FeatureView(f, FeatureTypeOf(f))).ToList();
-        return FeatureHitTester.HitTest(features, latitude, longitude, radiusMeters);
+        var features = current.Select(f => new FeatureView(f, FeatureTypeOf(f))).ToList();
+        var hits = FeatureHitTester.HitTest(features, latitude, longitude, radiusMeters);
+
+        List<FeatureGeometryHit>? hullHits = null;
+        var pick = new GeoPosition(latitude, longitude);
+        for (var i = 0; i < current.Count; i++)
+        {
+            var feature = current[i];
+            if (feature.GeometryType != VectorGeometryType.Point
+                || feature.Coordinates.Count == 0
+                || feature.VesselGeometry is not { } hull
+                || !hull.Contains(pick, feature.Coordinates[0], VesselHeadingDegrees(feature)))
+            {
+                continue;
+            }
+
+            hullHits ??= [.. hits];
+            hullHits.RemoveAll(hit => hit.Ordinal == i);
+            hullHits.Add(new FeatureGeometryHit
+            {
+                FeatureRef = feature.Id,
+                Ordinal = i,
+                FeatureType = features[i].FeatureType,
+                Primitive = S100GeometryType.Point,
+                Inside = true,
+                DistanceMeters = 0.0,
+            });
+        }
+
+        if (hullHits is null)
+            return hits;
+        hullHits.Sort(static (a, b) => a.Ordinal.CompareTo(b.Ordinal));
+        return hullHits;
+    }
+
+    /// <summary>The picks of one render: the features where it drew them (<see cref="VectorPortrayalResult.DrawnFeatures"/>).</summary>
+    private sealed class DrawnFeatureInfo(DynamicSourceProcessor owner, IReadOnlyList<DynamicFeature> drawn) : IDrawnFeatureInfoSource
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            owner.HitTest(drawn, latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfo(string featureRef)
+        {
+            ArgumentNullException.ThrowIfNull(featureRef);
+            foreach (var feature in drawn)
+            {
+                if (string.Equals(feature.Id, featureRef, StringComparison.Ordinal))
+                    return owner.Describe(feature);
+            }
+            return null;
+        }
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
+            ordinal >= 0 && ordinal < drawn.Count ? owner.Describe(drawn[ordinal]) : null;
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) => null;
+    }
+
+    // The heading VesselPortrayal turns the outline to.
+    private static double VesselHeadingDegrees(DynamicFeature feature) =>
+        (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees ?? 0.0;
+
+    /// <summary>
+    /// Hit-tests the features as a map at <paramref name="time"/> draws them,
+    /// as <see cref="HitTestFeatures(double, double, double)"/> does: a source
+    /// whose values depend on the time (<see cref="ITimeDependentDynamicSource"/>)
+    /// draws each feature where it is at that time, such as an AIS vessel
+    /// where it is estimated to be, not where it last reported.
+    /// </summary>
+    /// <param name="latitude">Pick latitude in WGS-84 degrees.</param>
+    /// <param name="longitude">Pick longitude in WGS-84 degrees.</param>
+    /// <param name="radiusMeters">Search tolerance in metres.</param>
+    /// <param name="time">The map's time, or <see langword="null"/> for the source's current features.</param>
+    /// <returns>Each feature hit, as an S-100 feature at that time, with its hit.</returns>
+    public IReadOnlyList<(IS100Feature Feature, FeatureGeometryHit Hit)> HitTestFeaturesAt(
+        double latitude, double longitude, double radiusMeters, DateTimeOffset? time)
+    {
+        var features = time is { } at && _source is ITimeDependentDynamicSource timed
+            ? timed.FeaturesAt(at, mapId: null)
+            : _source.CurrentFeatures;
+        return [.. HitTest(features, latitude, longitude, radiusMeters)
+            .Select(hit => ((IS100Feature)new FeatureView(features[hit.Ordinal], FeatureTypeOf(features[hit.Ordinal])), hit))];
     }
 
     /// <summary>
@@ -197,15 +310,18 @@ public sealed class DynamicSourceProcessor :
     {
         cancellationToken.ThrowIfCancellationRequested();
         // A source whose values depend on the time draws at the map's own
-        // time, so two maps at two times each draw theirs (S-98 §12.8.1).
+        // time, so two maps at two times each draw theirs (S-98 §12.8.1),
+        // and in the map's own view, so a map showing another area draws
+        // its own features (#1836).
         var features = context?.PortrayalTime is { } time && _source is ITimeDependentDynamicSource timed
-            ? timed.FeaturesAt(time.Start)
+            ? timed.FeaturesAt(time.Start, context.MapId)
             : _source.CurrentFeatures;
+        var portrayal = _portrayal;
         var instructions = new List<DrawingInstruction>();
         foreach (var feature in features)
         {
-            if (_portrayal.CanPortray(feature))
-                instructions.AddRange(_portrayal.Portray(feature));
+            if (portrayal.CanPortray(feature))
+                instructions.AddRange(portrayal.Portray(feature));
         }
 
         var metadata = _source.Metadata;
@@ -223,8 +339,12 @@ public sealed class DynamicSourceProcessor :
                     SourceFeatureType = _source.Id,
                 },
             ],
-            Palette = _portrayal.Palette.GetColorPalette(context?.Palette ?? PaletteType.Day),
+            Palette = portrayal.Palette.GetColorPalette(context?.Palette ?? PaletteType.Day),
             GeometryProvider = new DynamicFeatureGeometryProvider(features),
+            // Picks hit the features where this render drew them: a source
+            // that depends on the time draws each vessel where it is estimated
+            // to be at the map's time, not at its last report.
+            DrawnFeatures = new DrawnFeatureInfo(this, features),
             Product = Spec.Name,
             Spec = Spec,
             SourceDatasetId = _source.Id,
@@ -233,7 +353,7 @@ public sealed class DynamicSourceProcessor :
                 $"{metadata.DisplayName}: {features.Count} live features."),
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
-            SymbolProvider = _portrayal.SymbolProvider,
+            SymbolProvider = portrayal.SymbolProvider,
             LayerNames = [_source.Id],
             GeographicExtent = Extent(features),
             PreferLiveDrawing = true,
@@ -266,14 +386,34 @@ public sealed class DynamicSourceProcessor :
     {
         if (_source is not IAreaFilteredDynamicSource filtered)
             return;
-        filtered.UpdateArea(area is { } a
-            ? new BoundingBox(
-                southLatitude: a.MinLatitude,
-                westLongitude: a.MinLongitude,
-                northLatitude: a.MaxLatitude,
-                eastLongitude: a.MaxLongitude)
-            : null);
+        filtered.UpdateArea(area is { } a ? ToBoundingBox(a) : null);
     }
+
+    /// <inheritdoc />
+    public void UpdateAreas(IReadOnlyList<GeographicBounds> areas)
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        if (areas.Count == 0)
+            throw new ArgumentException("Give at least one area.", nameof(areas));
+        if (_source is IMultiAreaDynamicSource multiple)
+            multiple.UpdateAreas([.. areas.Select(ToBoundingBox)]);
+        else
+            UpdateArea(areas[0]);
+    }
+
+    /// <inheritdoc />
+    public void UpdatePinnedMmsis(IReadOnlyCollection<uint> mmsis)
+    {
+        ArgumentNullException.ThrowIfNull(mmsis);
+        if (_source is IPinnedTargetsDynamicSource pinned)
+            pinned.UpdatePinnedMmsis(mmsis);
+    }
+
+    private static BoundingBox ToBoundingBox(GeographicBounds bounds) => new(
+        southLatitude: bounds.MinLatitude,
+        westLongitude: bounds.MinLongitude,
+        northLatitude: bounds.MaxLatitude,
+        eastLongitude: bounds.MaxLongitude);
 
     /// <summary>
     /// Stops listening to the source. A source the processor owns is disposed
@@ -410,8 +550,8 @@ public sealed class DynamicSourceProcessor :
             if (motion.SpeedOverGround is { } sog)
                 rows.Add(Row("speedOverGround", "Speed over ground", FormattableString.Invariant($"{sog.TotalKnots:0.#} kn")));
         }
-        foreach (var (code, value) in view.Attributes)
-            rows.Add(new PickAttribute { Code = code, RawValue = value });
+        foreach (var attribute in view.Attributes)
+            rows.Add(new PickAttribute { Code = attribute.Code, RawValue = attribute.Value ?? string.Empty });
         rows.Add(Row("lastUpdated", "Last updated", feature.LastUpdated.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture)));
 
         return new FeatureInfo
@@ -498,13 +638,10 @@ public sealed class DynamicSourceProcessor :
 
         public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings => [];
 
-        public IReadOnlyDictionary<string, string> Attributes { get; } = feature.Attributes
+        public S100AttributeSet Attributes { get; } = S100AttributeSet.FromValues(feature.Attributes
             .Where(a => a.Value is not null)
-            .ToDictionary(
-                a => a.Key,
-                a => Convert.ToString(a.Value, CultureInfo.InvariantCulture) ?? string.Empty,
-                StringComparer.Ordinal);
-
-        public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+            .Select(a => KeyValuePair.Create(
+                a.Key,
+                Convert.ToString(a.Value, CultureInfo.InvariantCulture) ?? string.Empty)));
     }
 }

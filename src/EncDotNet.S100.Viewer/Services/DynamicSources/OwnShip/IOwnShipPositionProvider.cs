@@ -25,6 +25,13 @@ internal interface IOwnShipPositionProvider
     OwnShipPosition? Current { get; }
 
     /// <summary>
+    /// Whether the own-ship position currently comes from the simulator rather
+    /// than a live position input. Defaults to <see langword="true"/> when the
+    /// provider also implements <see cref="IOwnShipHelm"/>.
+    /// </summary>
+    bool IsSimulated => this is IOwnShipHelm;
+
+    /// <summary>
     /// Raised whenever <see cref="Current"/> changes. May be raised
     /// on any thread.
     /// </summary>

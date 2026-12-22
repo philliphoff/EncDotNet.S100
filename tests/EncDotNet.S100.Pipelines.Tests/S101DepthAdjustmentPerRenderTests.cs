@@ -170,5 +170,7 @@ public sealed class S101DepthAdjustmentPerRenderTests : IDisposable
         public DepthAdjustmentSample? At(double latitude, double longitude, int? depthDatum) => new(height);
 
         public bool Accepts(int? depthDatum) => true;
+
+        public DepthAdjustmentSample? ClearanceWaterLevelAt(double latitude, double longitude, int? soundingDatum) => null;
     }
 }

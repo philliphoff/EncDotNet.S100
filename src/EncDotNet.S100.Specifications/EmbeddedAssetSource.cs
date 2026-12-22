@@ -67,8 +67,9 @@ public sealed class EmbeddedAssetSource : IAssetSource
         if (stream is null)
         {
             // Fall back to a case-insensitive lookup. Some upstream IHO portrayal
-            // catalogues (e.g. S-127 Edition 2.0.0) reference XSL sub-templates
-            // with filename casing that differs from the actual files on disk —
+            // catalogues (e.g. S-127 Edition 2.0.0, whose portrayal_catalogue.xml
+            // lists ISPSCodeSecurityLevel.lua for IspsCodeSecurityLevel.lua) name
+            // rule files with casing that differs from the actual files —
             // the upstream repo only works on case-insensitive filesystems
             // (macOS, Windows) but breaks here because embedded resource names
             // are case-sensitive. This fallback keeps the bundled assets

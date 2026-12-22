@@ -45,6 +45,12 @@ Console.WriteLine(decoder.ResolveFeatureTypeName("DepthArea"));
   values with their unit from the catalogue instead of guessing it.
 - `FeatureAssociation`, `InformationAssociation` and `Role` describe
   relationships between features.
+- `FeatureCatalogue` implements `IAssociationBindingResolver` from Core.
+  `ResolveAssociationCode(ownerTypeCode, roleCode, targetTypeCode)` returns
+  the association code that the owner type (or a supertype) binds with that
+  role and target, such as `AdditionalInformation` for an S-131 `Berth`'s
+  `theInformation` role. GML portrayal uses it because GML encodes only the
+  role (S-100 Part 10b §10b-11.4.1).
 - `FeatureCatalogueDecoder` looks up names in a parsed catalogue in constant
   time:
   - `ResolveAttributeName`, `ResolveFeatureTypeName`,

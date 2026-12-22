@@ -5,8 +5,8 @@ using EncDotNet.S100.Datasets.S127;
 using EncDotNet.S100.Datasets.S127.DataModel;
 using EncDotNet.S100.Datasets.S127.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
@@ -16,7 +16,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// Services) GML datasets. Drives the standard S-100 Part 9 vector
 /// portrayal pipeline followed by the unified Mapsui display-list renderer.
 /// </summary>
-public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
+public sealed class S127DatasetProcessor : VectorDatasetProcessor<S127Feature>
 {
     private readonly S127Dataset _dataset;
     private ValidationReport? _validationReport;
@@ -25,6 +25,9 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
     protected override string ProductDescription => "Marine Resources and Services";
     /// <inheritdoc />
     protected override IReadOnlyList<S127Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S127DatasetData(_dataset);
@@ -41,12 +44,23 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
     /// Optional source of the S-127 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
+    /// </param>
     public S127DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -60,13 +74,17 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -75,13 +93,18 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            new S127PortrayalCatalogue(catalogueManager.GetProvider("S-127")),
-            featureCatalogueManager?.GetDecoder("S-127"),
+            PortrayalProfile.Default,
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
-            "S-127")
+            "S-127",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)
@@ -93,10 +116,6 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
 
         SetAxisOrder(_dataset.AxisOrder);
     }
-
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S127Feature>(_dataset.Features);
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()

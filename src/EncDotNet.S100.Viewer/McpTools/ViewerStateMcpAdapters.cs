@@ -6,7 +6,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 /// <summary>
 /// Wraps the viewer-state tools (<see cref="GetTimelineStateTool"/>,
 /// <see cref="SetViewTimeTool"/>, <see cref="SetDatasetStateTool"/>,
-/// <see cref="SelectDatasetTool"/>,
+/// <see cref="SelectDatasetTool"/>, <see cref="GetValidationGroupsTool"/>,
 /// <see cref="ListNotificationsTool"/>, <see cref="DismissNotificationTool"/>,
 /// <see cref="SetTestClockTool"/>) as MCP server tools (#715).
 /// </summary>
@@ -146,20 +146,44 @@ internal static class ViewerStateMcpAdapters
         ArgumentNullException.ThrowIfNull(inner);
         var del = (
             [Description("Dataset id, as list_datasets / open_dataset report it.")] string datasetId,
-            [Description("The inspector tab to show: 'dataset', 'layers' or 'validation'; omit to leave it.")] string? tab = null,
+            [Description("The inspector tab to show: 'dataset' or 'layers'; omit to leave it.")] string? tab = null,
             [Description("How long to wait for a dataset that is still loading to finish validation, in ms (default 10000, 0–120000).")] int? timeoutMs = null,
             CancellationToken ct = default) =>
             McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new SelectDatasetRequest(datasetId, tab, timeoutMs), ct));
         return Tool(del, SelectDatasetTool.Name,
             "Selects a loaded dataset in the Datasets panel, as the user does by clicking its row, and optionally "
-            + "switches the inspector to its Dataset, Layers or Validation tab. The panel switches to its Datasets tab "
-            + "when needed. The selection drives the inspector and the map's validation overlay, which draws the "
-            + "selected dataset's located findings. It does not open the panel: call set_panel Datasets first to see "
+            + "switches the inspector to its Dataset or Layers tab. The panel switches to its Datasets tab "
+            + "when needed. The selection drives the inspector, the bottom dock's Validation tab and the map's "
+            + "validation overlay, which draws the selected dataset's located findings (get_validation_groups lists them). It does not open the panel: call set_panel Datasets first to see "
             + "it. Returns the selection and a validation summary (finding counts by severity, or the empty-state "
             + "message). Validation runs when a dataset loads (open_dataset returns after it); for a dataset still "
-            + "loading this waits up to timeoutMs, and an exchange-set cell deferred until it is in view reports "
+            + "loading or being checked this waits up to timeoutMs, and an exchange-set cell deferred until it is in view reports "
             + "'not_loaded'. Call await_render_idle before capture_app_screenshot so the overlay has painted. "
             + "dataset_not_found for an unknown id. Mutating; viewer-injected tool.");
+    }
+
+    /// <summary>Creates <c>get_validation_groups</c>.</summary>
+    public static McpServerTool Create(GetValidationGroupsTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("Dataset id, as list_datasets reports it; omit for the selected dataset.")] string? datasetId = null,
+            [Description("A Validation tab search: words match the message, rule, class, attribute, feature id or title; 'rule:S58-507', 'class:LNDRGN' and 'attribute:CATLND' match exactly, and a leading '-' hides those findings. Quote values with spaces.")] string? search = null,
+            [Description("Severities to include: any of 'critical', 'error', 'warning', 'info', 'expected'; omit for all.")] string[]? severities = null,
+            [Description("List each group's findings (message, feature id, position). Default false: counts only.")] bool includeFindings = false,
+            [Description("With includeFindings, the most findings to list per group (default 20, 1–500).")] int? maxFindingsPerGroup = null,
+            CancellationToken ct = default) =>
+            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(
+                new GetValidationGroupsRequest(datasetId, search, severities, includeFindings, maxFindingsPerGroup), ct));
+        return Tool(del, GetValidationGroupsTool.Name,
+            "Lists a loaded dataset's validation findings grouped as the bottom dock's Validation tab groups them: one "
+            + "group per rule, severity, expected-by clause, object class and attribute, in the tab's order (Critical, "
+            + "Error, Warning, Info, then expected; larger groups first). Each group gives the rule id, severity, class, "
+            + "attribute, the rule's description, the published check it implements and counts; includeFindings lists "
+            + "the findings too. search and severities filter as the tab's search box and severity buttons do, but "
+            + "independently: this doesn't change the tab, the selection or the map. Use it to summarise what's wrong "
+            + "with a cell before opening the tab (set_panel 'Validation'). dataset_not_found for an unknown id; "
+            + "invalid_argument when no dataset is selected and none is given. Read-only; viewer-injected tool.");
     }
 
     /// <summary>Creates <c>list_notifications</c>.</summary>

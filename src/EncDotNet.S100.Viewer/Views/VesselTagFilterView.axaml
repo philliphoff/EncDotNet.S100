@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.VesselTagFilterView"
+             x:DataType="vm:VesselTagFilterViewModel">
+
+    <!--
+      The tag and fleet filter (shore watch design C1, #2149): a tag icon
+      beside a panel's search, accented while it hides vessels.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Button.tagFilter.active ic|FluentIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Button Name="FilterButton"
+            Classes="Icon panelIcon tagFilter"
+            Classes.active="{Binding IsActive}"
+            AutomationProperties.AutomationId="Tags.Filter"
+            AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Filter_Name}"
+            AutomationProperties.HelpText="{Binding Text}"
+            ToolTip.Tip="{Binding Text}">
+        <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight" />
+        </Button.Flyout>
+        <ic:FluentIcon Icon="Tag" IconVariant="Regular" FontSize="18" />
+    </Button>
+</UserControl>

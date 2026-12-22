@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             x:Class="EncDotNet.S100.Viewer.Views.OwnShipStatusView"
+             x:DataType="vm:OwnShipStatusViewModel"
+             IsVisible="{Binding IsVisible, FallbackValue=False}">
+    <!--
+      The status bar's own-ship cell (own-ship UX design P8, Q5): glyph, SIM
+      or AIS tag and two values, about 115 px; glyph and tag only when narrow.
+      Click opens the Own ship panel.
+    -->
+    <Button AutomationProperties.AutomationId="Map.OwnShip"
+            AutomationProperties.Name="{Binding AccessibleName}"
+            AutomationProperties.HelpText="{Binding Tooltip}"
+            Command="{Binding OpenCommand}"
+            Background="Transparent"
+            BorderBrush="Transparent"
+            BorderThickness="1"
+            CornerRadius="4"
+            Padding="6,1"
+            Margin="10,0,0,0"
+            VerticalAlignment="Center"
+            ToolTip.Tip="{Binding Tooltip}">
+        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <ic:FluentIcon Icon="VehicleShip" IconVariant="Regular" FontSize="13"
+                           Foreground="{DynamicResource OwnShipAccentBrush}"
+                           VerticalAlignment="Center" />
+            <Border Classes="ownShipChip"
+                    Classes.warning="{Binding IsWarningTag}"
+                    Padding="3,0"
+                    VerticalAlignment="Center">
+                <TextBlock Text="{Binding Tag}"
+                           AutomationProperties.AutomationId="Map.OwnShip.Tag"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           LetterSpacing="0.4" />
+            </Border>
+            <TextBlock Text="{Binding Text}"
+                       AutomationProperties.AutomationId="Map.OwnShip.Text"
+                       IsVisible="{Binding ShowsValues}"
+                       Foreground="{DynamicResource ForegroundColor}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       FontFeatures="+tnum"
+                       MinWidth="68"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+    </Button>
+</UserControl>

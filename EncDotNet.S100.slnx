@@ -1,19 +1,37 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/EncDotNet.S100.Addins.Ais/EncDotNet.S100.Addins.Ais.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Host/EncDotNet.S100.Addins.Host.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Position/EncDotNet.S100.Addins.Position.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Protocol/EncDotNet.S100.Addins.Protocol.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk/EncDotNet.S100.Addins.Sdk.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Ais/EncDotNet.S100.Addins.Sdk.Ais.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Generators/EncDotNet.S100.Addins.Sdk.Generators.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Position/EncDotNet.S100.Addins.Sdk.Position.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Alerts/EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Sonar/EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Testing/EncDotNet.S100.Addins.Sdk.Testing.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Alerts/EncDotNet.S100.Addins.Alerts.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sonar/EncDotNet.S100.Addins.Sonar.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Templates/EncDotNet.S100.Addins.Templates.csproj" />
     <Project Path="src/EncDotNet.S100.AppHost/EncDotNet.S100.AppHost.csproj" />
     <Project Path="src/EncDotNet.S100.Collections/EncDotNet.S100.Collections.csproj" />
     <Project Path="src/EncDotNet.S100.Core/EncDotNet.S100.Core.csproj" />
     <Project Path="src/EncDotNet.S100.Diagnostics.Export/EncDotNet.S100.Diagnostics.Export.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Ais/EncDotNet.S100.DynamicSources.Ais.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />
+    <Project Path="src/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Ndbc/EncDotNet.S100.DynamicSources.Ndbc.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Nmea/EncDotNet.S100.DynamicSources.Nmea.csproj" />
+    <Project Path="src/EncDotNet.S100.DynamicSources.Position/EncDotNet.S100.DynamicSources.Position.csproj" />
+    <Project Path="src/EncDotNet.S100.DynamicSources.Sonar/EncDotNet.S100.DynamicSources.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.Nmea/EncDotNet.S100.Nmea.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S101/EncDotNet.S100.Datasets.S101.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S102/EncDotNet.S100.Datasets.S102.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S104/EncDotNet.S100.Datasets.S104.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S111/EncDotNet.S100.Datasets.S111.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S122/EncDotNet.S100.Datasets.S122.csproj" />
+    <Project Path="src/EncDotNet.S100.Datasets.S123/EncDotNet.S100.Datasets.S123.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S124/EncDotNet.S100.Datasets.S124.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S125/EncDotNet.S100.Datasets.S125.csproj" />
     <Project Path="src/EncDotNet.S100.Datasets.S127/EncDotNet.S100.Datasets.S127.csproj" />
@@ -53,10 +71,13 @@
     <Project Path="src/EncDotNet.S100.Specifications/EncDotNet.S100.Specifications.csproj" />
     <Project Path="src/EncDotNet.S100.Tides/EncDotNet.S100.Tides.csproj" />
     <Project Path="src/EncDotNet.S100.Tides.Stations/EncDotNet.S100.Tides.Stations.csproj" />
+    <Project Path="src/EncDotNet.S100.Tracking/EncDotNet.S100.Tracking.csproj" />
     <Project Path="src/EncDotNet.S100.Viewer/EncDotNet.S100.Viewer.csproj" />
     <Project Path="src/EncDotNet.S100/EncDotNet.S100.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/EncDotNet.S100.Addins.Tests/EncDotNet.S100.Addins.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.Addins.Sdk.Tests/EncDotNet.S100.Addins.Sdk.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Diagnostics.Export.Tests/EncDotNet.S100.Diagnostics.Export.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Collections.Tests/EncDotNet.S100.Collections.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.ExchangeSets.Tests/EncDotNet.S100.ExchangeSets.Tests.csproj" />
@@ -70,6 +91,7 @@
     <Project Path="tests/EncDotNet.S100.Datasets.S104.Tests/EncDotNet.S100.Datasets.S104.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.S111.Tests/EncDotNet.S100.Datasets.S111.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.S122.Tests/EncDotNet.S100.Datasets.S122.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.Datasets.S123.Tests/EncDotNet.S100.Datasets.S123.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.S124.Tests/EncDotNet.S100.Datasets.S124.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.S125.Tests/EncDotNet.S100.Datasets.S125.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.S127.Tests/EncDotNet.S100.Datasets.S127.Tests.csproj" />
@@ -83,8 +105,11 @@
     <Project Path="tests/EncDotNet.S100.Datasets.S421.Tests/EncDotNet.S100.Datasets.S421.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Ais.Tests/EncDotNet.S100.DynamicSources.Ais.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.Tests/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Ndbc.Tests/EncDotNet.S100.DynamicSources.Ndbc.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Nmea.Tests/EncDotNet.S100.DynamicSources.Nmea.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.DynamicSources.Position.Tests/EncDotNet.S100.DynamicSources.Position.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.DynamicSources.Sonar.Tests/EncDotNet.S100.DynamicSources.Sonar.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Nmea.Tests/EncDotNet.S100.Nmea.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.NetCdf.Tests/EncDotNet.S100.Datasets.NetCdf.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Datasets.Nis.Tests/EncDotNet.S100.Datasets.Nis.Tests.csproj" />
@@ -110,9 +135,13 @@
     <Project Path="tests/EncDotNet.S100.PerfRunner.Tests/EncDotNet.S100.PerfRunner.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Tides.Tests/EncDotNet.S100.Tides.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Tides.Stations.Tests/EncDotNet.S100.Tides.Stations.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.Tracking.Tests/EncDotNet.S100.Tracking.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Viewer.Tests/EncDotNet.S100.Viewer.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/EncDotNet.S100.Addins.Ais.Sample/EncDotNet.S100.Addins.Ais.Sample.csproj" />
+    <Project Path="tools/EncDotNet.S100.Addins.DepthAlarm.Sample/EncDotNet.S100.Addins.DepthAlarm.Sample.csproj" />
+    <Project Path="tools/EncDotNet.S100.Addins.Sonar.Sample/EncDotNet.S100.Addins.Sonar.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfRunner/EncDotNet.S100.PerfRunner.csproj" />
     <Project Path="tools/EncDotNet.S100.Cli/EncDotNet.S100.Cli.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfReport/EncDotNet.S100.PerfReport.csproj" />

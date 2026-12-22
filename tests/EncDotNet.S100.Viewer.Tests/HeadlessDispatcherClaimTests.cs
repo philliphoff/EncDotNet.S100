@@ -54,4 +54,19 @@ public sealed class HeadlessDispatcherClaimTests
         Assert.Contains("took Avalonia's UI dispatcher between headless tests", error.Message);
         Assert.False(ran);
     }
+
+    [Fact]
+    public void The_claim_names_a_thread_that_has_already_ended()
+    {
+        // The stray owner has usually finished by the time the claim fails, and
+        // reading IsThreadPoolThread on it threw ThreadStateException instead.
+        var ended = new Thread(() => { }) { Name = "stray" };
+        ended.Start();
+        ended.Join();
+
+        Assert.Equal($"{ended.ManagedThreadId} ('stray', ended)", TestAppBuilder.Describe(ended));
+        Assert.Contains(
+            $"pool: {Thread.CurrentThread.IsThreadPoolThread}",
+            TestAppBuilder.Describe(Thread.CurrentThread));
+    }
 }

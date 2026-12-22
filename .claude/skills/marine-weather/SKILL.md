@@ -76,7 +76,8 @@ description: |
   `CodedSurfaceBulletinReader` → `SurfaceAnalysis` → `SurfaceAnalysisStyle`.
 - **S-412**: `S412Dataset`/`S412DatasetReader` → typed
   `S412MarineWeatherWarnings` (projection only; portrayal doesn't use it);
-  `S412PortrayalCatalogue` serves a corrected wave-height rule at load time.
+  the `s412.wave-height-rule` portrayal workaround (`S412PortrayalWorkarounds`,
+  H1 overlay) serves a corrected wave-height rule at load time.
 - **NDBC**: `NdbcObservationSource` is an `IDynamicFeatureSource` (polls
   `realtime2` with HTTP `Range`), `NdbcStationPortrayal` reuses
   `WindBarbSymbols`.

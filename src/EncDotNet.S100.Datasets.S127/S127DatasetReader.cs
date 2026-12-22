@@ -23,7 +23,19 @@ internal static class S127DatasetReader
     // S-100 Part 10b GML namespaces — accept both 5.0 (current) and 1.0 (legacy).
     private static readonly XNamespace S100Ns5 = "http://www.iho.int/s100gml/5.0";
     private static readonly XNamespace S100Ns1 = "http://www.iho.int/S100/profile/s100gml/1.0";
-    private static readonly XNamespace XlinkNs = "http://www.w3.org/1999/xlink";
+
+    /// <summary>
+    /// The information types of the S-127 Edition 2.0.0 Feature Catalogue,
+    /// abstract ones included (S-127 Edition 2.0.0 Annex A, FC
+    /// <c>S100_FC_InformationType</c> entries). Every other application-schema
+    /// object in a dataset is a feature.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> InformationTypeCodes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "InformationType", "AbstractRxN", "Applicability", "Authority", "ContactDetails",
+        "NauticalInformation", "NonStandardWorkingDay", "Recommendations", "Regulations",
+        "Restrictions", "ServiceHours", "ShipReport", "SpatialQuality",
+    };
 
     public static S127Dataset Read(Stream stream)
     {
@@ -33,34 +45,28 @@ internal static class S127DatasetReader
         var root = doc.Root
             ?? throw new InvalidOperationException("S-127 GML document has no root element.");
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
-
-        var datasetNs = root.Name.Namespace;
 
         string? datasetId = root.Attribute(GmlNamespaces.Gml + "id")?.Value;
         string? productId = ReadProductIdentifier(root);
 
+        // Features and information types are told apart by type code against
+        // the FC's closed information-type set, whichever wrapper carries
+        // them: per-item <member> / <imember> or the <members> / <imembers>
+        // containers (S-100 Part 10b §10b-9.3).
         var features = new List<S127Feature>();
-        foreach (var member in EnumerateChildren(root, "member"))
-        {
-            var featureElement = member.Elements()
-                .FirstOrDefault(e => IsApplicationSchema(e.Name, datasetNs));
-            if (featureElement is null) continue;
-
-            var feature = ParseFeature(featureElement, axisOrder);
-            if (feature is not null) features.Add(feature);
-        }
-
         var informationTypes = new List<S127InformationType>();
-        foreach (var imember in EnumerateChildren(root, "imember"))
+        foreach (var element in EnumerateObjects(root))
         {
-            var infoElement = imember.Elements()
-                .FirstOrDefault(e => IsApplicationSchema(e.Name, datasetNs));
-            if (infoElement is null) continue;
-
-            var info = ParseInformationType(infoElement);
-            if (info is not null) informationTypes.Add(info);
+            if (InformationTypeCodes.Contains(element.Name.LocalName))
+                informationTypes.Add(ParseInformationType(element));
+            else
+                features.Add(ParseFeature(element, axisOrder));
         }
 
         return new S127Dataset
@@ -71,6 +77,7 @@ internal static class S127DatasetReader
             Features = features,
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -91,7 +98,7 @@ internal static class S127DatasetReader
     {
         var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value ?? "";
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, axisOrder);
-        var (simpleAttrs, complexAttrs, featureRefs) = ParseAttributes(element);
+        var gml = GmlObjectReader.Read(element);
 
         return new S127Feature
         {
@@ -102,23 +109,23 @@ internal static class S127DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
-            FeatureReferences = featureRefs,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
     private static S127InformationType ParseInformationType(XElement element)
     {
         var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value ?? "";
-        var (simpleAttrs, complexAttrs, _) = ParseAttributes(element);
+        var gml = GmlObjectReader.Read(element);
 
         return new S127InformationType
         {
             Id = id,
             TypeCode = element.Name.LocalName,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -187,69 +194,6 @@ internal static class S127DatasetReader
                  e.Name.Namespace == S100Ns1 ||
                  e.Name.NamespaceName.Contains("s100gml/", StringComparison.OrdinalIgnoreCase)));
     }
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S127ComplexAttribute>, IReadOnlyList<S127FeatureReference>) ParseAttributes(XElement element)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S127ComplexAttribute>();
-        var featureRefs = new List<S127FeatureReference>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            // Skip geometry, GML id, and S-100 infrastructure elements.
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == S100Ns5 ||
-                child.Name.Namespace == S100Ns1)
-                continue;
-
-            // xlink:href-bearing children are feature-to-feature references
-            // (e.g. <S127:theAuthority xlink:href="#auth1"/>). Capture them
-            // as typed references so the strongly-typed projection can
-            // resolve them via XlinkResolver.
-            var hrefAttr = child.Attribute(XlinkNs + "href");
-            if (hrefAttr is not null && !string.IsNullOrEmpty(hrefAttr.Value))
-            {
-                var href = hrefAttr.Value;
-                if (href.StartsWith('#')) href = href[1..];
-                if (!string.IsNullOrEmpty(href))
-                {
-                    featureRefs.Add(new S127FeatureReference
-                    {
-                        Role = localName,
-                        FeatureRef = href,
-                    });
-                }
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements)
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S127ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else if (!string.IsNullOrEmpty(child.Value))
-            {
-                simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, featureRefs);
-    }
-
     /// <summary>
     /// True when the element name lives in an application schema (i.e. an
     /// S-127 feature or information type wrapper) rather than GML or S-100
@@ -263,9 +207,8 @@ internal static class S127DatasetReader
     /// treated as informational only; any namespace that is not GML and is
     /// not an S-100 GML base namespace is accepted as application schema.
     /// </remarks>
-    private static bool IsApplicationSchema(XName name, XNamespace datasetNs)
+    private static bool IsApplicationSchema(XName name)
     {
-        _ = datasetNs;
         if (name.Namespace == GmlNamespaces.Gml) return false;
         if (name.Namespace.NamespaceName.Contains("s100gml/", StringComparison.OrdinalIgnoreCase))
             return false;
@@ -273,15 +216,28 @@ internal static class S127DatasetReader
     }
 
     /// <summary>
-    /// Returns root-level children whose local name is <paramref name="localName"/>,
-    /// regardless of which namespace the encoder placed them in (dataset, GML, or none).
+    /// Yields the application-schema objects of the dataset in encoded order:
+    /// the child of each root-level <c>member</c> / <c>imember</c> and every
+    /// child of a root-level <c>members</c> / <c>imembers</c> container,
+    /// whichever namespace the encoder placed the wrapper in.
     /// </summary>
-    private static IEnumerable<XElement> EnumerateChildren(XElement root, string localName)
+    private static IEnumerable<XElement> EnumerateObjects(XElement root)
     {
         foreach (var child in root.Elements())
         {
-            if (string.Equals(child.Name.LocalName, localName, StringComparison.Ordinal))
-                yield return child;
+            switch (child.Name.LocalName)
+            {
+                case "member" or "imember":
+                    var item = child.Elements().FirstOrDefault(e => IsApplicationSchema(e.Name));
+                    if (item is not null) yield return item;
+                    break;
+                case "members" or "imembers":
+                    foreach (var contained in child.Elements())
+                    {
+                        if (IsApplicationSchema(contained.Name)) yield return contained;
+                    }
+                    break;
+            }
         }
     }
 }

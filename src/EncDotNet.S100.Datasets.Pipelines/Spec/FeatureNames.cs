@@ -66,26 +66,26 @@ public static class FeatureNames
     {
         ArgumentNullException.ThrowIfNull(feature);
 
-        foreach (var (key, value) in feature.Attributes)
+        foreach (var attribute in feature.Attributes)
         {
-            if (!string.IsNullOrWhiteSpace(value) && SimpleNameKeys.Contains(key))
+            if (!attribute.IsComplex && !string.IsNullOrWhiteSpace(attribute.Value) && SimpleNameKeys.Contains(attribute.Code))
             {
-                yield return (key, value);
+                yield return (attribute.Code, attribute.Value);
             }
         }
 
-        foreach (var complex in feature.ComplexAttributes)
+        foreach (var complex in feature.Attributes.Complex)
         {
             if (!ComplexNameCodes.Contains(complex.Code))
             {
                 continue;
             }
 
-            foreach (var (subKey, subValue) in complex.SubAttributes)
+            foreach (var sub in complex.SubAttributes)
             {
-                if (!string.IsNullOrWhiteSpace(subValue) && ComplexNameSubKeys.Contains(subKey))
+                if (!sub.IsComplex && !string.IsNullOrWhiteSpace(sub.Value) && ComplexNameSubKeys.Contains(sub.Code))
                 {
-                    yield return ($"{complex.Code}.{subKey}", subValue);
+                    yield return ($"{complex.Code}.{sub.Code}", sub.Value);
                 }
             }
         }

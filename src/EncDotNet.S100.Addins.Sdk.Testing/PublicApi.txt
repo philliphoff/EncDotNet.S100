@@ -1,0 +1,150 @@
+namespace EncDotNet.S100.Addins.Sdk.Testing
+{
+    public sealed class AddinConformanceCheck : System.IEquatable<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceCheck>
+    {
+        public AddinConformanceCheck(string Name, bool Passed, string? Message = null) { }
+        public string? Message { get; init; }
+        public string Name { get; init; }
+        public bool Passed { get; init; }
+    }
+    public sealed class AddinConformanceException : System.Exception
+    {
+        public AddinConformanceException(EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport report) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport Report { get; }
+    }
+    public sealed class AddinConformanceOptions : System.IEquatable<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions>
+    {
+        public AddinConformanceOptions() { }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Config { get; init; }
+        public System.TimeSpan ObserveFor { get; init; }
+        public System.TimeSpan ResponseTimeout { get; init; }
+        public System.TimeSpan SettleTime { get; init; }
+    }
+    public sealed class AddinConformanceReport
+    {
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceCheck> Checks { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceCheck> Failures { get; }
+        public bool Passed { get; }
+        public string Suite { get; }
+        public void ThrowIfFailed() { }
+        public override string ToString() { }
+    }
+    public static class AddinLifecycleConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, System.Collections.Generic.IReadOnlyDictionary<string, string>? config = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class AddinTestDuplexStream<TCommand, TEvent> : EncDotNet.S100.Addins.Sdk.Testing.AddinTestStream<TEvent>
+        where TCommand :  class
+        where TEvent :  class
+    {
+        public System.Threading.Tasks.Task CompleteAsync() { }
+        public System.Threading.Tasks.Task SendAsync(TCommand command, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class AddinTestHost : System.IAsyncDisposable
+    {
+        public EncDotNet.S100.Addins.Sdk.AddinApplication? Application { get; }
+        public Grpc.Net.Client.GrpcChannel Channel { get; }
+        public System.Collections.Generic.IReadOnlyCollection<string> Log { get; }
+        public string SocketPath { get; }
+        public static EncDotNet.S100.Addins.Sdk.AddinIdentity DefaultIdentity { get; }
+        public System.Threading.Tasks.Task<int?> CloseInputAndWaitForExitAsync(System.TimeSpan timeout) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AisTestClient CreateAisClient() { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AlertsTestClient CreateAlertsClient() { }
+        public EncDotNet.S100.Addins.Protocol.V1.AddinHost.AddinHostClient CreateHostClient() { }
+        public EncDotNet.S100.Addins.Sdk.Testing.PositionTestClient CreatePositionClient() { }
+        public EncDotNet.S100.Addins.Sdk.Testing.SonarTestClient CreateSonarClient() { }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
+        public System.Threading.Tasks.Task<int?> WaitForExitAsync(System.TimeSpan timeout) { }
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestHost> StartAsync(System.Action<EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder> configure, EncDotNet.S100.Addins.Sdk.AddinIdentity? identity = null, EncDotNet.S100.Addins.Sdk.Testing.FakeHostServices? hostServices = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestHost> StartProcessAsync(string fileName, System.Collections.Generic.IEnumerable<string> arguments, string? workingDirectory = null, System.TimeSpan? readyTimeout = default, EncDotNet.S100.Addins.Sdk.Testing.FakeHostServices? hostServices = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public class AddinTestStream<TEvent> : System.IAsyncDisposable
+        where TEvent :  class
+    {
+        public Grpc.Core.RpcException? Error { get; }
+        public bool IsCompleted { get; }
+        public void Discard() { }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
+        public System.Threading.Tasks.Task<TEvent?> NextAsync(System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TEvent>> ReadForAsync(System.TimeSpan duration, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public static class AisProviderConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class AisTestClient
+    {
+        public AisTestClient(Grpc.Core.ChannelBase channel) { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Ais.V1.AisProviderCapabilities> GetCapabilitiesAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Ais.V1.AisClientCommand, EncDotNet.S100.Addins.Protocol.Ais.V1.AisServerBatch> Open() { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Ais.V1.AisClientCommand, EncDotNet.S100.Addins.Protocol.Ais.V1.AisServerBatch>> SubscribeAsync(EncDotNet.S100.Addins.Protocol.Ais.V1.AisSubscribeCommand subscribe, System.Threading.CancellationToken cancellationToken = default) { }
+        public static EncDotNet.S100.Addins.Protocol.Ais.V1.GeoBoundingBox Box(double south, double west, double north, double east) { }
+    }
+    public static class AlertsProviderConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class AlertsTestClient
+    {
+        public AlertsTestClient(Grpc.Core.ChannelBase channel) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsClientCommand, EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsServerEvent> Open() { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsClientCommand, EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsServerEvent>> SubscribeAsync(System.Collections.Generic.IReadOnlyDictionary<string, string>? config = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Threading.Tasks.Task AcknowledgeAsync(EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsClientCommand, EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsServerEvent> stream, string alertId, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class FakeHostEnvironment
+    {
+        public FakeHostEnvironment() { }
+        public int Calls { get; }
+        public void SetChartedDepth(double depthMetres, double? waterLevelMetres = default) { }
+        public void SetDepths(System.Func<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint, System.DateTimeOffset?, EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample> sample) { }
+        public static EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample ChartedDepth(EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint point, double depthMetres, double? waterLevelMetres = default) { }
+    }
+    public sealed class FakeHostServices : System.IAsyncDisposable
+    {
+        public EncDotNet.S100.Addins.Sdk.Testing.FakeHostEnvironment Environment { get; }
+        public string HostName { get; set; }
+        public EncDotNet.S100.Addins.Sdk.Testing.FakeOwnShip OwnShip { get; }
+        public string SocketPath { get; }
+        public string Token { get; }
+        public EncDotNet.S100.Addins.Sdk.Testing.FakeHostView View { get; }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
+        public void SetStatus(string serviceId, EncDotNet.S100.Addins.Protocol.Host.V1.HostServiceStatus status) { }
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.FakeHostServices> StartAsync(System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class FakeHostView : EncDotNet.S100.Addins.Sdk.Testing.FakeWatchedValue<EncDotNet.S100.Addins.Protocol.Host.V1.ViewState> { }
+    public sealed class FakeOwnShip : EncDotNet.S100.Addins.Sdk.Testing.FakeWatchedValue<EncDotNet.S100.Addins.Protocol.Host.V1.OwnShipState>
+    {
+        public void ClearFix() { }
+        public void SetFix(double latitude, double longitude, double? courseDegrees = default, double? speedKnots = default) { }
+        public void SetVessel(double? draughtMetres, double? lengthMetres = default) { }
+    }
+    public abstract class FakeWatchedValue<T>
+        where T :  class
+    {
+        public T Current { get; }
+        public int Watchers { get; }
+        public void Set(T value) { }
+    }
+    public static class PositionProviderConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class PositionTestClient
+    {
+        public PositionTestClient(Grpc.Core.ChannelBase channel) { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Position.V1.PositionProviderCapabilities> GetCapabilitiesAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Position.V1.GetCurrentPositionResponse> GetCurrentPositionAsync(EncDotNet.S100.Addins.Protocol.Position.V1.GetCurrentPositionRequest request, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Position.V1.PositionClientCommand, EncDotNet.S100.Addins.Protocol.Position.V1.PositionServerEvent> Open() { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Position.V1.PositionClientCommand, EncDotNet.S100.Addins.Protocol.Position.V1.PositionServerEvent>> SubscribeAsync(EncDotNet.S100.Addins.Protocol.Position.V1.PositionSubscribeCommand subscribe, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public static class SonarProviderConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class SonarTestClient
+    {
+        public SonarTestClient(Grpc.Core.ChannelBase channel) { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Sonar.V1.SonarProviderCapabilities> GetCapabilitiesAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinTestStream<EncDotNet.S100.Addins.Protocol.Sonar.V1.SonarServerEvent> Subscribe(EncDotNet.S100.Addins.Protocol.Sonar.V1.SonarSubscribeRequest request) { }
+    }
+}

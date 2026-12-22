@@ -93,6 +93,19 @@ public sealed record RenderContext
     public PortrayalTime? PortrayalTime { get; init; }
 
     /// <summary>
+    /// The host's id of the map this render is for, such as <c>map-2</c> in a
+    /// split map, or <see langword="null"/> when there's one map or the host
+    /// doesn't say. A host sets it from <see cref="MapPresentationState.MapId"/>.
+    /// </summary>
+    /// <remarks>
+    /// Read by live sources whose features depend on what each map shows
+    /// (<see cref="EncDotNet.S100.DynamicSources.ITimeDependentDynamicSource"/>),
+    /// so a map draws the features in its own view. Not a culling hint: see
+    /// <see cref="Viewport"/> for that.
+    /// </remarks>
+    public string? MapId { get; init; }
+
+    /// <summary>
     /// Mariner-configurable display preferences (S-100 Part 9 §4.2 —
     /// safety/shallow/deep contours, S-101 boolean toggles, depth display
     /// unit, etc.). When <c>null</c> processors fall back to

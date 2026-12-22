@@ -51,12 +51,15 @@ foreach (var diagnostic in diagnostics)
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S124Feature`**: a feature with its type code, geometry, simple attributes,
-  complex attributes and `xlink:href` references (`GmlReference`).
-  **`S124ComplexAttribute`** holds a complex attribute's sub-attributes.
-  Edition 2.0.0 nests complex attributes: `SubAttributes` keys their leaves as
-  `"information.text"`, keeping the first of a repeated one, and `Groups`
-  keeps each nested one, in order, with its own leaves. The
+- **`S124Feature`**: a feature with its type code, geometry, attributes and
+  `xlink:href` references (`GmlReference`). `Attributes` is an
+  `S100AttributeSet`: every attribute in encoded order, with repeated values
+  and nested complex attributes kept. Edition 2.0.0 nests complex attributes,
+  such as `warningInformation/information/text`, and repeats `information` once
+  per language; read them with `GetComplex` or a Part 13 path such as
+  `ResolvePath("information:2")`. An enumeration written with its code and
+  label (`<navwarnTypeDetails code="208">…</navwarnTypeDetails>`) has the code
+  as its `Value` and the text as its `Label`. The
   geometry kind is the shared `S100GeometryType` enum from
   `EncDotNet.S100.Core`.
 - **`S124InformationType`**: an information type without geometry, such as
@@ -65,8 +68,10 @@ foreach (var diagnostic in diagnostics)
   [Typed data model](#typed-data-model).
 - **`S124NavigationalWarningRules`**: the validation rule set. See
   [Validate](#validate).
-- **`S124PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader extracts the features `NavwarnPart`, `NavwarnAreaAffected` and
 `TextPlacement`.
@@ -107,9 +112,9 @@ namespace projects it into typed objects:
   bulletin lists (category 3, or none with `NoMessageOnHand`).
 - **`S124SpatialQuality`** has the quality-of-position code.
 
-The reader keeps the leaves of a nested complex attribute under dotted keys
-(`information.text`, `information.language`), the first of a repeated one
-winning, and a code list or enumeration value's code as `<name>.code`.
+The reader keeps nested complex attributes as a tree, every repeat included,
+and a code list or enumeration value written with its code and label as the
+code, with the label in `S100Attribute.Label`.
 
 Each object keeps attributes the model doesn't read in its `ExtraAttributes`
 dictionary, so extension and later-edition attributes aren't lost. Unresolved
@@ -154,6 +159,7 @@ foreach (var finding in report.Findings)
 | `S124-R-4.2` | Error | Surface exterior rings are closed and have at least four positions. |
 | `S124-R-5.1` | Warning | Each `NavwarnPart` has non-empty warning text. |
 | `S124-R-6.1` | Error | A `References` information type that sets `referenceCategory` identifies the warnings it refers to: `messageReference` (Edition 1.0.0) or `messageSeriesIdentifier` (2.0.0). |
+| `S124-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as resolving
 the warning that a cancellation refers to, aren't included. Projection
@@ -164,9 +170,12 @@ problems, such as a duplicate preamble, are reported in the diagnostics from
 
 The S-124 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
 `S124Dataset` to S-100 Part 9 FeatureXML with the shared
-`GmlFeatureXmlSource<TFeature>` from `EncDotNet.S100.Core`, then runs the
+`FeatureXmlWriter` from `EncDotNet.S100.Core`, then runs the
 bundled S-124 portrayal catalogue's XSLT rules over it. There's no
-S-124-specific FeatureXML source type.
+S-124-specific FeatureXML source type. Parts the host hides
+(`RenderContext.HiddenFeatures`), with the areas and texts only they
+reference, are left out of the data view, so a Lua catalogue doesn't see them
+either.
 
 ## See also
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
@@ -12,6 +13,8 @@ namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 /// </summary>
 internal static class AisStreamIoJson
 {
+    private static readonly BoundingBox World = new(-90, -180, 90, 180);
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -21,24 +24,28 @@ internal static class AisStreamIoJson
     /// Builds the subscribe frame per
     /// <c>https://aisstream.io/documentation</c>. Bounding boxes
     /// are sent as <c>[[ [lat, lon], [lat, lon] ]]</c> (south-west
-    /// then north-east).
+    /// then north-east), one pair per area. Without a key there's no
+    /// <c>APIKey</c> field.
     /// </summary>
-    public static string BuildSubscribeFrame(string apiKey, AisSubscriptionRequest request)
+    public static string BuildSubscribeFrame(string? apiKey, AisSubscriptionRequest request)
     {
-        ArgumentException.ThrowIfNullOrEmpty(apiKey);
         ArgumentNullException.ThrowIfNull(request);
 
         using var ms = new MemoryStream();
         using (var writer = new Utf8JsonWriter(ms))
         {
             writer.WriteStartObject();
-            writer.WriteString("APIKey", apiKey);
+            if (!string.IsNullOrEmpty(apiKey))
+            {
+                writer.WriteString("APIKey", apiKey);
+            }
 
             writer.WritePropertyName("BoundingBoxes");
             writer.WriteStartArray();
-            writer.WriteStartArray();
-            if (request.Area is { } box)
+            // The service requires at least one box.
+            foreach (var box in request.Areas ?? [World])
             {
+                writer.WriteStartArray();
                 writer.WriteStartArray();
                 writer.WriteNumberValue(box.SouthLatitude);
                 writer.WriteNumberValue(box.WestLongitude);
@@ -47,20 +54,9 @@ internal static class AisStreamIoJson
                 writer.WriteNumberValue(box.NorthLatitude);
                 writer.WriteNumberValue(box.EastLongitude);
                 writer.WriteEndArray();
-            }
-            else
-            {
-                // Service requires at least one outer bbox; -90/-180/90/180 ≈ "global".
-                writer.WriteStartArray();
-                writer.WriteNumberValue(-90.0);
-                writer.WriteNumberValue(-180.0);
-                writer.WriteEndArray();
-                writer.WriteStartArray();
-                writer.WriteNumberValue(90.0);
-                writer.WriteNumberValue(180.0);
                 writer.WriteEndArray();
             }
-            writer.WriteEndArray();
+
             writer.WriteEndArray();
 
             if (request.Mmsis is { Count: > 0 })
@@ -94,6 +90,37 @@ internal static class AisStreamIoJson
             writer.WriteEndObject();
         }
         return System.Text.Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    /// <summary>
+    /// The text of an <c>{"error": "..."}</c> frame, which aisstream.io sends
+    /// before closing a connection it refuses; <see langword="null"/> for any other frame.
+    /// </summary>
+    /// <param name="json">The inbound frame.</param>
+    public static string? ReadError(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        // Nearly every frame is a report: don't parse those twice.
+        if (!json.Contains("\"error\"", StringComparison.OrdinalIgnoreCase))
+            return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                return null;
+            foreach (var property in doc.RootElement.EnumerateObject())
+            {
+                if (property.Name.Equals("error", StringComparison.OrdinalIgnoreCase)
+                    && property.Value.ValueKind == JsonValueKind.String)
+                    return property.Value.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            // Not an error frame.
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -357,7 +384,7 @@ internal static class AisStreamIoJson
     /// raw key and its JSON-escaped form (as <see cref="BuildSubscribeFrame"/>
     /// writes it, e.g. <c>+</c> as <c>\u002B</c>) are replaced.
     /// </summary>
-    public static string RedactApiKey(string frame, string apiKey)
+    public static string RedactApiKey(string frame, string? apiKey)
     {
         if (string.IsNullOrEmpty(apiKey)) return frame;
         const string marker = "***REDACTED***";

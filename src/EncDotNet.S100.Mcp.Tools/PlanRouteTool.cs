@@ -1,14 +1,10 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
-using System.Text;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Datasets.Pipelines.Query;
-using EncDotNet.S100.Datasets.S101;
-using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 
@@ -29,6 +25,8 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="UseWaterLevel">Whether to apply loaded water-level data (S-104 or tide predictions) to charted depths when planning.</param>
 /// <param name="AvoidZones">Caller-supplied polygons and circles to avoid (hard block or soft penalty).</param>
 /// <param name="Alternatives">How many topologically distinct routes to plan, in 1..3 (default 1).</param>
+/// <param name="Window">With a value (requires <paramref name="Check"/> to be <c>true</c>), sweep departures on the primary route and every alternative, summarising clearance, timing and weather windows in <c>check.window</c>.</param>
+/// <param name="Weather">Forecast wind/wave limits and tropical cyclone settings to avoid during planning and evaluate in the trailing check.</param>
 public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
@@ -37,13 +35,15 @@ public sealed record PlanRouteRequest(
     [property: Description("The least room in metres the route keeps from land, shoal water, dangers, structures and uncharted water, away from the stops (default 0: any navigable water; the route still prefers open water).")] double? ClearanceMeters = null,
     [property: Description("Charted water to prefer where it goes the right way: \"fairways\", \"dredged_areas\" and \"recommended_tracks\" (S-101 Fairway, DredgedArea and RecommendedTrack). Default: none.")] IReadOnlyList<string>? Prefer = null,
     [property: Description("Regulated areas and warnings to detour around when a navigable way exists: \"warnings\" (active S-124 navigational warnings), \"caution_areas\", \"restricted_areas\", \"anchorages\" and \"protected_areas\" (S-122). Default: [\"warnings\"] (pass [] to turn warning avoidance off). In-force S-101 entry-prohibited areas, areas to be avoided and traffic separation zones are always blocked away from the stops unless turned off in limits.areaKindsOff.")] IReadOnlyList<string>? Avoid = null,
-    [property: Description("Check the planned route with check_route (same vessel, departure and areaKindsOff) and return a short summary: the verdict, counts by group, the must-review findings away from the stops and the worst findings. Default true. Run check_route on 'polyline' for the full report.")] bool Check = true,
+    [property: Description("Check the planned route with check_route (same vessel, departure, weather, window and areaKindsOff) and return a short summary: the verdict, counts by group, the must-review findings away from the stops and the worst findings. Default true. Run check_route on 'polyline' for the full report.")] bool Check = true,
     [property: Description("SoundCharts only: create a route of this name from the plan, make it active, and return its routeId. Without it, 'waypoints' are in the shape append_waypoint takes.")] string? RouteName = null,
-    [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings, optional water-level planning and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
+    [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings, optional water-level/weather planning and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
     [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null,
     [property: Description("Apply loaded water-level data (S-104 or tide predictions) to charted depths when planning. With vessel.speedKnots, uses the lowest water level over the estimated passage window from departure; without a speed, uses the water level at departure. Dangers and structures remain at static chart datum. Default false (plan on static charted depths).")] bool UseWaterLevel = false,
     [property: Description("Caller-supplied polygons (vertices) or circles (center + radiusMeters) to avoid. Each has mode \"hard\" (default: blocked away from stops) or \"soft\" (high penalty).")] IReadOnlyList<PlanRouteAvoidZone>? AvoidZones = null,
-    [property: Description("How many topologically distinct routes to plan, 1..3 (default 1). When greater than 1, distinct alternatives (ranked 2, 3) are returned in 'alternatives' with distance deltas and check summaries; fewer may be returned when no distinct passage exists.")] int Alternatives = 1);
+    [property: Description("How many topologically distinct routes to plan, 1..3 (default 1). When greater than 1, distinct alternatives (ranked 2, 3) are returned in 'alternatives' with distance deltas and check summaries; fewer may be returned when no distinct passage exists.")] int Alternatives = 1,
+    [property: Description("Sweep departures on the planned route and every alternative using check_route's departure window (from, to, stepMinutes, constraints); {} sweeps the S-104 range over the route. Requires check: true. Summarised in check.window (and alternatives[].check.window).")] DepartureWindowArguments? Window = null,
+    [property: Description("Forecast wind/wave limits and tropical cyclone settings, the same object check_route takes. Penalises forecast wind/wave exceedances, cyclone cones and weaker tested cyclone radii, hard-blocks must-review cyclone wind radii away from stops (over the estimated passage window when vessel.speedKnots is set, else at departure), and forwards weather into the trailing check_route.")] WeatherCheckArguments? Weather = null);
 
 /// <summary>A caller-supplied area to avoid in a <see cref="PlanRouteRequest"/>: either a polygon (<see cref="Vertices"/>) or a circle (<see cref="Center"/> and <see cref="RadiusMeters"/>).</summary>
 /// <param name="Vertices">Polygon ring vertices (at least 3 positions, each <c>{"latitude":…,"longitude":…}</c> or <c>[lat, lon]</c>); omit for a circular zone.</param>
@@ -117,7 +117,35 @@ public sealed record PlanRouteCheck(
     [property: Description("Number of check findings.")] int Check,
     [property: Description("Number of info findings.")] int Info,
     [property: Description("Up to 5 findings, worst first (must_review away from the stops first).")] IReadOnlyList<PlanRouteFinding> Worst,
-    [property: Description("Checks that didn't fully run, as name: reason.")] IReadOnlyList<string> Partial);
+    [property: Description("Checks that didn't fully run, as name: reason.")] IReadOnlyList<string> Partial,
+    [property: Description("Compact summary of the departure-window sweep when window was requested and at least one sweep (clearance, timing or weather) ran; omitted otherwise.")] PlanRouteWindowSummary? Window = null);
+
+/// <summary>Compact summary of the departure-window sweep (<c>window</c>) on a planned route (#1982).</summary>
+/// <param name="From">First swept departure, UTC, from whichever sweep ran.</param>
+/// <param name="To">Last swept departure, UTC, from whichever sweep ran.</param>
+/// <param name="StepMinutes">Minutes between swept departures.</param>
+/// <param name="ClearanceWindows">Runs of departures meeting UKC clearance settings, or <c>null</c> when no clearance sweep ran.</param>
+/// <param name="NearestClearDeparture">The clearance-meeting departure nearest the requested departure, or <c>null</c>.</param>
+/// <param name="ClearanceConfidence">Lower-confidence reasons among clearance-meeting departures, or <c>null</c> when no clearance sweep ran.</param>
+/// <param name="TimingWindows">Runs of departures meeting all timing constraints, each with its best departure and running time, or <c>null</c> when no timing sweep ran.</param>
+/// <param name="CurrentsApplied">Whether currents were applied to timing ETAs, or <c>null</c> when no timing sweep ran.</param>
+/// <param name="PlannedRunningMinutes">Planned departure running time in minutes from the timing check, or <c>null</c> when no timing sweep ran.</param>
+/// <param name="WeatherWindows">Runs of departures within all weather limits, or <c>null</c> when no weather sweep ran.</param>
+/// <param name="CombinedWindows">Exact time-range intersection of all departure sweeps that ran; empty when no sweep ran or no departure satisfies all of them.</param>
+/// <param name="BestDeparture">Recommended departure inside <paramref name="CombinedWindows"/>, or <c>null</c> when <paramref name="CombinedWindows"/> is empty.</param>
+public sealed record PlanRouteWindowSummary(
+    [property: Description("First swept departure, UTC, from whichever sweep ran (clearance, timing or weather).")] DateTimeOffset? From,
+    [property: Description("Last swept departure, UTC, from whichever sweep ran (clearance, timing or weather).")] DateTimeOffset? To,
+    [property: Description("Minutes between swept departures.")] double? StepMinutes,
+    [property: Description("Runs of departures that meet UKC clearance settings (clearance.window.windows); null when no clearance sweep ran.")] IReadOnlyList<CheckRouteWindowRange>? ClearanceWindows,
+    [property: Description("The clearance-meeting departure nearest the requested departure (clearance.window.nearestMeetingDeparture); null when none meets or no clearance sweep ran.")] DateTimeOffset? NearestClearDeparture,
+    [property: Description("Lower-confidence reasons among the clearance-meeting departures (clearance.window.windowConfidence); null when no clearance sweep ran.")] IReadOnlyList<string>? ClearanceConfidence,
+    [property: Description("Runs of departures that meet every timing constraint (timing.windows), each with its best departure and running time; null when no timing sweep ran.")] IReadOnlyList<CheckRouteTimingWindow>? TimingWindows,
+    [property: Description("Whether currents were applied to the timing ETAs (timing.currentsApplied); null when no timing sweep ran.")] bool? CurrentsApplied,
+    [property: Description("Planned departure running time in minutes from the timing check (timing.planned.runningMinutes); null when no timing sweep ran.")] double? PlannedRunningMinutes,
+    [property: Description("Runs of departures within every weather limit (weather.window.windows); null when no weather sweep ran.")] IReadOnlyList<CheckRouteWindowRange>? WeatherWindows,
+    [property: Description("Exact time-range intersection of all departure sweeps that ran (clearance, timing, weather); empty when no sweep ran or no departure satisfies all of them.")] IReadOnlyList<CheckRouteWindowRange> CombinedWindows,
+    [property: Description("Recommended departure inside combinedWindows: prefers the fastest timing window's best departure inside combinedWindows (earliest on tie), else nearestClearDeparture inside combinedWindows, else the start of the combined window closest to the requested departure (or the earliest combined window's start); null when combinedWindows is empty.")] DateTimeOffset? BestDeparture);
 
 /// <summary>The water-level field applied when planning a route with <see cref="PlanRouteRequest.UseWaterLevel"/>.</summary>
 public sealed record PlanRouteWaterLevel(
@@ -152,14 +180,14 @@ public sealed record PlanRouteResult(
     [property: Description("Topologically distinct alternative routes when alternatives > 1; omitted when only one route was requested or no distinct alternative exists.")] IReadOnlyList<PlanRouteAlternative>? Alternatives = null);
 
 /// <summary>Structured bottleneck diagnostic on <see cref="NoRoutePlanned"/> when <c>reason</c> is <c>no_navigable_way</c>.</summary>
-/// <param name="Kind">What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>, <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>, <c>prohibited_area</c>, <c>avoid_zone</c>, <c>clearance_too_wide</c> or <c>mixed</c>.</param>
+/// <param name="Kind">What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>, <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>, <c>prohibited_area</c>, <c>avoid_zone</c>, <c>weather_or_cyclone</c>, <c>clearance_too_wide</c> or <c>mixed</c>.</param>
 /// <param name="Location">Representative position on the blocking barrier between the two reachable sides.</param>
 /// <param name="ClosestFrom">Closest reachable navigable position on the departure side of the failed leg, or <c>null</c>.</param>
 /// <param name="ClosestTo">Closest reachable navigable position on the arrival side of the failed leg, or <c>null</c>.</param>
 /// <param name="ControllingDepthMeters">For <c>shoal_bar</c> (or a <c>mixed</c> blockage involving a shoal), the controlling charted depth across the shoal barrier in metres.</param>
 /// <param name="GapExtent">For <c>uncharted_gap</c> (or a <c>mixed</c> blockage involving uncharted water), the bounding box of the uncharted cells blocking the crossing.</param>
 public sealed record PlanRouteBlockage(
-    [property: Description("What blocks the crossing: land_barrier, shoal_bar, uncharted_gap, hazard_or_structure, bridge_clearance, prohibited_area, avoid_zone, clearance_too_wide or mixed.")] string Kind,
+    [property: Description("What blocks the crossing: land_barrier, shoal_bar, uncharted_gap, hazard_or_structure, bridge_clearance, prohibited_area, avoid_zone, weather_or_cyclone, clearance_too_wide or mixed.")] string Kind,
     [property: Description("Representative position on the blocking barrier between the two reachable sides.")] GeoPoint Location,
     [property: Description("Closest reachable navigable position on the departure side of the failed leg, or null.")] GeoPoint? ClosestFrom = null,
     [property: Description("Closest reachable navigable position on the arrival side of the failed leg, or null.")] GeoPoint? ClosestTo = null,
@@ -196,11 +224,6 @@ public sealed class PlanRouteTool
     /// <summary>The tool's name.</summary>
     public const string Name = "plan_route";
 
-    // Conservative coastal detour factor and upper cap when estimating passage
-    // duration for WaterLevelPeriodMinimum before the route has been planned.
-    private const double CoastalDurationFactor = 1.3;
-    private const double MaxEstimatedPassageHours = 168.0;
-
     private const string Caveat =
         "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) with no water level applied, kept to water at least " +
         "minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
@@ -209,8 +232,6 @@ public sealed class PlanRouteTool
         "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) adjusted by the applied water level " +
         "(charted dangers and structures remain at static chart datum; cells without water-level coverage or with a mismatched vertical datum stay at chart datum), " +
         "kept to water at least minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
-
-    private static readonly ConditionalWeakTable<S101Dataset, ChartRoutingFeatures> RoutingFeatures = new();
 
     private readonly IDatasetCatalog _catalog;
     private readonly RouteCheckSourceCache _sources;
@@ -266,16 +287,23 @@ public sealed class PlanRouteTool
         if (request.UseWaterLevel && sources.WaterLevel is { } waterLevelSource)
         {
             resolvedDeparture = at;
-            waterLevelField = BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
+            waterLevelField = RoutePlanningHelpers.BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
         }
 
-        var (areas, lines, directedLanes) = ChartWater(datasets, request.Prefer ?? [], positions);
+        RoutePlanWeather? planWeather = null;
+        if (request.Weather is { } weather)
+        {
+            resolvedDeparture = at;
+            planWeather = RoutePlanningHelpers.BuildWeatherPlan(weather, positions, vessel.SpeedKnots, at);
+        }
+
+        var (areas, lines, directedLanes) = RoutePlanningHelpers.ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
-        var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : ParseAvoid(request.Avoid);
+        var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : RoutePlanningHelpers.ParseAvoid(request.Avoid);
         var areaKindsOff = limits.AreaKindsOff is { } off
             ? off.Select(name => RouteAreaKinds.Parse(name)!.Value).ToList()
             : [];
-        var avoidZones = ToAvoidZones(request.AvoidZones);
+        var avoidZones = RoutePlanningHelpers.ParseAvoidZones(request.AvoidZones);
         var planRequest = new RoutePlanRequest(positions, minimum)
         {
             ClearanceMeters = request.ClearanceMeters ?? 0,
@@ -295,6 +323,7 @@ public sealed class PlanRouteTool
             WaterLevel = waterLevelField,
             AvoidZones = avoidZones,
             Alternatives = request.Alternatives,
+            Weather = planWeather,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -309,13 +338,21 @@ public sealed class PlanRouteTool
                 ToBlockage(failure.Blockage)));
         }
 
-        var primaryNm = Nm(plan.DistanceMeters);
+        var primaryNm = RoutePlanningHelpers.Nm(plan.DistanceMeters);
         var waypoints = Waypoints(plan);
-        var polyline = PolylineJson(plan.Waypoints);
+        var polyline = RoutePlanningHelpers.PolylineJson(plan.Waypoints);
         var checkLimits = limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null;
-        var check = request.Check
-            ? await CheckPlanAsync(plan, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, cancellationToken).ConfigureAwait(false)
-            : null;
+        PlanRouteCheck? check = null;
+        if (request.Check)
+        {
+            var checkResult = await CheckPlanAsync(plan, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, request.Window, request.Weather, cancellationToken).ConfigureAwait(false);
+            if (checkResult.TryGetError(out var checkError))
+            {
+                return ToolResult<PlanRouteResult>.Err(checkError);
+            }
+
+            checkResult.TryGetValue(out check);
+        }
 
         IReadOnlyList<PlanRouteAlternative>? alternatives = null;
         if (request.Alternatives > 1 && planned.Alternatives.Count > 0)
@@ -324,17 +361,26 @@ public sealed class PlanRouteTool
             for (var i = 0; i < planned.Alternatives.Count; i++)
             {
                 var alt = planned.Alternatives[i];
-                var altNm = Nm(alt.DistanceMeters);
-                var altCheck = request.Check
-                    ? await CheckPlanAsync(alt, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, cancellationToken).ConfigureAwait(false)
-                    : null;
+                var altNm = RoutePlanningHelpers.Nm(alt.DistanceMeters);
+                PlanRouteCheck? altCheck = null;
+                if (request.Check)
+                {
+                    var altCheckResult = await CheckPlanAsync(alt, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, request.Window, request.Weather, cancellationToken).ConfigureAwait(false);
+                    if (altCheckResult.TryGetError(out var altCheckError))
+                    {
+                        return ToolResult<PlanRouteResult>.Err(altCheckError);
+                    }
+
+                    altCheckResult.TryGetValue(out altCheck);
+                }
+
                 built.Add(new PlanRouteAlternative(
                     i + 2,
                     altNm,
                     Math.Round(altNm - primaryNm, 2),
                     Legs(alt, vessel.SpeedKnots),
                     Waypoints(alt),
-                    PolylineJson(alt.Waypoints),
+                    RoutePlanningHelpers.PolylineJson(alt.Waypoints),
                     altCheck));
             }
 
@@ -352,7 +398,7 @@ public sealed class PlanRouteTool
             }
         }
 
-        var waterLevelSummary = waterLevelField is null ? null : DescribeWaterLevel(waterLevelField);
+        var waterLevelSummary = waterLevelField is null ? null : RoutePlanningHelpers.DescribeWaterLevel(waterLevelField);
         var caveat = waterLevelField is null
             ? Caveat
             : waterLevelField.Basis.Sources.Any(s => s.IsPredicted)
@@ -374,60 +420,14 @@ public sealed class PlanRouteTool
             alternatives));
     }
 
-    private static IWaterLevelField BuildWaterLevelField(
-        IWaterLevelSource waterLevelSource,
-        IReadOnlyList<GeoPosition> positions,
-        double? speedKnots,
-        DateTimeOffset departure)
-    {
-        if (speedKnots is { } knots and > 0)
-        {
-            var straightMeters = 0.0;
-            for (var i = 1; i < positions.Count; i++)
-            {
-                straightMeters += PassageGeodesy.RhumbDistanceMeters(positions[i - 1], positions[i]);
-            }
-
-            var estimatedHours = (straightMeters * CoastalDurationFactor) / PassageGeodesy.MetersPerNauticalMile / knots;
-            var estimatedDuration = TimeSpan.FromHours(Math.Clamp(estimatedHours, 0, MaxEstimatedPassageHours));
-            return new WaterLevelPeriodMinimum(
-                waterLevelSource,
-                departure.UtcDateTime,
-                (departure + estimatedDuration).UtcDateTime);
-        }
-
-        return new WaterLevelSnapshot(waterLevelSource, departure.UtcDateTime);
-    }
-
-    private static PlanRouteWaterLevel DescribeWaterLevel(IWaterLevelField field)
-    {
-        var basis = field.Basis;
-        var kind = basis.Kind == WaterLevelBasisKind.LowestOverPeriod ? "lowest_over_period" : "at_time";
-        var sources = basis.Sources.Select(w => new CheckRouteWaterLevelSource(
-            w.DatasetId,
-            w.Kind switch
-            {
-                WaterLevelSourceKind.Grid => "grid",
-                WaterLevelSourceKind.Prediction => "prediction",
-                _ => "station",
-            },
-            w.StationId,
-            w.StationName,
-            w.ReferenceStationId,
-            w.IsPredicted ? CheckRouteResult.PredictionCaveat : null)).ToList();
-        return new PlanRouteWaterLevel(
-            kind,
-            new DateTimeOffset(basis.Start, TimeSpan.Zero),
-            new DateTimeOffset(basis.End, TimeSpan.Zero),
-            sources);
-    }
-
-    private async Task<PlanRouteCheck?> CheckPlanAsync(
+    private async Task<ToolResult<PlanRouteCheck?>> CheckPlanAsync(
         RoutePlan plan,
         VesselArguments vessel,
         DateTimeOffset? departure,
         double berthRadiusMeters,
         RouteCheckLimits? checkLimits,
+        DepartureWindowArguments? window,
+        WeatherCheckArguments? weather,
         CancellationToken cancellationToken)
     {
         var report = await _check.InvokeAsync(
@@ -435,29 +435,36 @@ public sealed class PlanRouteTool
                 Polyline: new GeoPolyline([.. plan.Waypoints.Select(p => new GeoPoint(p.Latitude, p.Longitude))]),
                 Departure: departure,
                 Vessel: vessel,
+                Window: window,
+                Weather: weather,
                 Limits: checkLimits),
             cancellationToken).ConfigureAwait(false);
-        return report.TryGetValue(out var value) && value is not null
-            ? Summarise(value, plan, berthRadiusMeters)
-            : null;
+        if (report.TryGetValue(out var value) && value is not null)
+        {
+            return ToolResult<PlanRouteCheck?>.Ok(Summarise(value, plan, berthRadiusMeters, window, departure));
+        }
+
+        if (window is not null && report.TryGetError(out var error) && error is InvalidArgument)
+        {
+            return ToolResult<PlanRouteCheck?>.Err(error);
+        }
+
+        return ToolResult<PlanRouteCheck?>.Ok(null);
     }
 
     private ToolError? Validate(PlanRouteRequest request)
     {
-        static bool Bad(GeoPoint? p) => p is null || !double.IsFinite(p.Latitude) || !double.IsFinite(p.Longitude)
-            || p.Latitude < -90 || p.Latitude > 90 || p.Longitude < -180 || p.Longitude > 180;
-
-        if (Bad(request.From))
+        if (RoutePlanningHelpers.IsBadPoint(request.From))
         {
             return new InvalidArgument("from", "give {\"latitude\":…,\"longitude\":…} in WGS-84 range");
         }
 
-        if (Bad(request.To))
+        if (RoutePlanningHelpers.IsBadPoint(request.To))
         {
             return new InvalidArgument("to", "give {\"latitude\":…,\"longitude\":…} in WGS-84 range");
         }
 
-        if (request.Via is { } via && via.Any(Bad))
+        if (request.Via is { } via && via.Any(RoutePlanningHelpers.IsBadPoint))
         {
             return new InvalidArgument("via", "each via point is {\"latitude\":…,\"longitude\":…} in WGS-84 range");
         }
@@ -482,107 +489,24 @@ public sealed class PlanRouteTool
             return new InvalidArgument("clearanceMeters", "must be zero or more metres");
         }
 
-        foreach (var prefer in request.Prefer ?? [])
+        if (RoutePlanningHelpers.ValidatePrefer(request.Prefer) is { } preferError)
         {
-            if (prefer is null || PreferredType(prefer) is null)
-            {
-                return new InvalidArgument("prefer", $"'{prefer}' isn't one of fairways, dredged_areas or recommended_tracks");
-            }
+            return preferError;
         }
 
-        foreach (var avoid in request.Avoid ?? [])
+        if (RoutePlanningHelpers.ValidateAvoid(request.Avoid) is { } avoidError)
         {
-            if (avoid is null || AvoidKind(avoid) is null)
-            {
-                return new InvalidArgument("avoid", $"'{avoid}' isn't one of warnings, caution_areas, restricted_areas, anchorages or protected_areas");
-            }
+            return avoidError;
         }
 
-        if (request.AvoidZones is { } avoidZones)
+        if (RoutePlanningHelpers.ValidateAvoidZones(request.AvoidZones) is { } avoidZonesError)
         {
-            for (var i = 0; i < avoidZones.Count; i++)
-            {
-                var zone = avoidZones[i];
-                if (zone is null)
-                {
-                    return new InvalidArgument($"avoidZones[{i}]", "give either vertices (polygon) or center + radiusMeters (circle)");
-                }
-
-                var hasVertices = zone.Vertices is not null;
-                var hasCircle = zone.Center is not null || zone.RadiusMeters is not null;
-                if (hasVertices == hasCircle)
-                {
-                    return new InvalidArgument($"avoidZones[{i}]", hasVertices
-                        ? "give either vertices or center + radiusMeters, not both"
-                        : "give either vertices (at least 3 positions) or center + radiusMeters");
-                }
-
-                if (hasVertices)
-                {
-                    var verts = zone.Vertices!;
-                    var uniqueCount = verts.Count > 1 && verts[0] == verts[^1] ? verts.Count - 1 : verts.Count;
-                    if (uniqueCount < 3)
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].vertices", "give at least 3 positions");
-                    }
-
-                    if (verts.Any(Bad))
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].vertices", "each vertex must be {\"latitude\":…,\"longitude\":…} or [lat, lon] in WGS-84 range");
-                    }
-                }
-                else
-                {
-                    if (Bad(zone.Center))
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].center", "give {\"latitude\":…,\"longitude\":…} or [lat, lon] in WGS-84 range");
-                    }
-
-                    if (zone.RadiusMeters is not { } radius || !double.IsFinite(radius) || !(radius > 0))
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].radiusMeters", "must be a positive number of metres");
-                    }
-                }
-
-                if (zone.Mode is not null && ParseAvoidZoneMode(zone.Mode) is null)
-                {
-                    return new InvalidArgument($"avoidZones[{i}].mode", $"'{zone.Mode}' isn't one of hard or soft");
-                }
-            }
+            return avoidZonesError;
         }
 
-        if (request.Limits is { } limits)
+        if (RoutePlanningHelpers.ValidateLimits(request.Limits) is { } limitsError)
         {
-            if (Arguments.Negative(limits.BerthRadiusMeters))
-            {
-                return new InvalidArgument("limits.berthRadiusMeters", "must be zero or more metres");
-            }
-
-            if (Arguments.NotPositive(limits.SnapRadiusMeters) || limits.SnapRadiusMeters > NavigableSnap.MaxSearchRadiusMeters)
-            {
-                return new InvalidArgument("limits.snapRadiusMeters", $"must be more than 0 and at most {NavigableSnap.MaxSearchRadiusMeters:0} m");
-            }
-
-            if (Arguments.Negative(limits.ComfortMeters))
-            {
-                return new InvalidArgument("limits.comfortMeters", "must be zero or more metres");
-            }
-
-            if (limits.CellMeters is { } cell && !(cell >= 1 && double.IsFinite(cell)))
-            {
-                return new InvalidArgument("limits.cellMeters", "must be at least 1 m");
-            }
-
-            if (limits.AreaKindsOff is { } kindsOff)
-            {
-                foreach (var kind in kindsOff)
-                {
-                    if (kind is null || RouteAreaKinds.Parse(kind) is null)
-                    {
-                        return new InvalidArgument("limits.areaKindsOff", $"'{kind}' isn't a kind: {string.Join(", ", RouteAreaKinds.Names.Values)}");
-                    }
-                }
-            }
+            return limitsError;
         }
 
         if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
@@ -590,93 +514,25 @@ public sealed class PlanRouteTool
             return new InvalidArgument("alternatives", $"must be between 1 and {RoutePlanRequest.MaxAlternatives}");
         }
 
-        if (request.RouteName is not null)
+        if (request.Window is { } window)
         {
-            if (string.IsNullOrWhiteSpace(request.RouteName))
+            if (!request.Check)
             {
-                return new InvalidArgument("routeName", "give a name, or leave it out");
+                return new InvalidArgument("window", "window requires check: true");
             }
 
-            if (_writer is null)
+            if (CheckRouteTool.ValidateWindow(window) is { } windowError)
             {
-                return new InvalidArgument("routeName", "this host has no routes to create (SoundCharts only); pass 'polyline' to check_route, or the waypoints to create_route and append_waypoint");
-            }
-        }
-
-        return null;
-    }
-
-    private static string? PreferredType(string value) =>
-        value.Trim().Replace("-", "_", StringComparison.Ordinal).Replace(" ", "_", StringComparison.Ordinal).ToLowerInvariant() switch
-        {
-            "fairways" or "fairway" => "Fairway",
-            "dredged_areas" or "dredged_area" => "DredgedArea",
-            "recommended_tracks" or "recommended_track" => "RecommendedTrack",
-            _ => null,
-        };
-
-    private static RoutePlanAvoidance? AvoidKind(string value) =>
-        value.Trim().Replace("-", "_", StringComparison.Ordinal).Replace(" ", "_", StringComparison.Ordinal).ToLowerInvariant() switch
-        {
-            "warnings" or "warning" => RoutePlanAvoidance.Warnings,
-            "caution_areas" or "caution_area" => RoutePlanAvoidance.CautionAreas,
-            "restricted_areas" or "restricted_area" => RoutePlanAvoidance.RestrictedAreas,
-            "anchorages" or "anchorage" or "anchorage_areas" or "anchorage_area" => RoutePlanAvoidance.Anchorages,
-            "protected_areas" or "protected_area" => RoutePlanAvoidance.ProtectedAreas,
-            _ => null,
-        };
-
-    private static RoutePlanAvoidance ParseAvoid(IReadOnlyList<string> values)
-    {
-        var result = RoutePlanAvoidance.None;
-        foreach (var value in values)
-        {
-            if (AvoidKind(value) is { } flag)
-            {
-                result |= flag;
+                return windowError;
             }
         }
 
-        return result;
-    }
-
-    private static RouteAvoidZoneMode? ParseAvoidZoneMode(string? value) =>
-        value is null ? RouteAvoidZoneMode.Hard
-        : value.Trim().ToLowerInvariant() switch
+        if (request.Weather is { } weather && CheckRouteTool.ValidateWeather(weather) is { } weatherProblem)
         {
-            "" or "hard" => RouteAvoidZoneMode.Hard,
-            "soft" => RouteAvoidZoneMode.Soft,
-            _ => null,
-        };
-
-    private static IReadOnlyList<RouteAvoidZone> ToAvoidZones(IReadOnlyList<PlanRouteAvoidZone>? zones)
-    {
-        if (zones is not { Count: > 0 })
-        {
-            return [];
+            return weatherProblem;
         }
 
-        var result = new List<RouteAvoidZone>(zones.Count);
-        foreach (var zone in zones)
-        {
-            var mode = ParseAvoidZoneMode(zone.Mode) ?? RouteAvoidZoneMode.Hard;
-            if (zone.Vertices is { } verts)
-            {
-                var ring = verts.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToList();
-                if (!ring[0].Equals(ring[^1]))
-                {
-                    ring.Add(ring[0]);
-                }
-
-                result.Add(RouteAvoidZone.FromSurface(new SurfacePart(ring, []), mode));
-            }
-            else if (zone.Center is { } center && zone.RadiusMeters is { } radius)
-            {
-                result.Add(RouteAvoidZone.FromCircle(new GeoPosition(center.Latitude, center.Longitude), radius, mode));
-            }
-        }
-
-        return result;
+        return RoutePlanningHelpers.ValidateRouteName(request.RouteName, _writer);
     }
 
     private static PlanRouteBlockage? ToBlockage(RoutePlanBlockage? blockage)
@@ -702,57 +558,6 @@ public sealed class PlanRouteTool
                     Math.Round(gap.EastLongitude, 6))
                 : null);
     }
-
-    // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells round the stops.
-    private static (
-        IReadOnlyList<SurfacePart> Areas,
-        IReadOnlyList<IReadOnlyList<GeoPosition>> Lines,
-        IReadOnlyList<RouteDirectedLane> DirectedLanes) ChartWater(
-        IReadOnlyList<LoadedDataset> datasets,
-        IReadOnlyList<string> prefer,
-        IReadOnlyList<GeoPosition> stops)
-    {
-        var types = prefer.Select(PreferredType).OfType<string>().ToHashSet(StringComparer.Ordinal);
-
-        // The stops' box, padded as far as the planner may look.
-        var pad = 0.5;
-        var box = new BoundingBox(
-            stops.Min(p => p.Latitude) - pad,
-            stops.Min(p => p.Longitude) - pad,
-            stops.Max(p => p.Latitude) + pad,
-            stops.Max(p => p.Longitude) + pad);
-        var areas = new List<SurfacePart>();
-        var lines = new List<IReadOnlyList<GeoPosition>>();
-        var directedLanes = new List<RouteDirectedLane>();
-        foreach (var dataset in datasets)
-        {
-            if (dataset.Data is not S101DatasetData s101 || !Overlaps(dataset.Bounds, box))
-            {
-                continue;
-            }
-
-            var features = RoutingFeatures.GetValue(s101.Dataset, d => new ChartRoutingFeatures(d));
-            if (types.Count > 0)
-            {
-                foreach (var (type, surfaces, curves) in features.Preferred)
-                {
-                    if (types.Contains(type))
-                    {
-                        areas.AddRange(surfaces);
-                        lines.AddRange(curves);
-                    }
-                }
-            }
-
-            directedLanes.AddRange(features.DirectedLanes);
-        }
-
-        return (areas, lines, directedLanes);
-    }
-
-    private static bool Overlaps(BoundingBox a, BoundingBox b) =>
-        a.SouthLatitude <= b.NorthLatitude && a.NorthLatitude >= b.SouthLatitude
-        && a.WestLongitude <= b.EastLongitude && a.EastLongitude >= b.WestLongitude;
 
     private static PlanRouteStop Stop(RoutePlanStop stop, int count) => new(
         stop.Index,
@@ -793,7 +598,7 @@ public sealed class PlanRouteTool
         foreach (var leg in plan.Legs)
         {
             var last = first + leg.Points.Count - 1;
-            var nm = Nm(leg.DistanceMeters);
+            var nm = RoutePlanningHelpers.Nm(leg.DistanceMeters);
             result.Add(new PlanRouteLegResult(
                 leg.From,
                 leg.To,
@@ -810,7 +615,12 @@ public sealed class PlanRouteTool
         return result;
     }
 
-    private static PlanRouteCheck Summarise(CheckRouteResult report, RoutePlan plan, double berthRadiusMeters)
+    private static PlanRouteCheck Summarise(
+        CheckRouteResult report,
+        RoutePlan plan,
+        double berthRadiusMeters,
+        DepartureWindowArguments? requestWindow,
+        DateTimeOffset? resolvedDeparture)
     {
         // Where each stop is along the route, in nautical miles.
         var at = new List<double> { 0 };
@@ -819,118 +629,197 @@ public sealed class PlanRouteTool
             at.Add(at[^1] + (leg.DistanceMeters / 1852));
         }
 
-        var berthNm = berthRadiusMeters / 1852;
-        bool Away(CheckRouteFinding f) =>
-            f.Location is { } location
-                ? at.All(s => location.EndNm < s - berthNm || location.StartNm > s + berthNm)
-                : f.DistanceNm is not { } d || at.All(s => Math.Abs(d - s) > berthNm);
+        var summary = RoutePlanningHelpers.Summarise(report, at, berthRadiusMeters);
+        return requestWindow is null
+            ? summary
+            : summary with { Window = SummariseWindow(report, requestWindow, resolvedDeparture) };
+    }
 
-        var must = report.Findings.Where(f => f.Group == "must_review").ToList();
-        var away = must.Where(Away).ToList();
-        var worst = away
-            .Concat(must.Except(away))
-            .Concat(report.Findings.Where(f => f.Group == "check"))
-            .Take(5)
-            .Select(f => new PlanRouteFinding(f.Code, f.Group, f.Title, f.Meta, f.DistanceNm))
+    internal static PlanRouteWindowSummary? SummariseWindow(
+        CheckRouteResult report,
+        DepartureWindowArguments requestWindow,
+        DateTimeOffset? resolvedDeparture)
+    {
+        var clearanceWindow = report.Clearance?.Window;
+        var timingSweep = report.Timing is { } timing && (timing.StepMinutes is not null || timing.Departures is { Count: > 0 })
+            ? timing
+            : null;
+        var weatherWindow = report.Weather?.Window;
+        if (clearanceWindow is null && timingSweep is null && weatherWindow is null)
+        {
+            return null;
+        }
+
+        var from = clearanceWindow?.From
+            ?? (timingSweep?.Departures is { Count: > 0 } tdStart ? tdStart[0].Departure : (DateTimeOffset?)null)
+            ?? (weatherWindow?.Departures is { Count: > 0 } wdStart ? wdStart[0].Departure : (DateTimeOffset?)null)
+            ?? requestWindow.From;
+        var to = clearanceWindow?.To
+            ?? (timingSweep?.Departures is { Count: > 0 } tdEnd ? tdEnd[^1].Departure : (DateTimeOffset?)null)
+            ?? (weatherWindow?.Departures is { Count: > 0 } wdEnd ? wdEnd[^1].Departure : (DateTimeOffset?)null)
+            ?? requestWindow.To;
+        double? stepMinutes = clearanceWindow is not null ? clearanceWindow.StepMinutes
+            : timingSweep?.StepMinutes is { } timingStep ? timingStep
+            : weatherWindow is not null ? weatherWindow.StepMinutes
+            : null;
+
+        var activeRanges = new List<IReadOnlyList<CheckRouteWindowRange>>(3);
+        if (clearanceWindow is not null)
+        {
+            activeRanges.Add(clearanceWindow.Windows);
+        }
+
+        if (timingSweep is not null)
+        {
+            activeRanges.Add([.. timingSweep.Windows.Select(w => new CheckRouteWindowRange(w.From, w.To))]);
+        }
+
+        if (weatherWindow is not null)
+        {
+            activeRanges.Add(weatherWindow.Windows);
+        }
+
+        var combined = IntersectAll(activeRanges);
+        var best = SelectBestDeparture(combined, timingSweep?.Windows, clearanceWindow?.NearestMeetingDeparture, resolvedDeparture);
+
+        return new PlanRouteWindowSummary(
+            from,
+            to,
+            stepMinutes,
+            clearanceWindow?.Windows,
+            clearanceWindow?.NearestMeetingDeparture,
+            clearanceWindow?.WindowConfidence,
+            timingSweep?.Windows,
+            timingSweep?.CurrentsApplied,
+            timingSweep?.Planned.RunningMinutes,
+            weatherWindow?.Windows,
+            combined,
+            best);
+    }
+
+    private static List<CheckRouteWindowRange> IntersectAll(IReadOnlyList<IReadOnlyList<CheckRouteWindowRange>> lists)
+    {
+        if (lists.Count == 0)
+        {
+            return [];
+        }
+
+        var current = NormalizeRanges(lists[0]);
+        for (var k = 1; k < lists.Count && current.Count > 0; k++)
+        {
+            current = IntersectRanges(current, NormalizeRanges(lists[k]));
+        }
+
+        return current;
+    }
+
+    private static List<CheckRouteWindowRange> NormalizeRanges(IReadOnlyList<CheckRouteWindowRange> ranges)
+    {
+        if (ranges.Count == 0)
+        {
+            return [];
+        }
+
+        var sorted = ranges
+            .Where(r => r.First <= r.Last)
+            .OrderBy(r => r.First)
+            .ThenBy(r => r.Last)
             .ToList();
-        return new PlanRouteCheck(
-            report.Verdict.Kind,
-            report.Verdict.Title,
-            report.Summary.MustReview,
-            away.Count,
-            report.Summary.Check,
-            report.Summary.Info,
-            worst,
-            [.. report.Checks.Where(c => c.State != "ran").Select(c => $"{c.Name}: {c.Reason ?? c.State}")]);
-    }
-
-    private static string PolylineJson(IReadOnlyList<GeoPosition> points)
-    {
-        var text = new StringBuilder("{\"vertices\":[");
-        for (var k = 0; k < points.Count; k++)
+        if (sorted.Count == 0)
         {
-            if (k > 0)
-            {
-                text.Append(',');
-            }
-
-            text.Append(CultureInfo.InvariantCulture, $"[{Math.Round(points[k].Latitude, 6)},{Math.Round(points[k].Longitude, 6)}]");
+            return [];
         }
 
-        return text.Append("]}").ToString();
+        var merged = new List<CheckRouteWindowRange>(sorted.Count) { sorted[0] };
+        for (var i = 1; i < sorted.Count; i++)
+        {
+            var next = sorted[i];
+            var prev = merged[^1];
+            if (next.First <= prev.Last)
+            {
+                if (next.Last > prev.Last)
+                {
+                    merged[^1] = new CheckRouteWindowRange(prev.First, next.Last);
+                }
+            }
+            else
+            {
+                merged.Add(next);
+            }
+        }
+
+        return merged;
     }
 
-    private static double Nm(double meters) => Math.Round(meters / 1852, 2);
-
-    // A cell's Fairway, DredgedArea, RecommendedTrack and directed traffic lane geometry, read once.
-    // S-101 Ed 2.0.0/2.1.0 TrafficSeparationSchemeLanePart (S-57 TSSLPT) and
-    // RecommendedTrafficLanePart (S-57 RCTLPT) carry traffic flow in orientationValue (S-57 ORIENT).
-    private sealed class ChartRoutingFeatures(S101Dataset dataset)
+    private static List<CheckRouteWindowRange> IntersectRanges(
+        IReadOnlyList<CheckRouteWindowRange> left,
+        IReadOnlyList<CheckRouteWindowRange> right)
     {
-        private readonly Lazy<(
-            List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Preferred,
-            List<RouteDirectedLane> DirectedLanes)> _items = new(() =>
+        var result = new List<CheckRouteWindowRange>();
+        var i = 0;
+        var j = 0;
+        while (i < left.Count && j < right.Count)
         {
-            var preferred = new List<(string, IReadOnlyList<SurfacePart>, IReadOnlyList<IReadOnlyList<GeoPosition>>)>();
-            var lanes = new List<RouteDirectedLane>();
-            foreach (var feature in new S101VectorSource(dataset).GetFeatures())
+            var start = left[i].First > right[j].First ? left[i].First : right[j].First;
+            var end = left[i].Last < right[j].Last ? left[i].Last : right[j].Last;
+            if (start <= end)
             {
-                if (feature is not IS100Feature s100)
-                {
-                    continue;
-                }
-
-                if (feature.FeatureType is "Fairway" or "DredgedArea" or "RecommendedTrack")
-                {
-                    preferred.Add((feature.FeatureType, s100.Surfaces, s100.Curves));
-                }
-                else if (feature.FeatureType is "TrafficSeparationSchemeLanePart" or "RecommendedTrafficLanePart" or "TSSLPT" or "RCTLPT"
-                    && TryReadOrientation(feature.Attributes, out var orientation))
-                {
-                    foreach (var surface in s100.Surfaces)
-                    {
-                        lanes.Add(new RouteDirectedLane(surface, orientation));
-                    }
-                }
+                result.Add(new CheckRouteWindowRange(start, end));
             }
 
-            return (preferred, lanes);
-        });
-
-        public List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Preferred => _items.Value.Preferred;
-
-        public List<RouteDirectedLane> DirectedLanes => _items.Value.DirectedLanes;
-
-        private static bool TryReadOrientation(IReadOnlyDictionary<string, object?> attributes, out double degrees)
-        {
-            if ((attributes.TryGetValue("orientationValue", out var raw) || attributes.TryGetValue("ORIENT", out raw))
-                && raw is not null)
+            if (left[i].Last < right[j].Last)
             {
-                switch (raw)
-                {
-                    case double d when double.IsFinite(d):
-                        degrees = d;
-                        return true;
-                    case float f when float.IsFinite(f):
-                        degrees = f;
-                        return true;
-                    case string s when double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed):
-                        degrees = parsed;
-                        return true;
-                    case IConvertible c:
-                        var converted = c.ToDouble(CultureInfo.InvariantCulture);
-                        if (double.IsFinite(converted))
-                        {
-                            degrees = converted;
-                            return true;
-                        }
-
-                        break;
-                }
+                i++;
             }
-
-            degrees = 0;
-            return false;
+            else
+            {
+                j++;
+            }
         }
+
+        return result;
+    }
+
+    private static DateTimeOffset? SelectBestDeparture(
+        IReadOnlyList<CheckRouteWindowRange> combined,
+        IReadOnlyList<CheckRouteTimingWindow>? timingWindows,
+        DateTimeOffset? nearestClearDeparture,
+        DateTimeOffset? resolvedDeparture)
+    {
+        if (combined.Count == 0)
+        {
+            return null;
+        }
+
+        bool InCombined(DateTimeOffset t) => combined.Any(w => t >= w.First && t <= w.Last);
+
+        if (timingWindows is { Count: > 0 })
+        {
+            var bestTiming = timingWindows
+                .Where(w => InCombined(w.Best))
+                .OrderBy(w => w.BestRunningMinutes)
+                .ThenBy(w => w.Best)
+                .FirstOrDefault();
+            if (bestTiming is not null)
+            {
+                return bestTiming.Best;
+            }
+        }
+
+        if (nearestClearDeparture is { } clear && InCombined(clear))
+        {
+            return clear;
+        }
+
+        if (resolvedDeparture is { } target)
+        {
+            var closest = combined
+                .OrderBy(w => target < w.First ? (w.First - target).Ticks : target > w.Last ? (target - w.Last).Ticks : 0L)
+                .ThenBy(w => w.First)
+                .First();
+            return closest.First;
+        }
+
+        return combined[0].First;
     }
 }

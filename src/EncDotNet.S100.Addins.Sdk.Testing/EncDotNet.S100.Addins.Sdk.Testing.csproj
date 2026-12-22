@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Test support for EncDotNet.S100 add-ins: AddinTestHost, which runs an add-in in the test process on a real socket or as a child process; streaming test clients for ais.provider.v1, position.provider.v1 and sonar.provider.v1; and conformance suites that check the behaviour the host relies on. Works with any test framework and with add-ins written in any language.</Description>
+    <PackageTags>S-100;addins;plugins;gRPC;SDK;testing;conformance;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Sdk.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

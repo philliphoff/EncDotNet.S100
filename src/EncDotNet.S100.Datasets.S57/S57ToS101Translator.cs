@@ -89,6 +89,10 @@ public sealed partial class S57ToS101Translator
     private const string S101AttrDefaultClearanceDepth = "defaultClearanceDepth";
     private const string S101AttrValueOfSounding = "valueOfSounding";
     private const string S101ClassDepthArea = "DepthArea";
+    private const string S101ClassWreck = "Wreck";
+    private const string S101AttrCategoryOfWreck = "categoryOfWreck";
+    private const ushort S57AttrCatwrk = 71;   // CATWRK — category of wreck
+    private const ushort S57AttrValsou = 179;  // VALSOU — value of sounding
     private const string S101ClassDredgedArea = "DredgedArea";
 
     // ── S-57 textual-info attribute codes (S-57 Appendix A Chapter 2) ──
@@ -380,7 +384,7 @@ public sealed partial class S57ToS101Translator
     // (IHO S-57→S-101 Conversion Guidance: TOPMAR as parent attribute.)
     private const ushort TopmarObjl = 144;      // TOPMAR (S-57 object class)
     private const ushort S57AttrTopshp = 171;   // TOPSHP — topmark/daymark shape
-    private const ushort S57AttrColpat = 76;    // COLPAT — colour pattern (single value)
+    private const ushort S57AttrColpat = 76;    // COLPAT — colour pattern (list; first value kept)
     private const string S101AttrTopmark = "topmark";
     private const string S101AttrTopmarkDaymarkShape = "topmarkDaymarkShape";
     private const string S101AttrShapeInformation = "shapeInformation";
@@ -911,7 +915,7 @@ public sealed partial class S57ToS101Translator
         activity?.SetTag("s100.s57.feature.count", s57.FeatureRecords.Count);
 
         var ctx = new TranslationContext(
-            s57, _mapping, _allowedEnumValues, _featureBindings, diagnostics, _target.InlineTextualInformation);
+            s57, _mapping, _allowedEnumValues, _featureBindings, diagnostics, _target);
         using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.spatial"))
         {
             ctx.IndexVectorRecords();
@@ -989,6 +993,7 @@ public sealed partial class S57ToS101Translator
         private readonly S101AllowedEnumValues? _allowedEnumValues;
         private readonly S101FeatureAttributeBindings _featureBindings;
         private readonly bool _inlineTextualInformation;
+        private readonly bool _wreckTakesSoundingOrCategory;
         private readonly S57TranslationDiagnostics? _diagnostics;
 
         // Index of the document's flat VectorRecords list, keyed by
@@ -1058,7 +1063,7 @@ public sealed partial class S57ToS101Translator
             S101AllowedEnumValues? allowedEnumValues,
             S101FeatureAttributeBindings featureBindings,
             S57TranslationDiagnostics? diagnostics,
-            bool inlineTextualInformation)
+            S57TranslationTarget target)
         {
             _s57 = s57;
             _featureRecords = s57.FeatureRecords.Select(WithNationalAttributes).ToList();
@@ -1066,7 +1071,8 @@ public sealed partial class S57ToS101Translator
             _allowedEnumValues = allowedEnumValues;
             _featureBindings = featureBindings;
             _diagnostics = diagnostics;
-            _inlineTextualInformation = inlineTextualInformation;
+            _inlineTextualInformation = target.InlineTextualInformation;
+            _wreckTakesSoundingOrCategory = target.Spec == S57TranslationTarget.S101.Spec;
         }
 
         public void IndexVectorRecords()
@@ -1162,9 +1168,10 @@ public sealed partial class S57ToS101Translator
 
             // S-57 TOPMAR objects are folded into the `topmark` complex attribute
             // of their master buoy/beacon (the master's FFPT slave pointer), so
-            // an absorbed TOPMAR emits no feature of its own. See
-            // BuildTopmarkGroups.
-            var (absorbedTopmarks, topmarkByMaster) = BuildTopmarkGroups(featureRecords);
+            // an absorbed TOPMAR emits no feature of its own. A TOPMAR whose
+            // master can't carry a topmark is not converted (S-65 Annex B
+            // §12.6). See BuildTopmarkGroups.
+            var (absorbedTopmarks, droppedTopmarks, topmarkByMaster) = BuildTopmarkGroups(featureRecords);
 
             // C_AGGR collection objects are deferred to a second pass: their
             // members are referenced by LNAM and may be emitted after the
@@ -1224,6 +1231,17 @@ public sealed partial class S57ToS101Translator
                 if (absorbedTopmarks.Contains(fi))
                 {
                     if (_diagnostics is not null) _diagnostics.TopmarksAbsorbed++;
+                    continue;
+                }
+
+                // S-65 Annex B §12.6: a TOPMAR becomes the `topmark` of its
+                // structure, so one whose master's class doesn't bind
+                // `topmark` (Pile, InstallationBuoy, LightVessel, MooringBuoy)
+                // is not converted. Kept as an S57UnknownObject it would draw a
+                // "?" beside the structure.
+                if (droppedTopmarks.Contains(fi))
+                {
+                    if (_diagnostics is not null) _diagnostics.TopmarksDropped++;
                     continue;
                 }
 
@@ -3064,14 +3082,17 @@ public sealed partial class S57ToS101Translator
         // set of absorbed TOPMAR feature indices (which emit no feature of their
         // own) and, per master feature index, the TOPMAR record that supplies its
         // topmark. Only masters whose resolved S-101 class binds the `topmark`
-        // complex are grouped; a TOPMAR referenced by no such master falls through
-        // and is recorded as an unmapped object class as before. A master carries
-        // at most one topmark, so the first slave TOPMAR wins.
+        // complex are grouped. A slave TOPMAR whose masters all resolve to a
+        // class that doesn't bind it is returned as dropped: S-65 Annex B §12.6
+        // doesn't convert it. A TOPMAR with no resolvable master (an orphan, a
+        // peer link) falls through and is recorded as an unmapped object class.
+        // A master carries at most one topmark, so the first slave TOPMAR wins.
         // (IHO S-57→S-101 Conversion Guidance: TOPMAR → parent attribute.)
-        private (HashSet<int> Absorbed, Dictionary<int, EncDotNet.S57.S57FeatureRecord> ByMaster) BuildTopmarkGroups(
+        private (HashSet<int> Absorbed, HashSet<int> Dropped, Dictionary<int, EncDotNet.S57.S57FeatureRecord> ByMaster) BuildTopmarkGroups(
             IReadOnlyList<EncDotNet.S57.S57FeatureRecord> featureRecords)
         {
             var absorbed = new HashSet<int>();
+            var unconvertible = new HashSet<int>();
             var byMaster = new Dictionary<int, EncDotNet.S57.S57FeatureRecord>();
 
             // Index every feature by LNAM so a master's FFPT (which references its
@@ -3103,13 +3124,17 @@ public sealed partial class S57ToS101Translator
                         continue;
 
                     // Only fold the topmark onto masters whose S-101 class binds
-                    // the `topmark` complex; otherwise leave the TOPMAR unmapped.
+                    // the `topmark` complex; otherwise the TOPMAR is not
+                    // converted (S-65 Annex B §12.6).
                     var acronymView = _mapping.BuildAcronymView(master.Attributes);
                     var resolved = _mapping.ResolveFeature(
                         (ushort)(int)master.ObjectCode, acronymView, MapPrimitive(master.Primitive));
-                    if (resolved is null
-                        || !_featureBindings.Binds(resolved.S101Code, S101AttrTopmark))
+                    if (resolved is null) continue;
+                    if (!_featureBindings.Binds(resolved.S101Code, S101AttrTopmark))
+                    {
+                        unconvertible.Add(slaveIndex);
                         continue;
+                    }
 
                     // A master carries a single topmark — take the first slave.
                     byMaster[mi] = slave;
@@ -3118,7 +3143,8 @@ public sealed partial class S57ToS101Translator
                 }
             }
 
-            return (absorbed, byMaster);
+            unconvertible.ExceptWith(absorbed);
+            return (absorbed, unconvertible, byMaster);
         }
 
         // first spatial pointer to a connected/isolated node). Mirrors the lookup
@@ -3306,6 +3332,17 @@ public sealed partial class S57ToS101Translator
             string? catzocValue = null;
             string? posaccValue = null;
             string? souaccValue = null;
+            // verticalUncertainty source — SOUACC becomes the top-level
+            // complex's uncertaintyFixed (S-65 Annex B Ed 2.0.0 §2.2.3.4;
+            // reversed by Annex C §29.40) on the classes that bind it outside a
+            // zone of confidence: DredgedArea, and from S-101 2.1.0 the hazards
+            // Obstruction, Wreck and UnderwaterAwashRock. Annex B §6.1.2 /
+            // §6.2.1 / §6.2.2 send a hazard's SOUACC to a SpatialQuality
+            // instead, because S-101 2.0.0 binds no verticalUncertainty there;
+            // that path isn't implemented, so under 2.0.0 it stays unmapped.
+            bool bindsVerticalUncertainty = !bindsZoc
+                && _featureBindings.Binds(feature.S101Code, S101AttrVerticalUncertainty);
+            string? verticalUncertaintyValue = null;
             // topmark source — the TOPSHP/COLOUR/COLPAT of a master's slave TOPMAR
             // record (BuildTopmarkGroups), assembled into the `topmark` complex on
             // the buoy/beacon/light-float classes that bind it.
@@ -3429,7 +3466,10 @@ public sealed partial class S57ToS101Translator
                     case S57AttrSurend: if (bindsSurveyDate && !string.IsNullOrEmpty(a.Value)) surendValue = a.Value; break;
                     case S57AttrCatzoc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) catzocValue = a.Value; break;
                     case S57AttrPosacc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) posaccValue = a.Value; break;
-                    case S57AttrSouacc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) souaccValue = a.Value; break;
+                    case S57AttrSouacc:
+                        if (bindsZoc && !string.IsNullOrEmpty(a.Value)) souaccValue = a.Value;
+                        else if (bindsVerticalUncertainty && !string.IsNullOrEmpty(a.Value)) verticalUncertaintyValue = a.Value;
+                        break;
                     case S57AttrNatsur: if (bindsSurfaceChar && !string.IsNullOrEmpty(a.Value)) natsurList = a.Value; break;
                     case S57AttrNatqua: if (bindsSurfaceChar && !string.IsNullOrEmpty(a.Value)) natquaList = a.Value; break;
                     case S57AttrHorclr: if (bindsHorClearance && !string.IsNullOrEmpty(a.Value)) horclrValue = a.Value; break;
@@ -3460,9 +3500,29 @@ public sealed partial class S57ToS101Translator
             var (sectrDirectional, sectrMoire) = ParseDirectionalCatlit(sectrCatlit);
             string? sectrDirectionalOrientation = sectrDirectional ? sectrOrient : null;
 
+            ushort? droppedWreckAttribute = _wreckTakesSoundingOrCategory && feature.S101Code == S101ClassWreck
+                ? WreckAttributeToDrop(attrs)
+                : null;
+
             var builder = new List<S101Attribute>();
             foreach (var a in attrs)
             {
+                if (a.AttributeCode == droppedWreckAttribute)
+                {
+                    _diagnostics?.RecordRuleDroppedAttribute((ushort)a.AttributeCode);
+                    continue;
+                }
+
+                // CATWRK and VALSOU both empty: the category is kept, empty
+                // (S-65 Annex B §6.2.1). The enumeration check below would
+                // drop it.
+                if (droppedWreckAttribute == S57AttrValsou
+                    && a.AttributeCode == S57AttrCatwrk && string.IsNullOrWhiteSpace(a.Value))
+                {
+                    builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrCategoryOfWreck), 1, string.Empty));
+                    continue;
+                }
+
                 // Textual-info attributes are handled as complex attribute
                 // groups below — skip the per-attribute pass-through.
                 if (a.AttributeCode is S57AttrInform or S57AttrNinfom or S57AttrTxtdsc or S57AttrNtxtds)
@@ -3511,6 +3571,8 @@ public sealed partial class S57ToS101Translator
                 if (bindsZoc && a.AttributeCode is S57AttrCatzoc)
                     continue;
                 if (bindsZoc && !string.IsNullOrEmpty(a.Value) && a.AttributeCode is S57AttrPosacc or S57AttrSouacc)
+                    continue;
+                if (bindsVerticalUncertainty && !string.IsNullOrEmpty(a.Value) && a.AttributeCode is S57AttrSouacc)
                     continue;
 
                 // On SeabedArea, NATSUR/NATQUA are assembled into the
@@ -3693,6 +3755,11 @@ public sealed partial class S57ToS101Translator
                             ? _allowedEnumValues.IsEnumerated(resolved.S101Code)
                             : IsIntegerList(a.Value)))
                 {
+                    // Where S-101 allows one value only, the first is kept
+                    // and the rest are reported as dropped. S-65 Annex B §2.4
+                    // leaves choosing the most important COLPAT value to the
+                    // producer; S-57 doesn't say which one that is.
+                    bool singleValued = _featureBindings.IsSingleValued(feature.S101Code, resolved.S101Code);
                     ushort index = 1;
                     foreach (var rawCode in a.Value.Split(','))
                     {
@@ -3713,6 +3780,12 @@ public sealed partial class S57ToS101Translator
                             && !_allowedEnumValues.IsAllowed(sub.S101Code, sub.Value))
                         {
                             _diagnostics?.RecordDroppedEnumValue(sub.S101Code, sub.Value);
+                            continue;
+                        }
+
+                        if (singleValued && index > 1)
+                        {
+                            _diagnostics?.RecordRuleDroppedAttribute(attl);
                             continue;
                         }
 
@@ -3744,7 +3817,10 @@ public sealed partial class S57ToS101Translator
             // instance(s), bound to the feature with an `AdditionalInformation`
             // association. English (INFORM/TXTDSC) and national (NINFOM/NTXTDS)
             // text share one NauticalInformation record (the FC binds
-            // `information` [0..*]).
+            // `information` [0..*]). The meta features (QualityOfBathymetricData,
+            // DataCoverage, …) don't bind that association, so the same
+            // instances go on the feature itself, the other encoding S-65
+            // Annex B §2.3 gives.
             if (_inlineTextualInformation && _featureBindings.Binds(feature.S101Code, S101AttrInformation))
             {
                 if (informText is not null)
@@ -3756,12 +3832,24 @@ public sealed partial class S57ToS101Translator
                 if (ntxtdsFile is not null)
                     AppendInformationInstance(builder, text: null, fileReference: ntxtdsFile, language: LanguageNational);
             }
-            else
+            else if (_featureBindings.BindsInformationType(
+                feature.S101Code, S101AssocAdditionalInformation, S101InfoTypeNauticalInformation))
             {
                 var infoAssociation = BuildNauticalInformationAssociation(
                     informText, txtdscFile, ninfomText, ntxtdsFile);
                 if (infoAssociation is not null)
                     informationAssociations = [infoAssociation.Value];
+            }
+            else if (_featureBindings.Binds(feature.S101Code, S101AttrInformation))
+            {
+                AppendInformationInstances(builder, informText, txtdscFile, ninfomText, ntxtdsFile);
+            }
+            else
+            {
+                if (informText is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrInform);
+                if (txtdscFile is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrTxtdsc);
+                if (ninfomText is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrNinfom);
+                if (ntxtdsFile is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrNtxtds);
             }
 
             // Append `featureName` complex-attribute instances only on feature
@@ -3857,6 +3945,14 @@ public sealed partial class S57ToS101Translator
                 // Without a zone of confidence the accuracies have no home.
                 if (posaccValue is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrPosacc);
                 if (souaccValue is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrSouacc);
+            }
+
+            // Append the top-level `verticalUncertainty` complex carrying SOUACC
+            // as its fixed term (S-101 FC: uncertaintyFixed [1..1]).
+            if (verticalUncertaintyValue is not null)
+            {
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrVerticalUncertainty), 1, string.Empty));
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrUncertaintyFixed), 1, verticalUncertaintyValue));
             }
 
             // Append the `topmark` complex-attribute instance from the master's
@@ -4063,6 +4159,42 @@ public sealed partial class S57ToS101Translator
             builder.Add(new S101Attribute(langCode, 1, language));
         }
 
+        // Emits one `information` instance for the English text (INFORM/TXTDSC)
+        // and one for the national text (NINFOM/NTXTDS), where present.
+        private void AppendInformationInstances(
+            List<S101Attribute> builder,
+            string? informText, string? txtdscFile, string? ninfomText, string? ntxtdsFile)
+        {
+            if (informText is not null || txtdscFile is not null)
+                AppendInformationInstance(builder, text: informText, fileReference: txtdscFile, language: LanguageEng);
+            if (ninfomText is not null || ntxtdsFile is not null)
+                AppendInformationInstance(builder, text: ninfomText, fileReference: ntxtdsFile, language: LanguageNational);
+        }
+
+        // S-57 lets a WRECKS carry both CATWRK and VALSOU; an S-101 Wreck takes
+        // exactly one of categoryOfWreck and valueOfSounding (S-65 Annex B
+        // Ed 2.0.0 §6.2.1; S-158:101 check 101_1251). VALSOU converts unless
+        // it's empty, in which case CATWRK does. Returns the one to leave out,
+        // or null when the object doesn't have both.
+        private static ushort? WreckAttributeToDrop(IReadOnlyList<EncDotNet.S57.S57AttributeValue> attrs)
+        {
+            bool hasCategory = false, hasSounding = false, soundingKnown = false;
+            foreach (var a in attrs)
+            {
+                if (a.AttributeCode == S57AttrCatwrk)
+                {
+                    hasCategory = true;
+                }
+                else if (a.AttributeCode == S57AttrValsou)
+                {
+                    hasSounding = true;
+                    soundingKnown = !string.IsNullOrWhiteSpace(a.Value);
+                }
+            }
+            if (!hasCategory || !hasSounding) return null;
+            return soundingKnown ? S57AttrCatwrk : S57AttrValsou;
+        }
+
         // Builds a `NauticalInformation` information-type record for a feature's
         // textual attributes and returns the `AdditionalInformation` /
         // `theInformation` association that binds it to the feature (IHO
@@ -4076,15 +4208,9 @@ public sealed partial class S57ToS101Translator
         private S101InformationAssociation? BuildNauticalInformationAssociation(
             string? informText, string? txtdscFile, string? ninfomText, string? ntxtdsFile)
         {
-            bool hasEnglish = informText is not null || txtdscFile is not null;
-            bool hasNational = ninfomText is not null || ntxtdsFile is not null;
-            if (!hasEnglish && !hasNational) return null;
-
             var infoAttributes = new List<S101Attribute>();
-            if (hasEnglish)
-                AppendInformationInstance(infoAttributes, text: informText, fileReference: txtdscFile, language: LanguageEng);
-            if (hasNational)
-                AppendInformationInstance(infoAttributes, text: ninfomText, fileReference: ntxtdsFile, language: LanguageNational);
+            AppendInformationInstances(infoAttributes, informText, txtdscFile, ninfomText, ntxtdsFile);
+            if (infoAttributes.Count == 0) return null;
 
             var infoId = _nextInformationId++;
             InformationTypes[infoId] = new S101InformationRecord
@@ -4298,13 +4424,25 @@ public sealed partial class S57ToS101Translator
                 builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrColour), colourIndex++, colour));
             }
 
-            if (colpat is not null)
+            // COLPAT is a list too, but colourPattern takes one value: keep the
+            // first, as for a feature's own COLPAT.
+            bool hasPattern = false;
+            foreach (var pattern in SplitEnumList(colpat))
             {
-                if (_allowedEnumValues is null
-                    || _allowedEnumValues.IsAllowed(S101AttrColourPattern, colpat))
-                    builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrColourPattern), 1, colpat));
+                if (_allowedEnumValues is not null
+                    && !_allowedEnumValues.IsAllowed(S101AttrColourPattern, pattern))
+                {
+                    _diagnostics?.RecordDroppedEnumValue(S101AttrColourPattern, pattern);
+                }
+                else if (hasPattern)
+                {
+                    _diagnostics?.RecordRuleDroppedAttribute(S57AttrColpat);
+                }
                 else
-                    _diagnostics?.RecordDroppedEnumValue(S101AttrColourPattern, colpat);
+                {
+                    builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrColourPattern), 1, pattern));
+                    hasPattern = true;
+                }
             }
 
             builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrTopmarkDaymarkShape), 1, topshp));
@@ -5334,6 +5472,53 @@ public sealed partial class S57ToS101Translator
                     RecordVersion = info.RecordVersion,
                     UpdateInstruction = info.UpdateInstruction,
                 };
+            }
+
+            RemoveUnusedSpatialRecords();
+        }
+
+        // Removes the spatial records no feature reaches, directly or through a
+        // surface, composite curve or curve (S-158:100 check 100_0030). Nodes
+        // and edges are translated before the features, so those only used by an
+        // object that isn't converted are left over: typically the cell-corner
+        // edges of an M_COVR with CATCOV 2.
+        private void RemoveUnusedSpatialRecords()
+        {
+            var used = new HashSet<(byte RecordName, uint RecordId)>();
+            var pending = new Stack<(byte RecordName, uint RecordId)>(
+                Features.SelectMany(f => f.SpatialAssociations).Select(a => (a.RecordName, a.RecordId)));
+            while (pending.TryPop(out var key))
+            {
+                if (!used.Add(key)) continue;
+                if (key.RecordName == S101RcnmCurveSegment && CurveSegments.TryGetValue(key.RecordId, out var curve))
+                {
+                    foreach (var a in curve.PointAssociations) pending.Push((a.RecordName, a.RecordId));
+                }
+                else if (key.RecordName == S101RcnmCompositeCurve && CompositeCurves.TryGetValue(key.RecordId, out var composite))
+                {
+                    foreach (var c in composite.CurveComponents) pending.Push((c.RecordName, c.RecordId));
+                }
+                else if (key.RecordName == S101RcnmSurface && Surfaces.TryGetValue(key.RecordId, out var surface))
+                {
+                    foreach (var r in surface.RingAssociations) pending.Push((r.RecordName, r.RecordId));
+                }
+            }
+
+            int removed = RemoveUnused(Points, S101RcnmPoint)
+                + RemoveUnused(MultiPoints, S101RcnmMultiPoint)
+                + RemoveUnused(CurveSegments, S101RcnmCurveSegment)
+                + RemoveUnused(CompositeCurves, S101RcnmCompositeCurve)
+                + RemoveUnused(Surfaces, S101RcnmSurface);
+            if (_diagnostics is not null) _diagnostics.UnusedSpatialRecordsRemoved = removed;
+
+            int RemoveUnused<T>(Dictionary<uint, T> records, byte recordName)
+            {
+                int count = 0;
+                foreach (var id in records.Keys)
+                {
+                    if (!used.Contains((recordName, id)) && records.Remove(id)) count++;
+                }
+                return count;
             }
         }
 

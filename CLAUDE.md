@@ -101,13 +101,14 @@ reconcile them. To plan a feature against the specs first, run
 | Signal in the task or files touched | Skill |
 |---|---|
 | S-100 framework, Parts 1–10, exchange-set structure, catalogues, Lua engine, Core pipelines | `s100-framework` |
-| Any GML-encoded product (S-122/124/125/127/128/129/131/201/411/412/421) | `s100-gml-products` + the product skill |
+| Any GML-encoded product (S-122/123/124/125/127/128/129/131/201/411/412/421) | `s100-gml-products` + the product skill |
 | S-101 ENC, S-401 Inland ENC, ISO 8211, Lua portrayal | `s101-enc` |
 | S-57 ENC, S-57 ↔ S-101 conversion, NIS → S-57 | `s57-enc` |
 | S-102 bathymetry | `s102-bathymetry` |
 | S-104 water level | `s104-water-level` |
 | S-111 surface currents | `s111-surface-currents` |
 | S-122 marine protected areas | `s122-marine-protected-areas` |
+| S-123 marine radio services | `s123-marine-radio-services` |
 | S-124 navigational warnings | `s124-nav-warnings` |
 | S-125 marine AtoN (ECDIS) | `s125-aton` |
 | S-127 marine services | `s127-marine-services` |
@@ -123,7 +124,7 @@ reconcile them. To plan a feature against the specs first, run
 | Route checks, findings, RTZ | `route-check` |
 | Draw order, declutter, labels, palettes, CRS pitfalls, render performance | `chart-cartography` |
 | Using or changing the `s100` CLI | `s100-cli` |
-| Seeing or measuring a change in the running viewer (including renderer, Core and dataset work) | `viewer-evaluation` |
+| Any viewer UI/UX change, or seeing or measuring a change in the running viewer (including renderer, Core and dataset work); runs on Xvfb in a Linux container | `viewer-evaluation` |
 | Writing or reviewing `docs/**` and READMEs | `docs-writing` |
 
 Areas without a skill: read the design note first. AIS/live sources:

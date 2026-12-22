@@ -4,6 +4,11 @@ This folder holds the S-412 Marine Weather Warnings feature catalogue and
 portrayal catalogue, copied from the IHO's public working repository for the
 product specification.
 
+The catalogues are in the `1.1.0/` edition folder, named after the feature
+catalogue's `versionNumber`. A later edition goes in a folder of its own beside
+it; `CatalogueEditions` then chooses one per dataset (see the
+[Specifications README](../../README.md)).
+
 S-412 is a WMO product in the S-411 to S-420 range. NOAA's Ocean Prediction
 Center leads its development. It isn't approved in the IHO GI Registry yet: the
 product specification, feature catalogue and portrayal catalogue are all
@@ -41,8 +46,8 @@ the same feature and information types.
 
 | Upstream path | Bundled path |
 |---|---|
-| `FC/S-412-1.1.0_v009.xml` | `fc/FeatureCatalogue.xml` |
-| `PC/S-412 Portrayal Catalogue/` | `pc/` (contents only, without the wrapper folder) |
+| `FC/S-412-1.1.0_v009.xml` | `1.1.0/fc/FeatureCatalogue.xml` |
+| `PC/S-412 Portrayal Catalogue/` | `1.1.0/pc/` (contents only, without the wrapper folder) |
 | `PC/S-412 Portrayal Catalogue/Fonts/` | Not bundled |
 
 The four fonts (Open Sans and Droid Sans) aren't bundled: the portrayal
@@ -57,12 +62,13 @@ Don't edit them here.
 ```text
 S412/
 ├── README.md                     ← this file
-├── fc/
-│   └── FeatureCatalogue.xml      ← S100FC/5.2; 6 feature types (1 abstract), 1 information type
-└── pc/
-    ├── portrayal_catalogue.xml   ← rule and asset manifest
-    ├── Rules/                    ← XSLT (10 files)
-    └── ColorProfiles/            ← colorProfile.xml (Day only) and svgStyle.css
+└── 1.1.0/
+    ├── fc/
+    │   └── FeatureCatalogue.xml      ← S100FC/5.2; 6 feature types (1 abstract), 1 information type
+    └── pc/
+        ├── portrayal_catalogue.xml   ← rule and asset manifest
+        ├── Rules/                    ← XSLT (10 files)
+        └── ColorProfiles/            ← colorProfile.xml (Day only) and svgStyle.css
 ```
 
 ## Known upstream gaps
@@ -88,17 +94,18 @@ At the commit above:
 
 ## Host-side corrections
 
-Rather than edit the files here, `S412PortrayalCatalogue` in
-`EncDotNet.S100.Datasets.S412` corrects the significant wave height rule at
-load time:
+Rather than edit the files here, the `s412.wave-height-rule` portrayal
+workaround (`S412PortrayalWorkarounds.WaveHeightRule` in
+`EncDotNet.S100.Datasets.S412`, a catalogue overlay) corrects the significant
+wave height rule at load time:
 
 | Rule | Defect | Correction |
 |---|---|---|
 | `SignificantWaveHeightWarning.xsl` | Missing; the upstream file is `WaveHeightWarning.xsl`, which matches the wrong feature and attribute names | Served from `WaveHeightWarning.xsl`, with `WaveHeightWarning` and `waveHeightWarningThreshold` renamed to the feature catalogue's names |
 
-The correction does nothing once the catalogue has a
+The workaround applies only while the catalogue has no
 `SignificantWaveHeightWarning.xsl` of its own, and
-`S412PortrayalCatalogueTests` fails when a refreshed catalogue fixes the defect,
-as the cue to delete it.
+`WaveHeightRule_DefectIsStillPresent` in `S412PortrayalCatalogueTests` fails
+when a refreshed catalogue fixes the defect, as the cue to delete it.
 
 Refresh these files when the IHO and WMO publish an approved S-412 edition.

@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters\EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.csproj" />
   </ItemGroup>
 
 </Project>

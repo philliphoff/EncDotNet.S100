@@ -430,7 +430,7 @@ public class S101PatternFillDiagnosticTests
 
     // ── Helpers ─────────────────────────────────────────────────────────
 
-    private (List<DrawingInstruction> Parsed, ColorPalette Palette, S101PortrayalCatalogue Catalogue) RunLuaPipeline()
+    private (List<DrawingInstruction> Parsed, ColorPalette Palette, VectorPortrayalCatalogue Catalogue) RunLuaPipeline()
     {
         var datasetPath = Path.Combine(DatasetDir, TestDataset);
         var dataset = S101Dataset.Open(datasetPath);
@@ -444,12 +444,12 @@ public class S101PatternFillDiagnosticTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = PortrayalCatalogueProvider.OpenAsync(pcSource).GetAwaiter().GetResult();
         var luaEngine = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(provider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
         catalogue.SwitchPaletteAsync(PaletteType.Day).AsTask().GetAwaiter().GetResult();
         var palette = catalogue.ActivePalette;
 
         // Run Lua portrayal
-        var portrayal = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var portrayal = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
         var emitted = portrayal.ExecuteRawAsync(MarinerSettings.Default).GetAwaiter().GetResult();
 
         // Dump raw emit strings for key features

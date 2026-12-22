@@ -1,0 +1,128 @@
+---
+import Permalink from './Permalink.astro';
+import Shot from './Shot.astro';
+import { docs, withBase } from '../data/content';
+
+const sizes = '(max-width: 900px) 100vw, 690px';
+const miniSizes = '(max-width: 900px) 100vw, 540px';
+---
+<section id="reference" aria-labelledby="reference-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Legend and reference</span>
+      <div class="anchored"><h2 id="reference-title">Know what you're looking at.</h2><Permalink to="reference" label="Legend and reference" /></div>
+      <p class="lede">
+        A chart uses hundreds of symbols, and your own settings change some of them. SoundCharts can tell you what each
+        one means, where it's drawn and why it looks the way it does.
+      </p>
+    </div>
+
+    <div class="features">
+      <div id="reference-legend" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">Legend</span>
+          <div class="anchored"><h3>A legend for what's on screen.</h3><Permalink to="reference-legend" label="Legend" /></div>
+          <p>
+            The Legend lists what the map is drawing right now, product by product: depth shades, current speeds,
+            weather colours and chart symbols. Pan, zoom or change a setting and it keeps up.
+          </p>
+          <ul>
+            <li>Rest the pointer on a row to ring its matches on the map</li>
+            <li>Depth units, datum and safety contour at the centre of the view</li>
+            <li>Switch to All loaded for everything your data can show</li>
+          </ul>
+        </div>
+        <Shot
+          id="R1"
+          alt="The Legend beside a chart of the Chesapeake Bay entrance, with every red pillar buoy in view ringed on the map"
+          title="Legend"
+          detail="Legend tab · S-102 depth shades and chart symbols · red buoys ringed"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="reference-why" class="feature flip">
+        <div class="feature-copy">
+          <span class="eyebrow">Why this symbol</span>
+          <div class="anchored"><h3>Ask the chart why.</h3><Permalink to="reference-why" label="Why this symbol" /></div>
+          <p>
+            Click a symbol and SoundCharts explains it. This rock is drawn as an isolated danger because the water around
+            it is shallower than the 10 m safety contour.
+          </p>
+          <ul>
+            <li>The reasons in plain words, taken from the portrayal rule that drew it</li>
+            <li>A link to the display setting that would change it</li>
+            <li>Definitions for underlined terms, without losing your place</li>
+          </ul>
+        </div>
+        <Shot
+          id="R2"
+          alt="Object Information for a rock off Magnolia Bluff, explaining that it's drawn as a danger because its depth is less than the safety contour"
+          title="Why this symbol"
+          detail="Rock picked · drawn as an isolated danger · reason and setting link"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="reference-chart" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">Chart reference</span>
+          <div class="anchored"><h3>Every symbol, in one place.</h3><Permalink to="reference-chart" label="Chart reference" /></div>
+          <p>
+            Browse a product's features and symbols by subject, grouped like the printed Chart No. 1 guide, or search by
+            name, S-57 acronym or symbol code. Each entry has its definition, its size on the chart and what it looks
+            like in each case.
+          </p>
+          <ul>
+            <li>S-101 tables of how a symbol varies, such as buoy shape by colour</li>
+            <li>Preview Day, Dusk and Night, or simplified and paper chart symbols, without changing your chart</li>
+            <li>In view lists only what's on the map now</li>
+          </ul>
+        </div>
+        <Shot
+          id="R3"
+          alt="The chart reference searched for buoys, with a table of lateral buoy symbols by shape and colour"
+          title="Chart reference"
+          detail="Open as page · buoys · Lateral Buoy shape × colour table"
+          sizes={sizes}
+        />
+      </div>
+    </div>
+
+    <div class="minis">
+      <div id="reference-settings" class="mini">
+        <Shot
+          id="R4"
+          alt="The Simplified symbols setting, with cardinal beacons shown before and after"
+          title="Before and after"
+          detail="Simplified symbols setting · before and after pairs"
+          sizes={miniSizes}
+        />
+        <div class="body">
+          <div class="anchored"><h3>See what a setting does first</h3><Permalink to="reference-settings" label="See what a setting does first" /></div>
+          <p>
+            Display settings have entries too, with before and after pairs of the symbols they change. Look first, then
+            follow the link to change it.
+          </p>
+        </div>
+      </div>
+      <div id="reference-export" class="mini">
+        <Shot
+          id="R5"
+          alt="The exported S-101 chart reference open in a web browser"
+          title="Exported reference"
+          detail="s100 reference export · index page in a browser"
+          sizes={miniSizes}
+        />
+        <div class="body">
+          <div class="anchored"><h3>Take it offline</h3><Permalink to="reference-export" label="Take it offline" /></div>
+          <p>
+            <code>s100 reference export</code> writes the whole reference as a searchable website that needs no network.
+            Put it on a USB stick, an intranet or any web host.
+          </p>
+          <a class="more" href={withBase(docs.referenceExport)}>Export a chart reference</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,5 +1,14 @@
 namespace EncDotNet.S100.Navigation
 {
+    public sealed class AppliedSquat : System.IEquatable<EncDotNet.S100.Navigation.AppliedSquat>
+    {
+        public AppliedSquat(EncDotNet.S100.Quantities.Depth Value, EncDotNet.S100.Navigation.SquatSource Source, EncDotNet.S100.Quantities.Speed? Speed = default, EncDotNet.S100.Navigation.SquatEstimate? Estimate = null) { }
+        public EncDotNet.S100.Navigation.SquatEstimate? Estimate { get; init; }
+        public EncDotNet.S100.Navigation.SquatSource Source { get; init; }
+        public EncDotNet.S100.Quantities.Speed? Speed { get; init; }
+        public EncDotNet.S100.Quantities.Depth Value { get; init; }
+        public static EncDotNet.S100.Navigation.AppliedSquat Resolve(EncDotNet.S100.Quantities.Depth allowance, EncDotNet.S100.Navigation.SquatEstimate? estimate, EncDotNet.S100.Quantities.Speed? speed) { }
+    }
     public readonly struct AppliedWaterLevel : System.IEquatable<EncDotNet.S100.Navigation.AppliedWaterLevel>
     {
         public AppliedWaterLevel(double HeightMeters, double? UncertaintyMeters, EncDotNet.S100.Navigation.WaterLevelSourceInfo Source, System.DateTime StepTime) { }
@@ -101,6 +110,7 @@ namespace EncDotNet.S100.Navigation
         DredgedArea = 1,
         DepthArea = 2,
         Sounding = 3,
+        LiveSonar = 4,
     }
     public static class ChartedDepthResolver
     {
@@ -109,6 +119,22 @@ namespace EncDotNet.S100.Navigation
         public static EncDotNet.S100.Navigation.ChartedDepth? Resolve(EncDotNet.S100.Navigation.ChartedDepth? bathymetry, EncDotNet.S100.Navigation.ChartedDepth? dredgedArea, EncDotNet.S100.Navigation.ChartedDepth? depthArea, EncDotNet.S100.Navigation.ChartedDepth? sounding) { }
         public static EncDotNet.S100.Navigation.ChartedDepth? Shoaler(EncDotNet.S100.Navigation.ChartedDepth? a, EncDotNet.S100.Navigation.ChartedDepth? b) { }
         public static bool TryReadMeters(object? value, out double meters) { }
+    }
+    public enum ClearanceAdjustmentStatus
+    {
+        Adjusted = 0,
+        NoWaterLevel = 1,
+        PartlyOutsideWaterLevel = 2,
+        ClearanceDatumNotDeclared = 3,
+        WaterLevelDatumNotDeclared = 4,
+        SeparationNotGiven = 5,
+        WaterLevelDatumNotRelated = 6,
+        SeparationInconsistent = 7,
+        NoEta = 8,
+    }
+    public static class ClearanceAdjustmentText
+    {
+        public static string Reason(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus status) { }
     }
     public enum ClearanceBand
     {
@@ -128,6 +154,36 @@ namespace EncDotNet.S100.Navigation
         public ClearanceCheckResult(EncDotNet.S100.Navigation.PassageCheckResult Clearance, EncDotNet.S100.Navigation.DepartureSweep? Departures) { }
         public EncDotNet.S100.Navigation.PassageCheckResult Clearance { get; init; }
         public EncDotNet.S100.Navigation.DepartureSweep? Departures { get; init; }
+    }
+    public sealed class ClearanceDatum : System.IEquatable<EncDotNet.S100.Navigation.ClearanceDatum>
+    {
+        public ClearanceDatum(int? VerticalDatum, double? SeparationMeters, EncDotNet.S100.Navigation.ClearanceDatumOrigin Origin, string? StationName = null) { }
+        public EncDotNet.S100.Navigation.ClearanceDatumOrigin Origin { get; init; }
+        public double? SeparationMeters { get; init; }
+        public string? StationName { get; init; }
+        public int? VerticalDatum { get; init; }
+        public static EncDotNet.S100.Navigation.ClearanceDatum NotDeclared { get; }
+    }
+    public static class ClearanceDatumCheck
+    {
+        public static System.Collections.Generic.IReadOnlySet<int> AtOrAboveMeanSeaLevel { get; }
+        public static EncDotNet.S100.Navigation.ClearanceDatumRelation Relate(EncDotNet.S100.Navigation.ClearanceDatum clearance, int? soundingDatum, int? waterLevelDatum) { }
+    }
+    public enum ClearanceDatumOrigin
+    {
+        NotDeclared = 0,
+        DatumDifferenceInformation = 1,
+        FeatureVerticalDatum = 2,
+        VerticalDatumOfData = 3,
+    }
+    public readonly struct ClearanceDatumRelation : System.IEquatable<EncDotNet.S100.Navigation.ClearanceDatumRelation>
+    {
+        public ClearanceDatumRelation(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus Status, double OffsetMeters = 0) { }
+        public bool CanAdjust { get; }
+        public double OffsetMeters { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceAdjustmentStatus Status { get; init; }
+        public double? AdjustedClearance(double chartedClearanceMeters, double waterLevelMeters) { }
+        public double? WaterLevelAboveClearanceDatum(double waterLevelMeters) { }
     }
     public sealed class ClearanceDetails : EncDotNet.S100.Navigation.RouteFindingDetails
     {
@@ -150,6 +206,23 @@ namespace EncDotNet.S100.Navigation
         public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Build(EncDotNet.S100.Navigation.PassagePlan plan, EncDotNet.S100.Navigation.PassageCheckResult result, EncDotNet.S100.Navigation.RouteFindingFormatter? formatter = null) { }
         public static EncDotNet.S100.Navigation.RouteFindingLocation Location(EncDotNet.S100.Navigation.PassagePlan plan, EncDotNet.S100.Navigation.PassageCheckResult result, double fromMeters, double toMeters) { }
     }
+    public sealed class CompositeChartedDepthSource : EncDotNet.S100.Navigation.IChartedDepthSource
+    {
+        public CompositeChartedDepthSource(EncDotNet.S100.Navigation.IChartedDepthSource charted, EncDotNet.S100.DynamicSources.IDynamicCoverageSource live, EncDotNet.S100.Navigation.IWaterLevelSource? waterLevel, EncDotNet.S100.Navigation.CompositeDepthOptions options, System.TimeProvider timeProvider) { }
+        public EncDotNet.S100.Navigation.CompositeDepthOptions Options { get; }
+        public double? FinestGridSpacingMeters(EncDotNet.S100.Pipelines.BoundingBox extent) { }
+        public EncDotNet.S100.Navigation.ChartedDepth? Sample(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public void Sample(EncDotNet.S100.Navigation.WaterMaskGrid grid, System.Span<float> depthMeters) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.ChartedDepth> SampleAll(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Navigation.ChartedDepth? SampleBathymetry(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public sealed class CompositeDepthOptions : System.IEquatable<EncDotNet.S100.Navigation.CompositeDepthOptions>
+    {
+        public CompositeDepthOptions() { }
+        public bool AllowUndeclaredDatum { get; init; }
+        public EncDotNet.S100.Navigation.LiveDepthGate Gate { get; init; }
+        public EncDotNet.S100.Navigation.DepthFusionPolicy Policy { get; init; }
+    }
     [System.Flags]
     public enum ConfidenceReasons
     {
@@ -159,6 +232,176 @@ namespace EncDotNet.S100.Navigation
         WaterLevelPredicted = 4,
         WaterLevelFromLowestLow = 8,
         WaterLevelAtChartDatum = 16,
+        DepthFromLiveSonar = 32,
+    }
+    public sealed class CrossSection
+    {
+        public const int MaxSamples = 2000;
+        public EncDotNet.S100.DataModel.GeoPosition A { get; }
+        public EncDotNet.S100.DataModel.GeoPosition B { get; }
+        public EncDotNet.S100.Quantities.Angle Bearing { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionDanger> Dangers { get; }
+        public EncDotNet.S100.Navigation.CrossSectionSample? DeepestSample { get; }
+        public System.Collections.Generic.IReadOnlyList<string> DepthDatasets { get; }
+        public bool IsSpacingLimited { get; }
+        public EncDotNet.S100.Quantities.Length Length { get; }
+        public EncDotNet.S100.Quantities.Length SampleSpacing { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionSample> Samples { get; }
+        public static EncDotNet.S100.Quantities.Length DangerReach { get; }
+        public static EncDotNet.S100.Quantities.Length DefaultSampleSpacing { get; }
+        public static EncDotNet.S100.Quantities.Length SmallestTide { get; }
+        public EncDotNet.S100.Navigation.CrossSectionEvaluation Evaluate(System.DateTimeOffset time, EncDotNet.S100.Quantities.Depth neededDepth) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionEvaluation> EvaluateOver(System.DateTimeOffset start, System.DateTimeOffset end, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Navigation.CrossSectionPeriod EvaluatePeriod(System.DateTimeOffset start, System.DateTimeOffset end, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.DateTimeOffset? FindNextAtLeast(System.DateTimeOffset after, System.DateTimeOffset until, System.TimeSpan step, EncDotNet.S100.Quantities.Depth neededDepth, EncDotNet.S100.Quantities.Length neededWidth, System.Threading.CancellationToken cancellationToken = default) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Start",
+                "End"})]
+        public System.ValueTuple<System.DateTime, System.DateTime>? WaterLevelTimeRange() { }
+        public static EncDotNet.S100.Navigation.CrossSection Build(EncDotNet.S100.DataModel.GeoPosition a, EncDotNet.S100.DataModel.GeoPosition b, EncDotNet.S100.Navigation.RouteCheckSources sources, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class CrossSectionDanger
+    {
+        public EncDotNet.S100.Quantities.Depth? ChartedDepth { get; }
+        public EncDotNet.S100.Quantities.Length Distance { get; }
+        public EncDotNet.S100.Quantities.Length EndDistance { get; }
+        public EncDotNet.S100.Navigation.RouteChartFeature Feature { get; }
+        public int NearestSample { get; }
+        public EncDotNet.S100.Quantities.Length Offset { get; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; }
+        public EncDotNet.S100.Quantities.Length StartDistance { get; }
+    }
+    public enum CrossSectionDangerJudgement
+    {
+        DeepEnough = 0,
+        TooShallow = 1,
+        UnknownDepth = 2,
+    }
+    public sealed class CrossSectionDangerState : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionDangerState>
+    {
+        public CrossSectionDangerState(EncDotNet.S100.Navigation.CrossSectionDangerJudgement Judgement, EncDotNet.S100.Quantities.Depth? Depth) { }
+        public EncDotNet.S100.Quantities.Depth? Depth { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionDangerJudgement Judgement { get; init; }
+    }
+    public sealed class CrossSectionEvaluation
+    {
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionDangerState> Dangers { get; }
+        public EncDotNet.S100.Quantities.Depth? DeepestDepth { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionGap> Gaps { get; }
+        public bool HasSurface { get; }
+        public bool IsDatumUnconfirmed { get; }
+        public bool IsOutsideWaterLevelTime { get; }
+        public bool IsPredicted { get; }
+        public EncDotNet.S100.Quantities.Length? NavigableWidth { get; }
+        public EncDotNet.S100.Quantities.Length? NavigableWidthLessUncertainty { get; }
+        public EncDotNet.S100.Quantities.Depth NeededDepth { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionPoint> Points { get; }
+        public EncDotNet.S100.Quantities.Depth? Shortfall { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionStretch> Stretches { get; }
+        public System.DateTimeOffset Time { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.WaterLevelStatus> WaterLevelReasons { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.WaterLevelSourceInfo> WaterLevelSources { get; }
+    }
+    public sealed class CrossSectionGap : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionGap>
+    {
+        public CrossSectionGap(EncDotNet.S100.Navigation.CrossSectionGapReason Reason, int FirstSample, int LastSample, EncDotNet.S100.Quantities.Length Start, EncDotNet.S100.Quantities.Length End, int? DangerIndex = default) { }
+        public int? DangerIndex { get; init; }
+        public EncDotNet.S100.Quantities.Length End { get; init; }
+        public int FirstSample { get; init; }
+        public int LastSample { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionGapReason Reason { get; init; }
+        public EncDotNet.S100.Quantities.Length Start { get; init; }
+    }
+    public enum CrossSectionGapReason
+    {
+        NoChartedDepth = 0,
+        SoundingOnly = 1,
+        OutsideWaterLevelTime = 2,
+        Danger = 3,
+    }
+    public enum CrossSectionLimit
+    {
+        TooShallow = 0,
+        Danger = 1,
+        Gap = 2,
+        LineEnd = 3,
+    }
+    public sealed class CrossSectionPeriod
+    {
+        public System.DateTimeOffset End { get; }
+        public EncDotNet.S100.Quantities.Depth NeededDepth { get; }
+        public System.DateTimeOffset Start { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionPeriodStep> Steps { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionTide> Tides { get; }
+        public System.DateTimeOffset? NextAtLeast(System.DateTimeOffset after, EncDotNet.S100.Quantities.Length neededWidth) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.CrossSectionWidthSpan> TimesAtLeast(EncDotNet.S100.Quantities.Length neededWidth) { }
+    }
+    public sealed class CrossSectionPeriodStep : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionPeriodStep>
+    {
+        public CrossSectionPeriodStep(System.DateTimeOffset Time, EncDotNet.S100.Quantities.Length? WaterLevel, EncDotNet.S100.Quantities.Length? NavigableWidth, bool IsAtLeast, bool IsPredicted) { }
+        public bool IsAtLeast { get; init; }
+        public bool IsPredicted { get; init; }
+        public EncDotNet.S100.Quantities.Length? NavigableWidth { get; init; }
+        public System.DateTimeOffset Time { get; init; }
+        public EncDotNet.S100.Quantities.Length? WaterLevel { get; init; }
+    }
+    public sealed class CrossSectionPoint : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionPoint>
+    {
+        public CrossSectionPoint(int SampleIndex, EncDotNet.S100.Navigation.WaterLevelAtPoint WaterLevel, EncDotNet.S100.Quantities.Length? WaterLevelHeight, EncDotNet.S100.Quantities.Depth? Depth, EncDotNet.S100.Navigation.CrossSectionPointState State, EncDotNet.S100.Navigation.CrossSectionGapReason? Gap = default, int? DangerIndex = default) { }
+        public int? DangerIndex { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Depth { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionGapReason? Gap { get; init; }
+        public int SampleIndex { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionPointState State { get; init; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint WaterLevel { get; init; }
+        public EncDotNet.S100.Quantities.Length? WaterLevelHeight { get; init; }
+    }
+    public enum CrossSectionPointState
+    {
+        Navigable = 0,
+        TooShallow = 1,
+        Gap = 2,
+    }
+    public sealed class CrossSectionSample
+    {
+        public EncDotNet.S100.Navigation.ChartedDepth? Depth { get; }
+        public EncDotNet.S100.Quantities.Length Distance { get; }
+        public int Index { get; }
+        public bool IsLand { get; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.IWaterLevelSeries> Series { get; }
+    }
+    public sealed class CrossSectionStretch : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionStretch>
+    {
+        public CrossSectionStretch(int FirstSample, int LastSample, EncDotNet.S100.Quantities.Length Start, EncDotNet.S100.Quantities.Length End, EncDotNet.S100.Quantities.Length Width, EncDotNet.S100.Navigation.CrossSectionLimit StartLimit, EncDotNet.S100.Navigation.CrossSectionLimit EndLimit, bool FromDepthAreas, EncDotNet.S100.Quantities.Depth ShallowestDepth) { }
+        public EncDotNet.S100.Quantities.Length End { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionLimit EndLimit { get; init; }
+        public int FirstSample { get; init; }
+        public bool FromDepthAreas { get; init; }
+        public bool IsAtLeast { get; }
+        public int LastSample { get; init; }
+        public EncDotNet.S100.Quantities.Depth ShallowestDepth { get; init; }
+        public EncDotNet.S100.Quantities.Length Start { get; init; }
+        public EncDotNet.S100.Navigation.CrossSectionLimit StartLimit { get; init; }
+        public EncDotNet.S100.Quantities.Length Width { get; init; }
+    }
+    public sealed class CrossSectionTide : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionTide>
+    {
+        public CrossSectionTide(EncDotNet.S100.Navigation.CrossSectionTideKind Kind, System.DateTimeOffset Time, EncDotNet.S100.Quantities.Length WaterLevel) { }
+        public EncDotNet.S100.Navigation.CrossSectionTideKind Kind { get; init; }
+        public System.DateTimeOffset Time { get; init; }
+        public EncDotNet.S100.Quantities.Length WaterLevel { get; init; }
+    }
+    public enum CrossSectionTideKind
+    {
+        High = 0,
+        Low = 1,
+    }
+    public sealed class CrossSectionWidthSpan : System.IEquatable<EncDotNet.S100.Navigation.CrossSectionWidthSpan>
+    {
+        public CrossSectionWidthSpan(System.DateTimeOffset Start, System.DateTimeOffset End) { }
+        public System.DateTimeOffset End { get; init; }
+        public System.DateTimeOffset Start { get; init; }
     }
     public sealed class CycloneCheckStorm : System.IEquatable<EncDotNet.S100.Navigation.CycloneCheckStorm>
     {
@@ -247,9 +490,17 @@ namespace EncDotNet.S100.Navigation
                 "Last"})]
         public System.Collections.Generic.IReadOnlyList<System.ValueTuple<System.DateTimeOffset, System.DateTimeOffset>> Windows() { }
     }
+    public enum DepthFusionPolicy
+    {
+        ChartOnly = 0,
+        ShoalBiased = 1,
+        LiveSensorPriority = 2,
+    }
     public sealed class HazardDetails : EncDotNet.S100.Navigation.RouteFindingDetails
     {
         public HazardDetails() { }
+        public EncDotNet.S100.Quantities.Length? ChartedVerticalClearance { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceAdjustmentStatus? ClearanceAdjustment { get; init; }
         public required string FeatureType { get; init; }
         public required EncDotNet.S100.Navigation.RouteHazardClass HazardClass { get; init; }
         public EncDotNet.S100.Quantities.Length Offset { get; init; }
@@ -257,12 +508,16 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Length? SafetyHeight { get; init; }
         public EncDotNet.S100.Navigation.RouteFindingSide Side { get; init; }
         public EncDotNet.S100.Quantities.Length? VerticalClearance { get; init; }
+        public EncDotNet.S100.Navigation.AppliedWaterLevel? WaterLevel { get; init; }
+        public EncDotNet.S100.Quantities.Length? WaterLevelAboveClearanceDatum { get; init; }
+        public System.DateTimeOffset? WaterLevelTime { get; init; }
     }
     public interface IChartedDepthSource
     {
         double? FinestGridSpacingMeters(EncDotNet.S100.Pipelines.BoundingBox extent);
         EncDotNet.S100.Navigation.ChartedDepth? Sample(EncDotNet.S100.DataModel.GeoPosition position);
         void Sample(EncDotNet.S100.Navigation.WaterMaskGrid grid, System.Span<float> depthMeters);
+        System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.ChartedDepth> SampleAll(EncDotNet.S100.DataModel.GeoPosition position);
         EncDotNet.S100.Navigation.ChartedDepth? SampleBathymetry(EncDotNet.S100.DataModel.GeoPosition position);
     }
     public interface IFallbackWaterLevelSource : EncDotNet.S100.Navigation.IWaterLevelSource
@@ -397,6 +652,136 @@ namespace EncDotNet.S100.Navigation
         public System.DateTimeOffset? Start { get; init; }
         public double StartDistanceMeters { get; init; }
         public EncDotNet.S100.Navigation.UkcState WorstState { get; init; }
+    }
+    public static class LiveCoverageCells
+    {
+        public static double SizeMeters(EncDotNet.S100.DynamicSources.DynamicCoverageMetadata metadata, double latitude) { }
+    }
+    public enum LiveDepthComparison
+    {
+        Compared = 0,
+        NotConfirmed = 1,
+        NoChartedDepth = 2,
+        ChartedSounding = 3,
+        DatumMismatch = 4,
+        NoWaterLevel = 5,
+    }
+    public sealed class LiveDepthGate : System.IEquatable<EncDotNet.S100.Navigation.LiveDepthGate>
+    {
+        public LiveDepthGate() { }
+        public System.TimeSpan MaximumAge { get; init; }
+        public double MinimumConfidence { get; init; }
+        public int MinimumHits { get; init; }
+        public static EncDotNet.S100.Navigation.LiveDepthGate Default { get; }
+    }
+    public sealed class LiveDepthReading : System.IEquatable<EncDotNet.S100.Navigation.LiveDepthReading>
+    {
+        public LiveDepthReading(EncDotNet.S100.DataModel.GeoPosition Position, EncDotNet.S100.DynamicSources.DynamicCoverageCellSample Sample, System.TimeSpan Age) { }
+        public EncDotNet.S100.Quantities.Depth? AdjustedChartedDepth { get; init; }
+        public System.TimeSpan Age { get; init; }
+        public EncDotNet.S100.Navigation.ChartedDepth? Charted { get; init; }
+        public EncDotNet.S100.Navigation.LiveDepthComparison Comparison { get; }
+        public EncDotNet.S100.Navigation.DatumAgreement? Datum { get; init; }
+        public EncDotNet.S100.Quantities.Length? Difference { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Depth? ReferenceDepth { get; init; }
+        public EncDotNet.S100.DynamicSources.DynamicCoverageCellSample Sample { get; init; }
+        public EncDotNet.S100.Quantities.Depth? TrustedDepth { get; init; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint? WaterLevel { get; init; }
+    }
+    public sealed class LookAheadCorridor
+    {
+        public EncDotNet.S100.Quantities.Angle Direction { get; }
+        public EncDotNet.S100.Quantities.Length Length { get; }
+        public EncDotNet.S100.DataModel.GeoPosition Origin { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Outline { get; }
+        public EncDotNet.S100.Quantities.Length? TurnRadius { get; }
+        public EncDotNet.S100.Quantities.Length HalfWidthAt(EncDotNet.S100.Quantities.Length along) { }
+        public bool TryLocate(EncDotNet.S100.DataModel.GeoPosition position, out EncDotNet.S100.Quantities.Length along, out EncDotNet.S100.Quantities.Length across) { }
+        public static EncDotNet.S100.Navigation.LookAheadCorridor Create(EncDotNet.S100.Navigation.LookAheadVessel vessel, EncDotNet.S100.Navigation.LookAheadOptions options) { }
+    }
+    public sealed class LookAheadEvaluator
+    {
+        public LookAheadEvaluator(EncDotNet.S100.DynamicSources.IDynamicCoverageSource live, EncDotNet.S100.Navigation.IChartedDepthSource? charted, EncDotNet.S100.Navigation.IWaterLevelSource? waterLevel, EncDotNet.S100.Navigation.LookAheadOptions options) { }
+        public EncDotNet.S100.Navigation.LookAheadOptions Options { get; }
+        public EncDotNet.S100.Navigation.LookAheadReport Evaluate(EncDotNet.S100.Navigation.LookAheadVessel vessel, System.DateTimeOffset time, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Navigation.LiveDepthReading? ReadAt(EncDotNet.S100.DataModel.GeoPosition position, System.DateTimeOffset time) { }
+    }
+    public sealed class LookAheadFinding : System.IEquatable<EncDotNet.S100.Navigation.LookAheadFinding>
+    {
+        public LookAheadFinding(EncDotNet.S100.Navigation.LookAheadFindingKind Kind, EncDotNet.S100.DataModel.GeoPosition Position, EncDotNet.S100.Quantities.Angle Bearing, EncDotNet.S100.Quantities.Length Range, EncDotNet.S100.Quantities.Length DistanceAlong, EncDotNet.S100.Quantities.Depth ObservedDepth, EncDotNet.S100.DynamicSources.DynamicCoverageVerticalReferenceKind VerticalReference, double Confidence, System.DateTimeOffset ObservedAt, System.TimeSpan Age) { }
+        public EncDotNet.S100.Quantities.Depth? AdjustedChartedDepth { get; init; }
+        public System.TimeSpan Age { get; init; }
+        public EncDotNet.S100.Quantities.Angle Bearing { get; init; }
+        public EncDotNet.S100.Navigation.ChartedDepth? Charted { get; init; }
+        public EncDotNet.S100.Quantities.Length? Clearance { get; init; }
+        public double Confidence { get; init; }
+        public EncDotNet.S100.Navigation.DatumAgreement? Datum { get; init; }
+        public EncDotNet.S100.Quantities.Length? Difference { get; init; }
+        public EncDotNet.S100.Quantities.Length DistanceAlong { get; init; }
+        public EncDotNet.S100.Navigation.LookAheadFindingKind Kind { get; init; }
+        public System.DateTimeOffset ObservedAt { get; init; }
+        public EncDotNet.S100.Quantities.Depth ObservedDepth { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Length Range { get; init; }
+        public System.TimeSpan? TimeToReach { get; init; }
+        public EncDotNet.S100.Quantities.Length? Uncertainty { get; init; }
+        public int? VerticalDatum { get; init; }
+        public EncDotNet.S100.DynamicSources.DynamicCoverageVerticalReferenceKind VerticalReference { get; init; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint? WaterLevel { get; init; }
+    }
+    public enum LookAheadFindingKind
+    {
+        UkcBreach = 0,
+        ChartDiscrepancy = 1,
+    }
+    public sealed class LookAheadOptions : System.IEquatable<EncDotNet.S100.Navigation.LookAheadOptions>
+    {
+        public LookAheadOptions() { }
+        public EncDotNet.S100.Quantities.Length DiscrepancyTolerance { get; init; }
+        public EncDotNet.S100.Navigation.LiveDepthGate Gate { get; init; }
+        public EncDotNet.S100.Quantities.Length LateralMargin { get; init; }
+        public System.TimeSpan LookAheadTime { get; init; }
+        public EncDotNet.S100.Quantities.Length MaximumDistance { get; init; }
+        public int MaximumFindings { get; init; }
+        public int MaximumSamples { get; init; }
+        public EncDotNet.S100.Quantities.Length MergeDistance { get; init; }
+        public EncDotNet.S100.Quantities.Length MinimumDistance { get; init; }
+        public EncDotNet.S100.Quantities.Speed MinimumSpeed { get; init; }
+        public EncDotNet.S100.Quantities.Angle SpreadAngle { get; init; }
+        public static EncDotNet.S100.Navigation.LookAheadOptions Default { get; }
+    }
+    public sealed class LookAheadReport : System.IEquatable<EncDotNet.S100.Navigation.LookAheadReport>
+    {
+        public LookAheadReport(System.DateTimeOffset Time, EncDotNet.S100.Navigation.LookAheadCorridor Corridor, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LookAheadFinding> Findings) { }
+        public int ClearancePoints { get; init; }
+        public int ComparedPoints { get; init; }
+        public EncDotNet.S100.Navigation.LookAheadCorridor Corridor { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LookAheadFinding> Findings { get; init; }
+        public bool HasLiveData { get; }
+        public bool IsSpacingLimited { get; init; }
+        public EncDotNet.S100.Quantities.Length? MinimumClearance { get; init; }
+        public int ObservedPoints { get; init; }
+        public int SampledPoints { get; init; }
+        public System.DateTimeOffset Time { get; init; }
+        public double TrustedFraction { get; }
+        public int TrustedPoints { get; init; }
+    }
+    public sealed class LookAheadVessel : System.IEquatable<EncDotNet.S100.Navigation.LookAheadVessel>
+    {
+        public LookAheadVessel(EncDotNet.S100.DataModel.GeoPosition Position, EncDotNet.S100.Quantities.Angle Heading, EncDotNet.S100.Quantities.Depth Draft) { }
+        public EncDotNet.S100.Navigation.AppliedSquat AppliedSquat { get; }
+        public EncDotNet.S100.Quantities.Length Beam { get; init; }
+        public EncDotNet.S100.Quantities.Length BowOffset { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Depth Draft { get; init; }
+        public EncDotNet.S100.Quantities.Angle Heading { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Depth Squat { get; init; }
+        public EncDotNet.S100.Navigation.SquatEstimate? SquatEstimate { get; init; }
+        public double TurnRateDegreesPerMinute { get; init; }
     }
     public readonly struct NavigabilityCell : System.IEquatable<EncDotNet.S100.Navigation.NavigabilityCell>
     {
@@ -561,6 +946,7 @@ namespace EncDotNet.S100.Navigation
     public sealed class PassageLeg
     {
         public PassageLeg() { }
+        public EncDotNet.S100.Navigation.AppliedSquat AppliedSquat { get; }
         public EncDotNet.S100.Quantities.Depth? Draft { get; init; }
         public EncDotNet.S100.Navigation.LegGeometry Geometry { get; init; }
         public string? Name { get; init; }
@@ -569,6 +955,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
         public EncDotNet.S100.Quantities.Speed? Speed { get; init; }
         public EncDotNet.S100.Quantities.Depth Squat { get; init; }
+        public EncDotNet.S100.Navigation.SquatEstimate? SquatEstimate { get; init; }
         public EncDotNet.S100.Quantities.Length? StarboardLimit { get; init; }
     }
     public sealed class PassagePlan
@@ -580,6 +967,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
         public EncDotNet.S100.Navigation.WeatherLimits? VesselLimits { get; init; }
         public System.DateTimeOffset EffectiveDeparture(EncDotNet.S100.Navigation.RouteCheckSettings settings) { }
+        public EncDotNet.S100.Navigation.PassagePlan SliceFrom(int legIndex, EncDotNet.S100.DataModel.GeoPosition currentPosition, System.DateTimeOffset now, EncDotNet.S100.Quantities.Speed? actualSog = default, EncDotNet.S100.Navigation.PassageVesselOverrides? vesselOverrides = null) { }
         public EncDotNet.S100.Navigation.PassagePlan WithDeparture(System.DateTimeOffset? departure) { }
     }
     public sealed class PassageSchedule
@@ -606,6 +994,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<string> BathymetryDatasets { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> DepthDatums { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> FallbackDatasets { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> LiveDepthSources { get; init; }
         public double? MaxUncertaintyMeters { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> WaterLevelDatums { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.WaterLevelSourceInfo> WaterLevelSources { get; init; }
@@ -664,6 +1053,18 @@ namespace EncDotNet.S100.Navigation
         IncompleteData = 2,
         BelowSetting = 3,
         WaterLevelEndsBeforeArrival = 4,
+    }
+    public sealed class PassageVesselOverrides
+    {
+        public PassageVesselOverrides() { }
+        public EncDotNet.S100.Quantities.Length? AirDraft { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Draft { get; init; }
+        public bool HasAny { get; }
+        public bool ReplaceExisting { get; init; }
+        public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Squat { get; init; }
+        public EncDotNet.S100.Navigation.WeatherLimits? WeatherLimits { get; init; }
     }
     public sealed class RouteArea : System.IEquatable<EncDotNet.S100.Navigation.RouteArea>
     {
@@ -788,6 +1189,7 @@ namespace EncDotNet.S100.Navigation
         public RouteChartFeature(EncDotNet.S100.Navigation.RouteChartFeatureKind Kind, EncDotNet.S100.Navigation.RouteChartCell Cell, string FeatureId, string FeatureType, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> Curves) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteChartAlert> Alerts { get; init; }
         public EncDotNet.S100.Navigation.RouteChartCell Cell { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceDatum? ClearanceDatum { get; init; }
         public int? Condition { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> Curves { get; init; }
         public bool DepthIsDefault { get; init; }
@@ -797,6 +1199,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Navigation.RouteChartFeatureKind Kind { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Points { get; init; }
         public int? ShorelineConstructionCategory { get; init; }
+        public int? SoundingDatum { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; init; }
         public double? VerticalClearanceMeters { get; init; }
         public int? WaterLevelEffect { get; init; }
@@ -1172,6 +1575,7 @@ namespace EncDotNet.S100.Navigation
     {
         public RouteFindingFormatter(System.Globalization.CultureInfo? culture = null, EncDotNet.S100.Pipelines.DepthUnit depthUnit = 0, System.TimeZoneInfo? timeZone = null) { }
         protected virtual string AboveWater { get; }
+        protected virtual string AdjustedClearanceFormat { get; }
         protected virtual string AreaCrossesFormat { get; }
         protected virtual string AreaEntersFormat { get; }
         protected virtual string AreaInCorridorFormat { get; }
@@ -1186,8 +1590,10 @@ namespace EncDotNet.S100.Navigation
         protected virtual string BelowMinutesFormat { get; }
         protected virtual string BelowSafetyContourFormat { get; }
         protected virtual string BelowSafetyDepthFormat { get; }
+        protected virtual string BelowSafetyHeightFormat { get; }
         protected virtual string BerthStructuresCountFormat { get; }
         protected virtual string ChartedDepthFromS101 { get; }
+        protected virtual string ClearsOnlyWithWaterLevelFormat { get; }
         protected virtual string CoversAndUncovers { get; }
         protected virtual string CrossesDrying { get; }
         protected virtual string CrossesLand { get; }
@@ -1285,6 +1691,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string WarningNotInForceFormat { get; }
         protected virtual string WaterLevelEnds { get; }
         protected virtual string WaterLevelNoData { get; }
+        protected virtual string WaterLevelNotAppliedFormat { get; }
         protected virtual string WaterLevelPredictedFormat { get; }
         protected virtual string WaterLevelStartsLate { get; }
         protected virtual string WavesAboveDistanceFormat { get; }
@@ -1308,6 +1715,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string CategoryLabel(EncDotNet.S100.Navigation.RouteAreaKind kind, int code) { }
         protected virtual string ChartMeta(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string ChartTitle(EncDotNet.S100.Navigation.RouteFinding finding) { }
+        protected virtual string ClearanceAdjustmentReason(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus status) { }
         protected virtual string ClearanceMeta(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string ClearanceTitle(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string CycloneMeta(EncDotNet.S100.Navigation.TropicalCycloneDetails details) { }
@@ -1378,6 +1786,7 @@ namespace EncDotNet.S100.Navigation
     }
     public static class RouteHazardClasses
     {
+        public static bool IsSpan(string featureType) { }
         public static EncDotNet.S100.Navigation.RouteHazardClass Of(string featureType) { }
     }
     public sealed class RoutePlan : System.IEquatable<EncDotNet.S100.Navigation.RoutePlan>
@@ -1456,6 +1865,7 @@ namespace EncDotNet.S100.Navigation
         public double SnapRadiusMeters { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Stops { get; init; }
         public EncDotNet.S100.Navigation.IWaterLevelField? WaterLevel { get; init; }
+        public EncDotNet.S100.Navigation.RoutePlanWeather? Weather { get; init; }
     }
     public sealed class RoutePlanResult : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanResult>
     {
@@ -1476,11 +1886,65 @@ namespace EncDotNet.S100.Navigation
         public string? Reason { get; init; }
         public EncDotNet.S100.DataModel.GeoPosition Requested { get; init; }
     }
+    public sealed class RoutePlanWeather : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanWeather>
+    {
+        public RoutePlanWeather() { }
+        public EncDotNet.S100.Navigation.TropicalCycloneCheckSettings? Cyclones { get; init; }
+        public System.DateTimeOffset? ForecastEnd { get; init; }
+        public double? MaxWaveHeightMeters { get; init; }
+        public double? MaxWindKnots { get; init; }
+    }
     public static class RoutePlanner
     {
         public const double DefaultCellMeters = 20D;
         public const int DefaultMaxCellsPerLeg = 3000000;
         public static EncDotNet.S100.Navigation.RoutePlanResult Plan(EncDotNet.S100.Navigation.RouteCheckSources sources, EncDotNet.S100.Navigation.RoutePlanRequest request, System.Threading.CancellationToken cancellationToken = default) { }
+        public static EncDotNet.S100.Navigation.RouteRepairResult Repair(EncDotNet.S100.Navigation.RouteCheckSources sources, EncDotNet.S100.Navigation.RouteRepairRequest request, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class RouteRepairLeg : System.IEquatable<EncDotNet.S100.Navigation.RouteRepairLeg>
+    {
+        public RouteRepairLeg(int Index, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Points, double DistanceMeters, bool Changed, int InitialFindings, int RemainingFindings) { }
+        public bool Changed { get; init; }
+        public double DistanceMeters { get; init; }
+        public int Index { get; init; }
+        public int InitialFindings { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Points { get; init; }
+        public int RemainingFindings { get; init; }
+    }
+    public sealed class RouteRepairRequest : System.IEquatable<EncDotNet.S100.Navigation.RouteRepairRequest>
+    {
+        public const int DefaultMaxIterations = 2;
+        public const int MaxAllowedIterations = 5;
+        public RouteRepairRequest(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints, double MinimumDepthMeters) { }
+        public System.Collections.Generic.IReadOnlyCollection<int> AreaKindsOff { get; init; }
+        public System.DateTimeOffset? At { get; init; }
+        public EncDotNet.S100.Navigation.RoutePlanAvoidance Avoid { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteAvoidZone> AvoidZones { get; init; }
+        public double? BerthDepthMeters { get; init; }
+        public double BerthRadiusMeters { get; init; }
+        public double? CellMeters { get; init; }
+        public double ClearanceMeters { get; init; }
+        public double ComfortMeters { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteDirectedLane> DirectedLanes { get; init; }
+        public double? HazardDepthMeters { get; init; }
+        public int MaxIterations { get; init; }
+        public double MinimumDepthMeters { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> PreferredAreas { get; init; }
+        public double PreferredCostFactor { get; init; }
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> PreferredLines { get; init; }
+        public double? SafetyHeightMeters { get; init; }
+        public EncDotNet.S100.Navigation.IWaterLevelField? WaterLevel { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints { get; init; }
+    }
+    public sealed class RouteRepairResult : System.IEquatable<EncDotNet.S100.Navigation.RouteRepairResult>
+    {
+        public RouteRepairResult(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteRepairLeg> Legs, double DistanceMeters, bool Changed, int InitialFindingCount, int RemainingFindingCount) { }
+        public bool Changed { get; init; }
+        public double DistanceMeters { get; init; }
+        public int InitialFindingCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteRepairLeg> Legs { get; init; }
+        public int RemainingFindingCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints { get; init; }
     }
     public sealed class RouteTrack
     {
@@ -1590,6 +2054,23 @@ namespace EncDotNet.S100.Navigation
         None = 0,
         Water = 1,
         Land = 2,
+    }
+    public sealed class SquatEstimate : System.IEquatable<EncDotNet.S100.Navigation.SquatEstimate>
+    {
+        public SquatEstimate(double blockCoefficient, EncDotNet.S100.Navigation.SquatWaterway waterway = 0) { }
+        public double BlockCoefficient { get; }
+        public EncDotNet.S100.Navigation.SquatWaterway Waterway { get; }
+        public EncDotNet.S100.Quantities.Depth At(EncDotNet.S100.Quantities.Speed speed) { }
+    }
+    public enum SquatSource
+    {
+        Fixed = 0,
+        Estimated = 1,
+    }
+    public enum SquatWaterway
+    {
+        OpenWater = 0,
+        Confined = 1,
     }
     public sealed class TimingCheck : EncDotNet.S100.Navigation.IRouteCheck, EncDotNet.S100.Navigation.IRouteCheck<EncDotNet.S100.Navigation.PassageTimingResult>
     {
@@ -1769,6 +2250,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
         public double RequiredUkcMeters { get; init; }
         public double SquatMeters { get; init; }
+        public EncDotNet.S100.Navigation.SquatSource SquatSource { get; init; }
         public double StartDistanceMeters { get; init; }
         public EncDotNet.S100.Navigation.UkcState State { get; init; }
         public System.DateTimeOffset Time { get; init; }
@@ -1793,6 +2275,47 @@ namespace EncDotNet.S100.Navigation
     public static class VerticalDatumCheck
     {
         public static EncDotNet.S100.Navigation.DatumAgreement Compare(int? depthDatum, int? waterLevelDatum) { }
+    }
+    [System.Flags]
+    public enum VoyageRiskCheckKinds
+    {
+        None = 0,
+        Chart = 1,
+        Areas = 2,
+        Warnings = 4,
+        Clearance = 8,
+        Weather = 16,
+        Dynamic = 30,
+        All = 31,
+    }
+    public sealed class VoyageRiskDelta
+    {
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Added { get; }
+        public EncDotNet.S100.Navigation.RouteCheckReport CurrentReport { get; }
+        public EncDotNet.S100.Navigation.RouteCheckVerdict CurrentVerdict { get; }
+        public bool HasNewOrWorsenedRisks { get; }
+        public EncDotNet.S100.Navigation.RouteCheckReport? PreviousReport { get; }
+        public EncDotNet.S100.Navigation.RouteCheckVerdict? PreviousVerdict { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Resolved { get; }
+        public bool VerdictWorsened { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.VoyageRiskFindingChange> Worsened { get; }
+        public static EncDotNet.S100.Navigation.VoyageRiskDelta Diff(EncDotNet.S100.Navigation.RouteCheckReport current, EncDotNet.S100.Navigation.RouteCheckReport? previous) { }
+    }
+    public sealed class VoyageRiskEvaluator
+    {
+        public VoyageRiskEvaluator(EncDotNet.S100.Navigation.RouteCheckSources sources, EncDotNet.S100.Navigation.VoyageRiskCheckKinds checkKinds = 30, EncDotNet.S100.Navigation.RouteCheckOptions? options = null, System.Collections.Generic.IEnumerable<EncDotNet.S100.Navigation.IRouteCheck>? additionalChecks = null) { }
+        public EncDotNet.S100.Navigation.VoyageRiskCheckKinds CheckKinds { get; }
+        public EncDotNet.S100.Navigation.RouteChecker Checker { get; }
+        public EncDotNet.S100.Navigation.VoyageRiskDelta Evaluate(EncDotNet.S100.Navigation.PassagePlan slicedPlan, EncDotNet.S100.Navigation.RouteCheckSettings settings, EncDotNet.S100.Navigation.RouteCheckReport? previousReport = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Navigation.VoyageRiskDelta EvaluateFromPosition(EncDotNet.S100.Navigation.PassagePlan fullPlan, int legIndex, EncDotNet.S100.DataModel.GeoPosition currentPosition, System.DateTimeOffset now, EncDotNet.S100.Navigation.RouteCheckSettings settings, EncDotNet.S100.Quantities.Speed? actualSog = default, EncDotNet.S100.Navigation.PassageVesselOverrides? vesselOverrides = null, EncDotNet.S100.Navigation.RouteCheckReport? previousReport = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class VoyageRiskFindingChange
+    {
+        public VoyageRiskFindingChange(EncDotNet.S100.Navigation.RouteFinding previous, EncDotNet.S100.Navigation.RouteFinding current) { }
+        public EncDotNet.S100.Navigation.RouteFinding Current { get; }
+        public EncDotNet.S100.Navigation.RouteFindingGroup CurrentGroup { get; }
+        public EncDotNet.S100.Navigation.RouteFinding Previous { get; }
+        public EncDotNet.S100.Navigation.RouteFindingGroup PreviousGroup { get; }
     }
     public sealed class WarningCheck : EncDotNet.S100.Navigation.IRouteCheck, EncDotNet.S100.Navigation.IRouteCheck<EncDotNet.S100.Navigation.WarningCheckResult>
     {
@@ -1839,6 +2362,18 @@ namespace EncDotNet.S100.Navigation
     {
         AtTime = 0,
         LowestOverPeriod = 1,
+        HighestOverPeriod = 2,
+    }
+    public sealed class WaterLevelPeriodMaximum : EncDotNet.S100.Navigation.IWaterLevelField
+    {
+        public WaterLevelPeriodMaximum(EncDotNet.S100.Navigation.IWaterLevelSource source, System.DateTime start, System.DateTime end) { }
+        public EncDotNet.S100.Navigation.WaterLevelBasis Basis { get; }
+        public System.DateTime End { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.CoverageArea> Footprint { get; }
+        public System.DateTime Start { get; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint Resolve(EncDotNet.S100.DataModel.GeoPosition position, int? depthDatum) { }
+        public EncDotNet.S100.Navigation.AppliedWaterLevel? Sample(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public static EncDotNet.S100.Navigation.WaterLevelAtPoint Resolve(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.IWaterLevelSeries> series, System.DateTime start, System.DateTime end, int? depthDatum) { }
     }
     public sealed class WaterLevelPeriodMinimum : EncDotNet.S100.Navigation.IWaterLevelField
     {

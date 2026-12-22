@@ -24,14 +24,24 @@
       href: s101-to-s57.md
     - name: Converting an NIS to S-57
       href: nis-to-s57.md
+    - name: Route planning and navigability
+      href: route-planning.md
     - name: Route checks and under-keel clearance
       href: route-checks.md
     - name: How a route check works
       href: how-a-route-check-works.md
+    - name: Depth cross sections
+      href: cross-section.md
+    - name: AIS vessel tracking
+      href: ais-tracking.md
+    - name: Forward-looking sonar
+      href: live-sonar.md
 - name: Tasks
   items:
     - name: Render S-102 to PNG
       href: scenarios/render-s102-to-png.md
+    - name: Look up radio services in S-123
+      href: scenarios/look-up-s123-radio-services.md
     - name: Inspect S-124 warnings
       href: scenarios/inspect-s124-warnings.md
     - name: Compose S-101 and S-102
@@ -56,10 +66,16 @@
       href: observability.md
     - name: MCP server
       href: mcp-server.md
+    - name: Add-ins
+      href: addins.md
+    - name: Create an add-in
+      href: create-an-addin.md
 - name: Reference
   items:
     - name: Top APIs
       href: top-apis.md
+    - name: Add-in protocol
+      href: addin-protocol.md
     - name: Typed data models
       href: typed-data-models.md
     - name: Command-line rendering
@@ -108,8 +124,20 @@
           href: design/dynamic-feature-source.md
         - name: Own-ship vessel symbology
           href: design/own-ship-symbology.md
+        - name: Own ship without GPS
+          href: design/own-ship-ux.md
+        - name: "Shore watch: VTS areas and reporting points"
+          href: design/vts-watch-ux.md
         - name: AIS dynamic feature source
           href: design/ais-source.md
+        - name: Sonar transports and ingest
+          href: design/sonar-transports.md
+        - name: Sonar inputs
+          href: design/sonar-inputs.md
+        - name: Add-in SDK for .NET
+          href: design/addin-sdk.md
+        - name: Add-in host-context services
+          href: design/addin-host-context.md
         - name: Dynamic source pick
           href: design/dynamic-source-pick.md
         - name: Data source and pick extensions
@@ -118,12 +146,20 @@
           href: design/ais-zoom-gated-subscription.md
         - name: S-98 interoperability
           href: design/s98-interoperability.md
+        - name: Portrayal snapshots and performance baseline
+          href: design/portrayal-safety-net.md
+        - name: S-98 Edition 3.0.0 and S-164 Edition 2.0.0 review
+          href: design/s98-s164-edition-review.md
         - name: ENC validation checks (S-58 and S-158:101)
           href: design/enc-validation-checks.md
         - name: Rendering-backend contract
           href: design/rendering-backend-contract.md
         - name: Map rendering architecture
           href: design/map-render-architecture.md
+        - name: Encoding-independent portrayal for gridded products
+          href: design/gridded-portrayal.md
+        - name: Encoding-independent portrayal
+          href: design/encoding-independent-portrayal.md
         - name: Dataset collections
           href: design/dataset-collections.md
         - name: Wind and wave data
@@ -132,6 +168,10 @@
           href: design/depth-basis-indicator.md
         - name: Chart-wide water level adjustment
           href: design/chart-wide-water-level-adjustment.md
+        - name: Water level adjustment of vertical clearances
+          href: design/clearance-water-level-adjustment.md
+        - name: Depth cross section
+          href: design/cross-section.md
         - name: Predefined display combinations
           href: design/predefined-display-combinations.md
         - name: Legends

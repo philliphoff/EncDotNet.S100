@@ -253,4 +253,61 @@ public class PickSectionTests
     {
         public PickSection? Contribute(PickContext context) => section;
     }
+
+    private static RadioServiceInfo Radio() => new()
+    {
+        Name = "Synthetic Radio",
+        Frequencies =
+        [
+            new RadioFrequencyInfo("VHF", ["Digital Selective Calling"], "VHF", "70", 156_525_000, null, "H24"),
+            new RadioFrequencyInfo("NAVTEX", [], "MF", null, 518_000, null, null) { ClassOfEmission = "F1B" },
+            new RadioFrequencyInfo(null, [], "HF", "421", 4_357_400, 4_065_000, null),
+        ],
+        Schedules = [new RadioScheduleInfo("Normal Operation", "Monday–Friday 08:00–17:00 UTC")],
+        Contacts = [new RadioContactInfo("Synthetic MRCC", "XXA99", "009990001", [new RadioContactLine("Voice", "+00 000 0000")], null)],
+    };
+
+    [Theory]
+    [InlineData(156_525_000L, null, "156.525 MHz")]
+    [InlineData(518_000L, null, "518 kHz")]
+    [InlineData(4_357_400L, 4_065_000L, "4357.4 kHz / 4065 kHz")]
+    [InlineData(null, 2_182_000L, "2182 kHz")]
+    [InlineData(null, null, null)]
+    public void RadioFrequencyInfo_FrequencyText_UsesKhzBelow30MhzAndMhzAbove(long? transmit, long? receive, string? expected)
+    {
+        var frequency = new RadioFrequencyInfo(null, [], null, null, transmit, receive, null);
+
+        Assert.Equal(expected, frequency.FrequencyText);
+    }
+
+    [Fact]
+    public void RadioServiceSection_ToRows_ListsFrequenciesSchedulesAndContacts()
+    {
+        var rows = new RadioServiceSection(Radio()).ToRows();
+
+        Assert.Equal(3, rows.Count(r => r.Code == "frequency"));
+        Assert.Contains(rows, r => r.Code == "frequency" && r.RawValue!.StartsWith("156.525 MHz, Ch 70", StringComparison.Ordinal));
+        Assert.Equal("Monday–Friday 08:00–17:00 UTC", rows.Single(r => r.Code == "schedule").RawValue);
+        Assert.Equal("XXA99, MMSI 009990001, Voice +00 000 0000", rows.Single(r => r.Code == "contact").RawValue);
+    }
+
+    [Fact]
+    public void RadioServiceInfo_IsEmpty_WithoutFrequenciesSchedulesOrContacts()
+    {
+        Assert.True(new RadioServiceInfo { Name = "Area" }.IsEmpty);
+        Assert.False(Radio().IsEmpty);
+    }
+
+    [Fact]
+    public void KindRegistry_SerializesTheRadioService()
+    {
+        var kinds = PickSectionKindRegistry.CreateDefault();
+
+        var json = kinds.Find(RadioServiceSection.KindName)!.Serialize(new RadioServiceSection(Radio()));
+
+        var service = json.GetProperty("service");
+        Assert.Equal("Synthetic Radio", service.GetProperty("name").GetString());
+        Assert.Equal(156_525_000, service.GetProperty("frequencies")[0].GetProperty("transmitHz").GetInt64());
+        Assert.Equal("XXA99", service.GetProperty("contacts")[0].GetProperty("callSign").GetString());
+    }
 }

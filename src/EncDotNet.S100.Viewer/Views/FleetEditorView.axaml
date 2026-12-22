@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:conv="using:EncDotNet.S100.Viewer"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.FleetEditorView"
+             x:DataType="vm:FleetEditorViewModel"
+             Width="280">
+
+    <StackPanel Spacing="10">
+        <TextBlock Text="{Binding Title}"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.Fleet_Editor_Name}" FontSize="12" FontWeight="SemiBold" />
+            <TextBox Text="{Binding Name, Mode=TwoWay}"
+                     PlaceholderText="{x:Static loc:Strings.Fleet_Editor_NamePlaceholder}"
+                     AutomationProperties.AutomationId="Vessels.Fleet.Editor.Name"
+                     AutomationProperties.Name="{x:Static loc:Strings.Fleet_Editor_Name}">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.Fleet_Editor_ShortLabel}" FontSize="12" FontWeight="SemiBold" />
+            <TextBox Text="{Binding ShortLabel, Mode=TwoWay}"
+                     MaxLength="12"
+                     PlaceholderText="{x:Static loc:Strings.Fleet_Editor_ShortLabelPlaceholder}"
+                     AutomationProperties.AutomationId="Vessels.Fleet.Editor.ShortLabel"
+                     AutomationProperties.Name="{x:Static loc:Strings.Fleet_Editor_ShortLabel}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.Fleet_Editor_Colour}" FontSize="12" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Colours}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FleetColourOption">
+                        <RadioButton GroupName="FleetEditorColour"
+                                     Margin="0,0,10,4"
+                                     IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Vessels.Fleet.Editor.Colour"
+                                     AutomationProperties.Name="{Binding Name}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <Ellipse Width="10" Height="10"
+                                         VerticalAlignment="Center"
+                                         Fill="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}}" />
+                                <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <TextBlock Text="{Binding ErrorText}"
+                   IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.AutomationId="Vessels.Fleet.Editor.Error"
+                   FontSize="12"
+                   Foreground="{DynamicResource DestructiveColor}"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+            <Button Classes="Outline"
+                    Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                    Content="{x:Static loc:Strings.Fleet_Editor_Cancel}"
+                    Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="Vessels.Fleet.Editor.Cancel"
+                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_Editor_Cancel}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetEditorCancel}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetEditorCancel}" />
+            <Button Classes="Primary"
+                    Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                    Content="{x:Static loc:Strings.Fleet_Editor_Save}"
+                    Command="{Binding SaveCommand}"
+                    AutomationProperties.AutomationId="Vessels.Fleet.Editor.Save"
+                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_Editor_Save}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetEditorSave}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetEditorSave}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

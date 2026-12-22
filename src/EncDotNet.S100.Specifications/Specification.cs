@@ -10,11 +10,11 @@ namespace EncDotNet.S100.Specifications;
 /// Provides access to bundled S-100 specification assets (Feature Catalogues and Portrayal Catalogues).
 /// </summary>
 /// <remarks>
-/// A product's catalogues are bundled either directly under
-/// <c>content/&lt;SXXX&gt;/{fc,pc}</c> (a single, unversioned pair) or under one
-/// folder per catalogue version, <c>content/&lt;SXXX&gt;/&lt;M.m.c&gt;/{fc,pc}</c>.
-/// Members that take no version open the latest bundled version; the
-/// <see cref="SpecVersion"/> overloads open a specific one. See
+/// Every product's catalogues are bundled in one folder per edition,
+/// <c>content/&lt;SXXX&gt;/&lt;M.m.c&gt;/{fc,pc}</c>, named after the feature
+/// catalogue's <c>versionNumber</c> (S-100 Part 5), so a new edition is added
+/// beside the old one. Members that take no version open the latest bundled
+/// edition; the <see cref="SpecVersion"/> overloads open a specific one. See
 /// <see cref="GetCatalogueVersions(string)"/>.
 /// </remarks>
 public static partial class Specification
@@ -35,7 +35,7 @@ public static partial class Specification
     /// <summary>
     /// Product specifications that have bundled assets in this assembly.
     /// </summary>
-    public static IReadOnlyList<string> AvailableSpecs { get; } = ["S-101", "S-102", "S-104", "S-111", "S-122", "S-124", "S-125", "S-127", "S-128", "S-129", "S-131", "S-201", "S-401", "S-411", "S-412", "S-421"];
+    public static IReadOnlyList<string> AvailableSpecs { get; } = ["S-101", "S-102", "S-104", "S-111", "S-122", "S-123", "S-124", "S-125", "S-127", "S-128", "S-129", "S-131", "S-201", "S-401", "S-411", "S-412", "S-421"];
 
     /// <summary>
     /// Strongly-typed view of <see cref="AvailableSpecs"/>. Each entry has its
@@ -55,8 +55,7 @@ public static partial class Specification
     /// <param name="productSpec">The product specification identifier (e.g. "S-101").</param>
     /// <returns>
     /// The bundled versions, oldest first; the last entry is the one the
-    /// unversioned members open. Empty when the product's catalogues are
-    /// bundled without a version folder, or when nothing is bundled for it.
+    /// unversioned members open. Empty when nothing is bundled for the product.
     /// </returns>
     /// <remarks>
     /// A version names a Feature Catalogue and Portrayal Catalogue pair
@@ -72,8 +71,7 @@ public static partial class Specification
 
     /// <summary>
     /// Returns the latest catalogue version bundled for a product
-    /// specification, or <see langword="null"/> when its catalogues are bundled
-    /// without a version folder (or not at all).
+    /// specification, or <see langword="null"/> when nothing is bundled for it.
     /// </summary>
     /// <param name="productSpec">The product specification identifier (e.g. "S-101").</param>
     public static SpecVersion? GetLatestCatalogueVersion(string productSpec)

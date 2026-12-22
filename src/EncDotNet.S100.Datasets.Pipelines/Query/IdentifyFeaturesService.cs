@@ -102,9 +102,10 @@ public sealed record IdentifyAttribute(
         new(attribute.Code, attribute.Name, attribute.DisplayText, attribute.RawValue, attribute.Mark);
 
     /// <summary>
-    /// A feature's attributes as encoded (#556): its simple attributes, then
-    /// each complex attribute's sub-attributes as <c>complex.sub</c>, with no
-    /// catalogue names or decoding.
+    /// A feature's attributes as encoded (#556), in encoded order: each valued
+    /// simple attribute, repeats included, with a sub-attribute of a complex
+    /// attribute named by its path (<c>complex.sub</c>, to any depth; S-100
+    /// Part 3 §3-5.3.3), with no catalogue names or decoding.
     /// </summary>
     /// <param name="feature">The feature.</param>
     /// <returns>The attributes.</returns>
@@ -112,17 +113,21 @@ public sealed record IdentifyAttribute(
     {
         ArgumentNullException.ThrowIfNull(feature);
         var result = new List<IdentifyAttribute>(feature.Attributes.Count);
-        foreach (var (code, value) in feature.Attributes)
-        {
-            result.Add(new IdentifyAttribute(code, null, value, value));
-        }
+        Add(feature.Attributes, prefix: null);
 
-        foreach (var complex in feature.ComplexAttributes)
+        void Add(S100AttributeSet attributes, string? prefix)
         {
-            foreach (var (code, value) in complex.SubAttributes)
+            foreach (var attribute in attributes)
             {
-                var name = $"{complex.Code}.{code}";
-                result.Add(new IdentifyAttribute(name, null, value, value));
+                var name = prefix is null ? attribute.Code : $"{prefix}.{attribute.Code}";
+                if (attribute.IsComplex)
+                {
+                    Add(attribute.SubAttributes, name);
+                }
+                else if (!string.IsNullOrEmpty(attribute.Value))
+                {
+                    result.Add(new IdentifyAttribute(name, null, attribute.Value, attribute.Value));
+                }
             }
         }
 
@@ -342,7 +347,31 @@ public sealed class IdentifyFeaturesService
                 longitude - lonPad,
                 Math.Clamp(request.Latitude + latPad, -90.0, 90.0),
                 longitude + lonPad);
-            var features = FeatureAccessor.GetFeatures(dataset, pickExtent, time);
+            // A live source hit-tests its own features as it draws them: a
+            // vessel is hit anywhere inside its hull outline, which reaches
+            // past the radius around its position.
+            Dictionary<string, FeatureGeometryHit>? liveHits = null;
+            IEnumerable<IS100Feature>? features;
+            if (dataset.Data is LiveSourceDatasetData live)
+            {
+                // Where the map draws them at its time, as a click does: a
+                // map draws a live source at its current time even with no
+                // time step.
+                var liveTime = request.Time ?? (followsMap ? drawState!.TimeOf(dataset) ?? time : null);
+                liveHits = new Dictionary<string, FeatureGeometryHit>(StringComparer.Ordinal);
+                var liveFeatures = new List<IS100Feature>();
+                foreach (var (liveFeature, liveHit) in live.Processor.HitTestFeaturesAt(request.Latitude, longitude, radius, liveTime))
+                {
+                    if (liveHits.TryAdd(liveHit.FeatureRef, liveHit))
+                        liveFeatures.Add(liveFeature);
+                }
+                features = liveFeatures;
+            }
+            else
+            {
+                features = FeatureAccessor.GetFeatures(dataset, pickExtent, time);
+            }
+
             if (features is null)
             {
                 continue;
@@ -370,8 +399,11 @@ public sealed class IdentifyFeaturesService
                     continue;
                 }
 
-                if (TryMatch(feature, datasetPoint, latPad, lonPad, out var hit)
-                    && (hit.Inside || hit.DistanceMeters <= radius))
+                Hit hit;
+                var matched = liveHits is not null
+                    ? TryLiveMatch(feature, liveHits, out hit)
+                    : TryMatch(feature, datasetPoint, latPad, lonPad, out hit) && (hit.Inside || hit.DistanceMeters <= radius);
+                if (matched)
                 {
                     hits.Add(hit with { DatasetId = dataset.Id, Spec = dataset.Spec, Resolver = resolver, Feature = feature, Document = s101?.Dataset.Document, DrawingPriority = priorityOf?.Invoke(hit.FeatureId) ?? aml?.DrawingPriority?.Invoke(hit.FeatureId), Aml = aml });
                 }
@@ -432,6 +464,34 @@ public sealed class IdentifyFeaturesService
         }
 
         return null;
+    }
+
+    // A live source's hit (DynamicSourceProcessor.HitTestFeatures) as a match.
+    private static bool TryLiveMatch(IS100Feature feature, Dictionary<string, FeatureGeometryHit> liveHits, out Hit hit)
+    {
+        hit = default;
+        if (!liveHits.TryGetValue(feature.Id, out var liveHit)
+            || FeatureGeometryQuery.TryGetBoundingBox(feature) is not { } bounds)
+        {
+            return false;
+        }
+
+        hit = new Hit
+        {
+            FeatureId = feature.Id,
+            FeatureType = feature.FeatureType,
+            Specificity = liveHit.Primitive switch
+            {
+                S100GeometryType.Surface => 2,
+                S100GeometryType.Curve => 1,
+                _ => 0,
+            },
+            Bounds = bounds,
+            Area = Area(bounds),
+            Inside = liveHit.Inside,
+            DistanceMeters = liveHit.Inside ? 0.0 : liveHit.DistanceMeters,
+        };
+        return true;
     }
 
     private bool TryMatch(
@@ -604,16 +664,20 @@ public sealed class IdentifyFeaturesService
             }
         }
 
-        foreach (var (code, value) in feature.Attributes)
-        {
-            Add(code, value);
-        }
+        AddAll(feature.Attributes);
 
-        foreach (var complex in feature.ComplexAttributes)
+        void AddAll(S100AttributeSet attributes)
         {
-            foreach (var (code, value) in complex.SubAttributes)
+            foreach (var attribute in attributes)
             {
-                Add(code, value);
+                if (attribute.IsComplex)
+                {
+                    AddAll(attribute.SubAttributes);
+                }
+                else if (attribute.Value is { } value)
+                {
+                    Add(attribute.Code, value);
+                }
             }
         }
 

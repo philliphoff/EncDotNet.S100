@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.Datasets.S124;
 using EncDotNet.S100.Features;
 
@@ -22,7 +21,7 @@ internal static class S124Synth
         string id,
         string featureType = "NavwarnPart",
         IDictionary<string, string>? attributes = null,
-        IEnumerable<S124ComplexAttribute>? complex = null,
+        IEnumerable<S100Attribute>? complex = null,
         IEnumerable<GmlReference>? references = null)
     {
         return new S124Feature
@@ -30,8 +29,7 @@ internal static class S124Synth
             Id = id,
             FeatureType = featureType,
             GeometryType = S100GeometryType.Point,
-            Attributes = (attributes ?? new Dictionary<string, string>()).ToDictionary(),
-            ComplexAttributes = (complex ?? []).ToArray(),
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues((attributes ?? new Dictionary<string, string>()).ToDictionary()).Concat((complex ?? []).ToArray())),
             References = (references ?? []).ToArray(),
         };
     }
@@ -40,8 +38,7 @@ internal static class S124Synth
     {
         Id = id,
         TypeCode = typeCode,
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = S100AttributeSet.Empty,
     };
 
     public static GmlReference Ref(string role, string href) => new()
@@ -50,9 +47,6 @@ internal static class S124Synth
         Href = href,
     };
 
-    public static S124ComplexAttribute Complex(string code, IDictionary<string, string> sub) => new()
-    {
-        Code = code,
-        SubAttributes = sub.ToDictionary(),
-    };
+    public static S100Attribute Complex(string code, IDictionary<string, string> sub) =>
+        S100Attribute.CreateComplex(code, S100AttributeSet.FromValues(sub));
 }

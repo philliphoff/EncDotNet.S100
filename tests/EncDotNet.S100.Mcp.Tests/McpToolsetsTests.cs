@@ -5,10 +5,14 @@ using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Mcp.Library;
 using EncDotNet.S100.Mcp.MutableTools;
+using EncDotNet.S100.Mcp.Sonar;
 using EncDotNet.S100.Mcp.Tides;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Mcp.Tools.Mutable;
+using EncDotNet.S100.Mcp.Tools.Sonar;
 using EncDotNet.S100.Mcp.Tools.Tides;
+using EncDotNet.S100.Mcp.Tools.Watch;
+using EncDotNet.S100.Mcp.Watch;
 using ModelContextProtocol.Server;
 
 namespace EncDotNet.S100.Mcp.Tests;
@@ -27,6 +31,7 @@ public class McpToolsetsTests
         ["describe_feature"] = McpToolsets.Query,
         ["describe_feature_type"] = McpToolsets.Query,
         ["sample"] = McpToolsets.Query,
+        ["sample_cross_section"] = McpToolsets.Query,
         ["identify_features"] = McpToolsets.Query,
         ["nearest_features"] = McpToolsets.Query,
         ["query_features"] = McpToolsets.Query,
@@ -36,6 +41,7 @@ public class McpToolsetsTests
         ["check_route"] = McpToolsets.Routes,
         ["get_navigability_grid"] = McpToolsets.Routes,
         ["plan_route"] = McpToolsets.Routes,
+        ["repair_route"] = McpToolsets.Routes,
         ["open_dataset"] = McpToolsets.Datasets,
         ["close_dataset"] = McpToolsets.Datasets,
         ["close_all_datasets"] = McpToolsets.Datasets,
@@ -62,6 +68,16 @@ public class McpToolsetsTests
         ["set_secom_identity"] = McpToolsets.Library,
         ["list_stations"] = McpToolsets.Tides,
         ["predict"] = McpToolsets.Tides,
+        ["list_watch_areas"] = McpToolsets.Watch,
+        ["add_watch_area"] = McpToolsets.Watch,
+        ["list_encounters"] = McpToolsets.Watch,
+        ["list_reports"] = McpToolsets.Watch,
+        ["answer_report"] = McpToolsets.Watch,
+        ["list_anchored"] = McpToolsets.Watch,
+        ["tag_vessel"] = McpToolsets.Watch,
+        ["get_sonar_status"] = McpToolsets.Map,
+        ["sample_sonar_depth"] = McpToolsets.Map,
+        ["list_sonar_findings"] = McpToolsets.Map,
     };
 
     [Fact]
@@ -162,7 +178,7 @@ public class McpToolsetsTests
 
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(["check_route", "extra_echo", "get_navigability_grid", "plan_route"], tools.Select(t => t.Name).Order());
+        Assert.Equal(["check_route", "extra_echo", "get_navigability_grid", "plan_route", "repair_route"], tools.Select(t => t.Name).Order());
     }
 
     private static McpServerTool Echo(string name) =>
@@ -188,7 +204,9 @@ public class McpToolsetsTests
                 new SecomServiceDirectory(Null<ISecomRegistry>()),
                 new SecomServerTrust(),
                 Null<ISecomIdentityReferences>()))
-            .Concat(TideMcpTools.Create(Null<ITideCatalogueSource>(), TimeProvider.System));
+            .Concat(TideMcpTools.Create(Null<ITideCatalogueSource>(), TimeProvider.System))
+            .Concat(WatchMcpTools.Create(Null<IShoreWatch>(), Null<IVesselTagging>()))
+            .Concat(SonarMcpTools.Create(Null<ILiveSonar>()));
     }
 
     /// <summary>An implementation of <typeparamref name="T"/> that is never called: the tools are only created here.</summary>

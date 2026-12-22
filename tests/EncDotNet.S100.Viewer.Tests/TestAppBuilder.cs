@@ -68,7 +68,7 @@ public static class TestAppBuilder
                 if (!ui.CheckAccess())
                 {
                     throw new InvalidOperationException(
-                        $"Thread {ui.Thread.ManagedThreadId} ('{ui.Thread.Name}', pool: {ui.Thread.IsThreadPoolThread}) "
+                        $"Thread {Describe(ui.Thread)} "
                         + "took Avalonia's UI dispatcher between headless tests. Work left over from an earlier "
                         + "test read Dispatcher.UIThread after that test ended; see TestAppBuilder.ClaimUiDispatcherFirst.");
                 }
@@ -76,6 +76,24 @@ public static class TestAppBuilder
                 runtimePlatform?.Invoke();
             },
             builder.RuntimePlatformServicesName ?? "");
+    }
+
+    // The thread that owns the UI dispatcher has often ended by now, and
+    // IsThreadPoolThread throws ThreadStateException on an ended thread, which
+    // hid the message above.
+    internal static string Describe(Thread thread)
+    {
+        var id = thread.ManagedThreadId;
+        if (!thread.IsAlive)
+            return $"{id} ('{thread.Name}', ended)";
+        try
+        {
+            return $"{id} ('{thread.Name}', pool: {thread.IsThreadPoolThread})";
+        }
+        catch (ThreadStateException)
+        {
+            return $"{id} ('{thread.Name}', ended)";
+        }
     }
 }
 

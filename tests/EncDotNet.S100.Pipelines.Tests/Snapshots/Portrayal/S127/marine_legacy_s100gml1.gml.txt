@@ -1,0 +1,10 @@
+# fixture: S127/marine_legacy_s100gml1.gml
+# catalogue edition: latest
+# product: S-127 (S-127/0.0.0)
+
+## layer S-127 plane=OtherChartOverlays priority=0 instructions=5
+Line "f2" vg=21010 priority=15 style="_simple_" width=0.32 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Point "f2" vg=21010 priority=15 symbol="QUESMRK1"
+Line "f3" plane="OverRadar" vg=36050 priority=14 style="_simple_" width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
+Point "f1" plane="OverRadar" vg=32400 priority=14 symbol="127SYMB"
+Point "f3" plane="OverRadar" vg=36050 priority=14 symbol="127SYMB"

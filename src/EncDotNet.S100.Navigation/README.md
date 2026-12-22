@@ -1,10 +1,14 @@
 # EncDotNet.S100.Navigation
 
-`EncDotNet.S100.Navigation` holds passage-planning calculations that combine
-S-100 products and weather data: leg distances and ETAs, and `RouteChecker`,
-which checks a route against the chart, navigational warnings, restricted
-and protected areas, the under-keel clearance (UKC), and forecast wind, waves
-and tropical cyclones. The UKC check computes, at each sample's ETA:
+`EncDotNet.S100.Navigation` holds route-planning and passage-checking
+calculations that combine S-100 products and weather data: navigability grids
+(`NavigabilityGrid`), navigable-water snapping (`NavigableSnap`), A* route
+planning (`RoutePlanner`), leg distances and ETAs, tidal-gate timing checks
+(`TimingCheck`), depth cross sections (`CrossSection`), live sonar ahead of the
+vessel (`LookAheadEvaluator`), and `RouteChecker`, which checks a route against the chart,
+navigational warnings, restricted and protected areas, the under-keel
+clearance (UKC), and forecast wind, waves and tropical cyclones. The UKC check
+computes, at each sample's ETA:
 
 ```text
 UKC = charted depth + water level − draft − squat
@@ -163,8 +167,50 @@ skipped (`draft_missing`) without one; everything else is optional:
 - Without a speed, there are no ETAs, and every sample uses the departure
   time. Without a departure, the plan leaves at `RouteCheckSettings.At`.
 - Without a required UKC, the check uses 0 m and sets `NoMarginSet`.
-- Squat is a fixed allowance; it isn't modelled from speed.
+- Squat is the leg's fixed allowance (`Squat`) by default. Set
+  `SquatEstimate` to estimate it from the leg's speed instead (see
+  [Squat from speed](#squat-from-speed)).
 - The speed is the speed over ground. S-111 currents aren't applied.
+
+### Squat from speed
+
+`SquatEstimate` estimates the maximum squat with Barrass's simplified
+formula, where `Cb` is the block coefficient and `V` the speed in knots:
+
+| Waterway | Squat |
+|---|---|
+| `SquatWaterway.OpenWater` | `Cb × V² / 100` m |
+| `SquatWaterway.Confined` | `Cb × V² / 50` m |
+
+```csharp
+var leg = new PassageLeg
+{
+    Points = [new GeoPosition(50.80, -1.10), new GeoPosition(50.76, -1.05)],
+    Speed = Speed.FromKnots(10),
+    Draft = Depth.FromMetres(11.5),
+    Squat = Depth.FromMetres(0.3),                  // used when the leg has no speed
+    SquatEstimate = new SquatEstimate(0.8),         // 0.8 × 10² / 100 = 0.8 m
+};
+
+AppliedSquat squat = leg.AppliedSquat;              // 0.8 m, SquatSource.Estimated
+```
+
+- The estimate replaces the fixed `Squat` on a leg with a positive speed. A
+  leg without a speed keeps the fixed allowance. Without a `SquatEstimate`
+  (the default) every leg uses the fixed allowance, as before.
+- Both the clearance check (UKC) and the chart check's keel
+  (`Draft + squat + RequiredUkc`) use `PassageLeg.AppliedSquat`. Each
+  `UkcSample` reports the squat in `SquatMeters` and where it came from in
+  `SquatSource`.
+- `LookAheadVessel.SquatEstimate` does the same for the look-ahead, from the
+  speed over the ground.
+- Squat depends on speed through the water. The leg's speed is over the
+  ground unless the plan's speeds are through the water, so in a current the
+  estimate is approximate.
+- The formula suits depth-to-draft ratios of about 1.1 to 1.4 and
+  overestimates in deep water. It gives one maximum sinkage; trim (bow or
+  stern, by `Cb` above or below about 0.7) isn't modelled. Source: C. B.
+  Barrass, *Ship Squat and Interaction* (2009).
 
 ## What the result says
 
@@ -282,7 +328,7 @@ its kind of area, `SafetyContour`). Features of no other kind that raise one,
 such as buoys and piles, come back as `RouteChartFeatureKind.Alerted`. A
 source built from processors (the viewer, `s100 mcp serve`) can always
 portray; `FileDatasetCatalog.Build` and `LoadedDatasetProjector.Project` need
-a Lua engine for it. The checks start using the alerts with #1127.
+a Lua engine for it.
 
 ```csharp
 var sources = CatalogRouteCheckSources.FromDatasets(catalog.Datasets, new ProjNetCrsTransformFactory());
@@ -328,7 +374,7 @@ leg's limits with one half-width.
 | `route_check.aid_to_navigation` | Check | An aid to navigation whose portrayal raises `NavHazard`, inside the limits (Info in the near band) |
 | `route_check.structure_on_track` | MustReview | A structure that raises `NavHazard` within `RouteCheckSettings.TrackClearance` (default 30 m) of the track line |
 | `route_check.structure_in_corridor` | Check | Such a structure elsewhere inside the limits (Info in the near band) |
-| `route_check.overhead_on_route` | Check | A bridge, span, overhead cable or pipeline, or conveyor inside the limits (Info in the near band). MustReview for a span whose charted clearance (`HazardDetails.VerticalClearance`) is at or below `PassagePlan.AirDraft` + `RequiredAirGap` |
+| `route_check.overhead_on_route` | Check | A bridge, span, overhead cable or pipeline, or conveyor inside the limits (Info in the near band). MustReview for a span whose clearance (`HazardDetails.VerticalClearance`: at the water level at the ETA when `ClearanceAdjustment` is `Adjusted`, else charted) is at or below `PassagePlan.AirDraft` + `RequiredAirGap`; Check for one that clears it only at that water level |
 | `route_check.crosses_safety_contour` | MustReview | The track crosses depth, dredged or drying areas shallower than the safety contour, or another feature that raises the `SafetyContour` alert |
 | `route_check.safety_contour_in_corridor` | Check | Such areas reach inside the limits, but the track doesn't cross them |
 | `route_check.berth_structures` | Info | Structures that raise `SafetyContour` (except a breakwater or other non-berth structure the track line cuts) within `RouteCheckSettings.BerthRadius` (default 100 m) of the departure or arrival, one finding per end |
@@ -517,7 +563,7 @@ vessel is there. It reads the areas through `IRouteAreaSource`
 var outcome = new AreaCheck().Run(new RouteCheckContext(plan, new RouteCheckSettings { At = viewTime }, sources));
 ```
 
-The S-101 areas are those whose portrayal raises the `ProhAre` alert (#1127):
+The S-101 areas are those whose portrayal raises the `ProhAre` alert:
 restricted, military practice, caution, anchorage and mooring, traffic
 separation, inshore traffic, submarine transit, offshore production,
 seaplane landing and marine farm areas and discoloured water, plus
@@ -617,6 +663,11 @@ give the same answer at a point:
   most preferred one that covers the time, skipping one whose datum differs
   from the depth's when another covers too. The clearance check uses it too.
 
+`IChartedDepthSource.SampleAll` lists every depth at a point rather than the
+one the order picks: each S-102 surface's value, then each covering cell's
+dredged area and depth area (or its nearest sounding), finest first. An
+add-in reads it through `host.environment.v1` to choose a depth itself.
+
 ## Reach by water
 
 A station's water level, S-104 or predicted, applies within 10 km of it,
@@ -628,7 +679,27 @@ uncharted ground counts as water, so with no chart the distance is a
 straight line. `RouteCheckSources.WaterMask` carries the mask, for the
 adjusted-area edge to be clipped to as well.
 
+## Check departure timing and tidal gates
+
+`TimingCheck` (an opt-in `IRouteCheck<PassageTimingResult>`, not in
+`RouteChecker`'s default set) evaluates a departure sweep against tidal gates
+and current limits when `RouteCheckSettings.Timing`
+(`PassageTimingSettings`) is set and `sources.Currents`
+(`IRouteCurrentSource`, built from S-111 with current-station predictions as
+fallback) is available. With `ApplyCurrents = true`, leg speeds are treated as
+speeds through the water and each leg's running time and ETAs integrate the
+predicted along-track current in 500 m stretches (`TimingCheck.StretchMeters`).
+Constraints include `TimingGate` (slack within a window, maximum current or
+fair current only), `LegCurrentLimit` (maximum opposing current), arrival
+bounds (`ArriveBy`, `ArriveNotBefore`) and `ArrivalTide` (`ArrivalTideRange`).
+Pass `new TimingCheck()` in `additionalChecks` to include it in a
+`RouteChecker` run, or run it on its own with `new TimingCheck().Run(context)`.
+
 ## Navigable water
+
+For a full conceptual walkthrough and practical examples of navigability
+grids, stop snapping and route planning, see
+[Route planning and navigability](../../docs/route-planning.md).
 
 `NavigabilityGrid.Build` lays a regular grid over a box and classes each
 cell from the route-check sources: navigable, shoal (shallower than the
@@ -730,8 +801,10 @@ safety-height hazard overlays) shared across `NavigableSnap` and `RoutePlanner`
 calls on the same sources bundle, so repeated plans, overlapping legs, depth
 or safety-height changes and different water-level snapshots reuse rasterized
 base tiles (water level is applied as a post-assembly overlay);
-`RoutePlanner.Plan` also builds each stop's 5 m approach once and reuses it
-across adjacent legs.
+`RoutePlanner.Plan` also prebuilds unique 5 m stop approaches and plans
+multi-stop legs in parallel across cores, reusing each stop's approach across
+adjacent legs while preserving deterministic leg order and earliest-leg failure
+reporting.
 
 Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
 default `1`, max `3`) to request topologically distinct alternative corridors
@@ -743,6 +816,15 @@ within the detour cap (`1.85×` primary length, or `+2 km` on short legs). For
 multi-stop itineraries, per-leg alternatives are combined into distinct
 full-itinerary plans ordered by total distance; when no distinct alternate
 passage exists, `Alternatives` is empty.
+
+Set `RoutePlanRequest.Weather` (`RoutePlanWeather`: `MaxWindKnots`,
+`MaxWaveHeightMeters`, `Cyclones`, `ForecastEnd`) to avoid forecast wind/wave
+exceedances in `RouteCheckSources.Weather` and tropical cyclone wind radii and
+cones in `RouteCheckSources.Cyclones` over `[At, ForecastEnd]`: forecast wind
+and wave exceedances, cyclone cones and weaker tested cyclone radii apply soft
+routing penalties, while radii at or above `EffectiveMustReviewInside`
+hard-block cells away from stops (reporting `weather_or_cyclone` in
+`RoutePlanFailure.Blockage` when no detour exists).
 
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
@@ -761,6 +843,32 @@ if (result.Plan is { } plan)
 }
 ```
 
+## Repair a route
+
+`RoutePlanner.Repair` surgically repairs an existing route without replanning
+clean legs. It evaluates the route away from its overall departure
+(`Waypoints[0]`) and arrival (`Waypoints[^1]`) against `ChartCheck`
+(`MustReview` findings), `AreaCheck` (`MustReview` findings), active S-124
+`WarningCheck` crossings (when `RoutePlanAvoidance.Warnings` is enabled), and
+caller `AvoidZones`. Clean legs keep their exact original waypoints and build
+zero grids; only stretches with findings or avoid-zone intersections (including
+stretches spanning across an offending intermediate waypoint) are locally
+re-routed on a 5 m patch grid (or `RouteRepairRequest.CellMeters`) for up to
+`MaxIterations` passes (default 2, max 5), keeping only strict reductions in
+finding count. `RouteRepairResult` returns the repaired `Waypoints`, per-leg
+`Legs` (`Changed`, `InitialFindings`, `RemainingFindings`, `DistanceMeters`),
+and total before/after finding counts.
+
+```csharp
+var repaired = RoutePlanner.Repair(sources, new RouteRepairRequest(existingWaypoints, MinimumDepthMeters: 1.5)
+{
+    BerthDepthMeters = 1.1,
+    At = DateTimeOffset.UtcNow,
+    AvoidZones = [RouteAvoidZone.FromCircle(new GeoPosition(48.52, -122.8), 300)],
+});
+Console.WriteLine($"Changed={repaired.Changed}, findings {repaired.InitialFindingCount} -> {repaired.RemainingFindingCount}");
+```
+
 ## Water level across an area
 
 An `IWaterLevelField` is the water level to apply across an area for one time
@@ -772,6 +880,8 @@ or period, built on an `IWaterLevelSource`:
 - `WaterLevelPeriodMinimum` is the lowest water level at each point over a
   period, from the values at every step inside it and at its two ends (S-98
   Appendix D-2.5).
+- `WaterLevelPeriodMaximum` is the highest, by the same rules: the
+  conservative water level for overhead clearances, which more water reduces.
 
 `Resolve(position, depthDatum)` returns a `WaterLevelAtPoint` with a
 `WaterLevelStatus`, the `AppliedWaterLevel` read (height above the datum,
@@ -785,6 +895,252 @@ var water = field.Resolve(new GeoPosition(47.6, -122.4), depthDatum: 12);
 if (water is { Status: WaterLevelStatus.Applied, Sample: { } sample })
 {
     Console.WriteLine($"{12.0 + sample.HeightMeters:F1} m ± {sample.UncertaintyMeters}");
+}
+```
+
+## Water level and vertical clearances
+
+A vertical clearance is measured from its own vertical datum, usually a
+high-water datum, while S-104 heights are on the chart's sounding datum.
+`ClearanceDatumCheck.Relate(clearance, soundingDatum, waterLevelDatum)` says
+whether a water level can be applied to a clearance on a `ClearanceDatum`, and
+gives a `ClearanceDatumRelation`:
+
+- Water level on the clearance datum: applied as it is.
+- Water level on the sounding datum, and the chart gives the clearance
+  datum's height above it (`datumSeparationValue`, S-101 FC 2.1.0): the
+  separation is taken off first.
+- Anything else isn't adjusted, with a `ClearanceAdjustmentStatus` saying
+  why. There's no "apply anyway" for an undeclared datum.
+
+The separation is taken as positive when the clearance datum is above the
+sounding datum; a negative separation for a datum at or above mean sea level
+is refused as `SeparationInconsistent`. `ClearanceAdjustmentText.Reason`
+gives the words the pick report uses for each status.
+
+The chart check applies the same rule to bridge spans. The chart source
+gives each span's `RouteChartFeature.ClearanceDatum` and `SoundingDatum`;
+the check reads `RouteCheckSources.WaterLevel` at the ETA at the span, rounds
+the water level above the clearance datum up to 0.1 m and compares the
+clearance under it with the air draft plus air gap. `HazardDetails` keeps the
+charted clearance (`ChartedVerticalClearance`), the `WaterLevel` read, its
+`WaterLevelTime` and `WaterLevelAboveClearanceDatum`, and the
+`ClearanceAdjustment` status; `NoEta` when the leg has no speed. See
+[Bridge spans and air draft](../../docs/route-checks.md#bridge-spans-and-air-draft).
+
+```csharp
+// 23.0 m above MHWS (17); MHWS 4.6 m above LAT (23); water 3.2 m above LAT.
+var datum = new ClearanceDatum(17, 4.6, ClearanceDatumOrigin.DatumDifferenceInformation);
+var relation = ClearanceDatumCheck.Relate(datum, soundingDatum: 23, waterLevelDatum: 23);
+Console.WriteLine($"{relation.AdjustedClearance(23.0, 3.2):F1} m"); // 24.4 m
+```
+
+See [Water level adjustment of vertical clearances](../../docs/design/clearance-water-level-adjustment.md).
+
+## Cross section across a channel
+
+`CrossSection` gives the depth along a straight line between two points, the
+water surface at a time, and the navigable width: the longest single stretch
+where charted depth plus water level is at least a needed depth. It reads the
+same sources as the clearance check, so a sample's depth and water level are
+the clearance check's for the same point and time.
+
+The work is in two halves:
+
+1. `CrossSection.Build(a, b, sources)` reads the datasets once per line. It
+   samples the line at the finest S-102 cell size that overlaps it
+   (`IChartedDepthSource.FinestGridSpacingMeters`), otherwise every 5 m, with
+   at most 2,000 samples (`IsSpacingLimited` says when that makes it coarser
+   than the data). Each `CrossSectionSample` keeps its `ChartedDepth` and its
+   water-level series. Charted dangers within 50 m of the line
+   (`CrossSection.DangerReach`) are kept as `Dangers`, from the finest cell
+   that covers each, as the chart check finds them.
+2. `Evaluate(time, neededDepth)` reads no dataset. It resolves each sample's
+   water level with `WaterLevelSnapshot.Resolve` and returns a
+   `CrossSectionEvaluation`: a `CrossSectionPoint` per sample, the
+   `Stretches` deep enough, the `Gaps` with their reasons, each danger's
+   judgement, and `NavigableWidth`. `EvaluateOver(start, end, step, ...)`
+   gives one evaluation per step, for the width over a day.
+
+`EvaluatePeriod(start, end, step, neededDepth)` gives a `CrossSectionPeriod`:
+the water level at the line's deepest charted point (`DeepestSample`) and the
+navigable width at each step, with the high and low waters (`Tides`). It also
+evaluates at the water-level data's own steps, so a short low water between two
+steps isn't missed. `TimesAtLeast(width)` lists when the line is at least that
+wide, and `NextAtLeast(after, width)` the next such time in the period.
+`FindNextAtLeast` on the section searches past it.
+
+```csharp
+var day = section.EvaluatePeriod(start, start.AddDays(1), TimeSpan.FromMinutes(10), Depth.FromMetres(11));
+foreach (var span in day.TimesAtLeast(Length.FromMetres(100)))
+{
+    Console.WriteLine($"{span.Start:HH:mm}–{span.End:HH:mm}");
+}
+```
+
+The rules never count what isn't known:
+
+- A stretch runs from its first deep-enough sample to its last, and its width
+  is rounded down to a whole metre. Stretches are never added together.
+- A stretch ends at a sample that's too shallow, at a gap, or at a danger
+  that's too shallow or of unknown depth. A danger's depth is the one the
+  chart check judges it by, plus the water level at its nearest sample.
+- S-101 depth and dredged areas give their minimum depth and are never
+  interpolated; a stretch from them has `FromDepthAreas` and reads "at least"
+  (`IsAtLeast`), as does one that ends at a gap or the end of the line. A
+  point whose only depth is a nearby sounding is a gap.
+- A sample with no depth to count that stands on a charted `LandArea` has
+  `IsLand`, so its gap can read "Land" instead of "No depth".
+- Without an applied water level (no coverage, NoData or a different datum)
+  the depth is at chart datum, for the same needed depth, and
+  `WaterLevelReasons` says why. An undeclared datum is applied and flagged
+  with `IsDatumUnconfirmed`, as in the clearance check.
+- A time outside the water-level data gives no surface and no width
+  (`IsOutsideWaterLevelTime`, `NavigableWidth` is `null`).
+  `WaterLevelTimeRange()` gives the range that has data.
+- Over a period, a time without an applied water level has no width, and a span
+  ends there. A span runs from its first wide-enough step to its last.
+- `NavigableWidthLessUncertainty` is the width with each S-102 depth's
+  uncertainty taken off. The headline width doesn't allow for it.
+
+```csharp
+var section = CrossSection.Build(
+    new GeoPosition(47.600, -122.420),
+    new GeoPosition(47.601, -122.415),
+    sources);
+var now = section.Evaluate(DateTimeOffset.UtcNow, Depth.FromMetres(11));
+Console.WriteLine(now.NavigableWidth is { } width
+    ? $"{width.TotalMetres:F0} m at {now.NeededDepth.TotalMetres:F1} m"
+    : "No water level at this time");
+```
+
+The design is tracked in [#2124](https://github.com/philliphoff/EncDotNet.S100/issues/2124).
+
+## Combine charted depth with live sonar
+
+`CompositeChartedDepthSource` puts a live coverage
+(`IDynamicCoverageSource`, such as
+[forward-looking sonar](../EncDotNet.S100.DynamicSources.Sonar/README.md))
+behind `IChartedDepthSource`, so the clearance check, cross sections and
+navigability grids can read it. The official datasets are only read. You
+choose the policy; the default never reads live data:
+
+| `DepthFusionPolicy` | Depth used |
+|---|---|
+| `ChartOnly` (default) | The charted depth. For planning a passage. |
+| `ShoalBiased` | The shoaler of the charted depth and a trusted live one. |
+| `LiveSensorPriority` | A trusted live depth wherever there is one, even when it's deeper than the chart. For survey and dredging work. |
+
+```csharp
+var depth = new CompositeChartedDepthSource(
+    charted,      // S-102, then S-101
+    sonar,        // IDynamicCoverageSource
+    waterLevel,   // IWaterLevelSource
+    new CompositeDepthOptions { Policy = DepthFusionPolicy.ShoalBiased },
+    TimeProvider.System);
+```
+
+- **Datum.** A depth below the waterline is reduced with the water level at
+  the time it was observed, on the charted depth's datum. Without a compatible
+  water level the charted depth is returned. Undeclared datums aren't combined
+  unless you set `AllowUndeclaredDatum`.
+- **Trust.** `LiveDepthGate` takes observations with a confidence of at least
+  0.5, no older than 5 minutes, and the depth three separate pings agree on.
+- **Labels.** A live depth has the kind `LiveSonar`. The clearance check
+  reports its stretches as lower confidence
+  (`ConfidenceReasons.DepthFromLiveSonar`) and lists the source in
+  `PassageSources.LiveDepthSources`.
+- **Official S-102.** `SampleBathymetry` always returns the official S-102
+  depth, whatever the policy.
+- **Caching.** Checks keep results while a route is unchanged, but live data
+  changes by the second. Build a new check when you need it to read new
+  soundings, or use the look-ahead evaluator below.
+
+## Watch the water ahead
+
+`LookAheadEvaluator` compares what the sonar sees now with the vessel's draft
+and with the chart, in a corridor along its expected path:
+
+```csharp
+var evaluator = new LookAheadEvaluator(sonar, charted, waterLevel, LookAheadOptions.Default);
+var report = evaluator.Evaluate(
+    new LookAheadVessel(new GeoPosition(47.62, -122.36), Angle.FromDegrees(10), Depth.FromMetres(8))
+    {
+        SpeedOverGround = Speed.FromKnots(8),
+        TurnRateDegreesPerMinute = 5,
+        Beam = Length.FromMetres(20),
+        RequiredUkc = Depth.FromMetres(1),
+    },
+    DateTimeOffset.UtcNow);
+
+foreach (var finding in report.Findings)
+{
+    Console.WriteLine($"{finding.Kind} {finding.Range.TotalMetres:F0} m ahead, {finding.ObservedDepth.TotalMetres:F1} m");
+}
+```
+
+The corridor starts at the bow and follows the course over the ground, or the
+arc of the present turn. It reaches as far as the vessel goes in
+`LookAheadTime` (3 minutes), from 100 m to 1,000 m, and is half the beam plus
+a margin on each side, widening with distance.
+
+| `LookAheadFindingKind` | When |
+|---|---|
+| `UkcBreach` | The observed water leaves less than the required under-keel clearance, by the clearance check's rule. A depth below the waterline needs no water level for this; a reduced one does. |
+| `ChartDiscrepancy` | The sonar reads shoaler than the chart at the present water level by more than `DiscrepancyTolerance` (1 m). Needs a compatible water level. |
+
+To show the sonar beside the chart at one place, such as where the user clicks,
+call `ReadAt`. It compares the two by the same rules, so it agrees with the
+findings:
+
+```csharp
+if (evaluator.ReadAt(new GeoPosition(47.621, -122.36), DateTimeOffset.UtcNow) is { } reading)
+{
+    Console.WriteLine($"Seen {reading.Age.TotalSeconds:F0} s ago: {reading.TrustedDepth}, {reading.Difference} from the chart");
+}
+```
+
+`TrustedDepth` is `null` until enough recent pings confirm the depth, and
+`Difference` is `null` where the chart can't be compared: there's no water level
+on its datum, or the nearest charted depth is a sounding some distance away.
+`Comparison` says which.
+
+An empty list of findings isn't an all-clear. `HasLiveData` and
+`TrustedFraction` say how much of the corridor the sonar has seen, and
+`ClearancePoints` and `ComparedPoints` how much could be judged. Show those
+next to the findings.
+
+## Ahead-of-ship voyage re-checks
+
+For a vessel already underway on a planned route, `PassagePlan.SliceFrom`
+builds a remaining-passage plan starting from the vessel's live position on
+`legIndex` with `Departure = now`, applying actual speed over ground on the
+current leg and optional `PassageVesselOverrides` (draft, squat, required UKC,
+air draft, required air gap, and weather limits).
+
+`VoyageRiskEvaluator` wraps `RouteChecker` with only the checks selected by
+`VoyageRiskCheckKinds` (default `VoyageRiskCheckKinds.Dynamic`: areas, S-124
+warnings, UKC clearance, and weather — skipping static `ChartCheck` runs) and
+diffs each run against the prior `RouteCheckReport` into a `VoyageRiskDelta`
+(`Added`, `Worsened`, and `Resolved` findings, matching findings across
+re-slices by code + feature, ID, or title so slicing passed legs away does not
+cause false churn):
+
+```csharp
+var evaluator = new VoyageRiskEvaluator(sources, VoyageRiskCheckKinds.Dynamic);
+var delta = evaluator.EvaluateFromPosition(
+    fullPlan,
+    legIndex: progress.NearestLegIndex,
+    currentPosition: vesselPosition,
+    now: DateTimeOffset.UtcNow,
+    settings: settings,
+    actualSog: vesselSog,
+    vesselOverrides: overrides,
+    previousReport: lastReport);
+
+if (delta.HasNewOrWorsenedRisks)
+{
+    Console.WriteLine($"+{delta.Added.Count} added, {delta.Worsened.Count} worsened");
 }
 ```
 

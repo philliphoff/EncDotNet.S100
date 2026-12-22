@@ -179,6 +179,24 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- A text link in a panel: the Vessels panel's Inputs, Change limits and Show in Vessels. -->
+    <Style Selector="Button.panelLink">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.panelLink :is(TextBlock)">
+        <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+
     <!--
       An icon toggle that filters a panel (the Library's Show coverage and At
       view time, Chart reference's In view) reads as selected when on.

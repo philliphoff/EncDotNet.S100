@@ -180,6 +180,46 @@ public sealed class WaterLevelFieldTests
         Assert.Throws<ArgumentException>(() => new WaterLevelPeriodMinimum(Water(), T0.AddHours(1), T0));
 
     [Fact]
+    public void Period_maximum_takes_the_highest_value_including_the_interpolated_start()
+    {
+        // Falling: 0:30 interpolates to 0.75 m, above every step inside.
+        var field = new WaterLevelPeriodMaximum(Water(Falling(uncertainty: 0.2)), T0.AddMinutes(30), T0.AddHours(3));
+
+        var sample = field.Sample(Here)!.Value;
+
+        Assert.Equal(0.75, sample.HeightMeters, 6);
+        Assert.Equal(0.2, sample.UncertaintyMeters);
+        Assert.Equal(WaterLevelBasisKind.HighestOverPeriod, field.Basis.Kind);
+    }
+
+    [Fact]
+    public void Period_maximum_takes_a_step_inside_the_period()
+    {
+        // A tide that peaks at the 2 h step: 0 → 1 → 2 → 1 → 0.
+        var peaked = new FakeSeries(T0, T0.AddHours(4), t => 2.0 - Math.Abs((t - T0).TotalHours - 2.0), id: "104P")
+        {
+            Steps = Enumerable.Range(0, 5).Select(h => T0.AddHours(h)).ToList(),
+        };
+
+        var field = new WaterLevelPeriodMaximum(Water(peaked), T0.AddMinutes(30), T0.AddMinutes(210));
+
+        Assert.Equal(2.0, field.Sample(Here)!.Value.HeightMeters, 6);
+    }
+
+    [Fact]
+    public void Period_maximum_and_minimum_share_the_coverage_and_nodata_rules()
+    {
+        var gappy = new FakeSeries(T0, T0.AddHours(6), t => t == T0.AddHours(2) ? null : 1.0)
+        {
+            Steps = Enumerable.Range(0, 7).Select(h => T0.AddHours(h)).ToList(),
+        };
+
+        Assert.Equal(WaterLevelStatus.NoData, new WaterLevelPeriodMaximum(Water(gappy), T0, T0.AddHours(4)).Resolve(Here, Fixture.Lat).Status);
+        Assert.Equal(WaterLevelStatus.AfterEnd, new WaterLevelPeriodMaximum(Water(Falling()), T0.AddHours(5), T0.AddHours(8)).Resolve(Here, Fixture.Lat).Status);
+        Assert.Throws<ArgumentException>(() => new WaterLevelPeriodMaximum(Water(), T0.AddHours(1), T0));
+    }
+
+    [Fact]
     public void Snapshot_and_clearance_check_agree()
     {
         // One answer everywhere: the clearance check's water level at a sample

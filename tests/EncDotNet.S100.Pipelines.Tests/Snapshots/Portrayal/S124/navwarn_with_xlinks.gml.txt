@@ -1,0 +1,8 @@
+# fixture: S124/navwarn_with_xlinks.gml
+# catalogue edition: latest
+# product: S-124 (S-124/0.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=3
+Text "text1" vg=26 priority=12 text="Test warning label" offsetX=2 offsetY=0
+Point "area1" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"
+Point "part1" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"

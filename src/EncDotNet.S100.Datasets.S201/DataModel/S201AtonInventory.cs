@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 
@@ -211,9 +210,9 @@ public sealed class S201AtonInventory
         {
             if (!string.Equals(i.TypeCode, "AtonStatusInformation", StringComparison.OrdinalIgnoreCase))
                 continue;
-            var changeDetails = i.ComplexAttributes
+            var changeDetails = i.Attributes.Complex
                 .FirstOrDefault(c => string.Equals(c.Code, "ChangeDetails", StringComparison.OrdinalIgnoreCase))
-                ?.SubAttributes ?? ReadOnlyDictionary<string, string>.Empty;
+                ?.SubAttributes ?? S100AttributeSet.Empty;
             b.Add(new S201AtonStatusInformation
             {
                 Id = i.Id,
@@ -221,7 +220,7 @@ public sealed class S201AtonInventory
                     i.Attributes.GetValueOrDefault("ChangeTypes")
                         ?? i.Attributes.GetValueOrDefault("changeTypes"),
                     ctx, i.Id, "ChangeTypes"),
-                ChangeDetails = changeDetails,
+                ChangeDetails = changeDetails.FirstValues,
                 ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes, "ChangeTypes", "changeTypes"),
             });
         }
@@ -590,10 +589,10 @@ public sealed class S201AtonInventory
         KnownStructureTypes.Contains(featureType);
 
     private static bool HasStructureSignal(S201Feature f) =>
-        f.Attributes.ContainsKey("AtoNNumber")
-        || f.Attributes.ContainsKey("aidAvailabilityCategory")
-        || f.Attributes.ContainsKey("condition")
-        || f.Attributes.ContainsKey("contactAddress");
+        f.Attributes.Contains("AtoNNumber")
+        || f.Attributes.Contains("aidAvailabilityCategory")
+        || f.Attributes.Contains("condition")
+        || f.Attributes.Contains("contactAddress");
 
     // -------------------------------------------------------------------
     // Per-feature helpers
@@ -601,9 +600,9 @@ public sealed class S201AtonInventory
 
     private static IReadOnlyList<S201FeatureNameRecord> ProjectFeatureNames(S201Feature f, ProjectionContext ctx)
     {
-        if (f.ComplexAttributes.Count == 0) return [];
+        if (f.Attributes.Complex.Count == 0) return [];
         var b = new List<S201FeatureNameRecord>();
-        foreach (var ca in f.ComplexAttributes)
+        foreach (var ca in f.Attributes.Complex)
         {
             if (!string.Equals(ca.Code, "featureName", StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -620,8 +619,8 @@ public sealed class S201AtonInventory
 
     private static S201DateRange? ProjectDateRange(S201Feature f, string code, ProjectionContext ctx)
     {
-        if (f.ComplexAttributes.Count == 0) return null;
-        foreach (var ca in f.ComplexAttributes)
+        if (f.Attributes.Complex.Count == 0) return null;
+        foreach (var ca in f.Attributes.Complex)
         {
             if (!string.Equals(ca.Code, code, StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -657,11 +656,11 @@ public sealed class S201AtonInventory
         {
             if (!string.Equals(r.Role, "AtoNStatus", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (byId.TryGetValue(r.InformationRef, out var info))
+            if (byId.TryGetValue(r.TargetId, out var info))
                 b.Add(info);
             else
                 ctx.Warn(
-                    $"Unresolved AtoNStatus reference '{r.InformationRef}'.",
+                    $"Unresolved AtoNStatus reference '{r.TargetId}'.",
                     code: "xlink.unresolved", relatedId: f.Id, relatedAttribute: r.Role);
         }
         return b;
@@ -677,11 +676,11 @@ public sealed class S201AtonInventory
             if (!string.Equals(r.Role, "positioningMethod", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(r.Role, "Positioning", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (byId.TryGetValue(r.InformationRef, out var info))
+            if (byId.TryGetValue(r.TargetId, out var info))
                 b.Add(info);
             else
                 ctx.Warn(
-                    $"Unresolved positioningMethod reference '{r.InformationRef}'.",
+                    $"Unresolved positioningMethod reference '{r.TargetId}'.",
                     code: "xlink.unresolved", relatedId: f.Id, relatedAttribute: r.Role);
         }
         return b;
@@ -696,11 +695,11 @@ public sealed class S201AtonInventory
         {
             if (!string.Equals(r.Role, "fixingMethod", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (byId.TryGetValue(r.InformationRef, out var info))
+            if (byId.TryGetValue(r.TargetId, out var info))
                 b.Add(info);
             else
                 ctx.Warn(
-                    $"Unresolved fixingMethod reference '{r.InformationRef}'.",
+                    $"Unresolved fixingMethod reference '{r.TargetId}'.",
                     code: "xlink.unresolved", relatedId: f.Id, relatedAttribute: r.Role);
         }
         return b;
@@ -722,17 +721,17 @@ public sealed class S201AtonInventory
             foreach (var r in atom.Source.FeatureReferences)
             {
                 if (!IsParentRole(r.Role)) continue;
-                if (!byId.TryGetValue(r.TargetRef, out var target))
+                if (!byId.TryGetValue(r.TargetId, out var target))
                 {
                     ctx.Warn(
-                        $"Unresolved {r.Role} reference '{r.TargetRef}'.",
+                        $"Unresolved {r.Role} reference '{r.TargetId}'.",
                         code: "xlink.unresolved", relatedId: atom.Id, relatedAttribute: r.Role);
                     continue;
                 }
                 if (target is not S201StructureObject structure)
                 {
                     ctx.Warn(
-                        $"{r.Role} target '{r.TargetRef}' is not a structure (got {target.GetType().Name}).",
+                        $"{r.Role} target '{r.TargetId}' is not a structure (got {target.GetType().Name}).",
                         code: "xlink.unexpectedType", relatedId: atom.Id, relatedAttribute: r.Role);
                     continue;
                 }
@@ -755,10 +754,10 @@ public sealed class S201AtonInventory
             foreach (var r in atom.Source.FeatureReferences)
             {
                 if (!IsParentRole(r.Role)) continue;
-                if (!byId.TryGetValue(r.TargetRef, out var target))
+                if (!byId.TryGetValue(r.TargetId, out var target))
                 {
                     ctx.Warn(
-                        $"Unresolved {r.Role} reference '{r.TargetRef}'.",
+                        $"Unresolved {r.Role} reference '{r.TargetId}'.",
                         code: "xlink.unresolved", relatedId: atom.Id, relatedAttribute: r.Role);
                     continue;
                 }
@@ -833,11 +832,11 @@ public sealed class S201AtonInventory
         foreach (var r in f.FeatureReferences)
         {
             if (!IsPeerRole(r.Role)) continue;
-            if (byId.TryGetValue(r.TargetRef, out var target))
+            if (byId.TryGetValue(r.TargetId, out var target))
                 b.Add(target);
             else
                 ctx.Warn(
-                    $"Unresolved peer reference '{r.TargetRef}'.",
+                    $"Unresolved peer reference '{r.TargetId}'.",
                     code: "xlink.unresolved", relatedId: f.Id, relatedAttribute: r.Role);
         }
         return b;

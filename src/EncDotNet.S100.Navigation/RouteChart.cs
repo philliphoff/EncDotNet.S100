@@ -201,6 +201,22 @@ public sealed record RouteChartFeature(
     public double? VerticalClearanceMeters { get; init; }
 
     /// <summary>
+    /// The vertical datum of <see cref="VerticalClearanceMeters"/>: the span's
+    /// own <c>datumDifferenceInformation</c> (S-101 FC 2.1.0), its
+    /// <c>verticalDatum</c> (FC 2.0.0), or the <c>VerticalDatumOfData</c>
+    /// covering it; <c>null</c> when the feature isn't a span or the source
+    /// can't tell (<c>docs/design/clearance-water-level-adjustment.md</c> §2.2).
+    /// </summary>
+    public ClearanceDatum? ClearanceDatum { get; init; }
+
+    /// <summary>
+    /// The sounding datum of the cell at a span (S-101 <c>SoundingDatum</c>
+    /// meta feature), which relates a water level on that datum to
+    /// <see cref="ClearanceDatum"/>; <c>null</c> when unknown or not a span.
+    /// </summary>
+    public int? SoundingDatum { get; init; }
+
+    /// <summary>
     /// The alerts the feature's portrayal raises at the query's depths
     /// (#1127), in emission order; empty when it raises none or the source
     /// can't portray it.

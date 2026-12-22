@@ -15,6 +15,7 @@ internal static partial class Strings
     public static string Status_DepthBasis_AdjustedPartialFormat => Get(nameof(Status_DepthBasis_AdjustedPartialFormat));
     public static string Status_DepthBasis_AdjustedPartialFormat_Short => Get(nameof(Status_DepthBasis_AdjustedPartialFormat_Short));
     public static string Status_DepthBasis_DatumUnconfirmedSuffix => Get(nameof(Status_DepthBasis_DatumUnconfirmedSuffix));
+    public static string Status_DepthBasis_UpdatingSuffix => Get(nameof(Status_DepthBasis_UpdatingSuffix));
     public static string Status_DepthBasis_NoWaterLevelAtFormat => Get(nameof(Status_DepthBasis_NoWaterLevelAtFormat));
     public static string Status_DepthBasis_NoWaterLevelAt_Short => Get(nameof(Status_DepthBasis_NoWaterLevelAt_Short));
     public static string Status_DepthBasis_DatumMismatch => Get(nameof(Status_DepthBasis_DatumMismatch));

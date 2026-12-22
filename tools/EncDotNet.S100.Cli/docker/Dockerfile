@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # The s100 CLI as a container image (issue #1464).
 #
 # The image packages the self-contained linux-x64 / linux-arm64 CLI that the
@@ -12,9 +10,15 @@
 # CI fills it from the s100-cli-linux-* artifacts (.github/workflows/container.yml);
 # build-local.sh fills it from a local dotnet publish.
 
+# Every base image comes from mcr.microsoft.com, and there is no `# syntax`
+# line, so the build uses the Dockerfile frontend built into BuildKit: building
+# needs nothing from Docker Hub, whose anonymous pull limits and outages failed
+# CI runs.
+
 # Folders the image runs with, made on the build machine: the final stage has
 # no shell, and nothing here runs under emulation for the other architecture.
-FROM --platform=$BUILDPLATFORM busybox:1.37 AS folders
+# This stage only needs a shell; nothing from it but the folders is copied.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble AS folders
 RUN mkdir -p /out/data /out/cache /out/state \
     && chown 1654:1654 /out/cache /out/state
 

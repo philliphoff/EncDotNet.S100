@@ -1,4 +1,5 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -25,7 +26,10 @@ internal static class TestRoutesPanel
         IRouteDialogs? dialogs = null,
         IMarinerSettingsProvider? marinerSettings = null,
         ITimeFormatProvider? timeFormat = null,
-        ICapabilityAccessor<IMapViewportController>? viewport = null)
+        ICapabilityAccessor<IMapViewportController>? viewport = null,
+        RouteTrafficViewModel? traffic = null,
+        Action<Route>? ownShipFollows = null,
+        Services.Voyages.VoyageBindingService? voyages = null)
     {
         var formatting = Formatting(timeFormat, marinerSettings);
         return new RoutesPanelViewModel(
@@ -33,7 +37,10 @@ internal static class TestRoutesPanel
             viewport ?? new NoViewport(),
             formatting,
             Check(routes, check, findings, navigator, formatting),
-            new RouteExchangeFooterViewModel(routes, exchange ?? Exchange(routes), dialogs ?? new NoDialogs()));
+            new RouteExchangeFooterViewModel(routes, exchange ?? Exchange(routes), dialogs ?? new NoDialogs()),
+            ownShipFollows ?? (static _ => { }),
+            traffic,
+            voyages);
     }
 
     /// <summary>The Check route content over <paramref name="check"/>, or over a check with no datasets and no route checks.</summary>

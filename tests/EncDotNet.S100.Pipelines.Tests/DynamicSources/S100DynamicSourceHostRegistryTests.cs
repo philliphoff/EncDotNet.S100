@@ -16,7 +16,7 @@ public class S100DynamicSourceHostRegistryTests
     [Fact]
     public void Sources_ReturnsRegisteredInOrder_AndFiresEventOnRegister()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         IS100DynamicSourceRegistry registry = sut;
         int events = 0;
@@ -33,7 +33,7 @@ public class S100DynamicSourceHostRegistryTests
     [Fact]
     public void DisposeRegistration_RemovesFromSources_AndFiresEvent()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         var reg = sut.Register(new FakeDynamicFeatureSource("a", new DynamicSourceMetadata { DisplayName = "A" }));
         IS100DynamicSourceRegistry registry = sut;
@@ -49,11 +49,11 @@ public class S100DynamicSourceHostRegistryTests
     [Fact]
     public void SetVisible_TogglesMemoryLayerEnabled_AndFiresEvent()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         sut.Register(new FakeDynamicFeatureSource("a", new DynamicSourceMetadata { DisplayName = "A" }));
         IS100DynamicSourceRegistry registry = sut;
-        var layer = (MemoryLayer)host.OverlayLayers[0];
+        var layer = (MemoryLayer)host.Layers[0];
         int events = 0;
         registry.SourcesChanged += () => events++;
 
@@ -68,14 +68,14 @@ public class S100DynamicSourceHostRegistryTests
     [Fact]
     public void SetVisible_BeforeRegister_SeedsInitialEnabledState()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         IS100DynamicSourceRegistry registry = sut;
 
         registry.SetVisible("a", false);
         sut.Register(new FakeDynamicFeatureSource("a", new DynamicSourceMetadata { DisplayName = "A" }));
 
-        var layer = (MemoryLayer)host.OverlayLayers[0];
+        var layer = (MemoryLayer)host.Layers[0];
         Assert.False(layer.Enabled);
         Assert.False(registry.GetVisible("a"));
     }
@@ -83,7 +83,7 @@ public class S100DynamicSourceHostRegistryTests
     [Fact]
     public void GetVisible_UnknownId_DefaultsToTrue()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
 
         Assert.True(((IS100DynamicSourceRegistry)sut).GetVisible("missing"));
@@ -94,7 +94,7 @@ public class S100DynamicSourceHostRegistryTests
     {
         const double lat = 47.6;
         const double lon = -122.3;
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         IS100DynamicSourceRegistry registry = sut;
 

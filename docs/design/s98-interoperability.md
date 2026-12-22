@@ -54,6 +54,15 @@ parked in §8.
 
 ### 1.1 Edition used
 
+> **Update (S-98 Edition 3.0.0, October 2026).** This note was written
+> against Edition 2.0.0 and its clause numbers are 2.0.0's. Edition 3.0.0
+> withdraws Annex A (Interoperability), Part A and Part B, replaces Annex A
+> with *S-100 ECDIS Data Constraints*, and renumbers the main document from
+> §9 on (§9.2.1 priority layers is now §8.2.1). S-102 suppression of S-101
+> now rests on Appendix D-1.4. See
+> [S-98 Edition 3.0.0 and S-164 Edition 2.0.0 review](s98-s164-edition-review.md)
+> for what changed and the follow-up work.
+
 - **S-98 "IHO S-100 ECDIS and Interoperability Specification",
   Edition 2.0.0, October 2025** (IHO CL 41/2025).
 - The publication is a four-document set:
@@ -111,6 +120,10 @@ relevant API.
 
 ### 1.4 Products in scope of S-98 Edition 2.0.0
 
+S-98 Edition 3.0.0 §6.1.1 adds S-122, S-123, S-124, S-127, S-128 and S-131
+to the products an ECDIS must handle, without assigning them planes; see the
+[edition review](s98-s164-edition-review.md#61-display-planes-suppression-and-display-combinations).
+
 S-98 Annex A §1.2 / Table 2-1:
 
 | Spec | Edition cited by S-98 |
@@ -159,7 +172,7 @@ Two **independent** stacking concepts collaborate:
      *"the radar image should be written over Portrayal Catalogue
      display planes with a negative order attribute; and below
      display planes with a positive order attribute."* Our existing
-     PC bundles (e.g. `content/S111/pc/portrayal_catalogue.xml`)
+     PC bundles (e.g. `content/S111/2.0.0/pc/portrayal_catalogue.xml`)
      declare `<displayPlane id="OverRadar" order="1">` and
      `<displayPlane id="UnderRadar" order="-1">` — consistent.
 
@@ -1061,8 +1074,9 @@ item is actionable as a focused follow-up session.
   opaque on `OVERRADAR`, so nested products compounded to about 91 %
   opaque over the ENC, against Main §9.2.1's rule that other data must
   not obscure layers 2 and 5. Upstream issue #51 recommends outlines
-  only, and the upstream Lua port (PR #56) comments the fills out. An
-  adapter in `S128PortrayalCatalogue` does the same, so coverages draw as
+  only, and the upstream Lua port (PR #56) comments the fills out. The
+  `s128.outline-only` portrayal workaround does the same with an
+  adapter, so coverages draw as
   dashed outlines and the dataset stays visible by default. Moving to the
   upstream Lua catalogue is tracked in #763.
 
@@ -1126,9 +1140,9 @@ above:
   builder needs to read this.
 - `src/EncDotNet.S100.Viewer/Services/PickService.cs:135-166`
   — `ResolveHits`; where stack-order sorting is injected.
-- `src/EncDotNet.S100.Specifications/content/S111/pc/portrayal_catalogue.xml:181-196`
+- `src/EncDotNet.S100.Specifications/content/S111/2.0.0/pc/portrayal_catalogue.xml:181-196`
   — example `<displayPlanes>` block already in a bundled PC.
-- `src/EncDotNet.S100.Specifications/content/S111/pc/Rules/SurfaceCurrent.xsl:11-12`
+- `src/EncDotNet.S100.Specifications/content/S111/2.0.0/pc/Rules/SurfaceCurrent.xsl:11-12`
   — example of a portrayal rule emitting
   `<displayPlane>UnderRadar</displayPlane>` and
   `<drawingPriority>10</drawingPriority>`.

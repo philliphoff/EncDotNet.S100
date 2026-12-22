@@ -1,0 +1,8 @@
+# fixture: S411/empty_iceact_total_concentration.gml
+# catalogue edition: latest
+# product: S-411 (S-411/0.0.0)
+
+## layer S-411 plane=OtherChartOverlays priority=0 instructions=3
+Area "seaice.0001" plane="OverRadar" vg=27000 priority=10 color="#DDDDDD" transparency=0.4
+Line "seaice.0001" plane="OverRadar" vg=27000 priority=20 width=0.2 color="#404040"
+Text "seaice.0001" plane="OverRadar" vg=27000 priority=31 scaleMin=3000000 text=" Cp1 S87 F7" size=8 offsetX=0 offsetY=3
