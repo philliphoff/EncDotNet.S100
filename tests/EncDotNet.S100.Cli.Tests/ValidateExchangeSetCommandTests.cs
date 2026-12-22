@@ -4,6 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
 using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.ExchangeSets.Validation;
 using EncDotNet.S100.Testing;
@@ -59,7 +60,54 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
         using var doc = JsonDocument.Parse(stdout);
         Assert.Empty(RuleIds(doc));
         Assert.Equal(0, exit);
-        Assert.Equal(S158Part100ExchangeSetRules.Default.Rules.Count, doc.RootElement.GetProperty("validation").GetProperty("rulesEvaluated").GetInt32());
+        // The placeholder S-102 file can't be read.
+        Assert.Equal("S158-98-98_3004", Assert.Single(doc.RootElement.GetProperty("validation").GetProperty("notChecked").EnumerateArray()).GetProperty("ruleId").GetString());
+        Assert.Equal(
+            S158Part100ExchangeSetRules.Default.Rules.Count + S158Part98ExchangeSetRules.Default.Rules.Count + S158Part98Rules.Default.Rules.Count,
+            doc.RootElement.GetProperty("validation").GetProperty("rulesEvaluated").GetInt32());
+    }
+
+    [Fact]
+    public void Validate_an_exchange_set_compares_its_datasets_unless_suppressed()
+    {
+        // Two S-102 datasets for the same water and scale. The files are
+        // placeholders, so only the catalogue's coverages can be compared.
+        var set = new ConformantExchangeSet();
+        var other = set.AddDataset("S-102/DATASET_FILES/102ZZ00TEST3.h5", "S-102", "newDataset", 1, 0, "2026-11-02");
+        foreach (var file in new[] { ConformantExchangeSet.Base, ConformantExchangeSet.Update, ConformantExchangeSet.Note })
+        {
+            set.Record(file).Remove();
+            set.Files.Remove(file);
+        }
+
+        foreach (var record in new[] { set.Record(ConformantExchangeSet.Grid), other })
+            record.Element(ConformantExchangeSet.Xc + "dataCoverage")?.Add(ConformantExchangeSet.E("maximumDisplayScale", "10000"));
+        var path = WriteSet(set, "S100_ROOT", "folder");
+
+        var (exit, stdout) = RunCapturingStdout(["validate", path, "--format", "json"]);
+
+        Assert.Equal(6, exit);
+        using (var doc = JsonDocument.Parse(stdout))
+        {
+            var validation = doc.RootElement.GetProperty("validation");
+            var finding = Assert.Single(validation.GetProperty("findings").EnumerateArray());
+            Assert.Equal("S158-98-98_3002", finding.GetProperty("ruleId").GetString());
+            Assert.Equal("102ZZ00TEST3.h5", finding.GetProperty("datasetId").GetString());
+            Assert.Equal("102ZZ00TEST2.h5", Assert.Single(finding.GetProperty("relatedDatasets").EnumerateArray()).GetProperty("datasetId").GetString());
+            var notChecked = validation.GetProperty("notChecked").EnumerateArray().ToList();
+            Assert.Contains(notChecked, n => n.GetProperty("ruleId").GetString() == "S158-98-98_3001"
+                && n.GetProperty("datasetIds")[0].GetString() == "102ZZ00TEST2.h5"
+                && n.GetProperty("reason").GetString()?.Contains("can't be read", StringComparison.Ordinal) == true);
+        }
+
+        (exit, stdout) = RunCapturingStdout(["validate", path, "--format", "json", "--suppress", "S158-98-*"]);
+
+        Assert.Equal(0, exit);
+        using (var doc = JsonDocument.Parse(stdout))
+        {
+            Assert.Empty(RuleIds(doc));
+            Assert.Equal(0, doc.RootElement.GetProperty("validation").GetProperty("notChecked").GetArrayLength());
+        }
     }
 
     [Fact]

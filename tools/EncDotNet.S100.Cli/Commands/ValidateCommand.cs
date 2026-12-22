@@ -6,7 +6,9 @@ using System.Text.RegularExpressions;
 using System.Xml;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
 using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.Datasets.S57.Validation;
@@ -32,7 +34,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// palette, opacity, or time step). Specs without a rule pack report "no rules
 /// available" and exit successfully; this is distinct from a dataset that was
 /// evaluated and found conformant. An S-100 exchange set is verified and checked
-/// against S-158:100; an S-57 exchange set (<c>CATALOG.031</c>) is verified and
+/// against S-158:100, S-158:101 and S-158:98; several dataset files are each
+/// checked and then compared (S-158:98). An S-57 exchange set (<c>CATALOG.031</c>) is verified and
 /// checked against S-58.
 /// </remarks>
 internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings>
@@ -42,15 +45,22 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
     internal sealed class Settings : DatasetOptionsSettings
     {
-        [CommandArgument(0, "[dataset]")]
+        [CommandArgument(0, "[datasets]")]
         [Description(
             "The dataset to validate (.h5, .000, or .gml), a cell of an NIS file geodatabase (<path>.gdb/<DSNM>), " +
-            "or an exchange set (a folder, CATALOG.XML, CATALOG.031 or .zip). Omit it with --list-checks.")]
+            "or an exchange set (a folder, CATALOG.XML, CATALOG.031 or .zip). Give several dataset files to also check " +
+            "them against each other (S-158:98). Omit it with --list-checks.")]
+        public string[] Datasets { get; init; } = [];
+
+        /// <summary>The first of <see cref="Paths"/>.</summary>
         public override string DatasetPath { get => DatasetPathValue; init => DatasetPathValue = value; }
+
+        /// <summary><see cref="Datasets"/> with cell paths of NIS file geodatabases resolved, each file once. <see cref="Validate"/> sets it.</summary>
+        public IReadOnlyList<string> Paths { get; private set; } = [];
 
         [CommandOption("--list-checks")]
         [Description(
-            "List the rule packs that follow a published check catalogue (S-58, S-158:101, S-158:100) with the " +
+            "List the rule packs that follow a published check catalogue (S-58, S-158:101, S-158:100, S-158:98) with the " +
             "number of its live checks each implements, by class, instead of validating a dataset.")]
         [DefaultValue(false)]
         public bool ListChecks { get; init; }
@@ -93,7 +103,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         {
             if (ListChecks)
             {
-                if (!string.IsNullOrWhiteSpace(DatasetPath))
+                if (Datasets.Length > 0)
                     return ValidationResult.Error("--list-checks takes no dataset path.");
                 if (!TryParseFormat(Format, out _))
                     return ValidationResult.Error($"Unknown format '{Format}'. Use text or json.");
@@ -102,14 +112,25 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 return ValidationResult.Success();
             }
 
-            if (string.IsNullOrWhiteSpace(DatasetPath))
+            if (Datasets.Length == 0 || Datasets.Any(string.IsNullOrWhiteSpace))
                 return ValidationResult.Error("A dataset or exchange set path is required (or use --list-checks).");
 
-            // Accept a single dataset file, or an exchange set expressed as a
+            // Accept dataset files, or one exchange set expressed as a
             // directory / CATALOG.XML / .zip (resolved later in Execute).
-            var original = ResolveNisCellPath();
-            if (!File.Exists(DatasetPath) && !Directory.Exists(DatasetPath))
-                return ValidationResult.Error(Infrastructure.NisCells.ErrorFor(original) ?? $"Path not found: {DatasetPath}");
+            var paths = new List<string>();
+            foreach (var dataset in Datasets)
+            {
+                DatasetPathValue = dataset;
+                var original = ResolveNisCellPath();
+                if (!File.Exists(DatasetPath) && !Directory.Exists(DatasetPath))
+                    return ValidationResult.Error(Infrastructure.NisCells.ErrorFor(original) ?? $"Path not found: {DatasetPath}");
+                if (Datasets.Length > 1 && (Directory.Exists(DatasetPath) || ExchangeSetInput.LooksLikeExchangeSet(DatasetPath) || ExchangeSetInput.LooksLikeS57ExchangeSet(DatasetPath)))
+                    return ValidationResult.Error($"Validate an exchange set or folder on its own, not with other files: {DatasetPath}");
+                paths.Add(DatasetPath);
+            }
+
+            Paths = [.. paths.DistinctBy(Path.GetFullPath, StringComparer.Ordinal)];
+            DatasetPathValue = Paths[0];
 
             if (!TryParseFormat(Format, out _))
                 return ValidationResult.Error($"Unknown format '{Format}'. Use text or json.");
@@ -180,15 +201,15 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
         var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
             catalogueEdition: CatalogueVersionOption.Resolve(settings.CatalogueVersion));
+        var processors = new List<IDatasetProcessor>();
         try
         {
-            var spec = DatasetPipelineFactory.DetectProductSpec(settings.DatasetPath);
-            if (spec is null)
+            if (settings.Paths.FirstOrDefault(p => DatasetPipelineFactory.DetectProductSpec(p) is null) is { } unrecognized)
             {
                 if (format == OutputFormat.Json)
-                    EmitJsonError(output, "spec-not-detected", UnrecognizedDatasetMessage.Describe(settings.DatasetPath));
+                    EmitJsonError(output, "spec-not-detected", UnrecognizedDatasetMessage.Describe(unrecognized));
                 else
-                    UnrecognizedDatasetMessage.Write(settings.DatasetPath, output.Console);
+                    UnrecognizedDatasetMessage.Write(unrecognized, output.Console);
                 return 2;
             }
 
@@ -197,16 +218,15 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             var updateConsole = format == OutputFormat.Json
                 ? CliConsoleWidth.Create(Console.Error)
                 : output.Console;
-            var processor = DatasetProcessorLoader.Create(factory, spec, settings, updateConsole);
-            // An S-101 cell's update, encoding and file-size checks read the
-            // files it came from (S-158:101; S101DatasetFiles).
-            var report = processor is S101DatasetProcessor s101
-                ? s101.Validate(new ValidationContext { Services = S101Files(settings) })
-                : processor.Validate();
-
             string[] patterns = Array.Empty<string>();
             if (settings.Suppress is not null)
                 TryParseSuppressPatterns(settings.Suppress, out patterns);
+
+            if (settings.Paths.Count > 1)
+                return ValidateTogether(settings, factory, processors, updateConsole, format, output, patterns);
+
+            var (processor, report) = ValidateFile(factory, settings.DatasetPath, settings.NoUpdates, updateConsole);
+            processors.Add(processor);
 
             return format == OutputFormat.Json
                 ? EmitJson(output, processor.Spec, report, settings.Strict, patterns)
@@ -238,17 +258,32 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         }
         finally
         {
+            foreach (var processor in processors)
+                (processor as IDisposable)?.Dispose();
             catalogueManager.Dispose();
         }
     }
 
-    /// <summary>The S-101 cell at the dataset path and, unless <c>--no-updates</c>, its sequential update files.</summary>
-    private static S101DatasetFiles S101Files(Settings settings)
+    /// <summary>Opens a dataset file and runs its product's rule pack.</summary>
+    private static (IDatasetProcessor Processor, ValidationReport? Report) ValidateFile(
+        DatasetPipelineFactory factory, string path, bool noUpdates, IAnsiConsole updateConsole)
     {
-        var updates = settings.NoUpdates ? [] : S101FilesystemUpdateDiscovery.FindSequentialUpdates(settings.DatasetPath);
+        var spec = DatasetPipelineFactory.DetectProductSpec(path) ?? string.Empty;
+        var processor = DatasetProcessorLoader.Create(factory, spec, path, noUpdates, updateConsole);
+        // An S-101 cell's update, encoding and file-size checks read the
+        // files it came from (S-158:101; S101DatasetFiles).
+        return (processor, processor is S101DatasetProcessor s101
+            ? s101.Validate(new ValidationContext { Services = S101Files(path, noUpdates) })
+            : processor.Validate());
+    }
+
+    /// <summary>The S-101 cell at <paramref name="path"/> and, unless <c>--no-updates</c>, its sequential update files.</summary>
+    private static S101DatasetFiles S101Files(string path, bool noUpdates)
+    {
+        var updates = noUpdates ? [] : S101FilesystemUpdateDiscovery.FindSequentialUpdates(path);
         return new S101DatasetFiles
         {
-            Base = new S101DatasetFile(Path.GetFileName(settings.DatasetPath), File.ReadAllBytes(settings.DatasetPath)),
+            Base = new S101DatasetFile(Path.GetFileName(path), File.ReadAllBytes(path)),
             Updates = [.. updates.Select(u => new S101DatasetFile(Path.GetFileName(u), File.ReadAllBytes(u)))],
         };
     }
@@ -258,9 +293,9 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// <summary>
     /// Verifies an exchange set's per-file digital signatures and checksums
     /// (S-100 Edition 5.2.1 Part 15), then checks the exchange set against
-    /// S-158:100 (<see cref="S158Part100ExchangeSetRules"/>) and its S-101
-    /// cells against S-158:101, and maps failures to the shared findings exit
-    /// code.
+    /// S-158:100 (<see cref="S158Part100ExchangeSetRules"/>), its S-101
+    /// cells against S-158:101 and its datasets against each other (S-158:98),
+    /// and maps failures to the shared findings exit code.
     /// </summary>
     private static int VerifyExchangeSet(Settings settings, ExchangeSetLocation location, OutputFormat format, ReportOutput output)
     {
@@ -351,19 +386,23 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         // The S-101 cells are then checked against S-158:101 with their
         // updates, catalogue metadata and support files.
         var cells = await S101ExchangeSetValidation.ReadAsync(exchangeSet);
-        if (cells.Count == 0)
-            return (result, report);
-
-        using var featureCatalogues = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
-        var cellReport = S101ExchangeSetValidation.Validate(cells, featureCatalogues);
-        report = S158Part100ExchangeSetRules.WithoutRepeats(report, cellReport);
-        return (result, new ValidationReport(
-            [.. report.Findings, .. cellReport.Findings],
-            report.RulesEvaluated + cellReport.RulesEvaluated,
-            report.RulesWithFindings + cellReport.RulesWithFindings)
+        var reports = new List<ValidationReport>();
+        if (cells.Count > 0)
         {
-            Rules = [.. report.Rules, .. cellReport.Rules],
-        });
+            using var featureCatalogues = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+            var cellReport = S101ExchangeSetValidation.Validate(cells, featureCatalogues);
+            report = S158Part100ExchangeSetRules.WithoutRepeats(report, cellReport);
+            reports.Add(cellReport);
+        }
+
+        // Last, the datasets are checked against each other (S-158:98).
+        reports.Insert(0, report);
+        reports.Add(S158Part98ExchangeSetRules.Default.Run(view));
+        var transforms = new ProjNetCrsTransformFactory();
+        reports.Add(S158Part98Rules.Default.Run(
+            await InteroperabilityDatasetSet.ReadAsync(exchangeSet, transforms, cells),
+            new ValidationContext { CrsTransformFactory = transforms }));
+        return (result, Combine(reports));
     }
 
     /// <summary>
@@ -586,12 +625,13 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             // suffix is markup, so build the line with MarkupLine; an
             // interpolated argument would be escaped and print literally (#762).
             console.MarkupLine($"[green]Valid[/] — {Markup.Escape(subject)}{suffix}");
+            WriteNotChecked(console, report, suppressPatterns);
             return 0;
         }
 
         var table = new Table().Border(TableBorder.Rounded);
         // An exchange set's findings come from more than one file: say which.
-        bool manyDatasets = kept.Select(f => f.DatasetId).Distinct().Skip(1).Any();
+        bool manyDatasets = kept.Any(f => f.RelatedDatasets.Count > 0) || kept.Select(f => f.DatasetId).Distinct().Skip(1).Any();
         table.AddColumn("Severity");
         table.AddColumn("Rule");
         if (manyDatasets)
@@ -606,7 +646,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         {
             var cells = new List<string> { SeverityMarkup(finding), Markup.Escape(finding.RuleId) };
             if (manyDatasets)
-                cells.Add(Markup.Escape(finding.DatasetId ?? string.Empty));
+                cells.Add(Markup.Escape(string.Join('\n', finding.RelatedDatasets.Select(r => r.DatasetId).Prepend(finding.DatasetId ?? string.Empty).Distinct())));
             cells.Add(Markup.Escape(finding.Message));
             cells.Add(Markup.Escape(FormatLocation(finding)));
             if (anyExpected)
@@ -626,6 +666,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             console.MarkupLineInterpolated(
                 $"[grey]{suppressedCount} finding(s) suppressed via --suppress {Markup.Escape(string.Join(",", suppressPatterns))}.[/]");
 
+        WriteNotChecked(console, report, suppressPatterns);
         return ExitCodeFor(counts, strict);
     }
 
@@ -667,8 +708,15 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                     Point: f.Point is { } p ? new PointPayload(p.Latitude, p.Longitude) : null,
                     BoundingBox: f.BoundingBox is { } b
                         ? new BoxPayload(b.SouthLatitude, b.WestLongitude, b.NorthLatitude, b.EastLongitude)
-                        : null))
-                .ToArray());
+                        : null,
+                    RelatedDatasets: f.RelatedDatasets.Count == 0
+                        ? null
+                        : [.. f.RelatedDatasets.Select(r => new RelatedDatasetPayload(r.DatasetId, r.FeatureId))]))
+                .ToArray(),
+            NotChecked: report is null
+                ? []
+                : [.. KeptNotChecked(report, suppressPatterns).Select(n => new NotCheckedPayload(n.RuleId, n.Reason, n.DatasetIds))],
+            Datasets: null);
     }
 
     /// <summary>
@@ -781,7 +829,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
     private sealed record ValidatePayload(
         string Specification,
-        string Edition,
+        string? Edition,
         bool RulesAvailable,
         int RulesEvaluated,
         int RulesWithFindings,
@@ -789,7 +837,9 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         CountsPayload Counts,
         string[]? SuppressedPatterns,
         int SuppressedCount,
-        IReadOnlyList<FindingPayload> Findings);
+        IReadOnlyList<FindingPayload> Findings,
+        IReadOnlyList<NotCheckedPayload> NotChecked,
+        IReadOnlyList<DatasetPayload>? Datasets);
 
     private sealed record FindingPayload(
         string RuleId,
@@ -799,7 +849,14 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         string? DatasetId,
         string? RelatedFeatureId,
         PointPayload? Point,
-        BoxPayload? BoundingBox);
+        BoxPayload? BoundingBox,
+        IReadOnlyList<RelatedDatasetPayload>? RelatedDatasets);
+
+    private sealed record RelatedDatasetPayload(string DatasetId, string? FeatureId);
+
+    private sealed record NotCheckedPayload(string RuleId, string Reason, IReadOnlyList<string> DatasetIds);
+
+    private sealed record DatasetPayload(string DatasetId, string Specification, string Edition, bool RulesAvailable);
 
     private sealed record CountsPayload(int Critical, int Error, int Warning, int Info, int Expected);
 

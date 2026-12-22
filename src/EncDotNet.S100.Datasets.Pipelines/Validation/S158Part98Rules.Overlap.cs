@@ -21,7 +21,9 @@ public static partial class S158Part98Rules
         "98_1001", "Overlapping datasets have horizontal reference systems on the same datum",
         run =>
         {
-            var all = run.Index.Datasets;
+            // S-57 cells aren't ENCs here (design note §9, decision 6), and
+            // weather and other products aren't S-100 data.
+            var all = run.Index.Datasets.Where(d => d.Product.StartsWith("S-", StringComparison.Ordinal) && d.Product != "S-57").ToList();
             if (all.Count < 2)
             {
                 return;
@@ -30,7 +32,7 @@ public static partial class S158Part98Rules
             var unknown = all.Where(d => d.HorizontalCrs is null && all.Any(o => o != d && o.Extent.Meets(d.Extent))).ToArray();
             if (unknown.Length > 0)
             {
-                run.NotChecked("The horizontal CRS isn't known. The GML readers don't keep it.", unknown);
+                run.NotChecked("The horizontal CRS isn't known, because the reader for the product doesn't keep it.", unknown);
             }
 
             for (var i = 0; i < all.Count; i++)

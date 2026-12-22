@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.ExchangeSets.Validation;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Validation;
@@ -49,19 +50,18 @@ public static partial class S158Part98Rules
         SpeedsAboveEnc,
         GapsInBathymetry);
 
-    /// <summary>The S-158:98 checks with no rule in this pack, by check id, with the reason.</summary>
+    /// <summary>
+    /// The S-158:98 checks with no rule here or in
+    /// <see cref="S158Part98ExchangeSetRules"/>, by check id, with the reason.
+    /// </summary>
     public static IReadOnlyDictionary<string, string> NotImplemented { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["98_3002"] = "Reads the exchange catalogue; belongs with the exchange-set rules (#2193).",
-        ["98_5001"] = "Reads the exchange set's support files; belongs with the exchange-set rules (#2193).",
-        ["98_5002"] = "Reads the exchange set's support files; belongs with the exchange-set rules (#2193).",
-        ["98_6001"] = "Reads the exchange set's certificates; belongs with the exchange-set rules (#2193).",
-        ["98_6002"] = "Reads the exchange set's certificates; belongs with the exchange-set rules (#2193).",
         ["98_7006"] = "The check doesn't say when a current's depth is consistent with the charted depth.",
     };
 
     /// <summary>
-    /// How many of the live S-158:98 checks the pack implements.
+    /// How many of the live S-158:98 checks this pack and
+    /// <see cref="S158Part98ExchangeSetRules"/> implement together.
     /// <c>98_4001</c> counts, although its S-104 half is the S-104 pack's
     /// <c>S104-R-4.2</c>.
     /// </summary>
@@ -72,7 +72,9 @@ public static partial class S158Part98Rules
         S158Part98Checks.Edition,
         nameof(S158Part98Rules),
         S158Part98Checks.All.Select(c => (c.CheckId, c.Severity)),
-        Default.Rules.Select(r => r.SourceCheck).OfType<ValidationCheckReference>().Select(c => c.CheckId)));
+        Default.Rules.Select(r => r.SourceCheck)
+            .Concat(S158Part98ExchangeSetRules.Default.Rules.Select(r => r.SourceCheck))
+            .OfType<ValidationCheckReference>().Select(c => c.CheckId)));
 
     private static IValidationRule<InteroperabilityDatasetSet> Rule(string checkId, string description, Action<Run> body)
     {
@@ -84,10 +86,46 @@ public static partial class S158Part98Rules
             .Yield((set, context) =>
             {
                 var run = new Run(check, set.GetIndex(context.CrsTransformFactory), context);
+                foreach (var unread in set.Unread.Where(u => WouldRead(check, u, set)))
+                {
+                    context.ReportNotChecked(new ValidationNotChecked
+                    {
+                        RuleId = check.RuleId,
+                        Reason = $"The dataset couldn't be checked, because {unread.Reason}.",
+                        DatasetIds = [unread.Id],
+                    });
+                }
+
                 body(run);
                 return run.Findings;
             })
             .Build();
+    }
+
+    /// <summary>Whether a check would have read a dataset, had it been readable: the check covers its product, and there's something to compare it with.</summary>
+    private static bool WouldRead(S158Part98Check check, UnreadInteroperabilityDataset unread, InteroperabilityDatasetSet set)
+    {
+        // The overlap of S-124 and S-129 datasets is allowed, so 98_3003 reads S-101 only.
+        if (check.CheckId == "98_3003" && unread.Product != "S-101")
+        {
+            return false;
+        }
+
+        var others = set.Datasets.Select(d => d.Dataset.Spec.Name).Concat(set.Unread.Where(u => u != unread).Select(u => u.Product)).ToList();
+        if (check.AppliesToAllProducts)
+        {
+            return others.Count > 0;
+        }
+
+        return check.Products.Contains(unread.Product, StringComparer.Ordinal) && check.Input switch
+        {
+            S158Part98Input.DatasetsOfOneProduct => others.Contains(unread.Product, StringComparer.Ordinal),
+            // Against ENCs: 98_7007 too, whatever its input says.
+            _ when check.Products.Contains("S-101", StringComparer.Ordinal) => unread.Product == "S-101"
+                ? others.Any(o => o != "S-101" && check.Products.Contains(o, StringComparer.Ordinal))
+                : others.Contains("S-101", StringComparer.Ordinal),
+            _ => true,
+        };
     }
 
     /// <summary>One rule's pass over the set: what it reads, and what it reports.</summary>

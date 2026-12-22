@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Validation;
 

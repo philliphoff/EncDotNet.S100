@@ -1,6 +1,7 @@
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.ExchangeSets;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Validation;
 
@@ -13,13 +14,19 @@ namespace EncDotNet.S100.Datasets.Pipelines.Validation;
 /// areas, scales and values), so build it, run the rules and drop it. See
 /// <c>docs/design/s158-98-interoperability-checks.md</c>.
 /// </remarks>
-public sealed class InteroperabilityDatasetSet
+public sealed partial class InteroperabilityDatasetSet
 {
     private readonly object _gate = new();
     private (ICrsTransformFactory? Transforms, InteroperabilityIndex Index)? _index;
 
     /// <summary>The datasets, in any order. The findings don't depend on it.</summary>
     public required IReadOnlyList<InteroperabilityDataset> Datasets { get; init; }
+
+    /// <summary>
+    /// The datasets that belong to the set but couldn't be read. Each check
+    /// that would have compared one is in <see cref="ValidationReport.NotChecked"/>.
+    /// </summary>
+    public IReadOnlyList<UnreadInteroperabilityDataset> Unread { get; init; } = [];
 
     /// <summary>The facts about the datasets, worked out once for each transform factory.</summary>
     internal InteroperabilityIndex GetIndex(ICrsTransformFactory? transforms)
@@ -50,3 +57,9 @@ public sealed class InteroperabilityDataset
     /// </summary>
     public DatasetDiscoveryMetadata? Metadata { get; init; }
 }
+
+/// <summary>A dataset of an <see cref="InteroperabilityDatasetSet"/> that couldn't be read.</summary>
+/// <param name="Id">Its id or file name.</param>
+/// <param name="Product">Its product, for example <c>S-102</c>.</param>
+/// <param name="Reason">Why, as a clause: "it is encrypted".</param>
+public sealed record UnreadInteroperabilityDataset(string Id, string Product, string Reason);

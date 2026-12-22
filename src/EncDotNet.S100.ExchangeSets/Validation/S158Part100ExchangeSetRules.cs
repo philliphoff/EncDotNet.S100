@@ -119,6 +119,7 @@ public static partial class S158Part100ExchangeSetRules
         return new ValidationReport(kept, report.RulesEvaluated, emitting.Count)
         {
             Rules = [.. report.Rules.Where(r => emitting.Contains(r.RuleId))],
+            NotChecked = report.NotChecked,
         };
     }
 

@@ -41,7 +41,8 @@ public sealed class S158Part98RulesTests
     {
         var coverage = S158Part98Rules.CheckCoverage;
 
-        Assert.Equal(12, coverage.Implemented);
+        Assert.Equal(17, coverage.Implemented);
+        Assert.Equal(["98_7006"], coverage.NotImplemented);
         Assert.Equal(18, coverage.Total);
         Assert.Equal(S158Part98Rules.NotImplemented.Keys.Order(), coverage.NotImplemented.Order());
         Assert.All(S158Part98Rules.Default.Rules, r =>
@@ -464,6 +465,41 @@ public sealed class S158Part98RulesTests
         var report = Check(enc, TwoDatums("depths", 5, secondFrom, domainFrom: 5));
 
         Assert.Equal(gaps, Of(report, "98_7007").Count);
+    }
+
+    // ── Datasets that can't be read ──────────────────────────────────
+
+    [Fact]
+    public void An_unread_dataset_is_listed_for_the_checks_that_would_compare_it()
+    {
+        var context = new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() };
+        List<string> NotChecked(params InteroperabilityDataset[] read) =>
+        [
+            .. S158Part98Rules.Default.Run(
+                new InteroperabilityDatasetSet { Datasets = read, Unread = [new("secret", "S-102", "it is encrypted")] }, context)
+                .NotChecked.Where(n => n.DatasetIds.SequenceEqual(["secret"])).Select(n => n.RuleId["S158-98-".Length..]),
+        ];
+
+        Assert.Equal(["98_3004"], NotChecked());
+        Assert.Equal(["98_1001", "98_3001", "98_3004"], NotChecked(S102("depths", (_, _) => 12)));
+        Assert.Equal(["98_1001", "98_3004", "98_7001", "98_7002", "98_7003", "98_7004", "98_7007"], NotChecked(Enc("enc")).Order());
+    }
+
+    [Fact]
+    public async Task An_exchange_set_is_read_with_its_metadata_and_updates()
+    {
+        // The set's cells and grids are encrypted, except for its S-104 stations.
+        var folder = Path.Combine(AppContext.BaseDirectory, "TestData", "ExchangeSets", "Protected-Mixed");
+        Assert.SkipUnless(Directory.Exists(folder), $"Fixture not found: {folder}");
+        using var exchangeSet = await ExchangeSet.OpenAsync(FileSystemAssetSource.Create(folder), "CATALOG.XML", TestContext.Current.CancellationToken);
+
+        var set = await InteroperabilityDatasetSet.ReadAsync(exchangeSet, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            exchangeSet.Catalogue.DatasetDiscoveryMetadata.Count(d => d.UpdateNumber is null or 0),
+            set.Datasets.Count + set.Unread.Count);
+        Assert.All(set.Datasets, d => Assert.NotNull(d.Metadata));
+        Assert.Contains(set.Unread, u => u is { Product: "S-101", Reason: "it is encrypted" });
     }
 
     // ── Datasets ─────────────────────────────────────────────────────
