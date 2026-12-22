@@ -129,7 +129,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <c>verticalDatum</c> as an S-100 vertical datum code (S-102 Ed 3.0.0
     /// §10.2.1), or <see langword="null"/> when it isn't declared.
     /// </summary>
-    public int? VerticalDatum => _dataset.VerticalDatum;
+    public int? VerticalDatum => _dataset.GetVerticalDatum(_baseSource.Coverage);
 
     /// <summary>
     /// Initializes a new <see cref="S102DatasetProcessor"/> by reading and
@@ -324,7 +324,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     // S-98 Appendix D: band and trace the adjusted depths.
                     // The depth lines are traced from the adjusted values, so
                     // the safety contour follows the water level too.
-                    var (adjusted, count) = S102DepthAdjuster.Apply(styledLayer, adjustment, _dataset.VerticalDatum, () => NativeToWgs84(crs), cancellationToken);
+                    var (adjusted, count) = S102DepthAdjuster.Apply(styledLayer, adjustment, VerticalDatum, () => NativeToWgs84(crs), cancellationToken);
                     styledLayer = adjusted;
                     adjustmentKey = count > 0 ? adjustment.Key : null;
                 }
@@ -738,7 +738,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             ? u
             : null;
 
-        return new S102DepthProbe(depth, uncertainty, _dataset.VerticalDatum);
+        return new S102DepthProbe(depth, uncertainty, VerticalDatum);
     }
 
     /// <summary>

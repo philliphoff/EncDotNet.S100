@@ -522,6 +522,16 @@ public static class S104DatasetReader
 
         var instanceUncertainty = ReadInstanceUncertainty(instance);
 
+        // S-104 Ed 2.0.0 §7.8: an instance on another vertical datum than the
+        // root's declares its own, and bounds its area with a polygon.
+        int? verticalDatum = instance.AttributeExists("verticalDatum")
+            ? (int)instance.ReadInt64Attribute("verticalDatum")
+            : null;
+        int? dataDynamicity = instance.AttributeExists("dataDynamicity")
+            ? (int)instance.ReadInt64Attribute("dataDynamicity")
+            : null;
+        var domainExtent = Hdf5DomainExtent.Read(instance);
+
         // Each Group_NNN is a time step with its own timePoint attribute and values dataset.
         foreach (var groupName in instance.GroupNames)
         {
@@ -546,6 +556,9 @@ public static class S104DatasetReader
                 PointsAtCellCentres = cellCentres,
                 StartSequence = startSequence,
                 GroupPath = instancePath,
+                VerticalDatum = verticalDatum,
+                DomainExtent = domainExtent,
+                DataDynamicity = dataDynamicity,
                 TimePoint = timePoint,
                 Values = values,
                 Uncertainties = ResolveUncertainties(recordUncertainties, instanceUncertainty, values.Length),

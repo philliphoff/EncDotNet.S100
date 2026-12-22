@@ -347,7 +347,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
                     transforms);
                 var spacing = SpacingInMeters(grid);
                 return spacing > 0
-                    ? new S102Grid(dataset.Id.Value, dataset.Bounds, coverage, grid, source.Dataset.VerticalDatum, spacing)
+                    ? new S102Grid(dataset.Id.Value, dataset.Bounds, coverage, grid, source.Dataset.GetVerticalDatum(coverage), spacing)
                     : null;
             }
             catch (Exception ex) when (ex is NotSupportedException or FormatException or OverflowException or ArgumentException or ObjectDisposedException)

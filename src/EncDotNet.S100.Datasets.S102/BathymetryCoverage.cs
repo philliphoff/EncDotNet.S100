@@ -53,6 +53,21 @@ public sealed class BathymetryCoverage
     public string? GroupPath { get; init; }
 
     /// <summary>
+    /// The instance's own <c>verticalDatum</c> code, which overrides the
+    /// dataset's when the file has more than one vertical datum (S-102 Ed 3.0.0 §10.2.5), or
+    /// <c>null</c> when the instance uses the dataset's.
+    /// <see cref="S102Dataset.GetVerticalDatum"/> gives the datum that applies.
+    /// </summary>
+    public int? VerticalDatum { get; init; }
+
+    /// <summary>
+    /// The area the instance's data are valid in
+    /// (<c>domainExtent.polygon</c>, S-102 Ed 3.0.0 §10.2.5), or <c>null</c> when the
+    /// instance covers the whole grid.
+    /// </summary>
+    public CoverageDomainExtent? DomainExtent { get; init; }
+
+    /// <summary>
     /// The area the grid's cells cover, in the dataset's horizontal CRS:
     /// half a spacing outside the outer grid points on each axis.
     /// </summary>
