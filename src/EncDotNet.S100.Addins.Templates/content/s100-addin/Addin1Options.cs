@@ -11,6 +11,10 @@ public sealed partial record Addin1Options
     [AddinOption("Depth (m)", Description = "The depth of the synthetic seabed.")]
     [Range(1.0, 12000.0)]
     public double DepthMetres { get; init; } = 20;
+#elif (alerts)
+    [AddinOption("Least depth (m)", Description = "The alarm sounds where the charted depth is less.")]
+    [Range(0.0, 100.0)]
+    public double LeastDepthMetres { get; init; } = 5;
 #else
     [AddinOption("Latitude", Description = "Where the synthetic data is, in degrees.")]
     [Range(-90.0, 90.0)]

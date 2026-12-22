@@ -16,6 +16,8 @@
     <AddinDescription>Synthetic AIS targets.</AddinDescription>
 <!--#elif (position) -->
     <AddinDescription>A synthetic own-ship position.</AddinDescription>
+<!--#elif (alerts) -->
+    <AddinDescription>Raises an alarm in shallow water.</AddinDescription>
 <!--#else -->
     <AddinDescription>A synthetic forward-looking sonar.</AddinDescription>
 <!--#endif -->
@@ -28,6 +30,8 @@
     <PackageReference Include="EncDotNet.S100.Addins.Sdk.Ais" Version="S100_SDK_VERSION" />
 <!--#elif (position) -->
     <PackageReference Include="EncDotNet.S100.Addins.Sdk.Position" Version="S100_SDK_VERSION" />
+<!--#elif (alerts) -->
+    <PackageReference Include="EncDotNet.S100.Addins.Sdk.Alerts" Version="S100_SDK_VERSION" />
 <!--#else -->
     <PackageReference Include="EncDotNet.S100.Addins.Sdk.Sonar" Version="S100_SDK_VERSION" />
 <!--#endif -->

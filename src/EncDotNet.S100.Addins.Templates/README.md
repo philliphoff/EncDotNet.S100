@@ -17,12 +17,14 @@ dotnet build
 ```
 
 The project serves one capability with a synthetic source to replace. The
+`alerts` project reads own ship and the charted depths from SoundCharts, and
+raises an alarm in shallow water. The
 build writes `addin.json` beside the program, from the project's identity and
 the add-in's capabilities and options.
 
 | Option | Values | Default |
 |---|---|---|
-| `--capability` | `ais`, `position` or `sonar` | `ais` |
+| `--capability` | `ais`, `position`, `sonar` or `alerts` | `ais` |
 | `--addin-id` | The add-in's identifier: ASCII letters, digits, `.`, `-` and `_` | The project name in lower case |
 | `--publisher` | Who publishes the add-in, as SoundCharts shows it | `Example` |
 

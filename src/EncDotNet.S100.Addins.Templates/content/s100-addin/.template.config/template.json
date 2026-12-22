@@ -4,7 +4,7 @@
   "classifications": ["S-100", "SoundCharts", "Add-in", "gRPC"],
   "identity": "EncDotNet.S100.Addins.Templates.Addin",
   "name": "SoundCharts add-in",
-  "description": "An out-of-process add-in for SoundCharts that serves the AIS, position or sonar capability with the EncDotNet.S100 add-in SDK.",
+  "description": "An out-of-process add-in for SoundCharts that serves the AIS, position, sonar or alerts capability with the EncDotNet.S100 add-in SDK.",
   "shortName": "s100-addin",
   "sourceName": "Addin1",
   "preferNameDirectory": true,
@@ -21,7 +21,8 @@
       "choices": [
         { "choice": "ais", "description": "AIS targets: ais.provider.v1" },
         { "choice": "position", "description": "Own ship's position: position.provider.v1" },
-        { "choice": "sonar", "description": "Forward-looking sonar pings: sonar.provider.v1" }
+        { "choice": "sonar", "description": "Forward-looking sonar pings: sonar.provider.v1" },
+        { "choice": "alerts", "description": "Alerts from own ship and the charted depths: alerts.provider.v1" }
       ]
     },
     "addinId": {
@@ -56,14 +57,16 @@
     },
     "ais": { "type": "computed", "value": "(capability == 'ais')" },
     "position": { "type": "computed", "value": "(capability == 'position')" },
-    "sonar": { "type": "computed", "value": "(capability == 'sonar')" }
+    "sonar": { "type": "computed", "value": "(capability == 'sonar')" },
+    "alerts": { "type": "computed", "value": "(capability == 'alerts')" }
   },
   "sources": [
     {
       "modifiers": [
         { "condition": "(!ais)", "exclude": ["Addin1AisProvider.cs"] },
         { "condition": "(!position)", "exclude": ["Addin1PositionProvider.cs"] },
-        { "condition": "(!sonar)", "exclude": ["Addin1SonarProvider.cs"] }
+        { "condition": "(!sonar)", "exclude": ["Addin1SonarProvider.cs"] },
+        { "condition": "(!alerts)", "exclude": ["Addin1AlertProvider.cs"] }
       ]
     }
   ],

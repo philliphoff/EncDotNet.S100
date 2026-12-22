@@ -140,6 +140,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/EncDotNet.S100.Addins.Ais.Sample/EncDotNet.S100.Addins.Ais.Sample.csproj" />
+    <Project Path="tools/EncDotNet.S100.Addins.DepthAlarm.Sample/EncDotNet.S100.Addins.DepthAlarm.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.Addins.Sonar.Sample/EncDotNet.S100.Addins.Sonar.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfRunner/EncDotNet.S100.PerfRunner.csproj" />
     <Project Path="tools/EncDotNet.S100.Cli/EncDotNet.S100.Cli.csproj" />

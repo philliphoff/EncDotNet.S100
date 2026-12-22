@@ -353,6 +353,97 @@ To test the options without starting anything, read the descriptors from
 `new AddinOptionsBinder<HarbourOptions>([]).Bind(config)`, which returns the
 options or the error messages.
 
+## Read from SoundCharts
+
+An add-in can read own ship, the charted depths and the maps from SoundCharts
+through the [host services](addins.md#host-services). The alerts template
+does, as a depth alarm:
+
+```bash
+dotnet new s100-addin -n DepthAlarm --capability alerts --addin-id example.depth-alarm --publisher "Example Marine"
+```
+
+`Program.cs` declares the services it reads, and serves the alerts capability:
+
+```csharp
+var builder = AddinApplication.CreateBuilder(args);
+builder.UseHostServices(services => services.OwnShip().Environment());
+builder.AddAlertProvider<DepthAlarmAlertProvider>();
+```
+
+`UseHostServices` lists `host.ownship.v1` and `host.environment.v1` in
+`addin.json`, and SoundCharts asks the user to grant them when allowing the
+add-in. The provider takes an `IHostContext` and reads through it:
+
+```csharp
+public sealed class DepthAlarmAlertProvider(IHostContext host) : AlertProvider<DepthAlarmOptions>
+{
+    protected override async Task RunAsync(IAlertSession<DepthAlarmOptions> session, CancellationToken cancellationToken)
+    {
+        await foreach (var ship in host.OwnShip.WatchAsync(session.Options.Interval, cancellationToken))
+        {
+            if (ship.Fix is not { } fix)
+            {
+                continue;
+            }
+
+            var sample = await host.Environment.SampleDepthAsync(fix.Latitude, fix.Longitude, cancellationToken: cancellationToken);
+            if (HostDepths.Choose(sample) is { } depth && depth.DepthMetres < session.Options.LeastDepthMetres)
+            {
+                session.Raise(new Alert("shallow", AlertSeverity.Alarm, "Shallow water")
+                {
+                    Text = $"Charted depth {depth.DepthMetres:0.0} m.",
+                    Latitude = fix.Latitude,
+                    Longitude = fix.Longitude,
+                });
+            }
+            else
+            {
+                session.Clear("shallow");
+            }
+        }
+    }
+}
+```
+
+- `WatchAsync` sends own ship now and on each change.
+- `HostDepths.Choose` picks the depth SoundCharts uses, with the water level
+  when SoundCharts applied one.
+- Raising the same alert again sends nothing; `Clear` removes it.
+
+The user may not grant a service, and the add-in has no host when it runs by
+hand. Check `host.Environment.GetStatusAsync()` first, and report anything
+other than `Available` with `session.SetStatus(AlertsProviderState.Error, …)`
+instead of failing. To show the alerts, switch on **Raise alerts** for the
+add-in in **Settings**, **Add-ins**.
+
+The `tools/EncDotNet.S100.Addins.DepthAlarm.Sample` project in the repository
+also looks ahead along the course, and takes the draught from own ship.
+
+### Test it with fake host services
+
+`FakeHostServices` stands in for SoundCharts' services. Pass it to
+`AddinTestHost`, then set what the add-in reads:
+
+```csharp
+await using var services = await FakeHostServices.StartAsync();
+services.Environment.SetChartedDepth(3);
+services.OwnShip.SetFix(50.8, -1.1);
+await using var host = await AddinTestHost.StartAsync(
+    builder => builder
+        .UseHostServices(s => s.OwnShip().Environment())
+        .AddAlertProvider<DepthAlarmAlertProvider>(),
+    hostServices: services);
+
+await using var stream = await host.CreateAlertsClient().SubscribeAsync();
+var events = await stream.ReadForAsync(TimeSpan.FromSeconds(2));
+Assert.Contains(events.SelectMany(e => e.Raised), alert => alert.Id == "shallow");
+```
+
+`services.SetStatus(AddinHostServices.EnvironmentV1, HostServiceStatus.NotGranted)`
+tests the add-in without the depths. `AlertsProviderConformance` checks the
+alerts it sends.
+
 ## Run without dotnet
 
 To publish a program that runs without .NET installed, publish it

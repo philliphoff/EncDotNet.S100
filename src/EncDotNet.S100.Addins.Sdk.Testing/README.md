@@ -66,27 +66,40 @@ var batch = await stream.NextAsync(TimeSpan.FromSeconds(5));
 ## Main types
 
 - **`AddinTestHost`:**
-  - `StartAsync(configure, identity)` builds an add-in with the SDK and runs
-    it in the test process. `configure` does what the add-in's `Program`
-    does.
-  - `StartProcessAsync(fileName, arguments, workingDirectory, readyTimeout)`
+  - `StartAsync(configure, identity, hostServices)` builds an add-in with the
+    SDK and runs it in the test process. `configure` does what the add-in's
+    `Program` does. Its `IHostContext` reads `hostServices`, or has no host
+    when that's `null`.
+  - `StartProcessAsync(fileName, arguments, workingDirectory, readyTimeout, hostServices)`
     starts a program with `--uds <path>` and `S100_ADDIN_UDS_PATH`, gives it a
-    new `S100_ADDIN_DATA_DIR`, and waits for `READY`. Unlike SoundCharts, it
-    passes on the test's whole environment. `Log` has its standard error.
+    new `S100_ADDIN_DATA_DIR`, and waits for `READY`. With `hostServices`, it
+    sets `S100_ADDIN_HOST_UDS_PATH` and `S100_ADDIN_HOST_TOKEN` as SoundCharts
+    does. Unlike SoundCharts, it passes on the rest of the test's environment.
+    `Log` has its standard error.
   - `Channel` is the channel to the add-in. `CreateHostClient`,
-    `CreateAisClient`, `CreatePositionClient` and `CreateSonarClient` make
-    clients on it.
+    `CreateAisClient`, `CreatePositionClient`, `CreateSonarClient` and
+    `CreateAlertsClient` make clients on it.
   - `CloseInputAndWaitForExitAsync` and `WaitForExitAsync` return a started
     program's exit code, or `null` if it didn't exit in time.
-- **`AisTestClient`, `PositionTestClient`, `SonarTestClient`:** a capability's
-  calls. `SubscribeAsync` opens the stream and sends the subscribe command;
-  `Open` opens it without one.
+- **`AisTestClient`, `PositionTestClient`, `SonarTestClient`, `AlertsTestClient`:**
+  a capability's calls. `SubscribeAsync` opens the stream and sends the
+  subscribe command; `Open` opens it without one.
+  `AlertsTestClient.AcknowledgeAsync` acknowledges an alert as the user does.
+- **`FakeHostServices`:** stands in for SoundCharts' host services on a socket
+  of its own, checking the token as SoundCharts does.
+  - `OwnShip` (`SetFix`, `SetVessel`, `ClearFix`, `Set`), `Environment`
+    (`SetChartedDepth`, `SetDepths`, `Calls`) and `View` (`Set`) hold what the
+    add-in reads. A watch call gets the value now and each change.
+  - `SetStatus(serviceId, status)` makes a service not granted
+    (`PERMISSION_DENIED`) or not in the host (`UNIMPLEMENTED`), to test how
+    the add-in copes.
 - **`AddinTestStream<TEvent>`, `AddinTestDuplexStream<TCommand, TEvent>`:** a
   call. `NextAsync(timeout)` returns the next event, or `null` at the end of
   the call or the timeout; it throws the call's `RpcException`.
   `ReadForAsync`, `Discard`, `SendAsync` and `CompleteAsync` do what they say.
 - **`AddinLifecycleConformance`, `AisProviderConformance`,
-  `PositionProviderConformance`, `SonarProviderConformance`:**
+  `PositionProviderConformance`, `SonarProviderConformance`,
+  `AlertsProviderConformance`:**
   `RunAsync(channel, …)` runs a suite and returns an `AddinConformanceReport`.
   A capability suite takes `AddinConformanceOptions`: the option values to
   send (`Config`) and how long to wait.
@@ -102,7 +115,7 @@ everywhere.
 
 | SDK release | Core protocol version | Suites |
 |---|---|---|
-| First release with this package | 1 | `AddinHost`, `ais.provider.v1`, `position.provider.v1`, `sonar.provider.v1` |
+| First release with this package | 1 | `AddinHost`, `ais.provider.v1`, `position.provider.v1`, `sonar.provider.v1`, `alerts.provider.v1` |
 
 The package is released with the repository's other packages and shares
 their version.

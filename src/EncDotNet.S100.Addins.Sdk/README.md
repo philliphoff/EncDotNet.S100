@@ -71,6 +71,7 @@ which registers the options too.
 | [`EncDotNet.S100.Addins.Sdk.Ais`](../EncDotNet.S100.Addins.Sdk.Ais/README.md) | `ais.provider.v1` |
 | [`EncDotNet.S100.Addins.Sdk.Position`](../EncDotNet.S100.Addins.Sdk.Position/README.md) | `position.provider.v1` |
 | [`EncDotNet.S100.Addins.Sdk.Sonar`](../EncDotNet.S100.Addins.Sdk.Sonar/README.md) | `sonar.provider.v1` |
+| [`EncDotNet.S100.Addins.Sdk.Alerts`](../EncDotNet.S100.Addins.Sdk.Alerts/README.md) | `alerts.provider.v1` |
 | [`EncDotNet.S100.Addins.Sdk.Testing`](../EncDotNet.S100.Addins.Sdk.Testing/README.md) | Tests and conformance suites for all of them |
 
 For a capability without a package, serve its gRPC service from
@@ -88,11 +89,11 @@ namespace has the parts the capability packages share.
     A capability package's `Add…Provider` calls it for the provider's options.
   - `AddCapability<TService>(id)` serves a capability's gRPC service and lists it
     in the manifest.
-  - `AddHostService(id)` lists a host service the add-in reads, such as
-    `host.ownship.v1`, in the manifest and `addin.json`. Call it with the
-    generated client over the socket in `S100_ADDIN_HOST_UDS_PATH`, sending
-    `S100_ADDIN_HOST_TOKEN`; see
-    [Host services](../../docs/addin-protocol.md#host-services).
+  - `UseHostServices(services => services.OwnShip().Environment().View())`
+    lists the host services the add-in reads in the manifest and
+    `addin.json`, and registers `IHostContext` to read them; see
+    [Host context](#host-context). `AddHostService(id)` lists one by its
+    identifier.
   - `Services`, `Configuration` and `Logging` are the usual hosting builders.
   - `RunAsync` runs the handshake and returns the exit code: 1 when there's
     nowhere to listen.
@@ -136,6 +137,50 @@ namespace has the parts the capability packages share.
 - **Health:** `CheckHealth` reports the ASP.NET Core health checks registered
   with `builder.Services.AddHealthChecks()`. Healthy is serving, degraded is
   degraded, and unhealthy is not serving.
+
+## Host context
+
+`IHostContext` reads what SoundCharts knows, through the
+[host services](../../docs/addin-protocol.md#host-services). Declare the
+services with `UseHostServices`, then take `IHostContext` in a provider's
+constructor:
+
+```csharp
+builder.UseHostServices(services => services.OwnShip().Environment());
+```
+
+| Member | Service | Calls |
+|---|---|---|
+| `OwnShip` | `host.ownship.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `OwnShipState` with the fix and the vessel |
+| `Environment` | `host.environment.v1` | `SampleDepthAsync(points, time)` or `SampleDepthAsync(latitude, longitude, time)`: a `DepthSample` per point |
+| `View` | `host.view.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `ViewState` with each map and the palette |
+
+The calls return the protocol's messages from
+[`EncDotNet.S100.Addins.Protocol`](../EncDotNet.S100.Addins.Protocol/README.md).
+The context connects to the socket in `S100_ADDIN_HOST_UDS_PATH` and sends
+`S100_ADDIN_HOST_TOKEN` with every call; `AddinHostContextOptions` overrides
+both.
+
+Each member's `GetStatusAsync` says whether the add-in can call it, as a
+`HostServiceAvailability`:
+
+| Value | Meaning | A call |
+|---|---|---|
+| `Available` | Served and granted | Answers |
+| `NotGranted` | The user didn't grant it | Throws `RpcException` with `PERMISSION_DENIED` |
+| `NotInHost` | This host doesn't serve it | Throws `RpcException` with `UNIMPLEMENTED` |
+| `NotDeclared` | The add-in didn't declare it | Throws `RpcException` with `PERMISSION_DENIED` |
+| `NoHost` | Run by hand, or as a remote endpoint | Throws `InvalidOperationException` |
+
+The host is asked once, with `HostInfo.GetServices`. Check the status when a
+call starts, and report a service that isn't available in the provider's
+status rather than failing.
+
+`HostDepths.Choose(sample)` picks the depth SoundCharts uses at a point: the
+value the host marks preferred (S-102 first, then a dredged area, a depth area
+and a sounding, from the finest chart), with the water level added when the
+host applied it. It never picks the sonar; `HostDepths.Sonar(sample)` returns
+the sonar's value, if any. It returns `null` where nothing is charted.
 
 ## addin.json and publishing
 
