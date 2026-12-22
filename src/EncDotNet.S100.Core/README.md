@@ -448,7 +448,9 @@ adds the products it names, what it reads (`S158Part98Input`) and the notes that
 narrow it (`S158Part98Note`). `S158Part98LinkedTables` has the check list's
 `dataDynamicity` codes and overlap tolerances. `S158Part98Rules` in
 [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-datasets-together)
-implements 12 of them.
+implements 12 of them, and `S158Part98ExchangeSetRules` in
+[`EncDotNet.S100.ExchangeSets`](../EncDotNet.S100.ExchangeSets/README.md#check-the-catalogue-against-s-15898)
+five.
 
 `GmlGeometryReferenceRules.UnresolvedReferences` builds the
 `{product}-GML-GEOM-REF` rule, such as `S127-GML-GEOM-REF`, that every GML rule

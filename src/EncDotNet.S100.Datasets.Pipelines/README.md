@@ -1198,7 +1198,8 @@ To write your own rules, see
 `S158Part98Rules` (namespace `.Validation`) checks datasets that are used
 together, from IHO S-158:98 Ed 1.0.0. Its model is an
 `InteroperabilityDatasetSet`: the `LoadedDataset` of each file, with its
-exchange catalogue entry when there is one:
+exchange catalogue entry when there is one. `InteroperabilityDatasetSet.ReadAsync`
+reads it from an exchange set. To compare loose files:
 
 ```csharp
 var catalog = FileDatasetCatalog.Build(
@@ -1234,12 +1235,17 @@ var report = S158Part98Rules.Default.Run(
   `RelatedDatasets` names the other. Two datasets get one finding for each
   check, with the number of cells and the `BoundingBox` around them.
 - **Not checked.** `ValidationReport.NotChecked` lists the comparisons the data
-  don't allow, such as with an ENC that has no `SoundingDatum`.
+  don't allow, such as with an ENC that has no `SoundingDatum`, and the datasets
+  in `InteroperabilityDatasetSet.Unread`: those of an exchange set that are
+  encrypted, compressed or can't be read.
 - **Scales.** S-102 files don't give display scales, so `98_3001` needs
   `InteroperabilityDataset.Metadata` for them.
 - **Memory.** The set keeps the grids' values, so drop it after the run.
-- S-57 cells aren't compared. `S158Part98Rules.NotImplemented` gives the
-  reason for each check that has no rule. `CheckCoverage` counts the rest.
+- S-57 cells and data that isn't S-100 aren't compared.
+- **Other checks.** The S-158:98 checks of the exchange catalogue are in
+  [`S158Part98ExchangeSetRules`](../EncDotNet.S100.ExchangeSets/README.md#check-the-catalogue-against-s-15898).
+  `CheckCoverage` counts both packs, and `NotImplemented` gives the reason for
+  `98_7006`, which neither has.
 
 See [S-158:98 interoperability checks](../../docs/design/s158-98-interoperability-checks.md)
 for how overlap is decided.

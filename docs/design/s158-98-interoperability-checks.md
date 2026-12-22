@@ -1,12 +1,12 @@
 # S-158:98 interoperability checks
 
-> Status: **Accepted** (2026-12-22), partly implemented, for
+> Status: **Accepted** (2026-12-22), implemented in the libraries and in
+> `s100 validate`, but not yet in SoundCharts. For
 > [#2194](https://github.com/philliphoff/EncDotNet.S100/issues/2194), part of
-> [#1839](https://github.com/philliphoff/EncDotNet.S100/issues/1839). The check
-> catalogue is generated (`S158Part98Checks` in Core).
-> `S158Part98Rules` in `Datasets.Pipelines` runs 12 of the 18 checks; no
-> host calls it yet. [Section 9](#9-decisions) records the decisions,
-> [section 10](#10-slices) what is done and
+> [#1839](https://github.com/philliphoff/EncDotNet.S100/issues/1839). 17 of the
+> 18 checks run: 12 in `S158Part98Rules` (`Datasets.Pipelines`) and five in
+> `S158Part98ExchangeSetRules` (`ExchangeSets`). [Section 9](#9-decisions)
+> records the decisions, [section 10](#10-slices) what is done and
 > [section 11](#11-what-changed-in-the-implementation) what the design got wrong.
 
 S-158:98 is the IHO's list of checks on S-100 datasets used together, such as
@@ -124,6 +124,7 @@ The model is a new class in `Datasets.Pipelines`, next to the products it reads:
 public sealed class InteroperabilityDatasetSet
 {
     public required IReadOnlyList<InteroperabilityDataset> Datasets { get; init; }
+    public IReadOnlyList<UnreadInteroperabilityDataset> Unread { get; init; }    // encrypted, compressed or unreadable
 }
 
 public sealed class InteroperabilityDataset
@@ -147,7 +148,8 @@ time ranges, scale ranks, and the pairs whose bounds meet. A rule asks for
 "S-102 and S-101 pairs that overlap" and doesn't search for them.
 
 The set holds every value of every grid, so a host builds it, runs the rules and
-drops it.
+drops it. `InteroperabilityDatasetSet.ReadAsync` reads the set from an exchange
+set.
 
 ### 3.3 The hosts
 
@@ -237,7 +239,7 @@ it names, and counts it once in totals.
    |---|---|
    | `98_3001`, `98_3004` | A 2 × 2 block of the coarser grid's points all lie where both grids have data. An overlap narrower than one cell can't pass this test. |
    | `98_3003` | Something is left after shrinking the shared area by 2.5 m on each side, in a local metric projection. That is a width of more than 5 m. |
-   | `98_3002` | The boxes overlap by more than 0.01° in both directions |
+   | `98_3002` | Something is left of the shared area after taking 0.005° off each side, so it is more than 0.01° wide ([section 11](#11-what-changed-in-the-implementation)) |
    | `98_7001`–`98_7007` | At least one grid point with the value concerned is inside the ENC area. `98_7002` ignores a one-cell margin along a domain extent, as the check suggests. |
 
 This honours the notes in the check list's `OverlapNotes` and `Datums` sheets,
@@ -320,9 +322,10 @@ rule to the S-111 pack, count the check as covered by the two.
 - **`98_1001`: compare datums, not codes.** WGS 84 and its UTM and UPS zones are
   compatible. S-102 on NAD83 against an ENC gets a finding.
 - **`98_6001` and `98_6002`: which certificate?** The checks are about the data
-  server's certificate. We take that as the one that signed the catalogue. In the
-  S-164 sets, the only certificate has the state or province `DATA_PRODUCER`, so
-  `98_6002` would report them. Confirm this reading in #2193.
+  server's certificate. We take that as the one that signed the catalogue
+  (`CATALOG.SIGN`), or else the ones in `CATALOG.XML`. What the fields should
+  hold is known only from IHO working papers, so both checks are lenient:
+  [section 11](#11-what-changed-in-the-implementation) says what they accept.
 
 ## 8. Relation to the S-98 display rules
 
@@ -374,9 +377,9 @@ Assuming the recommendations:
 | 3 | The set, and overlap | `98_1001`, `98_2001`, `98_3001`, `98_3003`, `98_4001`, `98_7001` | Done |
 | 4 | Values against the ENC | `98_7003`, `98_7004`, `98_7005`, `98_7007` | Done |
 | 5 | Several vertical datums | `98_3004`, `98_7002` | Done |
-| 6 | Exchange-set checks | `98_3002`, `98_5001`, `98_5002`, `98_6001`, `98_6002` | Waits for #2193 |
-| 7 | `s100 validate` and `--list-checks` | — | Waits for #2193 |
-| 8 | SoundCharts command | — | After slice 7 and the *All open datasets* scope |
+| 6 | Exchange-set checks | `98_3002`, `98_5001`, `98_5002`, `98_6001`, `98_6002` | Done |
+| 7 | `s100 validate` and `--list-checks` | — | Done |
+| 8 | SoundCharts command | — | After the *All open datasets* scope |
 
 Slices 1 to 6 cover 17 of the 18 checks, all but `98_7006`.
 
@@ -393,7 +396,10 @@ tile and two S-104 datasets for the same water.
   place could get a level on the wrong datum, or none. Each instance is now a
   series of its own, on its own datum. Datasets with one instance, which are
   the usual ones, give the same levels as before. The S-104 display and the MCP
-  coverage sampler still treat the instances as one list of time steps.
+  coverage sampler still treat the instances as one list of time steps:
+  `S104CoverageSource.SelectTime`, `S104DatasetProcessor.SelectedStep` and
+  `TimedGridSampler` each pick one step by time, so at a time that two instances
+  share, only the first is drawn or sampled.
 - **`WLAOverlap` can't fail `98_7001`.** The proposal expected at least one
   failure, because its S-102 and S-104 files are on different datums (12 and
   23). Its ENC has no `SoundingDatum`, so `98_7001` and `98_7004` are in
@@ -412,3 +418,30 @@ tile and two S-104 datasets for the same water.
   `SweptArea`.
 - **`98_1001` needs the GML readers to keep `srsName`.** Until then, each GML
   dataset that overlaps another is in `NotChecked`.
+- **Catalogue coverages overlap by shape, not box.** `98_3002` compares the
+  coverage polygons, because the boxes of neighbouring cells often overlap when
+  the cells don't. A box stands in for a missing polygon only for S-102, S-104
+  and S-111. Other datasets without polygons are in `NotChecked`. As for
+  `98_3001`, S-102 datasets are compared at the same maximum display scale, and
+  S-104 and S-111 ones only when their temporal extents are equal. S-124,
+  S-129 and S-421 datasets may overlap. The check doesn't read the coverages of
+  an S-128 catalogue that is in the set.
+- **`98_5001` leaves file names to S-158:100.** `100_0286` already reports a
+  support file outside its product's folder. `98_5001` reports what it doesn't:
+  a dataset that uses another product's support file, and a support file shared
+  by datasets of different editions of one product.
+- **`98_5002` reads the catalogue's `dataType`**, not the file, and skips ISO
+  metadata files.
+- **The certificate checks test the form only.** `98_6001` accepts an IHO MRN
+  with a producer code, or a name with a four-character code in it. It doesn't
+  compare the code with the datasets' producer. `98_6002` accepts any role word,
+  such as producer or administrator. The S-164 certificates (`DATA_PRODUCER`)
+  therefore pass, although the proposal expected `98_6002` to report them.
+- **No exchange set we have changes its result.** All 39 S-164 v2.0.0 sets, and
+  the ones in `tests/datasets`, already failed `s100 validate` on S-158:100,
+  S-158:101 or S-58 findings. `WLAOverlap` and `WaterLevelAdjustment` gain a
+  `98_7003` warning and a `98_7007` error. The protected test sets gain a
+  `98_6002` error. A set with no other failing finding can still go from exit
+  code 0 to 6.
+- **`s100 validate` takes an exchange set only on its own**, not with other
+  files, so that each report has one shape.

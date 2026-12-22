@@ -1700,10 +1700,11 @@ plus `sampleTime` and the grid point's `cellCentreLatitude` and
 
 ```text
 s100 validate <dataset-or-exchange-set> [options]
+s100 validate <dataset> <dataset>... [options]
 s100 validate --list-checks [--format json]
 ```
 
-`validate` does one of two checks, depending on what you pass it. With
+What `validate` checks depends on what you pass it. With
 `--list-checks` and no dataset, it lists how much of each IHO check catalogue
 the rule packs implement instead (see [List the implemented checks](#list-the-implemented-checks)).
 
@@ -1721,6 +1722,16 @@ from a dataset that was checked and passed.
 
 An S-57 cell is checked against the IHO S-58 checks (rule ids `S58-<check>`)
 on the cell itself. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
+
+**Several dataset files** are each checked as above, and then against each other
+with the IHO S-158:98 checks of datasets used together. For example, it reports
+an S-102 surface on another vertical datum than the ENC under it, S-102 depths
+on charted land, or two grids for the same water. All the findings are in one report. The **File**
+column names every dataset a finding is about; in the JSON report, `datasetId` is
+the one to look at first and `relatedDatasets` has the others. `datasets` lists
+each file with its specification and edition, and whether it has a rule pack.
+S-57 cells and data that isn't S-100 aren't compared. An exchange set or a
+folder can't be mixed with other files.
 
 **An exchange set** (a folder with `CATALOG.XML`, the `CATALOG.XML` file, or a
 `.zip`) has each file's digital signature and checksum verified (S-100
@@ -1746,7 +1757,20 @@ S-101 cells of an S-100 exchange set are checked against IHO S-158:101 with
 their updates, their catalogue metadata (bounding box, bounding polygons,
 `updateNumber`) and the set's support files. The same second table, or
 `validation` in the JSON report, lists both sets of findings. Other products'
-datasets aren't checked against rule packs; validate them one at a time.
+datasets aren't checked against their own rule packs; validate them one at a time.
+
+The datasets of an S-100 exchange set are also checked against each other
+(S-158:98), as several files are. Five more checks read the catalogue:
+coverages that overlap, support files that another product or edition uses,
+support file formats, and the producer code and role in the data server's
+certificate. A set that passes the other checks can fail these. To leave them
+out, use `--suppress "S158-98-*"`.
+
+Under the findings, **Not checked** lists the S-158:98 checks that couldn't be
+made, with the reason and the files: an ENC with no `SoundingDatum`, for
+example, or a dataset that is encrypted. The JSON report has them in
+`notChecked` (`ruleId`, `reason` and `datasetIds`). They don't affect the exit
+code, and `--suppress` applies to them.
 
 An S-101 cell validated on its own is checked with its update files (unless
 `--no-updates`), so the S-158:101 update checks run: update numbers against
@@ -1771,6 +1795,7 @@ s100 validate route.gml --strict
 s100 validate currents.h5 --format json
 s100 validate chart.000 --suppress S158-101-101_1251,S158-100-100_0030
 s100 validate chart.000 --suppress "S158-100-*"
+s100 validate chart.000 depths.h5 waterlevels.h5
 s100 validate exchange-set/CATALOG.XML
 s100 validate exchange-set.zip --format json
 s100 validate exchange-set.zip --format json --output reports/validation.json
@@ -1839,6 +1864,7 @@ catalogue's live checks the pack implements, by class:
 │ S-158:100 Ed 1.0.0 │ S158Part100GmlRules         │   13 / 14 │     5 / 5 │     4 / 4 │   22 / 23 │
 │ S-158:100 Ed 1.0.0 │ S158Part100Hdf5Rules        │   44 / 45 │    5 / 10 │   11 / 11 │   60 / 66 │
 │ S-158:100 Ed 1.0.0 │ S158Part100ExchangeSetRules │   17 / 19 │   40 / 48 │     2 / 2 │   59 / 69 │
+│ S-158:98 Ed 1.0.0  │ S158Part98Rules             │     4 / 4 │     7 / 7 │     6 / 7 │   17 / 18 │
 ╰────────────────────┴─────────────────────────────┴───────────┴───────────┴───────────┴───────────╯
 Implemented / live checks of each class in the catalogue.
 Not implemented in S-58: 1518a, 1518b
@@ -1846,6 +1872,7 @@ Not implemented in S-158:100 (S158Part100Rules): 82 checks (--format json lists 
 Not implemented in S-158:100 (S158Part100GmlRules): 100_0164
 Not implemented in S-158:100 (S158Part100Hdf5Rules): 100_0186, 100_0187, 100_0192, 100_0193, 100_0194, 100_0235
 Not implemented in S-158:100 (S158Part100ExchangeSetRules): 100_0256, 100_0257, 100_0264, 100_0265, 100_0282, 100_0285, 100_0290, 100_0291, 100_0296, 100_0299
+Not implemented in S-158:98: 98_7006
 ```
 
 The S-58 row counts every S-58 pack: the per-cell checks, the exchange-set
@@ -1854,7 +1881,8 @@ checks and the update and encoding checks. S-158:100 has a row for each pack:
 `S158Part100GmlRules` those of Part 10b, which every GML product's pack runs,
 `S158Part100Hdf5Rules` those of Part 10c, for S-102, S-104 and S-111 files, and
 `S158Part100ExchangeSetRules` those of Parts 15 and 17, which apply to every
-exchange set. A check another rule already reports counts as
+exchange set. S-158:98 has one row for the checks between datasets and those of
+the exchange catalogue. A check another rule already reports counts as
 implemented. With `--format json` the report is a `catalogues`
 array with each catalogue's `standard`, `edition`, `rulePack`,
 `implemented`, `total`, `classes` (`severity`, `implemented`, `total`) and
