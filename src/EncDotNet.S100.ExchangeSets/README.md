@@ -36,7 +36,8 @@ foreach (var dataset in exchangeSet.Catalogue.DatasetDiscoveryMetadata)
   its datasets, support files and catalogue files.
 - `ExchangeCatalogueReader` parses `CATALOG.XML` into an `ExchangeCatalogue`.
 - `DatasetDiscoveryMetadata` describes each dataset: file name, bounding box,
-  product specification, edition and update, and signatures.
+  `TemporalExtent`, product specification, edition and update, and signatures.
+  Its `DataCoverages` have the minimum, optimum and maximum display scales.
 - `SupportFileDiscoveryMetadata` and `CatalogueDiscoveryMetadata` describe
   support files and embedded catalogues.
 - `ExchangeSetVerifier` checks signatures and file integrity; see

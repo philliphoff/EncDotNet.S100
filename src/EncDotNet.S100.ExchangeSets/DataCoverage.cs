@@ -26,6 +26,19 @@ public sealed class DataCoverage
     public BoundingBox? BoundingBox { get; init; }
 
     /// <summary>
+    /// The period the coverage's data are for (<c>temporalExtent</c>, S-100
+    /// Part 17), or <see langword="null"/> when absent.
+    /// </summary>
+    public TemporalExtent? TemporalExtent { get; init; }
+
+    /// <summary>
+    /// The <c>optimumDisplayScale</c> denominator (e.g. <c>25000</c> for
+    /// 1:25 000): the scale at which the coverage is best displayed (S-100 Part 17).
+    /// <see langword="null"/> when absent or not an integer.
+    /// </summary>
+    public int? OptimumDisplayScale { get; init; }
+
+    /// <summary>
     /// The <c>maximumDisplayScale</c> denominator (e.g. <c>22000</c> for 1:22 000):
     /// the most zoomed-in scale at which the coverage is intended to be displayed.
     /// <see langword="null"/> when absent or not an integer.

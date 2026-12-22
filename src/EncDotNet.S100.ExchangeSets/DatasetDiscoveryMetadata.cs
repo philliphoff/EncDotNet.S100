@@ -178,6 +178,12 @@ public sealed class DatasetDiscoveryMetadata
     public BoundingBox? BoundingBox { get; init; }
 
     /// <summary>
+    /// The period the dataset's data are for (<c>temporalExtent</c>, S-100
+    /// Part 17), or <see langword="null"/> when absent.
+    /// </summary>
+    public TemporalExtent? TemporalExtent { get; init; }
+
+    /// <summary>
     /// The product specification the dataset conforms to
     /// (<c>productSpecification</c>), or <see langword="null"/> when absent.
     /// </summary>
