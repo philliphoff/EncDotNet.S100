@@ -1,5 +1,12 @@
+using EncDotNet.S100.Core;
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Mcp.Tools;
+using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Portrayals.Application;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -35,6 +42,52 @@ public class ViewerMapDrawStateTests
 
         Assert.Equal(["f1"], drawState.HiddenFeatures(Assert.Single(catalog.Datasets)));
         Assert.DoesNotContain("f1", await Ids(identify, request));
+    }
+
+    [Fact]
+    public async Task Identify_FindsALiveSourcesFeatures()
+    {
+        var source = new TestFeatureSource();
+        var processor = new DynamicSourceProcessor(source, VesselPortrayal.Ais, new SpecRef(SpecName.Ais, default));
+        var entry = DatasetEntry.ForSource(new SourceRegistration
+        {
+            Id = "ais.test",
+            DisplayName = "AIS targets",
+            Spec = "AIS",
+            Create = _ => processor,
+        });
+        var loader = new FakeDatasetLoaderService { Processors = new Dictionary<DatasetEntry, IDatasetProcessor> { [entry] = processor } };
+        using var catalog = new ViewerDatasetCatalog(loader);
+        var identify = new IdentifyFeaturesTool(catalog, new ViewerMapDrawState(new TestTime().Times, catalog, map: null));
+
+        loader.RaiseLoaded(entry);
+        // A vessel that arrives after the load is found too: the catalog reads the source on each query.
+        source.Publish(new DynamicFeature
+        {
+            Id = "ais:366123456",
+            Kind = "vessel.ais.cargo",
+            GeometryType = GeometryType.Point,
+            Coordinates = [new GeoPosition(47.587, -122.346)],
+            LastUpdated = DateTimeOffset.UtcNow,
+        });
+
+        Assert.Equal("AIS targets", Assert.Single(catalog.Datasets).Id.Value);
+        Assert.Equal(["ais:366123456"], await Ids(identify, new IdentifyFeaturesRequest(47.587, -122.346, RadiusMeters: 50)));
+    }
+
+    private sealed class TestFeatureSource : IDynamicFeatureSource
+    {
+        private readonly List<DynamicFeature> _features = [];
+
+        public string Id => "ais.test";
+
+        public DynamicSourceMetadata Metadata { get; } = new() { DisplayName = "AIS targets" };
+
+        public IReadOnlyList<DynamicFeature> CurrentFeatures => [.. _features];
+
+        public event EventHandler<DynamicFeaturesChanged>? Changed { add { } remove { } }
+
+        public void Publish(DynamicFeature feature) => _features.Add(feature);
     }
 
     private static async Task<IReadOnlyList<string>> Ids(IdentifyFeaturesTool identify, IdentifyFeaturesRequest request)

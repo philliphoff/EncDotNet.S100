@@ -107,6 +107,35 @@ public sealed class DynamicSourceProcessorTests
     }
 
     [Fact]
+    public void A_pick_anywhere_in_a_vessel_hull_hits_it_not_only_near_the_antenna()
+    {
+        var source = new TrackerSource();
+        // Antenna near the bow of a 200 m ship steering west by its course (no heading).
+        source.Publish(Point("ship", 47.6, -122.4) with
+        {
+            Motion = new DynamicMotion { CourseOverGround = Angle.FromDegrees(270), SpeedOverGround = Speed.FromKnots(10) },
+            VesselGeometry = new DynamicVesselGeometry
+            {
+                LengthMetres = 200,
+                BeamMetres = 30,
+                BowOffsetMetres = 20,
+                PortOffsetMetres = 15,
+            },
+        });
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal(), Spec);
+        // 150 m east of the antenna, near the stern: well outside a 10 m pick radius.
+        var nearStern = -122.4 + 150 / (111_320.0 * Math.Cos(47.6 * Math.PI / 180.0));
+        // 150 m north of the antenna: off the hull.
+        var abeam = 47.6 + 150 / 111_320.0;
+
+        var hit = Assert.Single(processor.HitTestFeatures(47.6, nearStern, radiusMeters: 10));
+        Assert.Equal("ship", hit.FeatureRef);
+        Assert.True(hit.Inside);
+        Assert.Equal(0.0, hit.DistanceMeters);
+        Assert.Empty(processor.HitTestFeatures(abeam, -122.4, radiusMeters: 10));
+    }
+
+    [Fact]
     public void LastUpdated_is_the_last_change_and_LastError_comes_from_the_source()
     {
         var time = new ManualClock(new DateTimeOffset(2026, 11, 18, 12, 0, 0, TimeSpan.Zero));
@@ -195,6 +224,187 @@ public sealed class DynamicSourceProcessorTests
 
         await refreshed.Task.WaitAsync(MapsuiLiveDatasetTests.Timeout, TestContext.Current.CancellationToken);
         Assert.Equal(["t1", "t2"], processor.EnumerateFeatures().Select(f => f.FeatureRef).Order());
+    }
+
+    [Fact]
+    public async Task A_render_is_picked_where_it_drew_the_features_not_at_their_last_report()
+    {
+        // Reported at 42°N, estimated 0.01° (about 1.1 km) north at the map's time.
+        var source = new MovingSource();
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal(), Spec);
+        var result = await processor.BuildVectorPortrayalAsync(
+            new RenderContext { PortrayalTime = PortrayalTime.At(DateTime.UtcNow.AddHours(1)) },
+            TestContext.Current.CancellationToken);
+        var drawn = result.DrawnFeatures;
+        Assert.NotNull(drawn);
+
+        var atDrawn = Assert.Single(drawn.HitTestFeatures(42.01, -70, 50));
+        Assert.Empty(drawn.HitTestFeatures(42, -70, 50));
+        Assert.Equal("vessel", atDrawn.FeatureRef);
+        Assert.Equal("vessel", drawn.GetFeatureInfoAt(atDrawn.Ordinal)?.FeatureRef);
+        Assert.NotNull(drawn.GetFeatureInfo("vessel"));
+        // The processor itself still answers at the last report.
+        Assert.Single(processor.HitTestFeatures(42, -70, 50));
+    }
+
+    [Fact]
+    public async Task Identify_at_a_time_finds_a_vessel_where_the_map_draws_it()
+    {
+        var source = new MovingSource();
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal(), Spec);
+        var dataset = EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDatasetProjector.Project(
+            new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("moving"), processor)!;
+        var identify = new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesService(new SingleCatalog(dataset));
+        var later = DateTimeOffset.UtcNow.AddHours(1);
+
+        var atDrawn = await identify.InvokeAsync(
+            new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesRequest(42.01, -70, RadiusMeters: 50, Time: later),
+            TestContext.Current.CancellationToken);
+        var atReport = await identify.InvokeAsync(
+            new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesRequest(42, -70, RadiusMeters: 50, Time: later),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(atDrawn.TryGetValue(out var hit));
+        Assert.Equal("vessel", Assert.Single(hit!.Features).FeatureId);
+        Assert.True(atReport.TryGetValue(out var miss));
+        Assert.Empty(miss!.Features);
+    }
+
+    [Fact]
+    public async Task Identify_finds_a_vessel_anywhere_in_its_hull()
+    {
+        var source = new TrackerSource();
+        // A 300 m ship heading south, its antenna 50 m aft of the bow.
+        source.Publish(Point("ship", 47.587, -122.346) with
+        {
+            Kind = "vessel.ais.cargo",
+            Motion = new DynamicMotion { Heading = Angle.FromDegrees(180) },
+            VesselGeometry = new DynamicVesselGeometry
+            {
+                LengthMetres = 300,
+                BeamMetres = 40,
+                BowOffsetMetres = 50,
+                PortOffsetMetres = 20,
+            },
+        });
+        using var processor = new DynamicSourceProcessor(source, VesselPortrayal.Ais, Spec);
+        var dataset = EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDatasetProjector.Project(
+            new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("AIS targets"), processor)!;
+        var identify = new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesService(new SingleCatalog(dataset));
+        var nearStern = 47.587 + 200 / 111_320.0; // inside the hull, 200 m from the antenna
+        var abeam = -122.346 + 200 / (111_320.0 * Math.Cos(47.587 * Math.PI / 180.0)); // 200 m east: off the hull
+
+        var inside = await identify.InvokeAsync(
+            new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesRequest(nearStern, -122.346, RadiusMeters: 50),
+            TestContext.Current.CancellationToken);
+        var outside = await identify.InvokeAsync(
+            new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesRequest(47.587, abeam, RadiusMeters: 50),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(inside.TryGetValue(out var hit));
+        var match = Assert.Single(hit!.Features);
+        Assert.Equal("ship", match.FeatureId);
+        Assert.Equal("inside", match.Containment);
+        Assert.True(outside.TryGetValue(out var miss));
+        Assert.Empty(miss!.Features);
+    }
+
+    [Fact]
+    public async Task Identify_follows_the_time_the_map_drew_a_live_source_at_with_no_time_step()
+    {
+        var source = new MovingSource();
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal(), Spec);
+        var dataset = EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDatasetProjector.Project(
+            new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("moving"), processor)!;
+        // No Timeline time, but the map drew the live source at its current time.
+        var identify = new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesService(
+            new SingleCatalog(dataset), new DrawnLiveAt(DateTimeOffset.UtcNow.AddMinutes(5)));
+
+        var result = await identify.InvokeAsync(
+            new EncDotNet.S100.Datasets.Pipelines.Query.IdentifyFeaturesRequest(42.01, -70, RadiusMeters: 50),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetValue(out var hit));
+        Assert.Equal("vessel", Assert.Single(hit!.Features).FeatureId);
+    }
+
+    private sealed class DrawnLiveAt(DateTimeOffset drawn) : EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState
+    {
+        public DateTimeOffset? Time => null;
+
+        public IReadOnlySet<string>? HiddenFeatures(EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset dataset) => null;
+
+        public DateTimeOffset? TimeOf(EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset dataset) => drawn;
+    }
+
+    private sealed class SingleCatalog(EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset dataset)
+        : EncDotNet.S100.Datasets.Pipelines.Catalog.IDatasetCatalog
+    {
+        public IReadOnlyList<EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset> Datasets => [dataset];
+
+        public event EventHandler<EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetCatalogChangedEventArgs>? Changed
+        {
+            add { }
+            remove { }
+        }
+    }
+
+    [Fact]
+    public async Task A_map_pick_finds_a_vessel_where_the_map_drew_it_at_its_time()
+    {
+        // Reported at 42°N; the map draws it 0.01° (about 1.1 km) north at its time.
+        var processor = new DynamicSourceProcessor(new MovingSource(), new StubPortrayal(), Spec);
+        using var map = new Map();
+        using var s100 = map.AddS100(new S100MapsuiOptions { CrsTransformFactory = new IdentityCrsTransformFactory() });
+        Assert.True(await s100.AddDatasetAsync(
+            new MapDataset(new MapDatasetId("ais"), "AIS targets", processor.Metadata,
+                portrayalTime: PortrayalTime.At(DateTime.UtcNow.AddMinutes(5))),
+            processor,
+            cancellationToken: TestContext.Current.CancellationToken));
+
+        var atDrawn = await s100.Query.PickAsync(
+            new GeographicPickQuery { Latitude = 42.01, Longitude = -70, RadiusMeters = 50 },
+            TestContext.Current.CancellationToken);
+        var atReport = await s100.Query.PickAsync(
+            new GeographicPickQuery { Latitude = 42, Longitude = -70, RadiusMeters = 50 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("vessel", Assert.Single(atDrawn).Info.FeatureRef);
+        Assert.Empty(atReport);
+    }
+
+    [Fact]
+    public async Task A_map_pick_inside_a_drawn_hull_finds_the_vessel()
+    {
+        var source = new TrackerSource();
+        // A 300 m ship heading south, its antenna 50 m aft of the bow.
+        source.Publish(Point("ship", 47.587, -122.346) with
+        {
+            Kind = "vessel.ais.cargo",
+            Motion = new DynamicMotion { Heading = Angle.FromDegrees(180) },
+            VesselGeometry = new DynamicVesselGeometry
+            {
+                LengthMetres = 300,
+                BeamMetres = 40,
+                BowOffsetMetres = 50,
+                PortOffsetMetres = 20,
+            },
+        });
+        var processor = new DynamicSourceProcessor(source, VesselPortrayal.Ais, Spec);
+        using var map = new Map();
+        using var s100 = map.AddS100(new S100MapsuiOptions { CrsTransformFactory = new IdentityCrsTransformFactory() });
+        Assert.True(await s100.AddDatasetAsync(
+            new MapDataset(new MapDatasetId("ais"), "AIS targets", processor.Metadata),
+            processor,
+            cancellationToken: TestContext.Current.CancellationToken));
+
+        // 200 m north of the antenna, towards the stern: four times the 50 m pick radius.
+        var pick = Assert.Single(await s100.Query.PickAsync(
+            new GeographicPickQuery { Latitude = 47.587 + 200 / 111_320.0, Longitude = -122.346 },
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal("ship", pick.Info.FeatureRef);
+        Assert.True(pick.Inside);
     }
 
     private static DynamicFeature Point(string id, double latitude, double longitude, Dictionary<string, object?>? attributes = null) => new()
@@ -286,6 +496,21 @@ public sealed class DynamicSourceProcessorTests
             Asked.Add((time, mapId));
             return [Point(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"at {time:HH:mm}"), 42, -70)];
         }
+    }
+
+    // A source whose one vessel is drawn north of where it last reported.
+    private sealed class MovingSource : ITimeDependentDynamicSource
+    {
+        public string Id => "moving";
+
+        public DynamicSourceMetadata Metadata { get; } = new() { DisplayName = "Moving" };
+
+        public IReadOnlyList<DynamicFeature> CurrentFeatures => [Point("vessel", 42, -70)];
+
+        public event EventHandler<DynamicFeaturesChanged>? Changed { add { } remove { } }
+
+        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId) =>
+            [Point("vessel", 42.01, -70)];
     }
 
     private sealed class StubPortrayal : IDynamicFeaturePortrayal

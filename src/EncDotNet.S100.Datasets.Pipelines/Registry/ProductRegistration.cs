@@ -156,12 +156,13 @@ public sealed record ProductRegistration
         new Dictionary<string, S98DisplayPlane>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The first line of a pick report for one of the product's features, when
-    /// the product needs one; e.g. a weather model's "Weather model data, not
-    /// for navigation.". <see langword="null"/> (the default) lets the host
-    /// choose: the viewer shows its own localised "Weather model data, not for
-    /// navigation." for a product that isn't <see cref="IsS100"/>, and nothing
-    /// for an S-100 product.
+    /// The notice the CLI's text reports (<c>s100 identify</c>, <c>s100 info</c>)
+    /// show for one of the product's features, when the product needs its own;
+    /// e.g. a tropical cyclone's "Tropical cyclone forecast, not for
+    /// navigation.". <see langword="null"/> (the default) lets the host choose:
+    /// the CLI shows "Weather model data, not for navigation." for a product
+    /// that isn't <see cref="IsS100"/>. The viewer's Object Information panel
+    /// shows no notice.
     /// </summary>
     public string? PickReportNotice { get; init; }
 

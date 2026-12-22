@@ -358,6 +358,8 @@ public class SampleCrossSectionToolTests
             public DateTimeOffset? Time => time;
 
             public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => null;
+
+            public DateTimeOffset? TimeOf(LoadedDataset dataset) => time;
         }
     }
 }

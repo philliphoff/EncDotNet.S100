@@ -103,13 +103,12 @@ public sealed class GribViewerLoadPathTests : IDisposable
     }
 
     [Fact]
-    public void The_pick_report_leads_with_the_notice_and_names_the_portrayal()
+    public void The_pick_report_names_the_portrayal()
     {
         var vm = TestPickReport.Create();
 
         vm.SetPick("WeatherGridPoint", "Weather grid point", "(15,5)", "gfswave.grib2", "GRIB2", []);
 
-        Assert.Equal("Weather model data, not for navigation.", vm.NavigationNotice);
         Assert.Equal("SoundCharts portrayal: GRIB2 defines no symbology", vm.PortrayalNote);
     }
 }
