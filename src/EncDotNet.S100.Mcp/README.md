@@ -183,6 +183,12 @@ watch tools, in the `watch` toolset, over an `IShoreWatch` and an
 `IVesselTagging`; either may be null to leave its tools out. SoundCharts
 serves them. [Watch tools](../../docs/mcp-server.md#watch-tools) describes them.
 
+`FleetMcpTools.Create` (namespace `EncDotNet.S100.Mcp.Fleet`) builds the fleet
+and voyage tools, in the `fleet` toolset, over an `IFleetHost`. With
+`allowChanges: false` it leaves out those that change a fleet or a voyage.
+SoundCharts and `s100 mcp serve` both serve them.
+[Fleet tools](../../docs/mcp-server.md#fleet-tools) describes them.
+
 `SonarMcpTools.Create` (namespace `EncDotNet.S100.Mcp.Sonar`) builds the
 read-only live sonar tools, in the `map` toolset, over an `ILiveSonar`.
 SoundCharts serves them.

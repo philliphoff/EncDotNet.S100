@@ -12,6 +12,8 @@ command offers it, and treat paths as local filesystem paths.
 | Validate a dataset or verify an exchange set | `s100 validate` |
 | Query features or coverage values at a position | `s100 identify` |
 | Check an RTZ or S-421 route against datasets (land, depths, dangers, areas, S-124 warnings, UKC) | `s100 route check` |
+| Report which vessels of a fleet AIS hears, and where they are | `s100 fleet status` |
+| Check what lies ahead of a fleet's vessels on their routes (areas, S-124 warnings, UKC, weather) | `s100 fleet check` |
 | Find tide stations near a point | `s100 tides stations` |
 | Predict the tide at a station (series, highs and lows, CSV, JSON or S-104) | `s100 tides predict` |
 | Download or check the offline tide station catalogue (one file from the mirror; `--from noaa` for NOAA itself) | `s100 tides update` |
@@ -87,7 +89,7 @@ and no network update check.
 | `4` | Recognized operation or dataset capability is not supported. |
 | `5` | Dataset schema is non-conforming. |
 | `6` | Validation findings failed the selected validation policy. |
-| `7` | `route check` findings reached the `--fail-on` level. |
+| `7` | `route check` or `fleet check` findings reached the `--fail-on` level. |
 | `8` | `tides update --check` found newer data (from NOAA or the mirror) than the catalogue. |
 | `9` | `tides publish` refused a catalogue that failed its publish check. |
 | `10` | `s57 convert --strict-updates` or `s101 convert --strict-updates` found an update file that wasn't applied, or (S-57) a cancelled cell. |

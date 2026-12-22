@@ -51,6 +51,9 @@ internal sealed class VoyageRig : IAsyncDisposable
 
     public VoyageBindingService Service { get; private set; }
 
+    /// <summary>How the service publishes to the UI thread; at once unless a test queues it.</summary>
+    public Action<Action> Post { get; set; } = static action => action();
+
     /// <summary>What the service last saved.</summary>
     public VoyageSettings? Saved { get; private set; }
 
@@ -64,7 +67,7 @@ internal sealed class VoyageRig : IAsyncDisposable
         saved,
         settings => Saved = settings,
         Traffic.Clock,
-        static action => action(),
+        action => Post(action),
         Notifications,
         start: false);
 

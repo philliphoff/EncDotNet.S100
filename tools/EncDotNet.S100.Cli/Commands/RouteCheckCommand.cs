@@ -218,7 +218,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         }
     }
 
-    private enum FailLevel
+    internal enum FailLevel
     {
         Never,
         MustReview,
@@ -242,7 +242,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         IDisposable? resolution = null;
         try
         {
-            if (!TryResolveDatasets(settings, route.Path, warnings, out var inputs, out resolution, out var inputError))
+            if (!TryResolveDatasets(settings.Datasets, settings.Only, [route.Path], warnings, out var inputs, out resolution, out var inputError))
             {
                 Console.Error.WriteLine(inputError);
                 return 2;
@@ -366,9 +366,18 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         RequiredAirGap = settings.AirGapMeters is { } gap ? Length.FromMetres(gap) : route.Plan.RequiredAirGap,
     };
 
-    private static bool TryResolveDatasets(
-        Settings settings,
-        string routePath,
+    /// <summary>Resolves dataset files, at most one exchange set and at most one folder, or says why not.</summary>
+    /// <param name="paths">The paths given.</param>
+    /// <param name="only">The product specifications to keep, or <c>null</c>.</param>
+    /// <param name="exclude">Files that aren't datasets to check against, such as the route.</param>
+    /// <param name="warnings">Receives what was skipped.</param>
+    /// <param name="inputs">The datasets.</param>
+    /// <param name="resolution">Dispose it when done with them.</param>
+    /// <param name="error">Why they couldn't be resolved.</param>
+    internal static bool TryResolveDatasets(
+        IReadOnlyList<string> paths,
+        string? only,
+        IReadOnlyList<string> exclude,
         List<string> warnings,
         out List<FileDatasetInput> inputs,
         out IDisposable? resolution,
@@ -378,12 +387,12 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         resolution = null;
         error = null;
 
-        var exchangeSets = settings.Datasets.Where(ExchangeSetInput.LooksLikeExchangeSet).ToList();
-        var folders = settings.Datasets.Where(p => !ExchangeSetInput.LooksLikeExchangeSet(p) && Directory.Exists(p)).ToList();
-        var routeFull = Path.GetFullPath(routePath);
-        var files = settings.Datasets
+        var exchangeSets = paths.Where(ExchangeSetInput.LooksLikeExchangeSet).ToList();
+        var folders = paths.Where(p => !ExchangeSetInput.LooksLikeExchangeSet(p) && Directory.Exists(p)).ToList();
+        var excluded = exclude.Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal);
+        var files = paths
             .Where(p => !ExchangeSetInput.LooksLikeExchangeSet(p) && !Directory.Exists(p))
-            .Where(p => !string.Equals(Path.GetFullPath(p), routeFull, StringComparison.Ordinal))
+            .Where(p => !excluded.Contains(Path.GetFullPath(p)))
             .ToArray();
         if (exchangeSets.Count > 1)
         {
@@ -397,14 +406,14 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
             return false;
         }
 
-        if (!string.IsNullOrWhiteSpace(settings.Only) && exchangeSets.Count == 0 && folders.Count == 0)
+        if (!string.IsNullOrWhiteSpace(only) && exchangeSets.Count == 0 && folders.Count == 0)
         {
             error = "--only applies only to an exchange set or a folder of datasets.";
             return false;
         }
 
         inputs = DatasetInputResolver.Resolve(
-            folders.SingleOrDefault(), files, exchangeSets.SingleOrDefault(), settings.Only, warnings, out resolution);
+            folders.SingleOrDefault(), files, exchangeSets.SingleOrDefault(), only, warnings, out resolution);
         if (inputs.Count == 0)
         {
             foreach (var warning in warnings)
@@ -417,14 +426,14 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         return true;
     }
 
-    private static bool Fails(FailLevel level, RouteCheckVerdictKind verdict) => level switch
+    internal static bool Fails(FailLevel level, RouteCheckVerdictKind verdict) => level switch
     {
         FailLevel.Never => false,
         FailLevel.MustReview => verdict is RouteCheckVerdictKind.MustReview or RouteCheckVerdictKind.WaterLevelEndsBeforeArrival,
         _ => verdict != RouteCheckVerdictKind.Clear,
     };
 
-    private static FailLevel? ParseFailLevel(string value) => value.ToLowerInvariant() switch
+    internal static FailLevel? ParseFailLevel(string value) => value.ToLowerInvariant() switch
     {
         "must-review" or "must_review" => FailLevel.MustReview,
         "check" => FailLevel.Check,

@@ -682,6 +682,20 @@ public sealed class AggregatedAisFeatureSource :
     }
 
     /// <summary>
+    /// What each vessel last said about itself (ITU-R M.1371-5 messages 5 and
+    /// 24): IMO number, name, draught and destination, by its MMSI. Vessels
+    /// that sent no position yet are in it too, so a fleet can bind an IMO
+    /// number to an MMSI before the vessel is on the map.
+    /// </summary>
+    public IReadOnlyList<AisStaticVoyageData> GetStaticVoyageData()
+    {
+        lock (_gate)
+        {
+            return _disposed ? [] : [.. _staticByMmsi.Values];
+        }
+    }
+
+    /// <summary>
     /// How far from now a time still stands for now. A live map's time moves
     /// by the minute, so without this its vessels would be drawn where they
     /// were at the start of the minute and jump once a minute. A time further

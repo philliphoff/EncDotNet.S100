@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.Datasets.Pipelines;
 using Microsoft.Extensions.Logging;
 
@@ -37,51 +38,8 @@ internal static class LiveSourceFactory
         ILoggerFactory? loggerFactory,
         out LiveSourceProblem? problem)
     {
-        ArgumentNullException.ThrowIfNull(registry);
-        ArgumentNullException.ThrowIfNull(environment);
-        problem = null;
-        if (string.IsNullOrWhiteSpace(id) || !registry.TryResolve(id, out var registration))
-        {
-            problem = new("id", $"no source '{id}'; 's100 sources' and list_data_sources list them");
+        if (!TryBuildOptions(registry, id, options, environment, out var registration, out var built, out problem))
             return null;
-        }
-
-        var fields = SourceOptionsForm.Fields(registration);
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (name, value) in options ?? new Dictionary<string, string>())
-        {
-            var field = fields.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (field is null)
-            {
-                problem = new("options", $"'{registration.DisplayName}' has no option '{name}'; it takes {Names(fields)}");
-                return null;
-            }
-            // D7, D9: a secret never travels as an argument.
-            if (field.Kind == SourceOptionKind.Secret)
-            {
-                problem = new("options", $"{field.Label} isn't accepted as an argument: set the {field.EnvironmentVariable} environment variable instead");
-                return null;
-            }
-            values[field.Name] = value;
-        }
-
-        var given = values.Count == 0 ? null : values;
-        if (SourceOptionsForm.MissingRequired(registration, given, environment) is { } missing)
-        {
-            problem = new("id", Needs(registration, missing));
-            return null;
-        }
-
-        object? built;
-        try
-        {
-            built = SourceOptionsForm.Build(registration, given);
-        }
-        catch (FormatException ex)
-        {
-            problem = new("options", ex.Message);
-            return null;
-        }
 
         try
         {
@@ -93,6 +51,73 @@ internal static class LiveSourceFactory
             problem = new("id", $"'{registration.DisplayName}' couldn't start: {ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>Finds the source and builds its options without creating it, or says why not.</summary>
+    /// <param name="registry">The sources on offer.</param>
+    /// <param name="id">The source's id.</param>
+    /// <param name="options">Option values by name, as text; <see langword="null"/> for the defaults.</param>
+    /// <param name="environment">Reads an environment variable.</param>
+    /// <param name="registration">The source's registration.</param>
+    /// <param name="built">Its options, built from the defaults and the given values.</param>
+    /// <param name="problem">Why it couldn't be built.</param>
+    public static bool TryBuildOptions(
+        SourceRegistry registry,
+        string id,
+        IReadOnlyDictionary<string, string>? options,
+        Func<string, string?> environment,
+        [NotNullWhen(true)] out SourceRegistration? registration,
+        out object? built,
+        out LiveSourceProblem? problem)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(environment);
+        problem = null;
+        built = null;
+        registration = null;
+        if (string.IsNullOrWhiteSpace(id) || !registry.TryResolve(id, out registration))
+        {
+            problem = new("id", $"no source '{id}'; 's100 sources' and list_data_sources list them");
+            return false;
+        }
+
+        var fields = SourceOptionsForm.Fields(registration);
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, value) in options ?? new Dictionary<string, string>())
+        {
+            var field = fields.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (field is null)
+            {
+                problem = new("options", $"'{registration.DisplayName}' has no option '{name}'; it takes {Names(fields)}");
+                return false;
+            }
+            // D7, D9: a secret never travels as an argument.
+            if (field.Kind == SourceOptionKind.Secret)
+            {
+                problem = new("options", $"{field.Label} isn't accepted as an argument: set the {field.EnvironmentVariable} environment variable instead");
+                return false;
+            }
+            values[field.Name] = value;
+        }
+
+        var given = values.Count == 0 ? null : values;
+        if (SourceOptionsForm.MissingRequired(registration, given, environment) is { } missing)
+        {
+            problem = new("id", Needs(registration, missing));
+            return false;
+        }
+
+        try
+        {
+            built = SourceOptionsForm.Build(registration, given);
+        }
+        catch (FormatException ex)
+        {
+            problem = new("options", ex.Message);
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>What <paramref name="registration"/> needs before it can start, in words for the user.</summary>

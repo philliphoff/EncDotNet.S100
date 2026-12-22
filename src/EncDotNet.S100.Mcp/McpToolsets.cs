@@ -50,6 +50,9 @@ public static class McpToolsets
     /// <summary>The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags.</summary>
     public const string Watch = "watch";
 
+    /// <summary>Fleets of vessels: their AIS status, their voyages and what lies ahead of them.</summary>
+    public const string Fleet = "fleet";
+
     /// <summary>SoundCharts' display settings: weather, bathymetry, AML, tides, depth basis, display combinations, the legend and the chart reference.</summary>
     public const string Display = "display";
 
@@ -83,6 +86,7 @@ public static class McpToolsets
         new(Library, "The Library: sources, items, downloads and SECOM services."),
         new(Warnings, "SoundCharts' navigational warnings panel and display."),
         new(Watch, "The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags."),
+        new(Fleet, "Fleets of vessels: their AIS status, their voyages and what lies ahead of them."),
         new(Display, "SoundCharts' display settings: weather, bathymetry, AML, tides, depth basis, display combinations, legend, chart reference."),
         new(Map, "SoundCharts' map: viewport, pick, timeline, dataset state, notifications, own ship, live sonar, measure, range/bearing."),
         new(Ui, "SoundCharts' window: panels, app screenshots, and with test hooks UI automation and the test clock."),

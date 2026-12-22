@@ -310,6 +310,7 @@ s100 render dataset.h5 out.png --palette night -w 2048 -h 1536
 s100 validate exchange-set/          # normative rules + exchange-set integrity
 s100 info dataset.h5                 # detected spec, edition, and time steps
 s100 route check route.rtz charts/ --draft 9.5
+s100 fleet check --fleet fleet.json --routes routes/ --charts charts/
 s100 tides predict 9447130           # NOAA station, offline after `tides update`
 s100 render --layer chart.000 --layer gfswave.grib2 waves.png --time-step 2
 s100 tiles export charts/ -o charts.pmtiles

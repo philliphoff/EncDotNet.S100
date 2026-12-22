@@ -21,6 +21,18 @@ month. For package versions and release assets, see
   vessel's position on. In `EncDotNet.S100.Navigation`,
   `PassagePlan.FirstLegIndex` and `RouteFinding.WithLegOffset` give a remaining
   passage's findings the full route's leg numbers.
+- **Fleets from the command line and over MCP.** `s100 fleet status` listens to
+  AIS and reports every vessel of a fleet, heard or not, and `s100 fleet check`
+  checks what lies ahead of the vessels on their routes, for reports and CI. The
+  new MCP tools `list_fleets`, `upsert_fleet`, `add_fleet_vessel`,
+  `get_fleet_status`, `assign_voyage`, `get_voyage_status` and
+  `check_fleet_risks` do the same in SoundCharts and in `s100 mcp serve`, which
+  takes `--fleet`, `--fleet-source` and `--fleet-routes`. See
+  [fleet status](cli.md#fleet-status) and
+  [Fleet tools](mcp-server.md#fleet-tools). In the libraries, `FleetPassages`
+  gives what a fleet vessel has left of its route, and
+  `AggregatedAisFeatureSource.GetStaticVoyageData` what vessels say about
+  themselves.
 - **Chart Only in SoundCharts.** **View** > **Appearance** > **Chart Only**
   (⇧⌘F, or Ctrl+Shift+F) hides the activity bar, panels, Time HUD and status
   bar so the chart takes the whole window. Panels you ask for still open. With
