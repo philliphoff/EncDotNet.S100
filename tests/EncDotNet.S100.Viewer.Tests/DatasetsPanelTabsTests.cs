@@ -386,4 +386,26 @@ public class DatasetsPanelTabsTests
         Assert.Same(cell, vm.SelectedEntry);
         Assert.True(vm.HasSelection);
     }
+
+    [Fact]
+    public void LayersTab_CollapsesInspectorAndShowsAttachedLayerStack()
+    {
+        var loader = new NoopLoader();
+        var vm = new DatasetsViewModel(loader);
+        var stack = new LayerStackViewModel(loader, dynamicSources: null, timeFormat: null, displayCombinations: null, datasets: vm, legend: null);
+
+        Assert.False(vm.HasLayerStack);
+        vm.AttachLayerStack(stack);
+        Assert.True(vm.HasLayerStack);
+        Assert.Same(stack, vm.LayerStack);
+        Assert.True(vm.IsInspectorVisible);
+
+        vm.ActiveTabIndex = DatasetsViewModel.LayersTabIndex;
+        Assert.True(vm.IsLayersTabSelected);
+        Assert.False(vm.IsInspectorVisible);
+
+        vm.ActiveTabIndex = DatasetsViewModel.DatasetsTabIndex;
+        Assert.False(vm.IsLayersTabSelected);
+        Assert.True(vm.IsInspectorVisible);
+    }
 }

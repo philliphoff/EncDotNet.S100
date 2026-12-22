@@ -15,6 +15,9 @@ internal enum SettingsCategory
     /// <summary>Basemap, scale indicators and mariner settings.</summary>
     Chart,
 
+    /// <summary>Bundled and custom S-100 Feature and Portrayal Catalogues.</summary>
+    Catalogues,
+
     /// <summary>Own vessel and the AIS overlay.</summary>
     Vessels,
 

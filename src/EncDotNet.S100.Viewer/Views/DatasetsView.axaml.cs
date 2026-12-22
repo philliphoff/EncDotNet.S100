@@ -12,6 +12,10 @@ namespace EncDotNet.S100.Viewer.Views;
 
 public partial class DatasetsView : UserControl
 {
+    private const double InspectorMinHeight = 80;
+    private GridLength _savedInspectorHeight = new(1, GridUnitType.Star);
+    private DatasetsViewModel? _boundViewModel;
+
     public DatasetsView()
     {
         InitializeComponent();
@@ -19,6 +23,46 @@ public partial class DatasetsView : UserControl
         ToolbarAddButton.Click += OnAddClick;
         SourcesAddButton.Click += OnAddClick;
         ((MenuFlyout)EmptyAddSourceButton.Flyout!).Opening += OnAddSourceFlyoutOpening;
+        DataContextChanged += OnDatasetsDataContextChanged;
+    }
+
+    private void OnDatasetsDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_boundViewModel is not null)
+            _boundViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _boundViewModel = DataContext as DatasetsViewModel;
+        if (_boundViewModel is not null)
+        {
+            _boundViewModel.PropertyChanged += OnViewModelPropertyChanged;
+            UpdateInspectorRowVisibility(_boundViewModel.IsInspectorVisible);
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DatasetsViewModel.IsInspectorVisible) && _boundViewModel is not null)
+            UpdateInspectorRowVisibility(_boundViewModel.IsInspectorVisible);
+    }
+
+    private void UpdateInspectorRowVisibility(bool visible)
+    {
+        if (PopulatedGrid.RowDefinitions.Count < 3)
+            return;
+        var row = PopulatedGrid.RowDefinitions[2];
+        if (visible)
+        {
+            row.MinHeight = InspectorMinHeight;
+            row.Height = _savedInspectorHeight.IsStar && _savedInspectorHeight.Value > 0
+                ? _savedInspectorHeight
+                : new GridLength(1, GridUnitType.Star);
+        }
+        else
+        {
+            if (row.Height.IsStar && row.Height.Value > 0)
+                _savedInspectorHeight = row.Height;
+            row.MinHeight = 0;
+            row.Height = new GridLength(0);
+        }
     }
 
     /// <summary>

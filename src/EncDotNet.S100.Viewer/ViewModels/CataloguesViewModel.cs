@@ -47,7 +47,7 @@ internal enum CataloguesPill
 /// Problems.
 /// </para>
 /// </remarks>
-internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IActivityTabContentSignal, IDisposable
+internal sealed class CataloguesViewModel : ViewModelBase, ISettingsPage, IActivityTabBadge, IActivityTabContentSignal, IDisposable
 {
     private readonly CatalogueRegistry _registry;
     private readonly ViewerSettings _settings;
@@ -290,6 +290,32 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     /// <summary>Use latest (catalogue-versions-ux.md D5): draws the product with the newest bundled edition again.</summary>
     public ICommand UseLatestCommand { get; }
 
+    // ── Settings page (ISettingsPage) ───────────────────────────────────
+
+    /// <inheritdoc />
+    public SettingsCategory Category => SettingsCategory.Catalogues;
+
+    /// <inheritdoc />
+    public string Title => Strings.Pane_Catalogues;
+
+    /// <inheritdoc />
+    public int Order => 35;
+
+    /// <inheritdoc />
+    public string AutomationId => "Settings.Category.Catalogues";
+
+    /// <inheritdoc />
+    public string? StatusText => HasProblems ? BadgeName : null;
+
+    /// <summary>True when <see cref="StatusText"/> has a warning to show in Settings navigation.</summary>
+    public bool HasStatus => HasProblems;
+
+    /// <summary>True when <see cref="StatusText"/> should render in the warning tone.</summary>
+    public bool StatusIsWarning => HasProblems;
+
+    /// <inheritdoc />
+    public void OnShown() => Refresh();
+
     // ── Badge (D13) and links (D10) ─────────────────────────────────────
 
     /// <inheritdoc />
@@ -378,6 +404,9 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         {
             OnPropertyChanged(nameof(BadgeCount));
             OnPropertyChanged(nameof(BadgeName));
+            OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(HasStatus));
+            OnPropertyChanged(nameof(StatusIsWarning));
         }
 
         ApplyFilter();

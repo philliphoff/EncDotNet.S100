@@ -202,13 +202,21 @@ public partial class App : Application
             new EncDotNet.S100.Viewer.Services.ChartReference.PickRuleTracer(
                 _services.GetRequiredService<IDatasetLoaderService>(),
                 drawnAsSettings.BuildMarinerSettings).TraceAsync));
-        // Links to the Catalogues activity (catalogue-panels D10, CR3): the
+        // Links to Settings › Catalogues (catalogue-panels D10, CR3): the
         // Datasets version warning, the inspector's Drawn with line and the
-        // missing-catalogue toast. The activity is resolved when first used.
+        // missing-catalogue toast.
         var services = _services;
-        _services.GetRequiredService<DatasetsViewModel>().AttachCatalogues(
+        var cataloguesVm = _services.GetRequiredService<CataloguesViewModel>();
+        cataloguesVm.ContentBecameAvailable += (_, _) =>
+        {
+            services.GetRequiredService<SettingsViewModel>().SelectedCategory = SettingsCategory.Catalogues;
+            services.GetRequiredService<ShellLayoutViewModel>().SelectTab("Settings");
+        };
+        var datasetsVm = _services.GetRequiredService<DatasetsViewModel>();
+        datasetsVm.AttachLayerStack(_services.GetRequiredService<LayerStackViewModel>());
+        datasetsVm.AttachCatalogues(
             _services.GetRequiredService<CatalogueRegistry>(),
-            spec => services.GetRequiredService<CataloguesViewModel>().ShowProduct(spec));
+            spec => cataloguesVm.ShowProduct(spec));
         // The dock's Validation tab (validation-findings-ux D14–D16): the row
         // badge and the inspector's Show findings open it, while the window is
         // wide enough for the dock.
@@ -2338,6 +2346,7 @@ public partial class App : Application
         services.AddSettingsPage<GeneralSettingsPageViewModel>();
         services.AddSettingsPage<AppearanceSettingsPageViewModel>();
         services.AddSettingsPage<ChartSettingsPageViewModel>();
+        services.AddSingleton<ISettingsPage>(sp => sp.GetRequiredService<CataloguesViewModel>());
         services.AddSettingsPage<VesselsSettingsPageViewModel>();
         services.AddSettingsPage<IntegrationsSettingsPageViewModel>();
         services.AddSingleton<ISettingsPage>(sp => sp.GetRequiredService<ViewModels.Keys.KeysAndCertificatesViewModel>());
@@ -2843,15 +2852,19 @@ public partial class App : Application
             name: Strings.Label_Activity_Library,
             tooltip: Strings.Tooltip_Library,
             iconFactory: static () => new FluentIcon { Icon = Icon.Library, IconVariant = IconVariant.Regular, FontSize = 22 });
-        // Navigational warnings (#932): every loaded S-124 warning, including
-        // the ones with no location, which only this list can reach.
+        // Navigational warnings (#932): shown only while warning datasets or
+        // collections are loaded.
         services.AddActivityTab<NavigationalWarningsViewModel, NavigationalWarningsView>(
             id: "NavigationalWarnings",
             order: 25,
             title: Strings.Pane_NavigationalWarnings,
             name: Strings.Label_Activity_NavigationalWarnings,
             tooltip: Strings.Tooltip_NavigationalWarnings,
-            iconFactory: static () => new FluentIcon { Icon = Icon.Warning, IconVariant = IconVariant.Regular, FontSize = 22 });
+            iconFactory: static () => new FluentIcon { Icon = Icon.Warning, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.NavigationalWarningsVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>()));
         services.AddActivityTab<EcdisDisplayPanelViewModel, EcdisDisplayPanelView>(
             id: "EcdisDisplay",
             order: 30,
@@ -2859,13 +2872,6 @@ public partial class App : Application
             name: Strings.Label_Activity_EcdisDisplay,
             tooltip: Strings.Tooltip_EcdisDisplay,
             iconFactory: static () => new FluentIcon { Icon = Icon.Eye, IconVariant = IconVariant.Regular, FontSize = 22 });
-        services.AddActivityTab<LayerStackViewModel, LayerStackView>(
-            id: "LayerStack",
-            order: 40,
-            title: Strings.Pane_LayerStack,
-            name: Strings.Label_Activity_LayerStack,
-            tooltip: Strings.Tooltip_LayerStack,
-            iconFactory: static () => new FluentIcon { Icon = Icon.Stack, IconVariant = IconVariant.Regular, FontSize = 22 });
         services.AddActivityTab<FeatureSearchViewModel, FeatureSearchView>(
             id: "Search",
             order: 50,
@@ -2935,8 +2941,7 @@ public partial class App : Application
                 EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge.ForWatch(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>(),
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.IWatchReports>()));
-        // Own ship tab (own-ship UX design P4) — always there: with own ship
-        // off it says so and offers to show it.
+        // Own ship tab (own-ship UX design P4) — shown only while own ship is enabled.
         services.AddActivityTab<OwnShipPanelViewModel, OwnShipPanelView>(
             id: OwnShipTabId,
             order: 70,
@@ -2944,8 +2949,11 @@ public partial class App : Application
             name: Strings.Label_Activity_OwnShip,
             tooltip: Strings.Tooltip_OwnShip,
             iconFactory: static () => new FluentIcon { Icon = Icon.TopSpeed, IconVariant = IconVariant.Regular, FontSize = 22 },
-            persistAsLastSelected: false);
-        // Forward-looking sonar (#2139): next to the ship that carries it.
+            persistAsLastSelected: false,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.OwnShipVisibilitySource(
+                    sp.GetRequiredService<ViewerSettingsService>()));
+        // Forward-looking sonar (#2139): shown only while sonar is enabled.
         services.AddActivityTab<SonarPanelViewModel, SonarPanelView>(
             id: EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.PanelId,
             order: 72,
@@ -2953,18 +2961,10 @@ public partial class App : Application
             name: Strings.Label_Activity_Sonar,
             tooltip: Strings.Tooltip_Sonar,
             iconFactory: static () => new FluentIcon { Icon = Icon.SoundWaveCircle, IconVariant = IconVariant.Regular, FontSize = 22 },
-            persistAsLastSelected: false);
-        // Catalogues (catalogue-panels D1): both of each product's catalogues,
-        // replacing the Feature and Portrayal Catalogues activities. Links
-        // elsewhere open it at a product (CataloguesViewModel.ShowProduct).
-        services.AddActivityTab<CataloguesViewModel, CataloguesView>(
-            id: ShellLayoutViewModel.CataloguesTabId,
-            order: 80,
-            title: Strings.Pane_Catalogues,
-            name: Strings.Label_Activity_Catalogues,
-            tooltip: Strings.Tooltip_Catalogues,
-            iconFactory: static () => new FluentIcon { Icon = Icon.BookOpen, IconVariant = IconVariant.Regular, FontSize = 22 },
-            autoOpenOnContentSignal: true);
+            persistAsLastSelected: false,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.SonarVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarState>()));
         services.AddActivityTab<SettingsViewModel, SettingsView>(
             id: "Settings",
             order: 1000,
@@ -3232,7 +3232,13 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
             () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
             shown => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = shown,
-            () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId)));
+            () =>
+            {
+                var ownShipSettings = sp.GetRequiredService<ViewerSettingsService>();
+                if (!ownShipSettings.OwnShipOverlayEnabled)
+                    ownShipSettings.OwnShipOverlayEnabled = true;
+                sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId);
+            }));
         services.AddSingleton(sp => new OwnShipPanelViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
