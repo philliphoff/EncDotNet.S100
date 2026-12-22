@@ -20,6 +20,12 @@ public interface IPositionSession<out TOptions>
     PositionSubscribeCommand Raw { get; }
 
     /// <summary>Waits until the host changes its request, and returns the new one.</summary>
+    /// <remarks>
+    /// It waits for a request other than the one the provider last read, from
+    /// <see cref="Request"/> or an earlier wait, so a change that comes while
+    /// the provider isn't waiting is returned at once rather than missed.
+    /// Several changes in a row return the latest.
+    /// </remarks>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>The new request.</returns>
     Task<PositionRequest> WaitForRequestChangeAsync(CancellationToken cancellationToken);

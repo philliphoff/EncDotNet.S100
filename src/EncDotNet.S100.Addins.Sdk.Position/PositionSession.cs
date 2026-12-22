@@ -13,6 +13,10 @@ internal sealed class PositionSession<TOptions> : IPositionSession<TOptions>
     private readonly Lock _gate = new();
     private readonly PositionLatestFix _latest;
     private PositionRequest _request;
+
+    // The request the provider last read, from Request or a wait, so a wait
+    // returns a change that came while the provider wasn't waiting.
+    private PositionRequest _seen;
     private TaskCompletionSource<PositionRequest> _requestChanged = NewSignal();
     private volatile bool _statusSet;
 
@@ -22,6 +26,7 @@ internal sealed class PositionSession<TOptions> : IPositionSession<TOptions>
         Raw = subscribe;
         _latest = latest;
         _request = PositionMapping.FromProto(subscribe.DesiredAccuracy, subscribe.HasMinUpdateIntervalMs ? subscribe.MinUpdateIntervalMs : null, subscribe.HasMinDistanceMetres ? subscribe.MinDistanceMetres : null);
+        _seen = _request;
         Queue = new AddinEventQueue<PositionItem, PositionStreamStatusProto>(streamOptions);
     }
 
@@ -29,21 +34,40 @@ internal sealed class PositionSession<TOptions> : IPositionSession<TOptions>
 
     public PositionSubscribeCommand Raw { get; }
 
-    public PositionRequest Request => Volatile.Read(ref _request);
+    public PositionRequest Request
+    {
+        get
+        {
+            lock (_gate)
+            {
+                _seen = _request;
+                return _request;
+            }
+        }
+    }
 
     public AddinEventQueue<PositionItem, PositionStreamStatusProto> Queue { get; }
 
     public bool StatusSet => _statusSet;
 
-    public Task<PositionRequest> WaitForRequestChangeAsync(CancellationToken cancellationToken)
+    public async Task<PositionRequest> WaitForRequestChangeAsync(CancellationToken cancellationToken)
     {
         Task<PositionRequest> changed;
         lock (_gate)
         {
+            if (!ReferenceEquals(_request, _seen))
+            {
+                _seen = _request;
+                return _request;
+            }
+
             changed = _requestChanged.Task;
         }
 
-        return changed.WaitAsync(cancellationToken);
+        await changed.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        // Another change may have come since; return the latest.
+        return Request;
     }
 
     public void ReportFix(PositionFix fix)

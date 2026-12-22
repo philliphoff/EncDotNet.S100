@@ -9,6 +9,10 @@ internal sealed class AisSession<TOptions> : IAisSession<TOptions>
 {
     private readonly Lock _gate = new();
     private AisFilter _filter;
+
+    // The filter the provider last read, from Filter or a wait, so a wait
+    // returns a change that came while the provider wasn't waiting.
+    private AisFilter _seen;
     private TaskCompletionSource<AisFilter> _filterChanged = NewSignal();
     private volatile bool _statusSet;
 
@@ -22,6 +26,7 @@ internal sealed class AisSession<TOptions> : IAisSession<TOptions>
             IncludeStaticData = subscribe.IncludeStatic,
         };
         _filter = new AisFilter(AisMapping.AreasOf(subscribe.Areas, subscribe.Area), subscribe.Mmsis);
+        _seen = _filter;
         Queue = new AddinEventQueue<AisReport, AisStreamStatusProto>(streamOptions);
     }
 
@@ -31,22 +36,43 @@ internal sealed class AisSession<TOptions> : IAisSession<TOptions>
 
     public AisSubscribeCommand Raw { get; }
 
-    public AisFilter Filter => Volatile.Read(ref _filter);
+    public AisFilter Filter
+    {
+        get
+        {
+            lock (_gate)
+            {
+                _seen = _filter;
+                return _filter;
+            }
+        }
+    }
+
+    private AisFilter Current => Volatile.Read(ref _filter);
 
     public AddinEventQueue<AisReport, AisStreamStatusProto> Queue { get; }
 
     /// <summary>Whether the provider has set a status; until it has, the writer sends Streaming with the first reports.</summary>
     public bool StatusSet => _statusSet;
 
-    public Task<AisFilter> WaitForFilterChangeAsync(CancellationToken cancellationToken)
+    public async Task<AisFilter> WaitForFilterChangeAsync(CancellationToken cancellationToken)
     {
         Task<AisFilter> changed;
         lock (_gate)
         {
+            if (!ReferenceEquals(_filter, _seen))
+            {
+                _seen = _filter;
+                return _filter;
+            }
+
             changed = _filterChanged.Task;
         }
 
-        return changed.WaitAsync(cancellationToken);
+        await changed.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        // Another change may have come since; return the latest.
+        return Filter;
     }
 
     public void Report(AisReport report)
@@ -74,7 +100,7 @@ internal sealed class AisSession<TOptions> : IAisSession<TOptions>
     /// <summary>Applies one of the host's later commands.</summary>
     public void Apply(AisClientCommand command)
     {
-        var current = Filter;
+        var current = Current;
         var next = command.CommandCase switch
         {
             AisClientCommand.CommandOneofCase.UpdateArea =>
@@ -105,7 +131,7 @@ internal sealed class AisSession<TOptions> : IAisSession<TOptions>
         {
             AisPositionReport when !Subscription.IncludePositions => false,
             AisStaticData when !Subscription.IncludeStaticData => false,
-            _ => Filter.Accepts(report),
+            _ => Current.Accepts(report),
         };
     }
 
