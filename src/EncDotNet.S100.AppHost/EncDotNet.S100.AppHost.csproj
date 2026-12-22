@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <!-- Pin transitive YamlDotNet past GHSA-r5w3-c3gf-w53h (CVE-2026-142212, NU1903). -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
