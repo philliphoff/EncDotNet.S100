@@ -335,6 +335,25 @@ public sealed class PickDrawnAsTests
         using var host = ViewHost.Show(new PickReportView { DataContext = scene.Report }, width: 420, height: 1200);
         host.Settle();
 
+        // The header glyph is shown immediately while Portrayal & legend starts
+        // collapsed below Attributes.
+        var glyph = host.Find<Image>("PickReport.Glyph");
+        Assert.True(host.IsShown("PickReport.Glyph"));
+        Assert.NotNull(glyph.Source);
+        Assert.Equal(scene.DrawnAs.GlyphName, AutomationProperties.GetName(glyph));
+
+        var attributes = host.Find<Border>("PickReport.Attributes");
+        var portrayal = host.Find<Expander>("PickReport.Portrayal");
+        Assert.True(host.IsShown("PickReport.Portrayal"));
+        Assert.False(portrayal.IsExpanded);
+        Assert.False(scene.Report.PortrayalExpanded);
+        Assert.False(host.IsShown("PickReport.DrawnAs"));
+        Assert.True(attributes.Bounds.Bottom <= portrayal.Bounds.Top + 1);
+
+        portrayal.IsExpanded = true;
+        host.Settle();
+
+        Assert.True(scene.Report.PortrayalExpanded);
         Assert.True(host.IsShown("PickReport.DrawnAs"));
         Assert.Equal("Drawn as", AutomationProperties.GetName(host.Find<Border>("PickReport.DrawnAs")));
         var parts = host.FindAll<Grid>("PickReport.DrawnAs.Part");
@@ -343,10 +362,5 @@ public sealed class PickDrawnAsTests
         var term = host.Find<ReferenceTerm>("Reference.Term", parts[0]);
         Assert.Equal(scene.DrawnAs.Parts[0].Key, term.Key);
         Assert.True(term.IsTerm);
-
-        var glyph = host.Find<Image>("PickReport.Glyph");
-        Assert.True(host.IsShown("PickReport.Glyph"));
-        Assert.NotNull(glyph.Source);
-        Assert.Equal(scene.DrawnAs.GlyphName, AutomationProperties.GetName(glyph));
     }
 }

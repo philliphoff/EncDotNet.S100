@@ -742,703 +742,54 @@
             PickReportViewModel, so child bindings resolve directly
             against it without an extra DataContext hop.
         -->
-        <StackPanel DockPanel.Dock="Top"
-                    Spacing="10"
-                    Margin="12,4,12,8">
-            <!-- Pick location (lat/lon of the click point). Pinned to the very
-                 top so it is always visible regardless of which feature
-                 sections are shown; selectable text plus a copy button make
-                 the coordinate easy to grab for debugging. -->
-            <Border BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,0,0,1"
-                    Padding="0,0,0,8"
-                    IsVisible="{Binding HasLocation}">
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                    <TextBlock Grid.Row="0" Grid.Column="0"
-                               Text="{x:Static loc:Strings.Pick_LocationHeader}"
-                               FontSize="10"
-                               FontWeight="Normal"
-                               LetterSpacing="1"
-                               Opacity="0.7" />
-                    <SelectableTextBlock Grid.Row="1" Grid.Column="0"
-                                         Text="{Binding LocationDisplay}"
-                                         FontSize="13"
-                                         VerticalAlignment="Center"
-                                         TextWrapping="Wrap" />
-                    <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
-                            AutomationProperties.AutomationId="PickReport.CopyLocation"
-                            AutomationProperties.Name="{x:Static loc:Strings.Label_CopyLocation}"
-                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CopyLocation}"
-                            VerticalAlignment="Center"
-                            Padding="6"
-                            Background="Transparent"
-                            Command="{Binding CopyLocationCommand}"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CopyLocation}">
-                        <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="16" />
-                    </Button>
-                </Grid>
-            </Border>
-
-            <!--
-                Location depth-assimilation card. Shown for water-based picks
-                that resolve a base depth (S-102 bathymetry, an S-101 depth /
-                dredged area, or the nearest sounding). A prominent headline
-                readout shows the adjusted depth ("ADJUSTED DEPTH AT SELECTED
-                TIME") when an overlapping S-104 grid is found, or the charted
-                depth ("CHARTED DEPTH · WATER LEVEL NOT APPLIED") otherwise; that headline stays visible even
-                when the detail region is collapsed. Expanding reveals the
-                base/tide breakdown, the depth-over-time chart, and any
-                datum-reconciliation caveat.
-            -->
-            <Border IsVisible="{Binding HasLocationDepthSeries}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,0,0,1"
-                    Padding="0,0,0,8">
-                <StackPanel DataContext="{Binding LocationDepthSeries}">
-                    <!--
-                        Header row: chevron + "Depth" title + source badge. The
-                        whole row toggles the detail region on tap; rendered flat
-                        with a hover tint (AccentBrush at low opacity) that
-                        matches the accent list-item pointer-over exactly, so it
-                        reads as a section header rather than a button.
-                    -->
-                    <Border Classes="depthHeader"
-                            Tapped="OnDepthHeaderTapped"
-                            KeyDown="OnDepthHeaderKeyDown"
-                            Focusable="True"
-                            Cursor="Hand"
-                            AutomationProperties.Name="{x:Static loc:Strings.Pick_Depth_Title}"
-                            ToolTip.Tip="{x:Static loc:Strings.Pick_Depth_Title}">
-                        <Panel>
-                            <Border Name="DepthHeaderTint"
-                                    Background="{DynamicResource AccentBrush}"
-                                    CornerRadius="4" />
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto"
-                                  Margin="0,6"
-                                  VerticalAlignment="Center">
-                                <ic:FluentIcon Grid.Column="0"
-                                           Icon="ChevronDown"
-                                           IconVariant="Regular"
-                                           FontSize="14"
-                                           VerticalAlignment="Center"
-                                           IsVisible="{Binding IsExpanded}" />
-                            <ic:FluentIcon Grid.Column="0"
-                                           Icon="ChevronRight"
-                                           IconVariant="Regular"
-                                           FontSize="14"
-                                           VerticalAlignment="Center"
-                                           IsVisible="{Binding !IsExpanded}" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{x:Static loc:Strings.Pick_Depth_Title}"
-                                       FontSize="15"
-                                       FontWeight="SemiBold"
-                                       Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-
-                            <!-- S-102 bathymetry badge (blue). -->
-                            <Border Grid.Column="3"
-                                    IsVisible="{Binding IsBathymetrySource}"
-                                    Background="{DynamicResource AccentSubtleBrush}"
-                                    CornerRadius="10"
-                                    Padding="8,3"
-                                    VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <ic:FluentIcon Icon="Layer"
-                                                   IconVariant="Filled"
-                                                   FontSize="12"
-                                                   Foreground="{DynamicResource AccentBrush}"
-                                                   VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BaseSourceLabel}"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentBrush}"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-
-                            <!-- S-101 soundings badge (amber). -->
-                            <Border Grid.Column="3"
-                                    IsVisible="{Binding IsSoundingSource}"
-                                    Background="{DynamicResource DepthWarningSubtleBrush}"
-                                    CornerRadius="10"
-                                    Padding="8,3"
-                                    VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <ic:FluentIcon Icon="Ruler"
-                                                   IconVariant="Filled"
-                                                   FontSize="12"
-                                                   Foreground="{DynamicResource DepthWarningBrush}"
-                                                   VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BaseSourceLabel}"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource DepthWarningBrush}"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Charted S-101 area badge (green). -->
-                            <Border Grid.Column="3"
-                                    IsVisible="{Binding IsChartedAreaSource}"
-                                    Background="{DynamicResource DepthSuccessSubtleBrush}"
-                                    CornerRadius="10"
-                                    Padding="8,3"
-                                    VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <ic:FluentIcon Icon="Flow"
-                                                   IconVariant="Filled"
-                                                   FontSize="12"
-                                                   Foreground="{DynamicResource DepthSuccessBrush}"
-                                                   VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding BaseSourceLabel}"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource DepthSuccessBrush}"
-                                               VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-                            </Grid>
-                        </Panel>
-                    </Border>
-
-                    <!-- How the chart relates to this depth (#1191): "The chart
-                         shows charted depths". -->
-                    <TextBlock Text="{Binding ChartBasisLine}"
-                               IsVisible="{Binding HasChartBasisLine}"
-                               FontSize="12"
-                               Opacity="0.75"
-                               TextWrapping="Wrap"
-                               Margin="0,2,0,0" />
-
-                    <!--
-                        Prominent headline readout. Always visible (even when
-                        collapsed). Shows the "ADJUSTED DEPTH AT SELECTED TIME"
-                        or the charted depth with water level not applied. The top margin
-                        separates it from the tappable header bar above.
-                    -->
-                    <Border Background="{DynamicResource AccentSubtleBrush}"
-                            CornerRadius="6"
-                            Margin="0,6,0,8"
-                            Padding="12,10">
-                        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                            <TextBlock Grid.Column="0"
-                                       Text="{Binding DepthNowLabel}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       LetterSpacing="1"
-                                       TextTrimming="CharacterEllipsis"
-                                       Margin="0,0,8,0"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       VerticalAlignment="Center" />
-                            <SelectableTextBlock Grid.Column="1"
-                                                 Text="{Binding DisplayDepthText}"
-                                                 FontSize="26"
-                                                 FontWeight="Bold"
-                                                 Foreground="{DynamicResource AccentBrush}"
-                                                 VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Collapsible detail region. -->
-                    <StackPanel Spacing="8"
-                                Margin="0"
-                                IsVisible="{Binding IsExpanded}">
-                        <!--
-                            Base / tide value breakdown. The base row is shown
-                            for every resolved pick (including the tide-less
-                            static case); the tide row appears only when an S-104
-                            grid overlaps. Each label sits directly beside its
-                            value, and the originating file (S-102 surface / S-104
-                            grid) is surfaced on hover of the label to avoid
-                            crowding.
-                        -->
-                        <StackPanel Spacing="4">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{x:Static loc:Strings.Pick_Depth_Label_Base}"
-                                               ToolTip.Tip="{Binding BaseSourceTooltip}"
-                                               FontSize="12"
-                                               Opacity="0.7"
-                                               VerticalAlignment="Center" />
-                                    <SelectableTextBlock Text="{Binding BaseDepthText}"
-                                                         FontSize="13"
-                                                         FontWeight="SemiBold"
-                                                         VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasTide}">
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="{x:Static loc:Strings.Pick_Depth_Label_Tide}"
-                                               ToolTip.Tip="{Binding TideSourceTooltip}"
-                                               FontSize="12"
-                                               Opacity="0.7"
-                                               VerticalAlignment="Center" />
-                                    <SelectableTextBlock Text="{Binding TideNowText}"
-                                                         FontSize="13"
-                                                         VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Grid>
-                            <!-- Predicted water level (#1451, D10): the station, a
-                                 dashed chip, and that it's not a forecast. -->
-                            <StackPanel IsVisible="{Binding IsTidePredicted}"
-                                        HorizontalAlignment="Right"
-                                        Spacing="2"
-                                        AutomationProperties.AutomationId="Pick.Depth.Predicted">
-                                <Panel HorizontalAlignment="Right">
-                                    <Rectangle Stroke="{DynamicResource BorderColor}"
-                                               StrokeThickness="1"
-                                               StrokeDashArray="3,2"
-                                               RadiusX="3"
-                                               RadiusY="3" />
-                                    <SelectableTextBlock Text="{Binding TidePredictedText}"
-                                                         Margin="6,1"
-                                                         FontSize="11"
-                                                         FontWeight="SemiBold" />
-                                </Panel>
-                                <TextBlock Text="{Binding TidePredictedDetail}"
-                                           FontSize="11"
-                                           Opacity="0.6"
-                                           TextWrapping="Wrap"
-                                           HorizontalAlignment="Right" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- Adjusted depth over time (only when an S-104 grid overlaps). -->
-                        <lvc:CartesianChart IsVisible="{Binding HasTide}"
-                                            MinHeight="200"
-                                            Series="{Binding DepthSeries}"
-                                            XAxes="{Binding TimeAxisArray}"
-                                            YAxes="{Binding DepthAxisArray}"
-                                            Sections="{Binding DepthSections}" />
-
-                        <!-- Uncertainty caption: combined S-102 and S-104 uncertainty. -->
-                        <TextBlock Text="{Binding UncertaintyText}"
-                                   FontSize="11"
-                                   Opacity="0.6"
-                                   IsVisible="{Binding HasUncertainty}" />
-
-                        <!-- No-tide info bar: neutral (non-alarming) explanation
-                             that the depth is static because no S-104 grid
-                             overlaps the point. -->
-                        <Border IsVisible="{Binding ShowNoTideInfo}"
-                                Background="{DynamicResource MutedBackgroundColor}"
-                                CornerRadius="4"
-                                Padding="10,8">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <ic:FluentIcon Grid.Column="0"
-                                               Icon="Info"
-                                               IconVariant="Filled"
-                                               FontSize="15"
-                                               Opacity="0.7"
-                                               Margin="0,0,7,0"
-                                               VerticalAlignment="Top" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding NoTideText}"
-                                           FontSize="11"
-                                           Opacity="0.75"
-                                           TextWrapping="Wrap" />
-                            </Grid>
-                        </Border>
-
-                        <!-- Datum refusal: water level on another or an undeclared datum isn't applied. -->
-                        <Border IsVisible="{Binding HasDatumNote}"
-                                Background="{DynamicResource DepthWarningSubtleBrush}"
-                                BorderBrush="{DynamicResource DepthWarningBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="8,7">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <ic:FluentIcon Grid.Column="0"
-                                               Icon="Warning"
-                                               IconVariant="Filled"
-                                               FontSize="15"
-                                               Foreground="{DynamicResource DepthWarningBrush}"
-                                               Margin="0,0,7,0"
-                                               VerticalAlignment="Top" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding DatumNoteText}"
-                                           FontSize="11"
-                                           TextWrapping="Wrap"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <!--
-                What the live sonar saw here (#2139): beside the Depth card's
-                official depth, never in place of it.
-            -->
-            <Border IsVisible="{Binding HasSonarDepth}"
-                    AutomationProperties.AutomationId="Pick.Sonar"
-                    AutomationProperties.Name="{x:Static loc:Strings.Pick_Sonar_Title}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,0,0,1"
-                    Padding="0,0,0,8">
-                <StackPanel DataContext="{Binding SonarDepth}" Spacing="6">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{x:Static loc:Strings.Pick_Sonar_Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Border Grid.Column="1"
-                                IsVisible="{Binding NotLive, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
-                                Background="{DynamicResource DepthWarningSubtleBrush}"
-                                BorderBrush="{DynamicResource DepthWarningBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="6,1">
-                            <TextBlock Text="{Binding NotLive}"
-                                       FontSize="11"
-                                       AutomationProperties.AutomationId="Pick.Sonar.NotLive" />
-                        </Border>
-                    </Grid>
-                    <ItemsControl ItemsSource="{Binding Rows}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SonarDepthRow">
-                                <Grid ColumnDefinitions="150,*" Margin="0,1">
-                                    <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
-                                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*">
-                                        <ic:FluentIcon Icon="Warning" IconVariant="Filled" FontSize="13"
-                                                       Foreground="{DynamicResource DepthWarningBrush}"
-                                                       Margin="0,1,4,0"
-                                                       VerticalAlignment="Top"
-                                                       IsVisible="{Binding IsWarning}" />
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Value}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   TextWrapping="Wrap"
-                                                   AutomationProperties.AutomationId="{Binding Id}" />
-                                    </Grid>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Text="{Binding Note}"
-                               FontSize="11"
-                               Opacity="0.75"
-                               TextWrapping="Wrap"
-                               AutomationProperties.AutomationId="Pick.Sonar.Note" />
-                </StackPanel>
-            </Border>
-
-            <!-- Hit list (visible only when more than one feature is at this point) -->
-            <Border BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,0,0,1"
-                    Padding="0,0,0,8"
-                    IsVisible="{Binding ShowHitList}">
-                <StackPanel Spacing="4">
-                    <TextBlock FontSize="10"
-                               FontWeight="Normal"
-                               LetterSpacing="1"
-                               Opacity="0.7"
-                               Text="{Binding Hits.Count, StringFormat={x:Static loc:Strings.Pick_HitListHeader}}" />
-                    <ListBox ItemsSource="{Binding Hits}"
-                             AutomationProperties.AutomationId="PickReport.Hits"
-                             ItemTemplate="{StaticResource HitRowTemplate}"
-                             SelectedItem="{Binding SelectedHit, Mode=TwoWay}"
-                             Classes="accentList"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Padding="0"
-                             MaxHeight="200"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.Styles>
-                            <!-- Rows are named after their feature, not PickHit (#784). -->
-                            <Style Selector="ListBoxItem" x:DataType="vm:PickHit">
-                                <Setter Property="AutomationProperties.Name" Value="{Binding HitListLabel}" />
-                            </Style>
-                        </ListBox.Styles>
-                    </ListBox>
-                </StackPanel>
-            </Border>
-
-            <!-- Identity block: glyph + human name + class pill, with the
-                 technical identity (ID / spec / source) demoted to a single
-                 monospace caption line and a copy action. -->
-            <!-- Stale data (vector-weather.md §7): how old the picked analysis is. -->
-            <TextBlock Text="{Binding StaleNotice}"
-                       IsVisible="{Binding HasStaleNotice}"
-                       AutomationProperties.AutomationId="PickReport.StaleNotice"
-                       AutomationProperties.Name="{Binding StaleNotice}"
-                       FontSize="12"
-                       Foreground="{DynamicResource WarningColor}"
-                       Margin="0,0,0,6"
-                       TextWrapping="Wrap" />
-            <!-- The data's credit from its Library source (#1075): attribution and licence. -->
-            <SelectableTextBlock Text="{Binding DataCredit}"
-                                 IsVisible="{Binding HasDataCredit}"
-                                 AutomationProperties.AutomationId="PickReport.DataCredit"
-                                 AutomationProperties.Name="{x:Static loc:Strings.Library_DataCreditName}"
-                                 FontSize="12"
-                                 Opacity="0.7"
-                                 Margin="0,0,0,6"
-                                 TextWrapping="Wrap" />
-            <!-- An AML feature's provenance strip (#1372, decision 13): the AML
-                 tag, the cell and the protective marking, in place of the spec. -->
-            <Border IsVisible="{Binding HasAml}"
-                    AutomationProperties.AutomationId="PickReport.AmlProvenance"
-                    AutomationProperties.Name="{x:Static loc:Strings.Pick_AmlProvenanceName}"
-                    Background="{DynamicResource MutedBackgroundColor}"
-                    CornerRadius="6"
-                    Padding="8,6"
-                    Margin="0,0,0,8">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <views:AmlTagChip Grid.Column="0"
-                                      Text="{Binding Aml.TagText}"
-                                      ToolTip.Tip="{Binding Aml.TagToolTip}"
-                                      AutomationProperties.AutomationId="PickReport.AmlTag"
-                                      AutomationProperties.Name="{Binding Aml.TagText}" />
-                    <SelectableTextBlock Grid.Column="1"
-                                         Text="{Binding Aml.CellName}"
-                                         AutomationProperties.AutomationId="PickReport.AmlCell"
-                                         FontSize="11"
-                                         FontFamily="{StaticResource MonoFontFamily}"
-                                         Opacity="0.75"
-                                         Margin="8,0"
-                                         VerticalAlignment="Center"
-                                         TextTrimming="CharacterEllipsis" />
-                    <views:AmlMarkingChip Grid.Column="2"
-                                          Marking="{Binding Aml.Marking}"
-                                          IsVisible="{Binding Aml.HasMarking}"
-                                          AutomationProperties.AutomationId="PickReport.AmlMarking"
-                                          AutomationProperties.Name="{Binding Aml.Marking}" />
-                </Grid>
-            </Border>
-            <!-- An AIS target's detail has its name and values, so only what it is shows here. -->
-            <Grid ColumnDefinitions="Auto,*,Auto"
-                  IsVisible="{Binding HasVesselCard}">
-                <ic:FluentIcon Icon="VehicleShip" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1"
-                           Text="{x:Static loc:Strings.Vessels_PickHeader}"
-                           FontSize="12"
-                           VerticalAlignment="Center" />
-                <Button Grid.Column="2"
-                        Classes="panelLink"
-                        Content="{x:Static loc:Strings.Vessels_ShowInVessels}"
-                        AutomationProperties.AutomationId="PickReport.Vessel.ShowInVessels"
-                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselShowInVessels}"
-                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselShowInVessels}"
-                        Command="{Binding VesselCard.ShowInVesselsCommand, FallbackValue={x:Null}}" />
-            </Grid>
-            <Grid ColumnDefinitions="Auto,*,Auto"
-                  IsVisible="{Binding ShowIdentity}">
-                <Border Grid.Column="0"
-                        Width="36" Height="36"
-                        CornerRadius="7"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Top"
-                        IsVisible="{Binding !DrawnAs.HasGlyph, FallbackValue=True}"
-                        Background="{DynamicResource MutedBackgroundColor}">
-                    <ic:FluentIcon Icon="{Binding Glyph}"
-                                   IconVariant="Regular"
-                                   FontSize="22"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                </Border>
-                <!--
-                    The drawn symbol (symbol dictionary R10, #1679): the main
-                    drawn part's glyph on the palette's chart tile, in place of
-                    the generic icon, for a catalogue-portrayed feature.
-                -->
-                <Border Grid.Column="0"
-                        Width="36" Height="36"
-                        CornerRadius="7"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Top"
-                        ClipToBounds="True"
-                        IsVisible="{Binding DrawnAs.HasGlyph, FallbackValue=False}"
-                        Background="{Binding DrawnAs.Tile, FallbackValue={x:Null}}">
-                    <Image Source="{Binding DrawnAs.Glyph, FallbackValue={x:Null}}"
-                           Width="36" Height="36"
-                           Stretch="Uniform"
-                           AutomationProperties.AutomationId="PickReport.Glyph"
-                           AutomationProperties.Name="{Binding DrawnAs.GlyphName, FallbackValue={x:Null}}"
-                           ToolTip.Tip="{Binding DrawnAs.GlyphName, FallbackValue={x:Null}}" />
-                </Border>
-                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                    <WrapPanel Orientation="Horizontal">
-                        <!-- The feature type's name is a term (R9, #1678); a feature's own name is plain. -->
-                        <views:ReferenceTerm Text="{Binding PrimaryLabel}"
-                                             Key="{Binding PrimaryLabelKey}"
-                                             AutomationProperties.AutomationId="Reference.Term"
-                                             FontSize="15"
-                                             FontWeight="SemiBold"
-                                             VerticalAlignment="Center"
-                                             Margin="0,0,6,0" />
-                        <Border IsVisible="{Binding HasSecondaryLabel}"
-                                VerticalAlignment="Center"
-                                CornerRadius="4"
-                                Padding="6,1"
-                                Background="{DynamicResource MutedBackgroundColor}">
-                            <views:ReferenceTerm Text="{Binding SecondaryLabel}"
-                                                 Key="{Binding SecondaryLabelKey}"
-                                                 AutomationProperties.AutomationId="Reference.Term"
-                                                 FontSize="11"
-                                                 Opacity="0.8" />
-                        </Border>
-                    </WrapPanel>
-                    <SelectableTextBlock Text="{Binding IdentityCaption}"
-                                         FontSize="11"
-                                         FontFamily="{StaticResource MonoFontFamily}"
-                                         Opacity="0.6"
-                                         TextWrapping="Wrap" />
-                    <!-- Conversion to the edition that drew the chart gave the feature another type (D10). -->
-                    <TextBlock Text="{Binding ConvertedTypeNote}"
-                               IsVisible="{Binding HasConvertedTypeNote}"
-                               AutomationProperties.AutomationId="PickReport.ConvertedType"
-                               FontSize="11"
+        <!--
+            Pinned compact pick-location strip (lat/lon of the click point).
+            Only this 1-line strip stays pinned; the Depth card, Sonar card,
+            multi-hit list, feature identity, attributes, portrayal/legend, and
+            text cards all scroll naturally together inside AttrScroll.
+        -->
+        <Border DockPanel.Dock="Top"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="0,0,0,1"
+                Padding="12,5,8,5"
+                IsVisible="{Binding HasLocation}">
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <ic:FluentIcon Grid.Column="0"
+                               Icon="Location"
+                               IconVariant="Regular"
+                               FontSize="13"
                                Opacity="0.6"
-                               TextWrapping="Wrap" />
-                    <!-- The product defines no portrayal, so these symbols are ours (issue #937). -->
-                    <TextBlock Text="{Binding PortrayalNote}"
-                               IsVisible="{Binding HasPortrayalNote}"
-                               FontSize="11"
-                               FontStyle="Italic"
-                               Opacity="0.7"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            Spacing="2"
-                            VerticalAlignment="Top">
-                    <!-- The feature type's entry in the Reference tab; F1 too (R9, #1678). -->
-                    <Button Padding="6"
-                            AutomationProperties.AutomationId="PickReport.OpenInReference"
-                            AutomationProperties.Name="{x:Static loc:Strings.Label_OpenInReference}"
-                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OpenInReference}"
-                            AutomationProperties.AcceleratorKey="F1"
-                            Background="Transparent"
-                            Command="{Binding OpenInReferenceCommand}"
-                            IsVisible="{Binding HasFeatureTypeEntry}"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OpenInReference}">
-                        <ic:FluentIcon Icon="BookInformation" IconVariant="Regular" FontSize="16" />
-                    </Button>
-                    <Button Padding="6"
-                            AutomationProperties.AutomationId="PickReport.OpenFeatureInExaminer"
-                            AutomationProperties.Name="{x:Static loc:Strings.Label_OpenInExaminer}"
-                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OpenFeatureInExaminer}"
-                            Background="Transparent"
-                            Command="{Binding OpenFeatureInExaminerCommand}"
-                            IsVisible="{Binding IsExaminerAvailable}"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OpenFeatureInExaminer}">
-                        <ic:FluentIcon Icon="Open" IconVariant="Regular" FontSize="16" />
-                    </Button>
-                    <Button Padding="6"
-                            AutomationProperties.AutomationId="PickReport.CopyIdentity"
-                            AutomationProperties.Name="{x:Static loc:Strings.Label_CopyIdentity}"
-                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CopyIdentity}"
-                            Background="Transparent"
-                            Command="{Binding CopyIdentityCommand}"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CopyIdentity}">
-                        <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="16" />
-                    </Button>
-                </StackPanel>
+                               Margin="0,0,6,0"
+                               VerticalAlignment="Center" />
+                <SelectableTextBlock Grid.Column="1"
+                                     Text="{Binding LocationDisplay}"
+                                     FontFamily="{StaticResource MonoFontFamily}"
+                                     FontSize="12"
+                                     Opacity="0.85"
+                                     VerticalAlignment="Center"
+                                     TextWrapping="Wrap" />
+                <Button Grid.Column="2"
+                        AutomationProperties.AutomationId="PickReport.CopyLocation"
+                        AutomationProperties.Name="{x:Static loc:Strings.Label_CopyLocation}"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CopyLocation}"
+                        VerticalAlignment="Center"
+                        Padding="4"
+                        Margin="4,0,0,0"
+                        Background="Transparent"
+                        Command="{Binding CopyLocationCommand}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CopyLocation}">
+                    <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="14" />
+                </Button>
             </Grid>
+        </Border>
 
-            <!-- While split: which maps draw the feature (split map D11, #1733).
-                 A hidden chip selects the feature's dataset in Datasets. -->
-            <ItemsControl ItemsSource="{Binding ShownIn}"
-                          IsVisible="{Binding HasShownIn}"
-                          AutomationProperties.AutomationId="PickReport.ShownIn">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:PickShownInChip">
-                        <Panel Margin="0,0,6,4">
-                            <Border IsVisible="{Binding IsShown}"
-                                    AutomationProperties.AutomationId="{Binding AutomationId}"
-                                    AutomationProperties.Name="{Binding Text}"
-                                    CornerRadius="10"
-                                    Padding="8,2"
-                                    Background="{DynamicResource AccentBrush}">
-                                <TextBlock Text="{Binding Text}"
-                                           FontSize="11"
-                                           Foreground="White" />
-                            </Border>
-                            <Button IsVisible="{Binding IsHidden}"
-                                    AutomationProperties.AutomationId="{Binding AutomationId}"
-                                    AutomationProperties.Name="{Binding Text}"
-                                    AutomationProperties.HelpText="{x:Static loc:Strings.SplitMap_HiddenInTooltip}"
-                                    ToolTip.Tip="{x:Static loc:Strings.SplitMap_HiddenInTooltip}"
-                                    Command="{Binding Command}"
-                                    CornerRadius="10"
-                                    Padding="8,2"
-                                    MinHeight="0"
-                                    Background="Transparent"
-                                    BorderBrush="{DynamicResource BorderColor}"
-                                    BorderThickness="1">
-                                <TextBlock Text="{Binding Text}" FontSize="11" />
-                            </Button>
-                        </Panel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <!-- Other maps of a split at their own times (D11, step 3). -->
-            <StackPanel Spacing="2"
-                        IsVisible="{Binding HasOtherMaps}"
-                        AutomationProperties.AutomationId="PickReport.OtherMaps">
-                <TextBlock Text="{x:Static loc:Strings.SplitMap_OtherMaps}"
-                           FontSize="10"
-                           LetterSpacing="1"
-                           Opacity="0.7" />
-                <ItemsControl ItemsSource="{Binding OtherMaps}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:PickOtherMapRow">
-                            <TextBlock Text="{Binding Text}"
-                                       AutomationProperties.AutomationId="{Binding AutomationId}"
-                                       FontSize="12" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-
-            <!-- References list (xlink:href targets) -->
-            <Border BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="0,1,0,0"
-                    Padding="0,8,0,0"
-                    IsVisible="{Binding HasReferences}">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="{x:Static loc:Strings.Pick_ReferencesHeader}"
-                               FontSize="10"
-                               FontWeight="Normal"
-                               LetterSpacing="1"
-                               Opacity="0.7" />
-                    <ItemsControl ItemsSource="{Binding References}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="pp:FeatureReference">
-                                <Button Margin="0,1"
-                                        AutomationProperties.AutomationId="PickReport.Reference.Follow"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Tooltip_FollowReference}"
-                                        Padding="6,2"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Left"
-                                        Background="Transparent"
-                                        Command="{Binding $parent[ItemsControl].((vm:PickReportViewModel)DataContext).NavigateCommand}"
-                                        CommandParameter="{Binding}"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_FollowReference}">
-                                    <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
-                                        <Run Text="{Binding Role}" />
-                                        <Run Text=" → " FontWeight="Light" />
-                                        <Run Text="{Binding TargetDisplayName}" FontStyle="Italic" />
-                                    </TextBlock>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-
-        <!-- Scrolling region: station chart (when present) + attributes.
-             The content's width is capped to the panel's own rendered width
-             (PickRoot.Bounds.Width) minus the 24px horizontal scroll padding,
-             so the attribute table (which contains NoWrap cells) can never
-             extend horizontally past the panel. PickRoot's width is sized by
-             the host column and is independent of the content, so the cap
+        <!-- Scrolling region: depth/sonar cards, multi-hit list, identity,
+             station chart, attributes, sections, portrayal & legend, and text
+             cards. The content's width is capped to the panel's own rendered
+             width (PickRoot.Bounds.Width) minus the 24px horizontal scroll
+             padding, so the attribute table (which contains NoWrap cells) can
+             never extend horizontally past the panel. PickRoot's width is sized
+             by the host column and is independent of the content, so the cap
              always resolves and never feeds back into layout — unlike the
              themed ScrollViewer's Viewport.Width, which some control themes do
              not surface to bindings. The cells are vertical-only (no
@@ -1446,11 +797,639 @@
         <ScrollViewer x:Name="AttrScroll"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto"
-                      Padding="12,0,12,12"
-                      IsVisible="{Binding HasDatasetPick}">
-            <StackPanel Spacing="8"
+                      Padding="12,8,12,12">
+            <StackPanel Spacing="10"
                         MaxWidth="{Binding #PickRoot.Bounds.Width, Converter={x:Static conv:WidthInsetConverter.Instance}, ConverterParameter=24}"
                         HorizontalAlignment="Stretch">
+                <!--
+                    Location depth-assimilation card. Collapsed by default into
+                    a compact single-line summary row showing source, optional
+                    Adjusted/Predicted status, and headline depth readout.
+                    Expanding reveals the chart basis line, base/tide breakdown,
+                    depth-over-time chart, and any datum-reconciliation caveat.
+                -->
+                <Border IsVisible="{Binding HasLocationDepthSeries}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="0,0,0,1"
+                        Padding="0,0,0,8">
+                    <StackPanel DataContext="{Binding LocationDepthSeries}">
+                        <!--
+                            Compact tappable header row: chevron + "Depth" +
+                            source indicator + optional Adjusted/Predicted pill
+                            + bold depth readout. The whole row toggles the
+                            detail region on tap or Enter/Space.
+                        -->
+                        <Border Classes="depthHeader"
+                                AutomationProperties.AutomationId="Pick.Depth.Header"
+                                Tapped="OnDepthHeaderTapped"
+                                KeyDown="OnDepthHeaderKeyDown"
+                                Focusable="True"
+                                Cursor="Hand"
+                                AutomationProperties.Name="{x:Static loc:Strings.Pick_Depth_Title}"
+                                ToolTip.Tip="{Binding BaseSourceTooltip}">
+                            <Panel>
+                                <Border Name="DepthHeaderTint"
+                                        Background="{DynamicResource AccentBrush}"
+                                        CornerRadius="4" />
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto"
+                                      Margin="2,5"
+                                      VerticalAlignment="Center">
+                                    <ic:FluentIcon Grid.Column="0"
+                                                   Icon="ChevronDown"
+                                                   IconVariant="Regular"
+                                                   FontSize="13"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding IsExpanded}" />
+                                    <ic:FluentIcon Grid.Column="0"
+                                                   Icon="ChevronRight"
+                                                   IconVariant="Regular"
+                                                   FontSize="13"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding !IsExpanded}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{x:Static loc:Strings.Pick_Depth_Title}"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Margin="6,0,0,0"
+                                               VerticalAlignment="Center" />
+
+                                    <!-- Compact source indicator (colored dot + muted source label). -->
+                                    <StackPanel Grid.Column="2"
+                                                Orientation="Horizontal"
+                                                Spacing="5"
+                                                Margin="8,0,6,0"
+                                                VerticalAlignment="Center">
+                                        <Border Width="6" Height="6"
+                                                CornerRadius="3"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding IsBathymetrySource}"
+                                                Background="{DynamicResource AccentBrush}" />
+                                        <Border Width="6" Height="6"
+                                                CornerRadius="3"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding IsSoundingSource}"
+                                                Background="{DynamicResource DepthWarningBrush}" />
+                                        <Border Width="6" Height="6"
+                                                CornerRadius="3"
+                                                VerticalAlignment="Center"
+                                                IsVisible="{Binding IsChartedAreaSource}"
+                                                Background="{DynamicResource DepthSuccessBrush}" />
+                                        <TextBlock Text="{Binding BaseSourceLabel}"
+                                                   FontSize="11"
+                                                   Opacity="0.65"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <!-- Compact Adjusted / Predicted pill when a water level applies. -->
+                                    <Border Grid.Column="3"
+                                            IsVisible="{Binding HasTide}"
+                                            Background="{DynamicResource AccentSubtleBrush}"
+                                            CornerRadius="8"
+                                            Padding="6,1"
+                                            Margin="0,0,6,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CompactStatusBadge}"
+                                                   FontSize="10"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <!-- Glanceable datum caveat indicator when collapsed. -->
+                                    <Panel Grid.Column="4"
+                                           IsVisible="{Binding !IsExpanded}"
+                                           VerticalAlignment="Center">
+                                        <ic:FluentIcon Icon="Warning"
+                                                       IconVariant="Filled"
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource DepthWarningBrush}"
+                                                       Margin="0,0,6,0"
+                                                       VerticalAlignment="Center"
+                                                       IsVisible="{Binding HasDatumNote}"
+                                                       ToolTip.Tip="{Binding DatumNoteText}" />
+                                    </Panel>
+
+                                    <!-- Prominent headline depth value. -->
+                                    <TextBlock Grid.Column="5"
+                                               Text="{Binding DisplayDepthText}"
+                                               FontSize="15"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource AccentBrush}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Panel>
+                        </Border>
+
+                        <!-- Collapsible detail region (collapsed by default). -->
+                        <StackPanel Spacing="8"
+                                    Margin="0,6,0,0"
+                                    IsVisible="{Binding IsExpanded}">
+                            <!-- How the chart relates to this depth (#1191): "The chart
+                                 shows charted depths". -->
+                            <TextBlock Text="{Binding ChartBasisLine}"
+                                       IsVisible="{Binding HasChartBasisLine}"
+                                       FontSize="12"
+                                       Opacity="0.75"
+                                       TextWrapping="Wrap" />
+
+                            <TextBlock Text="{Binding DepthNowLabel}"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       LetterSpacing="1"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Opacity="0.85"
+                                       TextWrapping="Wrap" />
+
+                            <!--
+                                Base / tide value breakdown. The base row is shown
+                                for every resolved pick (including the tide-less
+                                static case); the tide row appears only when an S-104
+                                grid overlaps. Each label sits directly beside its
+                                value, and the originating file (S-102 surface / S-104
+                                grid) is surfaced on hover of the label to avoid
+                                crowding.
+                            -->
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{x:Static loc:Strings.Pick_Depth_Label_Base}"
+                                                   ToolTip.Tip="{Binding BaseSourceTooltip}"
+                                                   FontSize="12"
+                                                   Opacity="0.7"
+                                                   VerticalAlignment="Center" />
+                                        <SelectableTextBlock Text="{Binding BaseDepthText}"
+                                                             FontSize="13"
+                                                             FontWeight="SemiBold"
+                                                             VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasTide}">
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{x:Static loc:Strings.Pick_Depth_Label_Tide}"
+                                                   ToolTip.Tip="{Binding TideSourceTooltip}"
+                                                   FontSize="12"
+                                                   Opacity="0.7"
+                                                   VerticalAlignment="Center" />
+                                        <SelectableTextBlock Text="{Binding TideNowText}"
+                                                             FontSize="13"
+                                                             VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                                <!-- Predicted water level (#1451, D10): the station, a
+                                     dashed chip, and that it's not a forecast. -->
+                                <StackPanel IsVisible="{Binding IsTidePredicted}"
+                                            HorizontalAlignment="Right"
+                                            Spacing="2"
+                                            AutomationProperties.AutomationId="Pick.Depth.Predicted">
+                                    <Panel HorizontalAlignment="Right">
+                                        <Rectangle Stroke="{DynamicResource BorderColor}"
+                                                   StrokeThickness="1"
+                                                   StrokeDashArray="3,2"
+                                                   RadiusX="3"
+                                                   RadiusY="3" />
+                                        <SelectableTextBlock Text="{Binding TidePredictedText}"
+                                                             Margin="6,1"
+                                                             FontSize="11"
+                                                             FontWeight="SemiBold" />
+                                    </Panel>
+                                    <TextBlock Text="{Binding TidePredictedDetail}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextWrapping="Wrap"
+                                               HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Adjusted depth over time (only when an S-104 grid overlaps). -->
+                            <lvc:CartesianChart IsVisible="{Binding HasTide}"
+                                                MinHeight="200"
+                                                Series="{Binding DepthSeries}"
+                                                XAxes="{Binding TimeAxisArray}"
+                                                YAxes="{Binding DepthAxisArray}"
+                                                Sections="{Binding DepthSections}" />
+
+                            <!-- Uncertainty caption: combined S-102 and S-104 uncertainty. -->
+                            <TextBlock Text="{Binding UncertaintyText}"
+                                       FontSize="11"
+                                       Opacity="0.6"
+                                       IsVisible="{Binding HasUncertainty}" />
+
+                            <!-- No-tide info bar: neutral (non-alarming) explanation
+                                 that the depth is static because no S-104 grid
+                                 overlaps the point. -->
+                            <Border IsVisible="{Binding ShowNoTideInfo}"
+                                    Background="{DynamicResource MutedBackgroundColor}"
+                                    CornerRadius="4"
+                                    Padding="10,8">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <ic:FluentIcon Grid.Column="0"
+                                                   Icon="Info"
+                                                   IconVariant="Filled"
+                                                   FontSize="15"
+                                                   Opacity="0.7"
+                                                   Margin="0,0,7,0"
+                                                   VerticalAlignment="Top" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding NoTideText}"
+                                               FontSize="11"
+                                               Opacity="0.75"
+                                               TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Datum refusal: water level on another or an undeclared datum isn't applied. -->
+                            <Border IsVisible="{Binding HasDatumNote}"
+                                    Background="{DynamicResource DepthWarningSubtleBrush}"
+                                    BorderBrush="{DynamicResource DepthWarningBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="8,7">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <ic:FluentIcon Grid.Column="0"
+                                                   Icon="Warning"
+                                                   IconVariant="Filled"
+                                                   FontSize="15"
+                                                   Foreground="{DynamicResource DepthWarningBrush}"
+                                                   Margin="0,0,7,0"
+                                                   VerticalAlignment="Top" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DatumNoteText}"
+                                               FontSize="11"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!--
+                    What the live sonar saw here (#2139): beside the Depth card's
+                    official depth, never in place of it.
+                -->
+                <Border IsVisible="{Binding HasSonarDepth}"
+                        AutomationProperties.AutomationId="Pick.Sonar"
+                        AutomationProperties.Name="{x:Static loc:Strings.Pick_Sonar_Title}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="0,0,0,1"
+                        Padding="0,0,0,8">
+                    <StackPanel DataContext="{Binding SonarDepth}" Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{x:Static loc:Strings.Pick_Sonar_Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Grid.Column="1"
+                                    IsVisible="{Binding NotLive, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                    Background="{DynamicResource DepthWarningSubtleBrush}"
+                                    BorderBrush="{DynamicResource DepthWarningBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="6,1">
+                                <TextBlock Text="{Binding NotLive}"
+                                           FontSize="11"
+                                           AutomationProperties.AutomationId="Pick.Sonar.NotLive" />
+                            </Border>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SonarDepthRow">
+                                    <Grid ColumnDefinitions="150,*" Margin="0,1">
+                                        <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*">
+                                            <ic:FluentIcon Icon="Warning" IconVariant="Filled" FontSize="13"
+                                                           Foreground="{DynamicResource DepthWarningBrush}"
+                                                           Margin="0,1,4,0"
+                                                           VerticalAlignment="Top"
+                                                           IsVisible="{Binding IsWarning}" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Value}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap"
+                                                       AutomationProperties.AutomationId="{Binding Id}" />
+                                        </Grid>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Note}"
+                                   FontSize="11"
+                                   Opacity="0.75"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="Pick.Sonar.Note" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Dataset/feature pick content (hidden for water-only depth/sonar picks). -->
+                <StackPanel Spacing="8" IsVisible="{Binding HasDatasetPick}">
+                    <!-- Hit list (visible only when more than one feature is at this point) -->
+                    <Border BorderBrush="{DynamicResource BorderColor}"
+                            BorderThickness="0,0,0,1"
+                            Padding="0,0,0,8"
+                            IsVisible="{Binding ShowHitList}">
+                        <StackPanel Spacing="4">
+                            <TextBlock FontSize="10"
+                                       FontWeight="Normal"
+                                       LetterSpacing="1"
+                                       Opacity="0.7"
+                                       Text="{Binding Hits.Count, StringFormat={x:Static loc:Strings.Pick_HitListHeader}}" />
+                            <ListBox ItemsSource="{Binding Hits}"
+                                     AutomationProperties.AutomationId="PickReport.Hits"
+                                     ItemTemplate="{StaticResource HitRowTemplate}"
+                                     SelectedItem="{Binding SelectedHit, Mode=TwoWay}"
+                                     Classes="accentList"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     MaxHeight="200"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.Styles>
+                                    <!-- Rows are named after their feature, not PickHit (#784). -->
+                                    <Style Selector="ListBoxItem" x:DataType="vm:PickHit">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding HitListLabel}" />
+                                    </Style>
+                                </ListBox.Styles>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Identity block: glyph + human name + class pill, with the
+                         technical identity (ID / spec / source) demoted to a single
+                         monospace caption line and a copy action. -->
+                    <!-- Stale data (vector-weather.md §7): how old the picked analysis is. -->
+                    <TextBlock Text="{Binding StaleNotice}"
+                               IsVisible="{Binding HasStaleNotice}"
+                               AutomationProperties.AutomationId="PickReport.StaleNotice"
+                               AutomationProperties.Name="{Binding StaleNotice}"
+                               FontSize="12"
+                               Foreground="{DynamicResource WarningColor}"
+                               Margin="0,0,0,2"
+                               TextWrapping="Wrap" />
+                    <!-- The data's credit from its Library source (#1075): attribution and licence. -->
+                    <SelectableTextBlock Text="{Binding DataCredit}"
+                                         IsVisible="{Binding HasDataCredit}"
+                                         AutomationProperties.AutomationId="PickReport.DataCredit"
+                                         AutomationProperties.Name="{x:Static loc:Strings.Library_DataCreditName}"
+                                         FontSize="12"
+                                         Opacity="0.7"
+                                         Margin="0,0,0,2"
+                                         TextWrapping="Wrap" />
+                    <!-- An AML feature's provenance strip (#1372, decision 13): the AML
+                         tag, the cell and the protective marking, in place of the spec. -->
+                    <Border IsVisible="{Binding HasAml}"
+                            AutomationProperties.AutomationId="PickReport.AmlProvenance"
+                            AutomationProperties.Name="{x:Static loc:Strings.Pick_AmlProvenanceName}"
+                            Background="{DynamicResource MutedBackgroundColor}"
+                            CornerRadius="6"
+                            Padding="8,6">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <views:AmlTagChip Grid.Column="0"
+                                              Text="{Binding Aml.TagText}"
+                                              ToolTip.Tip="{Binding Aml.TagToolTip}"
+                                              AutomationProperties.AutomationId="PickReport.AmlTag"
+                                              AutomationProperties.Name="{Binding Aml.TagText}" />
+                            <SelectableTextBlock Grid.Column="1"
+                                                 Text="{Binding Aml.CellName}"
+                                                 AutomationProperties.AutomationId="PickReport.AmlCell"
+                                                 FontSize="11"
+                                                 FontFamily="{StaticResource MonoFontFamily}"
+                                                 Opacity="0.75"
+                                                 Margin="8,0"
+                                                 VerticalAlignment="Center"
+                                                 TextTrimming="CharacterEllipsis" />
+                            <views:AmlMarkingChip Grid.Column="2"
+                                                  Marking="{Binding Aml.Marking}"
+                                                  IsVisible="{Binding Aml.HasMarking}"
+                                                  AutomationProperties.AutomationId="PickReport.AmlMarking"
+                                                  AutomationProperties.Name="{Binding Aml.Marking}" />
+                        </Grid>
+                    </Border>
+                    <!-- An AIS target's detail has its name and values, so only what it is shows here. -->
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          IsVisible="{Binding HasVesselCard}">
+                        <ic:FluentIcon Icon="VehicleShip" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{x:Static loc:Strings.Vessels_PickHeader}"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="2"
+                                Classes="panelLink"
+                                Content="{x:Static loc:Strings.Vessels_ShowInVessels}"
+                                AutomationProperties.AutomationId="PickReport.Vessel.ShowInVessels"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselShowInVessels}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselShowInVessels}"
+                                Command="{Binding VesselCard.ShowInVesselsCommand, FallbackValue={x:Null}}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          IsVisible="{Binding ShowIdentity}">
+                        <Border Grid.Column="0"
+                                Width="36" Height="36"
+                                CornerRadius="7"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Top"
+                                IsVisible="{Binding !DrawnAs.HasGlyph, FallbackValue=True}"
+                                Background="{DynamicResource MutedBackgroundColor}">
+                            <ic:FluentIcon Icon="{Binding Glyph}"
+                                           IconVariant="Regular"
+                                           FontSize="22"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                        </Border>
+                        <!--
+                            The drawn symbol (symbol dictionary R10, #1679): the main
+                            drawn part's glyph on the palette's chart tile, in place of
+                            the generic icon, for a catalogue-portrayed feature.
+                        -->
+                        <Border Grid.Column="0"
+                                Width="36" Height="36"
+                                CornerRadius="7"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Top"
+                                ClipToBounds="True"
+                                IsVisible="{Binding DrawnAs.HasGlyph, FallbackValue=False}"
+                                Background="{Binding DrawnAs.Tile, FallbackValue={x:Null}}">
+                            <Image Source="{Binding DrawnAs.Glyph, FallbackValue={x:Null}}"
+                                   Width="36" Height="36"
+                                   Stretch="Uniform"
+                                   AutomationProperties.AutomationId="PickReport.Glyph"
+                                   AutomationProperties.Name="{Binding DrawnAs.GlyphName, FallbackValue={x:Null}}"
+                                   ToolTip.Tip="{Binding DrawnAs.GlyphName, FallbackValue={x:Null}}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                            <WrapPanel Orientation="Horizontal">
+                                <!-- The feature type's name is a term (R9, #1678); a feature's own name is plain. -->
+                                <views:ReferenceTerm Text="{Binding PrimaryLabel}"
+                                                     Key="{Binding PrimaryLabelKey}"
+                                                     AutomationProperties.AutomationId="Reference.Term"
+                                                     FontSize="15"
+                                                     FontWeight="SemiBold"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,6,0" />
+                                <Border IsVisible="{Binding HasSecondaryLabel}"
+                                        VerticalAlignment="Center"
+                                        CornerRadius="4"
+                                        Padding="6,1"
+                                        Background="{DynamicResource MutedBackgroundColor}">
+                                    <views:ReferenceTerm Text="{Binding SecondaryLabel}"
+                                                         Key="{Binding SecondaryLabelKey}"
+                                                         AutomationProperties.AutomationId="Reference.Term"
+                                                         FontSize="11"
+                                                         Opacity="0.8" />
+                                </Border>
+                            </WrapPanel>
+                            <SelectableTextBlock Text="{Binding IdentityCaption}"
+                                                 FontSize="11"
+                                                 FontFamily="{StaticResource MonoFontFamily}"
+                                                 Opacity="0.6"
+                                                 TextWrapping="Wrap" />
+                            <!-- Conversion to the edition that drew the chart gave the feature another type (D10). -->
+                            <TextBlock Text="{Binding ConvertedTypeNote}"
+                                       IsVisible="{Binding HasConvertedTypeNote}"
+                                       AutomationProperties.AutomationId="PickReport.ConvertedType"
+                                       FontSize="11"
+                                       Opacity="0.6"
+                                       TextWrapping="Wrap" />
+                            <!-- The product defines no portrayal, so these symbols are ours (issue #937). -->
+                            <TextBlock Text="{Binding PortrayalNote}"
+                                       IsVisible="{Binding HasPortrayalNote}"
+                                       FontSize="11"
+                                       FontStyle="Italic"
+                                       Opacity="0.7"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="2"
+                                    VerticalAlignment="Top">
+                            <!-- The feature type's entry in the Reference tab; F1 too (R9, #1678). -->
+                            <Button Padding="6"
+                                    AutomationProperties.AutomationId="PickReport.OpenInReference"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_OpenInReference}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OpenInReference}"
+                                    AutomationProperties.AcceleratorKey="F1"
+                                    Background="Transparent"
+                                    Command="{Binding OpenInReferenceCommand}"
+                                    IsVisible="{Binding HasFeatureTypeEntry}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OpenInReference}">
+                                <ic:FluentIcon Icon="BookInformation" IconVariant="Regular" FontSize="16" />
+                            </Button>
+                            <Button Padding="6"
+                                    AutomationProperties.AutomationId="PickReport.OpenFeatureInExaminer"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_OpenInExaminer}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OpenFeatureInExaminer}"
+                                    Background="Transparent"
+                                    Command="{Binding OpenFeatureInExaminerCommand}"
+                                    IsVisible="{Binding IsExaminerAvailable}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OpenFeatureInExaminer}">
+                                <ic:FluentIcon Icon="Open" IconVariant="Regular" FontSize="16" />
+                            </Button>
+                            <Button Padding="6"
+                                    AutomationProperties.AutomationId="PickReport.CopyIdentity"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_CopyIdentity}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CopyIdentity}"
+                                    Background="Transparent"
+                                    Command="{Binding CopyIdentityCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_CopyIdentity}">
+                                <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="16" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- While split: which maps draw the feature (split map D11, #1733).
+                         A hidden chip selects the feature's dataset in Datasets. -->
+                    <ItemsControl ItemsSource="{Binding ShownIn}"
+                                  IsVisible="{Binding HasShownIn}"
+                                  AutomationProperties.AutomationId="PickReport.ShownIn">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PickShownInChip">
+                                <Panel Margin="0,0,6,4">
+                                    <Border IsVisible="{Binding IsShown}"
+                                            AutomationProperties.AutomationId="{Binding AutomationId}"
+                                            AutomationProperties.Name="{Binding Text}"
+                                            CornerRadius="10"
+                                            Padding="8,2"
+                                            Background="{DynamicResource AccentBrush}">
+                                        <TextBlock Text="{Binding Text}"
+                                                   FontSize="11"
+                                                   Foreground="White" />
+                                    </Border>
+                                    <Button IsVisible="{Binding IsHidden}"
+                                            AutomationProperties.AutomationId="{Binding AutomationId}"
+                                            AutomationProperties.Name="{Binding Text}"
+                                            AutomationProperties.HelpText="{x:Static loc:Strings.SplitMap_HiddenInTooltip}"
+                                            ToolTip.Tip="{x:Static loc:Strings.SplitMap_HiddenInTooltip}"
+                                            Command="{Binding Command}"
+                                            CornerRadius="10"
+                                            Padding="8,2"
+                                            MinHeight="0"
+                                            Background="Transparent"
+                                            BorderBrush="{DynamicResource BorderColor}"
+                                            BorderThickness="1">
+                                        <TextBlock Text="{Binding Text}" FontSize="11" />
+                                    </Button>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Other maps of a split at their own times (D11, step 3). -->
+                    <StackPanel Spacing="2"
+                                IsVisible="{Binding HasOtherMaps}"
+                                AutomationProperties.AutomationId="PickReport.OtherMaps">
+                        <TextBlock Text="{x:Static loc:Strings.SplitMap_OtherMaps}"
+                                   FontSize="10"
+                                   LetterSpacing="1"
+                                   Opacity="0.7" />
+                        <ItemsControl ItemsSource="{Binding OtherMaps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PickOtherMapRow">
+                                    <TextBlock Text="{Binding Text}"
+                                               AutomationProperties.AutomationId="{Binding AutomationId}"
+                                               FontSize="12" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- References list (xlink:href targets) -->
+                    <Border BorderBrush="{DynamicResource BorderColor}"
+                            BorderThickness="0,1,0,0"
+                            Padding="0,8,0,0"
+                            IsVisible="{Binding HasReferences}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Static loc:Strings.Pick_ReferencesHeader}"
+                                       FontSize="10"
+                                       FontWeight="Normal"
+                                       LetterSpacing="1"
+                                       Opacity="0.7" />
+                            <ItemsControl ItemsSource="{Binding References}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="pp:FeatureReference">
+                                        <Button Margin="0,1"
+                                                AutomationProperties.AutomationId="PickReport.Reference.Follow"
+                                                AutomationProperties.Name="{x:Static loc:Strings.Tooltip_FollowReference}"
+                                                Padding="6,2"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left"
+                                                Background="Transparent"
+                                                Command="{Binding $parent[ItemsControl].((vm:PickReportViewModel)DataContext).NavigateCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_FollowReference}">
+                                            <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Role}" />
+                                                <Run Text=" → " FontWeight="Light" />
+                                                <Run Text="{Binding TargetDisplayName}" FontStyle="Italic" />
+                                            </TextBlock>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                 <!-- A lone warning's card (#932); see WarningCardTemplate. -->
                 <ContentControl IsVisible="{Binding Warnings.HasSingleCard}"
                                 Margin="0,8,0,0"
@@ -1563,167 +1542,15 @@
                 </Border>
 
                 <!--
-                    Drawn as (symbol dictionary R10, #1679): each part the renderer
-                    drew for the selected feature of a catalogue-portrayed product,
-                    read from the stack's display list, as a term that opens its
-                    entry, with its glyph on the palette's chart tile. A fallback
-                    symbol says so. Other products keep their key line below.
+                    Attribute list. Placed above Portrayal & legend so the
+                    picked feature's data leads. When a station chart is shown
+                    we collapse it into an Expander to keep the chart as the
+                    primary focus; otherwise the attributes render inline.
                 -->
                 <Border BorderBrush="{DynamicResource BorderColor}"
                         BorderThickness="0,1,0,0"
                         Padding="0,8,0,0"
-                        AutomationProperties.AutomationId="PickReport.DrawnAs"
-                        AutomationProperties.Name="{x:Static loc:Strings.Pick_DrawnAsName}"
-                        IsVisible="{Binding DrawnAs.HasParts, FallbackValue=False}">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="{x:Static loc:Strings.Pick_DrawnAsHeading}"
-                                   FontSize="10"
-                                   FontWeight="Normal"
-                                   LetterSpacing="1"
-                                   Opacity="0.7" />
-                        <ItemsControl ItemsSource="{Binding DrawnAs.Parts, FallbackValue={x:Null}}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:PickDrawnPartViewModel">
-                                    <Grid ColumnDefinitions="Auto,*"
-                                          RowDefinitions="Auto,Auto"
-                                          MinHeight="26"
-                                          AutomationProperties.AutomationId="PickReport.DrawnAs.Part"
-                                          AutomationProperties.Name="{Binding AccessibleName}"
-                                          AutomationProperties.HelpText="{Binding HelpText}"
-                                          ToolTip.Tip="{Binding HelpText}">
-                                        <Border Grid.Column="0"
-                                                Grid.RowSpan="2"
-                                                Background="{Binding Tile}"
-                                                CornerRadius="3"
-                                                Width="24"
-                                                Height="24"
-                                                Margin="0,0,8,0"
-                                                VerticalAlignment="Top"
-                                                AutomationProperties.AccessibilityView="Raw">
-                                            <Image Source="{Binding Glyph}"
-                                                   Width="24"
-                                                   Height="24"
-                                                   IsVisible="{Binding HasGlyph}"
-                                                   Stretch="Uniform" />
-                                        </Border>
-                                        <views:ReferenceTerm Grid.Column="1"
-                                                             Text="{Binding Label}"
-                                                             Key="{Binding Key}"
-                                                             FontSize="12"
-                                                             VerticalAlignment="Center"
-                                                             AutomationProperties.AutomationId="Reference.Term"
-                                                             TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1"
-                                                   Grid.Row="1"
-                                                   IsVisible="{Binding IsFallback}"
-                                                   Text="{Binding FallbackNote}"
-                                                   AutomationProperties.AutomationId="PickReport.DrawnAs.Fallback"
-                                                   FontSize="11.5"
-                                                   Opacity="0.75"
-                                                   TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <!--
-                            Why this symbol (symbol dictionary R11, #1680): each part's
-                            reason, the rule's conditions that hold for the feature's
-                            values and the display settings, folded by default. The
-                            main part's reason is in full; each other part is one line
-                            naming it, its reason folded underneath (D5).
-                        -->
-                        <Expander IsVisible="{Binding DrawnAs.HasReasons, FallbackValue=False}"
-                                  IsExpanded="{Binding DrawnAs.WhyExpanded, Mode=TwoWay, FallbackValue=False}"
-                                  Header="{x:Static loc:Strings.Pick_WhyThisSymbol}"
-                                  AutomationProperties.AutomationId="PickReport.WhyThisSymbol"
-                                  AutomationProperties.Name="{x:Static loc:Strings.Pick_WhyThisSymbol}"
-                                  HorizontalAlignment="Stretch">
-                            <ItemsControl ItemsSource="{Binding DrawnAs.Parts, FallbackValue={x:Null}}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:PickDrawnPartViewModel">
-                                        <StackPanel Spacing="2" Margin="0,2">
-                                            <StackPanel Spacing="2" IsVisible="{Binding ShowsReasonInFull}">
-                                                <views:ReferenceTerm Text="{Binding Label}"
-                                                                     Key="{Binding Key}"
-                                                                     FontSize="12"
-                                                                     FontWeight="SemiBold"
-                                                                     AutomationProperties.AutomationId="Reference.Term"
-                                                                     TextWrapping="Wrap" />
-                                                <ContentControl Content="{Binding Reason}" />
-                                            </StackPanel>
-                                            <Expander IsVisible="{Binding ShowsReasonFolded}"
-                                                      IsExpanded="{Binding ReasonExpanded, Mode=TwoWay}"
-                                                      AutomationProperties.AutomationId="PickReport.WhyThisSymbol.Part"
-                                                      AutomationProperties.Name="{x:Static loc:Strings.Pick_Why_PartFold}"
-                                                      AutomationProperties.HelpText="{Binding Label}"
-                                                      HorizontalAlignment="Stretch">
-                                                <Expander.Header>
-                                                    <views:ReferenceTerm Text="{Binding Label}"
-                                                                         Key="{Binding Key}"
-                                                                         FontSize="12"
-                                                                         AutomationProperties.AutomationId="Reference.Term"
-                                                                         TextWrapping="Wrap" />
-                                                </Expander.Header>
-                                                <ContentControl Content="{Binding Reason}" />
-                                            </Expander>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                                <ItemsControl.DataTemplates>
-                                    <DataTemplate DataType="vm:PickReasonViewModel">
-                                        <StackPanel Spacing="1"
-                                                    AutomationProperties.AutomationId="PickReport.WhyThisSymbol.Reason"
-                                                    AutomationProperties.Name="{x:Static loc:Strings.Pick_Why_ReasonName}"
-                                                    AutomationProperties.HelpText="{Binding HelpText}">
-                                            <ItemsControl ItemsSource="{Binding Lines}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="crs:TermText">
-                                                        <views:ReferenceTermText Terms="{Binding}"
-                                                                                 FontSize="11.5"
-                                                                                 TextWrapping="Wrap" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <TextBlock Text="{Binding Note}"
-                                                       IsVisible="{Binding HasNote}"
-                                                       AutomationProperties.AutomationId="PickReport.WhyThisSymbol.Note"
-                                                       FontSize="11"
-                                                       FontStyle="Italic"
-                                                       Opacity="0.7"
-                                                       TextWrapping="Wrap" />
-                                            <ItemsControl ItemsSource="{Binding Settings}" IsVisible="{Binding HasSettings}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:PickReasonSettingViewModel">
-                                                        <Button Classes="whyLink"
-                                                                AutomationProperties.AutomationId="PickReport.WhyThisSymbol.ChangeSetting"
-                                                                AutomationProperties.Name="{Binding Label}"
-                                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ReferenceChangeInSettings}"
-                                                                Command="{Binding ChangeCommand}">
-                                                            <TextBlock Text="{Binding Label}"
-                                                                       FontSize="11.5"
-                                                                       TextWrapping="Wrap"
-                                                                       Foreground="{DynamicResource AccentBrush}" />
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.DataTemplates>
-                            </ItemsControl>
-                        </Expander>
-                    </StackPanel>
-                </Border>
-
-                <!--
-                    Attribute list. When a station chart is shown
-                    we collapse it into an Expander to keep the
-                    chart as the primary focus; otherwise the
-                    attributes render inline as before.
-                -->
-                <Border BorderBrush="{DynamicResource BorderColor}"
-                        BorderThickness="0,1,0,0"
-                        Padding="0,8,0,0"
+                        AutomationProperties.AutomationId="PickReport.Attributes"
                         IsVisible="{Binding ShowInlineAttributes}">
                     <StackPanel Spacing="4">
                         <TextBlock Text="{x:Static loc:Strings.Pick_AttributesHeading}"
@@ -1761,79 +1588,6 @@
                                        VerticalAlignment="Center"
                                        TextWrapping="Wrap" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <!--
-                    Key (#1410, legends design note D3, D16): the Legend row each
-                    picked feature is drawn with, glyph on the chart-background
-                    tile as in the Legend tab, and In legend, which switches to
-                    the Legend tab, expands the section and rings the row.
-                -->
-                <Border BorderBrush="{DynamicResource BorderColor}"
-                        BorderThickness="0,1,0,0"
-                        Padding="0,8,0,0"
-                        AutomationProperties.AutomationId="PickReport.LegendKey"
-                        IsVisible="{Binding HasLegendKey}">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="{x:Static loc:Strings.Pick_LegendKeyHeading}"
-                                   FontSize="10"
-                                   FontWeight="Normal"
-                                   LetterSpacing="1"
-                                   Opacity="0.7" />
-                        <ItemsControl ItemsSource="{Binding LegendKey}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:PickLegendKeyLine">
-                                    <Grid ColumnDefinitions="Auto,*,Auto"
-                                          MinHeight="22"
-                                          AutomationProperties.AutomationId="PickReport.LegendKey.Line"
-                                          AutomationProperties.Name="{Binding Text}">
-                                        <Border Grid.Column="0"
-                                                Background="{Binding Row.Tile}"
-                                                CornerRadius="3"
-                                                Width="28"
-                                                Height="16"
-                                                Margin="0,0,8,0"
-                                                VerticalAlignment="Center"
-                                                AutomationProperties.AccessibilityView="Raw">
-                                            <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <Border Width="18"
-                                                        Height="10"
-                                                        CornerRadius="2"
-                                                        BorderThickness="1"
-                                                        BorderBrush="{DynamicResource BorderColor}"
-                                                        Background="{Binding Row.Swatch}"
-                                                        IsVisible="{Binding Row.IsSwatch}" />
-                                                <Image Source="{Binding Row.Glyph}"
-                                                       MaxWidth="26"
-                                                       MaxHeight="14"
-                                                       IsVisible="{Binding Row.HasGlyph}"
-                                                       Stretch="Uniform" />
-                                            </Panel>
-                                        </Border>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Text}"
-                                                   FontSize="12"
-                                                   VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <Button Grid.Column="2"
-                                                Padding="6,0"
-                                                Margin="8,0,0,0"
-                                                Background="Transparent"
-                                                VerticalAlignment="Center"
-                                                AutomationProperties.AutomationId="Legend.Row.InLegend"
-                                                AutomationProperties.Name="{Binding InLegendName}"
-                                                ToolTip.Tip="{Binding InLegendName}"
-                                                Command="{Binding ShowInLegendCommand}">
-                                            <TextBlock Text="{x:Static loc:Strings.Pick_InLegend}"
-                                                       FontSize="11.5"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource PrimaryColor}" />
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
                     </StackPanel>
                 </Border>
 
@@ -1888,6 +1642,240 @@
                                    FontStyle="Italic"
                                    Opacity="0.6"
                                    IsVisible="{Binding !HasAttributes}" />
+                    </StackPanel>
+                </Expander>
+
+                <!--
+                    Portrayal & legend: groups Drawn as (symbol dictionary R10,
+                    #1679), Why this symbol (R11, #1680), and Key / In legend
+                    (#1410, D3/D16) into a single collapsible section below
+                    Attributes, collapsed by default so primary feature data
+                    leads.
+                -->
+                <Expander IsVisible="{Binding HasPortrayalOrLegend}"
+                          IsExpanded="{Binding PortrayalExpanded, Mode=TwoWay}"
+                          AutomationProperties.AutomationId="PickReport.Portrayal"
+                          AutomationProperties.Name="{x:Static loc:Strings.Pick_PortrayalHeading}"
+                          HorizontalAlignment="Stretch">
+                    <Expander.Header>
+                        <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
+                            <TextBlock Grid.Column="0"
+                                       Text="{x:Static loc:Strings.Pick_PortrayalHeading}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding PortrayalSummary}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource MutedColor}"
+                                       Margin="8,0,0,0"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </Expander.Header>
+                    <StackPanel Spacing="8">
+                        <!-- Drawn as (symbol dictionary R10, #1679) -->
+                        <Border AutomationProperties.AutomationId="PickReport.DrawnAs"
+                                AutomationProperties.Name="{x:Static loc:Strings.Pick_DrawnAsName}"
+                                IsVisible="{Binding DrawnAs.HasParts, FallbackValue=False}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{x:Static loc:Strings.Pick_DrawnAsHeading}"
+                                           FontSize="10"
+                                           FontWeight="Normal"
+                                           LetterSpacing="1"
+                                           Opacity="0.7" />
+                                <ItemsControl ItemsSource="{Binding DrawnAs.Parts, FallbackValue={x:Null}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PickDrawnPartViewModel">
+                                            <Grid ColumnDefinitions="Auto,*"
+                                                  RowDefinitions="Auto,Auto"
+                                                  MinHeight="26"
+                                                  AutomationProperties.AutomationId="PickReport.DrawnAs.Part"
+                                                  AutomationProperties.Name="{Binding AccessibleName}"
+                                                  AutomationProperties.HelpText="{Binding HelpText}"
+                                                  ToolTip.Tip="{Binding HelpText}">
+                                                <Border Grid.Column="0"
+                                                        Grid.RowSpan="2"
+                                                        Background="{Binding Tile}"
+                                                        CornerRadius="3"
+                                                        Width="24"
+                                                        Height="24"
+                                                        Margin="0,0,8,0"
+                                                        VerticalAlignment="Top"
+                                                        AutomationProperties.AccessibilityView="Raw">
+                                                    <Image Source="{Binding Glyph}"
+                                                           Width="24"
+                                                           Height="24"
+                                                           IsVisible="{Binding HasGlyph}"
+                                                           Stretch="Uniform" />
+                                                </Border>
+                                                <views:ReferenceTerm Grid.Column="1"
+                                                                     Text="{Binding Label}"
+                                                                     Key="{Binding Key}"
+                                                                     FontSize="12"
+                                                                     VerticalAlignment="Center"
+                                                                     AutomationProperties.AutomationId="Reference.Term"
+                                                                     TextWrapping="Wrap" />
+                                                <TextBlock Grid.Column="1"
+                                                           Grid.Row="1"
+                                                           IsVisible="{Binding IsFallback}"
+                                                           Text="{Binding FallbackNote}"
+                                                           AutomationProperties.AutomationId="PickReport.DrawnAs.Fallback"
+                                                           FontSize="11.5"
+                                                           Opacity="0.75"
+                                                           TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <!-- Why this symbol (symbol dictionary R11, #1680) -->
+                                <Expander IsVisible="{Binding DrawnAs.HasReasons, FallbackValue=False}"
+                                          IsExpanded="{Binding DrawnAs.WhyExpanded, Mode=TwoWay, FallbackValue=False}"
+                                          Header="{x:Static loc:Strings.Pick_WhyThisSymbol}"
+                                          AutomationProperties.AutomationId="PickReport.WhyThisSymbol"
+                                          AutomationProperties.Name="{x:Static loc:Strings.Pick_WhyThisSymbol}"
+                                          HorizontalAlignment="Stretch">
+                                    <ItemsControl ItemsSource="{Binding DrawnAs.Parts, FallbackValue={x:Null}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PickDrawnPartViewModel">
+                                                <StackPanel Spacing="2" Margin="0,2">
+                                                    <StackPanel Spacing="2" IsVisible="{Binding ShowsReasonInFull}">
+                                                        <views:ReferenceTerm Text="{Binding Label}"
+                                                                             Key="{Binding Key}"
+                                                                             FontSize="12"
+                                                                             FontWeight="SemiBold"
+                                                                             AutomationProperties.AutomationId="Reference.Term"
+                                                                             TextWrapping="Wrap" />
+                                                        <ContentControl Content="{Binding Reason}" />
+                                                    </StackPanel>
+                                                    <Expander IsVisible="{Binding ShowsReasonFolded}"
+                                                              IsExpanded="{Binding ReasonExpanded, Mode=TwoWay}"
+                                                              AutomationProperties.AutomationId="PickReport.WhyThisSymbol.Part"
+                                                              AutomationProperties.Name="{x:Static loc:Strings.Pick_Why_PartFold}"
+                                                              AutomationProperties.HelpText="{Binding Label}"
+                                                              HorizontalAlignment="Stretch">
+                                                        <Expander.Header>
+                                                            <views:ReferenceTerm Text="{Binding Label}"
+                                                                                 Key="{Binding Key}"
+                                                                                 FontSize="12"
+                                                                                 AutomationProperties.AutomationId="Reference.Term"
+                                                                                 TextWrapping="Wrap" />
+                                                        </Expander.Header>
+                                                        <ContentControl Content="{Binding Reason}" />
+                                                    </Expander>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                        <ItemsControl.DataTemplates>
+                                            <DataTemplate DataType="vm:PickReasonViewModel">
+                                                <StackPanel Spacing="1"
+                                                            AutomationProperties.AutomationId="PickReport.WhyThisSymbol.Reason"
+                                                            AutomationProperties.Name="{x:Static loc:Strings.Pick_Why_ReasonName}"
+                                                            AutomationProperties.HelpText="{Binding HelpText}">
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="crs:TermText">
+                                                                <views:ReferenceTermText Terms="{Binding}"
+                                                                                         FontSize="11.5"
+                                                                                         TextWrapping="Wrap" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Text="{Binding Note}"
+                                                               IsVisible="{Binding HasNote}"
+                                                               AutomationProperties.AutomationId="PickReport.WhyThisSymbol.Note"
+                                                               FontSize="11"
+                                                               FontStyle="Italic"
+                                                               Opacity="0.7"
+                                                               TextWrapping="Wrap" />
+                                                    <ItemsControl ItemsSource="{Binding Settings}" IsVisible="{Binding HasSettings}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:PickReasonSettingViewModel">
+                                                                <Button Classes="whyLink"
+                                                                        AutomationProperties.AutomationId="PickReport.WhyThisSymbol.ChangeSetting"
+                                                                        AutomationProperties.Name="{Binding Label}"
+                                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ReferenceChangeInSettings}"
+                                                                        Command="{Binding ChangeCommand}">
+                                                                    <TextBlock Text="{Binding Label}"
+                                                                               FontSize="11.5"
+                                                                               TextWrapping="Wrap"
+                                                                               Foreground="{DynamicResource AccentBrush}" />
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.DataTemplates>
+                                    </ItemsControl>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Key (#1410, legends design note D3, D16) -->
+                        <Border AutomationProperties.AutomationId="PickReport.LegendKey"
+                                IsVisible="{Binding HasLegendKey}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{x:Static loc:Strings.Pick_LegendKeyHeading}"
+                                           FontSize="10"
+                                           FontWeight="Normal"
+                                           LetterSpacing="1"
+                                           Opacity="0.7" />
+                                <ItemsControl ItemsSource="{Binding LegendKey}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PickLegendKeyLine">
+                                            <Grid ColumnDefinitions="Auto,*,Auto"
+                                                  MinHeight="22"
+                                                  AutomationProperties.AutomationId="PickReport.LegendKey.Line"
+                                                  AutomationProperties.Name="{Binding Text}">
+                                                <Border Grid.Column="0"
+                                                        Background="{Binding Row.Tile}"
+                                                        CornerRadius="3"
+                                                        Width="28"
+                                                        Height="16"
+                                                        Margin="0,0,8,0"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AccessibilityView="Raw">
+                                                    <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Border Width="18"
+                                                                Height="10"
+                                                                CornerRadius="2"
+                                                                BorderThickness="1"
+                                                                BorderBrush="{DynamicResource BorderColor}"
+                                                                Background="{Binding Row.Swatch}"
+                                                                IsVisible="{Binding Row.IsSwatch}" />
+                                                        <Image Source="{Binding Row.Glyph}"
+                                                               MaxWidth="26"
+                                                               MaxHeight="14"
+                                                               IsVisible="{Binding Row.HasGlyph}"
+                                                               Stretch="Uniform" />
+                                                    </Panel>
+                                                </Border>
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding Text}"
+                                                           FontSize="12"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="2"
+                                                        Padding="6,0"
+                                                        Margin="8,0,0,0"
+                                                        Background="Transparent"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AutomationId="Legend.Row.InLegend"
+                                                        AutomationProperties.Name="{Binding InLegendName}"
+                                                        ToolTip.Tip="{Binding InLegendName}"
+                                                        Command="{Binding ShowInLegendCommand}">
+                                                    <TextBlock Text="{x:Static loc:Strings.Pick_InLegend}"
+                                                               FontSize="11.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PrimaryColor}" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Expander>
 
@@ -2386,6 +2374,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

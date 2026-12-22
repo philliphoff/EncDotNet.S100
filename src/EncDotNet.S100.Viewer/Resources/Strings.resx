@@ -1121,6 +1121,22 @@
     <value>Drawn as</value>
     <comment>Accessible name of Object information's Drawn as section (symbol dictionary R10)</comment>
   </data>
+  <data name="Pick_PortrayalHeading" xml:space="preserve">
+    <value>Portrayal &amp; legend</value>
+    <comment>Header for the collapsed expander grouping Drawn as, Why this symbol, and Key in Object information.</comment>
+  </data>
+  <data name="Pick_Portrayal_MainPlusMoreFormat" xml:space="preserve">
+    <value>{0} +{1}</value>
+    <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has a main symbol id and additional drawn parts: {0} main symbol id, {1} remaining part count.</comment>
+  </data>
+  <data name="Pick_Portrayal_OnePart" xml:space="preserve">
+    <value>1 part</value>
+    <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has one drawn part without a symbol id.</comment>
+  </data>
+  <data name="Pick_Portrayal_ManyPartsFormat" xml:space="preserve">
+    <value>{0} parts</value>
+    <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has multiple drawn parts without a main symbol id: {0} part count.</comment>
+  </data>
   <data name="Pick_DrawnAs_ItemFormat" xml:space="preserve">
     <value>{0} · {1}</value>
     <comment>A drawn symbol, line style or area fill: {0} its id (BCNLAT21), {1} what the catalogue says it shows</comment>
@@ -1307,6 +1323,14 @@
   <data name="Pick_Depth_Title" xml:space="preserve">
     <value>Depth</value>
     <comment>Header for the location depth-assimilation card in the pick report.</comment>
+  </data>
+  <data name="Pick_Depth_CompactAdjusted" xml:space="preserve">
+    <value>Adjusted</value>
+    <comment>Compact status badge on the collapsed Depth row when an S-104 water level adjusts the charted depth.</comment>
+  </data>
+  <data name="Pick_Depth_CompactPredicted" xml:space="preserve">
+    <value>Predicted</value>
+    <comment>Compact status badge on the collapsed Depth row when a harmonic tide prediction adjusts the charted depth.</comment>
   </data>
   <data name="Pick_Depth_Series_TideAdjusted" xml:space="preserve">
     <value>Adjusted depth</value>

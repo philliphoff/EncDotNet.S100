@@ -386,9 +386,19 @@ public sealed class LegendLinkTests : IDisposable
         report.SetPicks([scene.FrontHit("front-9")]);
         using var host = ViewHost.Show(new PickReportView { DataContext = report }, width: 420, height: 900);
 
+        Assert.False(host.IsShown("PickReport.Portrayal"));
         Assert.False(host.IsShown("PickReport.LegendKey"));
 
         report.SetPicks([scene.WaveHit("1.2")]);
+        host.Settle();
+
+        var portrayal = host.Find<Expander>("PickReport.Portrayal");
+        Assert.True(host.IsShown("PickReport.Portrayal"));
+        Assert.False(portrayal.IsExpanded);
+        Assert.Equal("In legend", report.PortrayalSummary);
+        Assert.False(host.IsShown("PickReport.LegendKey"));
+
+        portrayal.IsExpanded = true;
         host.Settle();
 
         Assert.True(host.IsShown("PickReport.LegendKey"));

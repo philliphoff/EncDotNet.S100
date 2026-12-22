@@ -458,6 +458,11 @@ public sealed class PickWhyThisSymbolTests
         host.Settle();
 
         Assert.True(scene.DrawnAs.HasReasons);
+        var portrayal = host.Find<Expander>("PickReport.Portrayal");
+        Assert.False(portrayal.IsExpanded);
+        portrayal.IsExpanded = true;
+        host.Settle();
+
         var why = host.Find<Expander>("PickReport.WhyThisSymbol");
         Assert.True(host.IsShown("PickReport.WhyThisSymbol"));
         Assert.Equal("Why this symbol", AutomationProperties.GetName(why));
