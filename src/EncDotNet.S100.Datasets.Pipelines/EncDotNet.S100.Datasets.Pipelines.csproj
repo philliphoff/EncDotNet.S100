@@ -8,6 +8,8 @@
   <ItemGroup>
     <!-- Read the ISO 8211 envelope (DSID/PRSP) directly for .000 product detection. -->
     <PackageReference Include="EncDotNet.Iso8211" />
+    <!-- Overlap of S-101 data coverages (S-158:98 98_3003). -->
+    <PackageReference Include="NetTopologySuite" />
   </ItemGroup>
 
   <ItemGroup>

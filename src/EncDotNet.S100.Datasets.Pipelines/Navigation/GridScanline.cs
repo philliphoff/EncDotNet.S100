@@ -27,7 +27,6 @@ internal static class GridScanline
     /// <returns>The runs, row by row.</returns>
     public static List<Run> Runs(IReadOnlyList<IReadOnlyList<GeoPosition>> rings, WaterMaskGrid grid)
     {
-        var result = new List<Run>();
         List<double>?[]? crossings = null;
         foreach (var ring in rings)
         {
@@ -42,12 +41,41 @@ internal static class GridScanline
             }
         }
 
+        return ToRuns(crossings, grid.Rows, grid.Columns);
+    }
+
+    /// <summary>
+    /// The runs of grid points inside rings given in grid indexes: X counts
+    /// columns and Y rows. For grids that aren't in WGS-84, whose rings the
+    /// caller converts.
+    /// </summary>
+    /// <param name="rings">The rings, exterior and interior together (even-odd).</param>
+    /// <param name="rows">The number of rows.</param>
+    /// <param name="columns">The number of columns.</param>
+    /// <returns>The runs, by row.</returns>
+    public static List<Run> Runs(IReadOnlyList<IReadOnlyList<(double X, double Y)>> rings, int rows, int columns)
+    {
+        List<double>?[]? crossings = null;
+        foreach (var ring in rings)
+        {
+            for (int k = 0, j = ring.Count - 1; k < ring.Count; j = k++)
+            {
+                AddCrossings(ring[j].X, ring[j].Y, ring[k].X, ring[k].Y, rows, ref crossings);
+            }
+        }
+
+        return ToRuns(crossings, rows, columns);
+    }
+
+    private static List<Run> ToRuns(List<double>?[]? crossings, int rows, int columns)
+    {
+        var result = new List<Run>();
         if (crossings is null)
         {
             return result;
         }
 
-        for (var row = 0; row < grid.Rows; row++)
+        for (var row = 0; row < rows; row++)
         {
             if (crossings[row] is not { Count: >= 2 } xs)
             {
@@ -58,7 +86,7 @@ internal static class GridScanline
             for (var k = 0; k + 1 < xs.Count; k += 2)
             {
                 var from = Math.Max(0, (int)Math.Ceiling(xs[k]));
-                var to = Math.Min(grid.Columns - 1, (int)Math.Ceiling(xs[k + 1]) - 1);
+                var to = Math.Min(columns - 1, (int)Math.Ceiling(xs[k + 1]) - 1);
                 if (from <= to)
                 {
                     result.Add(new Run(row, from, to));
@@ -117,6 +145,13 @@ internal static class GridScanline
     {
         var ya = (a.Latitude - grid.South) / grid.LatitudeStep;
         var yb = (b.Latitude - grid.South) / grid.LatitudeStep;
+        var xa = Wrap(a.Longitude - grid.West) / grid.LongitudeStep;
+        var xb = xa + (Wrap(b.Longitude - a.Longitude) / grid.LongitudeStep);
+        AddCrossings(xa, ya, xb, yb, grid.Rows, ref crossings);
+    }
+
+    private static void AddCrossings(double xa, double ya, double xb, double yb, int rows, ref List<double>?[]? crossings)
+    {
         if (ya == yb)
         {
             return;
@@ -124,15 +159,13 @@ internal static class GridScanline
 
         // Rows r with min <= r < max, so a vertex on a row counts once.
         var first = Math.Max(0, (int)Math.Ceiling(Math.Min(ya, yb)));
-        var last = Math.Min(grid.Rows - 1, (int)Math.Ceiling(Math.Max(ya, yb)) - 1);
+        var last = Math.Min(rows - 1, (int)Math.Ceiling(Math.Max(ya, yb)) - 1);
         if (first > last)
         {
             return;
         }
 
-        var xa = Wrap(a.Longitude - grid.West) / grid.LongitudeStep;
-        var xb = xa + (Wrap(b.Longitude - a.Longitude) / grid.LongitudeStep);
-        crossings ??= new List<double>?[grid.Rows];
+        crossings ??= new List<double>?[rows];
         for (var row = first; row <= last; row++)
         {
             var t = (row - ya) / (yb - ya);
