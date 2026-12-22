@@ -29,6 +29,12 @@ public interface IAisSession<out TOptions>
     /// Waits until the host changes the filter, and returns the new one. Use it
     /// when the provider's source takes a query area, to ask again.
     /// </summary>
+    /// <remarks>
+    /// It waits for a filter other than the one the provider last read, from
+    /// <see cref="Filter"/> or an earlier wait, so a change that comes while the
+    /// provider isn't waiting is returned at once rather than missed. Several
+    /// changes in a row return the latest.
+    /// </remarks>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>The new filter.</returns>
     Task<AisFilter> WaitForFilterChangeAsync(CancellationToken cancellationToken);
