@@ -38,7 +38,7 @@
         <S123:name>Wrapped station</S123:name>
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
-      <S123:theContactDetails xlink:href="#CONT.1"/>
+      <S123:theContactDetails xlink:href="#CONT.1" xlink:title="ServiceContact"/>
       <S123:geometry>
         <S100:pointProperty>
           <S100:Point gml:id="RS.1.P" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">

@@ -108,9 +108,6 @@ internal static class S411DatasetReader
 
         var features = new List<S411Feature>();
 
-        // Resolve geometry given by reference before parsing it
-        // (S-100 Part 10b §10b-10.1.4).
-        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // NWS and NIC write longitude first. The dataset-level axis-order
         // check (issues #760, #650) decides once for the whole dataset: a
@@ -118,6 +115,12 @@ internal static class S411DatasetReader
         // the other anchor. Every ring, including those lying wholly within
         // ±90° longitude, is then read the same way.
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
+
+        // Note how the dataset is encoded, then resolve geometry given by
+        // reference before parsing it (S-100 Part 10b §10b-10.1.4), which
+        // copies geometry within the document.
+        var encoding = GmlEncodingInspection.Inspect(root, axisOrder, usesS100Profile: false);
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Operational S-411 producers (e.g. the Canadian Ice Service) frequently
         // emit every feature with the same gml:id ("seaice.None"). The geometry
@@ -151,6 +154,7 @@ internal static class S411DatasetReader
             SourceDocument = doc,
             AxisOrder = axisAssessment,
             UnresolvedGeometryReferences = unresolvedGeometryReferences,
+            Encoding = encoding,
         };
     }
 
@@ -254,14 +258,17 @@ internal static class S411DatasetReader
         }
 
         var features = new List<S411Feature>();
-        // Resolve geometry given by reference before parsing it
-        // (S-100 Part 10b §10b-10.1.4).
-        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
 
         // Decide the axis order once for the whole dataset (issues #760,
         // #650): a latitude beyond ±90° proves longitude first; the
         // gml:Envelope is the other anchor.
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
+
+        // Note how the dataset is encoded, then resolve geometry given by
+        // reference before parsing it (S-100 Part 10b §10b-10.1.4), which
+        // copies geometry within the document.
+        var encoding = GmlEncodingInspection.Inspect(root, axisOrder);
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
         foreach (var memberContainer in EnumerateMembers(root, datasetNs))
         {
             foreach (var element in memberContainer.Elements())
@@ -281,6 +288,7 @@ internal static class S411DatasetReader
             SourceDocument = doc,
             AxisOrder = axisAssessment,
             UnresolvedGeometryReferences = unresolvedGeometryReferences,
+            Encoding = encoding,
         };
     }
 

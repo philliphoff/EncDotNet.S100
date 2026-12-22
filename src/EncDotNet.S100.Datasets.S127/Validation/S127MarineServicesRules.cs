@@ -51,60 +51,15 @@ namespace EncDotNet.S100.Datasets.S127.Validation;
 ///     </description>
 ///   </item>
 /// </list>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S127MarineServicesRules
 {
-    /// <summary>
-    /// <c>S127-R-12.1</c> — Every feature's geometry coordinates must
-    /// lie within the WGS-84 ranges: latitude in [-90, +90] and
-    /// longitude in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded; S-127 Edition 2.0.0 inherits this
-    /// CRS. Features without geometry carry an empty
-    /// <see cref="IS127Feature.Coordinates"/> array and therefore
-    /// trivially pass this rule; information types such as
-    /// <see cref="S127Authority"/> have no geometry and are out of scope.
-    /// </remarks>
-    public static IValidationRule<S127MarineServicesDataset> WgsLatLonInRange { get; } =
-        ValidationRuleBuilder.RuleFor<S127MarineServicesDataset>("S127-R-12.1")
-            .WithDescription("Feature coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var feature in dataset.Features)
-                {
-                    if (feature.Coordinates.Count == 0) continue;
-
-                    foreach (var pos in feature.Coordinates)
-                    {
-                        bool latOk = pos.Latitude is >= -90 and <= 90;
-                        bool lonOk = pos.Longitude is >= -180 and <= 180;
-                        if (latOk && lonOk) continue;
-
-                        var details = (latOk, lonOk) switch
-                        {
-                            (false, true) => $"latitude {pos.Latitude.ToString(CultureInfo.InvariantCulture)} is outside [-90, +90]",
-                            (true, false) => $"longitude {pos.Longitude.ToString(CultureInfo.InvariantCulture)} is outside [-180, +180]",
-                            _ => $"latitude {pos.Latitude.ToString(CultureInfo.InvariantCulture)} and longitude {pos.Longitude.ToString(CultureInfo.InvariantCulture)} are both out of range",
-                        };
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S127-R-12.1",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"Feature '{feature.Id}' ({feature.FeatureType}): {details}.",
-                            Point = pos,
-                            RelatedFeatureId = feature.Id,
-                            DatasetId = dataset.DatasetIdentifier,
-                        });
-                    }
-                }
-                return findings;
-            })
-            .Build();
-
     /// <summary>
     /// <c>S127-R-12.2</c> — Every <see cref="S127PilotBoardingPlace"/>
     /// feature must carry a non-empty point or surface geometry.
@@ -205,43 +160,6 @@ public static class S127MarineServicesRules
                             DatasetId = dataset.DatasetIdentifier,
                         });
                     }
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S127-R-12.4</c> — Curve geometries must have at least two
-    /// vertices.
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6 — a GML curve is encoded as a
-    /// <c>LineString</c> with at least two <c>pos</c> elements. A
-    /// single-point "curve" has no defined direction and cannot be
-    /// portrayed as a line.
-    /// </remarks>
-    public static IValidationRule<S127MarineServicesDataset> CurveMinimumVertices { get; } =
-        ValidationRuleBuilder.RuleFor<S127MarineServicesDataset>("S127-R-12.4")
-            .WithDescription("Curve geometries must have at least two vertices.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var feature in dataset.Features)
-                {
-                    if (feature.GeometryKind != S127GeometryKind.Curve) continue;
-                    if (feature.Coordinates.Count >= 2) continue;
-
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S127-R-12.4",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Feature '{feature.Id}' ({feature.FeatureType}) is a curve with only " +
-                            $"{feature.Coordinates.Count} vertex(es); a curve requires at least 2.",
-                        RelatedFeatureId = feature.Id,
-                        DatasetId = dataset.DatasetIdentifier,
-                    });
                 }
                 return findings;
             })
@@ -479,15 +397,16 @@ public static class S127MarineServicesRules
 
     /// <summary>The canonical default rule set for S-127 marine resources and services datasets.</summary>
     public static ValidationRuleSet<S127MarineServicesDataset> Default { get; } = new(
-        WgsLatLonInRange,
+    [
         PilotBoardingPlaceHasGeometry,
         SurfacePolygonClosure,
-        CurveMinimumVertices,
         VesselSizeLimitsMonotonic,
         ServiceHoursValidity,
         UniqueFeatureIds,
         AuthorityNamePresent,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S127MarineServicesDataset>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around

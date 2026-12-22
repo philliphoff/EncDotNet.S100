@@ -171,7 +171,7 @@ public static class S124WarningWriter
         return edition switch
         {
             2 => GmlWriting.Document(xml => WriteEdition2(xml, world, spec, issued)),
-            1 => GmlWriting.Document(xml => WriteEdition1(xml, world, spec)),
+            1 => GmlWriting.Document(xml => WriteEdition1(xml, world, spec, issued)),
             _ => throw new ArgumentOutOfRangeException(nameof(edition), edition, "S-124 edition 1 or 2."),
         };
     }
@@ -234,7 +234,7 @@ public static class S124WarningWriter
         xml.WriteElementString("S124", "publicationTime", ns, GmlWriting.Time(spec.Published));
         if (spec.Cancels.Count > 0)
         {
-            Reference(xml, ns, "theReferences", id + ".1");
+            Reference(xml, ns, "theReferences", "navwarnReferences", id + ".1");
         }
 
         xml.WriteEndElement();
@@ -253,10 +253,10 @@ public static class S124WarningWriter
             xml.WriteAttributeString("code", "1");
             xml.WriteString("Warning Cancellation");
             xml.WriteEndElement();
-            foreach (var cancelled in spec.Cancels)
-            {
-                Reference(xml, ns, "theWarning", IdPrefix(cancelled, spec.Year) + ".0");
-            }
+            // The reverse of theReferences: this warning's own preamble (the
+            // catalogue binds it 1..1). The cancelled warnings are in other
+            // datasets, which a GML reference can't reach.
+            Reference(xml, ns, "theWarning", "navwarnReferences", id + ".0");
 
             xml.WriteEndElement();
         }
@@ -295,7 +295,7 @@ public static class S124WarningWriter
         xml.WriteElementString("S124", "text", ns, spec.Text);
         xml.WriteEndElement();
         xml.WriteEndElement();
-        Reference(xml, ns, "header", id + ".0");
+        Reference(xml, ns, "header", "navwarnPreambleContent", id + ".0");
         xml.WriteStartElement("S124", "geometry", ns);
         Geometry(xml, GmlWriting.S100Gml5, id + ".2.G", spec.Shape.Kind, positions);
         xml.WriteEndElement();
@@ -305,7 +305,7 @@ public static class S124WarningWriter
         xml.WriteEndElement();
     }
 
-    private static void WriteEdition1(XmlWriter xml, SyntheticWorld world, S124WarningSpec spec)
+    private static void WriteEdition1(XmlWriter xml, SyntheticWorld world, S124WarningSpec spec, DateTime issued)
     {
         const string ns = Namespace1;
         var id = IdPrefix(spec.WarningNumber, spec.Year);
@@ -319,8 +319,23 @@ public static class S124WarningWriter
         GmlWriting.BoundedBy(xml, positions);
 
         xml.WriteStartElement("S100", "DatasetIdentificationInformation", S100Profile1);
-        xml.WriteElementString("S100", "productIdentifier", S100Profile1, "S-124");
-        xml.WriteElementString("S100", "productEdition", S100Profile1, "1.0.0");
+        foreach (var (name, value) in new[]
+        {
+            ("encodingSpecification", "S-100 Part 10b"),
+            ("encodingSpecificationEdition", "1.0"),
+            ("productIdentifier", "S-124"),
+            ("productEdition", "1.0.0"),
+            ("applicationProfile", "1"),
+            ("datasetFileIdentifier", spec.FileName),
+            ("datasetTitle", $"{spec.Title} (SYNTHETIC)"),
+            ("datasetReferenceDate", issued.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("datasetLanguage", "eng"),
+            ("datasetTopicCategory", "oceans"),
+        })
+        {
+            xml.WriteElementString("S100", name, S100Profile1, value);
+        }
+
         xml.WriteEndElement();
 
         xml.WriteStartElement("S124", "imember", ns);
@@ -374,7 +389,7 @@ public static class S124WarningWriter
         xml.WriteStartElement("S124", "warningInformation", ns);
         xml.WriteElementString("S124", "information", ns, spec.Text);
         xml.WriteEndElement();
-        Reference(xml, ns, "header", id + ".0");
+        Reference(xml, ns, "header", "navwarnPreambleContent", id + ".0");
         xml.WriteEndElement();
         xml.WriteEndElement();
 
@@ -420,10 +435,11 @@ public static class S124WarningWriter
         xml.WriteEndElement();
     }
 
-    private static void Reference(XmlWriter xml, string ns, string role, string targetId)
+    private static void Reference(XmlWriter xml, string ns, string role, string association, string targetId)
     {
         xml.WriteStartElement("S124", role, ns);
         xml.WriteAttributeString("xlink", "href", GmlWriting.Xlink, "#" + targetId);
+        xml.WriteAttributeString("xlink", "title", GmlWriting.Xlink, association);
         xml.WriteEndElement();
     }
 

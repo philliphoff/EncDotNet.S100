@@ -53,6 +53,13 @@ public sealed class S123Dataset
     /// </summary>
     public IReadOnlyList<GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
 
+    /// <summary>
+    /// What the reader found about the dataset's GML encoding (S-100 Part
+    /// 10b), which the S-158:100 Part 10b rules report from;
+    /// <see langword="null"/> for a dataset built in memory.
+    /// </summary>
+    public GmlEncodingInspection? Encoding { get; init; }
+
     /// <summary>Feature instances contained in the dataset, in encoded order.</summary>
     public required IReadOnlyList<S123Feature> Features { get; init; }
 

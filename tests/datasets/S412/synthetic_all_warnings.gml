@@ -10,7 +10,7 @@
     xmlns:S100="http://www.iho.int/s100gml/5.0"
     xmlns:xlink="http://www.w3.org/1999/xlink" gml:id="SYN412">
   <gml:boundedBy>
-    <gml:Envelope srsName="EPSG:4326">
+    <gml:Envelope srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
       <gml:lowerCorner>50.0 -40.0</gml:lowerCorner>
       <gml:upperCorner>62.0 -20.0</gml:upperCorner>
     </gml:Envelope>
@@ -82,7 +82,7 @@
       <S412:weatherWarningNumber>W-001</S412:weatherWarningNumber>
       <S412:cancellationDate>2026-11-08T18:00:00Z</S412:cancellationDate>
       <S412:nextUpdateDateTime>2026-11-07T12:00:00Z</S412:nextUpdateDateTime>
-      <S412:dataProviderInformation xlink:href="#DP1"/>
+      <S412:dataProviderInformation xlink:href="#DP1" xlink:title="DataProviderAssociation"/>
       <S412:windWarningThreshold code="2">gale force</S412:windWarningThreshold>
       <S412:beaufortForce code="8">gale</S412:beaufortForce>
       <S412:maximumWindSpeed>
@@ -118,7 +118,7 @@
       <S412:issueDate>2026-11-07</S412:issueDate>
       <S412:weatherWarningNumber>W-002</S412:weatherWarningNumber>
       <S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>
-      <S412:dataProviderInformation xlink:href="#DP1"/>
+      <S412:dataProviderInformation xlink:href="#DP1" xlink:title="DataProviderAssociation"/>
       <S412:significantWaveHeightWarningThreshold code="3">six to nine metres</S412:significantWaveHeightWarningThreshold>
       <S412:geometry>
         <S100:surfaceProperty>

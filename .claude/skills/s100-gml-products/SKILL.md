@@ -96,6 +96,10 @@ dataset project, move it into Core instead.
    loading, before parsing geometry, keeps the result on the dataset's
    `UnresolvedGeometryReferences`, and its rule pack includes
    `GmlGeometryReferenceRules.UnresolvedReferences` (`{product}-GML-GEOM-REF`).
+   Before resolving, the reader calls `GmlEncodingInspection.Inspect` and keeps
+   the result on the dataset's `Encoding`; the pack includes
+   `S158Part100GmlRules.For` (S-158:100 Part 10b: coordinate ranges and
+   counts, references, header, CRS). Don't write those rules per product.
    A new reader must do the same.
 8. **Geometry-less features are normal** (aggregations, associations,
    authorities, cancellations, container objects). Never synthesise

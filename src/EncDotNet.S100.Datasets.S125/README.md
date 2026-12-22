@@ -121,7 +121,6 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---|---|---|
-| `S125-R-1.1` | Error | Aid positions are within the WGS 84 latitude and longitude ranges (S-100 Part 10b §6.2). |
 | `S125-R-1.2` | Error | Aid `gml:id` values are unique within the dataset. |
 | `S125-R-2.1` | Error | AIS aids have a nine-digit `mMSICode`. |
 | `S125-R-3.1` | Error | `AtonStatusInformation.changeTypes` is between 1 and 5. |
@@ -129,8 +128,12 @@ foreach (var finding in report.Findings)
 | `S125-R-4.1` | Warning | Each `AtonAggregation` or `AtonAssociation` binds at least one aid. |
 | `S125-R-5.1` | Warning | Each `AtonStatusIndication` has a point geometry. |
 | `S125-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
 
-Problems found while projecting, such as unresolved xlinks and duplicate IDs,
+The generic checks replace a rule this pack had: `S125-R-1.1` is now
+`S158-100-100_0183`.
+
+Other problems found while projecting, such as attributes that don't parse,
 aren't on the typed model, so the rules don't report them. Read them from the
 `out IReadOnlyList<ProjectionDiagnostic>` of `S125AtonDataset.From`.
 

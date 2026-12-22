@@ -34,8 +34,14 @@ namespace EncDotNet.S100.Datasets.S201.Validation;
 /// <see cref="S201AtonInventory.From"/> (unresolved xlinks, attribute
 /// parse failures, duplicate ids) are reported through a
 /// <c>ProjectionDiagnostic</c> out-parameter rather than carried on
-/// the typed model, so the rule pack performs its own checks where
-/// useful (see <see cref="AggregationMembersResolved"/>).
+/// the typed model. Unresolved xlinks are findings of the generic S-158:100
+/// check <c>100_0178</c>.
+/// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
 /// </para>
 /// </remarks>
 public static class S201AtonRules
@@ -45,56 +51,6 @@ public static class S201AtonRules
 
     private static readonly IReadOnlySet<int> ValidChangeTypes =
         new HashSet<int> { 1, 2, 3, 4 };
-
-    // ── S201-R-1.1 — coordinates in WGS-84 range ─────────────────
-
-    /// <summary>
-    /// <c>S201-R-1.1</c> — Every coordinate of every AtoN geometry must
-    /// fall within the WGS-84 ranges: latitude in [-90, +90] and
-    /// longitude in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded. AtoNs without geometry
-    /// (geometry-less container features such as <c>AtonAggregation</c>)
-    /// are ignored by this rule.
-    /// </remarks>
-    public static IValidationRule<S201AtonInventory> CoordinatesInWgs84Range { get; } =
-        ValidationRuleBuilder.RuleFor<S201AtonInventory>("S201-R-1.1")
-            .WithDescription("AtoN coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((inventory, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var aton in inventory.AtoNs)
-                {
-                    if (aton.Coordinates.Count == 0) continue;
-                    foreach (var pos in aton.Coordinates)
-                    {
-                        bool latOk = pos.Latitude is >= -90 and <= 90;
-                        bool lonOk = pos.Longitude is >= -180 and <= 180;
-                        if (latOk && lonOk) continue;
-
-                        var details = (latOk, lonOk) switch
-                        {
-                            (false, true) => $"latitude {pos.Latitude} is outside [-90, +90]",
-                            (true, false) => $"longitude {pos.Longitude} is outside [-180, +180]",
-                            _ => $"latitude {pos.Latitude} and longitude {pos.Longitude} are both out of range",
-                        };
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S201-R-1.1",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"{aton.FeatureClass} '{aton.Id}': {details}.",
-                            Point = pos,
-                            RelatedFeatureId = aton.Id,
-                            DatasetId = inventory.DatasetIdentifier,
-                        });
-                    }
-                }
-                return findings;
-            })
-            .Build();
 
     // ── S201-R-1.2 — gml:id uniqueness ───────────────────────────
 
@@ -501,87 +457,6 @@ public static class S201AtonRules
         });
     }
 
-    // ── S201-R-6.2 — aggregation members resolved ────────────────
-
-    /// <summary>
-    /// <c>S201-R-6.2</c> — Every peer <c>xlink:href</c> on an
-    /// <c>AtonAggregation</c> or <c>AtonAssociation</c> must resolve
-    /// to an AtoN in the inventory.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Spec reference: S-100 Part 10b §6.4 — <c>xlink:href</c>
-    /// references at the dataset level must resolve. The typed
-    /// projection captures the resolved peers in
-    /// <see cref="S201AtonAggregation.Peers"/>; comparing the resolved
-    /// count to the number of <c>peer</c>-role references on the
-    /// source feature surfaces dropped references that would otherwise
-    /// hide behind the typed model's already-resolved view.
-    /// </para>
-    /// <para>
-    /// The rule fires at <see cref="ValidationSeverity.Error"/> — an
-    /// unresolved aggregation member is a structural defect in the
-    /// AtoN inventory.
-    /// </para>
-    /// </remarks>
-    public static IValidationRule<S201AtonInventory> AggregationMembersResolved { get; } =
-        ValidationRuleBuilder.RuleFor<S201AtonInventory>("S201-R-6.2")
-            .WithDescription("AtonAggregation / AtonAssociation peer xlinks must all resolve.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((inventory, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var agg in inventory.Aggregations)
-                    CheckXlinkResolution(findings, inventory, agg.Id, "AtonAggregation", agg.Peers);
-                foreach (var asoc in inventory.Associations)
-                    CheckXlinkResolution(findings, inventory, asoc.Id, "AtonAssociation", asoc.Peers);
-                return findings;
-            })
-            .Build();
-
-    private static void CheckXlinkResolution(
-        List<ValidationFinding> findings,
-        S201AtonInventory inventory,
-        string id,
-        string kind,
-        IReadOnlyList<S201AtonObject> peers)
-    {
-        var source = FindSourceFeature(inventory, id);
-        if (source is null) return;
-
-        var expected = 0;
-        foreach (var r in source.FeatureReferences)
-        {
-            if (string.Equals(r.Role, "peer", StringComparison.OrdinalIgnoreCase))
-                expected++;
-        }
-
-        var actual = peers.Count == 0 ? 0 : peers.Count;
-        if (actual >= expected) return;
-
-        findings.Add(new ValidationFinding
-        {
-            RuleId = "S201-R-6.2",
-            Severity = ValidationSeverity.Error,
-            Message =
-                $"{kind} '{id}' has {expected - actual} unresolved peer xlink(s) " +
-                $"({actual} of {expected} resolved).",
-            RelatedFeatureId = id,
-            DatasetId = inventory.DatasetIdentifier,
-        });
-    }
-
-    private static S201Feature? FindSourceFeature(S201AtonInventory inventory, string id)
-    {
-        if (inventory.Source.Features.Count == 0) return null;
-        foreach (var f in inventory.Source.Features)
-        {
-            if (string.Equals(f.Id, id, StringComparison.Ordinal))
-                return f;
-        }
-        return null;
-    }
-
     /// <summary>
     /// <c>S201-GML-GEOM-REF</c> — every geometry property given by reference
     /// (<c>xlink:href</c>) names a geometry instance in the dataset.
@@ -600,7 +475,7 @@ public static class S201AtonRules
 
     /// <summary>The canonical default rule set for S-201 AtoN inventories.</summary>
     public static ValidationRuleSet<S201AtonInventory> Default { get; } = new(
-        CoordinatesInWgs84Range,
+    [
         GmlIdsUnique,
         NavigableAtoNHasGeometry,
         PhysicalAisHasMmsi,
@@ -609,8 +484,9 @@ public static class S201AtonRules
         DateRangeOrdered,
         EquipmentHasHostStructure,
         AggregationHasMembers,
-        AggregationMembersResolved,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S201AtonInventory>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

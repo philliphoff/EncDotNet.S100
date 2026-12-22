@@ -155,11 +155,14 @@ foreach (var finding in report.Findings)
 | `S124-R-2.1` | Error | The warning includes a `NavwarnPreamble`. |
 | `S124-R-2.2` | Error | `messageSeriesIdentifier` has a positive warning number and a plausible year. |
 | `S124-R-3.1` | Error | `NAVAREA` is one of the IMO NAVAREA codes (I to XXI). |
-| `S124-R-4.1` | Error | All coordinates are within the WGS 84 latitude and longitude ranges. |
 | `S124-R-4.2` | Error | Surface exterior rings are closed and have at least four positions. |
 | `S124-R-5.1` | Warning | Each `NavwarnPart` has non-empty warning text. |
 | `S124-R-6.1` | Error | A `References` information type that sets `referenceCategory` identifies the warnings it refers to: `messageReference` (Edition 1.0.0) or `messageSeriesIdentifier` (2.0.0). |
 | `S124-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace a rule this pack had: `S124-R-4.1` is now
+`S158-100-100_0183`.
 
 The rules check one dataset at a time. Cross-dataset checks, such as resolving
 the warning that a cancellation refers to, aren't included. Projection

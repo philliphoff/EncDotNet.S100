@@ -11,7 +11,8 @@
 > `ValidationContext.Services`;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
 > rules; `S158Part100ExchangeSetRules`, 59 of the 69 S-158:100 checks of
-> Parts 15 and 17, on any S-100 exchange set). Slice 5 has started: all 42
+> Parts 15 and 17, on any S-100 exchange set; `S158Part100GmlRules`, 22 of the
+> 23 S-158:100 checks of Part 10b, on every GML product). Slice 5 has started: all 42
 > S-58 §3.1 Error checks, all 47
 > §3.2 Error checks, all 204 §3.4 Error checks (S-58 Errors 296 of 296),
 > all 113 S-58 Warnings,
@@ -247,6 +248,54 @@ the IHO messages back.
   [nis-to-s57.md](../nis-to-s57.md), the CLI page and the S-57 README) to
   report S-58 results, and drop the "isn't checked against S-58" caveat for
   the classes the pack covers.
+
+### 4.6 S-158:100 Part 10b layer for the GML products
+
+`S158Part100GmlRules` (`Core/Validation`) implements 22 of the 23 Part 10b data
+checks (13 of 14 Critical, 5 of 5 Error, 4 of 4 Warning), and every GML pack
+includes it (#2192). The typed models don't keep the XML, so each reader makes
+one `GmlEncodingInspection` pass over it, before geometry references are
+resolved, and the rules report from that. The
+[Core README](../../src/EncDotNet.S100.Core/README.md#gml-encoding-checks) lists
+the checks.
+
+The readers accept GML that predates or doesn't use the S-100 5.x profile. The
+checks were written for S-100 5.2, so each one was compared with S-100 Edition
+4.0.0 Part 10b, which defines the older `s100gml/1.0` form:
+
+- **Same rule in both editions:** `0163`, `0165`–`0174`, `0178`, `0180`, `0182`
+  and `0183` run on both forms.
+- **New or tightened in 5.x, so not run on the older form:** `0175` and `0176`
+  (`xlink:title` was optional, and each product defined it), `0177` (a spatial
+  object's association needed no `arcrole`) and `0185` (4.0.0 names no root
+  element, and data of that age has `DataSet`).
+- **Relaxed on the older form:** `0179` accepts a missing header, checks only
+  the 4.0.0 fields and accepts a two-letter language. `0181` compares CRSs, not
+  strings. `0184` isn't run: 4.0.0 asks for the OGC URI convention, but the
+  official S-122 and S-421 samples write `EPSG:4326`.
+- **JCOMM S-411** isn't an S-100 GML profile, so only the coordinate checks
+  `0182` and `0183` run.
+
+Other decisions:
+
+- `0164` (conformance to the application schema) isn't implemented: it needs the
+  products' XML schemas, which aren't bundled.
+- `0165` also accepts `none` and `loxodromic`, which S-100 Part 7 permits.
+- `0172` reports a reference that isn't `#` plus an id, and `0178` one whose
+  object isn't in the dataset, so each fault is reported once. Real S-124 data
+  fails `0178` when `theWarning` names the cancelled warning: the catalogue
+  binds that role to the dataset's own preamble.
+- `0167` and `0178` skip update datasets, whose references may point into the
+  base dataset.
+- `0176` runs only when the feature catalogue describes the major edition the
+  dataset declares. It doesn't check the roles of spatial objects, which no
+  type binds.
+- `0183` reads positions in the order the reader does. A dataset with swapped
+  axes is one `{product}-PROJ-AXIS` finding, not one for each position. It checks
+  only geographic CRSs.
+- `0184` accepts `https`, as well as `http`.
+- S-412's own rules are all warnings while it's a draft. The generic ones keep
+  their S-158:100 class, because they're about the S-100 encoding.
 
 ## 5. Test data
 

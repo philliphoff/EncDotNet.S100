@@ -29,4 +29,19 @@ public interface IAssociationBindingResolver
     /// </param>
     /// <returns>The association code, or <c>null</c> when the catalogue doesn't bind the role.</returns>
     string? ResolveAssociationCode(string? ownerTypeCode, string roleCode, string? targetTypeCode);
+
+    /// <summary>
+    /// Whether the catalogue binds an association with a role to a feature or
+    /// information type, or to one of its supertypes (S-100 Part 5
+    /// <c>featureBinding</c> and <c>informationBinding</c>).
+    /// </summary>
+    /// <param name="ownerTypeCode">The type code of the instance that carries the role.</param>
+    /// <param name="roleCode">The role code.</param>
+    /// <param name="associationCode">The association code.</param>
+    /// <param name="targetTypeCode">
+    /// The type code of the target, or <c>null</c> when unknown. A binding to
+    /// a supertype of the target counts.
+    /// </param>
+    /// <returns>The answer, or <c>null</c> when the catalogue doesn't define <paramref name="ownerTypeCode"/>.</returns>
+    bool? IsAssociationBound(string ownerTypeCode, string roleCode, string associationCode, string? targetTypeCode);
 }

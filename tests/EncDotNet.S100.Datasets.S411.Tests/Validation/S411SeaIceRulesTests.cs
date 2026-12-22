@@ -114,54 +114,6 @@ public class S411SeaIceRulesTests
             Source = EmptyDataset,
         };
 
-    // ── S411-R-3.1 — WGS-84 lat/lon range ────────────────────────
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Passes_ForValidCoordinates()
-    {
-        var inv = Inventory(ice: new[] { SeaIce("F1", coordinates: ClosedSquare()) });
-        var findings = S411SeaIceRules.CoordinatesInWgs84Range.Evaluate(inv, ValidationContext.Default);
-        Assert.Empty(findings);
-    }
-
-    [Theory]
-    [InlineData(91.0, 0.0)]
-    [InlineData(-90.5, 0.0)]
-    [InlineData(0.0, 181.0)]
-    [InlineData(0.0, -200.0)]
-    public void CoordinatesInWgs84Range_Fails_WhenOutOfRange(double lat, double lon)
-    {
-        var inv = Inventory(ice: new[] { SeaIce("F1", S411GeometryKind.Point, Coords(new GeoPosition(lat, lon))) });
-        var findings = S411SeaIceRules.CoordinatesInWgs84Range
-            .Evaluate(inv, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Equal("S411-R-3.1", f.RuleId);
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal("F1", f.RelatedFeatureId);
-        Assert.NotNull(f.Point);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_ReportsBothAxes_WhenBothInvalid()
-    {
-        var inv = Inventory(ice: new[] { SeaIce("F1", S411GeometryKind.Point, Coords(new GeoPosition(200, 200))) });
-        var findings = S411SeaIceRules.CoordinatesInWgs84Range
-            .Evaluate(inv, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Contains("both out of range", f.Message);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_AlsoChecksDataCoveragesAndOthers()
-    {
-        var inv = Inventory(
-            coverages: new[] { DataCoverage("C1", Coords(new GeoPosition(100, 0), new GeoPosition(0, 0), new GeoPosition(0, 1), new GeoPosition(100, 0))) });
-        var findings = S411SeaIceRules.CoordinatesInWgs84Range
-            .Evaluate(inv, ValidationContext.Default).ToList();
-        Assert.Equal(2, findings.Count);
-        Assert.All(findings, f => Assert.Equal("C1", f.RelatedFeatureId));
-    }
-
     // ── S411-R-3.2 — surface polygon closure ─────────────────────
 
     [Fact]
@@ -210,38 +162,6 @@ public class S411SeaIceRulesTests
             Iceberg("I1"),
         });
         var findings = S411SeaIceRules.SurfacePolygonClosed.Evaluate(inv, ValidationContext.Default);
-        Assert.Empty(findings);
-    }
-
-    // ── S411-R-3.3 — curve minimum vertex count ──────────────────
-
-    [Fact]
-    public void CurveHasMinimumVertices_Passes_WhenTwoOrMore()
-    {
-        var inv = Inventory(ice: new[] { (S411IceFeature)IceEdge("E1", Coords(new GeoPosition(0, 0), new GeoPosition(1, 1))) });
-        var findings = S411SeaIceRules.CurveHasMinimumVertices.Evaluate(inv, ValidationContext.Default);
-        Assert.Empty(findings);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public void CurveHasMinimumVertices_Fails_WhenFewerThanTwo(int n)
-    {
-        var coords = Enumerable.Range(0, n).Select(i => new GeoPosition(i, i)).ToArray();
-        var inv = Inventory(ice: new[] { (S411IceFeature)IceEdge("E1", coords) });
-        var findings = S411SeaIceRules.CurveHasMinimumVertices
-            .Evaluate(inv, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Equal("S411-R-3.3", f.RuleId);
-        Assert.Equal("E1", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void CurveHasMinimumVertices_IgnoresSurfaceFeatures()
-    {
-        var inv = Inventory(ice: new[] { SeaIce("F1", coordinates: ClosedSquare()) });
-        var findings = S411SeaIceRules.CurveHasMinimumVertices.Evaluate(inv, ValidationContext.Default);
         Assert.Empty(findings);
     }
 
@@ -471,13 +391,11 @@ public class S411SeaIceRulesTests
     // ── Default rule set ────────────────────────────────────────
 
     [Fact]
-    public void Default_RuleSet_Contains_AllNineRules()
+    public void Default_ContainsEveryProductRule()
     {
         var ids = S411SeaIceRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
-        Assert.Equal(9, ids.Count);
-        Assert.Contains("S411-R-3.1", ids);
+        Assert.Equal(7, ids.Count(id => id.StartsWith("S411-", StringComparison.Ordinal)));
         Assert.Contains("S411-R-3.2", ids);
-        Assert.Contains("S411-R-3.3", ids);
         Assert.Contains("S411-R-4.1", ids);
         Assert.Contains("S411-R-4.2", ids);
         Assert.Contains("S411-R-4.3", ids);

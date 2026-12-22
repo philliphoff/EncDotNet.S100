@@ -42,6 +42,13 @@ public sealed class S421Dataset
     public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
 
     /// <summary>
+    /// What the reader found about the dataset's GML encoding (S-100 Part
+    /// 10b), which the S-158:100 Part 10b rules report from;
+    /// <see langword="null"/> for a dataset built in memory.
+    /// </summary>
+    public EncDotNet.S100.Features.GmlEncodingInspection? Encoding { get; init; }
+
+    /// <summary>
     /// Feature instances (parsed from <c>&lt;member&gt;</c> elements). For S-421 these
     /// include <c>Route</c>, <c>RouteWaypoints</c>, <c>RouteWaypoint</c>,
     /// <c>RouteSchedules</c>, <c>RouteSchedule</c>, <c>RouteWaypointLeg</c>,

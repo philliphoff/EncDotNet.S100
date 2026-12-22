@@ -19,6 +19,12 @@ namespace EncDotNet.S100.Datasets.S128.Validation;
 /// <c>validate_all</c> surface is wired up — they need access to sibling
 /// datasets via <see cref="ValidationContext.Services"/>.
 /// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S128CatalogueRules
 {
@@ -95,56 +101,6 @@ public static class S128CatalogueRules
                         DatasetId = catalogue.DatasetIdentifier,
                         RelatedFeatureId = entry.Id,
                     });
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S128-R-12.3</c> — Every coordinate on every catalogue entry must
-    /// lie within the WGS-84 ranges: latitude in [-90, +90] and longitude
-    /// in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded. S-128 catalogue entries carry
-    /// coverage geometry as a point, curve, or surface exterior ring.
-    /// </remarks>
-    public static IValidationRule<S128ProductCatalogue> CoordinatesInWgs84Range { get; } =
-        ValidationRuleBuilder.RuleFor<S128ProductCatalogue>("S128-R-12.3")
-            .WithDescription("Coverage coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((catalogue, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var entry in catalogue.Products)
-                {
-                    if (entry.Coordinates.Count == 0)
-                        continue;
-
-                    for (int i = 0; i < entry.Coordinates.Count; i++)
-                    {
-                        var pos = entry.Coordinates[i];
-                        bool latOk = pos.Latitude is >= -90 and <= 90;
-                        bool lonOk = pos.Longitude is >= -180 and <= 180;
-                        if (latOk && lonOk) continue;
-
-                        var details = (latOk, lonOk) switch
-                        {
-                            (false, true) => $"latitude {pos.Latitude} is outside [-90, +90]",
-                            (true, false) => $"longitude {pos.Longitude} is outside [-180, +180]",
-                            _ => $"latitude {pos.Latitude} and longitude {pos.Longitude} are both out of range",
-                        };
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S128-R-12.3",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"Product '{entry.Id}' coordinate [{i}]: {details}.",
-                            Point = pos,
-                            DatasetId = catalogue.DatasetIdentifier,
-                            RelatedFeatureId = entry.Id,
-                        });
-                    }
                 }
                 return findings;
             })
@@ -359,14 +315,16 @@ public static class S128CatalogueRules
 
     /// <summary>The canonical default rule set for S-128 catalogues.</summary>
     public static ValidationRuleSet<S128ProductCatalogue> Default { get; } = new(
+    [
         EditionNumberPositive,
         IssueDateBeforeUpdateDate,
-        CoordinatesInWgs84Range,
         SurfaceRingClosed,
         UniqueProductIds,
         OnlineResourceLinkageWellFormed,
         ProducerOrDistributorPresent,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S128ProductCatalogue>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

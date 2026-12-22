@@ -162,7 +162,8 @@ public sealed class S421DatasetProcessor : VectorDatasetProcessor<S421Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S421RoutePlan.From(raw, out _),
-                S421RoutePlanRules.Default);
+                S421RoutePlanRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

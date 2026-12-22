@@ -1,4 +1,5 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Validation;
 
@@ -53,6 +54,15 @@ public sealed class ValidationContext
     /// When null, those rules fall back to checks in the grid's native CRS.
     /// </summary>
     public ICrsTransformFactory? CrsTransformFactory { get; init; }
+
+    /// <summary>
+    /// Optional feature catalogue bindings that the GML rules use to check
+    /// each association's role and title (<see cref="S158Part100GmlRules"/>,
+    /// S-158:100 check <c>100_0176</c>). Supply the catalogue of the edition
+    /// the dataset declares: another edition may bind other associations.
+    /// When null, that check is skipped.
+    /// </summary>
+    public IAssociationBindingResolver? AssociationBindings { get; init; }
 
     /// <summary>A default context using the current UTC time and no service provider.</summary>
     public static ValidationContext Default { get; } = new();

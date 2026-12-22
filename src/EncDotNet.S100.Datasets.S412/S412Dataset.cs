@@ -50,6 +50,13 @@ public sealed class S412Dataset
     public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
 
     /// <summary>
+    /// What the reader found about the dataset's GML encoding (S-100 Part
+    /// 10b), which the S-158:100 Part 10b rules report from;
+    /// <see langword="null"/> for a dataset built in memory.
+    /// </summary>
+    public EncDotNet.S100.Features.GmlEncodingInspection? Encoding { get; init; }
+
+    /// <summary>
     /// The weather warning features in the dataset (<c>WindWarning</c>,
     /// <c>SignificantWaveHeightWarning</c>, <c>RestrictedVisibilityWarning</c>,
     /// <c>ThunderstormWarning</c> and <c>IceAccretionWarning</c>).

@@ -25,59 +25,19 @@ namespace EncDotNet.S100.Datasets.S125.Validation;
 /// surfaced by <see cref="S125AtonDataset.From"/> (unresolved xlinks,
 /// duplicate ids, etc.) are reported through the
 /// <c>ProjectionDiagnostic</c> out-parameter rather than carried on
-/// the typed model, so there is no rule that mirrors S-421's
-/// "information binding sanity" check. Callers that care about those
-/// diagnostics should capture them at projection time.
+/// the typed model. Unresolved xlinks are findings of the generic S-158:100
+/// check <c>100_0178</c>; callers that want the other diagnostics should
+/// capture them at projection time.
+/// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
 /// </para>
 /// </remarks>
 public static class S125AtonRules
 {
-    /// <summary>
-    /// <c>S125-R-1.1</c> — Every aid to navigation's position must fall
-    /// within the WGS-84 ranges: latitude in [-90, +90] and longitude
-    /// in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded. Aids without a position are
-    /// ignored by this rule; geometry presence is covered separately
-    /// where the spec requires it.
-    /// </remarks>
-    public static IValidationRule<S125AtonDataset> AidLatLonInRange { get; } =
-        ValidationRuleBuilder.RuleFor<S125AtonDataset>("S125-R-1.1")
-            .WithDescription("Aid to navigation positions must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var aid in dataset.Aids)
-                {
-                    if (aid.Position is not { } pos) continue;
-
-                    bool latOk = pos.Latitude is >= -90 and <= 90;
-                    bool lonOk = pos.Longitude is >= -180 and <= 180;
-                    if (latOk && lonOk) continue;
-
-                    var details = (latOk, lonOk) switch
-                    {
-                        (false, true) => $"latitude {pos.Latitude} is outside [-90, +90]",
-                        (true, false) => $"longitude {pos.Longitude} is outside [-180, +180]",
-                        _ => $"latitude {pos.Latitude} and longitude {pos.Longitude} are both out of range",
-                    };
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S125-R-1.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"{aid.FeatureType} '{aid.Id}': {details}.",
-                        Point = pos,
-                        RelatedFeatureId = aid.Id,
-                        DatasetId = dataset.DatasetIdentifier,
-                    });
-                }
-                return findings;
-            })
-            .Build();
-
     /// <summary>
     /// <c>S125-R-1.2</c> — Every aid to navigation must have a
     /// dataset-unique <c>gml:id</c>.
@@ -355,14 +315,16 @@ public static class S125AtonRules
 
     /// <summary>The canonical default rule set for S-125 AtoN datasets.</summary>
     public static ValidationRuleSet<S125AtonDataset> Default { get; } = new(
-        AidLatLonInRange,
+    [
         AidIdsUnique,
         AisAidHasMmsi,
         ChangeTypeCodeInEnumeration,
         StatusDateRangeOrdered,
         AggregationHasMembers,
         StatusIndicationHasPosition,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S125AtonDataset>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

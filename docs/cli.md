@@ -1835,17 +1835,20 @@ catalogue's live checks the pack implements, by class:
 │ S-58 Ed 8.0.0      │ S58Rules                    │ 141 / 143 │ 296 / 296 │ 113 / 113 │ 550 / 552 │
 │ S-158:101 Ed 1.1.0 │ S101DatasetRules            │   71 / 71 │ 214 / 214 │ 106 / 106 │ 391 / 391 │
 │ S-158:100 Ed 1.0.0 │ S158Part100Rules            │  69 / 127 │    0 / 18 │     0 / 6 │  69 / 151 │
+│ S-158:100 Ed 1.0.0 │ S158Part100GmlRules         │   13 / 14 │     5 / 5 │     4 / 4 │   22 / 23 │
 │ S-158:100 Ed 1.0.0 │ S158Part100ExchangeSetRules │   17 / 19 │   40 / 48 │     2 / 2 │   59 / 69 │
 ╰────────────────────┴─────────────────────────────┴───────────┴───────────┴───────────┴───────────╯
 Implemented / live checks of each class in the catalogue.
 Not implemented in S-58: 1518a, 1518b
 Not implemented in S-158:100 (S158Part100Rules): 82 checks (--format json lists them)
+Not implemented in S-158:100 (S158Part100GmlRules): 100_0164
 Not implemented in S-158:100 (S158Part100ExchangeSetRules): 100_0256, 100_0257, 100_0264, 100_0265, 100_0282, 100_0285, 100_0290, 100_0291, 100_0296, 100_0299
 ```
 
 The S-58 row counts every S-58 pack: the per-cell checks, the exchange-set
 checks and the update and encoding checks. S-158:100 has a row for each pack:
 `S158Part100Rules` counts the checks S-158:101 §5 applies to an S-101 dataset,
+`S158Part100GmlRules` those of Part 10b, which every GML product's pack runs,
 and `S158Part100ExchangeSetRules` those of Parts 15 and 17, which apply to
 every exchange set. A check another rule already reports counts as
 implemented. With `--format json` the report is a `catalogues`

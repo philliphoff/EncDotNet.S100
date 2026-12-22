@@ -42,6 +42,12 @@ namespace EncDotNet.S100.Datasets.S131.Validation;
 ///     </description>
 ///   </item>
 /// </list>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S131HarbourInfrastructureRules
 {
@@ -224,49 +230,6 @@ public static class S131HarbourInfrastructureRules
             })
             .Build();
 
-    // ── S131-R-3.1 — WGS-84 lat/lon ranges ─────────────────────────────
-
-    /// <summary>
-    /// <c>S131-R-3.1</c> — Every coordinate on every feature geometry
-    /// (point, curve, exterior ring, interior ring) must lie within
-    /// the valid WGS-84 ranges: latitude in [-90, +90] and longitude
-    /// in [-180, +180].
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
-    /// <c>EPSG:4326</c> are bounded. S-131 uses the S-100 GML 5.0
-    /// profile with lat/lon ordering for <c>gml:pos</c> and
-    /// <c>gml:posList</c>.
-    /// </remarks>
-    public static IValidationRule<S131HarbourInfrastructureDataset> CoordinatesInWgs84Range { get; } =
-        ValidationRuleBuilder.RuleFor<S131HarbourInfrastructureDataset>("S131-R-3.1")
-            .WithDescription("All coordinates must lie within the WGS-84 lat/lon ranges.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var f in dataset.Features)
-                {
-                    foreach (var p in EnumerateCoordinates(f.Geometry))
-                    {
-                        if (IsValidWgs84(p)) continue;
-
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S131-R-3.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{f.Id}' ({f.FeatureType}) has coordinate " +
-                                $"({p.Latitude}, {p.Longitude}) outside WGS-84 bounds.",
-                            Point = p,
-                            RelatedFeatureId = f.Id,
-                        });
-                    }
-                }
-                return findings;
-            })
-            .Build();
-
     // ── S131-R-3.2 — surface ring closure ──────────────────────────────
 
     /// <summary>
@@ -403,79 +366,6 @@ public static class S131HarbourInfrastructureRules
             })
             .Build();
 
-    // ── S131-R-5.1 — xlink resolution sanity ──────────────────────────
-
-    /// <summary>
-    /// <c>S131-R-5.1</c> — Every <c>xlink:href</c> reference recorded
-    /// in <see cref="IS131Feature.ResolvedReferences"/> or
-    /// <see cref="IS131InformationType.ResolvedReferences"/> must
-    /// resolve to a typed peer in the same dataset.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Spec reference: S-131 FC Edition 2.0.0 §B.3 — feature/info-type
-    /// associations are encoded as <c>xlink:href</c> attributes on
-    /// role-bearing child elements; the target must exist within the
-    /// dataset's id space.
-    /// </para>
-    /// <para>
-    /// <b>Deviation from S-421 R-7.x:</b> S-421 only carries
-    /// feature-to-feature xlinks (waypoints, legs, action points) which
-    /// can be reasoned about purely from the typed
-    /// <c>S421RoutePlan</c> graph. S-131 also carries information-type
-    /// bindings (e.g. <c>Authority</c> → <c>ContactDetails</c>) that
-    /// are surfaced through <see cref="IS131InformationType.ResolvedReferences"/>,
-    /// so this rule checks both axes.
-    /// </para>
-    /// </remarks>
-    public static IValidationRule<S131HarbourInfrastructureDataset> ResolvedReferencesNotNull { get; } =
-        ValidationRuleBuilder.RuleFor<S131HarbourInfrastructureDataset>("S131-R-5.1")
-            .WithDescription("All xlink:href references must resolve to a peer in the dataset.")
-            .WithSeverity(ValidationSeverity.Warning)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-
-                foreach (var f in dataset.Features)
-                {
-                    foreach (var r in f.ResolvedReferences)
-                    {
-                        if (r.Target is not null) continue;
-
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S131-R-5.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Feature '{f.Id}' ({f.FeatureType}) has unresolved " +
-                                $"{r.Role} xlink to '{r.TargetRef}'.",
-                            RelatedFeatureId = f.Id,
-                        });
-                    }
-                }
-
-                foreach (var i in dataset.InformationTypes)
-                {
-                    foreach (var r in i.ResolvedReferences)
-                    {
-                        if (r.Target is not null) continue;
-
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S131-R-5.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Information type '{i.Id}' ({i.TypeCode}) has unresolved " +
-                                $"{r.Role} xlink to '{r.TargetRef}'.",
-                            RelatedFeatureId = i.Id,
-                        });
-                    }
-                }
-
-                return findings;
-            })
-            .Build();
-
     // ── S131-R-6.1 — feature/info-type code recognised ─────────────────
 
     /// <summary>
@@ -548,15 +438,16 @@ public static class S131HarbourInfrastructureRules
 
     /// <summary>The canonical default rule set for S-131 harbour-infrastructure datasets.</summary>
     public static ValidationRuleSet<S131HarbourInfrastructureDataset> Default { get; } = new(
+    [
         HarbourInfrastructureGeometryPresent,
         LayoutFeatureGeometryPresent,
         AvailableBerthingLengthNonNegative,
-        CoordinatesInWgs84Range,
         SurfaceRingsClosed,
         UniqueFeatureIds,
-        ResolvedReferencesNotNull,
         FeatureCodeRecognised,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S131HarbourInfrastructureDataset>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

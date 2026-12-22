@@ -412,11 +412,14 @@ for checking normative clauses against the typed data models:
   checks a rule pack implements, by class (`ValidationCheckCount`), and lists
   the ids it doesn't. `S58Rules.CheckCoverage`,
   `S101DatasetRules.S158Part101CheckCoverage`,
-  `S158Part100Rules.CheckCoverage` and
-  `S158Part100ExchangeSetRules.CheckCoverage` build one from the generated catalogues;
+  `S158Part100Rules.CheckCoverage`, `S158Part100GmlRules.CheckCoverage` and
+  `S158Part100ExchangeSetRules.CheckCoverage` build one from the generated
+  catalogues;
   `s100 validate --list-checks` prints them.
-- `ValidationContext` carries `ReferenceTime` and an optional
-  `IServiceProvider` for rules that look across datasets.
+- `ValidationContext` carries `ReferenceTime`, an optional
+  `IServiceProvider` for rules that look across datasets, and optional
+  `AssociationBindings`: the feature catalogue the GML rules check
+  associations against.
 - `ValidationRuleBuilder` builds rules fluently:
   `RuleFor<T>("rule-id").WithSourceCheck(check).Check(predicate, message).Build()`, or
   `.Yield(producer)` for rules that return several findings.
@@ -438,11 +441,62 @@ pack's `ValidationCatalogueCoverage`. Each check gives the `RuleId`,
 pack includes. It reports each geometry reference the reader couldn't resolve
 as an error, naming the feature.
 
+#### GML encoding checks
+
+`S158Part100GmlRules.For` builds the IHO S-158:100 Ed 1.0.0 checks for S-100
+Part 10b, which every GML rule pack includes. A GML reader calls
+`GmlEncodingInspection.Inspect` on the XML before it resolves geometry
+references, and keeps the result in the dataset's `Encoding`. The rules report
+from it. A dataset built in memory has no `Encoding`, so it gets no findings
+from them.
+
+Rule ids are `S158-100-` plus the check id:
+
+| Check | Severity | Checks | Older S-100 GML profile |
+|---|---|---|---|
+| `100_0163` | Error | No `gml:name`, `gml:description`, `gml:descriptionReference`, `gml:identifier` or `gml:metaDataProperty`. | Same |
+| `100_0165` | Critical | A curve's `interpolation` is one the profile permits. | Same |
+| `100_0166` | Warning | A geometry property has inline geometry or a reference, not both. | Same |
+| `100_0167` | Critical | A `maskReference` names a spatial object in the dataset. | Same |
+| `100_0168` | Critical | A `maskReference` has `xlink:role` `truncated` or `suppressed`. | Same |
+| `100_0169` | Warning | A `maskReference` has no other attributes. | Same |
+| `100_0170` | Error | A `maskReference` has the form `#` plus a `gml:id`. | Same |
+| `100_0171` | Critical | Arcs and circles by centre point use the S-100 elements, and there are no GML 3.3 compact encodings. | Same |
+| `100_0172` | Critical | An association's reference has the form `#` plus a `gml:id`. | Same |
+| `100_0173` | Warning | An association's `xlink:arcrole` is an absolute IRI. | Same |
+| `100_0174` | Warning | An association has no `xlink:show`, `xlink:actuate` or `xlink:type`. | Same |
+| `100_0175` | Error | An association has an `xlink:title`. | Not checked |
+| `100_0176` | Critical | The feature catalogue binds the association's role and title to the object. Needs `ValidationContext.AssociationBindings`. | Not checked |
+| `100_0177` | Critical | A spatial object's `informationAssociation` has `xlink:arcrole` `data:` plus a role. | Not checked |
+| `100_0178` | Critical | An association refers to a feature or information type in the dataset. | Same |
+| `100_0179` | Critical | The identification header is present, complete and well formed. | Checked when present, for the Edition 4.0.0 fields |
+| `100_0180` | Error | The envelope or every geometry has an `srsName`. | Same |
+| `100_0181` | Critical | Every `srsName` is the same. | Different notations of one CRS are accepted |
+| `100_0182` | Critical | Coordinate counts fit the CRS dimension, and a curve has at least two positions. | Same |
+| `100_0183` | Critical | Coordinates are numbers, and within ±90° and ±180° in a geographic CRS. | Same |
+| `100_0184` | Error | `srsName` is an OGC CRS URI, such as `http://www.opengis.net/def/crs/EPSG/0/4326`. | Not checked |
+| `100_0185` | Critical | The root element is named `Dataset`. | Not checked |
+
+The last column is for data in the older `s100gml/1.0` namespaces
+(`GmlEncodingForm.S100Edition4`), such as S-421 Edition 1.0.0. Data that isn't
+built on the S-100 profile (`GmlEncodingForm.NonS100`), such as the JCOMM form
+of S-411, is checked only for `100_0182` and `100_0183`. An update dataset
+isn't checked for `100_0167` and `100_0178`, because the object may be in the
+base dataset.
+
+`100_0164`, conformance to the product's XML schema, isn't implemented. See
+`S158Part100GmlRules.NotImplemented`. The
+[design note](../../docs/design/enc-validation-checks.md#46-s-158100-part-10b-layer-for-the-gml-products)
+gives the reasons behind these choices.
+
+#### Rule packs
+
 Each product's rule pack lives in the `Validation/` folder of its
 `EncDotNet.S100.Datasets.Sxxx` project.
 
 - S-101, S-102, S-104, S-111, S-122, S-123, S-124, S-125, S-127, S-128, S-129,
-  S-131, S-201, S-411 and S-421 ship a rule pack. S-57 delegates to the S-101 pack.
+  S-131, S-201, S-411, S-412 and S-421 ship a rule pack. S-57 delegates to the
+  S-101 pack.
 - S-401 (IEHG Inland ENC) is read and portrayed but has no rule pack. The S-101
   pack checks S-101 clauses and doesn't run against inland data, so
   `Validate()` reports that no rules are available.

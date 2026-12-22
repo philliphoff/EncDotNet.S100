@@ -132,12 +132,15 @@ foreach (var finding in report.Findings)
 |---|---|---|
 | `S128-R-12.1` | Error | Each entry's `editionNumber`, when present, is at least 1. |
 | `S128-R-12.2` | Error | When both are present, `issueDate` is on or before `updateDate`. |
-| `S128-R-12.3` | Error | Coverage coordinates are within the WGS 84 latitude and longitude ranges. |
 | `S128-R-12.4` | Error | Surface exterior rings have at least four vertices and are closed. |
 | `S128-R-12.5` | Error | Product `gml:id` values are unique in the catalogue. |
 | `S128-R-12.6` | Warning | `onlineResource/linkage` values, when present, parse as absolute URIs. |
 | `S128-R-12.7` | Warning | The catalogue has at least one `ProducerInformation` or `DistributorInformation` record. |
 | `S128-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace a rule this pack had: `S128-R-12.3` is now
+`S158-100-100_0183`.
 
 The rules check one catalogue at a time. Checking entries against the datasets
 you've actually loaded isn't included.

@@ -21,15 +21,17 @@ internal sealed partial class ValidateCommand
 
     /// <summary>
     /// The rule packs keyed to a published check catalogue: IHO S-58 Ed 8.0.0
-    /// for S-57, S-158:101 Ed 1.1.0 for S-101, and S-158:100 Ed 1.0.0 in two
-    /// packs: the checks S-158:101 §5 applies to an S-101 dataset, and those of
-    /// Parts 15 and 17, which apply to every exchange set.
+    /// for S-57, S-158:101 Ed 1.1.0 for S-101, and S-158:100 Ed 1.0.0 in three
+    /// packs: the checks S-158:101 §5 applies to an S-101 dataset, those of
+    /// Part 10b for the GML products, and those of Parts 15 and 17, which apply
+    /// to every exchange set.
     /// </summary>
     internal static IReadOnlyList<ValidationCatalogueCoverage> CheckCatalogues =>
     [
         S58Rules.CheckCoverage,
         S101DatasetRules.S158Part101CheckCoverage,
         S158Part100Rules.CheckCoverage,
+        S158Part100GmlRules.CheckCoverage,
         S158Part100ExchangeSetRules.CheckCoverage,
     ];
 
