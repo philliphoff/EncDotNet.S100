@@ -47,7 +47,7 @@ public sealed class S158Part98RulesTests
 
         Assert.Empty(report.Findings);
         Assert.Empty(report.NotChecked);
-        Assert.Equal(6, report.RulesEvaluated);
+        Assert.Equal(10, report.RulesEvaluated);
     }
 
     [Fact]
@@ -88,11 +88,32 @@ public sealed class S158Part98RulesTests
     }
 
     [Fact]
+    public void Utm_grids_on_wgs84_are_compatible_and_placed_with_the_transforms()
+    {
+        // UTM zone 31N over the ENC, whose depth area starts at 10 m.
+        var tile = Utm("tile", depth: 5);
+
+        var report = Check(Enc("enc"), tile);
+
+        Assert.Empty(Of(report, "98_1001"));
+        Assert.Equal("tile", Single(report, "98_7004").DatasetId);
+    }
+
+    [Fact]
     public void A_dataset_with_an_unknown_crs_is_not_checked()
     {
         var report = Check(Enc("enc"), S102("depths", (_, _) => 12, crs: null));
 
         Assert.Equal(["depths"], Assert.Single(report.NotChecked, n => n.RuleId == "S158-98-98_1001").DatasetIds);
+    }
+
+    [Fact]
+    public void A_projected_grid_without_transforms_is_not_checked()
+    {
+        var report = S158Part98Rules.Default.Run(new InteroperabilityDatasetSet { Datasets = [Enc("enc"), Utm("tile", depth: 5)] });
+
+        Assert.Empty(report.Findings);
+        Assert.Contains(report.NotChecked, n => n.RuleId == "S158-98-98_7004" && n.DatasetIds.SequenceEqual(["tile"]));
     }
 
     // ── 98_2001 ──────────────────────────────────────────────────────
@@ -253,6 +274,145 @@ public sealed class S158Part98RulesTests
         var report = Check(Enc("enc", datum: Mllw), Stations("stations", (50.05, 1.05), (50.05, 3)));
 
         Assert.Contains("1 of its stations", Single(report, "98_7001").Message, StringComparison.Ordinal);
+    }
+
+    // ── 98_7003 ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Depths_inside_land_of_the_largest_scale_enc_are_reported()
+    {
+        var harbour = EncWith("harbour", b =>
+        {
+            Area(b, "SoundingDatum", 0, 10, Number("verticalDatum", Lat));
+            Area(b, "LandArea", 0, 3);
+            Area(b, "DepthArea", 3, 10, Number("depthRangeMinimumValue", 10));
+        }, minimum: 12000);
+        // All land, but at a smaller scale, so it doesn't count.
+        var coastal = EncWith("coastal", b =>
+        {
+            Area(b, "SoundingDatum", 0, 10, Number("verticalDatum", Lat));
+            Area(b, "LandArea", 0, 10);
+        }, minimum: 90000);
+
+        var finding = Single(Check(coastal, harbour, S102("depths", (_, _) => 12)), "98_7003");
+
+        Assert.Equal("harbour", Assert.Single(finding.RelatedDatasets).DatasetId);
+        Assert.Equal("LandArea", finding.FeatureType);
+        Assert.Contains("in LandArea", finding.Message, StringComparison.Ordinal);
+    }
+
+    // ── 98_7004 ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Depths_shoaler_than_the_depth_area_are_reported_with_the_worst()
+    {
+        var finding = Single(Check(Enc("enc"), S102("depths", (r, c) => r == 0 ? 9.5f - c : 10)), "98_7004");
+
+        Assert.StartsWith("10 cells of depths", finding.Message, StringComparison.Ordinal);
+        Assert.Contains("9.5 m", finding.Message, StringComparison.Ordinal);
+        AssertBox(finding, South, West, South + Step, West + (Size * Step));
+    }
+
+    [Fact]
+    public void Depths_are_compared_with_soundings_and_dangers_in_the_same_cell()
+    {
+        var enc = EncWith("enc", b =>
+        {
+            Area(b, "SoundingDatum", 0, 10, Number("verticalDatum", Lat));
+            Area(b, "DepthArea", 0, 10, Number("depthRangeMinimumValue", 10));
+            b.AddSoundings([(new GeoPosition(50.012, 1.012), 15), (new GeoPosition(50.032, 1.032), 11.9)]);
+            b.AddPoint("Wreck", new GeoPosition(50.052, 1.052), Number("valueOfSounding", 14));
+        });
+
+        var finding = Single(Check(enc, S102("depths", (_, _) => 12)), "98_7004");
+
+        Assert.StartsWith("2 cells", finding.Message, StringComparison.Ordinal);
+        Assert.Contains("up to 3 m", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Depths_on_another_datum_are_left_to_the_datum_check()
+    {
+        var report = Check(Enc("enc", datum: Mllw), S102("depths", (_, _) => 1));
+
+        Assert.Empty(Of(report, "98_7004"));
+        Assert.Single(Of(report, "98_7001"));
+    }
+
+    // A 32-bit depth of 9.7 m is a little less than the ENC's 9.7.
+    [Fact]
+    public void Rounding_is_not_shoaler()
+    {
+        var enc = EncWith("enc", b =>
+        {
+            Area(b, "SoundingDatum", 0, 10, Number("verticalDatum", Lat));
+            Area(b, "DepthArea", 0, 10, Number("depthRangeMinimumValue", 9.7));
+        });
+
+        Assert.Empty(Check(enc, S102("depths", (_, _) => 9.7f)).Findings);
+    }
+
+    // ── 98_7005 ──────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(2.5, false)]
+    [InlineData(2.4, true)]
+    public void Speeds_above_a_tidal_streams_maximum_are_reported(double maximum, bool reported)
+    {
+        var enc = EncWith("enc", b =>
+        {
+            Area(b, "SoundingDatum", 0, 10, Number("verticalDatum", Lat));
+            b.AddPoint("TidalStreamFloodEbb", new GeoPosition(50.052, 1.052), new FeatureAttribute("speed", "", [Number("speedMaximum", maximum)]));
+        });
+
+        // 0.5 kn at the first time and 2.5 kn at the second.
+        var report = Check(enc, S111("currents", (step, _) => 0.5f + (2 * step)));
+
+        Assert.Equal(reported ? 1 : 0, Of(report, "98_7005").Count);
+    }
+
+    [Fact]
+    public void A_tidal_stream_without_a_maximum_is_not_compared()
+    {
+        var enc = EncWith("enc", b => b.AddPoint("TidalStreamFloodEbb", new GeoPosition(50.052, 1.052), new FeatureAttribute("speed", "", [new FeatureAttribute("speedMaximum", "")])));
+
+        Assert.Empty(Check(enc, S111("currents", (_, _) => 9)).Findings);
+    }
+
+    // ── 98_7007 ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Gaps_outside_land_are_reported()
+    {
+        // Land reaches half way into the third column. The cells it touches may be empty.
+        var enc = EncWith("enc", b =>
+        {
+            Area(b, "SoundingDatum", 0, 10, Number("verticalDatum", Lat));
+            Area(b, "LandArea", 0, 2.4);
+            Area(b, "DepthArea", 2.4, 10, Number("depthRangeMinimumValue", 10));
+        });
+
+        var passes = Check(enc, S102("depths", (_, c) => c < 3 ? null : 12), S104("levels", (_, c) => c < 3 ? null : 1));
+        var fails = Check(enc, S102("depths", (_, c) => c < 4 ? null : 12), S104("levels", (_, c) => c < 4 ? null : 1));
+
+        Assert.Empty(passes.Findings);
+        var findings = Of(fails, "98_7007");
+        Assert.Equal(["depths", "levels"], findings.Select(f => f.DatasetId));
+        Assert.All(findings, f => Assert.StartsWith("10 cells", f.Message, StringComparison.Ordinal));
+        AssertBox(findings[0], South, West + (3 * Step), South + (Size * Step), West + (4 * Step));
+    }
+
+    [Theory]
+    [InlineData(5, 0)]
+    [InlineData(6, 1)]
+    public void A_gap_in_one_instance_may_have_values_in_another(int secondFrom, int gaps)
+    {
+        var enc = Enc("enc", datum: Lat);
+
+        // The second instance's domain extent starts at column 5 even when its values start at column 6.
+        var report = Check(enc, TwoDatums("depths", 5, secondFrom, domainFrom: 5));
+
+        Assert.Equal(gaps, Of(report, "98_7007").Count);
     }
 
     // ── Datasets ─────────────────────────────────────────────────────

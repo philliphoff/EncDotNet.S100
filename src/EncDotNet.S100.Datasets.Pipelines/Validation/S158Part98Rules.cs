@@ -41,7 +41,11 @@ public static partial class S158Part98Rules
         GridOverlap,
         EncOverlap,
         GridWithinWorld,
-        SingleVerticalDatum);
+        SingleVerticalDatum,
+        DepthsOutsideDepthAreas,
+        DepthsShoalerThanEnc,
+        SpeedsAboveEnc,
+        GapsInBathymetry);
 
     /// <summary>The S-158:98 checks with no rule in this pack, by check id, with the reason.</summary>
     public static IReadOnlyDictionary<string, string> NotImplemented { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
