@@ -99,7 +99,7 @@ public static partial class S158Part100ExchangeSetRules
                 ? $"{record} names no supportedResource, and no dataset in the exchange set refers to it."
                 : null;
 
-    private static string? SharedResourceProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
+    internal static string? SharedResourceProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
     {
         if (record.Kind != ExchangeSetRecordKind.SupportFile || record.IsDeletion) return null;
         var products = record.SupportedResources
@@ -117,7 +117,7 @@ public static partial class S158Part100ExchangeSetRules
     }
 
     /// <summary>The product a support file belongs to: its folder's, or that of the files it supports.</summary>
-    private static string? SupportFileProduct(ExchangeSetValidationView view, ExchangeSetRecord record)
+    internal static string? SupportFileProduct(ExchangeSetValidationView view, ExchangeSetRecord record)
         => record.Folders is [var folder, ..] && ProductFolder().IsMatch(folder)
             ? folder
             : record.SupportedResources.SelectMany(r => ResolveResource(view, r)).Select(r => r.ProductIdentifier).FirstOrDefault(p => p is not null);

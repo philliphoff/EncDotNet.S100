@@ -173,7 +173,7 @@ public static partial class S158Part100ExchangeSetRules
     /// The datasets and catalogues a <c>supportedResource</c> identifies, by
     /// file URI, file name, hash MRN or signature MRN (S-100 Part 17 §17-4.3).
     /// </summary>
-    private static IEnumerable<ExchangeSetRecord> ResolveResource(ExchangeSetValidationView view, string resource)
+    internal static IEnumerable<ExchangeSetRecord> ResolveResource(ExchangeSetValidationView view, string resource)
     {
         var records = view.Records.Where(r => r.Kind != ExchangeSetRecordKind.SupportFile && r.Path.Length > 0);
         if (CryptographicHash.TryParse(resource, out var hash))
@@ -190,7 +190,7 @@ public static partial class S158Part100ExchangeSetRules
         return records.Where(r => string.Equals(r.FileName, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string FileNameOf(string reference) => reference[(reference.Replace('\\', '/').LastIndexOfAny(['/', ':']) + 1)..];
+    internal static string FileNameOf(string reference) => reference[(reference.Replace('\\', '/').LastIndexOfAny(['/', ':']) + 1)..];
 
     // MRNs may write the URL-safe alphabet and leave the padding out (§17-4.3, Table 17-1).
     private static string NormalizeBase64(string value)
