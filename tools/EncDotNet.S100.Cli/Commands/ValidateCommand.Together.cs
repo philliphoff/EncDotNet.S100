@@ -4,7 +4,6 @@ using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Validation;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Validation;
 using Spectre.Console;
 

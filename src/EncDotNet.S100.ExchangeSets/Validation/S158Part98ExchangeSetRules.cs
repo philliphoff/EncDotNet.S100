@@ -87,7 +87,7 @@ public static partial class S158Part98ExchangeSetRules
                 && !DatasetSupportFormats.Contains(format, StringComparer.OrdinalIgnoreCase)
                 && UsersOf(run.View, record).Any())
             {
-                run.Report(record, $"{record} has the dataType '{format}'. A dataset's support files must be plain text, JPEG 2000 or TIFF 6.0 ({string.Join(", ", DatasetSupportFormats)}).");
+                run.Report(record, $"{record} has the dataType '{format}'. S-158:98 allows only {string.Join(", ", DatasetSupportFormats)} for a file that a dataset uses.");
             }
         }
     }
