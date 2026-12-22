@@ -84,7 +84,8 @@ public static partial class S158Part98Rules
     /// </summary>
     /// <remarks>
     /// Compared only where the S-102 vertical datum is the ENC's sounding
-    /// datum. <see cref="SingleVerticalDatum"/> reports the rest.
+    /// datum. <see cref="SingleVerticalDatum"/> and
+    /// <see cref="InstanceVerticalDatums"/> report the rest.
     /// </remarks>
     public static IValidationRule<InteroperabilityDatasetSet> DepthsShoalerThanEnc { get; } = Rule(
         "98_7004", "S-102 depths aren't shoaler than the ENC's depths",

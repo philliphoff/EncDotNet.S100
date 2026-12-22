@@ -1,15 +1,17 @@
 # S-158:98 interoperability checks
 
-> Status: **Accepted** (2026-12-22), being implemented, for
+> Status: **Accepted** (2026-12-22), partly implemented, for
 > [#2194](https://github.com/philliphoff/EncDotNet.S100/issues/2194), part of
 > [#1839](https://github.com/philliphoff/EncDotNet.S100/issues/1839). The check
 > catalogue is generated (`S158Part98Checks` in Core).
-> [Section 9](#9-decisions) records the decisions and
-> [section 10](#10-slices) what is done.
+> `S158Part98Rules` in `Datasets.Pipelines` runs 12 of the 18 checks; no
+> host calls it yet. [Section 9](#9-decisions) records the decisions,
+> [section 10](#10-slices) what is done and
+> [section 11](#11-what-changed-in-the-implementation) what the design got wrong.
 
 S-158:98 is the IHO's list of checks on S-100 datasets used together, such as
 an S-102 surface whose vertical datum differs from the sounding datum of the
-ENC under it. Every rule pack we have checks one dataset. This note says what
+ENC under it. Every other rule pack checks one dataset. This note says what
 each S-158:98 check needs, where a check over several datasets runs, and how
 its findings name the datasets.
 
@@ -46,7 +48,8 @@ Two things about the source affect the design:
 ## 2. What each check needs
 
 In the **Data** column, *Yes* means that our readers already give the check
-everything it needs. The **Set** column says which rule set would hold it:
+everything it needs, as of the proposal ([Reader gaps](#reader-gaps) says what
+has been added since). The **Set** column says which rule set would hold it:
 *D* for the dataset set in this note, *X* for the exchange-set rules of #2193.
 
 | Check | Class | What it compares, in our words | Products | Data | Set |
@@ -72,17 +75,17 @@ everything it needs. The **Set** column says which rule set would hold it:
 
 ### Reader gaps
 
-These gaps block `98_3002`, `98_3004` and `98_7002`, and part of `98_7007`:
+These gaps blocked `98_3002`, `98_3004` and `98_7002`, and part of `98_7007`.
+The first two are closed:
 
 1. **Per-instance vertical datum and `domainExtent.polygon`.** S-102 Ed 3.0.0
    §10.2.5 and S-104 Ed 2.0.0 §7.8 let a feature instance override the root
-   `verticalDatum`, and bound the instance with `domainExtent.polygon`. Our S-102
-   and S-104 readers read the root value only. As a result, a dataset with two
-   datums looks like one with a single datum. That is also a risk outside
-   validation, because water level adjustment trusts the root value. Until the
-   reader has this, `98_7001` must detect and skip such a dataset.
+   `verticalDatum`, and bound the instance with `domainExtent.polygon`. The S-102
+   and S-104 readers read the root value only. They now read both
+   (`GetVerticalDatum` and `DomainExtent`). This also changed water level
+   adjustment: see [section 11](#11-what-changed-in-the-implementation).
 2. **Catalogue `temporalExtent` and `optimumDisplayScale`** (S-100 Part 17).
-   `ExchangeCatalogueReader` ignores both.
+   `ExchangeCatalogueReader` ignored both and now reads them.
 3. **Times of gridded S-104 and S-111 in the dataset catalog.**
    `LoadedDatasetProjector` sets `LoadedDataset.TimeRange` to `null` for them,
    although each coverage has a `TimePoint`. The rules can read the coverages, so
@@ -364,19 +367,48 @@ The maintainer accepted every recommendation on 2026-12-22.
 
 Assuming the recommendations:
 
-| # | Slice | Checks | Depends on |
+| # | Slice | Checks | Status |
 |---|---|---|---|
-| 1 | The set, `RelatedDatasets`, `NotChecked`, the CLI and the coverage row | `98_1001`, `98_2001`, `98_3001`, `98_3003`, `98_7001`, `98_4001` | #2191, for `98_4001` |
-| 2 | Values against the ENC | `98_7003`, `98_7004`, `98_7005`, `98_7007` | Slice 1 |
-| 3 | Per-instance datum and domain extent in the S-102 and S-104 readers | `98_3004`, `98_7002`, the rest of `98_7007` | Slice 1 |
-| 4 | Exchange-set checks, with `temporalExtent` and `optimumDisplayScale` in the catalogue reader | `98_3002`, `98_5001`, `98_5002`, `98_6001`, `98_6002` | #2193 |
-| 5 | SoundCharts command | — | Slice 1 and the *All open datasets* scope |
+| 1 | Per-instance datum and domain extent in the S-102 and S-104 readers; `temporalExtent` and `optimumDisplayScale` in the catalogue reader | — | Done |
+| 2 | `RelatedDatasets` and `NotChecked` | — | Done |
+| 3 | The set, and overlap | `98_1001`, `98_2001`, `98_3001`, `98_3003`, `98_4001`, `98_7001` | Done |
+| 4 | Values against the ENC | `98_7003`, `98_7004`, `98_7005`, `98_7007` | Done |
+| 5 | Several vertical datums | `98_3004`, `98_7002` | Done |
+| 6 | Exchange-set checks | `98_3002`, `98_5001`, `98_5002`, `98_6001`, `98_6002` | Waits for #2193 |
+| 7 | `s100 validate` and `--list-checks` | — | Waits for #2193 |
+| 8 | SoundCharts command | — | After slice 7 and the *All open datasets* scope |
 
-Slices 1 to 4 cover 17 of the 18 checks, all but `98_7006`.
+Slices 1 to 6 cover 17 of the 18 checks, all but `98_7006`.
 
 Tests use synthetic datasets: `S101DocumentWriter`, `S102DatasetWriter`,
 `S104GriddedWriter` and `S111GriddedWriter` can write matching pairs. The S-164
 v2.0.0 set `WLAOverlap` is a useful smoke test. It has one S-101 cell, one S-102
-tile and two S-104 datasets for the same water. Its S-102 and S-104 files declare
-different vertical datums (12 and 23), so at least one of them has to fail
-`98_7001`.
+tile and two S-104 datasets for the same water.
+
+## 11. What changed in the implementation
+
+- **Water level adjustment mixed the instances of an S-104 dataset.** The
+  proposal said that it trusts the root datum. It also treated every
+  `WaterLevel.NN` instance's time steps as one series. So with two datums, a
+  place could get a level on the wrong datum, or none. Each instance is now a
+  series of its own, on its own datum. Datasets with one instance, which are
+  the usual ones, give the same levels as before. The S-104 display and the MCP
+  coverage sampler still treat the instances as one list of time steps.
+- **`WLAOverlap` can't fail `98_7001`.** The proposal expected at least one
+  failure, because its S-102 and S-104 files are on different datums (12 and
+  23). Its ENC has no `SoundingDatum`, so `98_7001` and `98_7004` are in
+  `NotChecked`. The 2.0.0 draft's `98_7008` would report the pair. The set does
+  give a `98_7003` and a `98_7007` finding.
+- **The S-164 catalogues give S-102 no display scales.** Overlapping S-102 tiles
+  are therefore in `NotChecked` for `98_3001`, even in an exchange set.
+- **Boundaries need care.** `98_7003` asks for cells *within* an area and `98_7007`
+  for cells that *intersect* one. Cells that the area's boundary passes
+  through don't count for the first, and pass the second.
+- **Depths need a tolerance.** S-102 depths are 32-bit, so 9.7 m is stored as
+  slightly less than an ENC's 9.7. `98_7004` ignores differences up to 5 mm.
+- **`98_7004` reads three feature types.** Many S-101 features have
+  `depthRangeMinimumValue`, such as fairways and quality areas, where it isn't
+  the depth of the seabed. The rule uses `DepthArea`, `DredgedArea` and
+  `SweptArea`.
+- **`98_1001` needs the GML readers to keep `srsName`.** Until then, each GML
+  dataset that overlaps another is in `NotChecked`.

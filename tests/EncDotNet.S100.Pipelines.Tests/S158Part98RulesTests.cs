@@ -37,6 +37,21 @@ public sealed class S158Part98RulesTests
     // ── The pack ─────────────────────────────────────────────────────
 
     [Fact]
+    public void The_pack_covers_every_check_that_it_can()
+    {
+        var coverage = S158Part98Rules.CheckCoverage;
+
+        Assert.Equal(12, coverage.Implemented);
+        Assert.Equal(18, coverage.Total);
+        Assert.Equal(S158Part98Rules.NotImplemented.Keys.Order(), coverage.NotImplemented.Order());
+        Assert.All(S158Part98Rules.Default.Rules, r =>
+        {
+            Assert.StartsWith("S158-98-98_", r.RuleId, StringComparison.Ordinal);
+            Assert.NotEmpty(r.Description);
+        });
+    }
+
+    [Fact]
     public void Datasets_that_agree_have_no_findings()
     {
         var report = Check(
@@ -47,7 +62,7 @@ public sealed class S158Part98RulesTests
 
         Assert.Empty(report.Findings);
         Assert.Empty(report.NotChecked);
-        Assert.Equal(10, report.RulesEvaluated);
+        Assert.Equal(12, report.RulesEvaluated);
     }
 
     [Fact]
@@ -217,6 +232,19 @@ public sealed class S158Part98RulesTests
         Assert.Empty(Of(report, "98_3003"));
     }
 
+    // ── 98_3004 ──────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(5, 5, false)]
+    [InlineData(5, 4, false)]
+    [InlineData(6, 4, true)]
+    public void Areas_on_different_datums_overlap_by_one_cell_at_most(int firstTo, int secondFrom, bool reported)
+    {
+        var report = Check(TwoDatums("depths", firstTo, secondFrom));
+
+        Assert.Equal(reported ? 1 : 0, Of(report, "98_3004").Count);
+    }
+
     // ── 98_4001 ──────────────────────────────────────────────────────
 
     [Theory]
@@ -274,6 +302,29 @@ public sealed class S158Part98RulesTests
         var report = Check(Enc("enc", datum: Mllw), Stations("stations", (50.05, 1.05), (50.05, 3)));
 
         Assert.Contains("1 of its stations", Single(report, "98_7001").Message, StringComparison.Ordinal);
+    }
+
+    // ── 98_7002 ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Each_instance_is_compared_with_the_sounding_datum_in_its_area()
+    {
+        // The first half is on LAT and the second on MLLW.
+        var depths = TwoDatums("depths", 5, 5);
+
+        var agrees = Check(EncWith("enc", b =>
+        {
+            Area(b, "SoundingDatum", 0, 5, Number("verticalDatum", Lat));
+            Area(b, "SoundingDatum", 5, 10, Number("verticalDatum", Mllw));
+        }), depths);
+        var differs = Check(Enc("enc", datum: Lat), depths);
+
+        Assert.Empty(Of(agrees, "98_7002"));
+        Assert.Empty(Of(differs, "98_7001"));
+        var finding = Single(differs, "98_7002");
+        Assert.Equal("/BathymetryCoverage/BathymetryCoverage.02", finding.RelatedFeatureId);
+        // Five columns by ten rows, less a cell on each side of the domain extent.
+        Assert.Contains("24 of its cells", finding.Message, StringComparison.Ordinal);
     }
 
     // ── 98_7003 ──────────────────────────────────────────────────────

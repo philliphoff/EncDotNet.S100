@@ -19,6 +19,53 @@ public static partial class S158Part98Rules
             }
         });
 
+    /// <summary>
+    /// S-158:98 <c>98_7002</c>: where a dataset mixes vertical datums, compares
+    /// each feature instance on its own with the sounding datum of the S-101
+    /// cells under it.
+    /// </summary>
+    /// <remarks>Cells within one cell of the instance's domain extent are left out, because instances may overlap there.</remarks>
+    public static IValidationRule<InteroperabilityDatasetSet> InstanceVerticalDatums { get; } = Rule(
+        "98_7002", "Each vertical datum of an S-102 or S-104 dataset is the ENC's sounding datum in its area",
+        run =>
+        {
+            foreach (var (dataset, enc) in run.OverEncs("S-102", "S-104").Where(p => p.Dataset.VerticalDatums.Count > 1))
+            {
+                foreach (var instance in dataset.Samples)
+                {
+                    CompareDatums(run, dataset, [instance], instance.VerticalDatum, enc, instance.Path);
+                }
+            }
+        });
+
+    /// <summary>
+    /// S-158:98 <c>98_3004</c>: feature instances of one dataset with
+    /// different vertical datums don't overlap by more than a cell.
+    /// </summary>
+    public static IValidationRule<InteroperabilityDatasetSet> InstanceOverlap { get; } = Rule(
+        "98_3004", "Areas of one dataset on different vertical datums overlap by no more than a cell",
+        run =>
+        {
+            foreach (var dataset in run.Placed(d => d.VerticalDatums.Count > 1, "S-102", "S-104"))
+            {
+                var grids = dataset.Grids.ToList();
+                for (var i = 0; i < grids.Count; i++)
+                {
+                    for (var j = i + 1; j < grids.Count; j++)
+                    {
+                        var (a, b) = (grids[i], grids[j]);
+                        if (a.VerticalDatum != b.VerticalDatum && GridSamples.OverlapOf(a, b) is { } overlap)
+                        {
+                            run.Report(dataset, null,
+                                $"{a.Path}, on {Datum(a.VerticalDatum)}, and {b.Path}, on {Datum(b.VerticalDatum)}, both have data in {Number(overlap)} of {dataset.Id}. They may overlap by one cell at most.",
+                                overlap.Extent,
+                                feature: b.Path);
+                        }
+                    }
+                }
+            }
+        });
+
     /// <summary>Reports where a cell's sounding datum differs from the datum of the values above it.</summary>
     private static void CompareDatums(
         Run run, IndexedDataset dataset, IReadOnlyList<CoverageSamples> samples, int? datum, EncCell enc, string? feature)
