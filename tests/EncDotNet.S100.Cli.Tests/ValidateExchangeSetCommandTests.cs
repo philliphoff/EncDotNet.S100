@@ -1,9 +1,12 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.ExchangeSets.Protection;
+using EncDotNet.S100.ExchangeSets.Validation;
+using EncDotNet.S100.Testing;
 
 namespace EncDotNet.S100.Cli.Tests;
 
@@ -26,25 +29,112 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
     }
 
     [Fact]
-    public void Validate_unsigned_intact_exchange_set_returns_success()
+    public void Validate_unsigned_intact_exchange_set_fails_the_critical_signature_checks()
     {
         WriteFile("data.000", "hello"u8.ToArray());
         WriteCatalogue(DatasetEntry("data.000"));
 
-        int exit = CliApp.Build().Run(["validate", _root], TestContext.Current.CancellationToken);
+        var (exit, stdout) = RunCapturingStdout(["validate", _root, "--format", "json"]);
 
+        Assert.Equal(6, exit);
+        using var doc = JsonDocument.Parse(stdout);
+        // Verification has nothing to fail; S-158:100 100_0268 and 100_0275 do.
+        Assert.True(doc.RootElement.GetProperty("valid").GetBoolean());
+        var rules = RuleIds(doc);
+        Assert.Contains("S158-100-100_0268", rules);
+        Assert.Contains("S158-100-100_0275", rules);
+    }
+
+    [Theory]
+    [InlineData("S100_ROOT", "folder")]
+    [InlineData("S100_ROOT", "parent")]
+    [InlineData("S100_ROOT", "catalogue")]
+    [InlineData("S100_ROOT", "zip")]
+    public void Validate_a_conformant_exchange_set_returns_success(string folder, string input)
+    {
+        var path = WriteConformantSet(folder, input);
+
+        var (exit, stdout) = RunCapturingStdout(["validate", path, "--format", "json"]);
+
+        using var doc = JsonDocument.Parse(stdout);
+        Assert.Empty(RuleIds(doc));
         Assert.Equal(0, exit);
+        Assert.Equal(S158Part100ExchangeSetRules.Default.Rules.Count, doc.RootElement.GetProperty("validation").GetProperty("rulesEvaluated").GetInt32());
     }
 
     [Fact]
-    public void Validate_exchange_set_via_catalogue_path_returns_success()
+    public void Validate_reports_the_name_of_the_folder_that_should_be_S100_ROOT()
+    {
+        var path = WriteConformantSet("DATA", "folder");
+
+        var (exit, stdout) = RunCapturingStdout(["validate", path, "--format", "json"]);
+
+        using var doc = JsonDocument.Parse(stdout);
+        Assert.Equal(["S158-100-100_0269"], RuleIds(doc));
+        Assert.Equal(6, exit);
+    }
+
+    [Fact]
+    public void Validate_a_set_of_two_products_reports_both_and_each_fault_once()
+    {
+        // The S-101 update is dated before its base, which S-158:101 101_2005
+        // and S-158:100 100_0289 both check. The cells here are placeholders,
+        // so only the exchange-set check can say so.
+        var set = new ConformantExchangeSet();
+        set.Record(ConformantExchangeSet.Update).Element(ConformantExchangeSet.Xc + "issueDate")?.SetValue("2026-10-01");
+        set.Record(ConformantExchangeSet.Grid).Element(ConformantExchangeSet.Xc + "purpose")?.SetValue("reissue");
+        var path = WriteSet(set, "S100_ROOT", "folder");
+
+        var (_, stdout) = RunCapturingStdout(["validate", path, "--format", "json"]);
+
+        using var doc = JsonDocument.Parse(stdout);
+        var rules = RuleIds(doc);
+        Assert.Single(rules, "S158-100-100_0289");
+        Assert.Single(rules, "S158-100-100_0288");
+        Assert.Contains("S101-READ", rules);
+    }
+
+    [Fact]
+    public void Validate_text_reports_the_findings_and_their_files()
+    {
+        var path = WriteConformantSet("DATA", "folder");
+        var report = Path.Combine(_root, "report.txt");
+
+        int exit = CliApp.Build().Run(["validate", path, "--output", report], TestContext.Current.CancellationToken);
+
+        Assert.Equal(6, exit);
+        Assert.Contains("100_0269", File.ReadAllText(report));
+
+        exit = CliApp.Build().Run(["validate", path, "--output", report, "--suppress", "S158-100-100_0269"], TestContext.Current.CancellationToken);
+        Assert.Equal(0, exit);
+        Assert.Contains("S-100 exchange set", File.ReadAllText(report));
+    }
+
+    [Fact]
+    public void Validate_reports_a_catalogue_that_cannot_be_read()
+    {
+        File.WriteAllText(Path.Combine(_root, "CATALOG.XML"), "<S100_ExchangeCatalogue");
+
+        var (exit, stdout) = RunCapturingStdout(["validate", _root, "--format", "json"]);
+
+        Assert.Equal(6, exit);
+        using var doc = JsonDocument.Parse(stdout);
+        Assert.False(doc.RootElement.GetProperty("valid").GetBoolean());
+        Assert.Contains("S158-100-100_0300", RuleIds(doc));
+        Assert.Equal(6, CliApp.Build().Run(["validate", _root], TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Validate_exchange_set_via_catalogue_path_verifies_it()
     {
         WriteFile("data.000", "hello"u8.ToArray());
         WriteCatalogue(DatasetEntry("data.000"));
 
-        int exit = CliApp.Build().Run(["validate", Path.Combine(_root, "CATALOG.XML")], TestContext.Current.CancellationToken);
+        var (_, stdout) = RunCapturingStdout(["validate", Path.Combine(_root, "CATALOG.XML"), "--format", "json"]);
 
-        Assert.Equal(0, exit);
+        using var doc = JsonDocument.Parse(stdout);
+        Assert.Equal(1, doc.RootElement.GetProperty("fileCount").GetInt32());
+        Assert.True(doc.RootElement.GetProperty("valid").GetBoolean());
     }
 
     [Fact]
@@ -85,16 +175,16 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
     }
 
     [Fact]
-    public void Validate_matching_checksum_returns_success()
+    public void Validate_matching_checksum_is_verified()
     {
         var content = "verified content"u8.ToArray();
         WriteFile("data.000", content);
         WriteCatalogue(DatasetEntry("data.000", "urn:mrn:iho:s100:hash:sha256:" + Sha256Hex(content)));
 
-        var (exit, stdout) = RunCapturingStdout(["validate", _root, "--format", "json"]);
+        var (_, stdout) = RunCapturingStdout(["validate", _root, "--format", "json"]);
 
-        Assert.Equal(0, exit);
         using var doc = JsonDocument.Parse(stdout);
+        Assert.True(doc.RootElement.GetProperty("valid").GetBoolean());
         Assert.True(doc.RootElement.GetProperty("integrityVerified").GetBoolean());
         Assert.Equal("Ok", doc.RootElement.GetProperty("files")[0].GetProperty("checksumOutcome").GetString());
     }
@@ -123,9 +213,9 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
     [Fact]
     public void Validate_signed_set_without_trust_root_reports_unverified_signer()
     {
-        using var scheme = WriteSignedExchangeSet();
+        var path = WriteConformantSet("S100_ROOT", "folder");
 
-        var (exit, stdout) = RunCapturingStdout(["validate", _root, "--format", "json"]);
+        var (exit, stdout) = RunCapturingStdout(["validate", path, "--format", "json"]);
 
         Assert.Equal(0, exit);
         using var doc = JsonDocument.Parse(stdout);
@@ -136,13 +226,14 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
     [Fact]
     public void Validate_signed_set_with_its_trust_root_reports_verified()
     {
-        using var scheme = WriteSignedExchangeSet();
+        var path = WriteConformantSet("S100_ROOT", "folder");
         var rootPath = Path.Combine(_root, "..", Path.GetFileName(_root) + "-sa.pem");
-        File.WriteAllText(rootPath, scheme.Root.ExportCertificatePem());
+        File.WriteAllText(rootPath, TestSigningScheme.Shared.Root.ExportCertificatePem());
 
         try
         {
-            var (exit, stdout) = RunCapturingStdout(["validate", _root, "--format", "json", "--strict", "--trust-root", rootPath]);
+            // Not --strict, which fails a file with no declared hash.
+            var (exit, stdout) = RunCapturingStdout(["validate", path, "--format", "json", "--trust-root", rootPath]);
 
             Assert.Equal(0, exit);
             using var doc = JsonDocument.Parse(stdout);
@@ -206,6 +297,49 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
         finally
         {
             File.Delete(rootPath);
+        }
+    }
+
+    private static List<string?> RuleIds(JsonDocument doc) =>
+        [.. doc.RootElement.GetProperty("validation").GetProperty("findings").EnumerateArray().Select(f => f.GetProperty("ruleId").GetString())];
+
+    /// <summary>Writes the S-102 half of a <see cref="ConformantExchangeSet"/>, which has no cell to read.</summary>
+    private string WriteConformantSet(string folder, string input)
+    {
+        var set = new ConformantExchangeSet();
+        foreach (var path in new[] { ConformantExchangeSet.Base, ConformantExchangeSet.Update, ConformantExchangeSet.Note })
+        {
+            set.Record(path).Remove();
+            set.Files.Remove(path);
+        }
+
+        return WriteSet(set, folder, input);
+    }
+
+    /// <summary>Writes the exchange set and returns the path to validate it by.</summary>
+    private string WriteSet(ConformantExchangeSet set, string folder, string input)
+    {
+        set.Seal();
+        var media = Path.Combine(_root, "media");
+        foreach (var (path, content) in set.Files)
+        {
+            var file = Path.Combine(media, folder, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file) ?? media);
+            File.WriteAllBytes(file, content);
+        }
+
+        switch (input)
+        {
+            case "parent":
+                return media;
+            case "catalogue":
+                return Path.Combine(media, folder, "CATALOG.XML");
+            case "zip":
+                var archive = Path.Combine(_root, "set.zip");
+                ZipFile.CreateFromDirectory(media, archive);
+                return archive;
+            default:
+                return Path.Combine(media, folder);
         }
     }
 

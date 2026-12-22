@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -10,6 +11,7 @@ using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Specifications;
@@ -29,8 +31,9 @@ namespace EncDotNet.S100.Cli.Commands;
 /// Validation is a pure function of the parsed dataset (independent of
 /// palette, opacity, or time step). Specs without a rule pack report "no rules
 /// available" and exit successfully; this is distinct from a dataset that was
-/// evaluated and found conformant. An S-100 exchange set is verified; an S-57
-/// exchange set (<c>CATALOG.031</c>) is verified and checked against S-58.
+/// evaluated and found conformant. An S-100 exchange set is verified and checked
+/// against S-158:100; an S-57 exchange set (<c>CATALOG.031</c>) is verified and
+/// checked against S-58.
 /// </remarks>
 internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings>
 {
@@ -162,10 +165,10 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             return ListChecks(format, output);
 
         // An exchange set (folder / CATALOG.XML / .zip) is integrity-verified
-        // rather than run through a single-dataset rule pack.
-        if (ExchangeSetInput.LooksLikeExchangeSet(settings.DatasetPath))
+        // and checked as a whole rather than run through a single-dataset rule pack.
+        if (ExchangeSetInput.Locate(settings.DatasetPath) is { } location)
         {
-            return VerifyExchangeSet(settings, format, output);
+            return VerifyExchangeSet(settings, location, format, output);
         }
 
         // An S-57 / S-63 exchange set (CATALOG.031) is integrity-verified via the
@@ -207,7 +210,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
             return format == OutputFormat.Json
                 ? EmitJson(output, processor.Spec, report, settings.Strict, patterns)
-                : EmitText(output.Console, processor.Spec, report, settings.Strict, patterns);
+                : EmitText(output.Console, processor.Spec.Name, report, settings.Strict, patterns);
         }
         catch (NotSupportedException ex)
         {
@@ -253,48 +256,22 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     // ── Exchange set integrity / signature verification ──────────────
 
     /// <summary>
-    /// Verifies an exchange set's per-file digital signatures and checksums,
-    /// reporting the outcomes and mapping failures to the shared findings exit
-    /// code. S-100 Edition 5.2.1 Part 15.
+    /// Verifies an exchange set's per-file digital signatures and checksums
+    /// (S-100 Edition 5.2.1 Part 15), then checks the exchange set against
+    /// S-158:100 (<see cref="S158Part100ExchangeSetRules"/>) and its S-101
+    /// cells against S-158:101, and maps failures to the shared findings exit
+    /// code.
     /// </summary>
-    private static int VerifyExchangeSet(Settings settings, OutputFormat format, ReportOutput output)
+    private static int VerifyExchangeSet(Settings settings, ExchangeSetLocation location, OutputFormat format, ReportOutput output)
     {
-        IAssetSource? source = null;
         var trustedRoots = new List<X509Certificate2>();
         try
         {
             foreach (var trustRoot in settings.TrustRoots)
                 trustedRoots.AddRange(SchemeAdministratorRoots.LoadFile(trustRoot));
 
-            string cataloguePath;
-            string kind;
-            (source, cataloguePath, kind) = ExchangeSetInput.Open(settings.DatasetPath);
-
-            using var exchangeSet = ExchangeSet.OpenAsync(source, cataloguePath).GetAwaiter().GetResult();
-            source = null; // ownership transferred to ExchangeSet; disposed below.
-
-            var verifier = new ExchangeSetVerifier();
-            var result = verifier
-                .VerifyAsync(
-                    exchangeSet.Source,
-                    exchangeSet.Catalogue,
-                    new TrustAnchorOptions
-                    {
-                        TrustedRoots = trustedRoots,
-                        AllowUntrustedCertificates = true,
-                    })
-                .GetAwaiter()
-                .GetResult();
-
-            // The S-101 cells are then checked against S-158:101 with their
-            // updates, catalogue metadata and support files.
-            var cells = S101ExchangeSetValidation.ReadAsync(exchangeSet).GetAwaiter().GetResult();
-            ValidationReport? report = null;
-            if (cells.Count > 0)
-            {
-                using var featureCatalogues = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
-                report = S101ExchangeSetValidation.Validate(cells, featureCatalogues);
-            }
+            using var source = location.Open();
+            var (result, report) = CheckExchangeSetAsync(source, location, trustedRoots).GetAwaiter().GetResult();
 
             string[] patterns = [];
             if (settings.Suppress is not null)
@@ -302,17 +279,25 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
             if (format == OutputFormat.Json)
             {
-                if (report is null)
-                    return EmitVerifyJson(output, result, settings.Strict);
-                var validation = BuildValidatePayload(new SpecRef("S-101", default), report, patterns, out var counts);
-                return Math.Max(EmitVerifyJson(output, result, settings.Strict, validation: validation), ExitCodeFor(counts, settings.Strict));
+                var validation = BuildValidatePayload(new SpecRef("S-100", default), report, patterns, out var counts);
+                return Math.Max(
+                    EmitVerifyJson(output, result ?? NotVerified, settings.Strict, validation: validation, catalogueRead: result is not null),
+                    ExitCodeFor(counts, settings.Strict));
             }
 
-            var exit = EmitVerifyText(output.Console, result, kind, settings.Strict, trustRootsGiven: trustedRoots.Count > 0);
-            if (report is null)
-                return exit;
+            var exit = 0;
+            if (result is null)
+            {
+                output.Console.MarkupLine("[red]Not verified[/] — the exchange catalogue can't be read.");
+                exit = FindingsExitCode;
+            }
+            else
+            {
+                exit = EmitVerifyText(output.Console, result, location.Kind, settings.Strict, trustRootsGiven: trustedRoots.Count > 0);
+            }
+
             output.Console.WriteLine();
-            return Math.Max(exit, EmitText(output.Console, new SpecRef("S-101 cells", default), report, settings.Strict, patterns));
+            return Math.Max(exit, EmitText(output.Console, "S-100 exchange set", report, settings.Strict, patterns));
         }
         catch (Exception ex)
         {
@@ -321,10 +306,64 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         }
         finally
         {
-            source?.Dispose();
             foreach (var root in trustedRoots)
                 root.Dispose();
         }
+    }
+
+    private static readonly ExchangeSetVerificationResult NotVerified = new() { FileResults = [] };
+
+    /// <summary>
+    /// Verifies and checks the exchange set in <paramref name="source"/>. The
+    /// verification is <see langword="null"/> when its catalogue can't be read,
+    /// which the report says why.
+    /// </summary>
+    private static async Task<(ExchangeSetVerificationResult? Verification, ValidationReport Report)> CheckExchangeSetAsync(
+        IAssetSource source, ExchangeSetLocation location, IReadOnlyList<X509Certificate2> trustedRoots)
+    {
+        ExchangeSet exchangeSet;
+        try
+        {
+            exchangeSet = await ExchangeSet.OpenAsync(source, location.CatalogueName);
+        }
+        catch (Exception ex) when (ex is XmlException or FormatException or ArgumentException)
+        {
+            var unread = await ExchangeSetValidationView.ReadAsync(
+                source, location.CatalogueName, new ExchangeSetValidationOptions { RootFolderName = location.FolderName });
+            return (null, S158Part100ExchangeSetRules.Default.Run(unread));
+        }
+
+        var result = await new ExchangeSetVerifier().VerifyAsync(
+            source,
+            exchangeSet.Catalogue,
+            new TrustAnchorOptions { TrustedRoots = trustedRoots, AllowUntrustedCertificates = true });
+
+        // The signature checks read the verification; nothing is verified twice.
+        var view = await ExchangeSetValidationView.ReadAsync(source, location.CatalogueName, new ExchangeSetValidationOptions
+        {
+            RootFolderName = location.FolderName,
+            Verification = result,
+            HasTrustedRoots = trustedRoots.Count > 0,
+            DatasetFacts = await ExchangeSetDatasetFactsReader.ReadAsync(exchangeSet),
+        });
+        var report = S158Part100ExchangeSetRules.Default.Run(view);
+
+        // The S-101 cells are then checked against S-158:101 with their
+        // updates, catalogue metadata and support files.
+        var cells = await S101ExchangeSetValidation.ReadAsync(exchangeSet);
+        if (cells.Count == 0)
+            return (result, report);
+
+        using var featureCatalogues = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        var cellReport = S101ExchangeSetValidation.Validate(cells, featureCatalogues);
+        report = S158Part100ExchangeSetRules.WithoutRepeats(report, cellReport);
+        return (result, new ValidationReport(
+            [.. report.Findings, .. cellReport.Findings],
+            report.RulesEvaluated + cellReport.RulesEvaluated,
+            report.RulesWithFindings + cellReport.RulesWithFindings)
+        {
+            Rules = [.. report.Rules, .. cellReport.Rules],
+        });
     }
 
     /// <summary>
@@ -359,7 +398,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
             var exit = EmitVerifyText(output.Console, result, "S-57 folder", settings.Strict);
             output.Console.WriteLine();
-            return Math.Max(exit, EmitText(output.Console, new SpecRef("S-57 exchange set", default), report, settings.Strict, patterns));
+            return Math.Max(exit, EmitText(output.Console, "S-57 exchange set", report, settings.Strict, patterns));
         }
         catch (Exception ex)
         {
@@ -459,7 +498,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     }
 
     private static int EmitVerifyJson(
-        ReportOutput output, ExchangeSetVerificationResult result, bool strict, string product = "S-100", ValidatePayload? validation = null)
+        ReportOutput output, ExchangeSetVerificationResult result, bool strict, string product = "S-100", ValidatePayload? validation = null, bool catalogueRead = true)
     {
         int failed = result.FileResults.Count(f => FileFailed(f, strict));
 
@@ -473,7 +512,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             IsUnsigned: result.FileResults.Count > 0 && result.IsUnsigned,
             HasUnverifiedSigners: result.HasUnverifiedSigners,
             SignaturesNotChecked: result.SignaturesNotChecked,
-            Valid: failed == 0,
+            Valid: failed == 0 && catalogueRead,
             FailedCount: failed,
             Files: result.FileResults
                 .Select(f => new VerifyFilePayload(
@@ -495,7 +534,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             Validation: validation);
 
         output.Json.WriteLine(JsonSerializer.Serialize(payload, Json.VerifyPayload));
-        return failed == 0 ? 0 : FindingsExitCode;
+        return failed == 0 && catalogueRead ? 0 : FindingsExitCode;
     }
 
     private static string SignatureSummary(ExchangeSetVerificationResult result)
@@ -528,12 +567,12 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         return $"[{colour}]{outcome}[/]";
     }
 
-    private static int EmitText(IAnsiConsole console, SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
+    private static int EmitText(IAnsiConsole console, string subject, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
     {
         if (report is null)
         {
             console.MarkupLineInterpolated(
-                $"[grey]No validation rules are available for[/] {spec.Name}.");
+                $"[grey]No validation rules are available for[/] {subject}.");
             return 0;
         }
 
@@ -546,7 +585,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 : $" ([grey]{report.RulesEvaluated} rule(s) evaluated, no findings[/])";
             // suffix is markup, so build the line with MarkupLine; an
             // interpolated argument would be escaped and print literally (#762).
-            console.MarkupLine($"[green]Valid[/] — {Markup.Escape(spec.Name)}{suffix}");
+            console.MarkupLine($"[green]Valid[/] — {Markup.Escape(subject)}{suffix}");
             return 0;
         }
 

@@ -42,6 +42,18 @@ public sealed class ValidateS57ExchangeSetCommandTests : IDisposable
     }
 
     [Fact]
+    public void Text_report_with_every_finding_suppressed_names_the_exchange_set()
+    {
+        var root = WriteExchangeSet(volume: "V01X01");
+        var report = Path.Combine(_volume, "report.txt");
+
+        int exit = CliApp.Build().Run(["validate", root, "--suppress", "*", "--output", report], TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("S-57 exchange set", File.ReadAllText(report));
+    }
+
+    [Fact]
     public void A_wrong_volume_name_is_reported_and_fails()
     {
         var root = WriteExchangeSet(volume: "W01X01");

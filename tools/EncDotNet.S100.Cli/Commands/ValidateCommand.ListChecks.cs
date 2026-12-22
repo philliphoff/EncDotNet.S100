@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57.Validation;
+using EncDotNet.S100.ExchangeSets.Validation;
 using EncDotNet.S100.Validation;
 using Spectre.Console;
 
@@ -20,14 +21,16 @@ internal sealed partial class ValidateCommand
 
     /// <summary>
     /// The rule packs keyed to a published check catalogue: IHO S-58 Ed 8.0.0
-    /// for S-57, S-158:101 Ed 1.1.0 for S-101, and the S-158:100 Ed 1.0.0
-    /// checks S-158:101 §5 applies to S-101.
+    /// for S-57, S-158:101 Ed 1.1.0 for S-101, and S-158:100 Ed 1.0.0 in two
+    /// packs: the checks S-158:101 §5 applies to an S-101 dataset, and those of
+    /// Parts 15 and 17, which apply to every exchange set.
     /// </summary>
     internal static IReadOnlyList<ValidationCatalogueCoverage> CheckCatalogues =>
     [
         S58Rules.CheckCoverage,
         S101DatasetRules.S158Part101CheckCoverage,
         S158Part100Rules.CheckCoverage,
+        S158Part100ExchangeSetRules.CheckCoverage,
     ];
 
     private static int ListChecks(OutputFormat format, ReportOutput output)
@@ -81,7 +84,11 @@ internal sealed partial class ValidateCommand
             var missing = catalogue.NotImplemented.Count <= MaxListedChecks
                 ? string.Join(", ", catalogue.NotImplemented)
                 : $"{catalogue.NotImplemented.Count} checks (--format json lists them)";
-            output.Console.MarkupLineInterpolated($"[grey]Not implemented in {catalogue.Standard}:[/] {missing}");
+            // More than one pack implements S-158:100: say whose checks these are.
+            var name = catalogues.Count(c => c.Standard == catalogue.Standard) > 1
+                ? $"{catalogue.Standard} ({catalogue.RulePack})"
+                : catalogue.Standard;
+            output.Console.MarkupLineInterpolated($"[grey]Not implemented in {name}:[/] {missing}");
         }
 
         return 0;

@@ -41,6 +41,9 @@ foreach (var dataset in exchangeSet.Catalogue.DatasetDiscoveryMetadata)
   support files and embedded catalogues.
 - `ExchangeSetVerifier` checks signatures and file integrity; see
   [Verify signatures and checksums](#verify-signatures-and-checksums).
+- `S158Part100ExchangeSetRules`, in `EncDotNet.S100.ExchangeSets.Validation`,
+  checks an exchange set against IHO S-158:100; see
+  [Check an exchange set against S-158:100](#check-an-exchange-set-against-s-158100).
 - The `EncDotNet.S100.ExchangeSets.Protection` namespace reads and produces
   protected data; see [Read encrypted datasets](#read-encrypted-datasets) and
   [Sign data and issue permits](#sign-data-and-issue-permits).
@@ -286,7 +289,8 @@ SA for real data: anyone can obtain a certificate under it.
 ### Verify from the command line
 
 `s100 validate` verifies an exchange set when you pass a `CATALOG.XML`, a
-folder that contains one, or a `.zip` with one at its root:
+folder that contains one, or a `.zip` with one at its root. It also finds the
+catalogue in an `S100_ROOT` folder there:
 
 ```bash
 s100 validate exchangeset/CATALOG.XML
@@ -295,10 +299,14 @@ s100 validate exchangeset.zip --format json
 ```
 
 It prints a table of signature and checksum results for each file, or JSON
-with `--format json`. It exits with `0` when no file fails, and `6` (the exit
-code for findings) when any file fails. A file fails on `ChecksumMismatch`,
+with `--format json`, then the findings of the
+[S-158:100 checks](#check-an-exchange-set-against-s-158100). It exits with `0`
+when no file fails and no Critical or Error finding remains, and `6` (the exit
+code for findings) otherwise. A file fails on `ChecksumMismatch`,
 `FileMissing`, `Error` or an invalid signature. With `--strict`, `NotSigned`
-and `NoChecksum` also fail.
+and `NoChecksum` also fail. An unsigned S-100 exchange set fails without
+`--strict` too, because S-158:100 makes a missing signature Critical
+(`100_0268`, `100_0275`).
 
 Pass a Scheme Administrator root certificate with `--trust-root <path>`
 (repeatable) to verify signers against it. Without one, `s100 validate` trusts
@@ -326,6 +334,61 @@ s100 validate ./s57set --format json
 ```
 
 [Command-line rendering](../../docs/cli.md) lists every `s100` command.
+
+## Check an exchange set against S-158:100
+
+`S158Part100ExchangeSetRules.Default` runs the IHO S-158:100 Ed 1.0.0 data
+checks of S-100 Part 17 (discovery metadata and exchange sets) and Part 15
+(data protection). They apply to any S-100 exchange set, whatever products it
+holds.
+
+```csharp
+using EncDotNet.S100.Core;
+using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Validation;
+
+using var source = FileSystemAssetSource.Create("media/S100_ROOT");
+var exchangeSet = await ExchangeSet.OpenAsync(source);
+var verification = await new ExchangeSetVerifier().VerifyAsync(
+    source, exchangeSet.Catalogue, new TrustAnchorOptions { AllowUntrustedCertificates = true });
+
+var view = await ExchangeSetValidationView.ReadAsync(source, "CATALOG.XML", new ExchangeSetValidationOptions
+{
+    RootFolderName = "S100_ROOT",
+    Verification = verification,
+});
+var report = S158Part100ExchangeSetRules.Default.Run(view);
+foreach (var finding in report.Findings)
+    Console.WriteLine($"[{finding.Severity}] {finding.DatasetId} {finding.RuleId}: {finding.Message}");
+```
+
+A finding's `DatasetId` is the name of the file it's about, or of the catalogue.
+
+- **Signatures aren't verified again.** The Part 15 checks read
+  `Verification`; without it, the ones that need a result find nothing. Set
+  `HasTrustedRoots` when you verified against roots, so an untrusted signer is
+  reported (`100_0258`).
+- **Comparing the catalogue with the datasets** needs `DatasetFacts`: file
+  references, limits, temporal extent, issue date, grid resolution and
+  identification (`100_0302`, `100_0314`, `100_0315`, `100_0317`, `100_0323`,
+  `100_0324`). `ExchangeSetDatasetFactsReader` in
+  [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#read-dataset-facts-for-the-exchange-set-checks)
+  reads them. A support file nothing refers to (`100_0279`) is reported only
+  when every dataset was read.
+- **A catalogue that can't be read** still makes a view, with `ReadError` set,
+  and `100_0300` reports it. That check compares each record with the tables
+  of Part 17 §17-4.5. It isn't an XML Schema validation: it doesn't check the
+  order of elements or the content of ISO 19115-3 elements.
+- **File names** (`100_0303`, `100_0304`) are checked for S-101, S-102, S-104,
+  S-111, S-124, S-128 and S-129. Other products' datasets are checked against
+  the general S-100 convention (`100_0284`).
+- **S-101 datasets** are also checked against S-158:101
+  (`S101ExchangeSetValidation`). `WithoutRepeats` drops the findings that
+  report already has for the same file.
+
+`CoveredBy` lists the checks another rule reports. `NotImplemented` lists the
+rest with the reason for each, such as needing the receiving system's keys or
+an earlier exchange set. `CheckCoverage` counts them by class.
 
 ## Read encrypted datasets
 
