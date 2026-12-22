@@ -7,6 +7,18 @@ internal static partial class Strings
 
     public static string Pick_DrawnAsName => Get(nameof(Pick_DrawnAsName));
 
+    public static string Pick_PortrayalHeading => Get(nameof(Pick_PortrayalHeading));
+
+    public static string Pick_Portrayal_MainPlusMoreFormat => Get(nameof(Pick_Portrayal_MainPlusMoreFormat));
+
+    public static string Pick_Portrayal_OnePart => Get(nameof(Pick_Portrayal_OnePart));
+
+    public static string Pick_Portrayal_ManyPartsFormat => Get(nameof(Pick_Portrayal_ManyPartsFormat));
+
+    public static string Pick_Depth_CompactAdjusted => Get(nameof(Pick_Depth_CompactAdjusted));
+
+    public static string Pick_Depth_CompactPredicted => Get(nameof(Pick_Depth_CompactPredicted));
+
     public static string Pick_DrawnAs_ItemFormat => Get(nameof(Pick_DrawnAs_ItemFormat));
 
     public static string Pick_DrawnAs_ColourFillFormat => Get(nameof(Pick_DrawnAs_ColourFillFormat));
