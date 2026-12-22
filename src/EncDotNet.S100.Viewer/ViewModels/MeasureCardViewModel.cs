@@ -30,8 +30,10 @@ internal sealed class MeasureCardViewModel : ViewModelBase
     private bool _fromDirty;
     private bool _toDirty;
     private bool _refreshing;
+    private bool _isDetailsExpanded;
     private string? _fromError;
     private string? _toError;
+    private System.Windows.Input.ICommand? _switchToRangeBearingCommand;
 
     public MeasureCardViewModel(MeasureSession session)
     {
@@ -40,6 +42,7 @@ internal sealed class MeasureCardViewModel : ViewModelBase
         RhumbCommand = new RelayCommand(() => _session.SetGeometry(LegGeometry.Rhumb));
         GreatCircleCommand = new RelayCommand(() => _session.SetGeometry(LegGeometry.GreatCircle));
         ToggleGeometryCommand = new RelayCommand(_session.ToggleGeometry);
+        ToggleDetailsCommand = new RelayCommand(() => IsDetailsExpanded = !IsDetailsExpanded);
         CopyCommand = new RelayCommand(Copy, () => CanCopy);
         CloseCommand = new RelayCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
         PreviousLegCommand = new RelayCommand(() => SelectLeg(-1), () => CanGoPrevious);
@@ -67,12 +70,34 @@ internal sealed class MeasureCardViewModel : ViewModelBase
     public RelayCommand RhumbCommand { get; }
     public RelayCommand GreatCircleCommand { get; }
     public RelayCommand ToggleGeometryCommand { get; }
+    public RelayCommand ToggleDetailsCommand { get; }
     public RelayCommand CopyCommand { get; }
     public RelayCommand CloseCommand { get; }
     public RelayCommand PreviousLegCommand { get; }
     public RelayCommand NextLegCommand { get; }
     public RelayCommand CommitFromCommand { get; }
     public RelayCommand CommitToCommand { get; }
+
+    /// <summary>Whether the secondary details drawer (From/To inputs, geometry, secondary unit, reverse bearing, earth model) is expanded.</summary>
+    public bool IsDetailsExpanded
+    {
+        get => _isDetailsExpanded;
+        set => SetProperty(ref _isDetailsExpanded, value);
+    }
+
+    /// <summary>Optional command that switches from Measure to Range &amp; bearing mode.</summary>
+    public System.Windows.Input.ICommand? SwitchToRangeBearingCommand
+    {
+        get => _switchToRangeBearingCommand;
+        set
+        {
+            if (SetProperty(ref _switchToRangeBearingCommand, value))
+                OnPropertyChanged(nameof(CanSwitchMode));
+        }
+    }
+
+    /// <summary>True when a mode switcher to Range &amp; bearing is wired.</summary>
+    public bool CanSwitchMode => _switchToRangeBearingCommand is not null;
 
     /// <summary>The From field: the shown leg's start, or the first point.</summary>
     public string FromText
@@ -156,6 +181,9 @@ internal sealed class MeasureCardViewModel : ViewModelBase
 
     /// <summary>The shown leg's reverse true bearing (D4).</summary>
     public string ReverseText => State.CurrentLeg is { } leg ? TrueBearing(leg.ReverseBearingDeg) : string.Empty;
+
+    /// <summary>The whole path's length in the primary unit (compact summary strip): <c>37.16 NM</c>.</summary>
+    public string TotalPrimaryText => MeasureFormat.Distance(State.TotalDistanceMetres(), _session.Unit);
 
     /// <summary>The whole path's length in both unit systems: <c>37.16 NM · 68.816 km</c>.</summary>
     public string TotalText
@@ -394,6 +422,7 @@ internal sealed class MeasureCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(DistanceOtherText));
         OnPropertyChanged(nameof(BearingText));
         OnPropertyChanged(nameof(ReverseText));
+        OnPropertyChanged(nameof(TotalPrimaryText));
         OnPropertyChanged(nameof(TotalText));
         OnPropertyChanged(nameof(DistanceName));
         OnPropertyChanged(nameof(DistanceOtherName));

@@ -67,6 +67,63 @@
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
         </Style>
+        <Style Selector="Border.divider">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource BorderColor}" />
+            <Setter Property="Opacity" Value="0.6" />
+        </Style>
+        <Style Selector="Border.segments">
+            <Setter Property="Background" Value="{DynamicResource MutedBackgroundColor}" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="Height" Value="24" />
+        </Style>
+        <Style Selector="Button.modeSeg">
+            <Setter Property="Height" Value="20" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          VerticalAlignment="Center"
+                                          HorizontalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.modeSeg:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="Button.modeSeg.selected">
+            <Setter Property="Background" Value="{DynamicResource BackgroundColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.detailsToggle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
     </UserControl.Styles>
 
     <Border Width="296"
@@ -74,37 +131,32 @@
             BorderBrush="{DynamicResource BorderColor}"
             BorderThickness="1"
             CornerRadius="8"
-            Padding="10,8,8,8">
-        <StackPanel Spacing="6">
-            <!-- Header: title, geometry, copy, close. -->
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                <TextBlock Grid.Column="0"
-                           Text="{x:Static loc:Strings.RangeBearing_Title}"
-                           FontSize="12"
-                           FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis"
-                           Foreground="{DynamicResource ForegroundColor}"
-                           VerticalAlignment="Center" />
-                <Border Grid.Column="1"
-                        Classes="segmentTrack compact"
-                        Margin="0,0,4,0"
-                        AutomationProperties.AutomationId="RangeBearing.Geometry"
-                        AutomationProperties.Name="{x:Static loc:Strings.RangeBearing_GeometryLabel}"
-                        ToolTip.Tip="{x:Static loc:Strings.RangeBearing_GeometryTooltip}">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Classes="segment"
-                                     GroupName="RangeBearingGeometry"
-                                     AutomationProperties.AutomationId="RangeBearing.Geometry.Rhumb"
-                                     Content="{x:Static loc:Strings.RangeBearing_Rhumb}"
-                                     IsChecked="{Binding IsRhumb}" />
-                        <RadioButton Classes="segment"
-                                     GroupName="RangeBearingGeometry"
-                                     AutomationProperties.AutomationId="RangeBearing.Geometry.GreatCircle"
-                                     Content="{x:Static loc:Strings.RangeBearing_GreatCircle}"
-                                     IsChecked="{Binding IsGreatCircle}" />
-                    </StackPanel>
-                </Border>
-                <Button Grid.Column="2"
+            BoxShadow="0 4 12 0 #14090B0B">
+        <StackPanel>
+            <!-- Header: mode switch (Measure | Range & bearing), copy, close. -->
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="10,7,8,7">
+                <Panel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <TextBlock Text="{x:Static loc:Strings.RangeBearing_Title}"
+                               IsVisible="{Binding !CanSwitchMode}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource ForegroundColor}"
+                               VerticalAlignment="Center" />
+                    <Border Classes="segments"
+                            IsVisible="{Binding CanSwitchMode}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="modeSeg"
+                                    AutomationProperties.AutomationId="RangeBearing.Mode.Measure"
+                                    Command="{Binding SwitchToMeasureCommand}"
+                                    Content="{x:Static loc:Strings.Measure_CardTitle}" />
+                            <Button Classes="modeSeg selected"
+                                    AutomationProperties.AutomationId="RangeBearing.Mode.RangeBearing"
+                                    Content="{x:Static loc:Strings.RangeBearing_Title}" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+                <Button Grid.Column="1"
                         x:Name="CopyButton"
                         Classes="Icon chrome"
                         AutomationProperties.AutomationId="RangeBearing.Copy"
@@ -113,7 +165,7 @@
                         Click="OnCopyClick">
                     <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="14" />
                 </Button>
-                <Button Grid.Column="3"
+                <Button Grid.Column="2"
                         Classes="Icon chrome"
                         AutomationProperties.AutomationId="RangeBearing.Close"
                         AutomationProperties.Name="{x:Static loc:Strings.RangeBearing_Close}"
@@ -122,14 +174,99 @@
                     <ic:FluentIcon Icon="Dismiss" IconVariant="Regular" FontSize="14" />
                 </Button>
             </Grid>
+            <Border Classes="divider" />
 
-            <TextBlock Text="{x:Static loc:Strings.RangeBearing_Hint}"
-                       FontSize="11.5"
-                       TextWrapping="Wrap"
-                       Foreground="{DynamicResource MutedColor}"
-                       IsVisible="{Binding ShowHint}" />
+            <!-- Glanceable summary row: primary Range + Bearing (or hint) + Details toggle. -->
+            <Grid ColumnDefinitions="*,Auto" Margin="12,8,10,8" IsVisible="{Binding ShowHint}">
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static loc:Strings.RangeBearing_Hint}"
+                           FontSize="11.5"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource MutedColor}"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="detailsToggle"
+                        AutomationProperties.AutomationId="RangeBearing.ToggleDetails"
+                        AutomationProperties.Name="Toggle range and bearing details"
+                        ToolTip.Tip="Show or hide coordinates, locks, rings, and geometry"
+                        Command="{Binding ToggleDetailsCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="3">
+                        <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
 
-            <Grid ColumnDefinitions="62,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5">
+            <Grid ColumnDefinitions="*,Auto" Margin="12,8,10,8" IsVisible="{Binding HasReading}">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Classes="value"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Text="{Binding RangeText}" />
+                        <ic:FluentIcon Icon="LockClosed" IconVariant="Filled" FontSize="11"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       IsVisible="{Binding IsRangeLocked}"
+                                       VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Classes="value"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource MutedColor}"
+                                   Text="{Binding BearingSummaryText}" />
+                        <ic:FluentIcon Icon="LockClosed" IconVariant="Filled" FontSize="11"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       IsVisible="{Binding IsBearingLocked}"
+                                       VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="detailsToggle"
+                        AutomationProperties.AutomationId="RangeBearing.ToggleDetails"
+                        AutomationProperties.Name="Toggle range and bearing details"
+                        ToolTip.Tip="Show or hide coordinates, locks, rings, and geometry"
+                        Command="{Binding ToggleDetailsCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="3">
+                        <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Progressive disclosure drawer: geometry, editable fields, locks, End, Reverse, Rings, earth model. -->
+            <StackPanel IsVisible="{Binding IsDetailsExpanded}"
+                        AutomationProperties.AutomationId="RangeBearing.Details">
+                <Border Classes="divider" />
+                <StackPanel Margin="10,8,8,8" Spacing="6">
+                    <Grid ColumnDefinitions="62,*">
+                        <TextBlock Grid.Column="0" Classes="label"
+                                   Text="{x:Static loc:Strings.RangeBearing_GeometryLabel}" />
+                        <Border Grid.Column="1"
+                                Classes="segmentTrack compact"
+                                HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="RangeBearing.Geometry"
+                                AutomationProperties.Name="{x:Static loc:Strings.RangeBearing_GeometryLabel}"
+                                ToolTip.Tip="{x:Static loc:Strings.RangeBearing_GeometryTooltip}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Classes="segment"
+                                             GroupName="RangeBearingGeometry"
+                                             AutomationProperties.AutomationId="RangeBearing.Geometry.Rhumb"
+                                             Content="{x:Static loc:Strings.RangeBearing_Rhumb}"
+                                             IsChecked="{Binding IsRhumb}" />
+                                <RadioButton Classes="segment"
+                                             GroupName="RangeBearingGeometry"
+                                             AutomationProperties.AutomationId="RangeBearing.Geometry.GreatCircle"
+                                             Content="{x:Static loc:Strings.RangeBearing_GreatCircle}"
+                                             IsChecked="{Binding IsGreatCircle}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="62,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5">
                 <!-- Origin -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" VerticalAlignment="Top" Margin="0,5,0,0"
                            Text="{x:Static loc:Strings.RangeBearing_Origin}" />
@@ -254,14 +391,16 @@
                                Text="{Binding RingError}"
                                IsVisible="{Binding RingError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
-            </Grid>
+                    </Grid>
 
-            <!-- Earth model (D17). -->
-            <TextBlock Text="{Binding ModelText}"
-                       FontSize="11"
-                       Foreground="{DynamicResource MutedColor}"
-                       AutomationProperties.AutomationId="RangeBearing.Model"
-                       ToolTip.Tip="{x:Static loc:Strings.RangeBearing_ModelTooltip}" />
+                    <!-- Earth model (D17). -->
+                    <TextBlock Text="{Binding ModelText}"
+                               FontSize="11"
+                               Foreground="{DynamicResource MutedColor}"
+                               AutomationProperties.AutomationId="RangeBearing.Model"
+                               ToolTip.Tip="{x:Static loc:Strings.RangeBearing_ModelTooltip}" />
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
     </Border>
 </UserControl>

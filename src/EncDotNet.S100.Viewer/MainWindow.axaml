@@ -503,10 +503,10 @@
                          the pointer, so it stays in one place. -->
                     <views:TrafficIndicatorView DataContext="{Binding StatusBar.Traffic}" />
 
-                    <!-- MCP server -->
-                    <Border Classes="StatusSeparator" IsVisible="{Binding StatusBar.IsMcpRunning}" />
+                    <!-- MCP server (shown only when a client is connected or there is a port conflict) -->
+                    <Border Classes="StatusSeparator" IsVisible="{Binding StatusBar.IsMcpStatusVisible}" />
                     <TextBlock Text="{Binding StatusBar.McpStatusText}"
-                               IsVisible="{Binding StatusBar.IsMcpRunning}"
+                               IsVisible="{Binding StatusBar.IsMcpStatusVisible}"
                                FontSize="12"
                                FontFeatures="+tnum"
                                Opacity="0.7"
@@ -747,9 +747,9 @@
                                    DockCommand="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.ToggleTimelineDockCommand}"
                                    IsDockOpen="{Binding $parent[Window].((vm:MainViewModel)DataContext).Layout.IsBottomDockShown}"
                                    IsDockAvailable="{Binding !$parent[Window].((vm:MainViewModel)DataContext).Layout.IsWindowNarrow}"
-                                   HorizontalAlignment="Center"
+                                   HorizontalAlignment="Stretch"
                                    VerticalAlignment="Bottom"
-                                   Margin="0,0,0,14" />
+                                   Margin="12,0,12,14" />
                 <!-- Check route map legend (#959, handoff C8), at the bottom
                      left clear of the Time HUD; the finding chip sits above it. -->
                 <views:RouteCheckLegendView x:Name="RouteCheckLegend"
@@ -964,67 +964,17 @@
                                    Foreground="{DynamicResource MutedColor}" />
                     </StackPanel>
                 </Border>
-                <!-- View pill (#1192): the active display combination, left
-                     of the map tools. Its flyout lists the combinations (built-ins,
-                     then the mariner's own), with Reapply, Save as and Manage. -->
-                <Button x:Name="DisplayCombinationButton"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Margin="0,14,60,0"
-                        Padding="10,4"
-                        CornerRadius="14"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource BorderColor}"
-                        Background="{DynamicResource MapOverlaySurfaceBrush}"
-                        Foreground="{DynamicResource ForegroundColor}"
-                        IsVisible="{Binding MapChrome.DisplayCombinations, Converter={x:Static ObjectConverters.IsNotNull}}"
-                        AutomationProperties.AutomationId="Map.View"
-                        AutomationProperties.Name="{x:Static loc:Strings.Label_DisplayCombination_Pill}"
-                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_DisplayCombination_Pill}"
-                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_DisplayCombination_Pill}">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <TextBlock Text="{Binding MapChrome.DisplayCombinations.PillLabel, FallbackValue=''}"
-                                   FontSize="12"
-                                   FontWeight="Medium"
-                                   MaxWidth="260"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <!-- An icon, not a "▾" in the label: Inter, the UI font, has no
-                             small down triangle, and the platform fallback differs. -->
-                        <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="12"
-                                       VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button.Flyout>
-                        <Flyout Placement="BottomEdgeAlignedRight">
-                            <Border Padding="14,12,14,12" Background="Transparent">
-                                <StackPanel Width="340" Spacing="8">
-                                    <views:DisplayCombinationsView DataContext="{Binding MapChrome.DisplayCombinations}" />
-                                    <Button Classes="Ghost"
-                                            HorizontalAlignment="Left"
-                                            Padding="8,4"
-                                            AutomationProperties.AutomationId="Map.View.Manage"
-                                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_DisplayCombination_Manage}"
-                                            Content="{x:Static loc:Strings.DisplayCombination_Manage}"
-                                            Command="{Binding MapChrome.DisplayCombinations.ManageCommand, FallbackValue={x:Null}}"
-                                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_DisplayCombination_Manage}" />
-                                </StackPanel>
-                            </Border>
-                        </Flyout>
-                    </Button.Flyout>
-                </Button>
                 <!--
-                  The overlay column (legends D15, D20): mode buttons above
-                  zoom and compass. On a map too short for both (the column
-                  plus 12 px margins), the panel wraps: the mode buttons stay
-                  on the right edge and zoom + compass move to a second
-                  column to their left, below the View pill (map y 48).
+                  The overlay column: mode buttons above zoom and compass.
+                  On a map too short for both, the panel wraps into a second
+                  column to their left.
                 -->
                 <views:MapOverlayColumnPanel x:Name="MapOverlayColumn"
                                              HorizontalAlignment="Right"
                                              VerticalAlignment="Top"
                                              Margin="0,12,12,12"
                                              ColumnGap="8"
-                                             WrappedSecondTop="18">
+                                             WrappedSecondTop="0">
                     <StackPanel x:Name="MapModeButtons" Orientation="Vertical" Spacing="2">
                         <!-- The way out of Chart Only for a pointer: the
                              docks and menu bar are hidden while it's on. -->
@@ -1099,18 +1049,18 @@
                             <ic:FluentIcon Icon="CursorClick" IconVariant="Regular" FontSize="16" />
                         </Button>
                         <!--
-                          Measure Mode toggle button. Same accent-fill pattern
-                          as PickModeButton above; ruler icon distinguishes the
-                          two. Cmd/Ctrl+M is the keyboard accelerator (see the
-                          Window.KeyBindings block at the top of this file).
+                          Measurement toggle button (Measure path + Range & bearing).
+                          Switching between Measure and Range & bearing lives inside
+                          the tool card; Cmd/Ctrl+M and Cmd/Ctrl+R still jump directly
+                          to either mode.
                         -->
                         <Button x:Name="MeasureModeButton"
                                 AutomationProperties.AutomationId="Map.MeasureMode"
                                 AutomationProperties.Name="{x:Static loc:Strings.Label_MeasureMode}"
                                 AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MeasureMode}"
                                 Classes="Icon MapOverlay"
-                                Classes.measureActive="{Binding MapTools.IsMeasureModeActive}"
-                                Command="{Binding MapTools.ToggleMeasureModeCommand}"
+                                Classes.measureActive="{Binding MapTools.IsAnyMeasureModeActive}"
+                                Command="{Binding MapTools.ToggleAnyMeasureModeCommand}"
                                 ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureMode}">
                             <Button.Styles>
                                 <Style Selector="Button#MeasureModeButton.measureActive">
@@ -1132,40 +1082,6 @@
                                 </Style>
                             </Button.Styles>
                             <ic:FluentIcon Icon="Ruler" IconVariant="Regular" FontSize="16" />
-                        </Button>
-                        <!--
-                          Range & bearing toggle button (#1130 D11): an EBL/VRM
-                          pair from a chosen origin. Same accent-fill pattern as
-                          the Measure button; Cmd/Ctrl+R toggles it.
-                        -->
-                        <Button x:Name="RangeBearingModeButton"
-                                AutomationProperties.AutomationId="Map.RangeBearingMode"
-                                AutomationProperties.Name="{x:Static loc:Strings.Label_RangeBearingMode}"
-                                AutomationProperties.HelpText="{Binding MapTools.RangeBearingModeTooltip}"
-                                Classes="Icon MapOverlay"
-                                Classes.rangeBearingActive="{Binding MapTools.IsRangeBearingModeActive}"
-                                Command="{Binding MapTools.ToggleRangeBearingModeCommand}"
-                                ToolTip.Tip="{Binding MapTools.RangeBearingModeTooltip}">
-                            <Button.Styles>
-                                <Style Selector="Button#RangeBearingModeButton.rangeBearingActive">
-                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="Foreground" Value="White" />
-                                </Style>
-                                <Style Selector="Button#RangeBearingModeButton.rangeBearingActive /template/ ContentPresenter">
-                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                </Style>
-                                <Style Selector="Button#RangeBearingModeButton.rangeBearingActive ic|FluentIcon">
-                                    <Setter Property="Foreground" Value="White" />
-                                </Style>
-                                <Style Selector="Button#RangeBearingModeButton.rangeBearingActive /template/ Border#HoverBackground">
-                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                    <Setter Property="Opacity" Value="1" />
-                                </Style>
-                            </Button.Styles>
-                            <ic:FluentIcon Icon="CompassNorthwest" IconVariant="Regular" FontSize="16" />
                         </Button>
                         <!--
                           Cross section toggle button (#2126): the depth along
@@ -1312,6 +1228,55 @@
                                             </Button>
                                         </Grid>
 
+                                        <!-- View preset (folded from the former floating map View pill) -->
+                                        <StackPanel Spacing="6"
+                                                    IsVisible="{Binding MapChrome.DisplayCombinations, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{x:Static loc:Strings.DisplayCombination_SectionHeader}"
+                                                           FontSize="12"
+                                                           FontWeight="Medium"
+                                                           Opacity="0.8"
+                                                           VerticalAlignment="Center" />
+                                                <Button Grid.Column="1"
+                                                        Classes="Ghost"
+                                                        Padding="6,0"
+                                                        MinHeight="0"
+                                                        Height="22"
+                                                        FontSize="11.5"
+                                                        AutomationProperties.AutomationId="DisplaySettings.View.Reapply"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_DisplayCombination_Reapply}"
+                                                        Content="{x:Static loc:Strings.DisplayCombination_Reapply}"
+                                                        Command="{Binding MapChrome.DisplayCombinations.ReapplyCommand, FallbackValue={x:Null}}"
+                                                        IsVisible="{Binding MapChrome.DisplayCombinations.IsModified, FallbackValue=False}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_DisplayCombination_Reapply}" />
+                                                <Button Grid.Column="2"
+                                                        Classes="Ghost"
+                                                        Padding="6,0"
+                                                        MinHeight="0"
+                                                        Height="22"
+                                                        FontSize="11.5"
+                                                        AutomationProperties.AutomationId="Map.View.Manage"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_DisplayCombination_Manage}"
+                                                        Content="{x:Static loc:Strings.DisplayCombination_Manage}"
+                                                        Command="{Binding MapChrome.DisplayCombinations.ManageCommand, FallbackValue={x:Null}}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_DisplayCombination_Manage}" />
+                                            </Grid>
+                                            <ComboBox HorizontalAlignment="Stretch"
+                                                      AutomationProperties.AutomationId="DisplaySettings.ViewPreset"
+                                                      AutomationProperties.Name="{x:Static loc:Strings.Label_DisplayCombination_Pill}"
+                                                      ItemsSource="{Binding MapChrome.DisplayCombinations.AllRows, FallbackValue={x:Null}}"
+                                                      SelectedItem="{Binding MapChrome.DisplayCombinations.SelectedRow, Mode=TwoWay, FallbackValue={x:Null}}"
+                                                      PlaceholderText="{Binding MapChrome.DisplayCombinations.ActiveLabel, FallbackValue=''}"
+                                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_DisplayCombination_Pill}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:DisplayCombinationRowViewModel">
+                                                        <TextBlock Text="{Binding DisplayLabel}" TextTrimming="CharacterEllipsis" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+
                                         <!-- Display base -->
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="{x:Static loc:Strings.DisplaySettings_DisplayBaseHeader}"
@@ -1447,24 +1412,6 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <!--
-                          Legend (#1405, legends D14/D15): shows the right
-                          dock's Legend tab; pressed (accent fill, toggle
-                          pattern) while the tab is showing. Pressed again it
-                          puts back the tab the dock showed before, or closes
-                          the dock. It's the only way in from the map: the tab
-                          never opens by itself.
-                        -->
-                        <views:MapToggleButton x:Name="LegendButton"
-                                               AutomationProperties.AutomationId="Map.Legend"
-                                               AutomationProperties.Name="{x:Static loc:Strings.Label_MapLegend}"
-                                               AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MapLegend}"
-                                               Classes="Icon MapOverlay"
-                                               IsChecked="{Binding Layout.IsLegendTabShown}"
-                                               Command="{Binding Layout.ToggleLegendCommand}"
-                                               ToolTip.Tip="{x:Static loc:Strings.Tooltip_MapLegend}">
-                            <ic:FluentIcon Icon="ColorLine" IconVariant="Regular" FontSize="16" />
-                        </views:MapToggleButton>
                     </StackPanel>
                     <!-- The rightmost pane's zoom buttons and compass go here (D8). -->
                 </views:MapOverlayColumnPanel>

@@ -287,13 +287,13 @@ public sealed class AmlDatasetsTests : IDisposable
     }
 
     [Fact]
-    public void Pill_OutlinedWhenEverythingIsUnclassified()
+    public void Pill_HiddenWhenEverythingIsUnclassified()
     {
         var pill = new AmlMarkingIndicatorViewModel();
 
         pill.Update([new AmlLoadedSet("UKHO", ["UNCLASSIFIED", "UNCLASSIFIED"])]);
 
-        Assert.True(pill.IsVisible);
+        Assert.False(pill.IsVisible);
         Assert.False(pill.IsElevated);
         Assert.Equal("UNCLASSIFIED", pill.DisplayedText);
     }

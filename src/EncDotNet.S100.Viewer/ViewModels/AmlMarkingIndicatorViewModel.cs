@@ -77,7 +77,11 @@ internal sealed class AmlMarkingIndicatorViewModel : ViewModelBase
         private set => SetProperty(ref _lines, value);
     }
 
-    /// <summary>Shows the markings of the AML sets loaded; none hides the pill.</summary>
+    /// <summary>
+    /// Shows the highest elevated protective marking (above UNCLASSIFIED) of the
+    /// loaded AML sets; hides the pill when no AML is loaded or all loaded AML is
+    /// UNCLASSIFIED.
+    /// </summary>
     /// <param name="sets">The loaded AML sets.</param>
     public void Update(IReadOnlyList<AmlLoadedSet> sets)
     {
@@ -94,10 +98,9 @@ internal sealed class AmlMarkingIndicatorViewModel : ViewModelBase
 
         var markings = loaded.SelectMany(s => s.Markings).ToArray();
         var highest = AmlProtectiveMarking.Highest(markings);
-        // AML always carries some marking; a cell without one reads as UNCLASSIFIED's outline, not as nothing.
         DisplayedText = highest?.DisplayText ?? AmlProtectiveMarking.Unclassified;
         IsElevated = highest?.IsAboveUnclassified == true;
-        IsVisible = true;
+        IsVisible = IsElevated;
         Lines = LinesOf(loaded);
     }
 

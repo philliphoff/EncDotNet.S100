@@ -96,6 +96,20 @@
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
 
+        <!-- Compact "Details / Less" disclosure link. -->
+        <Style Selector="Button.detailsToggle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
         <!-- Position fields: 26 px, mono, a destructive border when refused. -->
         <Style Selector="TextBox.position">
             <Setter Property="Height" Value="26" />
@@ -125,36 +139,29 @@
             CornerRadius="8"
             BoxShadow="0 4 12 0 #14090B0B">
         <StackPanel>
-            <!-- Header: title, geometry, copy, close. -->
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="12,8,8,8">
-                <TextBlock Grid.Column="0"
-                           Text="{x:Static loc:Strings.Measure_CardTitle}"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource ForegroundColor}"
-                           VerticalAlignment="Center" />
-                <Border Grid.Column="1"
-                        Classes="segments"
-                        Margin="0,0,6,0"
-                        AutomationProperties.AutomationId="Measure.Geometry"
-                        AutomationProperties.Name="{x:Static loc:Strings.Measure_Geometry}"
-                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureGeometry}">
-                    <StackPanel Orientation="Horizontal">
-                        <Button Classes="segment"
-                                Classes.selected="{Binding IsRhumb}"
-                                AutomationProperties.AutomationId="Measure.Geometry.Rhumb"
-                                AutomationProperties.Name="{x:Static loc:Strings.Measure_Rhumb}"
-                                Command="{Binding RhumbCommand}"
-                                Content="{x:Static loc:Strings.Measure_Rhumb}" />
-                        <Button Classes="segment"
-                                Classes.selected="{Binding IsGreatCircle}"
-                                AutomationProperties.AutomationId="Measure.Geometry.GreatCircle"
-                                AutomationProperties.Name="{x:Static loc:Strings.Measure_GreatCircle}"
-                                Command="{Binding GreatCircleCommand}"
-                                Content="{x:Static loc:Strings.Measure_GreatCircle}" />
-                    </StackPanel>
-                </Border>
-                <Button Grid.Column="2"
+            <!-- Header: mode switch (Measure | Range & bearing), copy, close. -->
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="10,7,8,7">
+                <Panel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <TextBlock Text="{x:Static loc:Strings.Measure_CardTitle}"
+                               IsVisible="{Binding !CanSwitchMode}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundColor}"
+                               VerticalAlignment="Center" />
+                    <Border Classes="segments"
+                            IsVisible="{Binding CanSwitchMode}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="segment selected"
+                                    AutomationProperties.AutomationId="Measure.Mode.Measure"
+                                    Content="{x:Static loc:Strings.Measure_CardTitle}" />
+                            <Button Classes="segment"
+                                    AutomationProperties.AutomationId="Measure.Mode.RangeBearing"
+                                    Command="{Binding SwitchToRangeBearingCommand}"
+                                    Content="{x:Static loc:Strings.RangeBearing_Title}" />
+                        </StackPanel>
+                    </Border>
+                </Panel>
+                <Button Grid.Column="1"
                         Classes="Ghost cardTool"
                         AutomationProperties.AutomationId="Measure.Copy"
                         AutomationProperties.Name="{x:Static loc:Strings.Measure_Copy}"
@@ -163,7 +170,7 @@
                         Command="{Binding CopyCommand}">
                     <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="14" />
                 </Button>
-                <Button Grid.Column="3"
+                <Button Grid.Column="2"
                         Classes="Ghost cardTool"
                         AutomationProperties.AutomationId="Measure.Close"
                         AutomationProperties.Name="{x:Static loc:Strings.Measure_Close}"
@@ -174,158 +181,228 @@
             </Grid>
             <Border Classes="divider" />
 
-            <!-- Leg stepper (D9), only for a path of more than one leg. -->
-            <StackPanel Orientation="Horizontal"
-                        Spacing="4"
-                        Margin="12,8,12,0"
-                        IsVisible="{Binding HasMultipleLegs}">
-                <Button Classes="Outline legStep"
-                        AutomationProperties.AutomationId="Measure.LegPrevious"
-                        AutomationProperties.Name="{x:Static loc:Strings.Measure_PreviousLeg}"
-                        ToolTip.Tip="{x:Static loc:Strings.Measure_PreviousLeg}"
-                        Command="{Binding PreviousLegCommand}">
-                    <ic:FluentIcon Icon="ChevronLeft" IconVariant="Regular" FontSize="10" />
-                </Button>
-                <TextBlock Text="{Binding LegCaption}"
-                           AutomationProperties.AutomationId="Measure.Leg"
-                           FontSize="12"
-                           Padding="6,0"
-                           Foreground="{DynamicResource ForegroundColor}"
-                           VerticalAlignment="Center" />
-                <Button Classes="Outline legStep"
-                        AutomationProperties.AutomationId="Measure.LegNext"
-                        AutomationProperties.Name="{x:Static loc:Strings.Measure_NextLeg}"
-                        ToolTip.Tip="{x:Static loc:Strings.Measure_NextLeg}"
-                        Command="{Binding NextLegCommand}">
-                    <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="10" />
-                </Button>
-            </StackPanel>
+            <!-- Glanceable summary row: primary Distance + Bearing (or hint before first leg) + Details toggle. -->
+            <StackPanel Margin="12,8,10,8" Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowsHint}">
+                    <TextBlock Grid.Column="0"
+                               Text="{x:Static vm:MeasureCardViewModel.HintText}"
+                               AutomationProperties.AutomationId="Measure.Hint"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource MutedColor}"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Classes="detailsToggle"
+                            AutomationProperties.AutomationId="Measure.ToggleDetails"
+                            AutomationProperties.Name="Toggle measurement details"
+                            ToolTip.Tip="Show or hide coordinates, geometry, and secondary units"
+                            Command="{Binding ToggleDetailsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
 
-            <!-- From and To (D7). -->
-            <Grid ColumnDefinitions="62,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="12,10,12,10">
-                <TextBlock Grid.Row="0" Grid.Column="0" Classes="label"
-                           Text="{x:Static loc:Strings.Measure_From}" />
-                <TextBox x:Name="FromBox"
-                         Grid.Row="0" Grid.Column="1"
-                         Classes="position"
-                         Classes.invalid="{Binding HasFromError}"
-                         AutomationProperties.AutomationId="Measure.From"
-                         AutomationProperties.Name="{x:Static loc:Strings.Measure_From}"
-                         Text="{Binding FromText, Mode=TwoWay}" />
-                <TextBlock Grid.Row="1" Grid.Column="1"
-                           AutomationProperties.AutomationId="Measure.FromError"
-                           Text="{Binding FromError}"
-                           IsVisible="{Binding HasFromError}"
-                           Foreground="{DynamicResource DestructiveColor}"
-                           FontSize="11"
-                           TextWrapping="Wrap"
-                           Margin="0,2,0,0" />
-                <TextBlock Grid.Row="2" Grid.Column="0" Classes="label"
-                           Margin="0,6,0,0"
-                           Text="{x:Static loc:Strings.Measure_To}" />
-                <TextBox x:Name="ToBox"
-                         Grid.Row="2" Grid.Column="1"
-                         Classes="position"
-                         Classes.invalid="{Binding HasToError}"
-                         Margin="0,6,0,0"
-                         AutomationProperties.AutomationId="Measure.To"
-                         AutomationProperties.Name="{x:Static loc:Strings.Measure_To}"
-                         IsEnabled="{Binding IsToEnabled}"
-                         Text="{Binding ToText, Mode=TwoWay}" />
-                <TextBlock Grid.Row="3" Grid.Column="1"
-                           AutomationProperties.AutomationId="Measure.ToError"
-                           Text="{Binding ToError}"
-                           IsVisible="{Binding HasToError}"
-                           Foreground="{DynamicResource DestructiveColor}"
-                           FontSize="11"
-                           TextWrapping="Wrap"
-                           Margin="0,2,0,0" />
-            </Grid>
-
-            <!-- The hint, until there's a leg. -->
-            <StackPanel IsVisible="{Binding ShowsHint}">
-                <Border Classes="divider" />
-                <TextBlock Text="{x:Static vm:MeasureCardViewModel.HintText}"
-                           AutomationProperties.AutomationId="Measure.Hint"
-                           FontSize="12"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource MutedColor}"
-                           Margin="12,10" />
-            </StackPanel>
-
-            <!-- Distance, bearings and total. -->
-            <StackPanel IsVisible="{Binding HasLeg}">
-                <Border Classes="divider" />
-                <Grid ColumnDefinitions="62,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="12,10">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="label"
-                               VerticalAlignment="Top" Margin="0,2,0,0"
-                               Text="{x:Static loc:Strings.Measure_Distance}" />
-                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="1">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasLeg}">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <TextBlock Classes="value"
                                    FontSize="15"
                                    FontWeight="SemiBold"
                                    AutomationProperties.AutomationId="Measure.Distance"
                                    AutomationProperties.Name="{Binding DistanceName}"
-                                   Text="{Binding DistanceText}" />
+                                   Text="{Binding DistanceText}"
+                                   VerticalAlignment="Center" />
                         <TextBlock Classes="value muted"
+                                   FontSize="12.5"
+                                   AutomationProperties.AutomationId="Measure.Bearing"
+                                   AutomationProperties.Name="{Binding BearingName}"
+                                   Text="{Binding BearingText}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="detailsToggle"
+                            AutomationProperties.AutomationId="Measure.ToggleDetails"
+                            AutomationProperties.Name="Toggle measurement details"
+                            ToolTip.Tip="Show or hide coordinates, geometry, and secondary units"
+                            Command="{Binding ToggleDetailsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Multi-leg stepper + compact primary total (only when >1 leg). -->
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasMultipleLegs}">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button Classes="Outline legStep"
+                                AutomationProperties.AutomationId="Measure.LegPrevious"
+                                AutomationProperties.Name="{x:Static loc:Strings.Measure_PreviousLeg}"
+                                ToolTip.Tip="{x:Static loc:Strings.Measure_PreviousLeg}"
+                                Command="{Binding PreviousLegCommand}">
+                            <ic:FluentIcon Icon="ChevronLeft" IconVariant="Regular" FontSize="10" />
+                        </Button>
+                        <TextBlock Text="{Binding LegCaption}"
+                                   AutomationProperties.AutomationId="Measure.Leg"
                                    FontSize="11.5"
-                                   FontWeight="Normal"
-                                   AutomationProperties.AutomationId="Measure.DistanceOther"
-                                   AutomationProperties.Name="{Binding DistanceOtherName}"
-                                   Text="{Binding DistanceOtherText}" />
+                                   Padding="4,0"
+                                   Foreground="{DynamicResource MutedColor}"
+                                   VerticalAlignment="Center" />
+                        <Button Classes="Outline legStep"
+                                AutomationProperties.AutomationId="Measure.LegNext"
+                                AutomationProperties.Name="{x:Static loc:Strings.Measure_NextLeg}"
+                                ToolTip.Tip="{x:Static loc:Strings.Measure_NextLeg}"
+                                Command="{Binding NextLegCommand}">
+                            <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="10" />
+                        </Button>
                     </StackPanel>
-                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="label"
-                               Margin="0,8,0,0"
-                               Text="{x:Static loc:Strings.Measure_Bearing}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="value"
-                               Margin="0,8,0,0"
-                               AutomationProperties.AutomationId="Measure.Bearing"
-                               AutomationProperties.Name="{Binding BearingName}"
-                               Text="{Binding BearingText}" />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="label"
-                               Margin="0,8,0,0"
-                               Text="{x:Static loc:Strings.Measure_Reverse}" />
-                    <StackPanel Grid.Row="2" Grid.Column="1"
-                                Orientation="Horizontal"
-                                Spacing="6"
-                                Margin="0,8,0,0">
-                        <TextBlock Classes="value"
-                                   AutomationProperties.AutomationId="Measure.ReverseBearing"
-                                   AutomationProperties.Name="{Binding ReverseName}"
-                                   AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MeasureReverse}"
-                                   Text="{Binding ReverseText}" />
-                        <ic:FluentIcon Icon="Info"
-                                       IconVariant="Regular"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource MutedColor}"
-                                       VerticalAlignment="Center"
-                                       Background="Transparent"
-                                       ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureReverse}" />
-                    </StackPanel>
-                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="label"
-                               Margin="0,8,0,0"
-                               IsVisible="{Binding HasMultipleLegs}"
-                               Text="{x:Static loc:Strings.Measure_Total}" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="value"
-                               Margin="0,8,0,0"
-                               IsVisible="{Binding HasMultipleLegs}"
-                               AutomationProperties.AutomationId="Measure.Total"
-                               AutomationProperties.Name="{Binding TotalName}"
-                               Text="{Binding TotalText}" />
+                    <TextBlock Grid.Column="1"
+                               Classes="value muted"
+                               FontSize="11.5"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               Text="{Binding TotalPrimaryText, StringFormat=Total {0}}" />
                 </Grid>
             </StackPanel>
 
-            <!-- The earth model (D17). -->
-            <Border Classes="divider" />
-            <TextBlock Text="{x:Static vm:MeasureCardViewModel.ModelText}"
-                       AutomationProperties.AutomationId="Measure.Model"
-                       AutomationProperties.Name="{x:Static vm:MeasureCardViewModel.ModelText}"
-                       AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MeasureModel}"
-                       ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureModel}"
-                       Background="Transparent"
-                       FontSize="11"
-                       Foreground="{DynamicResource MutedColor}"
-                       Margin="12,6" />
+            <!-- Progressive disclosure drawer: geometry, editable From/To, secondary units, reverse bearing, earth model. -->
+            <StackPanel IsVisible="{Binding IsDetailsExpanded}"
+                        AutomationProperties.AutomationId="Measure.Details">
+                <Border Classes="divider" />
+
+                <!-- Geometry switch -->
+                <Grid ColumnDefinitions="62,*" Margin="12,8,12,0">
+                    <TextBlock Grid.Column="0" Classes="label"
+                               Text="{x:Static loc:Strings.Measure_Geometry}" />
+                    <Border Grid.Column="1"
+                            Classes="segments"
+                            HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="Measure.Geometry"
+                            AutomationProperties.Name="{x:Static loc:Strings.Measure_Geometry}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureGeometry}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Classes="segment"
+                                    Classes.selected="{Binding IsRhumb}"
+                                    AutomationProperties.AutomationId="Measure.Geometry.Rhumb"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Measure_Rhumb}"
+                                    Command="{Binding RhumbCommand}"
+                                    Content="{x:Static loc:Strings.Measure_Rhumb}" />
+                            <Button Classes="segment"
+                                    Classes.selected="{Binding IsGreatCircle}"
+                                    AutomationProperties.AutomationId="Measure.Geometry.GreatCircle"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Measure_GreatCircle}"
+                                    Command="{Binding GreatCircleCommand}"
+                                    Content="{x:Static loc:Strings.Measure_GreatCircle}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- From and To (D7). -->
+                <Grid ColumnDefinitions="62,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="12,8,12,10">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="label"
+                               Text="{x:Static loc:Strings.Measure_From}" />
+                    <TextBox x:Name="FromBox"
+                             Grid.Row="0" Grid.Column="1"
+                             Classes="position"
+                             Classes.invalid="{Binding HasFromError}"
+                             AutomationProperties.AutomationId="Measure.From"
+                             AutomationProperties.Name="{x:Static loc:Strings.Measure_From}"
+                             Text="{Binding FromText, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1"
+                               AutomationProperties.AutomationId="Measure.FromError"
+                               Text="{Binding FromError}"
+                               IsVisible="{Binding HasFromError}"
+                               Foreground="{DynamicResource DestructiveColor}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Margin="0,2,0,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="label"
+                               Margin="0,6,0,0"
+                               Text="{x:Static loc:Strings.Measure_To}" />
+                    <TextBox x:Name="ToBox"
+                             Grid.Row="2" Grid.Column="1"
+                             Classes="position"
+                             Classes.invalid="{Binding HasToError}"
+                             Margin="0,6,0,0"
+                             AutomationProperties.AutomationId="Measure.To"
+                             AutomationProperties.Name="{x:Static loc:Strings.Measure_To}"
+                             IsEnabled="{Binding IsToEnabled}"
+                             Text="{Binding ToText, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1"
+                               AutomationProperties.AutomationId="Measure.ToError"
+                               Text="{Binding ToError}"
+                               IsVisible="{Binding HasToError}"
+                               Foreground="{DynamicResource DestructiveColor}"
+                               FontSize="11"
+                               TextWrapping="Wrap"
+                               Margin="0,2,0,0" />
+                </Grid>
+
+                <!-- Secondary unit, reverse bearing and full total. -->
+                <StackPanel IsVisible="{Binding HasLeg}">
+                    <Border Classes="divider" />
+                    <Grid ColumnDefinitions="62,*" RowDefinitions="Auto,Auto,Auto" Margin="12,8">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="label"
+                                   Text="{x:Static loc:Strings.Measure_Distance}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1"
+                                   Classes="value muted"
+                                   FontSize="12"
+                                   AutomationProperties.AutomationId="Measure.DistanceOther"
+                                   AutomationProperties.Name="{Binding DistanceOtherName}"
+                                   Text="{Binding DistanceOtherText}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="label"
+                                   Margin="0,6,0,0"
+                                   Text="{x:Static loc:Strings.Measure_Reverse}" />
+                        <StackPanel Grid.Row="1" Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="6"
+                                    Margin="0,6,0,0">
+                            <TextBlock Classes="value"
+                                       FontSize="12"
+                                       AutomationProperties.AutomationId="Measure.ReverseBearing"
+                                       AutomationProperties.Name="{Binding ReverseName}"
+                                       AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MeasureReverse}"
+                                       Text="{Binding ReverseText}" />
+                            <ic:FluentIcon Icon="Info"
+                                           IconVariant="Regular"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource MutedColor}"
+                                           VerticalAlignment="Center"
+                                           Background="Transparent"
+                                           ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureReverse}" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="label"
+                                   Margin="0,6,0,0"
+                                   IsVisible="{Binding HasMultipleLegs}"
+                                   Text="{x:Static loc:Strings.Measure_Total}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                   Classes="value"
+                                   FontSize="12"
+                                   Margin="0,6,0,0"
+                                   IsVisible="{Binding HasMultipleLegs}"
+                                   AutomationProperties.AutomationId="Measure.Total"
+                                   AutomationProperties.Name="{Binding TotalName}"
+                                   Text="{Binding TotalText}" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- The earth model (D17). -->
+                <Border Classes="divider" />
+                <TextBlock Text="{x:Static vm:MeasureCardViewModel.ModelText}"
+                           AutomationProperties.AutomationId="Measure.Model"
+                           AutomationProperties.Name="{x:Static vm:MeasureCardViewModel.ModelText}"
+                           AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MeasureModel}"
+                           ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureModel}"
+                           Background="Transparent"
+                           FontSize="11"
+                           Foreground="{DynamicResource MutedColor}"
+                           Margin="12,6" />
+            </StackPanel>
         </StackPanel>
     </Border>
 </UserControl>

@@ -231,26 +231,41 @@ internal sealed class StatusBarViewModel : ViewModelBase
 
     private readonly McpServerHost? _mcpServerHost;
     private EncDotNet.S100.Mcp.S100McpServer? _attachedMcpServer;
+    private bool _hasMcpPortConflict;
 
     /// <summary>True when the embedded MCP server is currently listening.</summary>
     public bool IsMcpRunning =>
         _mcpServerHost?.Server is { IsRunning: true };
 
+    /// <summary>True when the embedded MCP server failed to bind its configured port.</summary>
+    public bool HasMcpPortConflict => _hasMcpPortConflict;
+
     /// <summary>
-    /// Status-bar text describing the MCP server. Empty when not running.
+    /// True when the MCP indicator should be shown in the status bar: only while
+    /// at least one client is actively connected or there is a port conflict.
+    /// An idle server stays quiet.
+    /// </summary>
+    public bool IsMcpStatusVisible =>
+        (IsMcpRunning && (_mcpServerHost?.Server?.ConnectionCount ?? 0) > 0) || _hasMcpPortConflict;
+
+    /// <summary>
+    /// Status-bar text describing the MCP server. Empty when not running and no conflict.
     /// </summary>
     public string McpStatusText
     {
         get
         {
             var server = _mcpServerHost?.Server;
-            if (server is null || !server.IsRunning || server.Port is null)
-                return string.Empty;
-            return string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                Strings.Status_McpRunning,
-                server.Port,
-                server.ConnectionCount);
+            if (server is { IsRunning: true, Port: not null })
+            {
+                return string.Format(
+                    System.Globalization.CultureInfo.CurrentCulture,
+                    Strings.Status_McpRunning,
+                    server.Port,
+                    server.ConnectionCount);
+            }
+
+            return _hasMcpPortConflict ? Strings.Toast_McpPortConflictTitle : string.Empty;
         }
     }
 
@@ -289,7 +304,13 @@ internal sealed class StatusBarViewModel : ViewModelBase
     {
         _post(() =>
         {
+            if (IsMcpRunning && _hasMcpPortConflict)
+            {
+                _hasMcpPortConflict = false;
+                OnPropertyChanged(nameof(HasMcpPortConflict));
+            }
             OnPropertyChanged(nameof(IsMcpRunning));
+            OnPropertyChanged(nameof(IsMcpStatusVisible));
             OnPropertyChanged(nameof(McpStatusText));
             OnPropertyChanged(nameof(McpTooltipText));
         });
@@ -300,6 +321,10 @@ internal sealed class StatusBarViewModel : ViewModelBase
         var conflictPort = e.Port;
         _post(() =>
         {
+            _hasMcpPortConflict = true;
+            OnPropertyChanged(nameof(HasMcpPortConflict));
+            OnPropertyChanged(nameof(IsMcpStatusVisible));
+            OnPropertyChanged(nameof(McpStatusText));
             _mcpPortConflictNotification = _notifications
                 .Create(Strings.Toast_McpPortConflictTitle)
                 .WithSeverity(NotificationSeverity.Error)

@@ -52,6 +52,9 @@ public sealed class MeasureCardTests : IDisposable
         Assert.True(card.IsRhumb);
         Assert.False(card.IsToEnabled);
         Assert.False(card.CanCopy);
+        Assert.False(card.IsDetailsExpanded);
+        card.ToggleDetailsCommand.Execute(null);
+        Assert.True(card.IsDetailsExpanded);
         Assert.Equal("WGS-84 ellipsoid", MeasureCardViewModel.ModelText);
     }
 

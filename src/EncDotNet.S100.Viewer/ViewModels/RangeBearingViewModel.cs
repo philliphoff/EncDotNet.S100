@@ -56,6 +56,8 @@ internal sealed class RangeBearingViewModel : ViewModelBase
     private string? _rangeError;
     private string? _bearingError;
     private string? _ringError;
+    private bool _isDetailsExpanded;
+    private ICommand? _switchToMeasureCommand;
 
     /// <param name="state">The shared model.</param>
     /// <param name="unit">The Distance unit setting.</param>
@@ -71,6 +73,7 @@ internal sealed class RangeBearingViewModel : ViewModelBase
         _state.ToolActiveChanged += (_, _) => OnPropertyChanged(nameof(IsActive));
 
         CloseCommand = new RelayCommand(close);
+        ToggleDetailsCommand = new RelayCommand(() => IsDetailsExpanded = !IsDetailsExpanded);
         UnlockRangeCommand = new RelayCommand(() =>
         {
             _rangeError = null;
@@ -90,6 +93,36 @@ internal sealed class RangeBearingViewModel : ViewModelBase
 
     /// <summary>Turns the tool off.</summary>
     public ICommand CloseCommand { get; }
+
+    /// <summary>Toggles the secondary details drawer.</summary>
+    public ICommand ToggleDetailsCommand { get; }
+
+    /// <summary>Whether the secondary details drawer (Origin/Range/Bearing inputs, End, Reverse, Rings, geometry, earth model) is expanded.</summary>
+    public bool IsDetailsExpanded
+    {
+        get => _isDetailsExpanded;
+        set => SetProperty(ref _isDetailsExpanded, value);
+    }
+
+    /// <summary>Optional command that switches from Range &amp; bearing to Measure mode.</summary>
+    public ICommand? SwitchToMeasureCommand
+    {
+        get => _switchToMeasureCommand;
+        set
+        {
+            if (SetProperty(ref _switchToMeasureCommand, value))
+                OnPropertyChanged(nameof(CanSwitchMode));
+        }
+    }
+
+    /// <summary>True when a mode switcher to Measure is wired.</summary>
+    public bool CanSwitchMode => _switchToMeasureCommand is not null;
+
+    /// <summary>True once an origin is placed and a range/bearing reading is available.</summary>
+    public bool HasReading => !ShowHint;
+
+    /// <summary>Formatted bearing with trailing "T" for the compact readout header.</summary>
+    public string BearingSummaryText => string.IsNullOrEmpty(_bearingText) ? string.Empty : _bearingText + "T";
 
     /// <summary>Unlocks the range (its lock icon).</summary>
     public ICommand UnlockRangeCommand { get; }
@@ -414,6 +447,8 @@ internal sealed class RangeBearingViewModel : ViewModelBase
         ReverseText = _state.ReverseBearingDegrees is { } rev ? MeasureFormat.Bearing(rev) + "T" : string.Empty;
 
         OnPropertyChanged(nameof(ShowHint));
+        OnPropertyChanged(nameof(HasReading));
+        OnPropertyChanged(nameof(BearingSummaryText));
         OnPropertyChanged(nameof(RangeOther));
         OnPropertyChanged(nameof(EndText));
         OnPropertyChanged(nameof(ReverseText));

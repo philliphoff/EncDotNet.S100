@@ -269,9 +269,9 @@ public sealed class SonarViewTests
         using var rig = new SonarRig();
         var vm = DepthBasisIndicatorViewTests.Pill(DepthBasisIndicatorViewTests.Charted);
         using var host = ViewHost.Show(new DepthBasisIndicatorView { DataContext = vm }, width: 600, height: 40);
-        var pill = host.Find<Button>("Map.DepthBasis");
         vm.SetSonar(rig.Service.Current);
         Assert.Equal("Charted", vm.FullText);
+        Assert.False(host.IsShown("Map.DepthBasis"));
 
         rig.State.Update(c => c with { IsOn = true });
         rig.ReportPosition();
@@ -279,6 +279,8 @@ public sealed class SonarViewTests
         vm.SetSonar(rig.Service.Current);
         host.Settle();
 
+        Assert.True(host.IsShown("Map.DepthBasis"));
+        var pill = host.Find<Button>("Map.DepthBasis");
         Assert.Equal("Charted · Simulated sonar from waterline", ToolTip.GetTip(pill));
         Assert.Equal("Charted · Sim WL", vm.CompactText);
         Assert.Equal("Depth basis: Charted, live depths: Simulated sonar from waterline", AutomationProperties.GetName(pill));
