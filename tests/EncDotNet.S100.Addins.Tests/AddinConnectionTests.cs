@@ -156,6 +156,9 @@ public sealed class AddinConnectionTests
             {
                 InitialRestartBackoff = TimeSpan.FromMilliseconds(10),
                 StableAfter = TimeSpan.FromSeconds(stableSeconds),
+                // A start that times out counts as another restart, and one took over 15 seconds
+                // on the Windows ARM CI runner. This test is about the count, not the limit.
+                StartupTimeout = SampleAddinWarmup.FirstStartTimeout,
             });
         await host.StartAsync(ct);
 
@@ -170,7 +173,7 @@ public sealed class AddinConnectionTests
             Assert.NotNull(host.Channel);
             await new Protocol.V1.AddinHost.AddinHostClient(host.Channel)
                 .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
-            await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+            await restarted.Task.WaitAsync(SampleAddinWarmup.FirstStartTimeout + TimeSpan.FromSeconds(15), ct);
             host.Restarted -= OnRestarted;
             return host.ConsecutiveRestarts;
         }

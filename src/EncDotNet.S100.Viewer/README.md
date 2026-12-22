@@ -2207,6 +2207,11 @@ joins the two predicted positions.
 It isn't part of the [route check](#check-a-route): it adds no findings, doesn't
 change the verdict and shows no notification.
 
+When a fleet vessel is selected in the **Vessels** panel and the active route
+is the one [assigned to it](#assign-a-route-to-a-fleet-vessel), Traffic ahead
+predicts along that vessel's route from its position instead, at its speed over
+ground, and says so under the list. Own ship doesn't need to be on.
+
 ### The Vessels panel
 
 The **Vessels** panel lists the AIS targets over the detail of the selected
@@ -2259,6 +2264,50 @@ isn't connecting, with a link to the inputs in the Library.
 The **Vessel display** button next to the search sets the length of course
 vectors, which vessels draw their past track and how long it is, and the close
 approach limits. **Edit limits…** opens **Settings › Vessels**.
+
+### Assign a route to a fleet vessel
+
+A vessel in one of your fleets can be given a route to follow. SoundCharts then
+compares its AIS reports with the route every 5 seconds and shows how the
+voyage is going.
+
+To assign a route, select the vessel in the **Vessels** panel. Under
+**Assigned route** in its detail, choose **Assign route** and pick one of the
+open routes. From the **Routes** panel, open a route's **⋯** menu, choose
+**Assign to fleet vessel** and tick the vessel; untick it to take the route
+away. A vessel follows one route at a time, and a route can have several
+vessels.
+
+When you open a received route (RTZ or S-421) whose vessel IMO number or MMSI
+matches a fleet vessel, SoundCharts asks whether to assign it. The IMO number
+is matched first.
+
+The detail shows the route, a status, the next waypoint and the distance to go
+(**WP 5 of 11 · 142 NM to go**), and the estimated arrival with the planned one
+when the route has a departure time. **Show route** makes it the active route
+and zooms to it; **Change route** and **Unassign** do what they say. The status
+is one of:
+
+- **Not started**: the vessel hasn't reached the first leg.
+- **On track**, with how far ahead or behind the schedule the ETA is, such as
+  **On track · ETA +15 min**.
+- **Delayed** and by how long, when the ETA is more than 30 minutes late.
+- **Off track** and the distance and side, such as **Off track 0.4 NM stbd**,
+  after 30 seconds outside the leg's cross-track limit (0.25 NM where none is
+  set). **Diverted** after 2 minutes more than 2 NM off.
+- **Arrived** within 0.5 NM of the last waypoint, or **Signal lost** after 15
+  minutes without a report.
+
+Rows in the Vessels panel show the same status under the vessel, and the Routes
+panel lists the vessels on each route. On the map, the selected fleet vessel's
+route is drawn highlighted, and a vessel that is off track or diverted has a
+dashed line to the nearest point of its route, labelled with its name and
+distance.
+
+Assignments are saved and come back when SoundCharts restarts. A received
+route is found again by its file; until it's open the detail says **Route not
+open**. Closing or deleting a route, or removing the vessel from every fleet,
+ends the assignment.
 
 ### Tag vessels and add notes
 

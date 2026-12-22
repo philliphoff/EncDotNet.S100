@@ -21,6 +21,7 @@ public partial class VesselDetailView : UserControl
         {
             _detail.EditorClosed -= OnEditorClosed;
             _detail.FleetProfileEditorClosed -= OnFleetProfileEditorClosed;
+            _detail.RouteChosen -= OnRouteChosen;
         }
 
         _detail = detail;
@@ -28,8 +29,12 @@ public partial class VesselDetailView : UserControl
         {
             _detail.EditorClosed += OnEditorClosed;
             _detail.FleetProfileEditorClosed += OnFleetProfileEditorClosed;
+            _detail.RouteChosen += OnRouteChosen;
         }
     }
+
+    // Choosing a route closes the Voyage card's menu.
+    private void OnRouteChosen(object? sender, EventArgs e) => AssignRouteButton.Flyout?.Hide();
 
     // Save and Cancel are in the flyout; the flyout belongs to the view.
     private void OnEditorClosed(object? sender, EventArgs e) => EditTagsButton.Flyout?.Hide();

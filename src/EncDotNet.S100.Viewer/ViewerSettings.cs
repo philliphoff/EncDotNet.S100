@@ -720,6 +720,12 @@ internal sealed partial class ViewerSettings
     public FleetSettings? Fleets { get; set; }
 
     /// <summary>
+    /// The routes assigned to managed fleet vessels (#2151); <see langword="null"/>
+    /// until a route is assigned.
+    /// </summary>
+    public VoyageSettings? Voyages { get; set; }
+
+    /// <summary>
     /// The shore watch's areas, sectors and My sectors (shore watch design
     /// note P1); <see langword="null"/> until the user watches an area.
     /// </summary>

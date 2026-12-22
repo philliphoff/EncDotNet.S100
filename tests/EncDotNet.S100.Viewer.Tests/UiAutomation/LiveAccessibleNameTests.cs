@@ -146,6 +146,21 @@ public sealed partial class LiveAccessibleNameTests
     }
 
     [AvaloniaFact]
+    public async Task Voyage_card_and_route_choices_have_real_names()
+    {
+        await using var rig = new Voyages.VoyageRig();
+        using var fixture = new VesselsPanelFixture { Fleets = rig.Fleets, Voyages = rig.Service };
+        var panel = fixture.Create(VesselsPanelFixture.Vessel(Voyages.VoyageRig.AuroraMmsi, "MV AURORA", 1));
+        using var host = ViewHost.Show(new VesselListView { DataContext = panel }, width: 360, height: 900);
+        host.Click(host.Find<Avalonia.Controls.ListBoxItem>(r => ReferenceEquals(r.DataContext, panel.Vessels[0])));
+
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Voyage.AssignRoute"));
+        await AssertRealNamesAsync(host, minimumRows: 1);
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.Voyage.RouteChoice"));
+        await AssertRealNamesAsync(host, minimumRows: 1);
+    }
+
+    [AvaloniaFact]
     public async Task Exchange_set_tree_items_have_real_names()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());

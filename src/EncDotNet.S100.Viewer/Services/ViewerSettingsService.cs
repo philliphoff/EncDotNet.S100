@@ -1698,6 +1698,25 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     /// </summary>
     public FleetSettings? Fleets => _settings.Fleets;
 
+    /// <summary>The routes assigned to fleet vessels (#2151); <see langword="null"/> until one is assigned.</summary>
+    public VoyageSettings? Voyages => _settings.Voyages;
+
+    /// <summary>Persists <paramref name="voyages"/> to the settings file.</summary>
+    /// <param name="voyages">The voyage settings snapshot to save.</param>
+    public void SaveVoyages(VoyageSettings voyages)
+    {
+        ArgumentNullException.ThrowIfNull(voyages);
+        _settings.Voyages = voyages;
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
+        }
+    }
+
     /// <summary>Persists <paramref name="fleets"/> to the settings file.</summary>
     /// <param name="fleets">The fleet settings snapshot to save.</param>
     public void SaveFleets(FleetSettings fleets)

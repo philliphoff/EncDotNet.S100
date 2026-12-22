@@ -762,6 +762,23 @@ internal sealed class FleetState : IDisposable
         return Monitor.EvaluateFleet(scope, effectiveTracker, now) is { } snap ? [snap] : [];
     }
 
+    /// <summary>
+    /// The MMSI a fleet vessel is heard on: the one AIS last bound it to, else
+    /// its configured one, or <see langword="null"/> when it isn't a fleet
+    /// vessel or has none yet.
+    /// </summary>
+    /// <param name="key">The vessel.</param>
+    public uint? BoundMmsiOf(VesselKey key)
+    {
+        lock (_gate)
+        {
+            if (_boundMmsiByKey.TryGetValue(key, out var bound))
+                return bound;
+        }
+
+        return FindProfile(key) is { } profile ? profile.BoundMmsi ?? profile.Key.Mmsi : null;
+    }
+
     /// <summary>Immediately writes any pending debounced last-known fixes to settings.</summary>
     public void Flush() => _lastKnownSaver.Flush();
 
