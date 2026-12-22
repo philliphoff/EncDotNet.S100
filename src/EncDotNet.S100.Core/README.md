@@ -407,7 +407,12 @@ for checking normative clauses against the typed data models:
   counts them by severity with expected findings apart, and `Fails(strict)`
   is `true` for an unexpected `Critical` or `Error` finding (or `Warning`,
   with `strict`). `Combine` joins reports into one. Its `Rules` (`ValidationRuleInfo`: id, description and
-  source check) describe the rules that had findings, each once.
+  source check) describe the rules that had findings, each once. Its
+  `NotChecked` lists the checks that couldn't be made because the data don't
+  have what they need, with the reason; they don't fail the report. A rule
+  adds one with `ValidationContext.ReportNotChecked`.
+- `ValidationFinding.RelatedDatasets` names the other datasets of a finding
+  that compares several.
 - `ValidationCatalogueCoverage` counts how many of a check catalogue's live
   checks a rule pack implements, by class (`ValidationCheckCount`), and lists
   the ids it doesn't. `S58Rules.CheckCoverage`,

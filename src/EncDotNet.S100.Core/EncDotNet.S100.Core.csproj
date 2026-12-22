@@ -11,6 +11,7 @@
          with the rule packs that implement them. -->
     <InternalsVisibleTo Include="EncDotNet.S100.Datasets.S101" />
     <InternalsVisibleTo Include="EncDotNet.S100.Datasets.S101.Tests" />
+    <InternalsVisibleTo Include="EncDotNet.S100.Datasets.Pipelines" />
     <InternalsVisibleTo Include="EncDotNet.S100.ExchangeSets" />
     <InternalsVisibleTo Include="EncDotNet.S100.ExchangeSets.Tests" />
     <!-- PortrayalSpatialRelate.SupportedPatterns, checked against the bundled catalogues. -->

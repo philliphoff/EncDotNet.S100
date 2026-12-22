@@ -66,6 +66,19 @@ public sealed record ValidationFinding
     public string? RelatedFeatureId { get; init; }
 
     /// <summary>
+    /// The other datasets the finding is about, when a rule compares several:
+    /// for example the ENC whose sounding datum an S-102 surface doesn't
+    /// match. Empty for a finding about one dataset.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="DatasetId"/> and <see cref="RelatedFeatureId"/> name the
+    /// dataset to look at first. A host can show the finding for each dataset
+    /// it names, but counts it once. See
+    /// <c>docs/design/s158-98-interoperability-checks.md</c> §4.
+    /// </remarks>
+    public IReadOnlyList<ValidationDatasetReference> RelatedDatasets { get; init; } = [];
+
+    /// <summary>
     /// Catalogue code of the feature or information type the finding is about
     /// (e.g. <c>"LNDRGN"</c> in S-57, <c>"LandRegion"</c> in S-101), or
     /// <see langword="null"/> when the rule doesn't report by type.
