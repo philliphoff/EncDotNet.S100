@@ -53,6 +53,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     private readonly S102PortrayalCatalogue _catalogue;
     private readonly ICrsTransformFactory _crsTransformFactory;
     private readonly string _fileName;
+    private readonly Func<Stream> _openDataset;
     private readonly PortrayalPipeline _pipeline;
     private readonly SemaphoreSlim _renderGate = new(1, 1);
     private GeographicBounds? _coverageExtent;
@@ -159,7 +160,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         ILuaEngine luaEngine,
         ICrsTransformFactory crsTransformFactory,
         CatalogueEditions? catalogueEditions = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, crsTransformFactory, catalogueEditions)
+        : this(() => File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, crsTransformFactory, catalogueEditions)
     {
     }
 
@@ -178,7 +179,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         ICrsTransformFactory crsTransformFactory,
         CatalogueEditions? catalogueEditions = null)
         : this(
-            AssetSourceHelpers.OpenSeekable(source, relativePath),
+            () => AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             luaEngine,
@@ -188,14 +189,15 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     }
 
     private S102DatasetProcessor(
-        Stream datasetStream,
+        Func<Stream> openDataset,
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
         ICrsTransformFactory crsTransformFactory,
         CatalogueEditions? catalogueEditions)
     {
-        ArgumentNullException.ThrowIfNull(datasetStream);
+        _openDataset = openDataset;
+        var datasetStream = openDataset();
         _fileName = fileName;
         _crsTransformFactory = crsTransformFactory;
 
@@ -740,66 +742,23 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     }
 
     /// <summary>
-    /// Runs the S-102 normative rule pack
-    /// (<see cref="S102DatasetRules.Default"/>) against the parsed
-    /// dataset and returns the cached report.
+    /// Validates the dataset and returns the report, which is cached.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Per <c>docs/design/enc-validation-checks.md</c>, this override
-    /// defensively wraps the rule-pack call in a try/catch for
-    /// <see cref="S100DatasetSchemaException"/>. The realistic failure
-    /// mode is the reader throwing inside the constructor (in which
-    /// case the processor never exists and this method is never
-    /// reached); the wrapper is therefore forward-compatible only,
-    /// surfacing a single <c>S102-PROJ-SCHEMA</c> finding carrying
-    /// the exception's <c>GroupPath</c>, <c>AttributeOrDataset</c>,
-    /// and <c>SpecReference</c> per design §5.3.
-    /// </para>
-    /// <para>
-    /// Validation is a pure function of the parsed dataset; the
-    /// report is cached after the first call (mirroring the GML
-    /// processors' pattern, see <c>S124DatasetProcessor</c>).
-    /// </para>
+    /// The generic S-158:100 Part 10c checks
+    /// (<see cref="S102DatasetRules.ValidateFile"/>) read the file, which is opened
+    /// again for them; if that fails there is one <c>S102-PROJ-REOPEN</c>
+    /// warning in their place.
     /// </remarks>
     public ValidationReport? Validate()
     {
         if (!_validationCached)
         {
-            try
-            {
-                _validationReport = S102DatasetRules.Default.Run(_dataset, new ValidationContext { CrsTransformFactory = _crsTransformFactory });
-            }
-            catch (S100DatasetSchemaException ex)
-            {
-                _validationReport = BuildSchemaSurrogateReport(ex);
-            }
-            _validationReport = AxisOrderFindings.Append(_validationReport, AxisOrder, "S-102");
+            var report = Hdf5FileValidation.Run(
+                _openDataset, "S-102", file => S102DatasetRules.ValidateFile(file, new ValidationContext { CrsTransformFactory = _crsTransformFactory }));
+            _validationReport = AxisOrderFindings.Append(report, AxisOrder, "S-102");
             _validationCached = true;
         }
         return _validationReport;
-    }
-
-    private static ValidationReport BuildSchemaSurrogateReport(S100DatasetSchemaException ex)
-    {
-        var details = new List<string>();
-        details.Add($"GroupPath='{ex.GroupPath}'");
-        if (!string.IsNullOrEmpty(ex.AttributeOrDataset))
-            details.Add($"AttributeOrDataset='{ex.AttributeOrDataset}'");
-        if (!string.IsNullOrEmpty(ex.SpecReference))
-            details.Add($"SpecReference='{ex.SpecReference}'");
-
-        var finding = new ValidationFinding
-        {
-            RuleId = "S102-PROJ-SCHEMA",
-            Severity = ValidationSeverity.Error,
-            Message = $"S102 reader raised S100DatasetSchemaException: {ex.Message} ({string.Join(", ", details)}).",
-            RelatedFeatureId = ex.GroupPath,
-        };
-
-        return new ValidationReport(
-            [finding],
-            RulesEvaluated: 1,
-            RulesWithFindings: 1);
     }
 }

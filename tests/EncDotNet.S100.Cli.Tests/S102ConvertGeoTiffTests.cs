@@ -1,10 +1,7 @@
 using EncDotNet.S100.Cli.Infrastructure;
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.TestSupport;
-using EncDotNet.S100.Validation;
 using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -57,7 +54,7 @@ public sealed class S102ConvertGeoTiffTests : IDisposable
         Assert.Equal(new BathymetryValue(5f, Fill), coverage.Values[0]);
         Assert.Equal(new BathymetryValue(Fill, Fill), coverage.Values[5]);
         Assert.Equal(new BathymetryValue(13f, Fill), coverage.Values[11]);
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
     }
 
@@ -114,7 +111,7 @@ public sealed class S102ConvertGeoTiffTests : IDisposable
         Assert.Equal(4326, dataset.HorizontalCRS);
         var coverage = Assert.Single(dataset.Coverages);
         Assert.True(coverage.NumPointsLongitudinal < 20, stdout);
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
     }
 
@@ -365,7 +362,7 @@ public sealed class S102ConvertGeoTiffTests : IDisposable
         float[] expected = [Fill, Fill, Feet(110), Feet(120), Feet(50), Fill, Feet(70), Feet(80), Feet(10), Feet(20), Feet(30), Feet(40)];
         Assert.Equal(expected, coverage.Values.Select(v => v.Uncertainty));
         Assert.Equal([5f, 4f, 3f, 2f], coverage.Values.Take(4).Select(v => v.Depth));
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
     }
 

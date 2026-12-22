@@ -89,6 +89,80 @@ public sealed class PureHdfFile : IHdf5File
 
         public IReadOnlyList<string> DatasetNames => _datasetNames.Value;
 
+        public IReadOnlyList<string> AttributeNames => [.. _attributeNames.Value];
+
+        public Hdf5TypeInfo? TryGetAttributeType(string name) =>
+            AttributeExists(name) ? Describe(_group.Attribute(name).Type) : null;
+
+        public Hdf5TypeInfo? TryGetDatasetType(string name) =>
+            _group.LinkExists(name) && _group.Get(name) is IH5Dataset dataset ? Describe(dataset.Type) : null;
+
+        public IReadOnlyList<string>? TryReadStringArray(string name)
+        {
+            if (TryGetDatasetType(name) is not { Class: Hdf5TypeClass.String })
+                return null;
+
+            var start = Stopwatch.GetTimestamp();
+            try
+            {
+                var dataset = _group.Dataset(name);
+                return dataset.Space.Dimensions.Length == 0
+                    ? [TrimNullPadding(dataset.Read<string>())]
+                    : [.. dataset.Read<string[]>().Select(TrimNullPadding)];
+            }
+            finally
+            {
+                Telemetry.ReadDuration.Record(GetElapsedMs(start), new KeyValuePair<string, object?>("kind", "dataset"));
+            }
+        }
+
+        public IReadOnlyList<IReadOnlyDictionary<string, object?>>? TryReadCompoundRecords(string name)
+        {
+            if (TryGetDatasetType(name) is not { Class: Hdf5TypeClass.Compound })
+                return null;
+
+            var start = Stopwatch.GetTimestamp();
+            try
+            {
+                var records = _group.Dataset(name).Read<Dictionary<string, object?>[]>();
+                foreach (var record in records)
+                {
+                    foreach (var (key, value) in record.ToArray())
+                    {
+                        if (value is string text)
+                            record[key] = TrimNullPadding(text);
+                    }
+                }
+
+                return records;
+            }
+            finally
+            {
+                Telemetry.ReadDuration.Record(GetElapsedMs(start), new KeyValuePair<string, object?>("kind", "dataset"));
+            }
+        }
+
+        private static Hdf5TypeInfo Describe(IH5DataType type) => type.Class switch
+        {
+            H5DataTypeClass.FixedPoint => new Hdf5TypeInfo(Hdf5TypeClass.Integer, type.Size) { IsSigned = type.FixedPoint.IsSigned },
+            H5DataTypeClass.FloatingPoint => new Hdf5TypeInfo(Hdf5TypeClass.Float, type.Size),
+            H5DataTypeClass.String => new Hdf5TypeInfo(Hdf5TypeClass.String, type.Size),
+            // Variable-length text is a variable-length sequence of characters.
+            H5DataTypeClass.VariableLength when type.VariableLength.BaseType is
+            { Class: H5DataTypeClass.String } or { Class: H5DataTypeClass.FixedPoint, Size: 1 } =>
+                new Hdf5TypeInfo(Hdf5TypeClass.String, type.Size),
+            H5DataTypeClass.Enumerated => new Hdf5TypeInfo(Hdf5TypeClass.Enumeration, type.Size)
+            {
+                IsSigned = type.Enumeration.BaseType is { Class: H5DataTypeClass.FixedPoint } integer ? integer.FixedPoint.IsSigned : null,
+            },
+            H5DataTypeClass.Compound => new Hdf5TypeInfo(Hdf5TypeClass.Compound, type.Size)
+            {
+                Members = [.. type.Compound.Members.Select(m => new Hdf5TypeMember(m.Name, Describe(m.Type)))],
+            },
+            H5DataTypeClass.BitField => new Hdf5TypeInfo(Hdf5TypeClass.Bitfield, type.Size),
+            _ => new Hdf5TypeInfo(Hdf5TypeClass.Other, type.Size),
+        };
+
         private IReadOnlyList<string> BuildDatasetNames()
         {
             var names = new List<string>();

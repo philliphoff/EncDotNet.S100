@@ -26,9 +26,10 @@ namespace EncDotNet.S100.Datasets.S104.Validation;
 /// <c>Validate()</c> wrapper.
 /// </para>
 /// <para>
-/// V-2 introduces the time-axis rule pattern (R-2.1 monotonicity,
-/// R-2.2 cadence). V-3 (S-111) reuses these patterns against
-/// <c>SurfaceCurrentCoverage</c>.
+/// These are the rules only S-104 has. The generic S-158:100 checks of the
+/// HDF5 encoding run on the file, through <see cref="ValidateFile"/>, and
+/// replaced the rules that did the same; the README of this project maps the
+/// old ids to the new.
 /// </para>
 /// <para>
 /// Tier-3 cross-dataset rules are out of scope; per-finding payload
@@ -55,152 +56,6 @@ public static class S104DatasetRules
     /// container group name.
     /// </summary>
     private const string FallbackCoveragePath = "/WaterLevel";
-
-    /// <summary>
-    /// <c>S104-R-1.1</c> — Every <see cref="WaterLevelCoverage"/>'s
-    /// <see cref="WaterLevelCoverage.Values"/> array length equals
-    /// <see cref="WaterLevelCoverage.NumPointsLatitudinal"/> ×
-    /// <see cref="WaterLevelCoverage.NumPointsLongitudinal"/>.
-    /// </summary>
-    /// <remarks>
-    /// A grid that declares <c>dataOffsetCode</c> 5 with
-    /// (<c>numPointsLatitudinal</c> − 1) × (<c>numPointsLongitudinal</c> − 1)
-    /// values at the cell centres (S-104 Ed 2.0.0 §10.2.2.7 Note) passes: the
-    /// reader reads it as a grid of that many points
-    /// (<see cref="WaterLevelCoverage.PointsAtCellCentres"/>).
-    /// Spec reference: S-100 Part 10c §10.2.1.2 (gridded coverage
-    /// shape contract) and S-104 Edition 2.0.0 §10.2 / §12
-    /// (<c>WaterLevel</c> feature). Implements the
-    /// <c>s104-water-level</c> skill review-checklist item
-    /// "values array shape matches numPointsLat × numPointsLon".
-    /// </remarks>
-    public static IValidationRule<S104Dataset> CoverageValuesLengthMatchesShape { get; } =
-        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.1")
-            .WithDescription("Each WaterLevelCoverage's Values length must equal NumPointsLatitudinal × NumPointsLongitudinal.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                for (var i = 0; i < dataset.Coverages.Count; i++)
-                {
-                    var c = dataset.Coverages[i];
-                    long expected = (long)c.NumPointsLatitudinal * c.NumPointsLongitudinal;
-                    if (c.Values.LongLength == expected)
-                        continue;
-
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S104-R-1.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"WaterLevelCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has Values length {c.Values.LongLength} but " +
-                            $"expected NumPointsLatitudinal ({c.NumPointsLatitudinal}) × NumPointsLongitudinal ({c.NumPointsLongitudinal}) = {expected}." +
-                            (dataset.DataOffsetCode == Hdf5DataOffset.CellCentre
-                                ? " With dataOffsetCode 5, (NumPointsLatitudinal − 1) × (NumPointsLongitudinal − 1) values at the cell centres are also accepted."
-                                : string.Empty),
-                        RelatedFeatureId = CoveragePath(c),
-                    });
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S104-R-1.2</c> — <see cref="S104Dataset.DataCodingFormat"/>
-    /// is 2 (regularly-gridded arrays), the only data coding format
-    /// S-104 Edition 2.0.0 allows for gridded water level.
-    /// <see cref="S104DatasetReader"/> reads only format 2 into an
-    /// <see cref="S104Dataset"/> and raises
-    /// <see cref="EncDotNet.S100.Hdf5.S100DatasetNotSupportedException"/>
-    /// for other gridded formats, so this rule mainly catches datasets
-    /// built in code. Fixed-station series (formats 1 and 8) are read
-    /// into <see cref="S104StationSeriesDataset"/> and aren't checked
-    /// by this rule.
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-104 Edition 2.0.0 §10.2.1 Table 10-1 ("Since
-    /// S-104 contains only one format (regularly-gridded data), only one
-    /// of the dataCodingFormat values allowed by S-100 is used"), Table
-    /// 12-2 row 1 (<c>dataCodingFormat</c>: "This Product Specification
-    /// allows the use of only value 2 from S-100") and Table 12-9 (only
-    /// <c>regularGrid</c>); S-100 Part 10c §10.2.1 (data coding format
-    /// enumeration). Annex D-2.1, which is informative, also mentions
-    /// formats 3 and 7; the normative tables take precedence. Implements
-    /// the <c>s104-water-level</c> skill review-checklist item "gridded
-    /// water level is DCF 2 only".
-    /// </remarks>
-    public static IValidationRule<S104Dataset> DataCodingFormatIsSupported { get; } =
-        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.2")
-            .WithDescription("DataCodingFormat must be 2 (regularly-gridded arrays), the only format S-104 Edition 2.0.0 allows.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                int dcf = dataset.DataCodingFormat;
-                if (dcf == 2)
-                    return Array.Empty<ValidationFinding>();
-
-                return new[]
-                {
-                    new ValidationFinding
-                    {
-                        RuleId = "S104-R-1.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"DataCodingFormat {dcf} is not allowed; S-104 Edition 2.0.0 allows only 2 " +
-                            "(regularly-gridded arrays) (Table 10-1, Table 12-2).",
-                    },
-                };
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S104-R-2.1</c> — <see cref="S104Dataset.Coverages"/> ordered
-    /// by <see cref="WaterLevelCoverage.TimePoint"/> are strictly
-    /// increasing. Emits a single finding at the first violation;
-    /// later violations are usually cascade noise and are suppressed
-    /// per <c>docs/design/enc-validation-checks.md</c>.
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-104 Edition 2.0.0 §10.2.5 (<c>timePoint</c>
-    /// attribute on each <c>Group_NNN</c>); S-100 Part 10c §10.2.6
-    /// (time-series group sequence). Implements the
-    /// <c>s104-water-level</c> skill review-checklist item
-    /// "time-step groups are monotonic in time".
-    /// </remarks>
-    public static IValidationRule<S104Dataset> TimePointsStrictlyIncreasing { get; } =
-        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-2.1")
-            .WithDescription("Coverage TimePoint sequence must be strictly increasing.")
-            .WithSeverity(ValidationSeverity.Warning)
-            .Yield((dataset, _) =>
-            {
-                if (dataset.Coverages.Count < 2)
-                    return Array.Empty<ValidationFinding>();
-
-                for (var i = 1; i < dataset.Coverages.Count; i++)
-                {
-                    var prev = dataset.Coverages[i - 1];
-                    var curr = dataset.Coverages[i];
-                    if (curr.TimePoint > prev.TimePoint)
-                        continue;
-
-                    return new[]
-                    {
-                        new ValidationFinding
-                        {
-                            RuleId = "S104-R-2.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Coverage TimePoint sequence is not strictly increasing at index {i}: " +
-                                $"previous = {FmtTime(prev.TimePoint)}, current = {FmtTime(curr.TimePoint)}. " +
-                                "Only the first violation is reported (later out-of-order steps are usually cascade noise).",
-                            RelatedFeatureId = $"{CoveragePath(curr)}#timePoint",
-                        },
-                    };
-                }
-
-                return Array.Empty<ValidationFinding>();
-            })
-            .Build();
 
     /// <summary>
     /// <c>S104-R-2.2</c> — Successive <see cref="WaterLevelCoverage.TimePoint"/>
@@ -380,113 +235,6 @@ public static class S104DatasetRules
             .Build();
 
     /// <summary>
-    /// <c>S104-R-4.2</c> — Each coverage's grid origin and far corner
-    /// (<c>origin + (numPoints - 1) × spacing</c>) are plausible positions
-    /// in the dataset's <see cref="S104Dataset.HorizontalCRS"/>: within
-    /// [-90, 90] / [-180, 180] degrees for a geographic CRS (so the extent
-    /// does not wrap the antimeridian or cross the pole), or within the
-    /// projected bounds (and reprojecting to a valid WGS 84 position) for a
-    /// projected one.
-    /// </summary>
-    /// <remarks>
-    /// Folds the V-1 S102-R-4.1 (origin range) and S102-R-4.2 (extent
-    /// range) into a single rule because the S-104 time-series shape
-    /// already inflates the per-coverage rule count. Per-coverage
-    /// finding; populates <see cref="ValidationFinding.BoundingBox"/>
-    /// with the offending tile extent in WGS 84 (edges ordered; values
-    /// may themselves be out of range) — for a projected grid only when it
-    /// can be reprojected. S-100 names the grid attributes
-    /// <c>gridOriginLatitude</c> / <c>gridOriginLongitude</c> whatever the
-    /// CRS, so for a projected grid they are metres; see
-    /// <see cref="GridGeoreferencing"/> for the CRS-specific checks (a CRS
-    /// it cannot classify is not checked). Spec reference: S-100 Part 10c
-    /// §10.2.1.2 (grid georeferencing). Implements the
-    /// <c>s104-water-level</c> skill review-checklist items
-    /// "georeferencing attributes within range" and "tile extent
-    /// stays within range".
-    /// </remarks>
-    public static IValidationRule<S104Dataset> CoverageGeoreferencingInRange { get; } =
-        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-4.2")
-            .WithDescription("Coverage origin and extent must be valid positions in the dataset's horizontal CRS (no antimeridian wrap or pole crossing).")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, context) =>
-            {
-                var georef = GridGeoreferencing.For(dataset.HorizontalCRS, context);
-                var findings = new List<ValidationFinding>();
-                for (var i = 0; i < dataset.Coverages.Count; i++)
-                {
-                    var c = dataset.Coverages[i];
-
-                    var problems = new List<string>(
-                        georef.CheckPosition(c.OriginLongitude, c.OriginLatitude, "OriginLongitude", "OriginLatitude"));
-
-                    double latEnd = c.OriginLatitude;
-                    double lonEnd = c.OriginLongitude;
-                    if (c.NumPointsLatitudinal > 0 && c.NumPointsLongitudinal > 0)
-                    {
-                        latEnd = c.OriginLatitude + (c.NumPointsLatitudinal - 1) * c.SpacingLatitudinal;
-                        lonEnd = c.OriginLongitude + (c.NumPointsLongitudinal - 1) * c.SpacingLongitudinal;
-                        problems.AddRange(georef.CheckPosition(
-                            lonEnd, latEnd, "longitude end", "latitude end",
-                            longitudeNote: "(antimeridian-spanning tiles are out of scope for V-2)"));
-                    }
-
-                    if (problems.Count == 0)
-                        continue;
-
-                    georef.TryGetGeographicBounds(c.OriginLongitude, c.OriginLatitude, lonEnd, latEnd, out var bounds);
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S104-R-4.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"WaterLevelCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has out-of-range " +
-                            "georeferencing: " + string.Join("; ", problems) + ".",
-                        RelatedFeatureId = CoveragePath(c),
-                        BoundingBox = bounds,
-                    });
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S104-R-1.3</c> — <see cref="S104Dataset.DataOffsetCode"/>, when
-    /// declared, is <c>1</c> (lower-left corner, the default) or <c>5</c>
-    /// (barycentre of the cell).
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-104 Edition 2.0.0 Table 12-2 row 14 ("The allowed
-    /// values in S-104 are: 1 … 5 … Other cell corners are not allowed"),
-    /// S-100 Part 10c Table 10c-10 (codes 1 to 4 are the cell corners, 5 the
-    /// barycentre). A Warning, not an Error: the reader reads codes 2 to 4
-    /// like 1, with the values at the grid points (§7.9.1), so the data
-    /// still draw where the producer most likely meant them.
-    /// </remarks>
-    public static IValidationRule<S104Dataset> DataOffsetCodeIsAllowed { get; } =
-        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.3")
-            .WithDescription("DataOffsetCode, when present, must be 1 (lower left) or 5 (barycentre).")
-            .WithSeverity(ValidationSeverity.Warning)
-            .Yield((dataset, _) =>
-            {
-                if (dataset.DataOffsetCode is not { } code || code is 1 or Hdf5DataOffset.CellCentre)
-                    return Array.Empty<ValidationFinding>();
-
-                return new[]
-                {
-                    new ValidationFinding
-                    {
-                        RuleId = "S104-R-1.3",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"dataOffsetCode {code} is not allowed in S-104: only 1 (XMin, YMin, \"lower left\") and " +
-                            "5 (barycentre of cell) are (Table 12-2 row 14). The values are read at the grid points.",
-                    },
-                };
-            })
-            .Build();
-
-    /// <summary>
     /// <c>S104-R-1.4</c> — a grid that declares <c>dataOffsetCode</c> 5 has
     /// its values at the cell centres, one row and one column fewer than its
     /// grid points. Reports, once per feature instance, a grid that declares
@@ -584,15 +332,10 @@ public static class S104DatasetRules
 
     /// <summary>The canonical default rule set for S-104 water-level datasets.</summary>
     public static ValidationRuleSet<S104Dataset> Default { get; } = new(
-        CoverageValuesLengthMatchesShape,
-        DataCodingFormatIsSupported,
-        DataOffsetCodeIsAllowed,
         CellCentreOffsetHasReducedGrid,
-        TimePointsStrictlyIncreasing,
         TimeStepCadenceWithinTolerance,
         MethodSetForTimeSeries,
         WaterLevelValuesInPlausibleRange,
-        CoverageGeoreferencingInRange,
         ProjectionSchemaSurrogate,
         ProjectionUnsupportedSurrogate);
 
@@ -605,6 +348,21 @@ public static class S104DatasetRules
         ArgumentNullException.ThrowIfNull(dataset);
         return Default.Run(dataset, context);
     }
+
+    /// <summary>
+    /// Runs the generic S-158:100 Part 10c checks
+    /// (<see cref="S158Part100Hdf5Rules"/>) on an open S-104 file, with the
+    /// product's tables (<see cref="S104Hdf5Profile"/>). They cover every data coding
+    /// format, station series included.
+    /// </summary>
+    /// <param name="file">The file. It must stay open until this returns.</param>
+    /// <param name="context">
+    /// The validation context. Its <see cref="ValidationContext.CrsTransformFactory"/>
+    /// is needed to compare projected and geographic bounding boxes.
+    /// </param>
+    /// <returns>The report.</returns>
+    public static ValidationReport ValidateFile(IHdf5File file, ValidationContext? context = null) =>
+        S158Part100Hdf5Rules.Run(file, S104Hdf5Profile.Default, context);
 
     private static string CoveragePath(WaterLevelCoverage coverage)
         => coverage.GroupPath ?? FallbackCoveragePath;

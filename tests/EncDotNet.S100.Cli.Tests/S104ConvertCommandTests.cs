@@ -1,9 +1,9 @@
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104;
-using EncDotNet.S100.Datasets.S104.Validation;
 using EncDotNet.S100.Datasets.S104.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.TestSupport;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -76,7 +76,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         Assert.Equal(S104WaterLevelTrends.Steady, dataset.Coverages[3].Values[0].Trend);
         Assert.Equal(S104WaterLevelTrends.Decreasing, dataset.Coverages[6].Values[0].Trend);
 
-        var report = S104DatasetRules.Default.Run(dataset);
+        var report = S104FileReport.Of(dataset);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
     }
@@ -107,7 +107,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         Assert.Equal(3, first.NumPointsLongitudinal);
         Assert.Equal(WaterLevel(1, 2, 3), dataset.Coverages[1].Values[0].Height, 4);
         Assert.Equal(WaterLevel(2, 4, 3), dataset.Coverages[1].Values[1 * 3 + 2].Height, 4);
-        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+        Assert.Empty(S104FileReport.Of(dataset).Findings);
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         }
 
         Assert.True(filled > 0 && valued > 100, $"{filled} filled, {valued} with values");
-        Assert.True(S104DatasetRules.Default.Run(dataset).IsValid);
+        Assert.True(S104FileReport.Of(dataset).IsValid);
     }
 
     [Theory]
@@ -290,7 +290,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         }
 
         Assert.Equal(S104GriddedWriter.HeightFillValue, dataset.Coverages[4].Values[^1].Height);
-        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+        Assert.Empty(S104FileReport.Of(dataset).Findings);
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         }
 
         Assert.True(filled > 0 && valued > 100, $"{filled} filled, {valued} with values");
-        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+        Assert.Empty(S104FileReport.Of(dataset).Findings);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public sealed class S104ConvertCommandTests : IDisposable
             }
         }
 
-        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+        Assert.Empty(S104FileReport.Of(dataset).Findings);
     }
 
     [Fact]
@@ -452,7 +452,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         }
 
         Assert.True(valued > 100, $"{valued} with values");
-        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+        Assert.Empty(S104FileReport.Of(dataset).Findings);
     }
 
     [Theory]

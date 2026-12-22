@@ -1,3 +1,5 @@
+using EncDotNet.S100.Validation;
+
 namespace EncDotNet.S100.Testing.Scenarios.Tests;
 
 /// <summary>
@@ -10,8 +12,10 @@ namespace EncDotNet.S100.Testing.Scenarios.Tests;
 /// soundings equal the minimum depth of their area (<c>101_1197</c>), and
 /// wrecks and obstructions shoaler than their depth area have no
 /// <c>expositionOfSounding</c> (<c>101_1241</c>, <c>101_1255</c>).
+/// The S-104 station files are data coding format 8, which Edition 2.0.0
+/// doesn't allow (S-104 Table 12-2; <c>S158-100-100_0214</c>).
 /// </summary>
-internal static class GeneratorS101Gaps
+internal static class GeneratorGaps
 {
     private static readonly HashSet<string> RuleIds = new(StringComparer.Ordinal)
     {
@@ -24,6 +28,8 @@ internal static class GeneratorS101Gaps
         "S158-101-101_1409",
     };
 
-    /// <summary>Whether <paramref name="ruleId"/> is a check the generator's cells don't pass yet.</summary>
-    public static bool Contains(string ruleId) => RuleIds.Contains(ruleId);
+    /// <summary>Whether <paramref name="finding"/> is of a check the generator's files don't pass.</summary>
+    public static bool Contains(ValidationFinding finding) =>
+        RuleIds.Contains(finding.RuleId) ||
+        finding is { RuleId: "S158-100-100_0214", FeatureType: "WaterLevel", Attribute: "dataCodingFormat" };
 }

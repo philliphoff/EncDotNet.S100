@@ -107,8 +107,8 @@ description: |
    shapes (u M×(L−1), v (M−1)×L) with `angle`; anything else is refused,
    never mixed. `mask_rho` 0 drops a point; points missing at every time
    are dropped; `--bbox` keeps points inside the box.
-6. Round-trip tests run `S111SurfaceCurrentRules.Default` (DCF 2) or
-   `S111DatasetProcessor.Validate()` (DCF 3, station rules) and expect no
+6. Round-trip tests run `S111FileReport.Of` (DCF 2) or
+   `S111DatasetProcessor.Validate()` (DCF 3, file rules) and expect no
    findings. Fixtures: `tests/_shared/NetCdfFixtures.cs`
    (`CurvilinearCurrentFile`, `FvcomCurrentFile`, `WriteUgridCurrentNetCdf3`).
 
@@ -126,7 +126,7 @@ description: |
   `SurfaceCurrentCoverage.PointsAtCellCentres`) from the first step's shape
   (`IHdf5Group.TryGetDatasetShape`), without reading values. S-164 declares
   5 with a full numPoints values array, S-102-style; that reads as values at
-  the grid points. Rules: `S111-R-1.3` (Warning, code not 1 or 5), `S111-R-1.4`
+  the grid points. Rules: `S158-100-100_0214` (Critical, code not 1 or 5), `S111-R-1.4`
   (Info, code 5 read at the grid points; S-164 reports it).
 - A file may hold several `SurfaceCurrent.NN` instances; iterate.
 - Speed 0 is still drawn with the band-1 arrow in its encoded direction.

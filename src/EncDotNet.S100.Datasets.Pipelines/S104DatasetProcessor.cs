@@ -55,6 +55,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     private readonly ICrsTransformFactory _crsTransformFactory;
     private readonly S104DatasetData _data;
     private readonly string _fileName;
+    private readonly Func<Stream> _openDataset;
 
     // The dataset's content hash plus the S-104 style's scope (its version and
     // the toolkit's), keying the station gauges' warm tile disk cache.
@@ -233,7 +234,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     public S104DatasetProcessor(
         string path,
         ICrsTransformFactory crsTransformFactory)
-        : this(File.OpenRead(path), Path.GetFileName(path), crsTransformFactory)
+        : this(() => File.OpenRead(path), Path.GetFileName(path), crsTransformFactory)
     {
     }
 
@@ -259,18 +260,19 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         string relativePath,
         ICrsTransformFactory crsTransformFactory)
         : this(
-            AssetSourceHelpers.OpenSeekable(source, relativePath),
+            () => AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             crsTransformFactory)
     {
     }
 
     private S104DatasetProcessor(
-        Stream datasetStream,
+        Func<Stream> openDataset,
         string fileName,
         ICrsTransformFactory crsTransformFactory)
     {
-        ArgumentNullException.ThrowIfNull(datasetStream);
+        _openDataset = openDataset;
+        var datasetStream = openDataset();
         _fileName = fileName;
         _crsTransformFactory = crsTransformFactory;
         _contentScope = $"ds:{DatasetContentHash.HashAndRewind(ref datasetStream)}|{S104CoverageStyle.ContentScope}";
@@ -992,70 +994,46 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     private static string DecodeTrend(byte code) => DecodeTrend((int)code);
 
     /// <summary>
-    /// Runs the S-104 normative rule pack
-    /// (<see cref="S104DatasetRules.Default"/>) against the parsed
-    /// dataset and returns the cached report. Returns <c>null</c> when
-    /// the loaded HDF5 has no validatable shape (defensive — currently
-    /// unreachable because the constructor produces either a
-    /// <see cref="S104DatasetData.GriddedCoverage"/> or a
-    /// <see cref="S104DatasetData.StationSeries"/>, both of which this
-    /// method handles).
+    /// Validates the dataset and returns the report, which is cached.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Per <c>docs/design/enc-validation-checks.md</c>,
-    /// this override surfaces reader-time projection diagnostics under
-    /// reserved rule ids:
-    /// </para>
-    /// <list type="bullet">
-    /// <item><description><c>S104-PROJ-SCHEMA</c> — defensive try/catch for
-    /// <see cref="S100DatasetSchemaException"/>. The realistic failure
-    /// mode is the constructor itself throwing, so this only fires if
-    /// a future reader change moves schema validation later in the
-    /// pipeline.</description></item>
-    /// <item><description>Station-series datasets are checked directly for
-    /// sample shape, explicit timestamp ordering, and valid trend codes because
-    /// the gridded V-2 rule pack operates on <see cref="S104Dataset"/>.</description></item>
-    /// </list>
-    /// <para>
-    /// Validation is a pure function of the parsed dataset; the
-    /// report is cached after the first call (mirroring the V-1
-    /// S-102 processor and the GML processors' pattern).
-    /// </para>
+    /// The generic S-158:100 Part 10c checks
+    /// (<see cref="S104DatasetRules.ValidateFile"/>) read the file, which is opened
+    /// again for them; if that fails there is one <c>S104-PROJ-REOPEN</c>
+    /// warning in their place.
+    /// The product's own rules (<see cref="S104DatasetRules.Default"/>) run on
+    /// a gridded dataset's model; station series have none.
     /// </remarks>
     public ValidationReport? Validate()
     {
         if (!_validationCached)
         {
-            _validationReport = AxisOrderFindings.Append(ComputeValidationReport(), AxisOrder, "S-104");
+            var context = new ValidationContext { CrsTransformFactory = _crsTransformFactory };
+            var report = Hdf5FileValidation.Run(_openDataset, "S-104", file => S104DatasetRules.ValidateFile(file, context));
+            if (_data is S104DatasetData.GriddedCoverage gridded)
+            {
+                report = ValidationReport.Combine(report, ValidateModel(gridded.Dataset, context));
+            }
+
+            _validationReport = AxisOrderFindings.Append(report, AxisOrder, "S-104");
             _validationCached = true;
         }
         return _validationReport;
     }
 
-    private ValidationReport? ComputeValidationReport()
+    private static ValidationReport ValidateModel(S104Dataset dataset, ValidationContext context)
     {
-        switch (_data)
+        try
         {
-            case S104DatasetData.GriddedCoverage g:
-                try
-                {
-                    return S104DatasetRules.Default.Run(g.Dataset, new ValidationContext { CrsTransformFactory = _crsTransformFactory });
-                }
-                catch (S100DatasetSchemaException ex)
-                {
-                    return BuildSchemaSurrogateReport(ex);
-                }
-                catch (S100DatasetNotSupportedException ex)
-                {
-                    return BuildUnsupportedSurrogateReport(ex);
-                }
-
-            case S104DatasetData.StationSeries s:
-                return ValidateStationSeries(s.Dataset);
-
-            default:
-                return null;
+            return S104DatasetRules.Default.Run(dataset, context);
+        }
+        catch (S100DatasetSchemaException ex)
+        {
+            return BuildSchemaSurrogateReport(ex);
+        }
+        catch (S100DatasetNotSupportedException ex)
+        {
+            return BuildUnsupportedSurrogateReport(ex);
         }
     }
 
@@ -1100,55 +1078,5 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             [finding],
             RulesEvaluated: 1,
             RulesWithFindings: 1);
-    }
-
-    private static ValidationReport ValidateStationSeries(S104StationSeriesDataset dataset)
-    {
-        var findings = new List<ValidationFinding>();
-        int rulesEvaluated = dataset.Stations.Any(station => station.SampleTimes.Count > 0) ? 3 : 2;
-
-        foreach (var station in dataset.Stations)
-        {
-            if (station.NumberOfTimes != station.Heights.Length ||
-                station.NumberOfTimes != station.Trends.Length ||
-                (station.SampleTimes.Count > 0 && station.NumberOfTimes != station.SampleTimes.Count))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S104-STATION-SHAPE",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' has inconsistent timestamp, height, or trend counts.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-
-            if (station.SampleTimes.Count > 0 &&
-                station.SampleTimes.Zip(station.SampleTimes.Skip(1)).Any(pair => pair.First >= pair.Second))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S104-STATION-TIME",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' explicit timestamps are not strictly increasing.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-
-            if (station.Trends.Any(trend => trend > 3))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S104-STATION-TREND",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' contains an invalid waterLevelTrend code.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-        }
-
-        return new ValidationReport(
-            findings,
-            RulesEvaluated: rulesEvaluated,
-            RulesWithFindings: findings.Select(finding => finding.RuleId).Distinct(StringComparer.Ordinal).Count());
     }
 }

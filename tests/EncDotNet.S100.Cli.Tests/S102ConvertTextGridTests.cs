@@ -1,9 +1,7 @@
 using EncDotNet.S100.Cli.Infrastructure;
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Hdf5.PureHdf;
-using EncDotNet.S100.Validation;
+using EncDotNet.S100.TestSupport;
 using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -74,7 +72,7 @@ public sealed class S102ConvertTextGridTests : IDisposable
         Assert.Equal(new BathymetryValue(5f, Fill), coverage.Values[0]);
         Assert.Equal(new BathymetryValue(Fill, Fill), coverage.Values[5]);
         Assert.Equal(new BathymetryValue(13f, Fill), coverage.Values[11]);
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
     }
 
@@ -271,7 +269,7 @@ public sealed class S102ConvertTextGridTests : IDisposable
         Assert.Equal(41.0, coverage.OriginLatitude, 9);
         Assert.Equal(-70.0, coverage.OriginLongitude, 9);
         Assert.Equal([10f, 11f, 12f, 9f, Fill, 8f], coverage.Values.Select(v => v.Depth));
-        Assert.Empty(S102DatasetRules.Validate(dataset).Findings);
+        Assert.Empty(S102FileReport.Of(dataset).Findings);
     }
 
     [Fact]
@@ -313,7 +311,7 @@ public sealed class S102ConvertTextGridTests : IDisposable
         Assert.Equal(firstCellDepth, coverage.Values[0].Depth, 4);
         Assert.Equal(Fill, coverage.Values[3].Depth);
         Assert.Equal(7f, coverage.Values[4].Depth);
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
     }
 

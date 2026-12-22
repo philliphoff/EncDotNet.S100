@@ -116,8 +116,8 @@ description: |
    one format (regularly-gridded data)"; Table 12-2 "only value 2"; Table
    12-9 lists only regularGrid; §10.2.2.6 Positioning "not used in this
    edition"). Annex D-2.1's "format 2, 3 or 7" and §11.2.3's dcf8 example
-   contradict the tables; follow the tables. `S104-R-1.2` reports any
-   other format on an `S104Dataset` as an Error. So curvilinear/mesh model
+   contradict the tables; follow the tables. `S158-100-100_0214` reports any
+   other format on an `S104Dataset` as Critical. So curvilinear/mesh model
    water level can't be written at its own points (unlike S-111 DCF 3). It's
    refused (`RegridRequiredException`, reason
    `NetCdfWaterLevelGrid.PointSetRefusal`) unless the caller opts in with
@@ -166,7 +166,7 @@ portrayal (`S100Products.S104Portrayal`).
   `WaterLevelCoverage.PointsAtCellCentres`), so samplers and renderers need
   nothing special. S-164 declares 5 with a full numPoints values array,
   S-102-style; that and every other code read as values at the grid points.
-  Rules: `S104-R-1.3` (Warning, code not 1 or 5, Table 12-2 row 14),
+  Rules: `S158-100-100_0214` (Critical, code not 1 or 5, Table 12-2 row 14),
   `S104-R-1.4` (Info, code 5 read at the grid points; S-164 reports it).
 - A file may hold several `WaterLevel.NN` instances; iterate.
 - `S104TimeSeriesSampler` works on DCF 2 in geographic coordinates

@@ -1,9 +1,7 @@
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102.Grids;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
-using EncDotNet.S100.Validation;
+using EncDotNet.S100.TestSupport;
 
 namespace EncDotNet.S100.Datasets.S102.Tests.Grids;
 
@@ -71,7 +69,7 @@ public sealed class SurveyGridTests : IDisposable
         Assert.Equal(new BathymetryValue(5f, Fill), coverage.Values[0]);
         Assert.Equal(new BathymetryValue(Fill, Fill), coverage.Values[5]);
         Assert.Equal(new BathymetryValue(13f, Fill), coverage.Values[11]);
-        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(read);
         Assert.Empty(report.Findings);
     }
 
@@ -89,7 +87,7 @@ public sealed class SurveyGridTests : IDisposable
         Assert.Equal(41.0, coverage.OriginLatitude, 9);
         Assert.Equal(-70.0, coverage.OriginLongitude, 9);
         Assert.Equal(new BathymetryValue(11f, 0.3f), coverage.Values[0]);
-        Assert.Empty(S102DatasetRules.Validate(read).Findings);
+        Assert.Empty(S102FileReport.Of(read).Findings);
     }
 
     private S102Dataset WriteAndRead(S102Dataset dataset)

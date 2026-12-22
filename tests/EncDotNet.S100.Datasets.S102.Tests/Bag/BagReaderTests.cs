@@ -1,11 +1,8 @@
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102.Bag;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.TestSupport;
-using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S102.Tests.Bag;
 
@@ -111,7 +108,7 @@ public sealed class BagReaderTests : IDisposable
         Assert.Equal(originY, coverage.OriginLatitude, 9);
         Assert.Equal(originX, coverage.OriginLongitude, 9);
         Assert.Equal(dataset.Coverages[0].Values, coverage.Values);
-        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(read);
         Assert.Empty(report.Findings);
     }
 
@@ -131,7 +128,7 @@ public sealed class BagReaderTests : IDisposable
         Assert.Equal(32618, read.HorizontalCRS);
         Assert.Equal(surface.OriginX, read.Coverages[0].OriginLongitude);
         Assert.Equal(surface.OriginY, read.Coverages[0].OriginLatitude);
-        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(read);
         Assert.Empty(report.Findings);
     }
 

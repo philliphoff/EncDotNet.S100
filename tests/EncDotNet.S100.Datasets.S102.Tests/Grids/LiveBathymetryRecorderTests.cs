@@ -1,11 +1,11 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S102.Grids;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.TestSupport;
 
 namespace EncDotNet.S100.Datasets.S102.Tests.Grids;
 
@@ -182,7 +182,7 @@ public sealed class LiveBathymetryRecorderTests : IDisposable
         PureHdfWriter.Write(S102DatasetWriter.Encode(export.Dataset), path);
         using var file = PureHdfFile.Open(path);
         var read = S102DatasetReader.Read(file);
-        Assert.Empty(S102DatasetRules.Validate(read).Findings);
+        Assert.Empty(S102FileReport.Of(read).Findings);
         return read;
     }
 

@@ -117,4 +117,55 @@ public interface IHdf5Group
     /// returns <c>null</c>.
     /// </returns>
     IReadOnlyList<double>? TryReadCompoundMember(string datasetName, string memberName) => null;
+
+    /// <summary>
+    /// Gets the names of this group's own attributes. The default
+    /// implementation throws <see cref="NotSupportedException"/>.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The backend can't list attributes.</exception>
+    IReadOnlyList<string> AttributeNames =>
+        throw new NotSupportedException($"{GetType().Name} can't list a group's attributes.");
+
+    /// <summary>Gets the datatype an attribute of this group declares, without reading its value.</summary>
+    /// <param name="name">The attribute's name.</param>
+    /// <returns>
+    /// The datatype, or <c>null</c> when the group has no such attribute or
+    /// the backend can't report datatypes (the default implementation).
+    /// </returns>
+    Hdf5TypeInfo? TryGetAttributeType(string name) => null;
+
+    /// <summary>Gets the element datatype a child dataset declares, without reading its data.</summary>
+    /// <param name="name">The dataset's name in this group.</param>
+    /// <returns>
+    /// The datatype, or <c>null</c> when the group has no such dataset or the
+    /// backend can't report datatypes (the default implementation).
+    /// </returns>
+    Hdf5TypeInfo? TryGetDatasetType(string name) => null;
+
+    /// <summary>
+    /// Reads a dataset of strings (such as <c>featureCode</c> and
+    /// <c>axisNames</c>, S-100 Part 10c Tables 10c-8 and 10c-9), in file
+    /// order. Trailing <c>NUL</c> characters are removed.
+    /// </summary>
+    /// <param name="name">The dataset's name in this group.</param>
+    /// <returns>
+    /// The strings, or <c>null</c> when the group has no such dataset, it
+    /// isn't text, or the backend can't read it (the default implementation).
+    /// </returns>
+    IReadOnlyList<string>? TryReadStringArray(string name) => null;
+
+    /// <summary>
+    /// Reads a small compound dataset (such as a <c>Group_F</c> feature
+    /// description or a <c>featureAttributeTable</c>, S-100 Part 10c
+    /// Tables 10c-8 and 10c-9) as one dictionary per record, keyed by member
+    /// name. Text members are <see cref="string"/> without trailing
+    /// <c>NUL</c> characters; numbers keep their stored type. Use
+    /// <see cref="ReadRawCompoundDataset"/> for large value arrays.
+    /// </summary>
+    /// <param name="name">The dataset's name in this group.</param>
+    /// <returns>
+    /// The records, or <c>null</c> when the group has no such dataset, it
+    /// isn't compound, or the backend can't read it (the default implementation).
+    /// </returns>
+    IReadOnlyList<IReadOnlyDictionary<string, object?>>? TryReadCompoundRecords(string name) => null;
 }

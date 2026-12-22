@@ -29,9 +29,10 @@ namespace EncDotNet.S100.Datasets.S111.Validation;
 /// <c>Validate()</c> wrapper.
 /// </para>
 /// <para>
-/// V-3 mirrors V-2 (S-104) almost exactly: the time-axis rule pattern
-/// from V-2's <c>S104-R-2.1</c> / <c>S104-R-2.2</c> is folded into a
-/// single <c>S111-R-2.1</c> (monotonicity-then-cadence) per design §6.3.
+/// These are the rules only S-111 has. The generic S-158:100 checks of the
+/// HDF5 encoding run on the file, through <see cref="ValidateFile"/>, and
+/// replaced the rules that did the same; the README of this project maps the
+/// old ids to the new.
 /// </para>
 /// <para>
 /// Tier-3 cross-dataset rules are out of scope; per-finding payload
@@ -73,122 +74,25 @@ public static class S111SurfaceCurrentRules
     private const string FallbackCoveragePath = "/SurfaceCurrent";
 
     /// <summary>
-    /// <c>S111-R-1.1</c> — Every <see cref="SurfaceCurrentCoverage"/>'s
-    /// <see cref="SurfaceCurrentCoverage.Values"/> array length equals
-    /// <see cref="SurfaceCurrentCoverage.NumPointsLatitudinal"/> ×
-    /// <see cref="SurfaceCurrentCoverage.NumPointsLongitudinal"/>.
+    /// <c>S111-R-2.1</c>: the intervals between the time steps
+    /// (<see cref="SurfaceCurrentCoverage.TimePoint"/>) are within ±10% of the
+    /// median interval.
     /// </summary>
     /// <remarks>
-    /// A grid that declares <c>dataOffsetCode</c> 5 with
-    /// (<c>numPointsLatitudinal</c> − 1) × (<c>numPointsLongitudinal</c> − 1)
-    /// values at the cell centres (S-111 Ed 2.0.0 §7.9; S-104 Ed 2.0.0
-    /// §10.2.2.7 Note) passes: the reader reads it as a grid of that many points
-    /// (<see cref="SurfaceCurrentCoverage.PointsAtCellCentres"/>).
-    /// Spec reference: S-100 Part 10c §10.2.1.2 (gridded coverage
-    /// shape contract) and S-111 Edition 2.0.0 §12 (<c>SurfaceCurrent</c>
-    /// feature). Implements the <c>s111-surface-currents</c> skill
-    /// review-checklist item "HDF5 layout under
-    /// <c>/SurfaceCurrent/SurfaceCurrent.NN/Group_NNN/values</c>
-    /// matches spec".
+    /// Spec reference: S-111 Edition 2.0.0 Table 12-3
+    /// (<c>timeRecordInterval</c> is for a uniform interval). It is a
+    /// plausibility check: a gap usually means a missing time step. It needs
+    /// at least three steps, and is skipped when they aren't in order, which
+    /// <c>S158-100-100_0245</c> reports. The reference is the median and not
+    /// the mean, so that one gap doesn't move it.
     /// </remarks>
-    public static IValidationRule<S111Dataset> CoverageValuesLengthMatchesShape { get; } =
-        ValidationRuleBuilder.RuleFor<S111Dataset>("S111-R-1.1")
-            .WithDescription("Each SurfaceCurrentCoverage's Values length must equal NumPointsLatitudinal × NumPointsLongitudinal.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                for (var i = 0; i < dataset.Coverages.Count; i++)
-                {
-                    var c = dataset.Coverages[i];
-                    long expected = (long)c.NumPointsLatitudinal * c.NumPointsLongitudinal;
-                    if (c.Values.LongLength == expected)
-                        continue;
-
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S111-R-1.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"SurfaceCurrentCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has Values length {c.Values.LongLength} but " +
-                            $"expected NumPointsLatitudinal ({c.NumPointsLatitudinal}) × NumPointsLongitudinal ({c.NumPointsLongitudinal}) = {expected}." +
-                            (dataset.DataOffsetCode == Hdf5DataOffset.CellCentre
-                                ? " With dataOffsetCode 5, (NumPointsLatitudinal − 1) × (NumPointsLongitudinal − 1) values at the cell centres are also accepted."
-                                : string.Empty),
-                        RelatedFeatureId = CoveragePath(c),
-                    });
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S111-R-2.1</c> — <see cref="S111Dataset.Coverages"/> ordered
-    /// by <see cref="SurfaceCurrentCoverage.TimePoint"/> are strictly
-    /// increasing <em>and</em> their successive deltas vary by no more
-    /// than ±10% of the median delta. Per design §6.3 the S-111
-    /// time-axis check folds the V-2 monotonicity (<c>S104-R-2.1</c>)
-    /// and cadence (<c>S104-R-2.2</c>) into a single rule.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// Walks the time-point sequence in two passes:
-    /// </para>
-    /// <list type="number">
-    /// <item><description>Monotonicity — emits a single finding at the
-    /// first non-strictly-increasing step and returns immediately;
-    /// later violations are usually cascade noise (design §7.2).</description></item>
-    /// <item><description>Cadence — only entered when the sequence
-    /// is monotonic. Skipped when <c>Coverages.Count &lt; 3</c> (a
-    /// single delta has no comparison). The median (not the mean)
-    /// delta is the reference so a single missing step does not skew
-    /// the tolerance for the rest of the series.</description></item>
-    /// </list>
-    /// <para>
-    /// Spec reference: S-111 Edition 2.0.0 §12 (per-<c>Group_NNN</c>
-    /// <c>timePoint</c> attribute) and §10 (<c>timeRecordInterval</c>);
-    /// S-100 Part 10c §10.2.6 (time-series group sequence). Implements
-    /// the <c>s111-surface-currents</c> skill review-checklist item
-    /// "times derived from <c>dateTimeOfFirstRecord</c> +
-    /// <c>timeRecordInterval</c>".
-    /// </para>
-    /// </remarks>
-    public static IValidationRule<S111Dataset> TimePointMonotonicityAndCadence { get; } =
+    public static IValidationRule<S111Dataset> TimeStepCadenceWithinTolerance { get; } =
         ValidationRuleBuilder.RuleFor<S111Dataset>("S111-R-2.1")
-            .WithDescription("Coverage TimePoint sequence must be strictly increasing with cadence within ±10% of the median delta.")
+            .WithDescription("Coverage TimePoint cadence must be within ±10% of the median delta.")
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((dataset, _) =>
             {
-                if (dataset.Coverages.Count < 2)
-                    return Array.Empty<ValidationFinding>();
-
-                // Pass 1: monotonicity. Early-return on the first violation
-                // to suppress cascade noise per design §7.2.
-                for (var i = 1; i < dataset.Coverages.Count; i++)
-                {
-                    var prev = dataset.Coverages[i - 1];
-                    var curr = dataset.Coverages[i];
-                    if (curr.TimePoint > prev.TimePoint)
-                        continue;
-
-                    return new[]
-                    {
-                        new ValidationFinding
-                        {
-                            RuleId = "S111-R-2.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Coverage TimePoint sequence is not strictly increasing at index {i}: " +
-                                $"previous = {FmtTime(prev.TimePoint)}, current = {FmtTime(curr.TimePoint)}. " +
-                                "Only the first violation is reported (later out-of-order steps are usually cascade noise); " +
-                                "cadence is not evaluated until monotonicity holds.",
-                            RelatedFeatureId = $"{CoveragePath(curr)}#timePoint",
-                        },
-                    };
-                }
-
-                // Pass 2: cadence. Requires ≥ 3 coverages (≥ 2 deltas) for
-                // a meaningful comparison.
+                // A comparison needs at least two deltas.
                 if (dataset.Coverages.Count < 3)
                     return Array.Empty<ValidationFinding>();
 
@@ -198,7 +102,7 @@ public static class S111SurfaceCurrentRules
                     var delta = dataset.Coverages[i].TimePoint - dataset.Coverages[i - 1].TimePoint;
                     if (delta <= TimeSpan.Zero)
                     {
-                        // Defensive — monotonicity pass above should have caught this.
+                        // Out of order: S158-100-100_0245 reports it.
                         return Array.Empty<ValidationFinding>();
                     }
                     deltas[i - 1] = delta;
@@ -366,7 +270,8 @@ public static class S111SurfaceCurrentRules
 
     /// <summary>
     /// <c>S111-R-4.1</c> — Non-NODATA surface current speeds across each
-    /// coverage lie within the plausible range [0, 15] metres per second.
+    /// coverage are plausible: at most 15 metres per second. Negative speeds
+    /// are <c>S158-100-100_0189</c>'s.
     /// NODATA cells (finite values equal to <see cref="NoDataValue"/>,
     /// plus <see cref="float.NaN"/> and ±<see cref="float.PositiveInfinity"/>)
     /// are excluded from the range check.
@@ -395,11 +300,10 @@ public static class S111SurfaceCurrentRules
     /// </remarks>
     public static IValidationRule<S111Dataset> SurfaceCurrentSpeedsInPlausibleRange { get; } =
         ValidationRuleBuilder.RuleFor<S111Dataset>("S111-R-4.1")
-            .WithDescription("Non-NODATA surface current speeds must lie in [0, 15] m/s after knots→m/s conversion.")
+            .WithDescription("Non-NODATA surface current speeds must be at most 15 m/s after knots→m/s conversion.")
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((dataset, _) =>
             {
-                const float minMps = 0f;
                 const float maxMps = 15f;
                 var findings = new List<ValidationFinding>();
                 for (var i = 0; i < dataset.Coverages.Count; i++)
@@ -417,11 +321,11 @@ public static class S111SurfaceCurrentRules
                             continue;
 
                         float mps = knots * KnotsToMetresPerSecond;
-                        if (mps >= minMps && mps <= maxMps)
+                        if (mps <= maxMps)
                             continue;
 
                         offending++;
-                        if (Math.Abs(mps - 7.5f) > Math.Abs(worstMps - 7.5f))
+                        if (mps > worstMps)
                         {
                             worstMps = mps;
                             worstKnots = knots;
@@ -436,113 +340,11 @@ public static class S111SurfaceCurrentRules
                         Severity = ValidationSeverity.Warning,
                         Message =
                             $"SurfaceCurrentCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has {offending} non-NODATA " +
-                            $"speed(s) outside the plausible range [0, 15] m/s (worst observed: {Fmt(worstKnots)} knots = {Fmt(worstMps)} m/s).",
+                            $"speed(s) above the plausible 15 m/s (worst observed: {Fmt(worstKnots)} knots = {Fmt(worstMps)} m/s).",
                         RelatedFeatureId = CoveragePath(c),
                     });
                 }
                 return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S111-R-4.2</c> — Non-NODATA surface current directions across
-    /// each coverage lie within the <em>half-open</em> range
-    /// <c>[0, 360)</c> degrees true. Note the upper bound is exclusive:
-    /// <c>360.0</c> is invalid (per spec convention it must wrap to
-    /// <c>0</c>). NODATA cells (<see cref="NoDataValue"/>,
-    /// <see cref="float.NaN"/>, ±infinity) are skipped.
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-111 Edition 2.0.0 §12; <c>surfaceCurrentDirection</c>
-    /// compound member, degrees true, "going to" oceanographic
-    /// convention (also documented on
-    /// <see cref="SurfaceCurrentValue.Direction"/>). Implements the
-    /// <c>s111-surface-currents</c> skill review-checklist item
-    /// "<c>surfaceCurrentDirection</c> (float32, degrees true, 0–360)"
-    /// and the known pitfall "Wrap-around at 360° must be handled".
-    /// </remarks>
-    public static IValidationRule<S111Dataset> SurfaceCurrentDirectionsInRange { get; } =
-        ValidationRuleBuilder.RuleFor<S111Dataset>("S111-R-4.2")
-            .WithDescription("Non-NODATA surface current directions must lie in [0, 360) degrees (upper bound exclusive).")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                for (var i = 0; i < dataset.Coverages.Count; i++)
-                {
-                    var c = dataset.Coverages[i];
-                    long offending = 0;
-                    float worst = 0f;
-                    for (var idx = 0; idx < c.Values.Length; idx++)
-                    {
-                        float dir = c.Values[idx].Direction;
-                        if (dir == NoDataValue)
-                            continue;
-                        if (float.IsNaN(dir) || float.IsInfinity(dir))
-                            continue;
-                        // Half-open [0, 360) — 360.0 itself is invalid and
-                        // should wrap to 0 per the spec convention.
-                        if (dir >= 0f && dir < 360f)
-                            continue;
-
-                        // Track the value furthest from the valid range's centre;
-                        // the first offender seeds it (360 is exactly as far
-                        // from 180 as the 0 a zero-initialised value would be).
-                        if (offending == 0 || Math.Abs(dir - 180f) > Math.Abs(worst - 180f))
-                            worst = dir;
-                        offending++;
-                    }
-                    if (offending == 0)
-                        continue;
-
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S111-R-4.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"SurfaceCurrentCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has {offending} non-NODATA " +
-                            $"direction(s) outside the half-open range [0, 360) degrees (worst observed: {Fmt(worst)}°); " +
-                            "360° should wrap to 0°.",
-                        RelatedFeatureId = CoveragePath(c),
-                    });
-                }
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
-    /// <c>S111-R-1.3</c> — <see cref="S111Dataset.DataOffsetCode"/>, when
-    /// declared, is <c>1</c> (lower-left corner, the default) or <c>5</c>
-    /// (barycentre of the cell).
-    /// </summary>
-    /// <remarks>
-    /// Spec reference: S-111 Edition 2.0.0 Table 12-2 row 14 ("The allowed
-    /// values in S-111 are: 1 … 5 … Other cell corners are not allowed"),
-    /// S-100 Part 10c Table 10c-10 (codes 1 to 4 are the cell corners, 5 the
-    /// barycentre). A Warning, not an Error: the reader reads codes 2 to 4
-    /// like 1, with the values at the grid points (§7.9), so the data
-    /// still draw where the producer most likely meant them.
-    /// </remarks>
-    public static IValidationRule<S111Dataset> DataOffsetCodeIsAllowed { get; } =
-        ValidationRuleBuilder.RuleFor<S111Dataset>("S111-R-1.3")
-            .WithDescription("DataOffsetCode, when present, must be 1 (lower left) or 5 (barycentre).")
-            .WithSeverity(ValidationSeverity.Warning)
-            .Yield((dataset, _) =>
-            {
-                if (dataset.DataOffsetCode is not { } code || code is 1 or Hdf5DataOffset.CellCentre)
-                    return Array.Empty<ValidationFinding>();
-
-                return new[]
-                {
-                    new ValidationFinding
-                    {
-                        RuleId = "S111-R-1.3",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"dataOffsetCode {code} is not allowed in S-111: only 1 (XMin, YMin, \"lower left\") and " +
-                            "5 (barycentre of cell) are (Table 12-2 row 14). The values are read at the grid points.",
-                    },
-                };
             })
             .Build();
 
@@ -647,14 +449,11 @@ public static class S111SurfaceCurrentRules
 
     /// <summary>The canonical default rule set for S-111 surface-current datasets.</summary>
     public static ValidationRuleSet<S111Dataset> Default { get; } = new(
-        CoverageValuesLengthMatchesShape,
-        DataOffsetCodeIsAllowed,
         CellCentreOffsetHasReducedGrid,
-        TimePointMonotonicityAndCadence,
+        TimeStepCadenceWithinTolerance,
         SurfaceCurrentDepthInRange,
         TypeOfCurrentDataInEnumeratedSet,
         SurfaceCurrentSpeedsInPlausibleRange,
-        SurfaceCurrentDirectionsInRange,
         ProjectionSchemaSurrogate,
         ProjectionUnsupportedSurrogate);
 
@@ -667,6 +466,21 @@ public static class S111SurfaceCurrentRules
         ArgumentNullException.ThrowIfNull(dataset);
         return Default.Run(dataset, context);
     }
+
+    /// <summary>
+    /// Runs the generic S-158:100 Part 10c checks
+    /// (<see cref="S158Part100Hdf5Rules"/>) on an open S-111 file, with the
+    /// product's tables (<see cref="S111Hdf5Profile"/>). They cover every data coding
+    /// format, station series included.
+    /// </summary>
+    /// <param name="file">The file. It must stay open until this returns.</param>
+    /// <param name="context">
+    /// The validation context. Its <see cref="ValidationContext.CrsTransformFactory"/>
+    /// is needed to compare projected and geographic bounding boxes.
+    /// </param>
+    /// <returns>The report.</returns>
+    public static ValidationReport ValidateFile(IHdf5File file, ValidationContext? context = null) =>
+        S158Part100Hdf5Rules.Run(file, S111Hdf5Profile.Default, context);
 
     private static string CoveragePath(SurfaceCurrentCoverage coverage)
         => coverage.GroupPath ?? FallbackCoveragePath;

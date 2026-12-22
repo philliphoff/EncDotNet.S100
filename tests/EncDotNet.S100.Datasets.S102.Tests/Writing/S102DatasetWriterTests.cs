@@ -1,9 +1,8 @@
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.DataModel;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
-using EncDotNet.S100.Validation;
+using EncDotNet.S100.TestSupport;
 
 namespace EncDotNet.S100.Datasets.S102.Tests.Writing;
 
@@ -67,7 +66,7 @@ public sealed class S102DatasetWriterTests : IDisposable
     {
         var read = WriteAndRead(Dataset(epsg, Coverage(originLatitude, originLongitude, spacing, spacing, rows: 4, columns: 4)));
 
-        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(read);
 
         Assert.Empty(report.Findings);
     }
@@ -224,7 +223,7 @@ public sealed class S102DatasetWriterTests : IDisposable
 
         var read = WriteAndRead(dataset);
 
-        Assert.Empty(S102DatasetRules.Validate(read).Findings);
+        Assert.Empty(S102FileReport.Of(read).Findings);
         Assert.Equal(S102DatasetWriter.FillValue, read.Coverages[0].Values[2].Depth);
     }
 

@@ -1,10 +1,7 @@
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102.Grids;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.TestSupport;
-using EncDotNet.S100.Validation;
 using static EncDotNet.S100.TestSupport.TiffFixtures;
 
 namespace EncDotNet.S100.Datasets.S102.Tests.Grids;
@@ -203,7 +200,7 @@ public sealed class GeoTiffUncertaintyTests : IDisposable
         }
 
         Assert.Equal(5f, coverage.Values[0].Depth);
-        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(read);
         Assert.Empty(report.Findings);
     }
 

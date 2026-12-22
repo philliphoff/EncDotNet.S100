@@ -299,7 +299,12 @@ common.
   Regenerating for 9.0.0 is #1837.
 - **S-158:100 scope (2026-11-30).** The Ed 1.0.0 list is in
   `iho-ohi/S-100-Validation-Checks`. This epic implements only the subset
-  S-158:101 §5 applies to S-101 (#1838, #1840). The rest is #1839.
+  S-158:101 §5 applies to S-101 (#1838, #1840). The rest is #1839. Its Part
+  10c checks (#2191) are `S158Part100Hdf5Rules`, which run on the HDF5 file
+  and not on the parsed dataset: the readers accept files the checks reject,
+  so a model has already lost what most of them look at. Each product gives
+  an `Hdf5ProductProfile` of its tables. A file that declares an older edition
+  gets only the checks that hold for every edition.
 - **IHO text (2026-11-30).** Generated catalogues carry facts only (§4.2).
   The maintainer is asking the IHO for a permission number; #1841 adds the
   messages back if it's granted.

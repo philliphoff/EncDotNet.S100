@@ -58,7 +58,7 @@ public sealed class QuirkScenarioTests : IDisposable
         foreach (var entry in exchangeSet.Datasets)
         {
             using var dataset = await entry.OpenAsync(TestContext.Current.CancellationToken);
-            foreach (var finding in dataset.Validate()!.Findings.Where(f => !GeneratorS101Gaps.Contains(f.RuleId)))
+            foreach (var finding in dataset.Validate()!.Findings.Where(f => !GeneratorGaps.Contains(f)))
             {
                 findings.Add($"{System.IO.Path.GetFileNameWithoutExtension(entry.Metadata.RelativePath)} {finding.RuleId} {finding.Severity}");
             }
@@ -72,19 +72,29 @@ public sealed class QuirkScenarioTests : IDisposable
         ["quirk-swapped-axis-order"] =
         [
             "102ZZ00SPIT S102-PROJ-AXIS Warning",
-            "102ZZ00SPIT S102-R-4.1 Error",
-            "102ZZ00SPIT S102-R-4.2 Error",
+            "102ZZ00SPIT S158-100-100_0227 Critical",
+            "102ZZ00SPIT S158-100-100_0231 Critical",
+            "102ZZ00SPIT S158-100-100_0243 Critical",
             "104ZZ00SPIT_GRD S104-PROJ-AXIS Warning",
-            "104ZZ00SPIT_GRD S104-R-4.2 Error",
+            "104ZZ00SPIT_GRD S158-100-100_0227 Critical",
+            "104ZZ00SPIT_GRD S158-100-100_0231 Critical",
             "104ZZ00SPIT_STN S104-PROJ-AXIS Warning",
         ],
+        ["quirk-s102-datum-missing"] = ["102ZZ00SPIT S158-100-100_0199 Critical"],
         ["quirk-s104-gap-and-expired-run"] = ["104ZZ00SPIT_GRD S104-R-2.2 Warning"],
-        ["quirk-unusual-crs"] = ["102ZZ00SPIT S102-R-3.1 Warning"],
+        ["quirk-unusual-crs"] = ["102ZZ00SPIT S158-100-100_0199 Critical"],
         ["quirk-longitude-0-360"] =
         [
-            "102ZZ00SPIT S102-R-4.1 Error",
-            "102ZZ00SPIT S102-R-4.2 Error",
-            "104ZZ00SPIT_GRD S104-R-4.2 Error",
+            "102ZZ00SPIT S158-100-100_0199 Critical",
+            "102ZZ00SPIT S158-100-100_0224 Critical",
+            "102ZZ00SPIT S158-100-100_0227 Critical",
+            "102ZZ00SPIT S158-100-100_0231 Critical",
+            "104ZZ00SPIT_GRD S158-100-100_0199 Critical",
+            "104ZZ00SPIT_GRD S158-100-100_0224 Critical",
+            "104ZZ00SPIT_GRD S158-100-100_0227 Critical",
+            "104ZZ00SPIT_GRD S158-100-100_0231 Critical",
+            "104ZZ00SPIT_STN S158-100-100_0199 Critical",
+            "104ZZ00SPIT_STN S158-100-100_0224 Critical",
         ],
 
         // S-158:101 101_1004: the coastal cell's DataCoverage has no
@@ -103,8 +113,7 @@ public sealed class QuirkScenarioTests : IDisposable
             "101ZZ00SPIT5 S158-100-100_0042 Critical",
         ],
 
-        // Not noticed by any rule: a missing or different S-102 datum,
-        // missing display scales, no-data holes, and two same-band cells that
+        // Not noticed by any rule: a different S-102 datum, no-data holes, and two same-band cells that
         // disagree.
     };
 

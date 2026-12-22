@@ -49,7 +49,6 @@ internal enum S104CommonPointRule : byte
 internal enum S104InterpolationType : byte
 {
     NearestNeighbor = 1,
-    Discrete = 10,
 }
 
 /// <summary>

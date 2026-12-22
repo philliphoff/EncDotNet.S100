@@ -93,13 +93,13 @@ public static class S104StationSeriesWriter
             .SetEnumAttribute("dataCodingFormat", S104DataCodingFormat.StationwiseFixed)
             .SetAttribute("dimension", (byte)2)
             .SetEnumAttribute("commonPointRule", S104CommonPointRule.All)
-            .SetEnumAttribute("interpolationType", S104InterpolationType.Discrete)
             .SetAttribute("horizontalPositionUncertainty", -1.0f)
             .SetAttribute("verticalUncertainty", -1.0f)
             .SetAttribute("timeUncertainty", -1.0f)
             .SetAttribute("numInstances", 1u)
             .SetAttribute("minDatasetHeight", minHeight)
-            .SetAttribute("maxDatasetHeight", maxHeight);
+            .SetAttribute("maxDatasetHeight", maxHeight)
+            .SetDataset("axisNames", S104GriddedWriter.AxisNames);
         S104Encoding.SetIfPresent(waterLevel, "methodWaterLevelProduct", dataset.MethodWaterLevelProduct);
 
         var instance = waterLevel.Group("WaterLevel.01")
@@ -117,7 +117,8 @@ public static class S104StationSeriesWriter
             instance.SetEnumAttribute("dataDynamicity", (S104DataDynamicity)dynamicity);
         }
 
-        if (stations.Select(station => station.TimeRecordInterval).Distinct().ToList() is [var commonInterval])
+        if (stations.Select(station => station.TimeRecordInterval).Distinct().ToList() is [var commonInterval]
+            && commonInterval > TimeSpan.Zero)
         {
             instance.SetAttribute("timeRecordInterval", (ushort)commonInterval.TotalSeconds);
         }
@@ -130,10 +131,16 @@ public static class S104StationSeriesWriter
 
             var group = instance.Group($"Group_{index + 1:000}")
                 .SetAttribute("stationIdentification", station.Identifier)
+                // 1: the times are at a uniform interval (S-100 Table 10c-19).
+                .SetAttribute("timeIntervalIndex", (byte)1)
                 .SetAttribute("startDateTime", FormatDateTime(station.StartTime))
                 .SetAttribute("endDateTime", FormatDateTime(station.EndTime))
-                .SetAttribute("numberOfTimes", (uint)station.NumberOfTimes)
-                .SetAttribute("timeRecordInterval", (ushort)station.TimeRecordInterval.TotalSeconds);
+                .SetAttribute("numberOfTimes", (uint)station.NumberOfTimes);
+            if (station.TimeRecordInterval > TimeSpan.Zero)
+            {
+                group.SetAttribute("timeRecordInterval", (ushort)station.TimeRecordInterval.TotalSeconds);
+            }
+
             S104Encoding.SetIfPresent(group, "stationName", station.Name);
             WriteValues(group, station, withUncertainty);
         }

@@ -364,43 +364,55 @@ Where the specifications leave a choice to the implementer:
 
 ## Validation
 
-The bundled rule pack, `EncDotNet.S100.Datasets.S111.Validation.S111SurfaceCurrentRules.Default`,
-checks an `S111Dataset` against the S-111 Edition 2.0.0 checklist and returns a
+`S111SurfaceCurrentRules.ValidateFile` checks a dataset's HDF5 file and returns a
 `ValidationReport`. `S111DatasetProcessor.Validate()` runs it for you. To run it
 directly:
 
 ```csharp
 using EncDotNet.S100.Datasets.S111.Validation;
+using EncDotNet.S100.Hdf5.PureHdf;
 
-var report = S111SurfaceCurrentRules.Default.Run(dataset);
+using var file = PureHdfFile.Open(path);
+var report = S111SurfaceCurrentRules.ValidateFile(file);
 foreach (var finding in report.Findings)
     Console.WriteLine($"{finding.RuleId} {finding.Severity}: {finding.Message}");
 ```
 
+The rules are the IHO S-158:100 Edition 1.0.0 checks on S-100 Part 10c, shared
+by the HDF5 products in
+[`S158Part100Hdf5Rules`](../EncDotNet.S100.Core/README.md#part-10c-hdf5-checks)
+and given the S-111 Edition 2.0.0 tables by `S111Hdf5Profile`. Their ids are the check
+ids, such as `S158-100-100_0199`, and their severities the check classes.
+A finding's `RelatedFeatureId` is the path of the HDF5 group it's about.
+A file that declares an older edition gets only the checks that don't depend
+on Edition 2.0.0's tables.
+
+`S111SurfaceCurrentRules.Default` holds the rules that aren't in S-158:100.
+They run on a gridded `S111Dataset`; `S111DatasetProcessor.Validate()` runs
+both sets.
+
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S111-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
-| `S111-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
 | `S111-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
-| `S111-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order, and the intervals between them are within ±10% of the median interval. |
+| `S111-R-2.1` | Warning | The intervals between `TimePoint`s are within ±10% of the median interval. |
 | `S111-R-3.1` | Warning | `SurfaceCurrentDepth`, when set, is within 1500 m of its reference level. Depths below the sea surface are negative (`depthTypeIndex`). |
 | `S111-R-3.2` | Warning | `TypeOfCurrentData`, when set, is in the S-111 enumeration 1–6. |
-| `S111-R-4.1` | Warning | Speeds other than the fill value are within [0, 15] m/s (about 29 kn), after converting from knots. Fill values, `NaN` and ±`Infinity` are skipped. |
-| `S111-R-4.2` | Error | Directions other than the fill value are within [0, 360) degrees true. |
+| `S111-R-4.1` | Warning | Speeds other than the fill value are at most 15 m/s (about 29 kn), after converting from knots. Fill values, `NaN` and ±`Infinity` are skipped. |
 | `S111-PROJ-SCHEMA` | Error | The HDF5 dataset failed schema parsing inside `Validate()`. |
 | `S111-PROJ-UNSUPPORTED` | Error | The reader raised `S100DatasetNotSupportedException` inside `Validate()`. |
-| `S111-STATION-SHAPE` | Error | A station's timestamps, speeds, directions and declared sample count disagree. |
-| `S111-STATION-TIME` | Error | A station's explicit timestamps aren't strictly increasing. |
-| `S111-STATION-SPEED` | Error | A station has a negative or non-finite speed. |
-| `S111-STATION-DIRECTION` | Error | A station has a direction outside 0–360 degrees. |
 
-There's no `S111-R-1.2`: the `dataOffsetCode` rules take the same ids as the
-S-104 pack's, `R-1.3` and `R-1.4`.
+These checks replace earlier `S111-*` rules:
 
-`S111DatasetProcessor` checks station series itself with the `S111-STATION-*`
-rules, because the rule pack works on gridded `S111Dataset`s. `S111-R-2.1`
-uses the same time-axis checks as the S-104 rule pack, so the two
-time-varying products are checked the same way.
+| Earlier rule | Check |
+|---|---|
+| `S111-R-1.1` (number of values), `S111-STATION-SHAPE` | `S158-100-100_0243` |
+| `S111-R-1.3` (data offset code) | `S158-100-100_0214` |
+| `S111-R-2.1` (time order), `S111-STATION-TIME` | `S158-100-100_0245` |
+| `S111-R-4.1` (negative speeds), `S111-R-4.2` (directions), `S111-STATION-SPEED`, `S111-STATION-DIRECTION` | `S158-100-100_0189` |
+
+`S111DatasetProcessor.Validate()` also adds `S111-PROJ-AXIS` for swapped
+coordinates, and `S111-PROJ-REOPEN` (Warning) when the file can't be opened
+again to check it.
 
 For the validation API and your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).

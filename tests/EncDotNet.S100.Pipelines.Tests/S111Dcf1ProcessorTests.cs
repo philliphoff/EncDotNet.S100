@@ -51,9 +51,9 @@ public class S111Dcf1ProcessorTests
                     Enumerable.Range(0, bitmap.Height).Select(y => bitmap.GetPixel(x, y))),
                 color => color != SKColors.White);
             var report = Assert.IsType<ValidationReport>(processor.Validate());
-            Assert.Empty(report.Findings);
-            // Station rules plus the axis-order check (#650).
-            Assert.Equal(5, report.RulesEvaluated);
+            // The fixture is minimal, so check only what it does have: the values and their times.
+            Assert.DoesNotContain(report.Findings, f => f.RuleId is "S158-100-100_0189" or "S158-100-100_0245");
+            Assert.DoesNotContain(report.Findings, f => f.RuleId.StartsWith("S104-", StringComparison.Ordinal) || f.RuleId.StartsWith("S111-", StringComparison.Ordinal));
         }
         finally
         {
@@ -76,7 +76,7 @@ public class S111Dcf1ProcessorTests
 
             var report = Assert.IsType<ValidationReport>(processor.Validate());
 
-            Assert.Contains(report.Findings, finding => finding.RuleId == "S111-STATION-DIRECTION");
+            Assert.Contains(report.Findings, finding => finding.RuleId == "S158-100-100_0189");
         }
         finally
         {
@@ -101,7 +101,9 @@ public class S111Dcf1ProcessorTests
 
             var report = Assert.IsType<ValidationReport>(processor.Validate());
 
-            Assert.Empty(report.Findings);
+            // The fixture is minimal, so check only what it does have: the values and their times.
+            Assert.DoesNotContain(report.Findings, f => f.RuleId is "S158-100-100_0189" or "S158-100-100_0245");
+            Assert.DoesNotContain(report.Findings, f => f.RuleId.StartsWith("S104-", StringComparison.Ordinal) || f.RuleId.StartsWith("S111-", StringComparison.Ordinal));
         }
         finally
         {

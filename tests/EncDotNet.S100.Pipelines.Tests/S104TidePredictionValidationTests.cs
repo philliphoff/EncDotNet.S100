@@ -29,8 +29,10 @@ public sealed class S104TidePredictionValidationTests
             var processor = new S104DatasetProcessor(path, IdentityFactory.Instance);
             var report = Assert.IsType<ValidationReport>(processor.Validate());
 
-            Assert.Empty(report.Findings);
-            Assert.Equal(3, report.RulesEvaluated);
+            // S-104 Ed 2.0.0 Table 12-2 allows only data coding format 2, and the writer's station files are format 8.
+            var finding = Assert.Single(report.Findings);
+            Assert.Equal("S158-100-100_0214", finding.RuleId);
+            Assert.Equal("dataCodingFormat", finding.Attribute);
         }
         finally
         {

@@ -1,10 +1,7 @@
 using EncDotNet.S100.Cli.Infrastructure;
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.TestSupport;
-using EncDotNet.S100.Validation;
 using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -51,7 +48,7 @@ public sealed class S102ConvertCommandTests : IDisposable
         Assert.Equal(320_000, coverage.OriginLongitude);
         Assert.Equal(new BathymetryValue(10f, 0.5f), coverage.Values[0]);
         Assert.Equal(new BathymetryValue(1_000_000f, 1_000_000f), coverage.Values[6]);
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
     }
 
@@ -75,7 +72,7 @@ public sealed class S102ConvertCommandTests : IDisposable
         Assert.Equal(4326, dataset.HorizontalCRS);
         Assert.Equal(41.5, dataset.Coverages[0].OriginLatitude, 12);
         Assert.Equal(-70.25, dataset.Coverages[0].OriginLongitude, 12);
-        Assert.Empty(S102DatasetRules.Validate(dataset).Findings);
+        Assert.Empty(S102FileReport.Of(dataset).Findings);
 
         var (validateExit, validate) = Run(["validate", output]);
         Assert.True(validateExit == 0, validate);
@@ -117,12 +114,12 @@ public sealed class S102ConvertCommandTests : IDisposable
         Assert.Equal(32618, dataset.HorizontalCRS);
         Assert.Equal(4_500_000, dataset.Coverages[0].OriginLatitude);
         Assert.Equal(320_000, dataset.Coverages[0].OriginLongitude);
-        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(dataset);
         Assert.Empty(report.Findings);
 
         var (validateExit, validate) = Run(["validate", output]);
         Assert.True(validateExit == 0, validate);
-        Assert.DoesNotContain("S102-R-3.1", validate);
+        Assert.DoesNotContain("S158-100-100_0199", validate);
     }
 
     [Fact]

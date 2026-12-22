@@ -373,8 +373,8 @@ feature outside the table throws `NotSupportedException`.
   [Write a dataset](#write-a-dataset).
 - **`S102HorizontalCrs`**: the horizontal CRSs S-102 Ed 3.0.0 Table 5-1
   allows (`IsAllowed`), the WGS 84 CRS matching a NAD83 or ETRS89 one
-  (`Wgs84Equivalent`), and CRS names for messages. The writer and rule
-  `S102-R-3.1` both use it.
+  (`Wgs84Equivalent`), and CRS names for messages. The writer and check
+  `S158-100-100_0199` both use it.
 - **`BagReader`** and **`BagSurface`** (`EncDotNet.S100.Datasets.S102.Bag`):
   read a single-resolution BAG and map it to an `S102Dataset`. See
   [Convert a BAG](#convert-a-bag).
@@ -455,30 +455,47 @@ report `s100.coverage.reducer=min`.
 
 ## Validation
 
-The bundled rule pack, `EncDotNet.S100.Datasets.S102.Validation.S102DatasetRules.Default`,
-checks an `S102Dataset` against the S-102 Edition 3.0.0 checklist and returns a
+`S102DatasetRules.ValidateFile` checks a dataset's HDF5 file and returns a
 `ValidationReport`. `S102DatasetProcessor.Validate()` runs it for you. To run it
 directly:
 
 ```csharp
 using EncDotNet.S100.Datasets.S102.Validation;
+using EncDotNet.S100.Hdf5.PureHdf;
 
-var report = S102DatasetRules.Default.Run(dataset);
+using var file = PureHdfFile.Open(path);
+var report = S102DatasetRules.ValidateFile(file);
 foreach (var finding in report.Findings)
     Console.WriteLine($"{finding.RuleId} {finding.Severity}: {finding.Message}");
 ```
 
-| Rule ID | Severity | Checks |
-|---------|----------|--------|
-| `S102-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
-| `S102-R-2.1` | Error | The fill value in `Depth` and `Uncertainty` is exactly `1_000_000f`. `NaN` and ±`Infinity` aren't allowed as substitutes. |
-| `S102-R-3.1` | Warning | `HorizontalCRS`, when set, is a CRS from S-102 Ed 3.0.0 Table 5-1: 4326, a WGS 84 UTM zone (32601 to 32660, 32701 to 32760) or WGS 84 UPS (5041, 5042), the CRSs `S102DatasetWriter` writes. A file on another CRS, such as NAD83, is still read. |
-| `S102-R-3.2` | Warning | `IssueDate`, when set, is an ISO 8601 date or date-time, basic (`20260902`) or extended (`2026-09-02`). |
-| `S102-R-3.3` | Warning | `IssueTime`, when set, is an ISO 8601 time of day, basic (`105406+0000`) or extended (`10:54:06Z`). |
-| `S102-R-4.1` | Error | Each coverage's origin is valid in `HorizontalCRS`: latitude in [-90, 90] and longitude in [-180, 180] when geographic; within UTM easting and northing bounds, and reprojectable to WGS 84, when projected. |
-| `S102-R-4.2` | Error | Each coverage's far corner is valid in `HorizontalCRS` in the same way. A geographic extent mustn't cross the antimeridian. |
-| `S102-R-5.1` | Warning | Depths other than the fill value are within [-50, 12 000] m. There's one finding per coverage with values outside the range. |
-| `S102-PROJ-SCHEMA` | Error | The HDF5 dataset failed schema parsing inside `Validate()`. |
+The rules are the IHO S-158:100 Edition 1.0.0 checks on S-100 Part 10c, shared
+by the HDF5 products in
+[`S158Part100Hdf5Rules`](../EncDotNet.S100.Core/README.md#part-10c-hdf5-checks)
+and given the S-102 Edition 3.0.0 tables by `S102Hdf5Profile`. Their ids are the check
+ids, such as `S158-100-100_0199`, and their severities the check classes.
+Pass a `ValidationContext` with a `CrsTransformFactory`, such as
+`new ProjNetCrsTransformFactory()`, to compare a projected grid's bounding box
+with the file's.
+
+A finding's `RelatedFeatureId` is the path of the HDF5 group it's about.
+A file that declares an older edition gets only the checks that don't depend
+on Edition 3.0.0's tables.
+
+These checks replace earlier `S102-R-*` rules:
+
+| Earlier rule | Check |
+|---|---|
+| `S102-R-1.1` (number of values) | `S158-100-100_0243` |
+| `S102-R-2.1` (fill value), `S102-R-5.1` (depth range) | `S158-100-100_0189` |
+| `S102-R-3.1` (horizontal CRS), `S102-R-3.2` (issue date), `S102-R-3.3` (issue time) | `S158-100-100_0199` |
+| `S102-R-4.1` (grid origin) | `S158-100-100_0227` |
+| `S102-R-4.2` (far corner) | `S158-100-100_0231` |
+
+Dates and times must be in the basic ISO 8601 form (`20260902`, `105406Z`),
+which is all S-100 Part 10c allows. `S102DatasetProcessor.Validate()` adds
+`S102-PROJ-AXIS` for swapped coordinates, and `S102-PROJ-REOPEN` (Warning) when
+the file can't be opened again to check it.
 
 For the validation API and your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).

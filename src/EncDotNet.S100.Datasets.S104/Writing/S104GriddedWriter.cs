@@ -61,7 +61,7 @@ public static class S104GriddedWriter
 
     // S-104 Ed 2.0.0 §10.2.2.3: the EPSG:4326 axis names, X/longitude first
     // as S-100 Part 10c Table 10c-9 asks for row-major storage.
-    private static readonly string[] AxisNames = ["longitude", "latitude"];
+    internal static readonly string[] AxisNames = ["longitude", "latitude"];
 
     // S-100 Part 8 Table 8-12: linear sequencing along the first axis named,
     // so longitude varies fastest, matching the row-major values.

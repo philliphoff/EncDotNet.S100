@@ -20,14 +20,16 @@ internal sealed partial class ValidateCommand
 
     /// <summary>
     /// The rule packs keyed to a published check catalogue: IHO S-58 Ed 8.0.0
-    /// for S-57, S-158:101 Ed 1.1.0 for S-101, and the S-158:100 Ed 1.0.0
-    /// checks S-158:101 §5 applies to S-101.
+    /// for S-57, S-158:101 Ed 1.1.0 for S-101, the S-158:100 Ed 1.0.0
+    /// checks S-158:101 §5 applies to S-101, and the S-158:100 checks on
+    /// Part 10c for the HDF5 products.
     /// </summary>
     internal static IReadOnlyList<ValidationCatalogueCoverage> CheckCatalogues =>
     [
         S58Rules.CheckCoverage,
         S101DatasetRules.S158Part101CheckCoverage,
         S158Part100Rules.CheckCoverage,
+        S158Part100Hdf5Rules.CheckCoverage,
     ];
 
     private static int ListChecks(OutputFormat format, ReportOutput output)
@@ -51,7 +53,7 @@ internal sealed partial class ValidateCommand
         }
 
         var table = new Table().Border(TableBorder.Rounded);
-        table.AddColumn("Catalogue");
+        table.AddColumn(new TableColumn("Catalogue").NoWrap());
         table.AddColumn("Rule pack");
         foreach (var severity in CatalogueClasses)
             table.AddColumn(new TableColumn(severity.ToString()).RightAligned());
@@ -81,7 +83,11 @@ internal sealed partial class ValidateCommand
             var missing = catalogue.NotImplemented.Count <= MaxListedChecks
                 ? string.Join(", ", catalogue.NotImplemented)
                 : $"{catalogue.NotImplemented.Count} checks (--format json lists them)";
-            output.Console.MarkupLineInterpolated($"[grey]Not implemented in {catalogue.Standard}:[/] {missing}");
+            // Several packs can follow one catalogue, so a repeated standard names its pack.
+            var name = catalogues.Count(c => c.Standard == catalogue.Standard) > 1
+                ? $"{catalogue.Standard} ({catalogue.RulePack})"
+                : catalogue.Standard;
+            output.Console.MarkupLineInterpolated($"[grey]Not implemented in {name}:[/] {missing}");
         }
 
         return 0;
