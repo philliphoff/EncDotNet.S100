@@ -1,11 +1,11 @@
 # S-158:98 interoperability checks
 
-> Status: **Proposed** (2026-12-22), for
+> Status: **Accepted** (2026-12-22), being implemented, for
 > [#2194](https://github.com/philliphoff/EncDotNet.S100/issues/2194), part of
 > [#1839](https://github.com/philliphoff/EncDotNet.S100/issues/1839). The check
-> catalogue is generated (`S158Part98Checks` in Core). No check is
-> implemented. [Section 9](#9-open-decisions) lists what the maintainer has to
-> decide first.
+> catalogue is generated (`S158Part98Checks` in Core).
+> [Section 9](#9-decisions) records the decisions and
+> [section 10](#10-slices) what is done.
 
 S-158:98 is the IHO's list of checks on S-100 datasets used together, such as
 an S-102 surface whose vertical datum differs from the sounding datum of the
@@ -345,9 +345,11 @@ Three consequences:
   let the user choose a producer. That is a display feature. It could use the
   overlap test from [section 5](#5-how-overlap-is-decided), but not the findings.
 
-## 9. Open decisions
+## 9. Decisions
 
-| # | Decision | Recommendation |
+The maintainer accepted every recommendation on 2026-12-22.
+
+| # | Question | Decision |
 |---|---|---|
 | 1 | The model for a check over several datasets | A rule set over a set of datasets, in `Datasets.Pipelines` (§3.1) |
 | 2 | How a finding names several datasets | `DatasetId` for the subject, plus `RelatedDatasets` (§4) |
