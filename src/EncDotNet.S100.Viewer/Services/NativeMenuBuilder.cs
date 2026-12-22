@@ -46,13 +46,17 @@ internal sealed class NativeMenuBuilder
     /// Backs the File › Add to Library submenu (issue #655); the submenu is
     /// omitted when <see langword="null"/>.
     /// </param>
+    /// <param name="settings">Backs View › Appearance › Own Ship; omitted when <see langword="null"/>.</param>
+    /// <param name="sonar">Backs View › Appearance › Sonar; omitted when <see langword="null"/>.</param>
     public void Attach(
         Window window,
         Func<Task> openDatasetAsync,
         Func<Task> openExchangeSetAsync,
         Func<Task> openExchangeSetZipAsync,
         MapSplitViewModel split,
-        ViewModels.ILibraryImporter? libraryImporter = null)
+        ViewModels.ILibraryImporter? libraryImporter = null,
+        ViewerSettingsService? settings = null,
+        Services.Sonar.SonarState? sonar = null)
     {
         ArgumentNullException.ThrowIfNull(split);
         ArgumentNullException.ThrowIfNull(window);
@@ -174,9 +178,52 @@ internal sealed class NativeMenuBuilder
                 ? new KeyGesture(Key.F, KeyModifiers.Meta | KeyModifiers.Shift)
                 : new KeyGesture(Key.F, KeyModifiers.Control | KeyModifiers.Shift));
 
+        var appearanceItems = new NativeMenu { chartOnlyItem, new NativeMenuItemSeparator(), sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, crossSectionModeItem, routeEditModeItem };
+        if (settings is not null || sonar is not null)
+        {
+            appearanceItems.Add(new NativeMenuItemSeparator());
+            if (settings is not null)
+            {
+                var ownShipItem = new NativeMenuItem(Strings.Pane_OwnShip)
+                {
+                    ToggleType = MenuItemToggleType.CheckBox,
+                    IsChecked = settings.OwnShipOverlayEnabled,
+                };
+                ownShipItem.Click += (_, _) =>
+                {
+                    var next = !settings.OwnShipOverlayEnabled;
+                    settings.OwnShipOverlayEnabled = next;
+                    if (next)
+                        _viewModel.Layout.SelectTab(App.OwnShipTabId);
+                };
+                settings.OwnShipOverlayEnabledChanged += enabled =>
+                    UiThread.RunOrPost(() => ownShipItem.IsChecked = enabled);
+                appearanceItems.Add(ownShipItem);
+            }
+
+            if (sonar is not null)
+            {
+                var sonarItem = new NativeMenuItem(Strings.Pane_Sonar)
+                {
+                    ToggleType = MenuItemToggleType.CheckBox,
+                    IsChecked = sonar.Current.IsOn,
+                };
+                sonarItem.Click += (_, _) =>
+                {
+                    var next = !sonar.Current.IsOn;
+                    sonar.Update(c => c with { IsOn = next });
+                    if (next)
+                        _viewModel.Layout.SelectTab(Services.Sonar.SonarServiceCollectionExtensions.PanelId);
+                };
+                sonar.Changed += (_, _) =>
+                    UiThread.RunOrPost(() => sonarItem.IsChecked = sonar.Current.IsOn);
+                appearanceItems.Add(sonarItem);
+            }
+        }
+
         var appearanceMenu = new NativeMenuItem(Strings.Menu_Appearance)
         {
-            Menu = new NativeMenu { chartOnlyItem, new NativeMenuItemSeparator(), sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, crossSectionModeItem, routeEditModeItem },
+            Menu = appearanceItems,
         };
 
         // View › Split Map (⌘\), with the existing view items (split map D1).

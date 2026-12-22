@@ -3,6 +3,7 @@
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
              xmlns:keys="using:EncDotNet.S100.Viewer.ViewModels.Keys"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:settings="using:EncDotNet.S100.Viewer.Views.Settings"
              x:Class="EncDotNet.S100.Viewer.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -24,6 +25,9 @@
         </DataTemplate>
         <DataTemplate DataType="vm:ChartSettingsPageViewModel">
             <settings:ChartSettingsPage />
+        </DataTemplate>
+        <DataTemplate DataType="vm:CataloguesViewModel">
+            <views:CataloguesView />
         </DataTemplate>
         <DataTemplate DataType="vm:VesselsSettingsPageViewModel">
             <settings:VesselsSettingsPage />
@@ -164,6 +168,15 @@
                                 <TextBlock Text="{Binding Title}" />
                                 <TextBlock Classes="settingsNavStatus"
                                            Classes.destructive="{Binding StatusIsDestructive}"
+                                           Classes.warning="{Binding StatusIsWarning}"
+                                           Text="{Binding StatusText}"
+                                           IsVisible="{Binding HasStatus}" />
+                            </StackPanel>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:CataloguesViewModel">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Title}" />
+                                <TextBlock Classes="settingsNavStatus"
                                            Classes.warning="{Binding StatusIsWarning}"
                                            Text="{Binding StatusText}"
                                            IsVisible="{Binding HasStatus}" />

@@ -163,6 +163,32 @@ public sealed class DatasetsViewTests
         Assert.Equal([currents], added);
     }
 
+    [AvaloniaFact]
+    public void Switching_to_layers_tab_shows_layer_stack_and_collapses_inspector()
+    {
+        var loader = new FakeDatasetLoaderService();
+        var datasets = new DatasetsViewModel(loader);
+        datasets.AttachLayerStack(new LayerStackViewModel(loader, dynamicSources: null, timeFormat: null, displayCombinations: null, datasets: datasets, legend: null));
+        var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
+        datasets.SelectDataset(cell);
+
+        using var host = Show(datasets);
+        Assert.True(host.IsShown("Datasets.Inspector"));
+        Assert.True(host.IsShown("Datasets.LayersTab"));
+
+        host.Click(host.Find<TabItem>("Datasets.LayersTab"));
+        host.Settle();
+
+        Assert.Equal(DatasetsViewModel.LayersTabIndex, datasets.ActiveTabIndex);
+        Assert.False(host.IsShown("Datasets.Inspector"));
+        Assert.True(host.IsShown("LayerStack.ShowEmptyPlanes"));
+
+        host.Click(host.Find<TabItem>("Datasets.DatasetsTab"));
+        host.Settle();
+
+        Assert.True(host.IsShown("Datasets.Inspector"));
+    }
+
     private static ListBoxItem Row(ViewHost host, DatasetEntry entry)
         => host.Find<ListBoxItem>(item => ReferenceEquals(item.DataContext, entry));
 }

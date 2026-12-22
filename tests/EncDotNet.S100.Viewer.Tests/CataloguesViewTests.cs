@@ -40,7 +40,7 @@ public sealed class CataloguesViewTests : IDisposable
     }
 
     private static ViewHost Show(CataloguesViewModel vm) =>
-        ViewHost.Show(new CataloguesView { DataContext = vm }, width: 420, height: 900);
+        ViewHost.Show(new CataloguesView { DataContext = vm }, width: 820, height: 640);
 
     [AvaloniaFact]
     public void The_changed_pill_lists_a_custom_product_and_revert_in_its_details_puts_the_built_in_back()
@@ -139,5 +139,25 @@ public sealed class CataloguesViewTests : IDisposable
         Assert.True(host.IsShown("Catalogues.Details.AddPortrayal"));
         Assert.True(host.IsShown("Catalogues.Details.RemoveProduct"));
         Assert.False(host.IsShown("Catalogues.Details.Revert"));
+    }
+
+    [Fact]
+    public void Implements_ISettingsPage_and_surfaces_problem_status_for_settings_nav()
+    {
+        var registry = Registry();
+        var vm = TestCatalogues.ViewModel(registry, _settings);
+        ISettingsPage page = vm;
+
+        Assert.Equal(SettingsCategory.Catalogues, page.Category);
+        Assert.Equal("Settings.Category.Catalogues", page.AutomationId);
+        Assert.Equal(35, page.Order);
+        Assert.Null(page.StatusText);
+        Assert.False(vm.HasStatus);
+
+        registry.Use(CatalogueSpecDetection.Detect(_files.FeatureFile("0.1.0", product: "S-199")).Catalogue!);
+
+        Assert.True(vm.HasStatus);
+        Assert.True(vm.StatusIsWarning);
+        Assert.Equal("1 catalogue problem", page.StatusText);
     }
 }

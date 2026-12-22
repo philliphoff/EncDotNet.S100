@@ -372,7 +372,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             openExchangeSetAsync: OpenExchangeSetAsync,
             openExchangeSetZipAsync: OpenExchangeSetZipAsync,
             split: _split,
-            libraryImporter: _libraryImporter);
+            libraryImporter: _libraryImporter,
+            settings: App.Services.GetService<ViewerSettingsService>(),
+            sonar: App.Services.GetService<Services.Sonar.SonarState>());
 
         // Open Recent replays exchange sets through the same progress UI.
         _viewModel.DatasetOpening.ExchangeSetOpener = RunExchangeSetAsync;

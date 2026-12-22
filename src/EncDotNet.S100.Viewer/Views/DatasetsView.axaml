@@ -190,7 +190,7 @@
              inspector reflects the active tab's selection — an exchange set
              or a dataset. Only one list shows at a time, so a long load
              list never crowds the inspector's space below. -->
-        <Grid IsVisible="{Binding !IsEmpty}">
+        <Grid x:Name="PopulatedGrid" IsVisible="{Binding !IsEmpty}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="2*" MinHeight="80" />
                 <RowDefinition Height="Auto" />
@@ -827,18 +827,28 @@
                         </ListBox>
                     </DockPanel>
                 </TabItem>
+
+                <!-- ── Layers tab: S-98 display plane stack (full dock height). -->
+                <TabItem Header="{x:Static loc:Strings.Pane_DatasetTab_Layers}"
+                         AutomationProperties.Name="{x:Static loc:Strings.Label_Tab_Layers}"
+                         AutomationProperties.AutomationId="Datasets.LayersTab"
+                         IsVisible="{Binding HasLayerStack}">
+                    <views:LayerStackView DataContext="{Binding LayerStack}" />
+                </TabItem>
             </TabControl>
 
             <!-- Splitter between list and properties. The 1px hairline is
                  a separate non-hit-testing border; the GridSplitter sits
-                 on top with the standard 4px hit target. -->
+                 on top with the standard 4px hit target. Hidden on Layers. -->
             <Border Grid.Row="1"
+                    IsVisible="{Binding IsInspectorVisible}"
                     Height="1"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Center"
                     IsHitTestVisible="False"
                     Background="{DynamicResource BorderColor}" />
             <GridSplitter Grid.Row="1"
+                          IsVisible="{Binding IsInspectorVisible}"
                           Classes="PaneSplitter"
                           Height="4"
                           HorizontalAlignment="Stretch"
@@ -852,7 +862,7 @@
                  the dataset as a whole, "Layers" exposes per-sub-layer
                  toggles and opacities. The dataset name is implicit
                  from the list selection above; no header needed. -->
-            <Border Grid.Row="2" ClipToBounds="True">
+            <Border Grid.Row="2" IsVisible="{Binding IsInspectorVisible}" ClipToBounds="True">
                 <Panel>
                     <!-- Empty-state placeholder (nothing selected in either tab). -->
                     <TextBlock IsVisible="{Binding HasNoInspectorSelection}"

@@ -147,332 +147,348 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid x:Name="PanelGrid">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="80" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="120" />
-        </Grid.RowDefinitions>
+    <Grid x:Name="PanelGrid" RowDefinitions="Auto,*">
 
-        <!-- Header: Add catalogue… and the overflow (the dock's own header says CATALOGUES). -->
-        <DockPanel Grid.Row="0" Margin="6,4">
-            <Button DockPanel.Dock="Right" Classes="Icon panelIcon"
-                    AutomationProperties.AutomationId="Catalogues.More"
-                    AutomationProperties.Name="{x:Static loc:Strings.Tooltip_CataloguesMore}"
-                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesMore}">
-                <Button.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                        <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReloadCustom}" Command="{Binding ReloadAllCommand}"
-                                  AutomationProperties.AutomationId="Catalogues.More.ReloadCustom" />
-                        <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ShowLogs}" Command="{Binding ShowLogsCommand}"
-                                  IsVisible="{Binding CanShowLogs}"
-                                  AutomationProperties.AutomationId="Catalogues.More.ShowLogs" />
-                    </MenuFlyout>
-                </Button.Flyout>
-                <ic:FluentIcon Icon="MoreHorizontal" FontSize="16" />
-            </Button>
-            <Button Classes="Secondary" HorizontalAlignment="Left"
-                    AutomationProperties.AutomationId="Catalogues.Add"
-                    AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Add}"
-                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesAdd}"
-                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesAdd}"
-                    Command="{Binding AddCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
-                    <ic:FluentIcon Icon="Add" FontSize="14" VerticalAlignment="Center" />
-                    <TextBlock Text="{x:Static loc:Strings.Catalogues_Add}" VerticalAlignment="Center" />
+        <!-- Page header inside Settings: title on the left, Add catalogue… and overflow on the right. -->
+        <Border Grid.Row="0"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="0,0,0,1"
+                Padding="24,16,24,12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0"
+                           Classes="settingsPageTitle"
+                           Text="{x:Static loc:Strings.Pane_Catalogues}"
+                           VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Classes="Secondary"
+                            AutomationProperties.AutomationId="Catalogues.Add"
+                            AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Add}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesAdd}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesAdd}"
+                            Command="{Binding AddCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ic:FluentIcon Icon="Add" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.Catalogues_Add}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Icon panelIcon"
+                            AutomationProperties.AutomationId="Catalogues.More"
+                            AutomationProperties.Name="{x:Static loc:Strings.Tooltip_CataloguesMore}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesMore}">
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReloadCustom}" Command="{Binding ReloadAllCommand}"
+                                          AutomationProperties.AutomationId="Catalogues.More.ReloadCustom" />
+                                <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ShowLogs}" Command="{Binding ShowLogsCommand}"
+                                          IsVisible="{Binding CanShowLogs}"
+                                          AutomationProperties.AutomationId="Catalogues.More.ShowLogs" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                        <ic:FluentIcon Icon="MoreHorizontal" FontSize="16" />
+                    </Button>
                 </StackPanel>
-            </Button>
-        </DockPanel>
+            </Grid>
+        </Border>
 
-        <!-- Filter with its count, and the pills (D3). -->
-        <StackPanel Grid.Row="1" Spacing="6" Margin="8,2,8,6">
-            <TextBox Text="{Binding FilterText}"
-                     AutomationProperties.AutomationId="Catalogues.Filter"
-                     AutomationProperties.Name="{x:Static loc:Strings.Label_CataloguesFilter}"
-                     AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_FilterWatermark}"
-                     PlaceholderText="{x:Static loc:Strings.Catalogues_FilterWatermark}">
-                <TextBox.InnerRightContent>
-                    <TextBlock Text="{Binding CountText}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6"
-                               AutomationProperties.AutomationId="Catalogues.Count"
-                               VerticalAlignment="Center" Margin="4,0,8,0" />
-                </TextBox.InnerRightContent>
-            </TextBox>
-            <Border Classes="segmentTrack">
-                <UniformGrid Rows="1">
-                    <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsAllPill}"
-                                 AutomationProperties.AutomationId="Catalogues.Pill.All" AutomationProperties.Name="{Binding AllPillName}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_All}" />
-                            <TextBlock Text="{Binding AllCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsLoadedPill}"
-                                 AutomationProperties.AutomationId="Catalogues.Pill.Loaded" AutomationProperties.Name="{Binding LoadedPillName}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Loaded}" />
-                            <TextBlock Text="{Binding LoadedCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsChangedPill}"
-                                 AutomationProperties.AutomationId="Catalogues.Pill.Changed" AutomationProperties.Name="{Binding ChangedPillName}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Changed}" />
-                            <TextBlock Text="{Binding ChangedCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsProblemsPill}"
-                                 IsVisible="{Binding HasProblems}"
-                                 AutomationProperties.AutomationId="Catalogues.Pill.Problems" AutomationProperties.Name="{Binding ProblemsPillName}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Problems}" />
-                            <TextBlock Text="{Binding ProblemsCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                </UniformGrid>
-            </Border>
-        </StackPanel>
+        <!-- Side-by-side master/detail: product list on the left, selected product details on the right. -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" MinWidth="180" MaxWidth="400" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="240" />
+            </Grid.ColumnDefinitions>
 
-        <!-- The products: loaded first, then by spec. -->
-        <Panel Grid.Row="2">
-            <ListBox x:Name="ProductList"
-                     AutomationProperties.AutomationId="Catalogues.List"
-                     AutomationProperties.Name="{x:Static loc:Strings.Pane_Catalogues}"
-                     ItemsSource="{Binding Rows}"
-                     SelectedItem="{Binding SelectedRow}"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     Classes="accentList"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     Padding="0">
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:CatalogueProductRowViewModel">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <WrapPanel Orientation="Horizontal">
-                                    <TextBlock Classes="accentListTitle" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center" Margin="0,0,6,0" />
-                                    <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:CatalogueTagViewModel">
-                                                <Border Classes="catalogueTag" Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}" Margin="0,1,4,1">
-                                                    <TextBlock Text="{Binding Text}" />
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </WrapPanel>
+            <!-- Master column: filter, status pills and product list. -->
+            <DockPanel Grid.Column="0" LastChildFill="True">
+                <!-- Filter with its count, and the pills (D3). -->
+                <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="12,12,12,8">
+                    <TextBox Text="{Binding FilterText}"
+                             AutomationProperties.AutomationId="Catalogues.Filter"
+                             AutomationProperties.Name="{x:Static loc:Strings.Label_CataloguesFilter}"
+                             AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_FilterWatermark}"
+                             PlaceholderText="{x:Static loc:Strings.Catalogues_FilterWatermark}">
+                        <TextBox.InnerRightContent>
+                            <TextBlock Text="{Binding CountText}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6"
+                                       AutomationProperties.AutomationId="Catalogues.Count"
+                                       VerticalAlignment="Center" Margin="4,0,8,0" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <Border Classes="segmentTrack">
+                        <UniformGrid Rows="1">
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsAllPill}"
+                                         AutomationProperties.AutomationId="Catalogues.Pill.All" AutomationProperties.Name="{Binding AllPillName}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_All}" />
+                                    <TextBlock Text="{Binding AllCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsLoadedPill}"
+                                         AutomationProperties.AutomationId="Catalogues.Pill.Loaded" AutomationProperties.Name="{Binding LoadedPillName}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Loaded}" />
+                                    <TextBlock Text="{Binding LoadedCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsChangedPill}"
+                                         AutomationProperties.AutomationId="Catalogues.Pill.Changed" AutomationProperties.Name="{Binding ChangedPillName}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Changed}" />
+                                    <TextBlock Text="{Binding ChangedCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsProblemsPill}"
+                                         IsVisible="{Binding HasProblems}"
+                                         AutomationProperties.AutomationId="Catalogues.Pill.Problems" AutomationProperties.Name="{Binding ProblemsPillName}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Problems}" />
+                                    <TextBlock Text="{Binding ProblemsCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+                    </Border>
+                </StackPanel>
+
+                <!-- The products: loaded first, then by spec. -->
+                <Panel>
+                    <ListBox x:Name="ProductList"
+                             AutomationProperties.AutomationId="Catalogues.List"
+                             AutomationProperties.Name="{x:Static loc:Strings.Pane_Catalogues}"
+                             ItemsSource="{Binding Rows}"
+                             SelectedItem="{Binding SelectedRow}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             Classes="accentList"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="4,0,4,12">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CatalogueProductRowViewModel">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="{Binding CataloguesText}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" Text="{Binding LoadedText}" FontSize="12" Opacity="0.7" />
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <TextBlock Classes="accentListTitle" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CatalogueTagViewModel">
+                                                        <Border Classes="catalogueTag" Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}" Margin="0,1,4,1">
+                                                            <TextBlock Text="{Binding Text}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </WrapPanel>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding CataloguesText}" FontSize="12" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding LoadedText}" FontSize="12" Opacity="0.7" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Icon" Padding="4" VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="Catalogues.Row.Menu"
+                                            AutomationProperties.Name="{Binding MenuName}"
+                                            ToolTip.Tip="{Binding MenuName}">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReplaceFeature}"
+                                                          Command="{Binding Owner.ReplaceFeatureCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.ReplaceFeature" />
+                                                <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReplacePortrayal}"
+                                                          Command="{Binding Owner.ReplacePortrayalCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          IsVisible="{Binding HasPortrayalCatalogue}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.ReplacePortrayal" />
+                                                <MenuItem Header="{x:Static loc:Strings.Catalogues_Revert}"
+                                                          Command="{Binding Owner.RevertCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          IsVisible="{Binding CanRevert}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.Revert" />
+                                                <MenuItem Header="{x:Static loc:Strings.Catalogues_RemoveProduct}"
+                                                          Command="{Binding Owner.RemoveProductCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          IsVisible="{Binding CanRemoveProduct}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.RemoveProduct" />
+                                                <MenuItem Header="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
+                                                          Command="{Binding Owner.RevealCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          IsVisible="{Binding CanReveal}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.Reveal" />
+                                                <Separator />
+                                                <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_OpenInChartReference}"
+                                                          Command="{Binding Owner.OpenInChartReferenceCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          IsVisible="{Binding Owner.CanOpenInChartReference, FallbackValue=False}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.OpenInChartReference" />
+                                                <MenuItem Header="{Binding ExaminerLabel}"
+                                                          Command="{Binding Owner.OpenInExaminerCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                                                          IsVisible="{Binding CanOpenInExaminer}"
+                                                          AutomationProperties.AutomationId="Catalogues.Row.Menu.OpenInExaminer" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <ic:FluentIcon Icon="MoreHorizontal" FontSize="14" />
+                                    </Button>
                                 </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="{x:Static loc:Strings.Catalogues_NoMatches}" IsVisible="{Binding HasNoMatches}"
+                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0" Opacity="0.6" />
+                </Panel>
+            </DockPanel>
+
+            <Border Grid.Column="1" Width="1" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                    IsHitTestVisible="False" Background="{DynamicResource BorderColor}" />
+            <GridSplitter Grid.Column="1"
+                          Classes="PaneSplitter"
+                          AutomationProperties.AccessibilityView="Raw"
+                          Width="4"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          bh:HoverDelay.DelayMilliseconds="500" />
+
+            <!-- The selected product's details (§6.1). -->
+            <Panel Grid.Column="2">
+                <TextBlock Text="{x:Static loc:Strings.Catalogues_Details_None}" IsVisible="{Binding !HasSelection}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" TextWrapping="Wrap" Margin="24" />
+                <ScrollViewer IsVisible="{Binding HasSelection}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel DataContext="{Binding SelectedRow}" x:DataType="vm:CatalogueProductRowViewModel"
+                                Spacing="14" Margin="24,16,28,24" MaxWidth="720" HorizontalAlignment="Stretch"
+                                AutomationProperties.AutomationId="Catalogues.Details">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+                            <StackPanel Spacing="1">
+                                <SelectableTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"
+                                                     AutomationProperties.AutomationId="Catalogues.Details.Title" />
+                                <TextBlock Text="{Binding DetailsSummary}" FontSize="12" Opacity="0.65" TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="Catalogues.Details.Summary" />
                             </StackPanel>
-                            <Button Grid.Column="1" Classes="Icon" Padding="4" VerticalAlignment="Center"
-                                    AutomationProperties.AutomationId="Catalogues.Row.Menu"
+                            <Button Grid.Column="1" Classes="Icon panelIcon" VerticalAlignment="Top"
+                                    AutomationProperties.AutomationId="Catalogues.Details.OpenInChartReference"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Menu_OpenInChartReference}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Catalogues_Menu_OpenInChartReference}"
+                                    IsVisible="{Binding Owner.CanOpenInChartReference, FallbackValue=False}"
+                                    Command="{Binding Owner.OpenInChartReferenceCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}">
+                                <ic:FluentIcon Icon="BookCompass" FontSize="16" />
+                            </Button>
+                            <Button Grid.Column="2" Classes="Icon panelIcon" VerticalAlignment="Top"
+                                    AutomationProperties.AutomationId="Catalogues.Details.Menu"
                                     AutomationProperties.Name="{Binding MenuName}"
                                     ToolTip.Tip="{Binding MenuName}">
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight">
                                         <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReplaceFeature}"
                                                   Command="{Binding Owner.ReplaceFeatureCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.ReplaceFeature" />
+                                                  AutomationProperties.AutomationId="Catalogues.Details.Menu.ReplaceFeature" />
                                         <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReplacePortrayal}"
                                                   Command="{Binding Owner.ReplacePortrayalCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
                                                   IsVisible="{Binding HasPortrayalCatalogue}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.ReplacePortrayal" />
-                                        <MenuItem Header="{x:Static loc:Strings.Catalogues_Revert}"
-                                                  Command="{Binding Owner.RevertCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                                  IsVisible="{Binding CanRevert}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.Revert" />
-                                        <MenuItem Header="{x:Static loc:Strings.Catalogues_RemoveProduct}"
-                                                  Command="{Binding Owner.RemoveProductCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                                  IsVisible="{Binding CanRemoveProduct}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.RemoveProduct" />
-                                        <MenuItem Header="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
-                                                  Command="{Binding Owner.RevealCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                                  IsVisible="{Binding CanReveal}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.Reveal" />
-                                        <Separator />
-                                        <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_OpenInChartReference}"
-                                                  Command="{Binding Owner.OpenInChartReferenceCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                                  IsVisible="{Binding Owner.CanOpenInChartReference, FallbackValue=False}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.OpenInChartReference" />
+                                                  AutomationProperties.AutomationId="Catalogues.Details.Menu.ReplacePortrayal" />
                                         <MenuItem Header="{Binding ExaminerLabel}"
                                                   Command="{Binding Owner.OpenInExaminerCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
                                                   IsVisible="{Binding CanOpenInExaminer}"
-                                                  AutomationProperties.AutomationId="Catalogues.Row.Menu.OpenInExaminer" />
+                                                  AutomationProperties.AutomationId="Catalogues.Details.Menu.OpenInExaminer" />
                                     </MenuFlyout>
                                 </Button.Flyout>
-                                <ic:FluentIcon Icon="MoreHorizontal" FontSize="14" />
+                                <ic:FluentIcon Icon="MoreHorizontal" FontSize="16" />
                             </Button>
                         </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Text="{x:Static loc:Strings.Catalogues_NoMatches}" IsVisible="{Binding HasNoMatches}"
-                       HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0" Opacity="0.6" />
-        </Panel>
 
-        <Border Grid.Row="3" Height="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                IsHitTestVisible="False" Background="{DynamicResource BorderColor}" />
-        <GridSplitter Grid.Row="3"
-                      Classes="PaneSplitter"
-                      AutomationProperties.AccessibilityView="Raw"
-                      Height="4"
-                      HorizontalAlignment="Stretch"
-                      VerticalAlignment="Center"
-                      ResizeDirection="Rows"
-                      ResizeBehavior="PreviousAndNext"
-                      bh:HoverDelay.DelayMilliseconds="500" />
-
-        <!-- The selected product's details (§6.1). -->
-        <Panel Grid.Row="4">
-            <TextBlock Text="{x:Static loc:Strings.Catalogues_Details_None}" IsVisible="{Binding !HasSelection}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" TextWrapping="Wrap" Margin="16" />
-            <ScrollViewer IsVisible="{Binding HasSelection}" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel DataContext="{Binding SelectedRow}" x:DataType="vm:CatalogueProductRowViewModel"
-                            Spacing="10" Margin="12,8,12,12"
-                            AutomationProperties.AutomationId="Catalogues.Details">
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
-                        <StackPanel Spacing="1">
-                            <SelectableTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
-                                                 AutomationProperties.AutomationId="Catalogues.Details.Title" />
-                            <TextBlock Text="{Binding DetailsSummary}" FontSize="12" Opacity="0.65" TextWrapping="Wrap"
-                                       AutomationProperties.AutomationId="Catalogues.Details.Summary" />
+                        <!-- Which bundled edition draws the product's charts (catalogue-versions-ux.md D1, D2, D6);
+                             only for a product bundled at several (D3). -->
+                        <StackPanel Spacing="3" DataContext="{Binding Edition}" IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    x:DataType="vm:CatalogueEditionGroupViewModel">
+                            <TextBlock Classes="catalogueGroupHeader" Text="{Binding Header, FallbackValue={x:Null}}" />
+                            <StackPanel Spacing="4" Margin="12,0,0,0">
+                                <ComboBox x:Name="EditionChooser" MinWidth="220" HorizontalAlignment="Left"
+                                          ItemsSource="{Binding Items}"
+                                          SelectedItem="{Binding SelectedItem}"
+                                          IsEnabled="{Binding CanChoose, FallbackValue=False}"
+                                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesEdition}"
+                                          AutomationProperties.AutomationId="Catalogues.Details.Edition"
+                                          AutomationProperties.Name="{x:Static loc:Strings.Label_CataloguesEdition}"
+                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesEdition}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CatalogueEditionItemViewModel">
+                                            <StackPanel Spacing="1">
+                                                <TextBlock Text="{Binding Text}" IsVisible="{Binding IsSelectable}" />
+                                                <TextBlock Text="{Binding Text, Converter={x:Static conv:ToUpperConverter.Instance}}" IsVisible="{Binding IsHeading}"
+                                                           FontSize="10" FontWeight="SemiBold" Opacity="0.6" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding Help}" IsVisible="{Binding HasHelp}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" MaxWidth="280" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.SelectionBoxItemTemplate>
+                                        <DataTemplate x:DataType="vm:CatalogueEditionItemViewModel">
+                                            <TextBlock Text="{Binding ClosedText}" />
+                                        </DataTemplate>
+                                    </ComboBox.SelectionBoxItemTemplate>
+                                </ComboBox>
+                                <SelectableTextBlock Classes="editionHelp" Classes.warning="{Binding IsHelpWarning, FallbackValue=False}"
+                                                     Text="{Binding HelpText, FallbackValue={x:Null}}"
+                                                     AutomationProperties.AutomationId="Catalogues.Details.Edition.Help" />
+                                <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto" RowSpacing="2">
+                                    <TextBlock Grid.Row="0" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_Included}" />
+                                    <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="fieldValue" Text="{Binding IncludedText, FallbackValue={x:Null}}"
+                                                         AutomationProperties.AutomationId="Catalogues.Details.Edition.Included" />
+                                    <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_InUse}" />
+                                    <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="fieldValue" Text="{Binding InUseText, FallbackValue={x:Null}}"
+                                                         AutomationProperties.AutomationId="Catalogues.Details.Edition.InUse" />
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="Icon panelIcon" VerticalAlignment="Top"
-                                AutomationProperties.AutomationId="Catalogues.Details.OpenInChartReference"
-                                AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Menu_OpenInChartReference}"
-                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_Menu_OpenInChartReference}"
-                                IsVisible="{Binding Owner.CanOpenInChartReference, FallbackValue=False}"
-                                Command="{Binding Owner.OpenInChartReferenceCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}">
-                            <ic:FluentIcon Icon="BookCompass" FontSize="16" />
-                        </Button>
-                        <Button Grid.Column="2" Classes="Icon panelIcon" VerticalAlignment="Top"
-                                AutomationProperties.AutomationId="Catalogues.Details.Menu"
-                                AutomationProperties.Name="{Binding MenuName}"
-                                ToolTip.Tip="{Binding MenuName}">
-                            <Button.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                    <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReplaceFeature}"
-                                              Command="{Binding Owner.ReplaceFeatureCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                              AutomationProperties.AutomationId="Catalogues.Details.Menu.ReplaceFeature" />
-                                    <MenuItem Header="{x:Static loc:Strings.Catalogues_Menu_ReplacePortrayal}"
-                                              Command="{Binding Owner.ReplacePortrayalCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                              IsVisible="{Binding HasPortrayalCatalogue}"
-                                              AutomationProperties.AutomationId="Catalogues.Details.Menu.ReplacePortrayal" />
-                                    <MenuItem Header="{Binding ExaminerLabel}"
-                                              Command="{Binding Owner.OpenInExaminerCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
-                                              IsVisible="{Binding CanOpenInExaminer}"
-                                              AutomationProperties.AutomationId="Catalogues.Details.Menu.OpenInExaminer" />
-                                </MenuFlyout>
-                            </Button.Flyout>
-                            <ic:FluentIcon Icon="MoreHorizontal" FontSize="16" />
-                        </Button>
-                    </Grid>
 
-                    <!-- Which bundled edition draws the product's charts (catalogue-versions-ux.md D1, D2, D6);
-                         only for a product bundled at several (D3). -->
-                    <StackPanel Spacing="3" DataContext="{Binding Edition}" IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}"
-                                x:DataType="vm:CatalogueEditionGroupViewModel">
-                        <TextBlock Classes="catalogueGroupHeader" Text="{Binding Header, FallbackValue={x:Null}}" />
-                        <StackPanel Spacing="4" Margin="12,0,0,0">
-                            <ComboBox x:Name="EditionChooser" MinWidth="220" HorizontalAlignment="Left"
-                                      ItemsSource="{Binding Items}"
-                                      SelectedItem="{Binding SelectedItem}"
-                                      IsEnabled="{Binding CanChoose, FallbackValue=False}"
-                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesEdition}"
-                                      AutomationProperties.AutomationId="Catalogues.Details.Edition"
-                                      AutomationProperties.Name="{x:Static loc:Strings.Label_CataloguesEdition}"
-                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesEdition}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:CatalogueEditionItemViewModel">
-                                        <StackPanel Spacing="1">
-                                            <TextBlock Text="{Binding Text}" IsVisible="{Binding IsSelectable}" />
-                                            <TextBlock Text="{Binding Text, Converter={x:Static conv:ToUpperConverter.Instance}}" IsVisible="{Binding IsHeading}"
-                                                       FontSize="10" FontWeight="SemiBold" Opacity="0.6" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding Help}" IsVisible="{Binding HasHelp}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" MaxWidth="280" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                                <ComboBox.SelectionBoxItemTemplate>
-                                    <DataTemplate x:DataType="vm:CatalogueEditionItemViewModel">
-                                        <TextBlock Text="{Binding ClosedText}" />
-                                    </DataTemplate>
-                                </ComboBox.SelectionBoxItemTemplate>
-                            </ComboBox>
-                            <SelectableTextBlock Classes="editionHelp" Classes.warning="{Binding IsHelpWarning, FallbackValue=False}"
-                                                 Text="{Binding HelpText, FallbackValue={x:Null}}"
-                                                 AutomationProperties.AutomationId="Catalogues.Details.Edition.Help" />
-                            <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto" RowSpacing="2">
-                                <TextBlock Grid.Row="0" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_Included}" />
-                                <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="fieldValue" Text="{Binding IncludedText, FallbackValue={x:Null}}"
-                                                     AutomationProperties.AutomationId="Catalogues.Details.Edition.Included" />
-                                <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_InUse}" />
-                                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="fieldValue" Text="{Binding InUseText, FallbackValue={x:Null}}"
-                                                     AutomationProperties.AutomationId="Catalogues.Details.Edition.InUse" />
-                            </Grid>
-                        </StackPanel>
+                        <ContentControl Content="{Binding Feature}" ContentTemplate="{StaticResource DetailsGroupTemplate}" />
+                        <ContentControl Content="{Binding Portrayal}" ContentTemplate="{StaticResource DetailsGroupTemplate}" />
+
+                        <!-- Actions (D11, D12): the main one first. -->
+                        <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasDetailsActions}">
+                            <Button Classes="Outline" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.UseLatest"
+                                    Content="{x:Static loc:Strings.Catalogues_UseLatest}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesUseLatest}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesUseLatest}"
+                                    IsVisible="{Binding CanUseLatest}"
+                                    Command="{Binding Owner.UseLatestCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                            <Button Classes="Primary" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.AddPortrayal"
+                                    Content="{x:Static loc:Strings.Catalogues_AddPortrayal}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Catalogues_AddPortrayal}"
+                                    IsVisible="{Binding IsPortrayalMissing}"
+                                    Command="{Binding Owner.ReplacePortrayalCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                            <Button Classes="Primary" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.AddFeature"
+                                    Content="{x:Static loc:Strings.Catalogues_AddFeature}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Catalogues_AddFeature}"
+                                    IsVisible="{Binding IsFeatureMissing}"
+                                    Command="{Binding Owner.ReplaceFeatureCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                            <Button Classes="Outline" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.Reload"
+                                    Content="{x:Static loc:Strings.Catalogues_Reload}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesReload}"
+                                    IsVisible="{Binding CanReload}"
+                                    Command="{Binding Owner.ReloadCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                            <Button Classes="Outline" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.Revert"
+                                    Content="{x:Static loc:Strings.Catalogues_Revert}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Catalogues_Revert}"
+                                    IsVisible="{Binding CanRevert}"
+                                    Command="{Binding Owner.RevertCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                            <Button Classes="Outline" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.RemoveProduct"
+                                    Content="{x:Static loc:Strings.Catalogues_RemoveProduct}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Catalogues_RemoveProduct}"
+                                    IsVisible="{Binding CanRemoveProduct}"
+                                    Command="{Binding Owner.RemoveProductCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                            <Button Classes="Outline" Margin="0,0,6,6"
+                                    AutomationProperties.AutomationId="Catalogues.Details.Reveal"
+                                    Content="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
+                                    ToolTip.Tip="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
+                                    AutomationProperties.Name="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
+                                    IsVisible="{Binding CanReveal}"
+                                    Command="{Binding Owner.RevealCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
+                        </WrapPanel>
                     </StackPanel>
-
-                    <ContentControl Content="{Binding Feature}" ContentTemplate="{StaticResource DetailsGroupTemplate}" />
-                    <ContentControl Content="{Binding Portrayal}" ContentTemplate="{StaticResource DetailsGroupTemplate}" />
-
-                    <!-- Actions (D11, D12): the main one first. -->
-                    <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasDetailsActions}">
-                        <Button Classes="Outline" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.UseLatest"
-                                Content="{x:Static loc:Strings.Catalogues_UseLatest}"
-                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesUseLatest}"
-                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesUseLatest}"
-                                IsVisible="{Binding CanUseLatest}"
-                                Command="{Binding Owner.UseLatestCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                        <Button Classes="Primary" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.AddPortrayal"
-                                Content="{x:Static loc:Strings.Catalogues_AddPortrayal}"
-                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_AddPortrayal}"
-                                IsVisible="{Binding IsPortrayalMissing}"
-                                Command="{Binding Owner.ReplacePortrayalCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                        <Button Classes="Primary" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.AddFeature"
-                                Content="{x:Static loc:Strings.Catalogues_AddFeature}"
-                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_AddFeature}"
-                                IsVisible="{Binding IsFeatureMissing}"
-                                Command="{Binding Owner.ReplaceFeatureCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                        <Button Classes="Outline" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.Reload"
-                                Content="{x:Static loc:Strings.Catalogues_Reload}"
-                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesReload}"
-                                IsVisible="{Binding CanReload}"
-                                Command="{Binding Owner.ReloadCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                        <Button Classes="Outline" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.Revert"
-                                Content="{x:Static loc:Strings.Catalogues_Revert}"
-                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_Revert}"
-                                IsVisible="{Binding CanRevert}"
-                                Command="{Binding Owner.RevertCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                        <Button Classes="Outline" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.RemoveProduct"
-                                Content="{x:Static loc:Strings.Catalogues_RemoveProduct}"
-                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_RemoveProduct}"
-                                IsVisible="{Binding CanRemoveProduct}"
-                                Command="{Binding Owner.RemoveProductCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                        <Button Classes="Outline" Margin="0,0,6,6"
-                                AutomationProperties.AutomationId="Catalogues.Details.Reveal"
-                                Content="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
-                                ToolTip.Tip="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
-                                AutomationProperties.Name="{Binding Owner.RevealLabel, FallbackValue={x:Null}}"
-                                IsVisible="{Binding CanReveal}"
-                                Command="{Binding Owner.RevealCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
-                    </WrapPanel>
-                </StackPanel>
-            </ScrollViewer>
-        </Panel>
+                </ScrollViewer>
+            </Panel>
+        </Grid>
     </Grid>
 </UserControl>

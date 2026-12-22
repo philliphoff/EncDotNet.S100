@@ -214,26 +214,82 @@ public sealed class ActivityTabRegistryTests : IDisposable
     }
 
     /// <summary>
-    /// App registers one Catalogues activity (order 80, BookOpen, opened by a
-    /// link's content signal) and neither of the activities it replaced.
+    /// App registers Catalogues as a Settings page (not a left-rail activity),
+    /// folds Layer Stack into Datasets (not a left-rail activity), and registers
+    /// contextual visibility sources for Navigational Warnings, Own Ship and Sonar.
     /// </summary>
     [Fact]
-    public void App_registers_the_catalogues_activity_and_not_the_two_it_replaced()
+    public void App_registers_catalogues_in_settings_layers_in_datasets_and_contextual_tabs()
     {
         var app = File.ReadAllText(LibraryTestContext.RepoFile("src", "EncDotNet.S100.Viewer", "App.axaml.cs"));
-        var registration = System.Text.RegularExpressions.Regex.Match(
-            app, @"AddActivityTab<CataloguesViewModel, CataloguesView>\((?<args>.*?)\);", System.Text.RegularExpressions.RegexOptions.Singleline);
 
-        Assert.True(registration.Success);
-        var args = registration.Groups["args"].Value;
-        Assert.Contains("id: ShellLayoutViewModel.CataloguesTabId", args, StringComparison.Ordinal);
-        Assert.Contains("order: 80", args, StringComparison.Ordinal);
-        Assert.Contains("Icon.BookOpen", args, StringComparison.Ordinal);
-        Assert.Contains("autoOpenOnContentSignal: true", args, StringComparison.Ordinal);
-        Assert.Equal("Catalogues", ShellLayoutViewModel.CataloguesTabId);
+        Assert.DoesNotContain("AddActivityTab<CataloguesViewModel, CataloguesView>", app, StringComparison.Ordinal);
+        Assert.DoesNotContain("AddActivityTab<LayerStackViewModel, LayerStackView>", app, StringComparison.Ordinal);
+        Assert.Contains("AddSingleton<ISettingsPage>(sp => sp.GetRequiredService<CataloguesViewModel>())", app, StringComparison.Ordinal);
+        Assert.Contains("AttachLayerStack(", app, StringComparison.Ordinal);
+        Assert.Contains("NavigationalWarningsVisibilitySource", app, StringComparison.Ordinal);
+        Assert.Contains("OwnShipVisibilitySource", app, StringComparison.Ordinal);
+        Assert.Contains("SonarVisibilitySource", app, StringComparison.Ordinal);
         Assert.DoesNotContain("\"FeatureCatalogues\"", app, StringComparison.Ordinal);
         Assert.DoesNotContain("\"PortrayalCatalogues\"", app, StringComparison.Ordinal);
         Assert.DoesNotContain("Icon.PaintBrush", app, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OwnShipVisibilitySource_HidesTabUntilOwnShipIsEnabled()
+    {
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = _tempSettingsPath });
+        using var source = new OwnShipVisibilitySource(settings);
+        var changes = new List<bool>();
+        source.VisibilityChanged += changes.Add;
+
+        Assert.False(source.IsVisible);
+
+        settings.OwnShipOverlayEnabled = true;
+        Assert.True(source.IsVisible);
+        Assert.Equal([true], changes);
+
+        settings.OwnShipOverlayEnabled = false;
+        Assert.False(source.IsVisible);
+        Assert.Equal([true, false], changes);
+    }
+
+    [Fact]
+    public void SonarVisibilitySource_HidesTabUntilSonarIsEnabled()
+    {
+        var settings = new ViewerSettings { SettingsFilePath = _tempSettingsPath };
+        var state = new EncDotNet.S100.Viewer.Services.Sonar.SonarState(settings);
+        using var source = new SonarVisibilitySource(state);
+        var changes = new List<bool>();
+        source.VisibilityChanged += changes.Add;
+
+        Assert.False(source.IsVisible);
+
+        state.Update(c => c with { IsOn = true });
+        Assert.True(source.IsVisible);
+        Assert.Equal([true], changes);
+
+        state.Update(c => c with { IsOn = false });
+        Assert.False(source.IsVisible);
+        Assert.Equal([true, false], changes);
+    }
+
+    [Fact]
+    public void NavigationalWarningsVisibilitySource_HidesTabWhenNoWarningDatasetsLoaded()
+    {
+        var loader = new FakeDatasetLoaderService();
+        var warnings = new EncDotNet.S100.Viewer.Services.NavigationalWarningsService(
+            loader,
+            datasets: null,
+            sources: null,
+            seen: new EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore(null),
+            clock: TimeProvider.System,
+            ownShip: null,
+            activeRoute: null,
+            classifications: new EncDotNet.S100.Viewer.Services.NavigationalWarningClassificationStore(null));
+        using var source = new NavigationalWarningsVisibilitySource(warnings);
+
+        Assert.False(source.IsVisible);
     }
 
     /// <summary>The activity's badge counts the products under Problems (D13).</summary>

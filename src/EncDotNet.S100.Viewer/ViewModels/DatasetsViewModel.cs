@@ -1360,14 +1360,17 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// <summary>Tab index constant for the Datasets tab.</summary>
     public const int DatasetsTabIndex = 1;
 
+    /// <summary>Tab index constant for the Layers (S-98 display plane stack) tab.</summary>
+    public const int LayersTabIndex = 2;
+
     private bool _suppressTabUserFlag;
     private bool _userSelectedTab;
     private int _activeTabIndex = ExchangeSetsTabIndex;
     /// <summary>
-    /// Active tab in the panel: <see cref="ExchangeSetsTabIndex"/> (0) or
-    /// <see cref="DatasetsTabIndex"/> (1). Bound TwoWay to the
-    /// <c>TabControl.SelectedIndex</c>. A genuine user switch pins the
-    /// choice so the conditional default (see
+    /// Active tab in the panel: <see cref="ExchangeSetsTabIndex"/> (0),
+    /// <see cref="DatasetsTabIndex"/> (1), or <see cref="LayersTabIndex"/> (2).
+    /// Bound TwoWay to the <c>TabControl.SelectedIndex</c>. A genuine user
+    /// switch pins the choice so the conditional default (see
     /// <see cref="ApplyDefaultTab"/>) stops overriding it.
     /// </summary>
     public int ActiveTabIndex
@@ -1379,8 +1382,37 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
             _activeTabIndex = value;
             if (!_suppressTabUserFlag) _userSelectedTab = true;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsLayersTabSelected));
+            OnPropertyChanged(nameof(IsInspectorVisible));
             RecomputeInspection();
         }
+    }
+
+    /// <summary>True while the Layers (S-98 plane stack) tab is active.</summary>
+    public bool IsLayersTabSelected => _activeTabIndex == LayersTabIndex;
+
+    /// <summary>
+    /// True while the bottom inspector should be shown. Collapsed on the Layers
+    /// tab so the S-98 plane tree gets the full vertical height of the dock.
+    /// </summary>
+    public bool IsInspectorVisible => !IsLayersTabSelected;
+
+    private LayerStackViewModel? _layerStack;
+
+    /// <summary>The S-98 layer stack shown in the Layers tab, or <see langword="null"/> when not attached.</summary>
+    public LayerStackViewModel? LayerStack => _layerStack;
+
+    /// <summary>True when <see cref="LayerStack"/> has been attached so the Layers tab is shown.</summary>
+    public bool HasLayerStack => _layerStack is not null;
+
+    /// <summary>Attaches the S-98 layer stack view model hosted by the Layers tab.</summary>
+    internal void AttachLayerStack(LayerStackViewModel layerStack)
+    {
+        ArgumentNullException.ThrowIfNull(layerStack);
+        if (ReferenceEquals(_layerStack, layerStack)) return;
+        _layerStack = layerStack;
+        OnPropertyChanged(nameof(LayerStack));
+        OnPropertyChanged(nameof(HasLayerStack));
     }
 
     private DatasetEntry? _inspectedDataset;
