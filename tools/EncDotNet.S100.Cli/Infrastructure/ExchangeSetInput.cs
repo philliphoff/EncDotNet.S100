@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.ExchangeSets;
 
 namespace EncDotNet.S100.Cli.Infrastructure;
 
@@ -74,6 +75,36 @@ internal static class ExchangeSetInput
 
         throw new FileNotFoundException($"Not an S-100 exchange set: {path}");
     }
+
+    /// <summary>
+    /// Finds the exchange set at <paramref name="path"/> for
+    /// <c>s100 validate</c>, or returns <see langword="null"/>. Unlike
+    /// <see cref="LooksLikeExchangeSet"/> it also finds the catalogue in an
+    /// <c>S100_ROOT</c> folder, where S-100 Part 17 §17-4.2 puts it
+    /// (<see cref="ExchangeSetRoot"/>).
+    /// </summary>
+    /// <param name="path">A directory, catalogue file, or <c>.zip</c> archive.</param>
+    public static ExchangeSetLocation? Locate(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return null;
+
+        if (File.Exists(path) && ExchangeSetRoot.IsCatalogueName(Path.GetFileName(path)))
+        {
+            var directory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? Path.GetFullPath(".");
+            return new(() => FileSystemAssetSource.Create(directory), Path.GetFileName(path), "catalogue", FolderNameOf(directory));
+        }
+
+        if (ExchangeSetRoot.FindInFolder(path) is { } folder)
+            return new(() => FileSystemAssetSource.Create(folder.BasePath), folder.CatalogueName, "folder", FolderNameOf(folder.BasePath));
+
+        return IsZipPath(path) && ExchangeSetRoot.FindInZip(path) is { } archive
+            ? new(() => ZipAssetSource.Create(path, archive.BasePath), archive.CatalogueName, "zip", archive.BasePath.TrimEnd('/', '\\'))
+            : null;
+    }
+
+    private static string FolderNameOf(string directory) =>
+        Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)));
 
     private static bool IsCatalogueFileName(string? name) =>
         string.Equals(name, CatalogueFileName, StringComparison.OrdinalIgnoreCase);
@@ -175,3 +206,10 @@ internal static class ExchangeSetInput
         catch (IOException) { return null; }
     }
 }
+
+/// <summary>An exchange set found by <see cref="ExchangeSetInput.Locate"/>.</summary>
+/// <param name="Open">Opens the folder or archive that holds the catalogue. The caller owns the source.</param>
+/// <param name="CatalogueName">The catalogue's file name in that source.</param>
+/// <param name="Kind">A short name for reports: <c>folder</c>, <c>catalogue</c> or <c>zip</c>.</param>
+/// <param name="FolderName">The name of the folder that holds the catalogue, or empty at the top of an archive.</param>
+internal sealed record ExchangeSetLocation(Func<IAssetSource> Open, string CatalogueName, string Kind, string FolderName);

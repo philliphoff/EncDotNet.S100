@@ -1211,6 +1211,17 @@ each cell with its updates applied. `Validate` takes a
 feature catalogue. See
 [the S-101 README](../EncDotNet.S100.Datasets.S101/README.md#update-exchange-set-and-encoding-checks).
 
+### Read dataset facts for the exchange-set checks
+
+`ExchangeSetDatasetFactsReader.ReadAsync` reads what each dataset of an S-100
+exchange set says about itself (product, edition, issue date, limits, temporal
+extent, grid spacing and the files it refers to) from its ISO 8211 `DSID`
+field, its GML `DatasetIdentificationInformation` or its HDF5 attributes. Pass
+the result to `ExchangeSetValidationOptions.DatasetFacts` so the S-158:100
+checks can compare the catalogue with the datasets. It leaves out encrypted,
+compressed, cancelled and missing datasets, and any it can't read. See
+[the ExchangeSets README](../EncDotNet.S100.ExchangeSets/README.md#check-an-exchange-set-against-s-158100).
+
 ### Validate S-57 cells
 
 `S57DatasetProcessor.Validate()` runs `S58Rules.Default`, the IHO S-58 Ed

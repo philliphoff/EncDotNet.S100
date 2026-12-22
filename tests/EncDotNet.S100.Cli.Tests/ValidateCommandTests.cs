@@ -212,8 +212,11 @@ public sealed class ValidateCommandTests
         Assert.Equal(0, exit);
         using var doc = JsonDocument.Parse(stdout);
         var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("rulePack").GetString() ?? string.Empty);
-        Assert.Equal(["S58Rules", "S101DatasetRules", "S158Part100Rules", "S158Part100GmlRules"], catalogues.Keys);
-        Assert.Equal(["S-58", "S-158:101", "S-158:100", "S-158:100"], catalogues.Values.Select(c => c.GetProperty("standard").GetString()));
+        Assert.Equal("S-58", catalogues["S58Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:101", catalogues["S101DatasetRules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100GmlRules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100ExchangeSetRules"].GetProperty("standard").GetString());
 
         var s58 = catalogues["S58Rules"];
         Assert.Equal("8.0.0", s58.GetProperty("edition").GetString());

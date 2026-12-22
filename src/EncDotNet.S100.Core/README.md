@@ -412,8 +412,9 @@ for checking normative clauses against the typed data models:
   checks a rule pack implements, by class (`ValidationCheckCount`), and lists
   the ids it doesn't. `S58Rules.CheckCoverage`,
   `S101DatasetRules.S158Part101CheckCoverage`,
-  `S158Part100Rules.CheckCoverage` and `S158Part100GmlRules.CheckCoverage`
-  build one from the generated catalogues;
+  `S158Part100Rules.CheckCoverage`, `S158Part100GmlRules.CheckCoverage` and
+  `S158Part100ExchangeSetRules.CheckCoverage` build one from the generated
+  catalogues;
   `s100 validate --list-checks` prints them.
 - `ValidationContext` carries `ReferenceTime`, an optional
   `IServiceProvider` for rules that look across datasets, and optional

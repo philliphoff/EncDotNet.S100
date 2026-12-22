@@ -10,7 +10,10 @@
 > the update, exchange-set and encoding ones reading `S101DatasetFiles` from
 > `ValidationContext.Services`;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
-> rules). Slice 5 has started: all 42 S-58 §3.1 Error checks, all 47
+> rules; `S158Part100ExchangeSetRules`, 59 of the 69 S-158:100 checks of
+> Parts 15 and 17, on any S-100 exchange set; `S158Part100GmlRules`, 22 of the
+> 23 S-158:100 checks of Part 10b, on every GML product). Slice 5 has started: all 42
+> S-58 §3.1 Error checks, all 47
 > §3.2 Error checks, all 204 §3.4 Error checks (S-58 Errors 296 of 296),
 > all 113 S-58 Warnings,
 > all 214 S-158:101 Error checks: all 34 on depths and hazards (DCEG §11 and

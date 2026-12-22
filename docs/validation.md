@@ -134,6 +134,15 @@ foreach (var entry in exchangeSet.Datasets)
 Dispose each `S100Dataset` before disposing the `S100ExchangeSet`, because the
 datasets read lazily from the exchange set's underlying asset source.
 
+### S-100 exchange set: Part 17 structure and metadata
+
+`S158Part100ExchangeSetRules` runs the IHO S-158:100 checks of S-100 Part 17
+and Part 15 on the exchange set as a whole: its folders and file names, the
+catalogue's metadata, support files, update sequences and signatures. It
+applies to every S-100 product. See
+[Check an exchange set against S-158:100](../src/EncDotNet.S100.ExchangeSets/README.md#check-an-exchange-set-against-s-158100)
+for the code, or run `s100 validate` on the exchange set.
+
 ### S-100 exchange set: Part 15 integrity and S-158:101 exchange-set checks
 
 To verify S-100 Part 15 checksums and digital signatures, and to run the full
