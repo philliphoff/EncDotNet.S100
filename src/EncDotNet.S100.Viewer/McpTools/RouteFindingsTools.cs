@@ -182,7 +182,8 @@ internal abstract class RouteFindingsToolBase : PassageCheckToolBase
 
     /// <summary>What the map shows for the live list's selection.</summary>
     protected MapHighlightDto LiveHighlight() =>
-        MapHighlight.For(Routes.Routes.ActiveRoute, Findings.Findings, Findings.Selected, Routes.ViewTime.Current);
+        MapHighlight.For(Routes.Routes.ActiveRoute, Findings.Findings, Findings.Selected, Routes.ViewTime.Current,
+            Check.Input is { Remaining: not null } input ? input.Plan : null);
 
     internal static RouteFindingsDto ToDto(string routeId, bool live, IReadOnlyList<RouteFinding> findings, RouteFinding? selected, bool stale = false, RouteFindingsService? view = null)
     {

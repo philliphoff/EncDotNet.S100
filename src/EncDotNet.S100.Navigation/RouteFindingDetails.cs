@@ -20,6 +20,9 @@ public abstract class RouteFindingDetails
     private protected RouteFindingDetails()
     {
     }
+
+    /// <summary>These details with their leg indexes moved on, for <see cref="RouteFinding.WithLegOffset"/>; the same ones when they name no leg.</summary>
+    internal virtual RouteFindingDetails WithLegOffset(int offset) => this;
 }
 
 /// <summary>The depth a charted depth was found shallower than.</summary>
@@ -289,6 +292,8 @@ public sealed class AreaDetails : RouteFindingDetails
 /// <summary>An S-124 finding's warning, and how it stands on the route.</summary>
 public sealed class WarningDetails : RouteFindingDetails
 {
+    private int? _endLegIndex;
+
     /// <summary>The warning part's message.</summary>
     public required NavigationalWarningInfo Info { get; init; }
 
@@ -327,7 +332,14 @@ public sealed class WarningDetails : RouteFindingDetails
     /// legs reads "Crosses route on 2 legs"; <c>null</c> when it is the
     /// finding's <see cref="RouteFinding.LegIndex"/>.
     /// </summary>
-    public int? EndLegIndex { get; init; }
+    public int? EndLegIndex { get => _endLegIndex; init => _endLegIndex = value; }
+
+    internal override RouteFindingDetails WithLegOffset(int offset)
+    {
+        var copy = (WarningDetails)MemberwiseClone();
+        copy._endLegIndex += offset;
+        return copy;
+    }
 }
 
 /// <summary>
@@ -337,14 +349,17 @@ public sealed class WarningDetails : RouteFindingDetails
 /// </summary>
 public sealed class ClearanceDetails : RouteFindingDetails
 {
+    private int _firstLegIndex;
+    private int _lastLegIndex;
+
     /// <summary>The kind of stretch for a confidence or data finding; <c>null</c> for one below your UKC setting.</summary>
     public PassageStretchKind? Stretch { get; init; }
 
     /// <summary>The first leg of the stretch.</summary>
-    public int FirstLegIndex { get; init; }
+    public int FirstLegIndex { get => _firstLegIndex; init => _firstLegIndex = value; }
 
     /// <summary>The last leg of the stretch.</summary>
-    public int LastLegIndex { get; init; }
+    public int LastLegIndex { get => _lastLegIndex; init => _lastLegIndex = value; }
 
     /// <summary>The stretch's length along the route.</summary>
     public Length Length { get; init; }
@@ -377,6 +392,14 @@ public sealed class ClearanceDetails : RouteFindingDetails
     /// Each has no <see cref="WaterLevelSourceInfo.DistanceMeters"/>.
     /// </summary>
     public IReadOnlyList<WaterLevelSourceInfo> WaterLevelSources { get; init; } = [];
+
+    internal override RouteFindingDetails WithLegOffset(int offset)
+    {
+        var copy = (ClearanceDetails)MemberwiseClone();
+        copy._firstLegIndex += offset;
+        copy._lastLegIndex += offset;
+        return copy;
+    }
 }
 
 /// <summary>
@@ -475,6 +498,9 @@ public sealed class AreaKindOffDetails : RouteFindingDetails
 /// <remarks>Weather model data isn't official S-100 data. These findings are advisory and aren't for navigation.</remarks>
 public sealed class WeatherDetails : RouteFindingDetails
 {
+    private int _firstLegIndex;
+    private int _lastLegIndex;
+
     /// <summary>What was checked: wind or waves.</summary>
     public required WeatherQuantity Quantity { get; init; }
 
@@ -482,10 +508,10 @@ public sealed class WeatherDetails : RouteFindingDetails
     public WeatherSampleState? Gap { get; init; }
 
     /// <summary>The first leg of the stretch.</summary>
-    public int FirstLegIndex { get; init; }
+    public int FirstLegIndex { get => _firstLegIndex; init => _firstLegIndex = value; }
 
     /// <summary>The last leg of the stretch.</summary>
-    public int LastLegIndex { get; init; }
+    public int LastLegIndex { get => _lastLegIndex; init => _lastLegIndex = value; }
 
     /// <summary>The stretch's length along the route.</summary>
     public Length Length { get; init; }
@@ -522,6 +548,14 @@ public sealed class WeatherDetails : RouteFindingDetails
 
     /// <summary>For <see cref="WeatherSampleState.ForecastEnds"/>: the forecast's last step; otherwise <c>null</c>.</summary>
     public DateTimeOffset? ForecastEnd { get; init; }
+
+    internal override RouteFindingDetails WithLegOffset(int offset)
+    {
+        var copy = (WeatherDetails)MemberwiseClone();
+        copy._firstLegIndex += offset;
+        copy._lastLegIndex += offset;
+        return copy;
+    }
 }
 
 /// <summary>What a tropical cyclone finding is about (<see cref="TropicalCycloneDetails.Kind"/>).</summary>
@@ -552,6 +586,9 @@ public enum TropicalCycloneFindingKind
 /// <remarks>Tropical cyclone advisories aren't official S-100 data. These findings are advisory and aren't for navigation.</remarks>
 public sealed class TropicalCycloneDetails : RouteFindingDetails
 {
+    private int _firstLegIndex;
+    private int _lastLegIndex;
+
     /// <summary>What the finding is about.</summary>
     public required TropicalCycloneFindingKind Kind { get; init; }
 
@@ -562,10 +599,10 @@ public sealed class TropicalCycloneDetails : RouteFindingDetails
     public TropicalCycloneRadius? Radius { get; init; }
 
     /// <summary>The first leg of the stretch (the leg of the closest approach).</summary>
-    public int FirstLegIndex { get; init; }
+    public int FirstLegIndex { get => _firstLegIndex; init => _firstLegIndex = value; }
 
     /// <summary>The last leg of the stretch (the leg of the closest approach).</summary>
-    public int LastLegIndex { get; init; }
+    public int LastLegIndex { get => _lastLegIndex; init => _lastLegIndex = value; }
 
     /// <summary>The stretch's length along the route; zero for the closest approach.</summary>
     public Length Length { get; init; }
@@ -594,4 +631,12 @@ public sealed class TropicalCycloneDetails : RouteFindingDetails
 
     /// <summary>For <see cref="TropicalCycloneFindingKind.BeyondForecast"/>: the time of the last forecast point; otherwise <c>null</c>.</summary>
     public DateTimeOffset? ForecastEnd { get; init; }
+
+    internal override RouteFindingDetails WithLegOffset(int offset)
+    {
+        var copy = (TropicalCycloneDetails)MemberwiseClone();
+        copy._firstLegIndex += offset;
+        copy._lastLegIndex += offset;
+        return copy;
+    }
 }

@@ -665,6 +665,7 @@ public partial class App : Application
             // Fleet vessels' routes (#2151): the saved routes are open by now,
             // and a received route that opens later finds its vessel then.
             var voyages = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>();
+            var voyageRisks = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.VoyageRiskService>();
             var ownShipFollower = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>();
             if (EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.SavedTrackRouteId(
                     _services.GetRequiredService<ViewerSettings>()) is { } ownShipRouteId)
@@ -682,6 +683,7 @@ public partial class App : Application
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 // Before anything closes a route, so the assignments stay saved.
+                voyageRisks.Dispose();
                 voyages.Dispose();
                 routePersistence.Flush();
                 ownShipState.Flush();
@@ -1695,6 +1697,13 @@ public partial class App : Application
                 UiThread.Post,
                 sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>());
         });
+        // What lies ahead of the fleet vessels on those routes (#2152).
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Voyages.VoyageRiskService(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.PassageCheckService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.RouteFindingsService>(),
+            sp.GetRequiredService<TimeProvider>(),
+            UiThread.Post));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
             new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetWatchTargetsExtension(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()));

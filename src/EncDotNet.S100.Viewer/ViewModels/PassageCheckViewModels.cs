@@ -78,6 +78,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
                 _service.SetCursor(row.MidDistanceMeters);
         });
         AddDraftCommand = new RelayCommand(() => AddDraftRequested?.Invoke(this, EventArgs.Empty));
+        CheckWholeRouteCommand = new RelayCommand(_service.CheckWholeRoute);
         SelectSummaryCommand = new RelayCommand<CheckSummaryRowViewModel>(row =>
         {
             if (row is null)
@@ -119,6 +120,17 @@ internal sealed class PassageCheckViewModel : ViewModelBase
 
     /// <summary>"+ Add draft" (A5): raises <see cref="AddDraftRequested"/>, which the panel answers by expanding the Passage card and focusing Draft.</summary>
     public ICommand AddDraftCommand { get; }
+
+    /// <summary>Goes back to checking the whole route after <b>Review findings</b> on a voyage (#2152).</summary>
+    public ICommand CheckWholeRouteCommand { get; }
+
+    private string? _remainingText;
+    /// <summary>"Remaining passage of MV AURORA from 14:05, on leg 3 → 4", or <c>null</c> when the whole route is checked.</summary>
+    public string? RemainingText
+    {
+        get => _remainingText;
+        private set => SetProperty(ref _remainingText, value);
+    }
 
     /// <summary>Raised by <see cref="AddDraftCommand"/>.</summary>
     public event EventHandler? AddDraftRequested;
@@ -304,6 +316,10 @@ internal sealed class PassageCheckViewModel : ViewModelBase
         var current = input is { HasDraft: true } ? _service.Current : null;
         IsStale = (current is not null && _service.IsStale) || (input is not null && _findings.IsStale);
         HeaderMeta = BuildHeaderMeta(input, current);
+        RemainingText = input?.Remaining is { } remaining
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Check_RemainingFormat, remaining.VesselName,
+                PassageFormatting.FormatEta(remaining.From, remaining.From, _formatting.TimeFormat), remaining.LegIndex + 1, remaining.LegIndex + 2)
+            : null;
 
         var verdict = RouteCheckCard.For(_service, _findings, _formatting.DepthUnit, _formatting.TimeFormat);
         if (verdict is null)
@@ -356,6 +372,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
     private void RebuildLegs(PassageCheckService.CheckInput input)
     {
         var schedule = PassageSchedule.Compute(input.Legs, input.Departure);
+        var firstLeg = StartLegsAt(input.FirstLegIndex);
         while (Legs.Count > schedule.Legs.Count)
             Legs.RemoveAt(Legs.Count - 1);
         for (var i = 0; i < schedule.Legs.Count; i++)
@@ -363,11 +380,19 @@ internal sealed class PassageCheckViewModel : ViewModelBase
             var row = i < Legs.Count ? Legs[i] : null;
             if (row is null)
             {
-                row = new PassageCheckLegRowViewModel(i);
+                row = new PassageCheckLegRowViewModel(firstLeg + i);
                 Legs.Add(row);
             }
             row.Update(schedule.Legs[i], input.Departure, _formatting.TimeFormat);
         }
+    }
+
+    // Rows keep their leg, so a check that starts at another leg starts the list again.
+    private int StartLegsAt(int firstLeg)
+    {
+        if (Legs.Count > 0 && Legs[0].LegIndex != firstLeg)
+            Legs.Clear();
+        return firstLeg;
     }
 
     private void UpdateRows(IReadOnlyList<RouteCheckSummaryRow> rows)
@@ -394,6 +419,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
     private void RebuildLegs(PassageCheckSnapshot current)
     {
         var legs = current.Result.Legs;
+        var firstLeg = StartLegsAt(current.FirstLegIndex);
         while (Legs.Count > legs.Count)
             Legs.RemoveAt(Legs.Count - 1);
         for (var i = 0; i < legs.Count; i++)
@@ -401,7 +427,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
             var row = i < Legs.Count ? Legs[i] : null;
             if (row is null)
             {
-                row = new PassageCheckLegRowViewModel(i);
+                row = new PassageCheckLegRowViewModel(firstLeg + i);
                 Legs.Add(row);
             }
             row.Update(legs[i], current.LegPlaceNames[i], current.Result.Departure, _formatting.DepthUnit, _formatting.TimeFormat);

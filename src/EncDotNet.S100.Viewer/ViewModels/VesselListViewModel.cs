@@ -111,6 +111,7 @@ internal sealed class VesselListViewModel : ViewModelBase
             Tags = _services.Tags,
             Fleets = _services.Fleets,
             Voyages = _services.Voyages,
+            VoyageRisks = _services.VoyageRisks,
             ShowRoute = _services.ShowRoute,
         };
         Detail = new VesselDetailViewModel(_detailActions, "Vessels");
@@ -150,6 +151,8 @@ internal sealed class VesselListViewModel : ViewModelBase
             tagState.Changed += (_, _) => Refresh();
         if (_services.Voyages is { } voyages)
             voyages.Changed += (_, _) => Refresh();
+        if (_services.VoyageRisks is { } risks)
+            risks.Changed += (_, _) => Refresh();
         if (_services.Fleets is { } fleetState)
         {
             fleetState.Changed += (_, _) =>
@@ -1057,6 +1060,7 @@ internal sealed class VesselListViewModel : ViewModelBase
         if (vessel is not { } key || voyages.BindingOf(key) is null)
         {
             item.SetVoyage(null, VoyageTone.Neutral);
+            item.SetRisk(null);
             return;
         }
 
@@ -1066,6 +1070,9 @@ internal sealed class VesselListViewModel : ViewModelBase
             item.SetVoyage(VoyageText.Status(assessment), VoyageText.Tone(assessment));
         else
             item.SetVoyage(null, VoyageTone.Neutral);
+
+        // Only what needs a look; the card also says when there's nothing.
+        item.SetRisk(_services.VoyageRisks?.SummaryOf(key) is { HasRisks: true } risk ? risk : null);
     }
 
     private static void UpdateFleets(

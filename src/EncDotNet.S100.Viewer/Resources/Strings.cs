@@ -2555,4 +2555,16 @@ internal static partial class Strings
     public static string RouteTraffic_AlongVesselFormat => Get(nameof(RouteTraffic_AlongVesselFormat));
     public static string RouteTraffic_VesselNotOnRouteFormat => Get(nameof(RouteTraffic_VesselNotOnRouteFormat));
     public static string RouteTraffic_VesselNotUnderWayFormat => Get(nameof(RouteTraffic_VesselNotUnderWayFormat));
+    public static string Voyage_Risk_None => Get(nameof(Voyage_Risk_None));
+    public static string Voyage_Risk_Failed => Get(nameof(Voyage_Risk_Failed));
+    public static string Voyage_Risk_NewWarning => Get(nameof(Voyage_Risk_NewWarning));
+    public static string Voyage_Risk_NewWarningsFormat => Get(nameof(Voyage_Risk_NewWarningsFormat));
+    public static string Voyage_Risk_NewFormat => Get(nameof(Voyage_Risk_NewFormat));
+    public static string Voyage_Risk_OnLegFormat => Get(nameof(Voyage_Risk_OnLegFormat));
+    public static string Voyage_Risk_MoreFormat => Get(nameof(Voyage_Risk_MoreFormat));
+    public static string Voyage_ReviewFindings => Get(nameof(Voyage_ReviewFindings));
+    public static string Tooltip_Voyage_ReviewFindings => Get(nameof(Tooltip_Voyage_ReviewFindings));
+    public static string Check_RemainingFormat => Get(nameof(Check_RemainingFormat));
+    public static string Check_WholeRoute => Get(nameof(Check_WholeRoute));
+    public static string Tooltip_CheckWholeRoute => Get(nameof(Tooltip_CheckWholeRoute));
 }

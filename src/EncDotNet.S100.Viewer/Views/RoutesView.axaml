@@ -1094,6 +1094,26 @@
                                    TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding ShowCheckPanel}" />
 
+                        <!-- What a fleet vessel has left of the route is checked (#2152). -->
+                        <Border Background="{DynamicResource MutedBackgroundColor}"
+                                CornerRadius="6"
+                                Padding="8,6"
+                                IsVisible="{Binding Check.RemainingText, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                            <StackPanel Spacing="2">
+                                <TextBlock AutomationProperties.AutomationId="Routes.Check.Remaining"
+                                           Text="{Binding Check.RemainingText, FallbackValue={x:Null}}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap" />
+                                <Button Classes="panelLink"
+                                        HorizontalAlignment="Left"
+                                        Content="{x:Static loc:Strings.Check_WholeRoute}"
+                                        Command="{Binding Check.CheckWholeRouteCommand, FallbackValue={x:Null}}"
+                                        AutomationProperties.AutomationId="Routes.Check.WholeRoute"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CheckWholeRoute}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CheckWholeRoute}" />
+                            </StackPanel>
+                        </Border>
+
                         <!-- Editing toolbar: undo / redo, zoom to route / reverse,
                              and the keyboard hint. -->
                         <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*"

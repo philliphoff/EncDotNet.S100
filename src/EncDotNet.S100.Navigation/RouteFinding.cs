@@ -173,6 +173,34 @@ public sealed class RouteFinding
     };
 
     /// <summary>
+    /// A copy of this finding with its leg indexes, and those of its
+    /// <see cref="Details"/>, moved on: a finding of a remaining passage
+    /// (<see cref="PassagePlan.SliceFrom"/>) with the plan's
+    /// <see cref="PassagePlan.FirstLegIndex"/> gets the full route's legs. The
+    /// text is unchanged, so render it again; distances still count from the
+    /// start of the plan that was checked.
+    /// </summary>
+    /// <param name="offset">What to add to each leg index.</param>
+    /// <returns>The copy, or this finding when <paramref name="offset"/> is 0.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="offset"/> is negative.</exception>
+    public RouteFinding WithLegOffset(int offset)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(offset);
+        return offset == 0
+            ? this
+            : new(Id, Code, Group)
+            {
+                LegIndex = LegIndex + offset,
+                Distance = Distance,
+                Location = Location,
+                Feature = Feature,
+                Details = Details?.WithLegOffset(offset),
+                Title = Title,
+                Meta = Meta,
+            };
+    }
+
+    /// <summary>
     /// Sorts findings by group (MUST REVIEW, CHECK, INFO), then by distance
     /// from departure (findings not on the route last), keeping ties in order.
     /// </summary>

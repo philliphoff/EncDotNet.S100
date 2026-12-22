@@ -566,7 +566,8 @@
                                 <!-- Rows are named after their vessel, not VesselListItem (#784),
                                      and their marks and values are in the help text. -->
                                 <Style Selector="ListBox.accentList ListBoxItem" x:DataType="vm:VesselListItem">
-                                    <Setter Property="Height" Value="50" />
+                                    <!-- A fleet vessel's voyage and what lies ahead of it add lines. -->
+                                    <Setter Property="MinHeight" Value="50" />
                                     <Setter Property="Margin" Value="0" />
                                     <Setter Property="Padding" Value="0" />
                                     <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
@@ -597,7 +598,7 @@
                                                        VerticalAlignment="Center"
                                                        Foreground="{Binding ShipType,
                                                            Converter={x:Static conv:VesselClassBrushConverter.Instance}}" />
-                                        <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+                                        <StackPanel Grid.Column="2" Spacing="1" Margin="0,4" VerticalAlignment="Center">
                                             <!--
                                               Tags are chips after the name (shore watch design C1). The
                                               name (at most 20 characters in AIS) keeps its width and the
@@ -619,6 +620,12 @@
                                                        Classes.warning="{Binding IsVoyageWarning}"
                                                        Text="{Binding VoyageText}"
                                                        IsVisible="{Binding VoyageText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <!-- What lies ahead on that route (#2152). -->
+                                            <TextBlock Classes="rowDetail voyage caution"
+                                                       Classes.warning="{Binding IsRiskUrgent}"
+                                                       AutomationProperties.AutomationId="Vessels.Row.Risk"
+                                                       Text="{Binding RiskText}"
+                                                       IsVisible="{Binding RiskText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="3" Margin="8,0,12,0" Spacing="1" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="3" Height="17" HorizontalAlignment="Right">

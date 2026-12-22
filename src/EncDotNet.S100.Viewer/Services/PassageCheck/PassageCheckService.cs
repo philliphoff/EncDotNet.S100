@@ -21,7 +21,11 @@ internal sealed record PassageCheckSnapshot(
     IReadOnlyList<PassageLeg> Legs,
     PassageCheckResult Result,
     IReadOnlyList<string?> LegPlaceNames,
-    string? MinimumPlaceName);
+    string? MinimumPlaceName)
+{
+    /// <summary>The index in the full route of the first checked leg: more than 0 for a remaining passage (#2152).</summary>
+    public int FirstLegIndex { get; init; }
+}
 
 /// <summary>
 /// The departure window for the checked route (#903, handoff D5 and C3):
@@ -254,7 +258,69 @@ internal sealed class PassageCheckService : IDisposable
     public DateTimeOffset? Departure => IsActive ? _lastInput?.Departure : null;
 
     /// <summary>Whether the checked route has its own departure (rather than the view time).</summary>
-    public bool HasRouteDeparture => IsActive && _routes.Routes.ActiveRoute?.Passage.Departure is not null;
+    public bool HasRouteDeparture => IsActive && (Remaining is not null || _routes.Routes.ActiveRoute?.Passage.Departure is not null);
+
+    /// <summary>
+    /// The part of the route being checked when it was opened from a vessel's
+    /// voyage (#2152), or <see langword="null"/> for the whole route. It ends
+    /// when another route is checked, the route's legs change or Check route
+    /// is turned off.
+    /// </summary>
+    public RemainingPassage? Remaining { get; private set; }
+
+    /// <summary>
+    /// Raised when the data or settings every route check reads changed: the
+    /// loaded datasets, the listed warnings, tide predictions, the depth
+    /// settings or the weather limits. Raised whether or not Check route is on.
+    /// </summary>
+    public event EventHandler? DataChanged;
+
+    /// <summary>Turns Check route on for what a vessel has left of a route.</summary>
+    /// <param name="route">The route.</param>
+    /// <param name="remaining">The vessel's place on it.</param>
+    /// <returns><c>false</c> when the route isn't open or has changed since.</returns>
+    public bool CheckRemaining(Route route, RemainingPassage remaining)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        ArgumentNullException.ThrowIfNull(remaining);
+        if (!_routes.Routes.Routes.Contains(route) || !Applies(remaining, route))
+            return false;
+
+        _routes.Routes.SetActiveRoute(route);
+        Remaining = remaining;
+        if (IsActive)
+            Schedule();
+        else
+            _routes.IsCheckModeActive = true;
+        return true;
+    }
+
+    /// <summary>Checks the whole route again after <see cref="CheckRemaining"/>.</summary>
+    public void CheckWholeRoute()
+    {
+        if (Remaining is null)
+            return;
+        Remaining = null;
+        Schedule();
+    }
+
+    private static bool Applies(RemainingPassage remaining, Route route) =>
+        route.Id == remaining.RouteId && route.Legs.Count == remaining.LegCount && remaining.LegIndex < remaining.LegCount;
+
+    /// <summary>What a check of a route now would read, or <c>null</c> when it has no leg. UI thread.</summary>
+    internal CheckInput? InputFor(Route route, RemainingPassage? remaining) =>
+        CheckInput.For(route, _routes.ViewTime.Current, _weather.Limits, _weather.Cyclones, _mariner?.Current, remaining);
+
+    /// <summary>
+    /// The sources route checks read now. Call it on the UI thread; what it
+    /// returns builds them, which can take a while, and is for the thread pool.
+    /// The same loaded data gives the same instance.
+    /// </summary>
+    internal Func<RouteCheckSources> CurrentSources()
+    {
+        var datasets = _catalog.Datasets;
+        return () => SourcesFor(datasets);
+    }
 
     /// <summary>The departure window for the checked route, or <c>null</c> (none yet, or no S-104 covers the route).</summary>
     public PassageDepartureWindow? Window { get; private set; }
@@ -301,7 +367,7 @@ internal sealed class PassageCheckService : IDisposable
     /// <returns><c>false</c> when there is no checked route.</returns>
     public bool SetDeparture(DateTimeOffset departure)
     {
-        if (!IsActive || _routes.Routes.ActiveRoute is not { } route)
+        if (!IsActive || Remaining is not null || _routes.Routes.ActiveRoute is not { } route)
             return false;
         route.EditCheckSettings(RouteEditLabels.EditPassage, () => route.SetCheckDeparture(departure));
         return true;
@@ -313,7 +379,7 @@ internal sealed class PassageCheckService : IDisposable
     /// step. <c>null</c> when there is no checked route.
     /// </summary>
     public IDisposable? BeginDepartureGesture() =>
-        IsActive && _routes.Routes.ActiveRoute is { } route ? route.BeginCheckSettingsGesture(RouteEditLabels.EditPassage) : null;
+        IsActive && Remaining is null && _routes.Routes.ActiveRoute is { } route ? route.BeginCheckSettingsGesture(RouteEditLabels.EditPassage) : null;
 
     /// <summary>
     /// Moves the cursor (and the ghost vessel) to a distance along the
@@ -354,17 +420,41 @@ internal sealed class PassageCheckService : IDisposable
 
     private void OnInputsChanged(object? sender, EventArgs e) => _post(Schedule);
 
-    private void OnCatalogChanged(object? sender, DatasetCatalogChangedEventArgs e) => _post(Recompute);
+    private void OnCatalogChanged(object? sender, DatasetCatalogChangedEventArgs e) => _post(() =>
+    {
+        Recompute();
+        RaiseDataChanged();
+    });
 
     // Tide predictions turned on or off: the water level changed, as when datasets load.
-    private void OnSourcesChanged(object? sender, EventArgs e) => _post(Recompute);
+    private void OnSourcesChanged(object? sender, EventArgs e) => _post(() =>
+    {
+        Recompute();
+        RaiseDataChanged();
+    });
 
     // The listed warnings changed: the same inputs, checked again at once.
-    private void OnWarningsChanged(object? sender, EventArgs e) => _post(() => Schedule(force: true));
+    private void OnWarningsChanged(object? sender, EventArgs e) => _post(() =>
+    {
+        Schedule(force: true);
+        RaiseDataChanged();
+    });
 
-    private void OnMarinerChanged(MarinerSettings settings) => _post(() => Schedule());
+    private void OnMarinerChanged(MarinerSettings settings) => _post(OnSettingsChanged);
 
-    private void OnWeatherLimitsChanged() => _post(() => Schedule());
+    private void OnWeatherLimitsChanged() => _post(OnSettingsChanged);
+
+    private void OnSettingsChanged()
+    {
+        Schedule();
+        RaiseDataChanged();
+    }
+
+    private void RaiseDataChanged()
+    {
+        if (!_disposed)
+            DataChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     private void Schedule() => Schedule(force: false);
 
@@ -372,6 +462,9 @@ internal sealed class PassageCheckService : IDisposable
     {
         if (_disposed)
             return;
+
+        if (Remaining is { } remaining && (!IsActive || _routes.Routes.ActiveRoute is not { } active || !Applies(remaining, active)))
+            Remaining = null;
 
         if (!IsActive)
         {
@@ -390,7 +483,7 @@ internal sealed class PassageCheckService : IDisposable
             return;
         }
 
-        var input = CheckInput.From(_routes, _weather.Limits, _weather.Cyclones, _mariner?.Current);
+        var input = _routes.Routes.ActiveRoute is { } checkedRoute ? InputFor(checkedRoute, Remaining) : null;
         if (input is null)
         {
             CancelPending();
@@ -480,7 +573,11 @@ internal sealed class PassageCheckService : IDisposable
                 {
                     if (Cursor is { } cursor)
                         Cursor = CursorAt(clearance, cursor.DistanceMeters);
-                    ScheduleWindow(input, snapshot, sweeper);
+                    // A vessel already on its way has no departure to choose.
+                    if (input.Remaining is null)
+                        ScheduleWindow(input, snapshot, sweeper);
+                    else
+                        ClearWindow();
                 }
 
                 Changed?.Invoke(this, EventArgs.Empty);
@@ -632,7 +729,7 @@ internal sealed class PassageCheckService : IDisposable
             }
 
             var minimumName = result.Minimum is { } min ? NameAt(min.Position) : null;
-            return (report, new PassageCheckSnapshot(input.RouteId, input.Legs, result, legNames, minimumName), _checkers.Sweeper);
+            return (report, new PassageCheckSnapshot(input.RouteId, input.Legs, result, legNames, minimumName) { FirstLegIndex = input.FirstLegIndex }, _checkers.Sweeper);
         }
     }
 
@@ -722,7 +819,14 @@ internal sealed class PassageCheckService : IDisposable
             VesselLimits = VesselLimits,
             AirDraft = AirDraft,
             RequiredAirGap = RequiredAirGap,
+            FirstLegIndex = FirstLegIndex,
         };
+
+        /// <summary>The part of the route checked, or <c>null</c> for all of it (#2152).</summary>
+        public RemainingPassage? Remaining { get; init; }
+
+        /// <summary>The index in the full route of <see cref="Legs"/>[0].</summary>
+        public int FirstLegIndex { get; init; }
 
         /// <summary>The settings the checks take: the departure as <c>At</c>, and the mariner's depths.</summary>
         public EncDotNet.S100.Navigation.RouteCheckSettings Settings => SettingsWith(null);
@@ -738,33 +842,49 @@ internal sealed class PassageCheckService : IDisposable
             TropicalCyclones = Cyclones,
         };
 
-        public static CheckInput? From(RoutesService routes, WeatherLimits? weather, TropicalCycloneCheckSettings cyclones, MarinerSettings? mariner = null) =>
-            routes.Routes.ActiveRoute is { } route ? For(route, routes.ViewTime.Current, weather, cyclones, mariner) : null;
-
         /// <summary>The inputs for <paramref name="route"/>, or <c>null</c> when it has no legs.</summary>
         /// <param name="route">The route.</param>
         /// <param name="viewTime">The view time, the departure when the route has none.</param>
         /// <param name="weather">The mariner's wind and wave limits, or <c>null</c>.</param>
         /// <param name="cyclones">The mariner's tropical cyclone settings.</param>
         /// <param name="mariner">The mariner's settings for the depth checks, or <c>null</c> to skip them.</param>
-        public static CheckInput? For(Route route, DateTimeOffset viewTime, WeatherLimits? weather, TropicalCycloneCheckSettings cyclones, MarinerSettings? mariner = null)
+        /// <param name="remaining">The part of the route to check, or <c>null</c> for all of it.</param>
+        public static CheckInput? For(Route route, DateTimeOffset viewTime, WeatherLimits? weather, TropicalCycloneCheckSettings cyclones, MarinerSettings? mariner = null, RemainingPassage? remaining = null)
         {
             if (route.Legs.Count == 0)
                 return null;
 
             var legs = RouteEtas.ToPassageLegs(route);
-            return new CheckInput(
+            var whole = new CheckInput(
                 route.Id, legs, route.Passage.Departure ?? viewTime, legs.All(l => l.Draft is not null),
                 mariner?.SafetyContour, mariner?.SafetyDepth, weather, RouteVesselLimits.Of(route), cyclones,
                 Metres(route.Passage.AirDraftMeters), Metres(route.Passage.RequiredAirGapMeters));
 
+            return remaining is null ? whole : whole.From(remaining);
+
             static Quantities.Length? Metres(double? metres) => metres is { } m ? Quantities.Length.FromMetres(m) : null;
+        }
+
+        private CheckInput From(RemainingPassage remaining)
+        {
+            var plan = Plan.SliceFrom(remaining.LegIndex, remaining.Position, remaining.From, remaining.SpeedOverGround, remaining.Vessel);
+            return this with
+            {
+                Legs = plan.Legs,
+                Departure = remaining.From,
+                HasDraft = plan.Legs.All(l => l.Draft is not null),
+                VesselLimits = plan.VesselLimits,
+                AirDraft = plan.AirDraft,
+                RequiredAirGap = plan.RequiredAirGap,
+                Remaining = remaining,
+                FirstLegIndex = plan.FirstLegIndex,
+            };
         }
 
         public bool SameAs(CheckInput other) =>
             Departure == other.Departure && SafetyContour == other.SafetyContour && SafetyDepth == other.SafetyDepth
             && WeatherLimits == other.WeatherLimits && VesselLimits == other.VesselLimits && Cyclones == other.Cyclones
-            && AirDraft == other.AirDraft && RequiredAirGap == other.RequiredAirGap && SameLegs(other);
+            && AirDraft == other.AirDraft && RequiredAirGap == other.RequiredAirGap && FirstLegIndex == other.FirstLegIndex && SameLegs(other);
 
         /// <summary>Same route, legs and vessel values; the departure may differ.</summary>
         public bool SameLegs(CheckInput other)
