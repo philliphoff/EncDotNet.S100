@@ -39,7 +39,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 public static class S158Part100Rules
 {
     /// <summary>The check catalogue these rules implement.</summary>
-    public const string Standard = "S-158:100";
+    public const string Standard = S158Part100Checks.Standard;
 
     /// <summary>The S-158:100 edition these rules implement.</summary>
     public const string Edition = S158Part100Checks.Edition;
@@ -965,16 +965,11 @@ public static class S158Part100Rules
     /// </summary>
     public static ValidationCatalogueCoverage CheckCoverage => LazyCheckCoverage.Value;
 
-    private static readonly Lazy<ValidationCatalogueCoverage> LazyCheckCoverage = new(() => new(
-        Standard,
-        Edition,
+    private static readonly Lazy<ValidationCatalogueCoverage> LazyCheckCoverage = new(() => S158Part100Checks.Coverage(
         nameof(S158Part100Rules),
-        S158Part100Checks.ForS101.Select(c => (c.CheckId, S158CheckRule.SeverityOf(c.Classification))),
-        Default.Rules.Select(r => r.SourceCheck)
-            .OfType<ValidationCheckReference>()
-            .Where(c => c.Standard == Standard)
-            .Select(c => c.CheckId)
-            .Concat(CoveredBy.Keys)));
+        S158Part100Checks.ForS101,
+        Default.Rules.Select(r => r.SourceCheck),
+        CoveredBy.Keys));
 
     private static Dictionary<string, string> BuildNotImplemented()
     {
@@ -1013,13 +1008,10 @@ public static class S158Part100Rules
         string checkId, string description, Func<S101DatasetView, S158CheckRule, IEnumerable<ValidationFinding>> evaluate)
     {
         var check = S158Part100Checks.Get(checkId);
-        var clause = check.ClauseReference is { } reference
-            ? $"S-100 {string.Join(", ", check.StandardsDocuments)} {reference}"
-            : $"S-100 {string.Join(", ", check.StandardsDocuments)}";
-        var rule = new S158CheckRule($"S158-100-{checkId}", S158CheckRule.SeverityOf(check.Classification));
-        return S158CheckRule.Build(rule,
+        return S158CheckRule.Build(
+            new S158CheckRule(check.RuleId, check.Severity),
             description,
-            new ValidationCheckReference(Standard, Edition, checkId, clause),
+            check.ToReference(),
             evaluate);
     }
 

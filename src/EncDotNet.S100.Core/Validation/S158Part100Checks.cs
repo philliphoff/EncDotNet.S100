@@ -17,6 +17,9 @@ namespace EncDotNet.S100.Validation;
 /// </remarks>
 internal static partial class S158Part100Checks
 {
+    /// <summary>The standard that publishes the checks.</summary>
+    public const string Standard = "S-158:100";
+
     /// <summary>The S-158:100 edition the table was generated from.</summary>
     public const string Edition = "1.0.0";
 
@@ -65,6 +68,49 @@ internal static partial class S158Part100Checks
         return check.Collection == S158Part100Collection.DataChecks
             && !check.IsArcOrSplineCheck
             && check.Parts.Any(S101Parts.Contains);
+    }
+
+    /// <summary>
+    /// The live data checks (<see cref="S158Part100Collection.DataChecks"/>)
+    /// that cite any of the given S-100 Parts, in check-id order.
+    /// </summary>
+    /// <param name="parts">The Part numbers, for example <c>10c</c>.</param>
+    /// <returns>The checks.</returns>
+    public static IReadOnlyList<S158Part100Check> ForParts(params string[] parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        return [.. Entries.Where(c => c.Collection == S158Part100Collection.DataChecks
+            && c.Parts.Any(p => parts.Contains(p, StringComparer.Ordinal)))];
+    }
+
+    /// <summary>
+    /// How many of <paramref name="scope"/> a rule pack implements: the checks
+    /// its rules cite as their source, and those it says another rule covers.
+    /// </summary>
+    /// <param name="rulePack">The rule pack's name, for example <c>S158Part100Rules</c>.</param>
+    /// <param name="scope">The checks that apply to the pack's data.</param>
+    /// <param name="sourceChecks">The source check of each of the pack's rules. Those of other standards are ignored.</param>
+    /// <param name="coveredBy">The ids of checks that another rule in the pack already reports.</param>
+    /// <returns>The coverage.</returns>
+    public static ValidationCatalogueCoverage Coverage(
+        string rulePack,
+        IEnumerable<S158Part100Check> scope,
+        IEnumerable<ValidationCheckReference?> sourceChecks,
+        IEnumerable<string> coveredBy)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(sourceChecks);
+        ArgumentNullException.ThrowIfNull(coveredBy);
+        return new ValidationCatalogueCoverage(
+            Standard,
+            Edition,
+            rulePack,
+            scope.Select(c => (c.CheckId, c.Severity)),
+            sourceChecks
+                .OfType<ValidationCheckReference>()
+                .Where(c => c.Standard == Standard)
+                .Select(c => c.CheckId)
+                .Concat(coveredBy));
     }
 
     /// <summary>Looks up a live check by its id, for example <c>100_0001</c>.</summary>

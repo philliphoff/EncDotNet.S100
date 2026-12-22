@@ -13,6 +13,26 @@ namespace EncDotNet.S100.Validation;
 /// </remarks>
 internal sealed class S158Part100Check
 {
+    /// <summary>The id of the rule that implements the check, for example <c>S158-100-100_0001</c>.</summary>
+    public string RuleId => $"S158-100-{CheckId}";
+
+    /// <summary>The severity of the check's findings, from its <see cref="Classification"/>.</summary>
+    public ValidationSeverity Severity => Classification.ToSeverity();
+
+    /// <summary>
+    /// The reference a rule that implements the check carries as its source
+    /// check, with the Parts and clauses the check cites.
+    /// </summary>
+    public ValidationCheckReference ToReference()
+    {
+        var parts = $"S-100 {string.Join(", ", StandardsDocuments)}";
+        return new ValidationCheckReference(
+            S158Part100Checks.Standard,
+            S158Part100Checks.Edition,
+            CheckId,
+            ClauseReference is null ? parts : $"{parts} {ClauseReference}");
+    }
+
     /// <summary>The check id, for example <c>100_0001</c> (<c>Check ID</c> column).</summary>
     public required string CheckId { get; init; }
 

@@ -27,7 +27,7 @@ public static partial class S101DatasetRules
         S158Part101Standard,
         S158Part101Edition,
         nameof(S101DatasetRules),
-        S158Part101Checks.All.Select(c => (c.CheckId, S158CheckRule.SeverityOf(c.Classification))),
+        S158Part101Checks.All.Select(c => (c.CheckId, c.Classification.ToSeverity())),
         Default.Rules.Select(r => r.SourceCheck)
             .OfType<ValidationCheckReference>()
             .Where(c => c.Standard == S158Part101Standard)

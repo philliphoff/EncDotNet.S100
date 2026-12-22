@@ -28,7 +28,7 @@ public sealed class S158Part100RulesTests
             Assert.Equal("S-158:100", rule.SourceCheck?.Standard);
             Assert.Equal(checkId, rule.SourceCheck?.CheckId);
             Assert.StartsWith("S-100 Part ", rule.SourceCheck!.Clause);
-            Assert.Equal(S158CheckRule.SeverityOf(check.Classification), rule.DefaultSeverity);
+            Assert.Equal(check.Classification.ToSeverity(), rule.DefaultSeverity);
         }
     }
 
