@@ -54,14 +54,17 @@ public static class SonarProviderConformance
             };
         }).ConfigureAwait(false);
 
-        var events = await stream.ReadForAsync(options.ObserveFor, cancellationToken).ConfigureAwait(false);
+        static bool HasPingsOrFailed(SonarServerEvent evt) => evt.Pings.Count > 0 || evt.Status is { State: SonarStreamState.Error };
+        var events = first is not null && HasPingsOrFailed(first)
+            ? await stream.ReadForAsync(options.ObserveFor, cancellationToken).ConfigureAwait(false)
+            : await ConformanceChecks.ObserveAsync(stream, options, HasPingsOrFailed, cancellationToken).ConfigureAwait(false);
         var all = first is null ? events : [first, .. events];
         var pings = all.SelectMany(evt => evt.Pings).ToList();
         var failed = all.LastOrDefault(evt => evt.Status is not null)?.Status is { State: SonarStreamState.Error };
 
         await run.CheckAsync("Pings arrive, unless the status is an error", () => Task.FromResult(
             pings.Count > 0 || failed ? null
-            : $"No ping arrived in {options.ObserveFor}. Set the conformance options' Config so that the add-in pings often.")).ConfigureAwait(false);
+            : $"No ping arrived in {options.ObserveFor + options.ResponseTimeout}. Set the conformance options' Config so that the add-in pings often.")).ConfigureAwait(false);
 
         await run.CheckAsync("Each ping is well formed", () =>
         {

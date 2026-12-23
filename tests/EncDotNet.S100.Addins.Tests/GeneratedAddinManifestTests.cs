@@ -27,7 +27,7 @@ public sealed class GeneratedAddinManifestTests
         Assert.Equal([capability], manifest.Capabilities);
         Assert.NotEmpty(manifest.Options);
 
-        await using var host = new OutOfProcAddinHost(manifest);
+        await using var host = new OutOfProcAddinHost(manifest, SampleAddinCollection.HostOptions);
         var runtime = await host.StartAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(id, runtime.Id);

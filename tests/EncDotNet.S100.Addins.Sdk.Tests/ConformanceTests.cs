@@ -45,6 +45,85 @@ public sealed class ConformanceTests
         }
     }
 
+    /// <summary>
+    /// Follows the rules, but like an add-in on a busy computer: the first reports take
+    /// longer than the suite watches for, and so does applying a filter.
+    /// </summary>
+    private sealed class HeldUpAisService : ProtocolAisProvider.AisProviderBase
+    {
+        private static readonly TimeSpan Delay = AisProviderTests.Quick.SettleTime + AisProviderTests.Quick.ObserveFor + TimeSpan.FromMilliseconds(300);
+
+        public override Task<AisProviderCapabilities> GetCapabilities(GetAisCapabilitiesRequest request, ServerCallContext context) =>
+            Task.FromResult(new AisProviderCapabilities());
+
+        public override async Task Stream(IAsyncStreamReader<AisClientCommand> requestStream, IServerStreamWriter<AisServerBatch> responseStream, ServerCallContext context)
+        {
+            var ct = context.CancellationToken;
+            if (!await requestStream.MoveNext(ct) || requestStream.Current.Subscribe is not { } subscribe)
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "Subscribe first."));
+            }
+
+            IReadOnlyList<GeoBoundingBox> areas = subscribe.Areas.Count > 0 ? subscribe.Areas : subscribe.Area is { } one ? [one] : [];
+            IReadOnlyList<uint> mmsis = subscribe.Mmsis;
+            try
+            {
+                await responseStream.WriteAsync(new AisServerBatch { Status = new AisStreamStatusProto() }, ct);
+                await Task.Delay(Delay, ct);
+                var commands = Task.Run(async () =>
+                {
+                    while (await requestStream.MoveNext(ct))
+                    {
+                        var command = requestStream.Current;
+                        if (command.UpdateArea is { } area)
+                        {
+                            await Task.Delay(Delay, ct);
+                            Volatile.Write(ref areas, area.Areas);
+                        }
+                        else if (command.UpdateMmsis is { } update)
+                        {
+                            await Task.Delay(Delay, ct);
+                            Volatile.Write(ref mmsis, update.Mmsis);
+                        }
+                    }
+                }, ct);
+                while (!commands.IsFaulted)
+                {
+                    var batch = new AisServerBatch();
+                    foreach (var (mmsi, latitude) in new[] { (1u, 10.0), (2u, -10.0) })
+                    {
+                        var wantedAreas = Volatile.Read(ref areas);
+                        var wantedMmsis = Volatile.Read(ref mmsis);
+                        if (subscribe.IncludePositions
+                            && (wantedMmsis.Count == 0 || wantedMmsis.Contains(mmsi))
+                            && (wantedAreas.Count == 0 || wantedAreas.Any(a => latitude >= a.SouthLatitude && latitude <= a.NorthLatitude)))
+                        {
+                            batch.Positions.Add(new AisPositionReportProto { Mmsi = mmsi, Latitude = latitude, Longitude = 10 });
+                        }
+                    }
+
+                    await responseStream.WriteAsync(batch, ct);
+                    await Task.Delay(20, ct);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The host ended the call.
+            }
+        }
+    }
+
+    [Fact]
+    public async Task The_AIS_suite_passes_an_addin_that_a_busy_computer_holds_up()
+    {
+        await using var host = await AddinTestHost.StartAsync(builder => builder.AddCapability<HeldUpAisService>(AddinCapabilities.AisProviderV1), cancellationToken: Ct);
+
+        var report = await AisProviderConformance.RunAsync(host.Channel, AisProviderTests.Quick with { ResponseTimeout = TimeSpan.FromSeconds(60) }, Ct);
+
+        report.ThrowIfFailed();
+        Assert.Equal(11, report.Checks.Count);
+    }
+
     [Fact]
     public async Task The_AIS_suite_reports_each_rule_a_sloppy_addin_breaks()
     {

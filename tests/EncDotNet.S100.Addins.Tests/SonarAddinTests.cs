@@ -24,7 +24,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     };
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"s100-sonar-addin-{Guid.NewGuid():N}");
-    private readonly CancellationTokenSource _stop = new(TimeSpan.FromSeconds(60));
+    private readonly CancellationTokenSource _stop = new(SampleAddinCollection.WaitTimeout);
     private AddinHostManager? _addins;
 
     public ValueTask InitializeAsync()
@@ -48,9 +48,9 @@ public sealed class SonarAddinTests : IAsyncLifetime
         addins.Allow(Id);
         SonarProviderCapabilities? capabilities = null;
         var source = Source(addins, SonarSourceKind.Simulated, c => capabilities = c);
-        var poses = new SonarPoseHistory();
+        var poses = new SonarPoseHistory(new SonarPoseHistoryOptions { Retention = null });
         var start = DateTimeOffset.UtcNow;
-        for (var second = -2; second < 60; second++)
+        for (var second = -2; second < SampleAddinCollection.WaitTimeout.TotalSeconds; second++)
         {
             poses.AddPosition(start.AddSeconds(second), new GeoPosition(47.6, -122.4));
             poses.AddHeading(start.AddSeconds(second), Angle.FromDegrees(90));
@@ -65,7 +65,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
         Assert.Equal("Sample sonar", capabilities?.Model);
         Assert.Equal(Id, ping.SourceId);
         Assert.Equal(90, ping.Pose.Heading.TotalDegrees, 6);
-        Assert.InRange(ping.Pose.TimestampUtc, start, start.AddSeconds(60));
+        Assert.InRange(ping.Pose.TimestampUtc, start, start + SampleAddinCollection.WaitTimeout);
         Assert.Contains(ping.Returns, r => r is { DepthBelowTransducerMetres: 8, UncertaintyMetres: float.NaN, Confidence: 1 });
         Assert.Contains(ping.Returns, r => r.DepthBelowTransducerMetres == 4 && Math.Abs(r.ForwardMetres - 80) <= 12);
         Assert.Equal(SonarConnectionState.Connected, pipeline.Status.Source.State);
@@ -153,7 +153,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     public async Task Endpoint_IsProbedAndRead()
     {
         using var endpoint = await Endpoint.StartAsync(_stop.Token);
-        var probe = await SonarEndpointProbe.TryAsync(endpoint.Address, cancellationToken: _stop.Token);
+        var probe = await SonarEndpointProbe.TryAsync(endpoint.Address, SampleAddinCollection.WaitTimeout, _stop.Token);
         Assert.Null(probe.Error);
         Assert.Equal(Id, probe.Manifest?.Id);
         Assert.True(probe.Capabilities?.IsSimulated);
@@ -175,7 +175,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     public async Task Endpoint_ThatIsNotThere_IsReported()
     {
         // Port 1 is never a sonar.
-        var probe = await SonarEndpointProbe.TryAsync(new Uri("http://localhost:1"), cancellationToken: _stop.Token);
+        var probe = await SonarEndpointProbe.TryAsync(new Uri("http://localhost:1"), SampleAddinCollection.WaitTimeout, _stop.Token);
         Assert.Null(probe.Manifest);
         Assert.NotEmpty(probe.Error ?? string.Empty);
         Assert.DoesNotContain("StatusCode", probe.Error, StringComparison.Ordinal);
@@ -272,7 +272,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
             () => [Path.Combine(_folder, "addins")],
             new JsonAddinTrustStore(Path.Combine(_folder, "trust.json")),
             UnverifiedAddinVerifier.Instance,
-            OutOfProcAddinOptions.Default);
+            SampleAddinCollection.HostOptions);
         _addins.Refresh();
         return _addins;
     }

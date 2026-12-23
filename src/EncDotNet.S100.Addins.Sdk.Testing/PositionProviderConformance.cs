@@ -50,7 +50,7 @@ public static class PositionProviderConformance
         var subscribe = new PositionSubscribeCommand { DesiredAccuracy = PositionAccuracyPreference.PositionAccuracyHigh };
         subscribe.Config.Add(options.Config.ToDictionary());
         await using var stream = await client.SubscribeAsync(subscribe, cancellationToken).ConfigureAwait(false);
-        var events = await stream.ReadForAsync(options.ObserveFor, cancellationToken).ConfigureAwait(false);
+        var events = await ConformanceChecks.ObserveAsync(stream, options, evt => evt.Fixes.Count > 0, cancellationToken).ConfigureAwait(false);
 
         await run.CheckAsync("A status arrives before or with the first fix", () => Task.FromResult(StatusFirst(events))).ConfigureAwait(false);
         await run.CheckAsync("Fixes arrive, in range and in order", () => Task.FromResult(CheckFixes(events, options))).ConfigureAwait(false);
@@ -113,7 +113,7 @@ public static class PositionProviderConformance
         var fixes = events.SelectMany(evt => evt.Fixes).ToList();
         if (fixes.Count == 0)
         {
-            return $"No fix arrived in {options.ObserveFor}. Set the conformance options' Config so that the add-in reports fixes.";
+            return $"No fix arrived in {options.ObserveFor + options.ResponseTimeout}. Set the conformance options' Config so that the add-in reports fixes.";
         }
 
         var previous = long.MinValue;

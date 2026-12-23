@@ -18,7 +18,7 @@ namespace EncDotNet.S100.Addins.Sdk.Testing;
 /// <item><description>a heartbeat doesn't end the call.</description></item>
 /// </list>
 /// <para>
-/// The add-in must report positions within <see cref="AddinConformanceOptions.ObserveFor"/>.
+/// The add-in must report positions within <see cref="AddinConformanceOptions.ObserveFor"/> and <see cref="AddinConformanceOptions.ResponseTimeout"/> together.
 /// The suite picks a target it reports and builds its areas and MMSIs around it.
 /// </para>
 /// </remarks>
@@ -57,12 +57,12 @@ public static class AisProviderConformance
         AisPositionReportProto? target = null;
         await using (var stream = await client.SubscribeAsync(Subscribe(options), cancellationToken).ConfigureAwait(false))
         {
-            var batches = await stream.ReadForAsync(options.ObserveFor, cancellationToken).ConfigureAwait(false);
+            var batches = await ConformanceChecks.ObserveAsync(stream, options, batch => batch.Positions.Count > 0, cancellationToken).ConfigureAwait(false);
             target = batches.SelectMany(batch => batch.Positions).FirstOrDefault();
 
             await run.CheckAsync("A status arrives before or with the first reports", () => Task.FromResult(StatusFirst(batches))).ConfigureAwait(false);
             await run.CheckAsync("Positions arrive", () => Task.FromResult(target is null
-                ? $"No position arrived in {options.ObserveFor}. Set the conformance options' Config so that the add-in reports positions."
+                ? $"No position arrived in {options.ObserveFor + options.ResponseTimeout}. Set the conformance options' Config so that the add-in reports positions."
                 : null)).ConfigureAwait(false);
 
             if (target is not null)
@@ -71,16 +71,14 @@ public static class AisProviderConformance
                 await run.CheckAsync("UpdateArea replaces the areas", async () =>
                 {
                     await stream.SendAsync(new AisClientCommand { UpdateArea = new AisUpdateAreaCommand { Area = box, Areas = { box } } }, cancellationToken).ConfigureAwait(false);
-                    var after = await SettleAndReadAsync(stream, options, cancellationToken).ConfigureAwait(false);
-                    return OutsideAreas(after, [box]);
+                    return await ConformanceChecks.CheckOnceSettledAsync(stream, options, after => OutsideAreas(after, [box]), cancellationToken).ConfigureAwait(false);
                 }).ConfigureAwait(false);
 
                 await run.CheckAsync("UpdateMmsis replaces the MMSIs", async () =>
                 {
                     await stream.SendAsync(new AisClientCommand { UpdateArea = new AisUpdateAreaCommand() }, cancellationToken).ConfigureAwait(false);
                     await stream.SendAsync(new AisClientCommand { UpdateMmsis = new AisUpdateMmsisCommand { Mmsis = { target.Mmsi } } }, cancellationToken).ConfigureAwait(false);
-                    var after = await SettleAndReadAsync(stream, options, cancellationToken).ConfigureAwait(false);
-                    return OtherMmsis(after, target.Mmsi);
+                    return await ConformanceChecks.CheckOnceSettledAsync(stream, options, after => OtherMmsis(after, target.Mmsi), cancellationToken).ConfigureAwait(false);
                 }).ConfigureAwait(false);
 
                 await run.CheckAsync("A heartbeat doesn't end the call", async () =>
@@ -151,15 +149,6 @@ public static class AisProviderConformance
         CancellationToken cancellationToken)
     {
         await using var stream = await client.SubscribeAsync(subscribe, cancellationToken).ConfigureAwait(false);
-        return await stream.ReadForAsync(options.ObserveFor, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<IReadOnlyList<AisServerBatch>> SettleAndReadAsync(
-        AddinTestStream<AisServerBatch> stream,
-        AddinConformanceOptions options,
-        CancellationToken cancellationToken)
-    {
-        await stream.ReadForAsync(options.SettleTime, cancellationToken).ConfigureAwait(false);
         return await stream.ReadForAsync(options.ObserveFor, cancellationToken).ConfigureAwait(false);
     }
 

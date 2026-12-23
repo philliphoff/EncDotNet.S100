@@ -27,7 +27,7 @@ public sealed class OutOfProcGrpcPositionAddinTests
                 () => [tempDir],
                 trustStore,
                 UnverifiedAddinVerifier.Instance,
-                OutOfProcAddinOptions.Default);
+                SampleAddinCollection.HostOptions);
 
             manager.Refresh();
             var discovered = Assert.Single(manager.GetByCapability(AddinCapabilities.PositionProviderV1));
@@ -59,7 +59,7 @@ public sealed class OutOfProcGrpcPositionAddinTests
                 [new PositionProviderEntry { ProviderId = discovered.Id, Source = source, Priority = 50, StandbyMode = PositionStandbyMode.WakeOnFailover }]);
             aggregate.FixReceived += (_, fix) => gotFix.TrySetResult(fix);
 
-            var streamed = await gotFix.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            var streamed = await gotFix.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             Assert.Equal(discovered.Id, streamed.ProviderId);
             Assert.Equal(90.0, streamed.CourseOverGround!.Value.TotalDegrees, 4);
             Assert.Equal(10.2, streamed.SpeedOverGround!.Value.TotalKnots, 4);
@@ -93,7 +93,7 @@ public sealed class OutOfProcGrpcPositionAddinTests
             WriteManifest(addinDir, sampleDll, [AddinCapabilities.PositionProviderV1], "--position-only", "--no-unary-position");
             var manifestFile = Assert.Single(AddinDiscovery.Discover([tempDir], AddinCapabilities.PositionProviderV1));
 
-            await using var host = new OutOfProcAddinHost(manifestFile);
+            await using var host = new OutOfProcAddinHost(manifestFile, SampleAddinCollection.HostOptions);
             await host.StartAsync(ct);
 
             var source = new GrpcPositionSource(host, new Dictionary<string, string> { ["IntervalMs"] = "30" });

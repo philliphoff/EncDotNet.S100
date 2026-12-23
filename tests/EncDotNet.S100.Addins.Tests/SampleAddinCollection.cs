@@ -11,18 +11,23 @@ namespace EncDotNet.S100.Addins.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// On the Windows ARM CI runner the first start of the freshly built sample is slow: in the
-/// runs that timed out, the first add-ins took 5–33 seconds to answer their first gRPC call,
-/// while later starts in the same run were quick: a test that starts it three times took
-/// 1–2 seconds. Three test classes each started the sample at once, alongside the other test
-/// assemblies, so all of them paid that cost together and some passed the 15-second limit
+/// These tests check what the host and the add-in do, not how fast a busy computer does it,
+/// so they start the sample with <see cref="HostOptions"/> and wait for events with
+/// <see cref="WaitTimeout"/>, never with the production limits of 15 seconds
 /// (<see cref="OutOfProcAddinOptions.StartupTimeout"/> and
 /// <see cref="Ais.AisEndpointProbe.DefaultTimeout"/>).
 /// </para>
 /// <para>
+/// <c>dotnet test</c> runs one test assembly per core, and each runs several tests at once. On
+/// the Windows ARM CI runner, a new process and calls between processes then wait long for their
+/// turn, while tests that only compute take no longer than on the Linux ARM runner. Any start
+/// can be the slow one, not only the first: starts that take 1–2 seconds took over 15 in runs
+/// where the warm-up had already started both samples, and a test that takes no time at all
+/// once took 12.
+/// </para>
+/// <para>
 /// Running these tests in one collection keeps their starts from contending with each other,
-/// and the warm-up pays the first-start cost once, with its own explicit limit, so the tests
-/// keep the production limits.
+/// and the warm-up pays the higher first-start cost once.
 /// </para>
 /// </remarks>
 [CollectionDefinition(Name)]
@@ -32,22 +37,25 @@ public sealed class SampleAddinCollection : ICollectionFixture<SampleAddinWarmup
     public const string Name = "Sample add-in process";
 
     /// <summary>
-    /// How long a test waits for something that needs the sample to start, such as a restart:
-    /// longer than <see cref="OutOfProcAddinOptions.StartupTimeout"/> allows a start, so the
-    /// host's own limit decides whether a start was too slow, not the test's wait.
+    /// How long the sample may take to start: about four times the longest start seen on the
+    /// Windows ARM runner (33 seconds). It bounds a wait for the add-in's <c>READY</c> line and
+    /// first answer, so only a start that hangs takes this long.
     /// </summary>
-    public static readonly TimeSpan WaitTimeout = new OutOfProcAddinOptions().StartupTimeout + TimeSpan.FromSeconds(15);
+    public static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// How long a test waits for something that may need the sample to start, such as a restart:
+    /// longer than <see cref="StartupTimeout"/>, so a start that hangs is reported as one.
+    /// </summary>
+    public static readonly TimeSpan WaitTimeout = StartupTimeout + TimeSpan.FromSeconds(15);
+
+    /// <summary>The options for a host that starts a sample.</summary>
+    public static readonly OutOfProcAddinOptions HostOptions = new() { StartupTimeout = StartupTimeout };
 }
 
 /// <summary>Starts and stops each sample add-in once before the tests in <see cref="SampleAddinCollection"/>.</summary>
 public sealed class SampleAddinWarmup : IAsyncLifetime
 {
-    /// <summary>
-    /// How long the first start may take: well above the 33 seconds seen on the Windows ARM
-    /// runner, and waited on the add-in's <c>READY</c> line and first answer, not slept.
-    /// </summary>
-    public static readonly TimeSpan FirstStartTimeout = TimeSpan.FromMinutes(2);
-
     /// <inheritdoc />
     public async ValueTask InitializeAsync()
     {
@@ -70,7 +78,7 @@ public sealed class SampleAddinWarmup : IAsyncLifetime
                 Capabilities = [capability],
                 Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
             },
-            new OutOfProcAddinOptions { StartupTimeout = FirstStartTimeout });
+            SampleAddinCollection.HostOptions);
         await host.StartAsync(TestContext.Current.CancellationToken);
     }
 }

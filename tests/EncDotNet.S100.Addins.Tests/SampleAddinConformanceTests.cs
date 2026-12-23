@@ -18,7 +18,7 @@ public sealed class SampleAddinConformanceTests
         Config = new Dictionary<string, string> { ["IntervalMs"] = "20" },
         ObserveFor = TimeSpan.FromSeconds(1),
         SettleTime = TimeSpan.FromMilliseconds(500),
-        ResponseTimeout = TimeSpan.FromSeconds(10),
+        ResponseTimeout = SampleAddinCollection.WaitTimeout,
     };
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class SampleAddinConformanceTests
             Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll(sample), .. arguments],
             Capabilities = [.. capabilities],
             Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
-        });
+        }, SampleAddinCollection.HostOptions);
         try
         {
             await host.StartAsync(TestContext.Current.CancellationToken);

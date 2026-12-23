@@ -76,7 +76,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             Assert.Equal("sample.ais.simulator", manifestFile.Id);
             Assert.Equal("1.0.0", manifestFile.Version);
 
-            await using var host = new OutOfProcAddinHost(manifestFile);
+            await using var host = new OutOfProcAddinHost(manifestFile, SampleAddinCollection.HostOptions);
             Assert.True(AisEndpointProbe.IsAisProvider(await host.StartAsync(ct)));
             var entry = new AisProviderEntry
             {
@@ -212,7 +212,7 @@ public sealed class OutOfProcGrpcAisAddinTests
 
         await using var host = new OutOfProcAddinHost(
             manifest,
-            new OutOfProcAddinOptions
+            SampleAddinCollection.HostOptions with
             {
                 InitialRestartBackoff = TimeSpan.FromMilliseconds(100),
                 MaxConsecutiveRestarts = 3,

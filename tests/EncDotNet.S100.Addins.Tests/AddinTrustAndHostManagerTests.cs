@@ -252,6 +252,7 @@ public sealed class AddinTrustAndHostManagerTests : IDisposable
         await using var manager = new AddinHostManager(
             [addinsRoot.FullName],
             trustStore,
+            hostOptions: SampleAddinCollection.HostOptions,
             dataRootDirectory: dataRoot);
 
         // Discovery lists the add-in without running it.
