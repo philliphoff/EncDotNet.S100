@@ -66,8 +66,6 @@ public static partial class S158Part98Rules
     /// <summary>
     /// How many of the live S-158:98 checks this pack and
     /// <see cref="S158Part98ExchangeSetRules"/> implement together.
-    /// <c>98_4001</c> counts, although its S-104 half is <c>100_0227</c> and
-    /// <c>100_0231</c> of <see cref="S158Part100Hdf5Rules"/>.
     /// </summary>
     public static ValidationCatalogueCoverage CheckCoverage => LazyCheckCoverage.Value;
 
@@ -83,7 +81,7 @@ public static partial class S158Part98Rules
     /// <summary>
     /// Returns <paramref name="report"/> without the findings that
     /// <paramref name="datasetReport"/>, the reports of the same datasets' own
-    /// rule packs, already has: an S-111 grid outside ±180° or ±90°
+    /// rule packs, already has: an S-104 or S-111 grid outside ±180° or ±90°
     /// (<c>98_4001</c>) that <see cref="S158Part100Hdf5Rules"/> reports for the
     /// same feature instance as a bounding box (<c>100_0224</c>) or grid points
     /// (<c>100_0227</c>, <c>100_0231</c>) out of range.

@@ -1224,7 +1224,7 @@ var report = S158Part98Rules.Default.Run(
 | `98_3001` | Critical | S-102, S-104 or S-111 grids for the same scales that overlap by more than a cell |
 | `98_3003` | Critical | S-101 cells for the same scales that overlap by more than 5 m |
 | `98_3004` | Error | Areas of one S-102 or S-104 dataset on different vertical datums that overlap by more than a cell |
-| `98_4001` | Warning | S-111 grids that cross the 180° meridian or go past a pole |
+| `98_4001` | Warning | S-104 or S-111 grids that cross the 180° meridian or go past a pole |
 | `98_7001`, `98_7002` | Critical | An S-102 or S-104 vertical datum that isn't the ENC's sounding datum: of the whole dataset, or of each feature instance |
 | `98_7003` | Warning | S-102 depths inside land or unsurveyed areas of the largest-scale ENC |
 | `98_7004` | Warning | S-102 depths shoaler than the ENC's depth areas, soundings or `valueOfSounding` |

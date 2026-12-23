@@ -60,7 +60,7 @@ has been added since). The **Set** column says which rule set would hold it:
 | `98_3002` | Error | Coverages in `CATALOG.XML` or S-128 that overlap in area and time | All | No: `DatasetDiscoveryMetadata` lacks `temporalExtent`, and `DataCoverage` lacks `optimumDisplayScale` | X |
 | `98_3003` | Critical | Vector datasets that overlap by more than their specification allows, or 5 m | S-101 (see [section 5.4](#54-s-124-and-s-129-may-overlap)) | Yes: `DataCoverage` areas and scales | D |
 | `98_3004` | Error | Features in one dataset with different vertical datums that overlap by more than a cell | S-102, S-104 | No: needs the per-instance datum and extent | D |
-| `98_4001` | Warning | The grid's extent crosses the antimeridian or goes past a pole | S-104, S-111 | Yes. `S104-R-4.2` tests the S-104 grid points, not the cell edges. S-111 has no such rule. | D |
+| `98_4001` | Warning | The grid's extent crosses the antimeridian or goes past a pole | S-104, S-111 | In part. `100_0224`, `100_0227` and `100_0231` test a file's bounding box and grid points, not the cell edges. See section 11. | D |
 | `98_5001` | Error | A support file reference that leads into another product's or edition's files | All | Yes for references in the catalogue (`SupportedResources`, `RelativePath`). References inside datasets are read for S-101 only. | X |
 | `98_5002` | Error | A dataset support file that isn't plain text, JPEG 2000 or TIFF 6.0 | Not stated | Yes: `SupportFileDiscoveryMetadata.DataType` and the file | X |
 | `98_6001` | Error | The data server certificate's common name has the producer code | All | Yes: `CertificateEntry.Value` holds the X.509 certificate | X |
@@ -299,15 +299,12 @@ S-102 and S-111 packs. We recommend keeping them in `S158Part98Rules`:
 - They still run on each dataset in the set, including a set of one from an
   exchange set.
 
-`98_4001` partly repeats `S104-R-4.2`, which is an Error, so a rule for S-104 would
-report the same grid twice. S-111 has no extent rule. Implement `98_4001` for S-111
-only, and count `S104-R-4.2` as its S-104 half. If
-[#2191](https://github.com/philliphoff/EncDotNet.S100/issues/2191) adds an extent
-rule to the S-111 pack, count the check as covered by the two.
-
-[#2191](https://github.com/philliphoff/EncDotNet.S100/issues/2191) has since
-replaced `S104-R-4.2` and added such a rule:
-[section 11](#11-what-changed-in-the-implementation) says what that changed.
+`98_4001` partly repeated `S104-R-4.2`, which was an Error, so the proposal
+limited it to S-111. The S-158:100 rules of
+[#2191](https://github.com/philliphoff/EncDotNet.S100/issues/2191) have since
+replaced that rule and check both products' files. `98_4001` now covers S-104 and
+S-111, and its repeats are dropped:
+[section 11](#11-what-changed-in-the-implementation) says why.
 
 ## 7. Checks that need interpretation
 
@@ -368,7 +365,7 @@ The maintainer accepted every recommendation on 2026-12-22.
 | 5 | Whether to report checks that couldn't run | Yes: `ValidationReport.NotChecked` (§3.4) |
 | 6 | Whether S-57 cells count as ENCs | Not at first. The check list names S-101 only. A translated S-57 cell loads as `S101DatasetData`, so the set has to leave it out explicitly. The datum checks would be useful for S-57 with S-102, so revisit this after the first slice. |
 | 7 | When SoundCharts gets the checks | After `s100`, as a command and not on every load (§3.3) |
-| 8 | Whether to do the checks that the 2.0.0 draft deletes | `98_2001`: yes, it's a few lines. `98_4001`: for S-111 only, unless #2191 adds an extent rule there. `98_5001`: last. (§1) |
+| 8 | Whether to do the checks that the 2.0.0 draft deletes | `98_2001`: yes, it's a few lines. `98_4001`: for S-104 and S-111, without repeating what the #2191 rules report. (It was for S-111 only at first; the maintainer extended it on 2026-12-22.) `98_5001`: last. (§1) |
 
 ## 10. Slices
 
@@ -447,15 +444,14 @@ tile and two S-104 datasets for the same water.
   `98_7003` warning and a `98_7007` error. The protected test sets gain a
   `98_6002` error. A set with no other failing finding can still go from exit
   code 0 to 6.
-- **`98_4001` stays for S-111, without repeats.** The S-158:100 Part 10c rules
-  (`S158Part100Hdf5Rules`) now report an S-104 or S-111 file whose bounding box or
-  grid points are out of range (`100_0224`, `100_0227` and `100_0231`), and
-  `S104-R-4.2` is gone. They don't cover `98_4001` fully: they don't run on the
-  S-111 datasets of an exchange set, and don't report a grid whose cells pass
-  180° when its points don't. So the rule stays, and
+- **`98_4001` covers S-104 and S-111, without repeats.** The S-158:100 Part 10c
+  rules (`S158Part100Hdf5Rules`) now report a file whose bounding box or grid
+  points are out of range (`100_0224`, `100_0227` and `100_0231`), and
+  `S104-R-4.2` is gone. They don't cover `98_4001` fully: `s100 validate` doesn't
+  run them on the grids of an exchange set, and they don't report a grid whose
+  cells pass 180° when its points don't. So the rule stays, for both products, and
   `S158Part98Rules.WithoutRepeats` drops its finding when the file's own report
-  has the same fault. An S-104 grid out of range in an exchange set is still not
-  reported.
+  has the same fault.
 - **`98_2001` and `100_0222` both read `dataDynamicity`** and both stay.
   `100_0222` reports a code that S-104 doesn't allow. `98_2001` reports one that
   doesn't suit water level adjustment, such as 1 (observation), which S-104

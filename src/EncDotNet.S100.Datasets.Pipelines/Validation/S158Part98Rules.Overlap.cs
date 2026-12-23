@@ -162,23 +162,22 @@ public static partial class S158Part98Rules
         });
 
     /// <summary>
-    /// S-158:98 <c>98_4001</c>: an S-111 grid's cells don't cross the 180°
-    /// meridian or go past a pole.
+    /// S-158:98 <c>98_4001</c>: an S-104 or S-111 grid's cells don't cross
+    /// the 180° meridian or go past a pole.
     /// </summary>
     /// <remarks>
-    /// The checks of an S-104 file report this (<c>100_0227</c> and
-    /// <c>100_0231</c> in <see cref="S158Part100Hdf5Rules"/>). They also run on
-    /// an S-111 file, but not on an exchange set, and they look at the grid's
-    /// points rather than the edges of its cells; <see cref="WithoutRepeats"/>
-    /// drops what both report. Grids in a projected CRS aren't checked, because
+    /// The checks of a file (<see cref="S158Part100Hdf5Rules"/>) report a grid
+    /// whose points are out of range too, but not one where only the edges of
+    /// its cells are, and they don't run on the grids of an exchange set.
+    /// <see cref="WithoutRepeats"/> drops what both report. Grids in a projected CRS aren't checked, because
     /// their coordinates aren't degrees.
     /// </remarks>
     public static IValidationRule<InteroperabilityDatasetSet> GridWithinWorld { get; } = Rule(
-        "98_4001", "A surface current grid stays within ±180° longitude and ±90° latitude",
+        "98_4001", "A water level or surface current grid stays within ±180° longitude and ±90° latitude",
         run =>
         {
             const double tolerance = 1e-6;
-            foreach (var dataset in run.Index.OfProducts("S-111"))
+            foreach (var dataset in run.Index.OfProducts("S-104", "S-111"))
             {
                 foreach (var grid in dataset.Grids.Where(g => g.Grid.IsGeographic))
                 {

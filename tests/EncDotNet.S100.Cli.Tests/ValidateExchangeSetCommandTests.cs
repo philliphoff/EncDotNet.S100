@@ -110,6 +110,33 @@ public sealed class ValidateExchangeSetCommandTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("S-104", 179.95, true)] // Grid points past 180°
+    [InlineData("S-104", 179.904, true)] // Only the edge of the last cells
+    [InlineData("S-104", 179.9, false)] // Up to 180°
+    [InlineData("S-111", 179.95, true)]
+    [InlineData("S-111", 179.9, false)]
+    public void Validate_reports_a_grid_past_180_degrees_in_an_exchange_set(string product, double west, bool reported)
+    {
+        var set = new ConformantExchangeSet();
+        var path = $"{product}/DATASET_FILES/{product[2..]}ZZ00_GRID.h5";
+        set.Files[path] = OutOfRangeGrids.Write(product, west);
+        set.AddDataset(path, product, "newDataset", 1, 0, "2026-11-02");
+
+        var (_, stdout) = RunCapturingStdout(["validate", WriteSet(set, "S100_ROOT", "folder"), "--format", "json"]);
+
+        // An exchange set's grids aren't checked with their own rule packs, so nothing else says it.
+        using var doc = JsonDocument.Parse(stdout);
+        var findings = doc.RootElement.GetProperty("validation").GetProperty("findings").EnumerateArray()
+            .Where(f => f.GetProperty("ruleId").GetString() == "S158-98-98_4001").ToList();
+        Assert.Equal(reported ? 1 : 0, findings.Count);
+        Assert.All(findings, f => Assert.Equal($"{product[2..]}ZZ00_GRID.h5", f.GetProperty("datasetId").GetString()));
+        Assert.DoesNotContain(
+            doc.RootElement.GetProperty("validation").GetProperty("notChecked").EnumerateArray(),
+            n => n.GetProperty("ruleId").GetString() == "S158-98-98_4001"
+                && n.GetProperty("datasetIds").EnumerateArray().Any(d => d.GetString() == $"{product[2..]}ZZ00_GRID.h5"));
+    }
+
     [Fact]
     public void Validate_reports_the_name_of_the_folder_that_should_be_S100_ROOT()
     {

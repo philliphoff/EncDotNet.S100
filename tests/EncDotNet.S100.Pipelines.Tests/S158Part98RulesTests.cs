@@ -253,11 +253,12 @@ public sealed class S158Part98RulesTests
     [InlineData(179.9, false)]
     [InlineData(179.95, true)]
     [InlineData(-180.05, true)]
-    public void Current_grids_stay_within_180_degrees(double west, bool reported)
+    public void Grids_stay_within_180_degrees(double west, bool reported)
     {
-        var report = Check(S111("currents", (_, _) => 1, west: west));
-
-        Assert.Equal(reported ? 1 : 0, Of(report, "98_4001").Count);
+        foreach (var grid in new[] { S111("currents", (_, _) => 1, west: west), S104("levels", (_, _) => 1, west: west) })
+        {
+            Assert.Equal(reported ? 1 : 0, Of(Check(grid), "98_4001").Count);
+        }
     }
 
     [Theory]
@@ -272,10 +273,14 @@ public sealed class S158Part98RulesTests
     // Only the last column's cells cross 180°, so 100_0231 is about something else.
     [InlineData(179.904, "100_0231", false)]
     [InlineData(179.904, "100_0224", true)]
+    // The same for water levels.
+    [InlineData(179.95, "100_0231", true, "levels", "/WaterLevel/WaterLevel.01")]
+    [InlineData(-180.05, "100_0227", true, "levels", "/WaterLevel/WaterLevel.01")]
+    [InlineData(179.904, "100_0231", false, "levels", "/WaterLevel/WaterLevel.01")]
     public void A_grid_out_of_range_that_the_file_checks_report_is_not_repeated(
         double west, string checkId, bool repeat, string dataset = "currents", string feature = "/SurfaceCurrent/SurfaceCurrent.01")
     {
-        var report = Check(S111("currents", (_, _) => 1, west: west));
+        var report = Check(dataset == "levels" ? S104("levels", (_, _) => 1, west: west) : S111("currents", (_, _) => 1, west: west));
         Single(report, "98_4001");
         var file = new ValidationReport(
             [
@@ -685,7 +690,7 @@ public sealed class S158Part98RulesTests
         ],
     });
 
-    private static InteroperabilityDataset S104(string id, Func<int, int, float?> level, int dynamicity = 5, DateTime? start = null)
+    private static InteroperabilityDataset S104(string id, Func<int, int, float?> level, int dynamicity = 5, DateTime? start = null, double west = West)
     {
         var source = new S104CoverageSource(new S104Dataset
         {
@@ -698,12 +703,13 @@ public sealed class S158Part98RulesTests
                 .. Enumerable.Range(0, 2).Select(step => new WaterLevelCoverage
                 {
                     OriginLatitude = South + (Step / 2),
-                    OriginLongitude = West + (Step / 2),
+                    OriginLongitude = west + (Step / 2),
                     SpacingLatitudinal = Step,
                     SpacingLongitudinal = Step,
                     NumPointsLatitudinal = Size,
                     NumPointsLongitudinal = Size,
                     TimePoint = (start ?? T0).AddHours(step),
+                    GroupPath = "/WaterLevel/WaterLevel.01",
                     Values = [.. Cells().Select(c => new WaterLevelValue(level(c.Row, c.Column) ?? S104CoverageSource.FillValue, 0))],
                 }),
             ],
