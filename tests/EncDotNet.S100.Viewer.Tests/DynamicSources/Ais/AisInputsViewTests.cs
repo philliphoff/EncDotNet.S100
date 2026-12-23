@@ -260,6 +260,8 @@ public sealed class AisInputsViewTests
             new LiveFeedSource(Guid.NewGuid(), "AIS targets", AisSource.Id),
             new LiveFeedSource(Guid.NewGuid(), "Buoys", "ndbc"),
         ]);
+        // The panel dispatches inline, so the indexing worker must not be raising changes while it is built and shown.
+        await library.WhenIdle();
         using var list = context.CreateList();
         using var panel = TestLibrary.Panel(
             library, new RecordingLibraryImporter(), new FakeLibraryLoader(), new FakeLibraryDownloader(), action => action(), coalesce: action => action(),

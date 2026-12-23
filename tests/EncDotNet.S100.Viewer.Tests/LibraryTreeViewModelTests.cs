@@ -1,6 +1,8 @@
+using Avalonia.Threading;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -83,6 +85,71 @@ public sealed class LibraryTreeViewModelTests : IDisposable
         _downloader.Progress = null;
         tree.RefreshDownloadStatus();
         Assert.Null(node.DownloadStatus);
+    }
+
+    [AvaloniaFact]
+    public async Task A_change_from_another_thread_while_the_tree_is_created_waits_for_its_dispatcher()
+    {
+        // The indexing worker raises Changed on its own thread, possibly while the
+        // constructor enumerates Nodes. Dispatched inline there, it changes them
+        // under the enumeration ("Collection was modified").
+        using var context = new LibraryTestContext();
+        using var library = context.CreateService(new CollectionIndexer([new ForecastIndexer()]));
+        library.Initialize();
+        library.AddCollection("First", [new S100ForecastFeedSource(
+            Guid.NewGuid(), null, new Uri("https://example.test/models/"), [new ForecastModel("cbofs", "Chesapeake Bay", 6, 48)])]);
+        await library.WhenIdle();
+
+        // The tree reads its clock while it enumerates the nodes for their counts.
+        var time = new CallbackTime(() => RunOnOtherThread(() => library.AddCollection("Second", [])));
+        var download = new TestLibrary(library, _loader, _downloader).Download;
+        using var tree = new LibraryTreeViewModel(
+            library, new RecordingLibraryImporter(), new LibraryNodeStatus(_downloader, download, sync: null, feedHealth: null, time),
+            timeFormat: null, UiThread.RunOrPost, TimeProvider.System, identities: null, openKeys: null);
+
+        Assert.True(time.WasRead);
+        Assert.Equal(["First"], tree.Nodes.Select(n => n.Name));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["First", "Second"], tree.Nodes.Select(n => n.Name));
+    }
+
+    /// <summary>Runs <paramref name="action"/> to its end on a thread of its own, holding up the caller.</summary>
+    private static void RunOnOtherThread(Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() => failure = Record.Exception(action));
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "The change waited for the thread it was raised under.");
+        Assert.Null(failure);
+    }
+
+    /// <summary>The system clock, which runs an action the first time it is read.</summary>
+    private sealed class CallbackTime(Action onFirstRead) : TimeProvider
+    {
+        public bool WasRead { get; private set; }
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            if (!WasRead)
+            {
+                WasRead = true;
+                onFirstRead();
+            }
+
+            return base.GetUtcNow();
+        }
+    }
+
+    /// <summary>Indexes a forecast feed as no runs.</summary>
+    private sealed class ForecastIndexer : ICollectionSourceIndexer
+    {
+        public bool CanIndex(CollectionSource source) => source is S100ForecastFeedSource;
+
+        public ValueTask<string?> GetFingerprintAsync(CollectionSource source, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<string?>(null);
+
+        public ValueTask<SourceIndex> IndexAsync(CollectionSource source, IProgress<IndexProgress>? progress, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new SourceIndex(source.Id, DateTimeOffset.UtcNow, null, [], []));
     }
 
     /// <summary>Indexes two online cells with a stated layout.</summary>
