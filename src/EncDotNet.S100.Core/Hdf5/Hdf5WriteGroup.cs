@@ -179,6 +179,16 @@ public sealed class Hdf5WriteGroup
         return this;
     }
 
+    /// <summary>Removes a dataset, if the group has one with the name.</summary>
+    /// <param name="name">The dataset's name.</param>
+    /// <returns>This group.</returns>
+    public Hdf5WriteGroup RemoveDataset(string name)
+    {
+        ValidateName(name);
+        _datasets.Remove(name);
+        return this;
+    }
+
     /// <summary>Adds or replaces a one-dimensional string dataset.</summary>
     /// <param name="name">The dataset's name, without a <c>/</c>.</param>
     /// <param name="values">The strings, written as variable-length UTF-8.</param>

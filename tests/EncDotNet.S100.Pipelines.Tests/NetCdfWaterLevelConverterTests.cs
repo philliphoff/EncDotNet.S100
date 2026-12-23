@@ -1,9 +1,9 @@
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104;
-using EncDotNet.S100.Datasets.S104.Validation;
 using EncDotNet.S100.Datasets.S104.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.TestSupport;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Pipelines.Tests;
@@ -73,7 +73,7 @@ public sealed class NetCdfWaterLevelConverterTests : IDisposable
 
         Assert.True(increasing > 100);
         Assert.True(unknownNearDry > 2, "Nodes next to the point dry at step 1 have no trend at step 0.");
-        Assert.True(S104DatasetRules.Default.Run(dataset).IsValid);
+        Assert.True(S104FileReport.Of(dataset).IsValid);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class NetCdfWaterLevelConverterTests : IDisposable
         Assert.Equal(IssueTimeSource.ForecastReferenceTime, result.IssueTimeSource);
         Assert.Equal(("20261024", "180000Z"), (dataset.IssueDate, dataset.IssueTime));
 
-        var report = S104DatasetRules.Default.Run(S104DatasetReaderRoundTrip(dataset));
+        var report = S104FileReport.Of(S104DatasetReaderRoundTrip(dataset));
         Assert.Empty(report.Findings);
     }
 
@@ -410,7 +410,7 @@ public sealed class NetCdfWaterLevelConverterTests : IDisposable
         Assert.Equal(S104GriddedWriter.HeightFillValue, readBack.Coverages[4].Values[^1].Height);
         Assert.Equal(WaterLevel(2, 3, 4) + offset, readBack.Coverages[4].Values[(2 * 6) + 3].Height, 4);
         Assert.Equal(shifted.MethodWaterLevelProduct, readBack.MethodWaterLevelProduct);
-        Assert.Empty(S104DatasetRules.Default.Run(readBack).Findings);
+        Assert.Empty(S104FileReport.Of(readBack).Findings);
     }
 
     [Theory]
@@ -457,7 +457,7 @@ public sealed class NetCdfWaterLevelConverterTests : IDisposable
         }
 
         Assert.True(moved > 100 && filled > 0, $"{moved} moved, {filled} filled");
-        Assert.Empty(S104DatasetRules.Default.Run(S104DatasetReaderRoundTrip(shifted)).Findings);
+        Assert.Empty(S104FileReport.Of(S104DatasetReaderRoundTrip(shifted)).Findings);
     }
 
     [Theory]

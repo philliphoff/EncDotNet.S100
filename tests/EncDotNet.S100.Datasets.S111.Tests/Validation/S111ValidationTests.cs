@@ -82,55 +82,12 @@ public class S111ValidationTests
         var report = S111SurfaceCurrentRules.Default.Run(dataset);
 
         Assert.True(report.IsValid, $"Expected clean dataset to be valid; got: {string.Join("; ", report.Findings.Select(f => f.Message))}");
-        Assert.Equal(10, report.RulesEvaluated); // 8 normative + 2 PROJ surrogates
+        Assert.Equal(7, report.RulesEvaluated); // 5 normative + 2 PROJ surrogates
         Assert.Equal(0, report.RulesWithFindings);
         Assert.Empty(report.Findings);
     }
 
-    // ----- R-1.1: Values length matches shape -----
-
-    [Fact]
-    public void R1_1_Fires_When_Values_Length_Mismatches_Shape()
-    {
-        var coverage = MakeCoverage(rows: 2, cols: 3, values: FillValues(5, 1.0f, 45.0f));
-        var dataset = MakeDataset(coverages: coverage);
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        var r11 = report.Findings.Where(f => f.RuleId == "S111-R-1.1").ToList();
-        Assert.Single(r11);
-        Assert.Equal(ValidationSeverity.Error, r11[0].Severity);
-        Assert.Equal("/SurfaceCurrent/SurfaceCurrent.01", r11[0].RelatedFeatureId);
-        Assert.Contains("expected", r11[0].Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void R1_1_Does_Not_Fire_When_Shape_Matches()
-    {
-        var coverage = MakeCoverage(rows: 2, cols: 3, values: FillValues(6, 1.0f, 45.0f));
-        var dataset = MakeDataset(coverages: coverage);
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S111-R-1.1");
-    }
-
     // ----- R-2.1: TimePoint monotonicity + cadence (folded) -----
-
-    [Fact]
-    public void R2_1_Fires_On_Non_Increasing_TimePoints()
-    {
-        var c1 = MakeCoverage(timePoint: BaseTime);
-        var c2 = MakeCoverage(timePoint: BaseTime); // equal — not strictly increasing
-        var dataset = MakeDataset(coverages: new[] { c1, c2 });
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        var r21 = report.Findings.Where(f => f.RuleId == "S111-R-2.1").ToList();
-        Assert.Single(r21);
-        Assert.Equal(ValidationSeverity.Warning, r21[0].Severity);
-        Assert.EndsWith("#timePoint", r21[0].RelatedFeatureId);
-    }
 
     [Fact]
     public void R2_1_Does_Not_Fire_When_TimePoints_Strictly_Increase_With_Steady_Cadence()
@@ -143,23 +100,6 @@ public class S111ValidationTests
         var report = S111SurfaceCurrentRules.Default.Run(dataset);
 
         Assert.DoesNotContain(report.Findings, f => f.RuleId == "S111-R-2.1");
-    }
-
-    [Fact]
-    public void R2_1_Emits_Only_One_Finding_On_Multiple_Monotonicity_Violations()
-    {
-        // Descending sequence — every step violates; rule should early-return after first.
-        var c1 = MakeCoverage(timePoint: BaseTime.AddHours(5));
-        var c2 = MakeCoverage(timePoint: BaseTime.AddHours(3));
-        var c3 = MakeCoverage(timePoint: BaseTime.AddHours(2));
-        var c4 = MakeCoverage(timePoint: BaseTime.AddHours(1));
-        var dataset = MakeDataset(coverages: new[] { c1, c2, c3, c4 });
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        var r21 = report.Findings.Where(f => f.RuleId == "S111-R-2.1").ToList();
-        Assert.Single(r21);
-        Assert.Contains("index 1", r21[0].Message);
     }
 
     [Fact]
@@ -313,7 +253,7 @@ public class S111ValidationTests
     }
 
     [Fact]
-    public void R4_1_Fires_When_Speed_Is_Negative()
+    public void R4_1_Leaves_Negative_Speeds_To_The_File_Rules()
     {
         var bad = new[]
         {
@@ -326,7 +266,7 @@ public class S111ValidationTests
 
         var report = S111SurfaceCurrentRules.Default.Run(dataset);
 
-        Assert.Single(report.Findings, f => f.RuleId == "S111-R-4.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S111-R-4.1");
     }
 
     [Fact]
@@ -366,82 +306,6 @@ public class S111ValidationTests
         Assert.DoesNotContain(report.Findings, f => f.RuleId == "S111-R-4.1");
     }
 
-    // ----- R-4.2: Direction in [0, 360) (half-open) -----
-
-    [Fact]
-    public void R4_2_Fires_When_Direction_Equals_360()
-    {
-        // 360.0 is the spec wrap-around boundary and must be reported as invalid.
-        var values = new[]
-        {
-            new SurfaceCurrentValue(1.0f, 0.0f),
-            new SurfaceCurrentValue(1.0f, 360.0f),
-            new SurfaceCurrentValue(1.0f, 180.0f),
-            new SurfaceCurrentValue(1.0f, 270.0f),
-        };
-        var dataset = MakeDataset(coverages: MakeCoverage(values: values));
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        var r42 = report.Findings.Where(f => f.RuleId == "S111-R-4.2").ToList();
-        Assert.Single(r42);
-        Assert.Equal(ValidationSeverity.Error, r42[0].Severity);
-        Assert.Equal("/SurfaceCurrent/SurfaceCurrent.01", r42[0].RelatedFeatureId);
-        // The reported worst value is the offending 360, not the zero seed.
-        Assert.Contains("worst observed: 360°", r42[0].Message);
-    }
-
-    [Fact]
-    public void R4_2_Fires_When_Direction_Is_Negative()
-    {
-        var values = new[]
-        {
-            new SurfaceCurrentValue(1.0f, -10.0f),
-            new SurfaceCurrentValue(1.0f, 90.0f),
-            new SurfaceCurrentValue(1.0f, 180.0f),
-            new SurfaceCurrentValue(1.0f, 270.0f),
-        };
-        var dataset = MakeDataset(coverages: MakeCoverage(values: values));
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        Assert.Single(report.Findings, f => f.RuleId == "S111-R-4.2");
-    }
-
-    [Fact]
-    public void R4_2_Does_Not_Fire_For_Boundaries_0_And_Almost_360()
-    {
-        var values = new[]
-        {
-            new SurfaceCurrentValue(1.0f, 0.0f),
-            new SurfaceCurrentValue(1.0f, 359.999f),
-            new SurfaceCurrentValue(1.0f, 90.0f),
-            new SurfaceCurrentValue(1.0f, 180.0f),
-        };
-        var dataset = MakeDataset(coverages: MakeCoverage(values: values));
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S111-R-4.2");
-    }
-
-    [Fact]
-    public void R4_2_Skips_NoData_NaN_And_Infinity_Directions()
-    {
-        var values = new[]
-        {
-            new SurfaceCurrentValue(1.0f, NoData),
-            new SurfaceCurrentValue(1.0f, float.NaN),
-            new SurfaceCurrentValue(1.0f, float.PositiveInfinity),
-            new SurfaceCurrentValue(1.0f, 90.0f),
-        };
-        var dataset = MakeDataset(coverages: MakeCoverage(values: values));
-
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
-
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S111-R-4.2");
-    }
-
     // ----- GroupPath propagation across multiple coverages -----
 
     [Fact]
@@ -460,7 +324,7 @@ public class S111ValidationTests
             timePoint: BaseTime.AddHours(1),
             values: new[]
             {
-                new SurfaceCurrentValue(1.0f, 400.0f), // out-of-range direction
+                new SurfaceCurrentValue(100.0f, 90.0f), // out-of-range speed
                 new SurfaceCurrentValue(1.0f, 90.0f),
                 new SurfaceCurrentValue(1.0f, 90.0f),
                 new SurfaceCurrentValue(1.0f, 90.0f),
@@ -470,11 +334,9 @@ public class S111ValidationTests
 
         var report = S111SurfaceCurrentRules.Default.Run(dataset);
 
-        var r41 = Assert.Single(report.Findings, f => f.RuleId == "S111-R-4.1");
-        Assert.Equal("/SurfaceCurrent/SurfaceCurrent.01", r41.RelatedFeatureId);
-
-        var r42 = Assert.Single(report.Findings, f => f.RuleId == "S111-R-4.2");
-        Assert.Equal("/SurfaceCurrent/SurfaceCurrent.02", r42.RelatedFeatureId);
+        Assert.Equal(
+            ["/SurfaceCurrent/SurfaceCurrent.01", "/SurfaceCurrent/SurfaceCurrent.02"],
+            report.Findings.Where(f => f.RuleId == "S111-R-4.1").Select(f => f.RelatedFeatureId));
     }
 
     [Fact]
@@ -482,14 +344,14 @@ public class S111ValidationTests
     {
         var coverage = MakeCoverage(
             rows: 2, cols: 3,
-            values: FillValues(5, 1.0f, 90.0f),
+            values: FillValues(6, 200.0f, 90.0f),
             groupPath: null);
         var dataset = MakeDataset(coverages: coverage);
 
         var report = S111SurfaceCurrentRules.Default.Run(dataset);
 
-        var r11 = Assert.Single(report.Findings, f => f.RuleId == "S111-R-1.1");
-        Assert.Equal("/SurfaceCurrent", r11.RelatedFeatureId);
+        var r41 = Assert.Single(report.Findings, f => f.RuleId == "S111-R-4.1");
+        Assert.Equal("/SurfaceCurrent", r41.RelatedFeatureId);
     }
 
     // ----- Validate() helper -----
@@ -503,25 +365,9 @@ public class S111ValidationTests
     // ----- R-1.3 / R-1.4: dataOffsetCode (Table 12-2 row 14, §7.9) -----
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(0)]
-    public void R1_3_Flags_A_Cell_Corner_Other_Than_Lower_Left(int code)
-    {
-        var dataset = WithOffsetCode(code, MakeCoverage());
-
-        var finding = Assert.Single(S111SurfaceCurrentRules.Default.Run(dataset).Findings);
-
-        Assert.Equal("S111-R-1.3", finding.RuleId);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
-        Assert.Contains($"dataOffsetCode {code}", finding.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
     [InlineData(null)]
     [InlineData(1)]
-    public void R1_3_And_R1_4_Accept_The_Default_Convention(int? code)
+    public void R1_4_Accepts_The_Default_Convention(int? code)
     {
         var report = S111SurfaceCurrentRules.Default.Run(WithOffsetCode(code, MakeCoverage()));
 
@@ -565,18 +411,6 @@ public class S111ValidationTests
         Assert.All(report.Findings, f => Assert.Equal(ValidationSeverity.Info, f.Severity));
         Assert.Equal(["/SurfaceCurrent/SurfaceCurrent.01", "/SurfaceCurrent/SurfaceCurrent.02"], report.Findings.Select(f => f.RelatedFeatureId));
         Assert.False(report.Fails(strict: true));
-    }
-
-    [Fact]
-    public void R1_1_Mentions_The_Reduced_Shape_When_Code5_Is_Declared()
-    {
-        var coverage = MakeCoverage(rows: 3, cols: 3, values: FillValues(4, speedKnots: 2.0f, direction: 90.0f));
-
-        var finding = Assert.Single(
-            S111SurfaceCurrentRules.Default.Run(WithOffsetCode(5, coverage)).Findings,
-            f => f.RuleId == "S111-R-1.1");
-
-        Assert.Contains("With dataOffsetCode 5", finding.Message, StringComparison.Ordinal);
     }
 
     private static S111Dataset WithOffsetCode(int? code, params SurfaceCurrentCoverage[] coverages) => new()

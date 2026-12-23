@@ -57,7 +57,7 @@ public sealed class DatasetQuirks
         {
             if (datum.Code is { } code)
             {
-                root.SetAttribute("verticalDatum", code);
+                root.SetAttribute("verticalDatum", (ushort)code);
             }
             else
             {
@@ -90,7 +90,8 @@ public sealed class DatasetQuirks
         {
             if (group.Attributes.TryGetValue(bound, out var value) && value is float or double)
             {
-                group.SetAttribute(bound, Longitude(Convert.ToDouble(value, CultureInfo.InvariantCulture)));
+                // S-100 Part 10c Tables 10c-6 and 10c-12: 32-bit floats.
+                group.SetAttribute(bound, (float)Longitude(Convert.ToDouble(value, CultureInfo.InvariantCulture)));
             }
         }
     }

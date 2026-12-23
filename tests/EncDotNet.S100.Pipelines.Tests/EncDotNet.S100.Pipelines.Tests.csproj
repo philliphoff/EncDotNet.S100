@@ -21,6 +21,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\_shared\S102FileReport.cs" Link="TestSupport\S102FileReport.cs" />
+    <Compile Include="..\_shared\S104FileReport.cs" Link="TestSupport\S104FileReport.cs" />
+    <Compile Include="..\_shared\S111FileReport.cs" Link="TestSupport\S111FileReport.cs" />
     <Compile Include="..\_shared\MapsuiDependencyClosure.cs" Link="TestSupport\MapsuiDependencyClosure.cs" />
     <Compile Include="..\_shared\TestContentKinds.cs" Link="TestSupport\TestContentKinds.cs" />
     <Compile Include="..\_shared\TestLuaEngine.cs" Link="TestSupport\TestLuaEngine.cs" />

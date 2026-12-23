@@ -1710,7 +1710,8 @@ the rule packs implement instead (see [List the implemented checks](#list-the-im
 **A dataset file** is checked against its product specification's rule pack.
 Each finding has a rule id that traces to the specification (for example
 `S127-R-2.1`) or to the IHO check it implements (`S158-101-101_1226` for an
-S-101 cell, `S58-1504a` for an S-57 cell), a severity, a message, and, where the rule can locate the
+S-101 cell, `S158-100-100_0199` for an S-102, S-104 or S-111 file, `S58-1504a`
+for an S-57 cell), a severity, a message, and, where the rule can locate the
 problem, a feature id or position. The severities, from most to least severe,
 are `critical`, `error`, `warning` and `info`. The first three are the check
 classes of IHO S-58 and S-158. The result depends only on the dataset,
@@ -1836,12 +1837,14 @@ catalogue's live checks the pack implements, by class:
 │ S-158:101 Ed 1.1.0 │ S101DatasetRules            │   71 / 71 │ 214 / 214 │ 106 / 106 │ 391 / 391 │
 │ S-158:100 Ed 1.0.0 │ S158Part100Rules            │  69 / 127 │    0 / 18 │     0 / 6 │  69 / 151 │
 │ S-158:100 Ed 1.0.0 │ S158Part100GmlRules         │   13 / 14 │     5 / 5 │     4 / 4 │   22 / 23 │
+│ S-158:100 Ed 1.0.0 │ S158Part100Hdf5Rules        │   44 / 45 │    5 / 10 │   11 / 11 │   60 / 66 │
 │ S-158:100 Ed 1.0.0 │ S158Part100ExchangeSetRules │   17 / 19 │   40 / 48 │     2 / 2 │   59 / 69 │
 ╰────────────────────┴─────────────────────────────┴───────────┴───────────┴───────────┴───────────╯
 Implemented / live checks of each class in the catalogue.
 Not implemented in S-58: 1518a, 1518b
 Not implemented in S-158:100 (S158Part100Rules): 82 checks (--format json lists them)
 Not implemented in S-158:100 (S158Part100GmlRules): 100_0164
+Not implemented in S-158:100 (S158Part100Hdf5Rules): 100_0186, 100_0187, 100_0192, 100_0193, 100_0194, 100_0235
 Not implemented in S-158:100 (S158Part100ExchangeSetRules): 100_0256, 100_0257, 100_0264, 100_0265, 100_0282, 100_0285, 100_0290, 100_0291, 100_0296, 100_0299
 ```
 
@@ -1849,8 +1852,9 @@ The S-58 row counts every S-58 pack: the per-cell checks, the exchange-set
 checks and the update and encoding checks. S-158:100 has a row for each pack:
 `S158Part100Rules` counts the checks S-158:101 §5 applies to an S-101 dataset,
 `S158Part100GmlRules` those of Part 10b, which every GML product's pack runs,
-and `S158Part100ExchangeSetRules` those of Parts 15 and 17, which apply to
-every exchange set. A check another rule already reports counts as
+`S158Part100Hdf5Rules` those of Part 10c, for S-102, S-104 and S-111 files, and
+`S158Part100ExchangeSetRules` those of Parts 15 and 17, which apply to every
+exchange set. A check another rule already reports counts as
 implemented. With `--format json` the report is a `catalogues`
 array with each catalogue's `standard`, `edition`, `rulePack`,
 `implemented`, `total`, `classes` (`severity`, `implemented`, `total`) and

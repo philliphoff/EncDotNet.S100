@@ -2,9 +2,9 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S111;
-using EncDotNet.S100.Datasets.S111.Validation;
 using EncDotNet.S100.Datasets.S111.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.TestSupport;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Pipelines.Tests;
@@ -76,7 +76,7 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
         Assert.Equal(("20261024", "180000Z"), (dataset.IssueDate, dataset.IssueTime));
 
         var read = RoundTrip(dataset);
-        Assert.Empty(S111SurfaceCurrentRules.Default.Run(read).Findings);
+        Assert.Empty(S111FileReport.Of(read).Findings);
         Assert.Equal(value.Speed, read.Coverages[4].Values[(2 * 6) + 3].Speed);
         Assert.Equal(S111GriddedWriter.FillValue, read.Coverages[4].Values[^1].Speed);
     }
@@ -95,7 +95,7 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
         Assert.Equal(Knots(0, 0, 0, depthIndex: 2), result.Gridded().Coverages[0].Values[0].Speed, 0.0051);
         Assert.Contains("level 10 m below the sea surface", result.Gridded().MethodCurrentsProduct);
         Assert.EndsWith("(SoundCharts for ArcGIS). Not an official product; not for navigation.", result.Gridded().MethodCurrentsProduct);
-        Assert.Empty(S111SurfaceCurrentRules.Default.Run(RoundTrip(result.Gridded())).Findings);
+        Assert.Empty(S111FileReport.Of(RoundTrip(result.Gridded())).Findings);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
         Assert.All(dataset.Coverages, c => Assert.Equal((50.1, -1.3, 2, 3), (Math.Round(c.OriginLatitude, 5), Math.Round(c.OriginLongitude, 5), c.NumPointsLatitudinal, c.NumPointsLongitudinal)));
         Assert.Equal(Math.Round(Knots(1, 2, 3), 2), dataset.Coverages[1].Values[0].Speed, 4);
         Assert.Equal(Math.Round(Knots(2, 4, 3), 2), dataset.Coverages[1].Values[(1 * 3) + 2].Speed, 4);
-        Assert.Empty(S111SurfaceCurrentRules.Default.Run(RoundTrip(dataset)).Findings);
+        Assert.Empty(S111FileReport.Of(RoundTrip(dataset)).Findings);
     }
 
     [Fact]

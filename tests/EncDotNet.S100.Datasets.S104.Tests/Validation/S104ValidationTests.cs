@@ -78,104 +78,8 @@ public class S104ValidationTests
         var report = S104DatasetRules.Default.Run(dataset);
 
         Assert.True(report.IsValid, $"Expected clean dataset to be valid; got: {string.Join(", ", report.Findings.Select(f => f.RuleId))}");
-        Assert.Equal(11, report.RulesEvaluated);
+        Assert.Equal(6, report.RulesEvaluated);
         Assert.Equal(0, report.RulesWithFindings);
-    }
-
-    // ----- R-1.1 -----
-
-    [Fact]
-    public void R1_1_Fires_When_Values_Length_Mismatches_Shape()
-    {
-        var coverage = MakeCoverage(rows: 2, cols: 3, values: FillHeights(5, 1.5f));
-        var dataset = MakeDataset(coverages: coverage);
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-1.1");
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal(coverage.GroupPath, f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void R1_1_Does_Not_Fire_When_Shape_Matches()
-    {
-        var coverage = MakeCoverage(rows: 2, cols: 3, values: FillHeights(6, 1.5f));
-        var dataset = MakeDataset(coverages: coverage);
-
-        var report = S104DatasetRules.Default.Run(dataset);
-        Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-1.1");
-    }
-
-    // ----- R-1.2 -----
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(3)]
-    [InlineData(7)]
-    [InlineData(8)]
-    public void R1_2_Fires_On_DataCodingFormat_Other_Than_Regular_Grid(int dcf)
-    {
-        // S-104 Ed 2.0.0 Table 10-1 and Table 12-2 row 1 allow only 2.
-        var dataset = MakeDataset(dcf: dcf, coverages: MakeCoverage());
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-1.2");
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Contains($"DataCodingFormat {dcf} ", f.Message);
-    }
-
-    [Fact]
-    public void R1_2_Does_Not_Fire_For_Regular_Grid()
-    {
-        var report = S104DatasetRules.Default.Run(MakeDataset(dcf: 2, coverages: MakeCoverage()));
-
-        Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-1.2");
-    }
-
-    // ----- R-2.1 -----
-
-    [Fact]
-    public void R2_1_Fires_On_Non_Increasing_TimePoints()
-    {
-        var c1 = MakeCoverage(timePoint: BaseTime, groupPath: "/WaterLevel/WaterLevel.01");
-        var c2 = MakeCoverage(timePoint: BaseTime, groupPath: "/WaterLevel/WaterLevel.01"); // equal — not strictly increasing
-        var dataset = MakeDataset(coverages: new[] { c1, c2 });
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-2.1");
-        Assert.Equal(ValidationSeverity.Warning, f.Severity);
-        Assert.Equal($"{c2.GroupPath}#timePoint", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void R2_1_Does_Not_Fire_When_TimePoints_Strictly_Increase()
-    {
-        var c1 = MakeCoverage(timePoint: BaseTime);
-        var c2 = MakeCoverage(timePoint: BaseTime.AddHours(1));
-        var c3 = MakeCoverage(timePoint: BaseTime.AddHours(2));
-        var dataset = MakeDataset(coverages: new[] { c1, c2, c3 });
-
-        var report = S104DatasetRules.Default.Run(dataset);
-        Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-2.1");
-    }
-
-    [Fact]
-    public void R2_1_Emits_Only_One_Finding_For_Multiple_Violations()
-    {
-        // Three back-to-back violations; only the first should be reported.
-        var c1 = MakeCoverage(timePoint: BaseTime.AddHours(5));
-        var c2 = MakeCoverage(timePoint: BaseTime.AddHours(3));
-        var c3 = MakeCoverage(timePoint: BaseTime.AddHours(2));
-        var c4 = MakeCoverage(timePoint: BaseTime.AddHours(1));
-        var dataset = MakeDataset(coverages: new[] { c1, c2, c3, c4 });
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var r21 = report.Findings.Where(x => x.RuleId == "S104-R-2.1").ToList();
-        Assert.Single(r21);
     }
 
     // ----- R-2.2 -----
@@ -317,134 +221,12 @@ public class S104ValidationTests
         Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-4.1");
     }
 
-    // ----- R-4.2 -----
-
-    [Fact]
-    public void R4_2_Fires_On_Out_Of_Range_Origin()
-    {
-        var coverage = MakeCoverage(originLat: 100.0, originLon: 200.0);
-        var dataset = MakeDataset(coverages: coverage);
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-4.2");
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal(coverage.GroupPath, f.RelatedFeatureId);
-        Assert.NotNull(f.BoundingBox);
-    }
-
-    [Fact]
-    public void R4_2_Fires_On_Extent_Wrapping_Antimeridian()
-    {
-        // origin lon 179, spacing 1, 5 points → end = 183 (wraps)
-        var coverage = MakeCoverage(
-            originLon: 179.0,
-            spacingLon: 1.0,
-            cols: 5,
-            values: FillHeights(10, 1.5f),
-            rows: 2);
-        var dataset = MakeDataset(coverages: coverage);
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-4.2");
-        Assert.Contains("longitude end", f.Message);
-    }
-
-    [Fact]
-    public void R4_2_Does_Not_Fire_For_In_Range_Georeferencing()
-    {
-        var dataset = MakeDataset(coverages: MakeCoverage());
-
-        var report = S104DatasetRules.Default.Run(dataset);
-        Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-4.2");
-    }
-
-    [Fact]
-    public void R4_2_Does_Not_Fire_For_Projected_Utm_Grid_In_Metres()
-    {
-        // WGS 84 / UTM 17N grid off Charleston: origin and spacing are metres.
-        var coverage = MakeCoverage(
-            originLat: 3_585_000.0, originLon: 590_000.0,
-            spacingLat: 200.0, spacingLon: 200.0);
-        var dataset = new S104Dataset
-        {
-            HorizontalCRS = 32617,
-            DataCodingFormat = 2,
-            Coverages = new[] { coverage },
-        };
-
-        var report = S104DatasetRules.Default.Run(dataset);
-        Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-4.2");
-    }
-
-    [Fact]
-    public void R4_2_Fires_For_Projected_Grid_Outside_Utm_Bounds_Without_Degree_Bounds()
-    {
-        // Degrees written into a UTM dataset: a negative easting is impossible.
-        var coverage = MakeCoverage(originLat: 32.4, originLon: -80.1);
-        var dataset = new S104Dataset
-        {
-            HorizontalCRS = 32617,
-            DataCodingFormat = 2,
-            Coverages = new[] { coverage },
-        };
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-4.2");
-        Assert.Contains("easting", f.Message);
-        // No transform factory in the context, so no metres are passed off as a degree box.
-        Assert.Null(f.BoundingBox);
-    }
-
-    // ----- Multi-coverage RelatedFeatureId reflects GroupPath -----
-
-    [Fact]
-    public void Per_Coverage_Findings_Use_GroupPath_As_RelatedFeatureId()
-    {
-        var c1 = MakeCoverage(
-            rows: 2, cols: 3,
-            values: FillHeights(5, 1.5f), // shape mismatch — R-1.1 fires
-            timePoint: BaseTime,
-            groupPath: "/WaterLevel/WaterLevel.01");
-        var c2 = MakeCoverage(
-            rows: 2, cols: 3,
-            values: FillHeights(7, 1.5f), // shape mismatch — R-1.1 fires
-            timePoint: BaseTime.AddHours(1),
-            groupPath: "/WaterLevel/WaterLevel.02");
-        var dataset = MakeDataset(coverages: new[] { c1, c2 });
-
-        var report = S104DatasetRules.Default.Run(dataset);
-
-        var r11 = report.Findings.Where(x => x.RuleId == "S104-R-1.1").ToList();
-        Assert.Equal(2, r11.Count);
-        Assert.Contains(r11, f => f.RelatedFeatureId == "/WaterLevel/WaterLevel.01");
-        Assert.Contains(r11, f => f.RelatedFeatureId == "/WaterLevel/WaterLevel.02");
-    }
-
     // ----- R-1.3 / R-1.4: dataOffsetCode (Table 12-2 row 14, §10.2.2.7 Note) -----
-
-    [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(0)]
-    public void R1_3_Flags_A_Cell_Corner_Other_Than_Lower_Left(int code)
-    {
-        var dataset = WithOffsetCode(code, MakeCoverage());
-
-        var finding = Assert.Single(S104DatasetRules.Default.Run(dataset).Findings);
-
-        Assert.Equal("S104-R-1.3", finding.RuleId);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
-        Assert.Contains($"dataOffsetCode {code}", finding.Message, StringComparison.Ordinal);
-    }
 
     [Theory]
     [InlineData(null)]
     [InlineData(1)]
-    public void R1_3_And_R1_4_Accept_The_Default_Convention(int? code)
+    public void R1_4_Accepts_The_Default_Convention(int? code)
     {
         var report = S104DatasetRules.Default.Run(WithOffsetCode(code, MakeCoverage()));
 
@@ -488,18 +270,6 @@ public class S104ValidationTests
         Assert.All(report.Findings, f => Assert.Equal(ValidationSeverity.Info, f.Severity));
         Assert.Equal(["/WaterLevel/WaterLevel.01", "/WaterLevel/WaterLevel.02"], report.Findings.Select(f => f.RelatedFeatureId));
         Assert.False(report.Fails(strict: true));
-    }
-
-    [Fact]
-    public void R1_1_Mentions_The_Reduced_Shape_When_Code5_Is_Declared()
-    {
-        var coverage = MakeCoverage(rows: 3, cols: 3, values: FillHeights(4, 1.5f));
-
-        var finding = Assert.Single(
-            S104DatasetRules.Default.Run(WithOffsetCode(5, coverage)).Findings,
-            f => f.RuleId == "S104-R-1.1");
-
-        Assert.Contains("With dataOffsetCode 5", finding.Message, StringComparison.Ordinal);
     }
 
     private static S104Dataset WithOffsetCode(int? code, params WaterLevelCoverage[] coverages) => new()

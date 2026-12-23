@@ -3,7 +3,6 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S102.Grids;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Geodesy;
@@ -54,7 +53,7 @@ public sealed class LiveSonarExportTests : IDisposable
         {
             var read = S102DatasetReader.Read(file);
             Assert.Equal(32610, read.HorizontalCRS);
-            Assert.Empty(S102DatasetRules.Validate(read).Findings);
+            Assert.Empty(S102FileReport.Of(read).Findings);
         }
 
         using var manager = new PortrayalCatalogueManager();

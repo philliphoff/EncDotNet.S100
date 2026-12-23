@@ -45,6 +45,24 @@ public sealed record ValidationReport(
     public IEnumerable<ValidationFinding> FindingsOfSeverity(ValidationSeverity severity)
         => Findings.Where(f => f.Severity == severity);
 
+    /// <summary>
+    /// Joins reports on the same dataset, such as one from its model and one
+    /// from its file, into one. Findings keep their order.
+    /// </summary>
+    /// <param name="reports">The reports.</param>
+    /// <returns>The joined report.</returns>
+    public static ValidationReport Combine(params IReadOnlyList<ValidationReport> reports)
+    {
+        ArgumentNullException.ThrowIfNull(reports);
+        return new ValidationReport(
+            [.. reports.SelectMany(r => r.Findings)],
+            reports.Sum(r => r.RulesEvaluated),
+            reports.Sum(r => r.RulesWithFindings))
+        {
+            Rules = [.. reports.SelectMany(r => r.Rules).DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
+        };
+    }
+
     /// <summary>An empty report (no rules, no findings).</summary>
     public static ValidationReport Empty { get; } =
         new([], RulesEvaluated: 0, RulesWithFindings: 0);

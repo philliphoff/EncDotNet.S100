@@ -12,7 +12,9 @@
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
 > rules; `S158Part100ExchangeSetRules`, 59 of the 69 S-158:100 checks of
 > Parts 15 and 17, on any S-100 exchange set; `S158Part100GmlRules`, 22 of the
-> 23 S-158:100 checks of Part 10b, on every GML product). Slice 5 has started: all 42
+> 23 S-158:100 checks of Part 10b, on every GML product;
+> `S158Part100Hdf5Rules`, 60 of the 66 S-158:100 checks of Part 10c, on S-102,
+> S-104 and S-111 files). Slice 5 has started: all 42
 > S-58 §3.1 Error checks, all 47
 > §3.2 Error checks, all 204 §3.4 Error checks (S-58 Errors 296 of 296),
 > all 113 S-58 Warnings,
@@ -350,7 +352,12 @@ common.
   Regenerating for 9.0.0 is #1837.
 - **S-158:100 scope (2026-11-30).** The Ed 1.0.0 list is in
   `iho-ohi/S-100-Validation-Checks`. This epic implements only the subset
-  S-158:101 §5 applies to S-101 (#1838, #1840). The rest is #1839.
+  S-158:101 §5 applies to S-101 (#1838, #1840). The rest is #1839. Its Part
+  10c checks (#2191) are `S158Part100Hdf5Rules`, which run on the HDF5 file
+  and not on the parsed dataset: the readers accept files the checks reject,
+  so a model has already lost what most of them look at. Each product gives
+  an `Hdf5ProductProfile` of its tables. A file that declares an older edition
+  gets only the checks that hold for every edition.
 - **IHO text (2026-11-30).** Generated catalogues carry facts only (§4.2).
   The maintainer is asking the IHO for a permission number; #1841 adds the
   messages back if it's granted.

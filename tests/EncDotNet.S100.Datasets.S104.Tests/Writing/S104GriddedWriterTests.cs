@@ -1,7 +1,7 @@
 using EncDotNet.S100.DataModel;
-using EncDotNet.S100.Datasets.S104.Validation;
 using EncDotNet.S100.Datasets.S104.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.TestSupport;
 using PureHDF;
 
 namespace EncDotNet.S100.Datasets.S104.Tests.Writing;
@@ -69,7 +69,7 @@ public sealed class S104GriddedWriterTests : IDisposable
     {
         var read = WriteAndRead(Dataset(Enumerable.Range(0, 4).Select(step => Coverage(Start.AddMinutes(30 * step), step)).ToArray()));
 
-        var report = S104DatasetRules.Default.Run(read);
+        var report = S104FileReport.Of(read);
 
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);

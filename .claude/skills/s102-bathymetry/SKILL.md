@@ -73,7 +73,7 @@ description: |
    Read leniently, write strictly: the reader takes any EPSG code, but
    Table 5-1 (§5.2) allows only 4326, WGS 84 UTM 32601–32660 / 32701–32760
    and UPS 5041 / 5042. `S102HorizontalCrs.IsAllowed` is that list, shared
-   by `S102DatasetWriter` (refuses others) and `S102-R-3.1` (warns). NAD83
+   by `S102DatasetWriter` (refuses others) and `S158-100-100_0199` (reports). NAD83
    (269zz) and ETRS89 (258zz) UTM are refused with the same-zone WGS 84
    code from `Wgs84Equivalent`; relabelling skips a ~1 m datum shift, so
    it's the user's call (`s100 s102 convert --horizontal-crs`).

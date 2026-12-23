@@ -6,6 +6,19 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-158:100 checks for S-102, S-104 and S-111 files.** `s100 validate` and
+  the dataset processors now check the HDF5 file itself against the IHO
+  S-158:100 Ed 1.0.0 checks on S-100 Part 10c: 60 of 66, with 44 of the 45
+  Critical ones. They cover datatypes, groups, attributes, `Group_F`, grids,
+  values and times, for every data coding format. `S158Part100Hdf5Rules` in
+  `EncDotNet.S100.Core` holds them, and `s100 validate --list-checks` has a row
+  for them. They replace the matching `S102-R-*`, `S104-R-*`, `S104-STATION-*`,
+  `S111-R-*` and `S111-STATION-*` rules, often as Critical where those were
+  Warnings or Errors; the S-102, S-104 and S-111 package READMEs map the ids.
+  `S102DatasetRules.Default` is gone: call `S102DatasetRules.ValidateFile`.
+  Station files are now written with `timeIntervalIndex` and without a zero
+  `timeRecordInterval`, and S-104 ones with `axisNames`.
+  `Hdf5WriteGroup.RemoveDataset` takes a dataset out of a file being built.
 - **Routes for fleet vessels in SoundCharts.** Assign an open route to a fleet
   vessel from its detail in the **Vessels** panel or from the route's menu in
   the **Routes** panel, or accept the offer when a received route names a fleet

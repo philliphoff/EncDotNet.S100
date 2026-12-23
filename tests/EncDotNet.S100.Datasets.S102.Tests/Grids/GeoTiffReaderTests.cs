@@ -1,10 +1,7 @@
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.S102.Grids;
-using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.TestSupport;
-using EncDotNet.S100.Validation;
 using static EncDotNet.S100.TestSupport.TiffFixtures;
 
 namespace EncDotNet.S100.Datasets.S102.Tests.Grids;
@@ -441,7 +438,7 @@ public sealed class GeoTiffReaderTests : IDisposable
         Assert.Equal(new BathymetryValue(5f, Fill), coverage.Values[0]);
         Assert.Equal(new BathymetryValue(Fill, Fill), coverage.Values[5]);
         Assert.Equal(new BathymetryValue(13f, Fill), coverage.Values[11]);
-        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        var report = S102FileReport.Of(read);
         Assert.Empty(report.Findings);
     }
 

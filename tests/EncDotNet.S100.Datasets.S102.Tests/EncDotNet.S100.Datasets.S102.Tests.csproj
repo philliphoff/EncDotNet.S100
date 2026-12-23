@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\_shared\S102FileReport.cs" Link="TestSupport\S102FileReport.cs" />
     <Compile Include="..\_shared\BagFixtures.cs" Link="TestSupport\BagFixtures.cs" />
     <Compile Include="..\_shared\TiffFixtures.cs" Link="TestSupport\TiffFixtures.cs" />
   </ItemGroup>

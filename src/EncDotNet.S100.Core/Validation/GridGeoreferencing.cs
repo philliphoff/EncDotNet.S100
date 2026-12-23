@@ -108,8 +108,10 @@ public sealed class GridGeoreferencing
     public static HorizontalCrsKind Classify(int? epsg) => epsg switch
     {
         null => HorizontalCrsKind.Geographic,
-        // WGS 84 (2D, 3D), NAD83, NAD83(CSRS), NAD83(2011), ETRS89, GDA94, GDA2020, NZGD2000.
-        4326 or 4979 or 4269 or 4617 or 6318 or 4258 or 4283 or 7844 or 4167 => HorizontalCrsKind.Geographic,
+        // WGS 84 (2D, 3D), its realisations G1150, G1674, G1762, G2139 and G2296
+        // (S-104 and S-111 Ed 2.0.0 §5.1), NAD83, NAD83(CSRS), NAD83(2011),
+        // ETRS89, GDA94, GDA2020, NZGD2000.
+        4326 or 4979 or 9055 or 9056 or 9057 or 9755 or 10606 or 4269 or 4617 or 6318 or 4258 or 4283 or 7844 or 4167 => HorizontalCrsKind.Geographic,
         _ when IsUtm(epsg.Value) => HorizontalCrsKind.Projected,
         // WGS 84 / Pseudo-Mercator, World Mercator, UPS North/South, Arctic/Antarctic polar stereographic.
         3857 or 3395 or 5041 or 5042 or 3995 or 3031 => HorizontalCrsKind.Projected,

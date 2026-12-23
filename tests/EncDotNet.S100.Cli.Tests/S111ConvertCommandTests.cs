@@ -1,9 +1,9 @@
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S111;
-using EncDotNet.S100.Datasets.S111.Validation;
 using EncDotNet.S100.Datasets.S111.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.TestSupport;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -75,7 +75,7 @@ public sealed class S111ConvertCommandTests : IDisposable
         Assert.Equal(Current(2, 3).ToDirection, dataset.Coverages[4].Values[2 * 6 + 3].Direction, 0.051);
         Assert.Equal(S111GriddedWriter.FillValue, dataset.Coverages[4].Values[^1].Speed);
 
-        var report = S111SurfaceCurrentRules.Default.Run(dataset);
+        var report = S111FileReport.Of(dataset);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
     }
@@ -106,7 +106,7 @@ public sealed class S111ConvertCommandTests : IDisposable
         Assert.Equal(2, first.NumPointsLatitudinal);
         Assert.Equal(3, first.NumPointsLongitudinal);
         Assert.Equal(Knots(1, 2, 3, depthIndex: 1), dataset.Coverages[1].Values[0].Speed, 0.0051);
-        Assert.Empty(S111SurfaceCurrentRules.Default.Run(dataset).Findings);
+        Assert.Empty(S111FileReport.Of(dataset).Findings);
     }
 
     [Fact]

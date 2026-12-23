@@ -433,39 +433,56 @@ S-102 bathymetry, under the ENC's line work.
 
 ## Validation
 
-The bundled rule pack, `EncDotNet.S100.Datasets.S104.Validation.S104DatasetRules.Default`,
-checks an `S104Dataset` against the S-104 Edition 2.0.0 checklist and returns a
+`S104DatasetRules.ValidateFile` checks a dataset's HDF5 file and returns a
 `ValidationReport`. `S104DatasetProcessor.Validate()` runs it for you. To run it
 directly:
 
 ```csharp
 using EncDotNet.S100.Datasets.S104.Validation;
+using EncDotNet.S100.Hdf5.PureHdf;
 
-var report = S104DatasetRules.Default.Run(dataset);
+using var file = PureHdfFile.Open(path);
+var report = S104DatasetRules.ValidateFile(file);
 foreach (var finding in report.Findings)
     Console.WriteLine($"{finding.RuleId} {finding.Severity}: {finding.Message}");
 ```
 
+The rules are the IHO S-158:100 Edition 1.0.0 checks on S-100 Part 10c, shared
+by the HDF5 products in
+[`S158Part100Hdf5Rules`](../EncDotNet.S100.Core/README.md#part-10c-hdf5-checks)
+and given the S-104 Edition 2.0.0 tables by `S104Hdf5Profile`. Their ids are the check
+ids, such as `S158-100-100_0199`, and their severities the check classes.
+A finding's `RelatedFeatureId` is the path of the HDF5 group it's about.
+A file that declares an older edition gets only the checks that don't depend
+on Edition 2.0.0's tables.
+
+`S104DatasetRules.Default` holds the rules that aren't in S-158:100. They run
+on a gridded `S104Dataset`; `S104DatasetProcessor.Validate()` runs both sets.
+
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
-| `S104-R-1.2` | Error | `DataCodingFormat` is 2 (regular grid), the only format S-104 Edition 2.0.0 allows (Table 10-1, Table 12-2). |
-| `S104-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
 | `S104-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
-| `S104-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order. One finding at the first violation. |
 | `S104-R-2.2` | Warning | The intervals between `TimePoint`s are within ±10% of the median interval. Skipped when there are fewer than three coverages. |
 | `S104-R-3.1` | Warning | `MethodWaterLevelProduct` is set when there's more than one coverage. |
 | `S104-R-4.1` | Warning | Water levels other than the fill value are within [-15, 15] m. There's one finding per coverage with values outside the range. `-9999`, `NaN` and ±`Infinity` are skipped. |
-| `S104-R-4.2` | Error | Each coverage's origin and far corner (`origin + (numPoints - 1) × spacing`) are valid in `HorizontalCRS`: within WGS 84 ranges and not crossing the antimeridian when geographic; within UTM bounds, and reprojectable to WGS 84, when projected. |
 | `S104-PROJ-SCHEMA` | Error | The HDF5 dataset failed schema parsing inside `Validate()`. |
 | `S104-PROJ-UNSUPPORTED` | Error | The reader raised `S100DatasetNotSupportedException` inside `Validate()`. |
-| `S104-STATION-SHAPE` | Error | A station's timestamps, heights, trends and declared sample count disagree. |
-| `S104-STATION-TIME` | Error | A station's explicit timestamps aren't strictly increasing. |
-| `S104-STATION-TREND` | Error | A station has a trend code outside 0–3. |
 
-`S104DatasetProcessor` checks station series itself with the `S104-STATION-*`
-rules, because the rule pack works on gridded `S104Dataset`s. The S-111 rule
-pack reuses the time-axis checks in `S104-R-2.1` and `S104-R-2.2`.
+These checks replace earlier `S104-*` rules:
+
+| Earlier rule | Check |
+|---|---|
+| `S104-R-1.1` (number of values), `S104-STATION-SHAPE` | `S158-100-100_0243` |
+| `S104-R-1.2` (data coding format), `S104-R-1.3` (data offset code) | `S158-100-100_0214` |
+| `S104-R-2.1` (time order), `S104-STATION-TIME` | `S158-100-100_0245` |
+| `S104-R-4.2` (grid extent) | `S158-100-100_0227` and `S158-100-100_0231` |
+| `S104-STATION-TREND` | `S158-100-100_0189` |
+
+S-104 Edition 2.0.0 allows only data coding format 2 (regular grid, Table
+12-2), so a station file, including one from `S104StationSeriesWriter`, has one
+Critical `S158-100-100_0214` finding. `S104DatasetProcessor.Validate()` also
+adds `S104-PROJ-AXIS` for swapped coordinates, and `S104-PROJ-REOPEN`
+(Warning) when the file can't be opened again to check it.
 
 For the validation API and your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).

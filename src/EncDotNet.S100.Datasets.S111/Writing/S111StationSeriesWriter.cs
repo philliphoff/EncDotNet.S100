@@ -104,7 +104,8 @@ public static class S111StationSeriesWriter
             .SetAttribute("northBoundLatitude", north)
             .SetAttribute("dateTimeOfFirstRecord", FormatDateTime(stations.Min(station => station.StartTime)))
             .SetAttribute("dateTimeOfLastRecord", FormatDateTime(stations.Max(station => station.EndTime)));
-        if (stations.Select(station => station.TimeRecordInterval).Distinct().ToList() is [var commonInterval])
+        if (stations.Select(station => station.TimeRecordInterval).Distinct().ToList() is [var commonInterval]
+            && commonInterval > TimeSpan.Zero)
         {
             instance.SetAttribute("timeRecordInterval", (ushort)commonInterval.TotalSeconds);
         }
@@ -122,10 +123,16 @@ public static class S111StationSeriesWriter
 
             var group = instance.Group($"Group_{index + 1:000}")
                 .SetAttribute("stationIdentification", station.Identifier)
+                // 1: the times are at a uniform interval (S-111 Table 12-4).
+                .SetAttribute("timeIntervalIndex", (byte)1)
                 .SetAttribute("startDateTime", FormatDateTime(station.StartTime))
                 .SetAttribute("endDateTime", FormatDateTime(station.EndTime))
-                .SetAttribute("numberOfTimes", (uint)station.NumberOfTimes)
-                .SetAttribute("timeRecordInterval", (ushort)station.TimeRecordInterval.TotalSeconds);
+                .SetAttribute("numberOfTimes", (uint)station.NumberOfTimes);
+            if (station.TimeRecordInterval > TimeSpan.Zero)
+            {
+                group.SetAttribute("timeRecordInterval", (ushort)station.TimeRecordInterval.TotalSeconds);
+            }
+
             S111Encoding.SetIfPresent(group, "stationName", station.Name);
 
             var values = new S111Encoding.Value[station.NumberOfTimes];

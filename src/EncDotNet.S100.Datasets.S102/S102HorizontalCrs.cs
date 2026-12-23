@@ -9,7 +9,7 @@ namespace EncDotNet.S100.Datasets.S102;
 /// <remarks>
 /// <para>
 /// <see cref="Writing.S102DatasetWriter"/> writes only these CRSs, and the
-/// validation rule <c>S102-R-3.1</c> warns on any other. The reader still
+/// validation check <c>S158-100-100_0199</c> reports any other. The reader still
 /// reads a file on another CRS.
 /// </para>
 /// <para>

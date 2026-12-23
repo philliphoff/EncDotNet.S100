@@ -49,6 +49,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     private readonly ICrsTransformFactory _crsTransformFactory;
     private readonly S111DatasetData _data;
     private readonly string _fileName;
+    private readonly Func<Stream> _openDataset;
 
     private readonly SemaphoreSlim _renderGate = new(1, 1);
     private ValidationReport? _validationReport;
@@ -230,7 +231,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         PortrayalCatalogueManager catalogueManager,
         ICrsTransformFactory crsTransformFactory,
         CatalogueEditions? catalogueEditions = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, crsTransformFactory, catalogueEditions)
+        : this(() => File.OpenRead(path), Path.GetFileName(path), catalogueManager, crsTransformFactory, catalogueEditions)
     {
     }
 
@@ -264,7 +265,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         ICrsTransformFactory crsTransformFactory,
         CatalogueEditions? catalogueEditions = null)
         : this(
-            AssetSourceHelpers.OpenSeekable(source, relativePath),
+            () => AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             crsTransformFactory,
@@ -273,13 +274,14 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     }
 
     private S111DatasetProcessor(
-        Stream datasetStream,
+        Func<Stream> openDataset,
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         ICrsTransformFactory crsTransformFactory,
         CatalogueEditions? catalogueEditions)
     {
-        ArgumentNullException.ThrowIfNull(datasetStream);
+        _openDataset = openDataset;
+        var datasetStream = openDataset();
         _fileName = fileName;
         _crsTransformFactory = crsTransformFactory;
 
@@ -1067,71 +1069,46 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     }
 
     /// <summary>
-    /// Runs the V-3 S-111 validation rule pack
-    /// (<see cref="S111SurfaceCurrentRules.Default"/>) against the
-    /// gridded <see cref="S111Dataset"/> view of this processor's
-    /// dataset, or returns a single-finding
-    /// <c>S111-PROJ-UNSUPPORTED</c> report when the underlying dataset
-    /// is the station-series (<see cref="S111DatasetData.StationSeries"/>)
-    /// variant (dcf 3 ungeorectified grid or dcf 8 time series at fixed
-    /// stations, both of which the rule pack does not cover).
+    /// Validates the dataset and returns the report, which is cached.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// Per <c>docs/design/enc-validation-checks.md</c>,
-    /// this override surfaces reader-time projection diagnostics under
-    /// reserved rule ids:
-    /// </para>
-    /// <list type="bullet">
-    /// <item><description><c>S111-PROJ-SCHEMA</c> — defensive try/catch for
-    /// <see cref="S100DatasetSchemaException"/>. The realistic failure
-    /// mode is the constructor itself throwing, so this only fires if
-    /// a future reader change moves schema validation later in the
-    /// pipeline.</description></item>
-    /// <item><description>Station-series datasets are checked directly for
-    /// sample shape, explicit timestamp ordering, and speed/direction ranges
-    /// because the gridded V-3 rule pack operates on
-    /// <see cref="S111Dataset"/>.</description></item>
-    /// </list>
-    /// <para>
-    /// Validation is a pure function of the parsed dataset; the
-    /// report is cached after the first call (mirroring the V-1
-    /// S-102 and V-2 S-104 processors).
-    /// </para>
+    /// The generic S-158:100 Part 10c checks
+    /// (<see cref="S111SurfaceCurrentRules.ValidateFile"/>) read the file, which is opened
+    /// again for them; if that fails there is one <c>S111-PROJ-REOPEN</c>
+    /// warning in their place.
+    /// The product's own rules (<see cref="S111SurfaceCurrentRules.Default"/>) run on
+    /// a gridded dataset's model; station series have none.
     /// </remarks>
     public ValidationReport? Validate()
     {
         if (!_validationCached)
         {
-            _validationReport = AxisOrderFindings.Append(ComputeValidationReport(), AxisOrder, "S-111");
+            var context = new ValidationContext { CrsTransformFactory = _crsTransformFactory };
+            var report = Hdf5FileValidation.Run(_openDataset, "S-111", file => S111SurfaceCurrentRules.ValidateFile(file, context));
+            if (_data is S111DatasetData.GriddedCoverage gridded)
+            {
+                report = ValidationReport.Combine(report, ValidateModel(gridded.Dataset, context));
+            }
+
+            _validationReport = AxisOrderFindings.Append(report, AxisOrder, "S-111");
             _validationCached = true;
         }
         return _validationReport;
     }
 
-    private ValidationReport? ComputeValidationReport()
+    private static ValidationReport ValidateModel(S111Dataset dataset, ValidationContext context)
     {
-        switch (_data)
+        try
         {
-            case S111DatasetData.GriddedCoverage g:
-                try
-                {
-                    return S111SurfaceCurrentRules.Default.Run(g.Dataset);
-                }
-                catch (S100DatasetSchemaException ex)
-                {
-                    return BuildSchemaSurrogateReport(ex);
-                }
-                catch (S100DatasetNotSupportedException ex)
-                {
-                    return BuildUnsupportedSurrogateReport(ex);
-                }
-
-            case S111DatasetData.StationSeries s:
-                return ValidateStationSeries(s.Dataset);
-
-            default:
-                return null;
+            return S111SurfaceCurrentRules.Default.Run(dataset, context);
+        }
+        catch (S100DatasetSchemaException ex)
+        {
+            return BuildSchemaSurrogateReport(ex);
+        }
+        catch (S100DatasetNotSupportedException ex)
+        {
+            return BuildUnsupportedSurrogateReport(ex);
         }
     }
 
@@ -1176,70 +1153,6 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             [finding],
             RulesEvaluated: 1,
             RulesWithFindings: 1);
-    }
-
-    private static ValidationReport ValidateStationSeries(S111StationSeriesDataset dataset)
-    {
-        var findings = new List<ValidationFinding>();
-        int rulesEvaluated = dataset.Stations.Any(station => station.SampleTimes.Count > 0) ? 4 : 3;
-
-        foreach (var station in dataset.Stations)
-        {
-            if (station.NumberOfTimes != station.SpeedsKnots.Length ||
-                station.NumberOfTimes != station.DirectionsDegreesTrue.Length ||
-                (station.SampleTimes.Count > 0 && station.NumberOfTimes != station.SampleTimes.Count))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S111-STATION-SHAPE",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' has inconsistent timestamp, speed, or direction counts.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-
-            if (station.SampleTimes.Count > 0 &&
-                station.SampleTimes.Zip(station.SampleTimes.Skip(1)).Any(pair => pair.First >= pair.Second))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S111-STATION-TIME",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' explicit timestamps are not strictly increasing.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-
-            if (station.SpeedsKnots.Any(speed =>
-                speed != S111CoverageSource.FillValue && (!float.IsFinite(speed) || speed < 0)))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S111-STATION-SPEED",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' contains a negative or non-finite surface-current speed.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-
-            if (station.DirectionsDegreesTrue.Any(direction =>
-                direction != S111CoverageSource.FillValue &&
-                (!float.IsFinite(direction) || direction < 0 || direction >= 360)))
-            {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = "S111-STATION-DIRECTION",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Station '{station.Identifier}' contains a surface-current direction outside 0 to less than 360 degrees.",
-                    RelatedFeatureId = station.Identifier,
-                });
-            }
-        }
-
-        return new ValidationReport(
-            findings,
-            RulesEvaluated: rulesEvaluated,
-            RulesWithFindings: findings.Select(finding => finding.RuleId).Distinct(StringComparer.Ordinal).Count());
     }
 
     /// <summary>

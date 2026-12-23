@@ -406,13 +406,14 @@ for checking normative clauses against the typed data models:
 - `ValidationReport` holds the findings. Its `Counts` (`ValidationCounts`)
   counts them by severity with expected findings apart, and `Fails(strict)`
   is `true` for an unexpected `Critical` or `Error` finding (or `Warning`,
-  with `strict`). Its `Rules` (`ValidationRuleInfo`: id, description and
+  with `strict`). `Combine` joins reports into one. Its `Rules` (`ValidationRuleInfo`: id, description and
   source check) describe the rules that had findings, each once.
 - `ValidationCatalogueCoverage` counts how many of a check catalogue's live
   checks a rule pack implements, by class (`ValidationCheckCount`), and lists
   the ids it doesn't. `S58Rules.CheckCoverage`,
   `S101DatasetRules.S158Part101CheckCoverage`,
-  `S158Part100Rules.CheckCoverage`, `S158Part100GmlRules.CheckCoverage` and
+  `S158Part100Rules.CheckCoverage`, `S158Part100GmlRules.CheckCoverage`,
+  `S158Part100Hdf5Rules.CheckCoverage` and
   `S158Part100ExchangeSetRules.CheckCoverage` build one from the generated
   catalogues;
   `s100 validate --list-checks` prints them.
@@ -488,6 +489,19 @@ base dataset.
 `S158Part100GmlRules.NotImplemented`. The
 [design note](../../docs/design/enc-validation-checks.md#46-s-158100-part-10b-layer-for-the-gml-products)
 gives the reasons behind these choices.
+
+#### Part 10c HDF5 checks
+
+`S158Part100Hdf5Rules` implements the S-158:100 checks on S-100 Part 10c for
+any HDF5 product. `Run` takes the `IHdf5File` and an `Hdf5ProductProfile`: the
+product's editions, features, attributes and tables. `S102Hdf5Profile`,
+`S104Hdf5Profile` and `S111Hdf5Profile` are the profiles in the product
+packages. `NotImplemented` gives the reason for each check left out.
+
+The rules read datatypes and names as well as values, through
+`IHdf5Group.AttributeNames`, `TryGetAttributeType`, `TryGetDatasetType`,
+`TryReadStringArray` and `TryReadCompoundRecords`. An `IHdf5Group` that
+doesn't implement these gets no findings from the checks that need them.
 
 #### Rule packs
 

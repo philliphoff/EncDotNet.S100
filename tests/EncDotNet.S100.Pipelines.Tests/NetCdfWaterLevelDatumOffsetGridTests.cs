@@ -1,10 +1,10 @@
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104;
-using EncDotNet.S100.Datasets.S104.Validation;
 using EncDotNet.S100.Datasets.S104.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Pipelines.Coverage;
+using EncDotNet.S100.TestSupport;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Pipelines.Tests;
@@ -113,7 +113,7 @@ public sealed class NetCdfWaterLevelDatumOffsetGridTests : IDisposable
         Assert.Equal(S104GriddedWriter.HeightFillValue, readBack.Coverages[4].Values[^1].Height);
         Assert.Equal(shifted.Coverages[4].Values[7].Height, readBack.Coverages[4].Values[7].Height, 4);
         Assert.Equal(shifted.MethodWaterLevelProduct, readBack.MethodWaterLevelProduct);
-        Assert.Empty(S104DatasetRules.Default.Run(readBack).Findings);
+        Assert.Empty(S104FileReport.Of(readBack).Findings);
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class NetCdfWaterLevelDatumOffsetGridTests : IDisposable
         }
 
         Assert.True(moved > 100 && filled > 0, $"{moved} moved, {filled} filled");
-        Assert.Empty(S104DatasetRules.Default.Run(S104DatasetReaderRoundTrip(shifted)).Findings);
+        Assert.Empty(S104FileReport.Of(S104DatasetReaderRoundTrip(shifted)).Findings);
     }
 
     [Fact]
