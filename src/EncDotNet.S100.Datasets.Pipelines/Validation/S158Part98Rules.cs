@@ -29,6 +29,10 @@ namespace EncDotNet.S100.Datasets.Pipelines.Validation;
 /// </remarks>
 public static partial class S158Part98Rules
 {
+    // The attribute a 98_4001 finding names when grid points, not only the
+    // edges of their cells, are out of range; WithoutRepeats reads it.
+    private const string GridPoints = "gridOriginLongitude";
+
     /// <summary>Every rule in the pack.</summary>
     public static ValidationRuleSet<InteroperabilityDatasetSet> Default => LazyDefault.Value;
 
@@ -62,8 +66,8 @@ public static partial class S158Part98Rules
     /// <summary>
     /// How many of the live S-158:98 checks this pack and
     /// <see cref="S158Part98ExchangeSetRules"/> implement together.
-    /// <c>98_4001</c> counts, although its S-104 half is the S-104 pack's
-    /// <c>S104-R-4.2</c>.
+    /// <c>98_4001</c> counts, although its S-104 half is <c>100_0227</c> and
+    /// <c>100_0231</c> of <see cref="S158Part100Hdf5Rules"/>.
     /// </summary>
     public static ValidationCatalogueCoverage CheckCoverage => LazyCheckCoverage.Value;
 
@@ -75,6 +79,46 @@ public static partial class S158Part98Rules
         Default.Rules.Select(r => r.SourceCheck)
             .Concat(S158Part98ExchangeSetRules.Default.Rules.Select(r => r.SourceCheck))
             .OfType<ValidationCheckReference>().Select(c => c.CheckId)));
+
+    /// <summary>
+    /// Returns <paramref name="report"/> without the findings that
+    /// <paramref name="datasetReport"/>, the reports of the same datasets' own
+    /// rule packs, already has: an S-111 grid outside ±180° or ±90°
+    /// (<c>98_4001</c>) that <see cref="S158Part100Hdf5Rules"/> reports for the
+    /// same feature instance as a bounding box (<c>100_0224</c>) or grid points
+    /// (<c>100_0227</c>, <c>100_0231</c>) out of range.
+    /// </summary>
+    /// <param name="report">The report of the rules here.</param>
+    /// <param name="datasetReport">The reports on the datasets, whose findings name their dataset by the id it has in the set.</param>
+    public static ValidationReport WithoutRepeats(ValidationReport report, ValidationReport datasetReport)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(datasetReport);
+
+        var reported = datasetReport.Findings.Select(f => (f.RuleId, f.DatasetId, f.RelatedFeatureId)).ToHashSet();
+        var kept = report.Findings.Where(f => !IsRepeat(f)).ToList();
+        if (kept.Count == report.Findings.Count)
+        {
+            return report;
+        }
+
+        var emitting = kept.Select(f => f.RuleId).ToHashSet(StringComparer.Ordinal);
+        return report with
+        {
+            Findings = kept,
+            RulesWithFindings = emitting.Count,
+            Rules = [.. report.Rules.Where(r => emitting.Contains(r.RuleId))],
+        };
+
+        // 100_0227 and 100_0231 also report grids that don't fit their
+        // bounding box, which isn't a repeat when only the cells' edges are outside.
+        bool IsRepeat(ValidationFinding f) =>
+            f.RuleId == GridWithinWorld.RuleId
+            && (Has(f, "100_0224") || (f.Attribute == GridPoints && (Has(f, "100_0227") || Has(f, "100_0231"))));
+
+        bool Has(ValidationFinding f, string checkId) =>
+            reported.Contains((S158Part100Checks.Get(checkId).RuleId, f.DatasetId, f.RelatedFeatureId));
+    }
 
     private static IValidationRule<InteroperabilityDatasetSet> Rule(string checkId, string description, Action<Run> body)
     {
@@ -137,7 +181,7 @@ public static partial class S158Part98Rules
 
         public void Report(
             IndexedDataset subject, IndexedDataset? other, string message, GeoExtent? where = null,
-            string? feature = null, string? otherFeature = null, string? featureType = null) =>
+            string? feature = null, string? otherFeature = null, string? featureType = null, string? attribute = null) =>
             Findings.Add(new ValidationFinding
             {
                 RuleId = check.RuleId,
@@ -148,6 +192,7 @@ public static partial class S158Part98Rules
                 RelatedDatasets = other is null ? [] : [new ValidationDatasetReference(other.Id, otherFeature)],
                 BoundingBox = where?.ToBoundingBox(),
                 FeatureType = featureType,
+                Attribute = attribute,
             });
 
         public void NotChecked(string reason, params IndexedDataset[] datasets) =>

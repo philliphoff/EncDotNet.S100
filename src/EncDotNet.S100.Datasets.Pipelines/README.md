@@ -1242,6 +1242,9 @@ var report = S158Part98Rules.Default.Run(
   `InteroperabilityDataset.Metadata` for them.
 - **Memory.** The set keeps the grids' values, so drop it after the run.
 - S-57 cells and data that isn't S-100 aren't compared.
+- **Repeats.** When you also run the datasets' own rule packs, pass both reports
+  to `S158Part98Rules.WithoutRepeats`. It drops the `98_4001` findings that
+  `S158Part100Hdf5Rules` already has.
 - **Other checks.** The S-158:98 checks of the exchange catalogue are in
   [`S158Part98ExchangeSetRules`](../EncDotNet.S100.ExchangeSets/README.md#check-the-catalogue-against-s-15898).
   `CheckCoverage` counts both packs, and `NotImplemented` gives the reason for

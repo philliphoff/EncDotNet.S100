@@ -54,13 +54,14 @@ internal sealed partial class ValidateCommand
         // A pack counts once, however many files it checked.
         var packs = checkedFiles.Where(f => f.Report is not null)
             .GroupBy(f => f.Spec.Name, StringComparer.Ordinal)
-            .Select(g => Combine([.. g.Select(f => f.Report).OfType<ValidationReport>()]) is var all
+            .Select(g => ValidationReport.Combine([.. g.Select(f => f.Report).OfType<ValidationReport>()]) is var all
                 ? all with { RulesEvaluated = g.Max(f => f.Report?.RulesEvaluated ?? 0), RulesWithFindings = all.Findings.Select(f => f.RuleId).Distinct(StringComparer.Ordinal).Count() }
-                : all);
+                : all)
+            .ToList();
         var together = S158Part98Rules.Default.Run(
             new InteroperabilityDatasetSet { Datasets = datasets, Unread = unread },
             new ValidationContext { CrsTransformFactory = transforms });
-        var combined = Combine([.. packs, together]);
+        var combined = ValidationReport.Combine([.. packs, S158Part98Rules.WithoutRepeats(together, ValidationReport.Combine(packs))]);
 
         if (format == OutputFormat.Json)
         {
@@ -86,16 +87,6 @@ internal sealed partial class ValidateCommand
             .Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return report with { Findings = [.. report.Findings.Select(f => updates.Contains(f.DatasetId) ? f : f with { DatasetId = id })] };
     }
-
-    /// <summary>One report of several rule packs' reports, in order.</summary>
-    private static ValidationReport Combine(IReadOnlyList<ValidationReport> reports) => new(
-        [.. reports.SelectMany(r => r.Findings)],
-        reports.Sum(r => r.RulesEvaluated),
-        reports.Sum(r => r.RulesWithFindings))
-    {
-        Rules = [.. reports.SelectMany(r => r.Rules).DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
-        NotChecked = [.. reports.SelectMany(r => r.NotChecked)],
-    };
 
     /// <summary>The checks that couldn't be made, without those of suppressed rules.</summary>
     private static IEnumerable<ValidationNotChecked> KeptNotChecked(ValidationReport report, IReadOnlyList<string> suppressPatterns) =>

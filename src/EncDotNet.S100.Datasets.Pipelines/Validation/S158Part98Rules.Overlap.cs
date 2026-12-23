@@ -166,8 +166,12 @@ public static partial class S158Part98Rules
     /// meridian or go past a pole.
     /// </summary>
     /// <remarks>
-    /// For S-104, <c>S104-R-4.2</c> in the S-104 rule pack reports this. Grids
-    /// in a projected CRS aren't checked, because their coordinates aren't degrees.
+    /// The checks of an S-104 file report this (<c>100_0227</c> and
+    /// <c>100_0231</c> in <see cref="S158Part100Hdf5Rules"/>). They also run on
+    /// an S-111 file, but not on an exchange set, and they look at the grid's
+    /// points rather than the edges of its cells; <see cref="WithoutRepeats"/>
+    /// drops what both report. Grids in a projected CRS aren't checked, because
+    /// their coordinates aren't degrees.
     /// </remarks>
     public static IValidationRule<InteroperabilityDatasetSet> GridWithinWorld { get; } = Rule(
         "98_4001", "A surface current grid stays within ±180° longitude and ±90° latitude",
@@ -179,6 +183,9 @@ public static partial class S158Part98Rules
                 foreach (var grid in dataset.Grids.Where(g => g.Grid.IsGeographic))
                 {
                     var e = grid.Grid.CellExtent;
+                    double halfRow = grid.Grid.SpacingY / 2, halfColumn = grid.Grid.SpacingX / 2;
+                    var pointsOutside = e.WestLongitude + halfColumn < -180 || e.EastLongitude - halfColumn > 180
+                        || e.SouthLatitude + halfRow < -90 || e.NorthLatitude - halfRow > 90;
                     var problems = new List<string>();
                     if (e.WestLongitude < -180 - tolerance || e.EastLongitude > 180 + tolerance)
                     {
@@ -194,7 +201,8 @@ public static partial class S158Part98Rules
                     {
                         run.Report(dataset, null,
                             $"The grid cells of {dataset.Id} cover {string.Join(" and ", problems)}. A grid can't cross the 180° meridian or go past a pole.",
-                            feature: grid.Path);
+                            feature: grid.Path,
+                            attribute: pointsOutside ? GridPoints : null);
                     }
                 }
             }

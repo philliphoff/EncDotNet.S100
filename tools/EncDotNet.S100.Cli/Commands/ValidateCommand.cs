@@ -402,7 +402,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         reports.Add(S158Part98Rules.Default.Run(
             await InteroperabilityDatasetSet.ReadAsync(exchangeSet, transforms, cells),
             new ValidationContext { CrsTransformFactory = transforms }));
-        return (result, Combine(reports));
+        return (result, ValidationReport.Combine(reports));
     }
 
     /// <summary>

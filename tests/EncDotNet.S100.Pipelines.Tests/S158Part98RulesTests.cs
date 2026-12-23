@@ -260,6 +260,43 @@ public sealed class S158Part98RulesTests
         Assert.Equal(reported ? 1 : 0, Of(report, "98_4001").Count);
     }
 
+    [Theory]
+    // Points out of range, which the file's own checks see.
+    [InlineData(179.95, "100_0231", true)]
+    [InlineData(-180.05, "100_0227", true)]
+    [InlineData(179.95, "100_0224", true)]
+    // Another fault, dataset or feature instance.
+    [InlineData(179.95, "100_0232", false)]
+    [InlineData(179.95, "100_0231", false, "other")]
+    [InlineData(179.95, "100_0231", false, "currents", "/SurfaceCurrent/SurfaceCurrent.02")]
+    // Only the last column's cells cross 180°, so 100_0231 is about something else.
+    [InlineData(179.904, "100_0231", false)]
+    [InlineData(179.904, "100_0224", true)]
+    public void A_grid_out_of_range_that_the_file_checks_report_is_not_repeated(
+        double west, string checkId, bool repeat, string dataset = "currents", string feature = "/SurfaceCurrent/SurfaceCurrent.01")
+    {
+        var report = Check(S111("currents", (_, _) => 1, west: west));
+        Single(report, "98_4001");
+        var file = new ValidationReport(
+            [
+                new ValidationFinding
+                {
+                    RuleId = $"S158-100-{checkId}",
+                    Severity = ValidationSeverity.Critical,
+                    Message = "Out of range.",
+                    DatasetId = dataset,
+                    RelatedFeatureId = feature,
+                },
+            ], 1, 1);
+
+        var kept = S158Part98Rules.WithoutRepeats(report, file);
+
+        Assert.Equal(repeat ? 0 : 1, Of(kept, "98_4001").Count);
+        Assert.Equal(repeat ? 0 : 1, kept.RulesWithFindings);
+        Assert.Equal(kept.RulesWithFindings, kept.Rules.Count);
+        Assert.Equal(report.RulesEvaluated, kept.RulesEvaluated);
+    }
+
     // ── 98_7001 ──────────────────────────────────────────────────────
 
     [Fact]
@@ -715,6 +752,7 @@ public sealed class S158Part98RulesTests
                     NumPointsLatitudinal = Size,
                     NumPointsLongitudinal = Size,
                     TimePoint = T0.AddHours(step),
+                    GroupPath = "/SurfaceCurrent/SurfaceCurrent.01",
                     Values = [.. Cells().Select(c => new SurfaceCurrentValue(speed(step, c.Column), 90))],
                 }),
             ],

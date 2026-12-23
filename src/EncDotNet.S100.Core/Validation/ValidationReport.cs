@@ -53,8 +53,8 @@ public sealed record ValidationReport(
     public IReadOnlyList<ValidationNotChecked> NotChecked { get; init; } = [];
 
     /// <summary>
-    /// Joins reports on the same dataset, such as one from its model and one
-    /// from its file, into one. Findings keep their order.
+    /// Joins reports, such as one from a dataset's model and one from its
+    /// file, into one. Findings and unmade checks keep their order.
     /// </summary>
     /// <param name="reports">The reports.</param>
     /// <returns>The joined report.</returns>

@@ -1,6 +1,9 @@
 using System.Text.Json;
 using EncDotNet.S100.Cli.Commands;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Datasets.S111;
+using EncDotNet.S100.Datasets.S111.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.TestSupport;
 using EncDotNet.S100.Validation;
 using Spectre.Console;
@@ -229,8 +232,9 @@ public sealed class ValidateCommandTests
     {
         using var copies = new Copies("S102/102US004MI1CI262227.h5");
 
-        // Overlapping S-102 needs the catalogue's display scales.
-        var (exit, stdout) = RunCapturingAnsiConsole(["validate", copies.First, copies.Second]);
+        // Overlapping S-102 needs the catalogue's display scales. The file's
+        // own findings aren't what this tests.
+        var (exit, stdout) = RunCapturingAnsiConsole(["validate", copies.First, copies.Second, "--suppress", "S158-100-*"]);
         Assert.Equal(0, exit);
         Assert.Contains("Not checked", stdout);
         Assert.Contains("S158-98-98_3001", stdout);
@@ -238,6 +242,68 @@ public sealed class ValidateCommandTests
 
         (_, stdout) = RunCapturingAnsiConsole(["validate", copies.First, copies.Second, "--suppress", "S158-98-*"]);
         Assert.DoesNotContain("Not checked", stdout);
+    }
+
+    [Theory]
+    [InlineData(179.95, false)] // Points past 180°: the file's own checks say so.
+    [InlineData(179.904, true)] // Only the edge of the last cells is past it.
+    public void A_grid_past_180_degrees_is_reported_once(double west, bool byInteroperability)
+    {
+        var folder = Directory.CreateTempSubdirectory("s100-validate-").FullName;
+        try
+        {
+            var grid = WriteCurrentGrid(Path.Combine(folder, "currents.h5"), west);
+            var other = WriteCurrentGrid(Path.Combine(folder, "elsewhere.h5"), 0);
+
+            var (_, stdout) = RunCapturingStdout(["validate", grid, other, "--format", "json"]);
+
+            using var doc = JsonDocument.Parse(stdout);
+            var rules = doc.RootElement.GetProperty("findings").EnumerateArray().Select(f => f.GetProperty("ruleId").GetString()).ToList();
+            Assert.Equal(byInteroperability, rules.Contains("S158-98-98_4001"));
+            Assert.Equal(!byInteroperability, rules.Contains("S158-100-100_0231"));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>A 10 × 10 grid of 0.01° cells. The writer refuses an origin out of range, so it's set afterwards.</summary>
+    private static string WriteCurrentGrid(string path, double west)
+    {
+        var root = S111GriddedWriter.Encode(new S111Dataset
+        {
+            HorizontalCRS = 4326,
+            IssueDate = "20260101",
+            IssueTime = "000000Z",
+            DepthTypeIndex = 1,
+            SurfaceCurrentDepth = -4.5f,
+            VerticalDatum = 48,
+            DataDynamicity = 5,
+            GeographicIdentifier = "SYNTHETIC",
+            Coverages =
+            [
+                .. Enumerable.Range(0, 2).Select(step => new SurfaceCurrentCoverage
+                {
+                    OriginLatitude = 50.005,
+                    OriginLongitude = 1.005,
+                    SpacingLatitudinal = 0.01,
+                    SpacingLongitudinal = 0.01,
+                    NumPointsLatitudinal = 10,
+                    NumPointsLongitudinal = 10,
+                    TimePoint = new DateTime(2026, 1, 1, step, 0, 0, DateTimeKind.Utc),
+                    Values = [.. Enumerable.Repeat(new SurfaceCurrentValue(1, 90), 100)],
+                }),
+            ],
+        });
+        var instance = root.Group("SurfaceCurrent").Group("SurfaceCurrent.01").SetAttribute("gridOriginLongitude", west + 0.005);
+        foreach (var group in new[] { root, instance })
+        {
+            group.SetAttribute("westBoundLongitude", (float)Math.Min(west, 180)).SetAttribute("eastBoundLongitude", (float)Math.Min(west + 0.1, 180));
+        }
+
+        PureHdfWriter.Write(root, path);
+        return path;
     }
 
     [Fact]

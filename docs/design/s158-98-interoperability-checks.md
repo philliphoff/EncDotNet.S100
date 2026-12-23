@@ -305,6 +305,10 @@ only, and count `S104-R-4.2` as its S-104 half. If
 [#2191](https://github.com/philliphoff/EncDotNet.S100/issues/2191) adds an extent
 rule to the S-111 pack, count the check as covered by the two.
 
+[#2191](https://github.com/philliphoff/EncDotNet.S100/issues/2191) has since
+replaced `S104-R-4.2` and added such a rule:
+[section 11](#11-what-changed-in-the-implementation) says what that changed.
+
 ## 7. Checks that need interpretation
 
 - **`98_7006`: don't implement.** It asks for the current's depth to be
@@ -443,5 +447,18 @@ tile and two S-104 datasets for the same water.
   `98_7003` warning and a `98_7007` error. The protected test sets gain a
   `98_6002` error. A set with no other failing finding can still go from exit
   code 0 to 6.
+- **`98_4001` stays for S-111, without repeats.** The S-158:100 Part 10c rules
+  (`S158Part100Hdf5Rules`) now report an S-104 or S-111 file whose bounding box or
+  grid points are out of range (`100_0224`, `100_0227` and `100_0231`), and
+  `S104-R-4.2` is gone. They don't cover `98_4001` fully: they don't run on the
+  S-111 datasets of an exchange set, and don't report a grid whose cells pass
+  180° when its points don't. So the rule stays, and
+  `S158Part98Rules.WithoutRepeats` drops its finding when the file's own report
+  has the same fault. An S-104 grid out of range in an exchange set is still not
+  reported.
+- **`98_2001` and `100_0222` both read `dataDynamicity`** and both stay.
+  `100_0222` reports a code that S-104 doesn't allow. `98_2001` reports one that
+  doesn't suit water level adjustment, such as 1 (observation), which S-104
+  allows.
 - **`s100 validate` takes an exchange set only on its own**, not with other
   files, so that each report has one shape.

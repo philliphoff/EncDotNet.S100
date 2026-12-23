@@ -27,6 +27,20 @@ public class ValidationReportCombineTests
         Assert.Single(combined.Rules);
     }
 
+    [Fact]
+    public void Combine_KeepsTheChecksThatCouldNotBeMade()
+    {
+        var first = new ValidationNotChecked { RuleId = "A-1", Reason = "No datum.", DatasetIds = ["a"] };
+        var second = new ValidationNotChecked { RuleId = "B-1", Reason = "No scale.", DatasetIds = ["b"] };
+
+        var combined = ValidationReport.Combine(
+            Report("A-1", 1) with { NotChecked = [first] },
+            Report("C-1", 1),
+            ValidationReport.Empty with { NotChecked = [second] });
+
+        Assert.Equal([first, second], combined.NotChecked);
+    }
+
     private static ValidationReport Report(string ruleId, int rulesEvaluated) => new(
         [new ValidationFinding { RuleId = ruleId, Severity = ValidationSeverity.Error, Message = "Problem." }],
         rulesEvaluated,
