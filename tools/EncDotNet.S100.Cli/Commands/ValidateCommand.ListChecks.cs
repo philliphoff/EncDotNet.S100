@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
 using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.ExchangeSets.Validation;
@@ -25,6 +26,8 @@ internal sealed partial class ValidateCommand
     /// packs: the checks S-158:101 §5 applies to an S-101 dataset, those of
     /// Part 10b for the GML products, those of Part 10c for the HDF5 products,
     /// and those of Parts 15 and 17, which apply to every exchange set.
+    /// S-158:98 Ed 1.0.0 is one entry for its two packs, which each have
+    /// checks that the other can't make.
     /// </summary>
     internal static IReadOnlyList<ValidationCatalogueCoverage> CheckCatalogues =>
     [
@@ -34,6 +37,7 @@ internal sealed partial class ValidateCommand
         S158Part100GmlRules.CheckCoverage,
         S158Part100Hdf5Rules.CheckCoverage,
         S158Part100ExchangeSetRules.CheckCoverage,
+        S158Part98Rules.CheckCoverage,
     ];
 
     private static int ListChecks(OutputFormat format, ReportOutput output)

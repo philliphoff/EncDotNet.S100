@@ -1193,6 +1193,66 @@ For the rules each pack checks, see the product package READMEs, for example
 To write your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).
 
+### Validate datasets together
+
+`S158Part98Rules` (namespace `.Validation`) checks datasets that are used
+together, from IHO S-158:98 Ed 1.0.0. Its model is an
+`InteroperabilityDatasetSet`: the `LoadedDataset` of each file, with its
+exchange catalogue entry when there is one. `InteroperabilityDatasetSet.ReadAsync`
+reads it from an exchange set. To compare loose files:
+
+```csharp
+var catalog = FileDatasetCatalog.Build(
+    [
+        new FileDatasetInput(new DatasetId("enc"), "S-101", "101AA00TEST.000"),
+        new FileDatasetInput(new DatasetId("depths"), "S-102", "102AA00TEST.h5"),
+    ],
+    new ProjNetCrsTransformFactory());
+var set = new InteroperabilityDatasetSet
+{
+    Datasets = [.. catalog.Datasets.Select(d => new InteroperabilityDataset { Dataset = d })],
+};
+var report = S158Part98Rules.Default.Run(
+    set,
+    new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+```
+
+| Check | Class | Reports |
+|---|---|---|
+| `98_1001` | Warning | Overlapping datasets whose horizontal CRSs are on different datums |
+| `98_2001` | Warning | S-104 data whose `dataDynamicity` doesn't suit water level adjustment |
+| `98_3001` | Critical | S-102, S-104 or S-111 grids for the same scales that overlap by more than a cell |
+| `98_3003` | Critical | S-101 cells for the same scales that overlap by more than 5 m |
+| `98_3004` | Error | Areas of one S-102 or S-104 dataset on different vertical datums that overlap by more than a cell |
+| `98_4001` | Warning | S-104 or S-111 grids that cross the 180° meridian or go past a pole |
+| `98_7001`, `98_7002` | Critical | An S-102 or S-104 vertical datum that isn't the ENC's sounding datum: of the whole dataset, or of each feature instance |
+| `98_7003` | Warning | S-102 depths inside land or unsurveyed areas of the largest-scale ENC |
+| `98_7004` | Warning | S-102 depths shoaler than the ENC's depth areas, soundings or `valueOfSounding` |
+| `98_7005` | Warning | S-111 speeds above the ENC's tidal stream `speedMaximum` |
+| `98_7007` | Error | S-102 or S-104 cells without a value that aren't over the ENC's land or unsurveyed areas |
+
+- **Findings.** `DatasetId` is the dataset to look at first and
+  `RelatedDatasets` names the other. Two datasets get one finding for each
+  check, with the number of cells and the `BoundingBox` around them.
+- **Not checked.** `ValidationReport.NotChecked` lists the comparisons the data
+  don't allow, such as with an ENC that has no `SoundingDatum`, and the datasets
+  in `InteroperabilityDatasetSet.Unread`: those of an exchange set that are
+  encrypted, compressed or can't be read.
+- **Scales.** S-102 files don't give display scales, so `98_3001` needs
+  `InteroperabilityDataset.Metadata` for them.
+- **Memory.** The set keeps the grids' values, so drop it after the run.
+- S-57 cells and data that isn't S-100 aren't compared.
+- **Repeats.** When you also run the datasets' own rule packs, pass both reports
+  to `S158Part98Rules.WithoutRepeats`. It drops the `98_4001` findings that
+  `S158Part100Hdf5Rules` already has.
+- **Other checks.** The S-158:98 checks of the exchange catalogue are in
+  [`S158Part98ExchangeSetRules`](../EncDotNet.S100.ExchangeSets/README.md#check-the-catalogue-against-s-15898).
+  `CheckCoverage` counts both packs, and `NotImplemented` gives the reason for
+  `98_7006`, which neither has.
+
+See [S-158:98 interoperability checks](../../docs/design/s158-98-interoperability-checks.md)
+for how overlap is decided.
+
 ### Validate S-101 cells with their files
 
 `S101DatasetProcessor.Validate(ValidationContext?)` runs the S-101 pack with a

@@ -54,4 +54,17 @@ public sealed class S102Dataset
 
     /// <summary>The bathymetric coverages contained in the dataset.</summary>
     public required IReadOnlyList<BathymetryCoverage> Coverages { get; init; }
+
+    /// <summary>
+    /// The vertical datum that applies to a coverage: its own
+    /// <see cref="BathymetryCoverage.VerticalDatum"/> when it overrides the
+    /// dataset's (S-102 Ed 3.0.0 §10.2.5), otherwise <see cref="VerticalDatum"/>.
+    /// </summary>
+    /// <param name="coverage">One of <see cref="Coverages"/>.</param>
+    /// <returns>The S-100 vertical datum code, or <c>null</c> when neither declares one.</returns>
+    public int? GetVerticalDatum(BathymetryCoverage coverage)
+    {
+        ArgumentNullException.ThrowIfNull(coverage);
+        return coverage.VerticalDatum ?? VerticalDatum;
+    }
 }

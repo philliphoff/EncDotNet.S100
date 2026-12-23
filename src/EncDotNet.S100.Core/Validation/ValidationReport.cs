@@ -46,8 +46,15 @@ public sealed record ValidationReport(
         => Findings.Where(f => f.Severity == severity);
 
     /// <summary>
-    /// Joins reports on the same dataset, such as one from its model and one
-    /// from its file, into one. Findings keep their order.
+    /// The checks that couldn't be made because the data don't have what they
+    /// need. They don't affect <see cref="IsValid"/> or <see cref="Fails"/>,
+    /// but a report that has some isn't a full pass.
+    /// </summary>
+    public IReadOnlyList<ValidationNotChecked> NotChecked { get; init; } = [];
+
+    /// <summary>
+    /// Joins reports, such as one from a dataset's model and one from its
+    /// file, into one. Findings and unmade checks keep their order.
     /// </summary>
     /// <param name="reports">The reports.</param>
     /// <returns>The joined report.</returns>
@@ -60,6 +67,7 @@ public sealed record ValidationReport(
             reports.Sum(r => r.RulesWithFindings))
         {
             Rules = [.. reports.SelectMany(r => r.Rules).DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
+            NotChecked = [.. reports.SelectMany(r => r.NotChecked)],
         };
     }
 

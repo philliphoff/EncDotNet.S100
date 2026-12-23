@@ -123,4 +123,17 @@ public sealed class S104Dataset
 
     /// <summary>The water level coverages contained in the dataset, one per time step.</summary>
     public required IReadOnlyList<WaterLevelCoverage> Coverages { get; init; }
+
+    /// <summary>
+    /// The vertical datum that applies to a coverage: its own
+    /// <see cref="WaterLevelCoverage.VerticalDatum"/> when it overrides the
+    /// dataset's (S-104 Ed 2.0.0 §7.8), otherwise <see cref="VerticalDatum"/>.
+    /// </summary>
+    /// <param name="coverage">One of <see cref="Coverages"/>.</param>
+    /// <returns>The S-100 vertical datum code, or <c>null</c> when neither declares one.</returns>
+    public int? GetVerticalDatum(WaterLevelCoverage coverage)
+    {
+        ArgumentNullException.ThrowIfNull(coverage);
+        return coverage.VerticalDatum ?? VerticalDatum;
+    }
 }

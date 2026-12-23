@@ -347,7 +347,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
                     transforms);
                 var spacing = SpacingInMeters(grid);
                 return spacing > 0
-                    ? new S102Grid(dataset.Id.Value, dataset.Bounds, coverage, grid, source.Dataset.VerticalDatum, spacing)
+                    ? new S102Grid(dataset.Id.Value, dataset.Bounds, coverage, grid, source.Dataset.GetVerticalDatum(coverage), spacing)
                     : null;
             }
             catch (Exception ex) when (ex is NotSupportedException or FormatException or OverflowException or ArgumentException or ObjectDisposedException)
@@ -501,7 +501,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
             var cosLat = Math.Cos(lat * Math.PI / 180.0);
             var latPad = maxDistance / PassageGeodesy.MetersPerDegreeLatitude;
             var best = double.PositiveInfinity;
-            Sounding? nearest = null;
+            S101ChartedSounding? nearest = null;
 
             // Soundings are sorted by latitude, so only a band needs a look.
             var start = LowerBound(soundings, lat - latPad);
@@ -594,7 +594,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
                 new AreaIndex(dredged, Bounds),
                 new AreaIndex(depth, Bounds),
                 new AreaIndex(datums, Bounds),
-                ReadSoundings(_dataset.Document));
+                S101ChartedSounding.Read(_dataset.Document));
         }
 
         private static double? ReadDepth(Feature feature, IReadOnlyList<string> codes)
@@ -610,44 +610,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
             return null;
         }
 
-        // Soundings are multipoint records with a depth per point (S-100
-        // Part 10a §10a-6); see S101SoundingSampler for the same decoding.
-        private static List<Sounding> ReadSoundings(S101Document document)
-        {
-            double cmfx = document.StructureInfo.CoordinateMultiplicationFactorX;
-            double cmfy = document.StructureInfo.CoordinateMultiplicationFactorY;
-            double cmfz = document.StructureInfo.CoordinateMultiplicationFactorZ;
-            if (cmfx == 0) cmfx = 10_000_000;
-            if (cmfy == 0) cmfy = 10_000_000;
-            if (cmfz == 0) cmfz = 10;
-
-            var result = new List<Sounding>();
-            foreach (var feature in document.Features)
-            {
-                if (!document.FeatureTypeCatalogue.TryGetValue(feature.FeatureTypeCode, out var name)
-                    || !string.Equals(name, S101SoundingSampler.SoundingFeatureType, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var id = feature.RecordId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                foreach (var association in feature.SpatialAssociations)
-                {
-                    if (document.MultiPoints.TryGetValue(association.RecordId, out var multiPoint))
-                    {
-                        foreach (var (y, x, z) in multiPoint.Points)
-                        {
-                            result.Add(new Sounding(y / cmfy, x / cmfx, z / cmfz, id));
-                        }
-                    }
-                }
-            }
-
-            result.Sort((a, b) => a.Lat.CompareTo(b.Lat));
-            return result;
-        }
-
-        private static int LowerBound(List<Sounding> sorted, double lat)
+        private static int LowerBound(List<S101ChartedSounding> sorted, double lat)
         {
             int lo = 0, hi = sorted.Count;
             while (lo < hi)
@@ -660,9 +623,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
             return lo;
         }
 
-        private sealed record Built(CellRank? Rank, IReadOnlyList<CoverageArea> Coverage, AreaIndex DredgedAreas, AreaIndex DepthAreas, AreaIndex SoundingDatums, List<Sounding> Soundings);
-
-        private readonly record struct Sounding(double Lat, double Lon, double Depth, string FeatureId);
+        private sealed record Built(CellRank? Rank, IReadOnlyList<CoverageArea> Coverage, AreaIndex DredgedAreas, AreaIndex DepthAreas, AreaIndex SoundingDatums, List<S101ChartedSounding> Soundings);
 
         /// <summary>A uniform bucket grid over a cell's extent for point-in-area lookups.</summary>
         private sealed class AreaIndex

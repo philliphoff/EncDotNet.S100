@@ -9,7 +9,7 @@ command offers it, and treat paths as local filesystem paths.
 | Discover supported product specifications | `s100 list-specs` |
 | Discover live data sources for `--source` and their options | `s100 sources` |
 | Detect a dataset's product and available time steps | `s100 info` |
-| Validate a dataset or verify an exchange set | `s100 validate` |
+| Validate a dataset, check several datasets against each other, or verify an exchange set | `s100 validate` |
 | Query features or coverage values at a position | `s100 identify` |
 | Check an RTZ or S-421 route against datasets (land, depths, dangers, areas, S-124 warnings, UKC) | `s100 route check` |
 | Report which vessels of a fleet AIS hears, and where they are | `s100 fleet status` |

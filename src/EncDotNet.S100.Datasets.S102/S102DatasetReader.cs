@@ -239,6 +239,10 @@ public static class S102DatasetReader
             NumPointsLongitudinal = g.NumPointsLongitudinal,
             StartSequence = startSequence,
             GroupPath = instancePath,
+            VerticalDatum = instance.AttributeExists("verticalDatum")
+                ? (int)instance.ReadInt64Attribute("verticalDatum")
+                : null,
+            DomainExtent = Hdf5DomainExtent.Read(instance),
             Values = allValues.ToArray(),
         };
     }

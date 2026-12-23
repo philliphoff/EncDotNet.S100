@@ -154,6 +154,7 @@ internal static class CliApp
                 .WithExample("validate", "route.gml", "--strict")
                 .WithExample("validate", "chart.000", "--suppress", "S158-101-101_1251,S158-100-100_0030")
                 .WithExample("validate", "currents.h5", "--format", "json")
+                .WithExample("validate", "chart.000", "depths.h5", "waterlevels.h5")
                 .WithExample("validate", "exchangeset/CATALOG.XML")
                 .WithExample("validate", "exchangeset.zip", "--format", "json")
                 .WithExample("validate", "s57set/CATALOG.031")

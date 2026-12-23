@@ -178,10 +178,10 @@ public static partial class S158Part100ExchangeSetRules
 
     // ── Data coverage polygons (S-100 Part 17 §17-4.5) ──────────────────
 
-    private sealed record Ring(IReadOnlyList<Coordinate> Positions, string? Problem);
+    internal sealed record Ring(IReadOnlyList<Coordinate> Positions, string? Problem);
 
     /// <summary>A data coverage polygon. <see cref="Structure"/> says why it isn't one GML polygon of linear rings.</summary>
-    private sealed record CoveragePolygon(XElement? Element, string? Structure, Ring? Exterior, IReadOnlyList<Ring> Interiors);
+    internal sealed record CoveragePolygon(XElement? Element, string? Structure, Ring? Exterior, IReadOnlyList<Ring> Interiors);
 
     private static IValidationRule<ExchangeSetValidationView> PolygonCheck(string checkId, string description, Func<CoveragePolygon, string?> problem)
         => Check(checkId, description, (view, rule) => view.Datasets.SelectMany(record => record.Element.Elements()
@@ -192,7 +192,7 @@ public static partial class S158Part100ExchangeSetRules
             .Where(c => c.Problem is not null)
             .Select(c => rule.On(record, $"{record}: the polygon of data coverage {c.Number} {c.Problem}."))));
 
-    private static CoveragePolygon ReadPolygon(XElement boundingPolygon)
+    internal static CoveragePolygon ReadPolygon(XElement boundingPolygon)
     {
         // The wrappers are the ISO 19115-3 gex:EX_BoundingPolygon and gex:polygon.
         var geometries = boundingPolygon.Descendants()

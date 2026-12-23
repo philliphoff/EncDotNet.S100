@@ -275,6 +275,12 @@ NetCDF model output, and `s100 s104 convert` calls it (see
     (S-104 Ed 2.0.0 §10.2.2.4 and Table 10-3). A record's own value overrides
     the instance value. The fill value −1.0 means no uncertainty, and
     `UncertaintyAt` returns `null` for it.
+  - A file with more than one vertical datum has a `WaterLevel.NN` instance
+    for each, over the same grid (§7.8). `S104Dataset.Coverages` lists every
+    step of every instance; `GroupPath` tells the instances apart. An
+    instance's own `verticalDatum` becomes `WaterLevelCoverage.VerticalDatum`,
+    and its `domainExtent.polygon` becomes `WaterLevelCoverage.DomainExtent`.
+    Use `S104Dataset.GetVerticalDatum(coverage)` for the datum that applies.
 - **`WaterLevelCoverage`** and **`WaterLevelValue`**: a grid at one time step
   and its values. `WaterLevelCoverage.GroupPath` is the HDF5 path of the
   coverage, such as `/WaterLevel/WaterLevel.01`. Validation findings use it as

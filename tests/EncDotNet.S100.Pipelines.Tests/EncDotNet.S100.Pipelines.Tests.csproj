@@ -80,6 +80,8 @@
 
 
   <ItemGroup>
+    <!-- Synthetic encrypted exchange set, for the S-158:98 reader (issue #2194). -->
+    <Content Include="..\datasets\ExchangeSets\Protected-Mixed\**\*" CopyToOutputDirectory="PreserveNewest" Link="TestData\ExchangeSets\Protected-Mixed\%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- NOAA GFS and GFS-Wave subsets (issue #1074); see tests/datasets/GRIB2/README.md. -->
     <Content Include="..\datasets\GRIB2\*.grib2" CopyToOutputDirectory="PreserveNewest" Link="TestData\GRIB2\%(Filename)%(Extension)" />
     <!-- NWS marine CAP alerts and a hand-written circle alert (issue #1069); see tests/datasets/CAP/README.md. -->

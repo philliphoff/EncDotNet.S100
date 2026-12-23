@@ -62,7 +62,7 @@ public class S104CoverageSource : ICoverageSource
                 NativeExtent = grid.CellExtent,
                 GridMetadata = grid,
                 HorizontalCRS = _dataset.HorizontalCRS?.ToString() ?? "EPSG:4326",
-                VerticalDatum = VerticalDatums.GetLabel(_dataset.VerticalDatum),
+                VerticalDatum = VerticalDatums.GetLabel(_dataset.GetVerticalDatum(coverage)),
                 NoDataValue = FillValue,
                 ValueFields =
                 [

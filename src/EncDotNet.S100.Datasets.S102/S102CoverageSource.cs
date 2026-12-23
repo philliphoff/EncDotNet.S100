@@ -125,7 +125,7 @@ public class S102CoverageSource : ICoverageSource
                     SpacingLongitudinal = level.SpacingLongitudinal,
                 },
                 HorizontalCRS = _dataset.HorizontalCRS?.ToString() ?? "EPSG:4326",
-                VerticalDatum = VerticalDatums.GetLabel(_dataset.VerticalDatum),
+                VerticalDatum = VerticalDatums.GetLabel(_dataset.GetVerticalDatum(_coverage)),
                 NoDataValue = FillValue,
                 ValueFields =
                 [

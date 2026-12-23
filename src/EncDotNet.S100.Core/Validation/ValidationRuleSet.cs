@@ -57,7 +57,8 @@ public sealed class ValidationRuleSet<TModel>
         if (model is null)
             throw new ArgumentNullException(nameof(model));
 
-        var ctx = context ?? ValidationContext.Default;
+        var notChecked = new List<ValidationNotChecked>();
+        var ctx = (context ?? ValidationContext.Default).ForRun(notChecked.Add);
         var findings = new List<ValidationFinding>();
         var rulesWithFindings = 0;
         var emitting = new List<ValidationRuleInfo>();
@@ -93,6 +94,7 @@ public sealed class ValidationRuleSet<TModel>
         return new ValidationReport(findings, Rules.Count, rulesWithFindings)
         {
             Rules = [.. emitting.DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
+            NotChecked = notChecked,
         };
     }
 }

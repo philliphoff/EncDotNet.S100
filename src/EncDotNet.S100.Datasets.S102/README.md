@@ -352,6 +352,11 @@ feature outside the table throws `NotSupportedException`.
   - The `verticalDatum` root attribute (S-102 Ed 3.0.0 §12.3) becomes
     `S102Dataset.VerticalDatum`, an S-100 register code. `S102CoverageSource`
     resolves it to a label through `EncDotNet.S100.DataModel.VerticalDatums`.
+  - A file with more than one vertical datum has a `BathymetryCoverage.NN`
+    instance for each (§10.2.5). An instance's own `verticalDatum` becomes
+    `BathymetryCoverage.VerticalDatum`, and its `domainExtent.polygon`
+    becomes `BathymetryCoverage.DomainExtent`. Use
+    `S102Dataset.GetVerticalDatum(coverage)` for the datum that applies.
   - `ReadMetadata(file)` returns a `DatasetMetadata` with the declared product
     specification, the grid extent and `HorizontalCrsEpsg` (for UTM
     reprojection). It reads only the georeferencing attributes, not the

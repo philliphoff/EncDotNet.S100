@@ -36,7 +36,8 @@ foreach (var dataset in exchangeSet.Catalogue.DatasetDiscoveryMetadata)
   its datasets, support files and catalogue files.
 - `ExchangeCatalogueReader` parses `CATALOG.XML` into an `ExchangeCatalogue`.
 - `DatasetDiscoveryMetadata` describes each dataset: file name, bounding box,
-  product specification, edition and update, and signatures.
+  `TemporalExtent`, product specification, edition and update, and signatures.
+  Its `DataCoverages` have the minimum, optimum and maximum display scales.
 - `SupportFileDiscoveryMetadata` and `CatalogueDiscoveryMetadata` describe
   support files and embedded catalogues.
 - `ExchangeSetVerifier` checks signatures and file integrity; see
@@ -44,6 +45,8 @@ foreach (var dataset in exchangeSet.Catalogue.DatasetDiscoveryMetadata)
 - `S158Part100ExchangeSetRules`, in `EncDotNet.S100.ExchangeSets.Validation`,
   checks an exchange set against IHO S-158:100; see
   [Check an exchange set against S-158:100](#check-an-exchange-set-against-s-158100).
+  `S158Part98ExchangeSetRules` has the S-158:98 checks of the catalogue; see
+  [Check the catalogue against S-158:98](#check-the-catalogue-against-s-15898).
 - The `EncDotNet.S100.ExchangeSets.Protection` namespace reads and produces
   protected data; see [Read encrypted datasets](#read-encrypted-datasets) and
   [Sign data and issue permits](#sign-data-and-issue-permits).
@@ -389,6 +392,28 @@ A finding's `DatasetId` is the name of the file it's about, or of the catalogue.
 `CoveredBy` lists the checks another rule reports. `NotImplemented` lists the
 rest with the reason for each, such as needing the receiving system's keys or
 an earlier exchange set. `CheckCoverage` counts them by class.
+
+## Check the catalogue against S-158:98
+
+`S158Part98ExchangeSetRules.Default` runs the IHO S-158:98 Ed 1.0.0 checks that
+need only the catalogue, the support files and the certificates. Run it on the
+same `ExchangeSetValidationView`:
+
+| Check | Class | Reports |
+|---|---|---|
+| `98_3002` | Error | Datasets of one product and scale whose catalogue coverages overlap by more than 0.01°, for the same time |
+| `98_5001` | Error | A dataset that uses another product's support file, or a support file that datasets of different editions share |
+| `98_5002` | Error | A dataset's support file that isn't plain text, JPEG 2000 or TIFF |
+| `98_6001` | Error | A data server certificate with no producer code in its common name |
+| `98_6002` | Error | The same certificate with no role in its state or province field |
+
+- `ValidationReport.NotChecked` lists what the catalogue doesn't allow, such as
+  overlapping boxes without coverage polygons, or a set with no certificate.
+- The certificate is the one that signs the catalogue, or else the ones in
+  `CATALOG.XML`. Only the form of its fields is checked.
+
+The checks that compare the datasets themselves are in
+[`S158Part98Rules`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-datasets-together).
 
 ## Read encrypted datasets
 

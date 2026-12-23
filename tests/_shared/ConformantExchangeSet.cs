@@ -167,7 +167,9 @@ internal sealed class TestSigningScheme : IDisposable
 
     /// <param name="validFromDays">The first day of the data server certificate's validity, from today.</param>
     /// <param name="validToDays">The last day of its validity, from today.</param>
-    public TestSigningScheme(int validFromDays = -1, int validToDays = 30)
+    /// <param name="subject">The subject of the data server certificate, with a producer code and a role by default.</param>
+    public TestSigningScheme(
+        int validFromDays = -1, int validToDays = 30, string subject = "CN=urn:mrn:iho:ZZ00:00000, O=TEST ONLY Data Server, S=DATA_PRODUCER, C=ZZ")
     {
         var now = DateTimeOffset.UtcNow;
         using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP384);
@@ -179,7 +181,7 @@ internal sealed class TestSigningScheme : IDisposable
         // The signer takes the key itself: a certificate with a private key
         // goes through the keychain on macOS, about 0.1 s a signature.
         _serverKey = ECDsa.Create(ECCurve.NamedCurves.nistP384);
-        var serverRequest = new CertificateRequest("CN=TEST ONLY Data Server", _serverKey, HashAlgorithmName.SHA384);
+        var serverRequest = new CertificateRequest(subject, _serverKey, HashAlgorithmName.SHA384);
         serverRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
         serverRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
         DataServer = serverRequest.Create(Root, now.AddDays(validFromDays), now.AddDays(validToDays), RandomNumberGenerator.GetBytes(8));

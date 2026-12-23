@@ -193,7 +193,7 @@ public static class LoadedDatasetProjector
     /// the declared specification, geographic bounds, and temporal coverage. Both
     /// projection entry points funnel through here so their output is identical.
     /// </summary>
-    private static LoadedDataset BuildFromData(
+    internal static LoadedDataset BuildFromData(
         DatasetId id, LoadedDatasetData data, ICrsTransformFactory? transforms)
         => data switch
         {

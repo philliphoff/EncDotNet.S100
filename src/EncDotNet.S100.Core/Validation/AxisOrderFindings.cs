@@ -77,6 +77,7 @@ public static class AxisOrderFindings
             Rules = finding is null
                 ? baseReport.Rules
                 : [.. baseReport.Rules, new ValidationRuleInfo(finding.RuleId, Description)],
+            NotChecked = baseReport.NotChecked,
         };
     }
 }

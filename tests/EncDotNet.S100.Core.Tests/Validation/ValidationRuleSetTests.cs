@@ -138,7 +138,11 @@ public class ValidationRuleSetTests
 
         new ValidationRuleSet<Model>(rule).Run(new Model(1));
 
-        Assert.Same(ValidationContext.Default, captured);
+        // Each run gets its own copy, so that its unmade checks stay apart.
+        Assert.NotNull(captured);
+        Assert.Equal(ValidationContext.Default.ReferenceTime, captured.ReferenceTime);
+        Assert.Null(captured.Services);
+        Assert.Null(captured.CrsTransformFactory);
     }
 
     [Fact]

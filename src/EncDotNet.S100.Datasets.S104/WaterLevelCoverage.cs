@@ -1,3 +1,5 @@
+using EncDotNet.S100.Pipelines.Coverage;
+
 namespace EncDotNet.S100.Datasets.S104;
 
 /// <summary>
@@ -55,6 +57,28 @@ public sealed class WaterLevelCoverage
     /// <see cref="TimePoint"/> disambiguates them in finding messages.
     /// </summary>
     public string? GroupPath { get; init; }
+
+    /// <summary>
+    /// The instance's own <c>verticalDatum</c> code, which overrides the
+    /// dataset's when the file has more than one vertical datum (S-104 Ed 2.0.0 §7.8), or
+    /// <c>null</c> when the instance uses the dataset's.
+    /// <see cref="S104Dataset.GetVerticalDatum"/> gives the datum that applies.
+    /// </summary>
+    public int? VerticalDatum { get; init; }
+
+    /// <summary>
+    /// The area the instance's data are valid in
+    /// (<c>domainExtent.polygon</c>, S-104 Ed 2.0.0 §7.8), or <c>null</c> when the
+    /// instance covers the whole grid.
+    /// </summary>
+    public CoverageDomainExtent? DomainExtent { get; init; }
+
+    /// <summary>
+    /// The instance's <c>dataDynamicity</c> (S-104 Ed 2.0.0 Table 12-3), or
+    /// <c>null</c> when absent. See <see cref="S104Dataset.DataDynamicity"/>
+    /// for the codes.
+    /// </summary>
+    public int? DataDynamicity { get; init; }
 
     /// <summary>
     /// The time point for this coverage, parsed from the HDF5 group's <c>timePoint</c> attribute.

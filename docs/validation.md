@@ -143,6 +143,38 @@ applies to every S-100 product. See
 [Check an exchange set against S-158:100](../src/EncDotNet.S100.ExchangeSets/README.md#check-an-exchange-set-against-s-158100)
 for the code, or run `s100 validate` on the exchange set.
 
+### S-100 exchange set: datasets used together
+
+`InteroperabilityDatasetSet.ReadAsync` reads the datasets of an exchange set, and
+`S158Part98Rules` compares them (see
+[Validate datasets together](#validate-datasets-together)).
+`S158Part98ExchangeSetRules` has the S-158:98 checks that read only the
+catalogue, support files and certificates. It takes the same
+`ExchangeSetValidationView` as `S158Part100ExchangeSetRules`:
+
+```csharp
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Crs.ProjNet;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
+using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Validation;
+using EncDotNet.S100.Validation;
+
+using var exchangeSet = await ExchangeSet.OpenAsync(FileSystemAssetSource.Create("media/S100_ROOT"));
+
+var view = await ExchangeSetValidationView.ReadAsync(
+    exchangeSet.Source, "CATALOG.XML", new ExchangeSetValidationOptions { RootFolderName = "S100_ROOT" });
+ValidationReport catalogue = S158Part98ExchangeSetRules.Default.Run(view);
+
+var transforms = new ProjNetCrsTransformFactory();
+var set = await InteroperabilityDatasetSet.ReadAsync(exchangeSet, transforms);
+ValidationReport datasets = S158Part98Rules.Default.Run(
+    set, new ValidationContext { CrsTransformFactory = transforms });
+
+foreach (var finding in catalogue.Findings.Concat(datasets.Findings))
+    Console.WriteLine($"[{finding.Severity}] {finding.DatasetId} {finding.RuleId}: {finding.Message}");
+```
+
 ### S-100 exchange set: Part 15 integrity and S-158:101 exchange-set checks
 
 To verify S-100 Part 15 checksums and digital signatures, and to run the full
@@ -216,6 +248,54 @@ foreach (var finding in report.Findings.Where(f => f.Severity >= ValidationSever
     Console.WriteLine($"[{finding.Severity}] {finding.DatasetId} {finding.RuleId}: {finding.Message}");
 }
 ```
+
+## Validate datasets together
+
+`S158Part98Rules` runs the IHO S-158:98 checks of datasets used together, such as
+the vertical datum of an S-102 surface against the sounding datum of the ENC
+under it. Give it an `InteroperabilityDatasetSet` with the datasets to compare:
+
+```csharp
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Crs.ProjNet;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
+using EncDotNet.S100.Validation;
+
+var transforms = new ProjNetCrsTransformFactory();
+var catalog = FileDatasetCatalog.Build(
+    [
+        new FileDatasetInput(new DatasetId("enc"), "S-101", "101AA00TEST.000"),
+        new FileDatasetInput(new DatasetId("depths"), "S-102", "102AA00TEST.h5"),
+    ],
+    transforms);
+
+ValidationReport report = S158Part98Rules.Default.Run(
+    new InteroperabilityDatasetSet
+    {
+        Datasets = [.. catalog.Datasets.Select(d => new InteroperabilityDataset { Dataset = d })],
+    },
+    new ValidationContext { CrsTransformFactory = transforms });
+
+foreach (var finding in report.Findings)
+{
+    var others = string.Join(", ", finding.RelatedDatasets.Select(r => r.DatasetId));
+    Console.WriteLine($"[{finding.Severity}] {finding.DatasetId} ({others}) {finding.RuleId}: {finding.Message}");
+}
+
+foreach (var notChecked in report.NotChecked)
+    Console.WriteLine($"Not checked: {notChecked.RuleId}: {notChecked.Reason}");
+```
+
+- A finding's `DatasetId` is the dataset to look at first. `RelatedDatasets`
+  names the others.
+- `NotChecked` lists the checks that the data don't allow. It doesn't affect
+  `IsValid` or `Fails`, so look at it before you take a report without findings
+  as a pass.
+- The set keeps every grid value in memory. Drop it after the run.
+
+[The Datasets.Pipelines README](../src/EncDotNet.S100.Datasets.Pipelines/README.md#validate-datasets-together)
+lists the checks.
 
 ## Validate a loose S-101 cell with its update files
 

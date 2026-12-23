@@ -25,7 +25,10 @@ namespace EncDotNet.S100.Datasets.Pipelines.Navigation;
 /// (vertical CS 6499, height up; S-104 Ed 2.0.0 Table 5-1). The fill value
 /// −9999 is NoData. A reading's uncertainty is the S-104 <c>uncertainty</c>
 /// at the nearest step, or the larger of the two bracketing steps' when the
-/// height is interpolated (S-104 Ed 2.0.0 §10.2.2.4).
+/// height is interpolated (S-104 Ed 2.0.0 §10.2.2.4). A dataset with several
+/// vertical datums has a feature instance for each, over the same grid with
+/// fill values outside its datum's area (§7.8), so each instance is a series
+/// of its own, on its own datum.
 /// </remarks>
 internal sealed class CatalogWaterLevelSource : IWaterLevelSource
 {
@@ -42,9 +45,8 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
         {
             switch (dataset.Data)
             {
-                case S104CoverageData grid when grid.Source.Dataset is { DataCodingFormat: 2, Coverages.Count: > 0 } model
-                    && GridCandidate.TryCreate(dataset.Id.Value, model, transforms) is { } candidate:
-                    _grids.Add(candidate);
+                case S104CoverageData grid when grid.Source.Dataset is { DataCodingFormat: 2, Coverages.Count: > 0 } model:
+                    _grids.AddRange(GridCandidate.Create(dataset.Id.Value, model, transforms));
                     break;
                 case S104StationSeriesData stations:
                     _stations.Add((dataset.Id.Value, stations.Dataset));
@@ -58,7 +60,13 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
         var footprint = new List<CoverageArea>();
         foreach (var grid in _grids)
         {
-            listed.Add(new WaterLevelSourceInfo(grid.DatasetId, WaterLevelSourceKind.Grid, grid.Model.VerticalDatum));
+            // Instances of one dataset on the same datum are one source.
+            var info = new WaterLevelSourceInfo(grid.DatasetId, WaterLevelSourceKind.Grid, grid.VerticalDatum);
+            if (!listed.Contains(info))
+            {
+                listed.Add(info);
+            }
+
             footprint.Add(GridFootprint(grid.Grid));
         }
 
@@ -226,11 +234,33 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
         return EarthRadiusMeters * Math.Sqrt((dLat * dLat) + (dLon * dLon));
     }
 
-    private sealed record GridCandidate(string DatasetId, S104Dataset Model, PassageGrid Grid, double Spacing, DateTime? Issued)
+    /// <summary>One feature instance of a gridded dataset: its time steps, on one vertical datum.</summary>
+    /// <param name="DatasetId">The dataset.</param>
+    /// <param name="Steps">The instance's coverages, one per time step.</param>
+    /// <param name="VerticalDatum">The instance's vertical datum, its own or the dataset's.</param>
+    /// <param name="Partial">Whether the dataset has other instances, so a node without values here can have them there.</param>
+    /// <param name="Grid">The grid.</param>
+    /// <param name="Spacing">The finer spacing, in native units.</param>
+    /// <param name="Issued">When the dataset was issued.</param>
+    private sealed record GridCandidate(
+        string DatasetId, IReadOnlyList<WaterLevelCoverage> Steps, int? VerticalDatum, bool Partial,
+        PassageGrid Grid, double Spacing, DateTime? Issued)
     {
-        public static GridCandidate? TryCreate(string datasetId, S104Dataset model, ICrsTransformFactory transforms)
+        public static IEnumerable<GridCandidate> Create(string datasetId, S104Dataset model, ICrsTransformFactory transforms)
         {
-            var first = model.Coverages[0];
+            var instances = model.Coverages.GroupBy(c => c.GroupPath, StringComparer.Ordinal).Select(g => g.ToList()).ToList();
+            return instances
+                .Select(steps => TryCreate(datasetId, model, steps, instances.Count > 1, transforms))
+                .OfType<GridCandidate>();
+        }
+
+        /// <summary>Whether the instance has a value at a node at any time.</summary>
+        public bool HasValueAt(int index) => Steps.Any(s => IsValue(s.Values[index].Height));
+
+        private static GridCandidate? TryCreate(
+            string datasetId, S104Dataset model, List<WaterLevelCoverage> steps, bool partial, ICrsTransformFactory transforms)
+        {
+            var first = steps[0];
             try
             {
                 var grid = PassageGrid.Create(
@@ -242,7 +272,9 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
                     transforms);
                 return new GridCandidate(
                     datasetId,
-                    model,
+                    steps,
+                    model.GetVerticalDatum(first),
+                    partial,
                     grid,
                     Math.Min(Math.Abs(first.SpacingLatitudinal), Math.Abs(first.SpacingLongitudinal)),
                     S100IssueTime.Parse(model.IssueDate, model.IssueTime));
@@ -262,12 +294,12 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
 
         private GridSeries(GridCandidate grid, int row, int col, int index)
         {
-            _steps = grid.Model.Coverages;
+            _steps = grid.Steps;
             _index = index;
             Source = new WaterLevelSourceInfo(
                 grid.DatasetId,
                 WaterLevelSourceKind.Grid,
-                grid.Model.VerticalDatum,
+                grid.VerticalDatum,
                 GridCell: string.Create(CultureInfo.InvariantCulture, $"{row},{col}"));
             Start = DateTime.SpecifyKind(_steps[0].TimePoint, DateTimeKind.Utc);
             End = DateTime.SpecifyKind(_steps[^1].TimePoint, DateTimeKind.Utc);
@@ -281,9 +313,17 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
 
         public static GridSeries? TryCreate(GridCandidate candidate, double lat, double lon)
         {
-            return candidate.Grid.FindCell(lat, lon) is (var row, var col)
-                ? new GridSeries(candidate, row, col, row * candidate.Grid.Columns + col)
-                : null;
+            if (candidate.Grid.FindCell(lat, lon) is not (var row, var col))
+            {
+                return null;
+            }
+
+            // The node belongs to another instance's datum area when this one
+            // has no value there.
+            var index = (row * candidate.Grid.Columns) + col;
+            return candidate.Partial && !candidate.HasValueAt(index)
+                ? null
+                : new GridSeries(candidate, row, col, index);
         }
 
         public WaterLevelReading? ValueAt(DateTime utc) =>

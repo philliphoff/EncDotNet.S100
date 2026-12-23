@@ -204,6 +204,107 @@ public sealed class ValidateCommandTests
         }
     }
 
+    // ── Several files ────────────────────────────────────────────────
+
+    [Fact]
+    public void Several_files_are_each_checked_and_compared()
+    {
+        using var copies = new Copies("S104/104US004SC1CO_20251217T12Z.h5");
+
+        var (exit, stdout) = RunCapturingStdout(["validate", copies.First, copies.Second, copies.First, "--format", "json"]);
+
+        // The same water levels twice: 98_3001 is Critical.
+        Assert.Equal(6, exit);
+        using var doc = JsonDocument.Parse(stdout);
+        Assert.Equal(["a.h5", "b.h5"], doc.RootElement.GetProperty("datasets").EnumerateArray().Select(d => d.GetProperty("datasetId").GetString()));
+        var findings = doc.RootElement.GetProperty("findings").EnumerateArray().ToList();
+        var overlap = Assert.Single(findings, f => f.GetProperty("ruleId").GetString() == "S158-98-98_3001");
+        Assert.Equal("b.h5", overlap.GetProperty("datasetId").GetString());
+        Assert.Equal("a.h5", overlap.GetProperty("relatedDatasets")[0].GetProperty("datasetId").GetString());
+        Assert.All(findings, f => Assert.Contains(f.GetProperty("datasetId").GetString(), new[] { "a.h5", "b.h5" }));
+    }
+
+    [Fact]
+    public void Several_files_list_the_checks_that_could_not_be_made()
+    {
+        using var copies = new Copies("S102/102US004MI1CI262227.h5");
+
+        // Overlapping S-102 needs the catalogue's display scales. The file's
+        // own findings aren't what this tests.
+        var (exit, stdout) = RunCapturingAnsiConsole(["validate", copies.First, copies.Second, "--suppress", "S158-100-*"]);
+        Assert.Equal(0, exit);
+        Assert.Contains("Not checked", stdout);
+        Assert.Contains("S158-98-98_3001", stdout);
+        Assert.Contains("(b.h5, a.h5)", stdout);
+
+        (_, stdout) = RunCapturingAnsiConsole(["validate", copies.First, copies.Second, "--suppress", "S158-98-*"]);
+        Assert.DoesNotContain("Not checked", stdout);
+    }
+
+    [Theory]
+    // Points past 180°: the file's own checks say so.
+    [InlineData("S-104", 179.95, false)]
+    [InlineData("S-111", 179.95, false)]
+    // Only the edge of the last cells is past it.
+    [InlineData("S-104", 179.904, true)]
+    [InlineData("S-111", 179.904, true)]
+    public void A_grid_past_180_degrees_is_reported_once(string product, double west, bool byInteroperability)
+    {
+        var folder = Directory.CreateTempSubdirectory("s100-validate-").FullName;
+        try
+        {
+            string grid = Path.Combine(folder, "grid.h5"), other = Path.Combine(folder, "elsewhere.h5");
+            File.WriteAllBytes(grid, OutOfRangeGrids.Write(product, west));
+            File.WriteAllBytes(other, OutOfRangeGrids.Write(product, 0));
+
+            var (_, stdout) = RunCapturingStdout(["validate", grid, other, "--format", "json"]);
+
+            using var doc = JsonDocument.Parse(stdout);
+            var rules = doc.RootElement.GetProperty("findings").EnumerateArray().Select(f => f.GetProperty("ruleId").GetString()).ToList();
+            Assert.Equal(byInteroperability, rules.Contains("S158-98-98_4001"));
+            Assert.Equal(!byInteroperability, rules.Contains("S158-100-100_0231"));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_single_file_is_not_compared()
+    {
+        var (exit, stdout) = RunCapturingStdout(["validate", FixturePath("marine_curve.gml"), "--format", "json"]);
+
+        Assert.Equal(0, exit);
+        using var doc = JsonDocument.Parse(stdout);
+        Assert.Equal(0, doc.RootElement.GetProperty("notChecked").GetArrayLength());
+        Assert.False(doc.RootElement.TryGetProperty("datasets", out _));
+    }
+
+    [Fact]
+    public void A_folder_cannot_be_validated_with_other_files()
+        => Assert.NotEqual(0, CliApp.Build().Run(["validate", FixturePath("marine_curve.gml"), AppContext.BaseDirectory], TestContext.Current.CancellationToken));
+
+    /// <summary>One fixture under two names, so that the two datasets overlap.</summary>
+    private sealed class Copies : IDisposable
+    {
+        private readonly string _folder = Directory.CreateTempSubdirectory("s100-validate-").FullName;
+
+        public Copies(string fixture)
+        {
+            var source = FixturePath(fixture);
+            Assert.SkipUnless(File.Exists(source), $"Fixture not found: {source}");
+            File.Copy(source, First);
+            File.Copy(source, Second);
+        }
+
+        public string First => Path.Combine(_folder, "a.h5");
+
+        public string Second => Path.Combine(_folder, "b.h5");
+
+        public void Dispose() => Directory.Delete(_folder, recursive: true);
+    }
+
     [Fact]
     public void List_checks_reports_each_catalogue_in_json()
     {
@@ -218,6 +319,11 @@ public sealed class ValidateCommandTests
         Assert.Equal("S-158:100", catalogues["S158Part100GmlRules"].GetProperty("standard").GetString());
         Assert.Equal("S-158:100", catalogues["S158Part100Hdf5Rules"].GetProperty("standard").GetString());
         Assert.Equal("S-158:100", catalogues["S158Part100ExchangeSetRules"].GetProperty("standard").GetString());
+
+        // One entry for the two S-158:98 packs: all but 98_7006.
+        var s98 = catalogues["S158Part98Rules"];
+        Assert.Equal("S-158:98", s98.GetProperty("standard").GetString());
+        Assert.Equal((17, 18), (s98.GetProperty("implemented").GetInt32(), s98.GetProperty("total").GetInt32()));
 
         var s58 = catalogues["S58Rules"];
         Assert.Equal("8.0.0", s58.GetProperty("edition").GetString());
@@ -248,6 +354,8 @@ public sealed class ValidateCommandTests
         Assert.Contains("S-58 Ed 8.0.0", stdout);
         Assert.Contains("S-158:101 Ed 1.1.0", stdout);
         Assert.Contains("S-158:100 Ed 1.0.0", stdout);
+        Assert.Contains("S-158:98 Ed 1.0.0", stdout);
+        Assert.Contains("Not implemented in S-158:98: 98_7006", stdout);
         Assert.Contains("Not implemented in S-58: 1518a, 1518b", stdout);
         Assert.Contains("Not implemented in S-158:100 (S158Part100GmlRules): 100_0164", stdout);
         Assert.Contains("Not implemented in S-158:100 (S158Part100Hdf5Rules): 100_0186", stdout);

@@ -1,7 +1,7 @@
 """Read an IHO S-158 check-list workbook (.xlsx) into plain facts.
 
-Shared by the S-158 part generators (tools/s158-100-checks,
-tools/s158-101-checks). It returns only data columns (ids, classes,
+Shared by the S-158 part generators (tools/s158-98-checks,
+tools/s158-100-checks, tools/s158-101-checks). It returns only data columns (ids, classes,
 references, editions, parent checks and linked-table flags), never the check
 message, description or solution text, which is IHO prose. read_checks can
 test that text against a pattern and return only whether it matched.
@@ -30,6 +30,8 @@ CHECK_COLUMNS = {
     'Modified': 'modified',
     'Deleted': 'deleted',
     'Linked Table': 'linked',
+    'Products': 'products',
+    'Inputs': 'inputs',
 }
 
 # S-158 check classes mapped to S158CheckClassification members. S-158:101
@@ -89,7 +91,7 @@ def read_checks(wb, sheet, parent_column=None, text_pattern=None):
     Keys: id, dev, cls (an S158CheckClassification member), std (list of
     documents), clause, dqm, introduced, modified, parents (list of parent
     check ids from parent_column, for example 'S-58 Check(s)'), linked
-    (bool) and text_matches (bool: whether text_pattern, a compiled regex,
+    (bool), products and inputs (S-158:98 only, as written) and text_matches (bool: whether text_pattern, a compiled regex,
     matches the check message or description; False without a pattern).
     Deleted checks are counted and left out. Returns (checks, deleted count).
     """

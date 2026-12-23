@@ -152,6 +152,8 @@
           href: design/s98-s164-edition-review.md
         - name: ENC validation checks (S-58 and S-158:101)
           href: design/enc-validation-checks.md
+        - name: S-158:98 interoperability checks
+          href: design/s158-98-interoperability-checks.md
         - name: Rendering-backend contract
           href: design/rendering-backend-contract.md
         - name: Map rendering architecture

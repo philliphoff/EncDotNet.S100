@@ -232,7 +232,8 @@ the IHO messages back.
   update files, the catalogue's metadata for each and the support files.
   S-158:101 Ed 1.1.0 §6 also names inter-dataset checks between adjacent or
   intersecting cells (order 4), but its check list defines none yet (the
-  table still says `???`); they, and S-158:98, can use the same seam.
+  table still says `???`); they can use the same seam. S-158:98 has a
+  [rule set of its own](s158-98-interoperability-checks.md).
   Catalogues write a bounding polygon's `posList` in either axis order (the
   IHO test exchange sets put longitude first), so `101_0008` accepts both.
 

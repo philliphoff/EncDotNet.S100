@@ -64,6 +64,29 @@ public sealed class ValidationContext
     /// </summary>
     public IAssociationBindingResolver? AssociationBindings { get; init; }
 
+    private Action<ValidationNotChecked>? _notCheckedSink;
+
+    /// <summary>
+    /// Records that a rule couldn't make a check, and why
+    /// (<see cref="ValidationReport.NotChecked"/>). Call it from
+    /// <see cref="IValidationRule{TModel}.Evaluate"/>. It does nothing when
+    /// the rule isn't run by a <see cref="ValidationRuleSet{TModel}"/>.
+    /// </summary>
+    /// <param name="notChecked">The check and the reason.</param>
+    public void ReportNotChecked(ValidationNotChecked notChecked)
+    {
+        ArgumentNullException.ThrowIfNull(notChecked);
+        _notCheckedSink?.Invoke(notChecked);
+    }
+
+    /// <summary>This context for one run, whose unmade checks go to <paramref name="sink"/>.</summary>
+    internal ValidationContext ForRun(Action<ValidationNotChecked> sink)
+    {
+        var context = (ValidationContext)MemberwiseClone();
+        context._notCheckedSink = sink;
+        return context;
+    }
+
     /// <summary>A default context using the current UTC time and no service provider.</summary>
     public static ValidationContext Default { get; } = new();
 }

@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Checks of datasets used together.** `s100 validate` takes several dataset
+  files and checks them against each other with IHO S-158:98 Ed 1.0.0, and does
+  the same for the datasets of an exchange set. It reports different vertical
+  datums, overlapping datasets, and S-102, S-104 and S-111 values that disagree
+  with the ENC, and lists the checks the data don't allow under **Not checked**.
+  An exchange set that used to pass can now fail; `--suppress "S158-98-*"` leaves
+  the checks out. In the libraries, use `S158Part98Rules` and
+  `S158Part98ExchangeSetRules`. See [validate](cli.md#validate) and
+  [Validate datasets together](validation.md#validate-datasets-together).
 - **S-158:100 checks for S-102, S-104 and S-111 files.** `s100 validate` and
   the dataset processors now check the HDF5 file itself against the IHO
   S-158:100 Ed 1.0.0 checks on S-100 Part 10c: 60 of 66, with 44 of the 45
