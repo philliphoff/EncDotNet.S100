@@ -159,7 +159,8 @@ public sealed class S123DatasetProcessor : VectorDatasetProcessor<S123Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S123RadioServicesDataset.From(raw, out _),
-                S123RadioServicesRules.Default);
+                S123RadioServicesRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
 

@@ -176,8 +176,9 @@ time rules (DCEG §2), and the S-100 Part 10b geometry rules. Rule IDs have the
 form `S412-R-{theme}.{n}`, numbered by the data quality themes in the draft's
 validation annex: 1 completeness, 2 logical consistency, 3 spatial
 consistency, 5 temporal accuracy and 6 thematic accuracy. The annex asks for
-every check to be a warning while S-412 is in development, so every rule is a
-warning. Each finding names its feature and is located on the warning area.
+every check to be a warning while S-412 is in development, so every `S412-R-*`
+rule is a warning. Each finding names its feature and is located on the warning
+area.
 
 | Rule ID | Checks |
 |---|---|
@@ -185,10 +186,9 @@ warning. Each finding names its feature and is located on the warning area.
 | `S412-R-1.2` | A `fixedDateRange` has its `dateStart`, `dateEnd`, `timeOfDayStart` and `timeOfDayEnd`. |
 | `S412-R-1.3` | A `DataProvider` has an `issuingService` with a `metareaName` and `issuingServiceName`, a `contactInformation` with an `agencyName`, and a `preparationService` with an `issuingServiceName`. |
 | `S412-R-1.4` | Each `information` in a message or maximum wind speed has a `text` or a `fileReference`. |
-| `S412-R-2.1` | `dataProviderInformation` refers to a `DataProvider` in the dataset. |
+| `S412-R-2.1` | The object `dataProviderInformation` refers to is a `DataProvider`. |
 | `S412-R-2.2` | Identifiers (`gml:id`) are unique. |
 | `S412-R-3.1` | A warning is a surface with a closed exterior ring of at least four positions. |
-| `S412-R-3.2` | Positions are within the WGS 84 latitude and longitude ranges. |
 | `S412-R-5.1` | Dates and times are readable as their schema types, a time of day has seconds (`hhmmss`), and a date-time has a time. |
 | `S412-R-5.2` | A `fixedDateRange` doesn't end before it starts. |
 | `S412-R-5.3` | A warning isn't cancelled at or before its date range starts, which would mean it's never in force. |
@@ -196,7 +196,14 @@ warning. Each finding names its feature and is located on the warning area.
 | `S412-R-6.1` | Enumeration values are listed in the feature catalogue, including a `DataProvider`'s `metareaName` (1 to 14). |
 | `S412-R-6.2` | A wind warning's `beaufortForce` matches its `windWarningThreshold`: force 7 for near gale, 8 or 9 for gale, 10 or 11 for storm, and 12 for hurricane force. |
 | `S412-GML-GEOM-REF` | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace a rule this pack had: `S412-R-3.2` is now
+`S158-100-100_0183`. They keep the class S-158:100 gives them, so unlike the
+`S412-R-*` rules they can be errors. `S412-R-2.1` no longer reports a reference
+to an object that isn't in the dataset; that's `S158-100-100_0178`.
 
 The upstream sample gets seven warnings: no `maximumWindSpeed`, four
 incomplete dates and times, a cancellation before the warning starts, and
-Beaufort force 8 with a storm-force threshold.
+Beaufort force 8 with a storm-force threshold. It also gets two errors: its
+association has no `xlink:title`, and nothing gives an `srsName`.

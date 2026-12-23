@@ -171,7 +171,7 @@ public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, 
     /// <inheritdoc />
     /// <remarks>Runs <see cref="S412MarineWeatherWarningRules.Default"/> on the typed warnings.</remarks>
     protected override ValidationReport? ValidateDataset() =>
-        S412MarineWeatherWarningRules.Validate(_warnings);
+        S412MarineWeatherWarningRules.Validate(_warnings, CreateValidationContext());
 
     /// <summary>Draws nothing, with a status line, when no warning is in force at the time step.</summary>
     /// <param name="context">The render context, if any.</param>

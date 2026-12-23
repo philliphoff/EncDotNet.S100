@@ -21,7 +21,8 @@ public static class S101ExchangeSetValidation
     /// <summary>
     /// Reads the S-101 datasets the catalogue lists, grouped into base cells
     /// (<c>.000</c>) with their updates in update-number order. A group with no
-    /// base cell is left out.
+    /// base cell is left out, and so is a file that isn't in the exchange set:
+    /// verification and S-158:100 <c>100_0301</c> report those.
     /// </summary>
     public static async Task<IReadOnlyList<S101DatasetFiles>> ReadAsync(ExchangeSet exchangeSet, CancellationToken cancellationToken = default)
     {
@@ -32,7 +33,7 @@ public static class S101ExchangeSetValidation
 
         var cells = new List<S101DatasetFiles>();
         var groups = exchangeSet.Catalogue.DatasetDiscoveryMetadata
-            .Where(IsS101)
+            .Where(d => IsS101(d) && !d.IsWithdrawal)
             .GroupBy(d => Path.GetFileNameWithoutExtension(LeafName(d.FileName)), StringComparer.OrdinalIgnoreCase)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
         foreach (var group in groups)
@@ -40,9 +41,17 @@ public static class S101ExchangeSetValidation
             var files = new List<S101DatasetFile>();
             foreach (var dataset in group)
             {
-                await using var stream = await exchangeSet.FetchDatasetAsync(dataset, cancellationToken).ConfigureAwait(false);
                 using var buffer = new MemoryStream();
-                await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await using var stream = await exchangeSet.FetchDatasetAsync(dataset, cancellationToken).ConfigureAwait(false);
+                    await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+                {
+                    continue;
+                }
+
                 files.Add(new S101DatasetFile(LeafName(dataset.FileName), buffer.ToArray())
                 {
                     CatalogueExtent = Extent(dataset),

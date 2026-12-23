@@ -117,15 +117,17 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---|---|---|
-| `S127-R-12.1` | Error | Coordinates are within the WGS 84 latitude and longitude ranges (S-100 Part 10b §6.2). |
 | `S127-R-12.2` | Error | `PilotBoardingPlace` features have non-empty geometry. |
 | `S127-R-12.3` | Error | Surface exterior rings have at least four vertices and are closed. |
-| `S127-R-12.4` | Error | Curves have at least two vertices. |
 | `S127-R-12.5` | Warning | Vessel-size minimums (length, draught, beam) don't exceed their maximums. |
 | `S127-R-12.6` | Warning | Availability time-of-day and date ranges have the start on or before the end. |
 | `S127-R-12.7` | Error | Feature identifiers are unique within the dataset. |
 | `S127-R-12.8` | Warning | `Authority` information types have a name. |
 | `S127-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace rules this pack had: `S127-R-12.1` is now
+`S158-100-100_0183` and `S127-R-12.4` is now `S158-100-100_0182`.
 
 Features without geometry pass the geometry rules. Two
 candidate rules aren't included: the geometry of VTS reporting points, which

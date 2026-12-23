@@ -34,8 +34,8 @@
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
       <S123:categoryOfAuthority code="15">Maritime</S123:categoryOfAuthority>
-      <S123:theContactDetails xlink:href="#CONT.3"/>
-      <S123:theServiceHours xlink:href="#HOURS.1"/>
+      <S123:theContactDetails xlink:href="#CONT.3" xlink:title="AuthorityContact"/>
+      <S123:theServiceHours xlink:href="#HOURS.1" xlink:title="AuthorityHours"/>
     </S123:Authority>
     <S123:ContactDetails gml:id="CONT.1">
       <S123:featureName>
@@ -97,7 +97,7 @@
           <S123:dayOfWeek code="1">Sunday</S123:dayOfWeek>
         </S123:timeIntervalsByDayOfWeek>
       </S123:scheduleByDayOfWeek>
-      <S123:partialWorkingDay xlink:href="#NSWD.1"/>
+      <S123:partialWorkingDay xlink:href="#NSWD.1" xlink:title="ExceptionalWorkday"/>
     </S123:ServiceHours>
     <S123:NonStandardWorkingDay gml:id="NSWD.1">
       <S123:dateFixed>2026-12-25</S123:dateFixed>
@@ -142,7 +142,7 @@
           <S123:frequencyShoreStationTransmits>518000</S123:frequencyShoreStationTransmits>
         </S123:frequencyPair>
       </S123:radioChannelDetails>
-      <S123:theBroadcastDetails xlink:href="#BCST.1"/>
+      <S123:theBroadcastDetails xlink:href="#BCST.1" xlink:title="BroadcastTransmission"/>
     </S123:TransmissionDetails>
     <S123:BroadcastDetails gml:id="BCST.1">
       <S123:featureName>
@@ -163,7 +163,7 @@
         <S123:transmissionTime>04:40:00Z</S123:transmissionTime>
         <S123:transmissionTime>08:40:00Z</S123:transmissionTime>
       </S123:timesOfTransmission>
-      <S123:theTransmissionDetails xlink:href="#TRAN.2"/>
+      <S123:theTransmissionDetails xlink:href="#TRAN.2" xlink:title="BroadcastTransmission"/>
     </S123:BroadcastDetails>
     <S123:RadioControlCentre gml:id="RCC.1">
       <S123:featureName>
@@ -174,8 +174,8 @@
       <S123:isMRCC>true</S123:isMRCC>
       <S123:acceptAMVER>true</S123:acceptAMVER>
       <S123:hoursOfWatch>H24</S123:hoursOfWatch>
-      <S123:theContactDetails xlink:href="#CONT.2"/>
-      <S123:theTMAS xlink:href="#TMAS.1"/>
+      <S123:theContactDetails xlink:href="#CONT.2" xlink:title="AuthorityContact"/>
+      <S123:theTMAS xlink:href="#TMAS.1" xlink:title="TMAS"/>
     </S123:RadioControlCentre>
     <S123:TelemedicalAssistanceService gml:id="TMAS.1">
       <S123:featureName>
@@ -204,7 +204,7 @@
           <S123:text>Vessels over 300 GT report on entering the area.</S123:text>
         </S123:information>
       </S123:textContent>
-      <S123:isApplicableTo xlink:href="#APPL.1"/>
+      <S123:isApplicableTo xlink:href="#APPL.1" xlink:title="InclusionType"/>
     </S123:Regulations>
     <S123:Restrictions gml:id="REST.1">
       <S123:textContent>
@@ -294,12 +294,12 @@
         </S123:sectorLimitTwo>
       </S123:sectorLimit>
       <S123:hoursOfWatch>H24</S123:hoursOfWatch>
-      <S123:theTransmissionDetails xlink:href="#TRAN.1"/>
-      <S123:theContactDetails xlink:href="#CONT.1"/>
-      <S123:theControlCentre xlink:href="#RCC.1"/>
-      <S123:coordinatingAuthority xlink:href="#AUTH.1"/>
-      <S123:theRxN xlink:href="#RECO.1"/>
-      <S123:serviceArea xlink:href="#CSA.1"/>
+      <S123:theTransmissionDetails xlink:href="#TRAN.1" xlink:title="TransmissionService"/>
+      <S123:theContactDetails xlink:href="#CONT.1" xlink:title="ServiceContact"/>
+      <S123:theControlCentre xlink:href="#RCC.1" xlink:title="RadioServiceControl"/>
+      <S123:coordinatingAuthority xlink:href="#AUTH.1" xlink:title="ServiceCoordination"/>
+      <S123:theRxN xlink:href="#RECO.1" xlink:title="AssociatedRxN"/>
+      <S123:serviceArea xlink:href="#CSA.1" xlink:title="ServiceProvisionArea"/>
       <S123:geometry>
         <S100:pointProperty>
           <S100:Point gml:id="RS.1.P" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -320,8 +320,8 @@
       <S123:radiocommunicationIdentifier>
         <S123:coastStationIdentificationCode>999</S123:coastStationIdentificationCode>
       </S123:radiocommunicationIdentifier>
-      <S123:theTransmissionDetails xlink:href="#TRAN.2"/>
-      <S123:theBroadcastDetails xlink:href="#BCST.1"/>
+      <S123:theTransmissionDetails xlink:href="#TRAN.2" xlink:title="TransmissionService"/>
+      <S123:theBroadcastDetails xlink:href="#BCST.1" xlink:title="BroadcastService"/>
       <S123:geometry>
         <S100:pointProperty>
           <S100:Point gml:id="RS.2.P" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -337,8 +337,8 @@
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
       <S123:idNAVAREA>XC</S123:idNAVAREA>
-      <S123:coordinatingAuthority xlink:href="#AUTH.1"/>
-      <S123:theBroadcastDetails xlink:href="#BCST.1"/>
+      <S123:coordinatingAuthority xlink:href="#AUTH.1" xlink:title="ServiceCoordination"/>
+      <S123:theBroadcastDetails xlink:href="#BCST.1" xlink:title="BroadcastService"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="NAV.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -362,7 +362,7 @@
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
       <S123:idMETAREA>XC</S123:idMETAREA>
-      <S123:theServiceHours xlink:href="#HOURS.1"/>
+      <S123:theServiceHours xlink:href="#HOURS.1" xlink:title="LocationHours"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="MET.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -387,8 +387,8 @@
       </S123:featureName>
       <S123:idNAVAREA>XC</S123:idNAVAREA>
       <S123:categoryOfGMDSSArea code="1">Area A1</S123:categoryOfGMDSSArea>
-      <S123:theControlCentre xlink:href="#RCC.1"/>
-      <S123:serviceProvider xlink:href="#RS.1"/>
+      <S123:theControlCentre xlink:href="#RCC.1" xlink:title="RadioServiceControl"/>
+      <S123:serviceProvider xlink:href="#RS.1" xlink:title="ServiceProvisionArea"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="GMD.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -415,8 +415,8 @@
       <S123:idNAVAREA>XC</S123:idNAVAREA>
       <S123:transmitterIdentificationCharacter>Q</S123:transmitterIdentificationCharacter>
       <S123:status code="1">Permanent</S123:status>
-      <S123:theTransmissionDetails xlink:href="#TRAN.2"/>
-      <S123:serviceProvider xlink:href="#RS.2"/>
+      <S123:theTransmissionDetails xlink:href="#TRAN.2" xlink:title="TransmissionService"/>
+      <S123:serviceProvider xlink:href="#RS.2" xlink:title="ServiceProvisionArea"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="NTX.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -441,10 +441,10 @@
       </S123:featureName>
       <S123:languageInformation>English</S123:languageInformation>
       <S123:hoursOfWatch>H24</S123:hoursOfWatch>
-      <S123:theTransmissionDetails xlink:href="#TRAN.1"/>
-      <S123:theContactDetails xlink:href="#CONT.1"/>
-      <S123:serviceProvider xlink:href="#RS.1"/>
-      <S123:theCollection xlink:href="#RSAA.1"/>
+      <S123:theTransmissionDetails xlink:href="#TRAN.1" xlink:title="TransmissionService"/>
+      <S123:theContactDetails xlink:href="#CONT.1" xlink:title="ServiceContact"/>
+      <S123:serviceProvider xlink:href="#RS.1" xlink:title="ServiceProvisionArea"/>
+      <S123:theCollection xlink:href="#RSAA.1" xlink:title="coreAggregation"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="RSA.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -467,7 +467,7 @@
         <S123:name>Synthetic VHF coverage aggregate</S123:name>
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
-      <S123:theComponent xlink:href="#RSA.1"/>
+      <S123:theComponent xlink:href="#RSA.1" xlink:title="coreAggregation"/>
     </S123:RadioServiceAreaAggregate>
     <S123:SearchAndRescueRegion gml:id="SRR.1">
       <S123:featureName>
@@ -475,8 +475,8 @@
         <S123:name>Synthetic SRR</S123:name>
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
-      <S123:theControlCentre xlink:href="#RCC.1"/>
-      <S123:theTMAS xlink:href="#TMAS.1"/>
+      <S123:theControlCentre xlink:href="#RCC.1" xlink:title="RadioServiceControl"/>
+      <S123:theTMAS xlink:href="#TMAS.1" xlink:title="TMAS"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="SRR.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -501,7 +501,7 @@
       </S123:featureName>
       <S123:categoryOfForecastOrWarningArea code="4">National Coastal</S123:categoryOfForecastOrWarningArea>
       <S123:idMETAREA>XC</S123:idMETAREA>
-      <S123:theBroadcastDetails xlink:href="#BCST.1"/>
+      <S123:theBroadcastDetails xlink:href="#BCST.1" xlink:title="BroadcastService"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="WFA.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
@@ -525,9 +525,9 @@
         <S123:nameUsage code="1">Default Name Display</S123:nameUsage>
       </S123:featureName>
       <S123:categoryOfConnectivitySubscription code="3">Cellular Communication</S123:categoryOfConnectivitySubscription>
-      <S123:connectivityServiceProvider xlink:href="#AUTH.1"/>
-      <S123:theQoS xlink:href="#QOS.1"/>
-      <S123:serviceProvider xlink:href="#RS.1"/>
+      <S123:connectivityServiceProvider xlink:href="#AUTH.1" xlink:title="ConnectivityService"/>
+      <S123:theQoS xlink:href="#QOS.1" xlink:title="AvailableQoS"/>
+      <S123:serviceProvider xlink:href="#RS.1" xlink:title="ServiceProvisionArea"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="CSA.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">

@@ -959,15 +959,17 @@ public static class S158Part100Rules
 
     /// <summary>
     /// How many of the S-158:100 Ed 1.0.0 checks that apply to S-101
-    /// (S-158:101 Ed 1.1.0 §5: the data checks of Parts 4a, 5, 5a, 7, 10a, 11
-    /// and 17, less arcs and splines) <see cref="Default"/> implements, by
-    /// class. A check in <see cref="CoveredBy"/> counts as implemented.
+    /// (S-158:101 Ed 1.1.0 §5: the data checks of Parts 4a, 5, 5a, 7, 10a and
+    /// 11, less arcs and splines) <see cref="Default"/> implements, by class. A
+    /// check in <see cref="CoveredBy"/> counts as implemented. S-158:101 §5 also
+    /// applies Part 17, whose checks are on the exchange set whatever its
+    /// products: <c>S158Part100ExchangeSetRules</c> counts those.
     /// </summary>
     public static ValidationCatalogueCoverage CheckCoverage => LazyCheckCoverage.Value;
 
     private static readonly Lazy<ValidationCatalogueCoverage> LazyCheckCoverage = new(() => S158Part100Checks.Coverage(
         nameof(S158Part100Rules),
-        S158Part100Checks.ForS101,
+        [.. S158Part100Checks.ForS101.Where(c => !c.Parts.Contains("17"))],
         Default.Rules.Select(r => r.SourceCheck),
         CoveredBy.Keys));
 

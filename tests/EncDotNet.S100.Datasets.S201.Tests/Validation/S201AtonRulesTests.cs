@@ -189,47 +189,6 @@ public class S201AtonRulesTests
         };
     }
 
-    // ── S201-R-1.1 — coordinates in WGS-84 range ─────────────────
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Passes_OnValidPositions()
-    {
-        var inv = Inventory(atons: [
-            Structure("S1", lat: -89.9, lon: -179.9),
-            Structure("S2", lat: 89.9, lon: 179.9)]);
-        Assert.Empty(S201AtonRules.CoordinatesInWgs84Range.Evaluate(inv, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_IgnoresGeometrylessAtoNs()
-    {
-        var inv = Inventory(atons: [
-            Structure("S1", lat: null, lon: null)]);
-        Assert.Empty(S201AtonRules.CoordinatesInWgs84Range.Evaluate(inv, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnOutOfRangeLatitude()
-    {
-        var inv = Inventory(atons: [
-            Structure("BAD", lat: 95.0, lon: 0)]);
-        var f = Assert.Single(S201AtonRules.CoordinatesInWgs84Range.Evaluate(inv, ValidationContext.Default));
-        Assert.Equal("S201-R-1.1", f.RuleId);
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal("BAD", f.RelatedFeatureId);
-        Assert.Equal(DatasetId, f.DatasetId);
-        Assert.Contains("latitude", f.Message);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnOutOfRangeLongitude()
-    {
-        var inv = Inventory(atons: [
-            Structure("BAD", lat: 0, lon: 181.0)]);
-        var f = Assert.Single(S201AtonRules.CoordinatesInWgs84Range.Evaluate(inv, ValidationContext.Default));
-        Assert.Contains("longitude", f.Message);
-    }
-
     // ── S201-R-1.2 — gml:id uniqueness ───────────────────────────
 
     [Fact]
@@ -525,67 +484,13 @@ public class S201AtonRulesTests
         Assert.Single(S201AtonRules.AggregationHasMembers.Evaluate(inv, ValidationContext.Default));
     }
 
-    // ── S201-R-6.2 — aggregation members resolved ────────────────
-
-    [Fact]
-    public void AggregationMembersResolved_PassesWhenAllResolved()
-    {
-        var a = Structure("A");
-        var b = Structure("B");
-        var agg = Aggregation("AGG1", a, b);
-        var inv = Inventory(
-            atons: [a, b],
-            aggregations: [agg],
-            sourceFeatures: [
-                a.Source,
-                b.Source,
-                AggregationSource("AGG1", "AtonAggregation", peerCount: 2)]);
-        Assert.Empty(S201AtonRules.AggregationMembersResolved.Evaluate(inv, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void AggregationMembersResolved_FailsWhenSomeDropped()
-    {
-        var a = Structure("A");
-        var b = Structure("B");
-        var agg = Aggregation("AGG1", a, b);
-        var inv = Inventory(
-            atons: [a, b],
-            aggregations: [agg],
-            sourceFeatures: [
-                a.Source,
-                b.Source,
-                AggregationSource("AGG1", "AtonAggregation", peerCount: 4)]);
-        var f = Assert.Single(S201AtonRules.AggregationMembersResolved.Evaluate(inv, ValidationContext.Default));
-        Assert.Equal("S201-R-6.2", f.RuleId);
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal("AGG1", f.RelatedFeatureId);
-        Assert.Contains("2 unresolved", f.Message);
-    }
-
-    [Fact]
-    public void AggregationMembersResolved_FiresOnAssociation()
-    {
-        var a = Structure("A");
-        var asoc = Association("ASOC1", a);
-        var inv = Inventory(
-            atons: [a],
-            associations: [asoc],
-            sourceFeatures: [
-                a.Source,
-                AggregationSource("ASOC1", "AtonAssociation", peerCount: 3)]);
-        var f = Assert.Single(S201AtonRules.AggregationMembersResolved.Evaluate(inv, ValidationContext.Default));
-        Assert.Equal("ASOC1", f.RelatedFeatureId);
-    }
-
     // ── Default rule set smoke tests ──────────────────────────────
 
     [Fact]
-    public void DefaultRuleSet_HasAllExpectedRules()
+    public void Default_ContainsEveryProductRule()
     {
         var ids = S201AtonRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
-        Assert.Equal(11, ids.Count);
-        Assert.Contains("S201-R-1.1", ids);
+        Assert.Equal(9, ids.Count(id => id.StartsWith("S201-", StringComparison.Ordinal)));
         Assert.Contains("S201-R-1.2", ids);
         Assert.Contains("S201-R-1.3", ids);
         Assert.Contains("S201-R-2.1", ids);
@@ -594,7 +499,6 @@ public class S201AtonRulesTests
         Assert.Contains("S201-R-4.1", ids);
         Assert.Contains("S201-R-5.1", ids);
         Assert.Contains("S201-R-6.1", ids);
-        Assert.Contains("S201-R-6.2", ids);
         Assert.Contains("S201-GML-GEOM-REF", ids);
     }
 
@@ -633,7 +537,6 @@ public class S201AtonRulesTests
 
         var report = S201AtonRules.Validate(inv);
         var ruleIds = report.Findings.Select(f => f.RuleId).ToHashSet();
-        Assert.Contains("S201-R-1.1", ruleIds);
         Assert.Contains("S201-R-1.2", ruleIds);
         Assert.Contains("S201-R-2.1", ruleIds);
         Assert.Contains("S201-R-3.1", ruleIds);

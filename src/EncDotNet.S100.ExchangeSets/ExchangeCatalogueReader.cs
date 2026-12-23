@@ -471,7 +471,7 @@ public static class ExchangeCatalogueReader
     /// would place the dataset at 0°, 0°), as is one that is not geographic
     /// (e.g. projected metres) or is a single point.
     /// </summary>
-    private static BoundingBox? ReadBoundingBox(XElement? element)
+    internal static BoundingBox? ReadBoundingBox(XElement? element)
     {
         if (element is null) return null;
 
@@ -789,13 +789,19 @@ public static class ExchangeCatalogueReader
     /// <remarks>S-100 Edition 5.2.1 Part 15 §15-8.10, Table 15-12.</remarks>
     private static CryptographicHash? ReadExpectedHash(XElement element)
     {
-        foreach (var node in element.DescendantNodesAndSelf().OfType<XText>())
+        // A supportedResource identifies another file by its hash (S-100 Part 17
+        // §17-4.3, Table 17-1), so it isn't the hash of this one.
+        var elements = element.Elements()
+            .Where(e => e.Name.LocalName != "supportedResource")
+            .SelectMany(e => e.DescendantsAndSelf())
+            .ToList();
+        foreach (var node in elements.Nodes().OfType<XText>())
         {
             if (CryptographicHash.TryParse(node.Value, out var hash))
                 return hash;
         }
 
-        foreach (var attribute in element.Descendants().Attributes())
+        foreach (var attribute in elements.Attributes())
         {
             if (CryptographicHash.TryParse(attribute.Value, out var hash))
                 return hash;

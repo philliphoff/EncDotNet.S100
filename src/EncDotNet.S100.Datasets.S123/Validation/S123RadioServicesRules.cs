@@ -13,8 +13,16 @@ namespace EncDotNet.S100.Datasets.S123.Validation;
 /// taken from the S-123 Feature Catalogue Edition 2.0.0.
 /// </summary>
 /// <remarks>
+/// <para>
 /// These rules check one dataset in isolation. They are not the S-158:123
 /// validation checks, which upstream publishes separately.
+/// </para>
+/// <para>
+/// <see cref="Default"/> also runs the generic GML checks of IHO S-158:100
+/// Part 10b (<see cref="S158Part100GmlRules"/>), whose ids start with
+/// <c>S158-100-</c>. They cover the coordinate ranges, the coordinate counts
+/// and the references between objects.
+/// </para>
 /// </remarks>
 public static class S123RadioServicesRules
 {
@@ -188,23 +196,6 @@ public static class S123RadioServicesRules
             .Build();
 
     /// <summary>
-    /// <c>S123-R-7.7-REF</c>: every association references an object in the
-    /// dataset by its <c>gml:id</c> (S-123 Edition 2.0.0 §7.7).
-    /// </summary>
-    public static IValidationRule<S123RadioServicesDataset> ReferencesResolved { get; } =
-        ValidationRuleBuilder.RuleFor<S123RadioServicesDataset>("S123-R-7.7-REF")
-            .WithDescription("Every association must reference an object in the dataset.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) => dataset.UnresolvedAssociations.Select(u => new ValidationFinding
-            {
-                RuleId = "S123-R-7.7-REF",
-                Severity = ValidationSeverity.Error,
-                Message = $"{u.Source.Code} '{u.Source.Id}' {u.Association.Role} references '{u.Association.TargetId}', which isn't in the dataset.",
-                RelatedFeatureId = u.Source.Id,
-            }).ToList())
-            .Build();
-
-    /// <summary>
     /// <c>S123-R-FC-ROLE</c>: an information association reaches the
     /// information type its role binds (S-123 Feature Catalogue Edition 2.0.0
     /// information bindings, e.g. <c>theTransmissionDetails</c> reaches a
@@ -352,40 +343,6 @@ public static class S123RadioServicesRules
             .Build();
 
     /// <summary>
-    /// <c>S123-R-4.5</c>: every position is a valid WGS 84 latitude and
-    /// longitude (S-123 Edition 2.0.0 §4.5 and §4.6.3: EPSG:4326).
-    /// </summary>
-    public static IValidationRule<S123RadioServicesDataset> CoordinatesInRange { get; } =
-        ValidationRuleBuilder.RuleFor<S123RadioServicesDataset>("S123-R-4.5")
-            .WithDescription("Positions must be valid WGS 84 latitudes and longitudes.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((dataset, _) =>
-            {
-                var findings = new List<ValidationFinding>();
-                foreach (var feature in dataset.Features)
-                {
-                    var s = feature.Source;
-                    var bad = s.Points
-                        .Concat(s.Curves.SelectMany(c => c))
-                        .Concat(s.ExteriorRing)
-                        .Concat(s.InteriorRings.SelectMany(r => r))
-                        .FirstOrDefault(p => p.Latitude is < -90 or > 90 || p.Longitude is < -180 or > 180);
-                    if (bad == default)
-                        continue;
-                    findings.Add(new ValidationFinding
-                    {
-                        RuleId = "S123-R-4.5",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"{feature.Code} '{feature.Id}' has a position outside WGS 84 ranges ({bad.Latitude}, {bad.Longitude}).",
-                        RelatedFeatureId = feature.Id,
-                    });
-                }
-
-                return findings;
-            })
-            .Build();
-
-    /// <summary>
     /// <c>S123-GML-GEOM-REF</c>: every geometry property given by reference
     /// (<c>xlink:href</c>) names a geometry in the dataset (S-100 Part 10b
     /// §10b-10.1.4; S-123 Edition 2.0.0 §4.6.3).
@@ -398,17 +355,18 @@ public static class S123RadioServicesRules
 
     /// <summary>The default rule set for S-123 datasets.</summary>
     public static ValidationRuleSet<S123RadioServicesDataset> Default { get; } = new(
+    [
         MandatoryAttributesPresent,
         GeometryPrimitivePermitted,
         UniqueIdentifiers,
-        ReferencesResolved,
         AssociationTargetsMatchRoles,
         NavtexCharacterIsLetter,
         MmsiIsNineDigits,
         DataCoveragePresent,
         SurfaceRingsClosed,
-        CoordinatesInRange,
-        GeometryReferencesResolved);
+        GeometryReferencesResolved,
+        .. S158Part100GmlRules.For<S123RadioServicesDataset>(model => model.Source.Encoding, model => model.DatasetIdentifier),
+    ]);
 
     /// <summary>Runs <see cref="Default"/> against <paramref name="dataset"/>.</summary>
     /// <param name="dataset">The typed dataset.</param>

@@ -1,8 +1,13 @@
 #### Agent guidance
 
 For a dataset, this command runs the product's available normative rule pack.
-For an S-100 directory, `CATALOG.XML`, or ZIP it verifies exchange-set
-integrity and signatures. For `CATALOG.031` it verifies S-57/S-63 integrity,
+For an S-100 directory, `CATALOG.XML`, or ZIP (with the catalogue at the top or
+in an `S100_ROOT` folder) it verifies exchange-set integrity and signatures,
+then runs the IHO S-158:100 checks of S-100 Parts 15 and 17 on the exchange set,
+whatever its products; the findings are under `validation`. An unsigned set, or
+one with no `CATALOG.SIGN`, has Critical findings and exits `6`; use
+`--suppress` to accept them. A catalogue that can't be read is a `100_0300`
+finding with `valid` false. For `CATALOG.031` it verifies S-57/S-63 integrity,
 then runs the IHO S-58 checks: the §3.3 exchange-set checks and the per-cell
 pack on every base cell with its updates applied. The JSON report has them
 under `validation`, and each finding's `datasetId` is the file's catalogue
@@ -32,9 +37,11 @@ error. A file that can't be created exits `1` with the reason on standard
 error.
 
 `--list-checks` takes no dataset. It reports, for each rule pack keyed to an
-IHO check catalogue (S-58 Ed 8.0.0, S-158:101 Ed 1.1.0, and the S-158:100
-Ed 1.0.0 checks S-158:101 §5 applies to S-101), how many of the catalogue's
-live checks the pack implements, by class. Use `--format json` to get a
+IHO check catalogue (S-58 Ed 8.0.0, S-158:101 Ed 1.1.0, and S-158:100
+Ed 1.0.0 four times: the checks S-158:101 §5 applies to an S-101 dataset, the
+Part 10b checks on GML datasets, the Part 10c checks on S-102, S-104 and S-111
+files, and the Part 15 and 17 checks on an exchange set; `rulePack` tells them
+apart), how many of the catalogue's live checks the pack implements, by class. Use `--format json` to get a
 `catalogues` array with `standard`, `edition`, `rulePack`, `implemented`,
 `total`, per-class `classes`, and the `notImplemented` check ids. It exits
 `0`; passing a dataset with it is a usage error.

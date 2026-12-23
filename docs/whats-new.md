@@ -1065,6 +1065,16 @@ month. For package versions and release assets, see
   rows as UTF-8, as it already did for NetCDF-3, so a name such as
   "Göteborg" is no longer read with replacement characters
   ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **S-158:100 checks for the GML products.** The rule packs of S-122, S-123,
+  S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412 and S-421 run
+  22 of the 23 generic IHO S-158:100 Ed 1.0.0 checks for S-100 Part 10b: the
+  identification header, CRS, coordinates, associations and masks. See
+  [GML encoding checks](../src/EncDotNet.S100.Core/README.md#gml-encoding-checks).
+  Breaking change: the packs' own coordinate range rules are now
+  `S158-100-100_0183`, their curve length rules `S158-100-100_0182` and their
+  unresolved reference rules `S158-100-100_0172` and `S158-100-100_0178`. All
+  are Critical, as the check list classes them; each product's README lists its
+  old ids ([#2192](https://github.com/philliphoff/EncDotNet.S100/issues/2192)).
 - **S-158:100 checks for S-101 cells.** `S158Part100Rules` implements the
   generic IHO S-158:100 Ed 1.0.0 checks that S-158:101 applies to S-101 —
   64 Critical data checks from S-100 Parts 5, 5a, 7 and 10a (feature

@@ -154,12 +154,15 @@ foreach (var finding in report.Findings)
 | `S131-R-1.1` | Error | `HarbourPhysicalInfrastructure` features have non-empty geometry. The container `HarbourFacility` is exempt. |
 | `S131-R-1.2` | Error | `Layout` features have non-empty geometry. |
 | `S131-R-2.1` | Warning | `availableBerthingLength`, when present, is a non-negative number (metres). |
-| `S131-R-3.1` | Error | Every coordinate is within the WGS 84 latitude and longitude ranges (S-100 Part 10b §6.2). |
 | `S131-R-3.2` | Error | Surface rings have at least four vertices and are closed (first equal to last). |
 | `S131-R-4.1` | Error | Feature and information type `gml:id` values are unique within the dataset. |
-| `S131-R-5.1` | Warning | Every `xlink:href`, from features and information types, resolves to an object in the dataset. |
 | `S131-R-6.1` | Warning | Feature and information type codes are declared in the S-131 feature catalogue. |
 | `S131-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace rules this pack had: `S131-R-3.1` is now
+`S158-100-100_0183` and `S131-R-5.1` is now `S158-100-100_0172` and
+`S158-100-100_0178`.
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 `Berth` depths with a loaded S-102 surface, aren't included. A rule that needs

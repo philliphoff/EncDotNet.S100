@@ -125,7 +125,8 @@ public sealed class S127DatasetProcessor : VectorDatasetProcessor<S127Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S127MarineServicesDataset.From(raw, out _),
-                S127MarineServicesRules.Default);
+                S127MarineServicesRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

@@ -44,8 +44,8 @@
       <S123:typeOfNAVTEXService code="1">International NAVTEX</S123:typeOfNAVTEXService>
       <S123:idNAVAREA>XC</S123:idNAVAREA>
       <S123:transmitterIdentificationCharacter>q1</S123:transmitterIdentificationCharacter>
-      <S123:theTransmissionDetails xlink:href="#CONT.1"/>
-      <S123:theContactDetails xlink:href="#CONT.404"/>
+      <S123:theTransmissionDetails xlink:href="#CONT.1" xlink:title="TransmissionService"/>
+      <S123:theContactDetails xlink:href="#CONT.404" xlink:title="ServiceContact"/>
       <S123:geometry>
         <S100:surfaceProperty>
           <S100:Surface gml:id="NTX.1.S" srsName="http://www.opengis.net/def/crs/EPSG/0/4326">

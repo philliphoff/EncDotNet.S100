@@ -151,7 +151,8 @@ public sealed class S201DatasetProcessor : VectorDatasetProcessor<S201Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S201AtonInventory.From(raw, out _),
-                S201AtonRules.Default);
+                S201AtonRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

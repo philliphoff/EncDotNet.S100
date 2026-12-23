@@ -48,6 +48,13 @@ public sealed class S411Dataset
     public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
 
     /// <summary>
+    /// What the reader found about the dataset's GML encoding (S-100 Part
+    /// 10b), which the S-158:100 Part 10b rules report from;
+    /// <see langword="null"/> for a dataset built in memory.
+    /// </summary>
+    public EncDotNet.S100.Features.GmlEncodingInspection? Encoding { get; init; }
+
+    /// <summary>
     /// The dataset's reference / issue timestamp, if one was carried in the
     /// source GML. For the IHO 1.2.1 sample shape this is parsed from
     /// <c>S100:DatasetIdentificationInformation/S100:datasetReferenceDate</c>

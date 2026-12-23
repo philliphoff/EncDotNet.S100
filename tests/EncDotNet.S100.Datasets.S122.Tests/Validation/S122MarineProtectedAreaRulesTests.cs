@@ -121,62 +121,6 @@ public class S122MarineProtectedAreaRulesTests
         Assert.Contains("Point", f.Message);
     }
 
-    // ── S122-R-4.1 — coordinates within WGS-84 ──────────────────
-
-    [Fact]
-    public void CoordinatesWithinWgs84Range_Passes_OnValidCoords()
-    {
-        var ds = Dataset(features: new[] { Mpa("F1", S122GeometryKind.Surface, ClosedSquare(45, 100)) });
-        Assert.Empty(S122MarineProtectedAreaRules.CoordinatesWithinWgs84Range
-            .Evaluate(ds, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesWithinWgs84Range_Fails_OnOutOfRangeLatitude()
-    {
-        GeoPosition[] bad = [
-            new GeoPosition(95.0, 0.0),
-            new GeoPosition(0.0, 0.0)];
-        var ds = Dataset(features: new[] { Mpa("F1", S122GeometryKind.Curve, bad) });
-        var findings = S122MarineProtectedAreaRules.CoordinatesWithinWgs84Range
-            .Evaluate(ds, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Equal("S122-R-4.1", f.RuleId);
-        Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Equal("F1", f.RelatedFeatureId);
-        Assert.Contains("latitude", f.Message);
-        Assert.Equal(new GeoPosition(95.0, 0.0), f.Point);
-    }
-
-    [Fact]
-    public void CoordinatesWithinWgs84Range_Fails_OnOutOfRangeLongitude()
-    {
-        GeoPosition[] bad = [new GeoPosition(0.0, 200.0)];
-        var ds = Dataset(features: new[] { Mpa("F1", S122GeometryKind.Point, bad) });
-        var findings = S122MarineProtectedAreaRules.CoordinatesWithinWgs84Range
-            .Evaluate(ds, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Contains("longitude", f.Message);
-    }
-
-    [Fact]
-    public void CoordinatesWithinWgs84Range_ReportsMultipleFindingsAcrossFeatures()
-    {
-        GeoPosition[] bad1 = [new GeoPosition(0, 200)];
-        GeoPosition[] bad2 = [new GeoPosition(-100, 0)];
-        var ds = Dataset(features: new IS122Feature[]
-        {
-            Mpa("A", S122GeometryKind.Point, bad1),
-            Restricted("B", S122GeometryKind.Point, bad2),
-        });
-        var ids = S122MarineProtectedAreaRules.CoordinatesWithinWgs84Range
-            .Evaluate(ds, ValidationContext.Default)
-            .Select(f => f.RelatedFeatureId)
-            .ToHashSet();
-        Assert.Contains("A", ids);
-        Assert.Contains("B", ids);
-    }
-
     // ── S122-R-5.1 — surface ring closure ───────────────────────
 
     [Fact]
@@ -359,12 +303,11 @@ public class S122MarineProtectedAreaRulesTests
     // ── Default ruleset composition + Validate convenience ──────
 
     [Fact]
-    public void Default_ContainsAllEightRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(8, S122MarineProtectedAreaRules.Default.Rules.Count);
+        Assert.Equal(7, S122MarineProtectedAreaRules.Default.Rules.Count(r => r.RuleId.StartsWith("S122-", StringComparison.Ordinal)));
         var ids = S122MarineProtectedAreaRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S122-R-3.1", ids);
-        Assert.Contains("S122-R-4.1", ids);
         Assert.Contains("S122-R-5.1", ids);
         Assert.Contains("S122-R-6.1", ids);
         Assert.Contains("S122-R-6.2", ids);
@@ -387,7 +330,7 @@ public class S122MarineProtectedAreaRulesTests
         var report = S122MarineProtectedAreaRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(8, report.RulesEvaluated);
+        Assert.Equal(S122MarineProtectedAreaRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -409,7 +352,6 @@ public class S122MarineProtectedAreaRulesTests
         Assert.False(report.IsValid);
         var ids = report.Findings.Select(f => f.RuleId).ToHashSet();
         Assert.Contains("S122-R-3.1", ids);
-        Assert.Contains("S122-R-4.1", ids);
         Assert.Contains("S122-R-6.1", ids);
         Assert.Contains("S122-R-7.1", ids);
         Assert.Contains("S122-R-9.1", ids);

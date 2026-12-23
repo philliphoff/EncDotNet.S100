@@ -121,15 +121,19 @@ To run your own selection of rules, build a
 
 | Rule ID | Severity | Checks |
 |---|---|---|
-| `S411-R-3.1` | Error | Feature coordinates are within the WGS 84 latitude and longitude ranges (S-100 Part 10b §6.2). |
 | `S411-R-3.2` | Error | Surface features have a closed ring with at least four coordinates. |
-| `S411-R-3.3` | Error | Curve features have at least two vertices. |
 | `S411-R-4.1` | Warning | Egg-code `totalConcentration` is one of the WMO codes listed in S-411 Annex A. |
 | `S411-R-4.2` | Error | `iceAverageThickness`, when present, is at least 0. |
 | `S411-R-4.3` | Error | Egg-code `snowDepth`, when present, is at least 0. |
 | `S411-R-4.4` | Warning | `icebergSize` is one of the codes listed in S-411 Annex A (1 to 9, 99). |
 | `S411-R-5.1` | Error | Feature identifiers are unique in the dataset. |
 | `S411-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace rules this pack had: `S411-R-3.1` is now
+`S158-100-100_0183` and `S411-R-3.3` is now `S158-100-100_0182`. A dataset in
+the JCOMM form gets only the two coordinate checks, `S158-100-100_0182` and
+`S158-100-100_0183`; the others are about the S-100 GML profile.
 
 ## Portrayal
 

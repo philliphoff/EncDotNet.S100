@@ -134,41 +134,6 @@ public class S421RoutePlanRulesTests
         Assert.Empty(findings);
     }
 
-    // ── S421-R-4.1 — waypoint lat/lon in range ──────────────────
-
-    [Fact]
-    public void WaypointLatLonInRange_Passes_OnValidCoordinates()
-    {
-        var plan = Plan(waypoints: [
-            Waypoint("W1", -89.9, -179.9), Waypoint("W2", 89.9, 179.9)]);
-        var findings = S421RoutePlanRules.WaypointLatLonInRange.Evaluate(plan, ValidationContext.Default);
-        Assert.Empty(findings);
-    }
-
-    [Fact]
-    public void WaypointLatLonInRange_Fails_OnOutOfRangeLatitude()
-    {
-        var plan = Plan(waypoints: [
-            Waypoint("W1", 0, 0), Waypoint("BAD", 95.0, 0)]);
-        var findings = S421RoutePlanRules.WaypointLatLonInRange
-            .Evaluate(plan, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Equal("S421-R-4.1", f.RuleId);
-        Assert.Equal("BAD", f.RelatedFeatureId);
-        Assert.Contains("latitude", f.Message);
-    }
-
-    [Fact]
-    public void WaypointLatLonInRange_Fails_OnOutOfRangeLongitude()
-    {
-        var plan = Plan(waypoints: [
-            Waypoint("W1", 0, 0), Waypoint("BAD", 0, 181.0)]);
-        var findings = S421RoutePlanRules.WaypointLatLonInRange
-            .Evaluate(plan, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Contains("longitude", f.Message);
-    }
-
     // ── S421-R-5.1 — leg SOG sanity ─────────────────────────────
 
     [Fact]
@@ -262,13 +227,12 @@ public class S421RoutePlanRulesTests
     // ── Default ruleset composition ─────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllSevenRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(7, S421RoutePlanRules.Default.Rules.Count);
+        Assert.Equal(6, S421RoutePlanRules.Default.Rules.Count(r => r.RuleId.StartsWith("S421-", StringComparison.Ordinal)));
         var ids = S421RoutePlanRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S421-R-3.1", ids);
         Assert.Contains("S421-R-3.2", ids);
-        Assert.Contains("S421-R-4.1", ids);
         Assert.Contains("S421-R-5.1", ids);
         Assert.Contains("S421-R-6.1", ids);
         Assert.Contains("S421-R-7.1", ids);
@@ -285,7 +249,7 @@ public class S421RoutePlanRulesTests
         var report = S421RoutePlanRules.Validate(plan);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(7, report.RulesEvaluated);
+        Assert.Equal(S421RoutePlanRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -302,7 +266,6 @@ public class S421RoutePlanRulesTests
         Assert.False(report.IsValid);
         var ids = report.Findings.Select(f => f.RuleId).ToHashSet();
         Assert.Contains("S421-R-3.1", ids);
-        Assert.Contains("S421-R-4.1", ids);
         Assert.Contains("S421-R-5.1", ids);
         Assert.Contains("S421-R-6.1", ids);
     }

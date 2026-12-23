@@ -174,7 +174,8 @@ public sealed class S131DatasetProcessor : VectorDatasetProcessor<S131Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S131HarbourInfrastructureDataset.From(raw, out _),
-                S131HarbourInfrastructureRules.Default);
+                S131HarbourInfrastructureRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
 

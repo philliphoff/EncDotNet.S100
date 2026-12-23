@@ -156,6 +156,39 @@ public sealed class FeatureCatalogue : IAssociationBindingResolver, ITypeInforma
             : FindAssociation(FeatureAssociations, roleCode) ?? FindAssociation(InformationAssociations, roleCode);
     }
 
+    /// <inheritdoc/>
+    /// <remarks>Codes compare case-insensitively, as for <see cref="ResolveAssociationCode"/>.</remarks>
+    public bool? IsAssociationBound(string ownerTypeCode, string roleCode, string associationCode, string? targetTypeCode)
+    {
+        ArgumentNullException.ThrowIfNull(ownerTypeCode);
+        ArgumentNullException.ThrowIfNull(roleCode);
+        ArgumentNullException.ThrowIfNull(associationCode);
+
+        if (!FeatureTypeLookup().ContainsKey(ownerTypeCode) && !InformationTypeLookup().ContainsKey(ownerTypeCode))
+            return null;
+
+        var bindings = _roleBindingsByOwner.GetOrAdd(ownerTypeCode, CollectRoleBindings);
+        var targets = targetTypeCode is null ? null : WithSupertypes(targetTypeCode);
+        return bindings.Any(b =>
+            string.Equals(b.Role, roleCode, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(b.Association, associationCode, StringComparison.OrdinalIgnoreCase)
+            && (targets is null || b.Targets.Any(targets.Contains)));
+    }
+
+    private HashSet<string> WithSupertypes(string typeCode)
+    {
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var code = typeCode;
+        while (code is not null && codes.Add(code))
+        {
+            code = FeatureTypeLookup().TryGetValue(code, out var featureType) ? featureType.SuperType
+                : InformationTypeLookup().TryGetValue(code, out var informationType) ? informationType.SuperType
+                : null;
+        }
+
+        return codes;
+    }
+
     /// <summary>
     /// The codes of every item of <paramref name="kind"/>, in catalogue order
     /// (S-100 Part 13 §13-8.2.2, for example <c>HostGetFeatureTypeCodes</c>).

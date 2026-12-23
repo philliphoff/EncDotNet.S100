@@ -64,4 +64,36 @@ public class FeatureCatalogueBindingTests
         Assert.Equal("Gate", binding.FeatureTypeRef);
         Assert.Equal(["Gate", "LockBasinPart"], binding.FeatureTypeRefs);
     }
+
+    // LockGate (a Gate) and LargeLock (a LockBasin), to test supertypes.
+    private static FeatureCatalogue ReadWithSubtypes()
+    {
+        const string end = "</S100FC:S100_FC_FeatureTypes>";
+        static string Type(string code, string superType) => $"""
+            <S100FC:S100_FC_FeatureType isAbstract="false">
+              <S100FC:superType>{superType}</S100FC:superType>
+              <S100FC:name>{code}</S100FC:name>
+              <S100FC:code>{code}</S100FC:code>
+              <S100FC:featureUseType>geographic</S100FC:featureUseType>
+            </S100FC:S100_FC_FeatureType>
+            """;
+        Assert.Contains(end, Catalogue, StringComparison.Ordinal);
+        var xml = Catalogue.Replace(end, Type("LockGate", "Gate") + Type("LargeLock", "LockBasin") + end, StringComparison.Ordinal);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        return FeatureCatalogueReader.Read(stream);
+    }
+
+    [Theory]
+    [InlineData("LockBasin", "theComponent", "LockAggregation", "Gate", true)]
+    [InlineData("LockBasin", "theComponent", "LockAggregation", null, true)]
+    [InlineData("LockBasin", "theInformation", "AdditionalInformation", "TimeScheduleInGeneral", true)]
+    [InlineData("LargeLock", "theComponent", "LockAggregation", "Gate", true)] // inherited binding
+    [InlineData("LockBasin", "theComponent", "LockAggregation", "Berth", false)]
+    [InlineData("LockBasin", "theComponent", "AdditionalInformation", "Gate", false)]
+    [InlineData("LockBasin", "theCollection", "LockAggregation", "Gate", false)]
+    [InlineData("LockGate", "theComponent", "LockAggregation", "Gate", false)]
+    [InlineData("Unknown", "theComponent", "LockAggregation", "Gate", null)]
+    [InlineData("LockBasin", "theComponent", "LockAggregation", "LockGate", true)] // subtype of a target
+    public void IsAssociationBound_FollowsTheBindings(string owner, string role, string association, string? target, bool? expected) =>
+        Assert.Equal(expected, ReadWithSubtypes().IsAssociationBound(owner, role, association, target));
 }

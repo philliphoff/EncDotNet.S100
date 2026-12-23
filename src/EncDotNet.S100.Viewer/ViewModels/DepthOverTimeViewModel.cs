@@ -47,7 +47,7 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
     private string _depthNowText;
     private string _tideNowText;
     private string _uncertaintyText = string.Empty;
-    private bool _isExpanded = true;
+    private bool _isExpanded;
     private WaterLevelSourceInfo? _predicted;
     private readonly SolidColorPaint _predictedStrokePaint;
 
@@ -208,15 +208,27 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
     public string BaseDepthText => DepthFormatting.Format(_baseDepthMetres, _depthUnit);
 
     /// <summary>
-    /// Whether the card's collapsible detail region (base/tide breakdown, chart
-    /// and datum caveat) is expanded. The headline depth readout and source
-    /// badge remain visible regardless. Defaults to expanded.
+    /// Whether the card's collapsible detail region (chart basis, base/tide
+    /// breakdown, chart and datum caveat) is expanded. The compact header row
+    /// with the headline depth readout remains visible regardless. Defaults to
+    /// collapsed.
     /// </summary>
     public bool IsExpanded
     {
         get => _isExpanded;
         set => SetProperty(ref _isExpanded, value);
     }
+
+    /// <summary>
+    /// Short status pill shown in the compact Depth header when a water level
+    /// adjusts the charted depth ("Adjusted" for S-104, "Predicted" for a
+    /// harmonic tide prediction); empty when static.
+    /// </summary>
+    public string CompactStatusBadge => !HasTide
+        ? string.Empty
+        : IsTidePredicted
+            ? Strings.Pick_Depth_CompactPredicted
+            : Strings.Pick_Depth_CompactAdjusted;
 
     /// <summary>
     /// Headline label for the prominent depth readout: "ADJUSTED DEPTH AT SELECTED TIME"
@@ -368,6 +380,7 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
             OnPropertyChanged(nameof(TidePredictedDetail));
             OnPropertyChanged(nameof(TideSourceTooltip));
             OnPropertyChanged(nameof(DepthNowLabel));
+            OnPropertyChanged(nameof(CompactStatusBadge));
         }
 
         UncertaintyText = FormatUncertainty(Result.UncertaintyMeters, water);

@@ -300,14 +300,24 @@ public sealed class DepthOverTimeViewModelTests
     }
 
     [Fact]
-    public void IsExpanded_DefaultsToTrue()
+    public void IsExpanded_DefaultsToFalse()
     {
         var vm = new DepthOverTimeViewModel(new LocationDepthCard(Result(), "loc", 51.9, 4.4, DepthUnit.Metres, null), TestStationCharts.Context());
 
-        Assert.True(vm.IsExpanded);
-
-        vm.IsExpanded = false;
         Assert.False(vm.IsExpanded);
+
+        vm.IsExpanded = true;
+        Assert.True(vm.IsExpanded);
+    }
+
+    [Fact]
+    public void CompactStatusBadge_ReflectsTidePresence()
+    {
+        var withTide = new DepthOverTimeViewModel(new LocationDepthCard(Result(withTide: true), "loc", 51.9, 4.4, DepthUnit.Metres, null), TestStationCharts.Context());
+        var noTide = new DepthOverTimeViewModel(new LocationDepthCard(Result(withTide: false, depths: new[] { double.NaN, double.NaN, double.NaN }), "loc", 51.9, 4.4, DepthUnit.Metres, null), TestStationCharts.Context());
+
+        Assert.Equal(EncDotNet.S100.Viewer.Resources.Strings.Pick_Depth_CompactAdjusted, withTide.CompactStatusBadge);
+        Assert.Equal(string.Empty, noTide.CompactStatusBadge);
     }
 
     [Fact]

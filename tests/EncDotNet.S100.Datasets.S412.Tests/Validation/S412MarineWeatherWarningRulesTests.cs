@@ -37,7 +37,7 @@ public class S412MarineWeatherWarningRulesTests
         var report = Validate(Synthetic);
 
         Assert.Empty(report.Findings);
-        Assert.Equal(15, S412MarineWeatherWarningRules.Default.Rules.Count);
+        Assert.Equal(14, S412MarineWeatherWarningRules.Default.Rules.Count(r => r.RuleId.StartsWith("S412-", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -46,12 +46,17 @@ public class S412MarineWeatherWarningRulesTests
         var report = S412MarineWeatherWarningRules.Validate(
             S412MarineWeatherWarnings.From(S412Dataset.Open(S412DatasetReaderTests.SampleFile), out _));
 
-        Assert.All(report.Findings, f => Assert.Equal(ValidationSeverity.Warning, f.Severity));
+        var ownFindings = report.Findings.Where(f => f.RuleId.StartsWith("S412-", StringComparison.Ordinal)).ToList();
+        Assert.All(ownFindings, f => Assert.Equal(ValidationSeverity.Warning, f.Severity));
         Assert.All(report.Findings, f => Assert.Equal("ID1", f.RelatedFeatureId));
         Assert.All(report.Findings, f => Assert.NotNull(f.Point));
         Assert.Equal(
             ["S412-R-1.1", "S412-R-5.1", "S412-R-5.1", "S412-R-5.1", "S412-R-5.1", "S412-R-5.3", "S412-R-6.2"],
-            report.Findings.Select(f => f.RuleId));
+            ownFindings.Select(f => f.RuleId));
+        // No xlink:title on its association, and no srsName anywhere.
+        Assert.Equal(
+            ["S158-100-100_0175", "S158-100-100_0180"],
+            report.Findings.Except(ownFindings).Select(f => f.RuleId));
     }
 
     [Fact]
@@ -102,14 +107,22 @@ public class S412MarineWeatherWarningRulesTests
     }
 
     [Fact]
-    public void R2_1_UnresolvedDataProvider()
+    public void R2_1_DataProviderReferenceToAnotherObject()
     {
-        var report = ValidateEdited(
-            "<S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>\n      <S412:dataProviderInformation xlink:href=\"#DP1\"/>",
-            "<S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>\n      <S412:dataProviderInformation xlink:href=\"#NOPE\"/>");
+        var report = ValidateEdited("<S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>\n      <S412:dataProviderInformation xlink:href=\"#DP1\"", "<S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>\n      <S412:dataProviderInformation xlink:href=\"#ICE1\"");
 
         var finding = Assert.Single(report.Findings);
         Assert.Equal("S412-R-2.1", finding.RuleId);
+        Assert.Equal("WAVE1", finding.RelatedFeatureId);
+    }
+
+    [Fact]
+    public void UnresolvedDataProvider_IsTheGenericFinding()
+    {
+        var report = ValidateEdited("<S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>\n      <S412:dataProviderInformation xlink:href=\"#DP1\"", "<S412:cancellationDate>2026-11-09T00:00:00Z</S412:cancellationDate>\n      <S412:dataProviderInformation xlink:href=\"#NOPE\"");
+
+        var finding = Assert.Single(report.Findings);
+        Assert.Equal("S158-100-100_0178", finding.RuleId);
         Assert.Equal("WAVE1", finding.RelatedFeatureId);
     }
 
@@ -134,13 +147,13 @@ public class S412MarineWeatherWarningRulesTests
     }
 
     [Fact]
-    public void R3_2_PositionOutOfRange()
+    public void PositionOutOfRange_IsTheGenericFinding()
     {
         var report = ValidateEdited(
             "62.0 -26.0 62.0 -20.0 60.0 -20.0 60.0 -26.0 62.0 -26.0",
             "62.0 -26.0 62.0 -200.0 60.0 -20.0 60.0 -26.0 62.0 -26.0");
 
-        Assert.Equal("ICE1", Assert.Single(Findings(report, "S412-R-3.2")).RelatedFeatureId);
+        Assert.Equal("ICE1", Assert.Single(Findings(report, "S158-100-100_0183")).RelatedFeatureId);
     }
 
     [Fact]

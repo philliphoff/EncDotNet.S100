@@ -270,7 +270,8 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
             _validationReport = ValidationRunner.Run(
                 _dataset,
                 static raw => S125AtonDataset.From(raw, out _),
-                S125AtonRules.Default);
+                S125AtonRules.Default,
+                CreateValidationContext());
             _validationCached = true;
         }
         return _validationReport;

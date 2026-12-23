@@ -163,27 +163,27 @@ public sealed class GmlGeometryStore
 
     private static bool IsGmlOrS100Gml(XNamespace ns) => ns == GmlNamespaces.Gml || GmlNamespaces.IsS100Gml(ns);
 
-    private static bool IsGeometryElement(XElement element) =>
+    internal static bool IsGeometryElement(XElement element) =>
         IsGmlOrS100Gml(element.Name.Namespace) && GeometryElementNames.Contains(element.Name.LocalName);
 
     // A geometry property (S100:pointProperty/curveProperty/surfaceProperty,
-    // gml:*Member, gml:baseCurve/baseSurface) that carries an xlink:href and
-    // no inline geometry. Inline content wins (Part 10b §10b-11.3.1).
-    private static bool IsByReferenceProperty(XElement element)
+    // gml:*Member, gml:baseCurve/baseSurface).
+    internal static bool IsGeometryProperty(XElement element)
     {
         if (!IsGmlOrS100Gml(element.Name.Namespace))
             return false;
         var name = element.Name.LocalName;
-        if (!(name.EndsWith("Property", StringComparison.Ordinal)
-              || name.EndsWith("Member", StringComparison.Ordinal)
-              || name is "baseCurve" or "baseSurface"))
-        {
-            return false;
-        }
-
-        return !string.IsNullOrWhiteSpace(element.Attribute(GmlNamespaces.XLink + "href")?.Value)
-            && !element.HasElements;
+        return name.EndsWith("Property", StringComparison.Ordinal)
+            || name.EndsWith("Member", StringComparison.Ordinal)
+            || name is "baseCurve" or "baseSurface";
     }
+
+    // A geometry property that carries an xlink:href and no inline geometry.
+    // Inline content wins (Part 10b §10b-11.3.1).
+    private static bool IsByReferenceProperty(XElement element) =>
+        IsGeometryProperty(element)
+        && !string.IsNullOrWhiteSpace(element.Attribute(GmlNamespaces.XLink + "href")?.Value)
+        && !element.HasElements;
 
     // The nearest ancestor with a gml:id in an application-schema namespace.
     private static XElement? OwningFeature(XElement property) =>

@@ -81,7 +81,7 @@ internal sealed class ValidationFindingViewModel
 
     public ValidationFinding Finding { get; }
 
-    /// <summary>Rule identifier (e.g. <c>S125-R-1.1</c>).</summary>
+    /// <summary>Rule identifier (e.g. <c>S125-R-1.2</c>).</summary>
     public string RuleId => Finding.RuleId;
 
     /// <summary>Human-readable message describing the finding.</summary>

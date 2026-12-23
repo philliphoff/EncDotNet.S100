@@ -211,20 +211,21 @@ public sealed class ValidateCommandTests
 
         Assert.Equal(0, exit);
         using var doc = JsonDocument.Parse(stdout);
-        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray()
-            .ToDictionary(c => $"{c.GetProperty("standard").GetString()} {c.GetProperty("rulePack").GetString()}");
-        Assert.Equal(
-            ["S-58 S58Rules", "S-158:101 S101DatasetRules", "S-158:100 S158Part100Rules", "S-158:100 S158Part100Hdf5Rules"],
-            catalogues.Keys);
+        var catalogues = doc.RootElement.GetProperty("catalogues").EnumerateArray().ToDictionary(c => c.GetProperty("rulePack").GetString() ?? string.Empty);
+        Assert.Equal("S-58", catalogues["S58Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:101", catalogues["S101DatasetRules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100GmlRules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100Hdf5Rules"].GetProperty("standard").GetString());
+        Assert.Equal("S-158:100", catalogues["S158Part100ExchangeSetRules"].GetProperty("standard").GetString());
 
-        var s58 = catalogues["S-58 S58Rules"];
+        var s58 = catalogues["S58Rules"];
         Assert.Equal("8.0.0", s58.GetProperty("edition").GetString());
-        Assert.Equal("S58Rules", s58.GetProperty("rulePack").GetString());
         var critical = s58.GetProperty("classes").EnumerateArray().Single(c => c.GetProperty("severity").GetString() == "Critical");
         Assert.True(critical.GetProperty("implemented").GetInt32() < critical.GetProperty("total").GetInt32());
         // S-58 1518a and 1518b need the S-62 agency list (#1945).
         Assert.Contains("1518a", s58.GetProperty("notImplemented").EnumerateArray().Select(e => e.GetString()));
-        var hdf5 = catalogues["S-158:100 S158Part100Hdf5Rules"];
+        var hdf5 = catalogues["S158Part100Hdf5Rules"];
         Assert.Equal(66, hdf5.GetProperty("total").GetInt32());
         Assert.Equal(60, hdf5.GetProperty("implemented").GetInt32());
         foreach (var catalogue in catalogues.Values)
@@ -248,6 +249,7 @@ public sealed class ValidateCommandTests
         Assert.Contains("S-158:101 Ed 1.1.0", stdout);
         Assert.Contains("S-158:100 Ed 1.0.0", stdout);
         Assert.Contains("Not implemented in S-58: 1518a, 1518b", stdout);
+        Assert.Contains("Not implemented in S-158:100 (S158Part100GmlRules): 100_0164", stdout);
         Assert.Contains("Not implemented in S-158:100 (S158Part100Hdf5Rules): 100_0186", stdout);
         Assert.DoesNotContain("[grey]", stdout);
     }

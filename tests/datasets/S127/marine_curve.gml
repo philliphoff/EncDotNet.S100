@@ -4,8 +4,26 @@
               xmlns:gml="http://www.opengis.net/gml/3.2"
               gml:id="DS_S127_Curve_Test">
 
+  <gml:boundedBy>
+    <gml:Envelope srsName="http://www.opengis.net/def/crs/EPSG/0/4326">
+      <gml:lowerCorner>29.30 -94.78</gml:lowerCorner>
+      <gml:upperCorner>29.60 -94.30</gml:upperCorner>
+    </gml:Envelope>
+  </gml:boundedBy>
+
   <S100:DatasetIdentificationInformation>
+    <S100:encodingSpecification>S-100 Part 10b</S100:encodingSpecification>
+    <S100:encodingSpecificationEdition>1.0</S100:encodingSpecificationEdition>
     <S100:productIdentifier>S-127</S100:productIdentifier>
+    <S100:productEdition>2.0.0</S100:productEdition>
+    <S100:applicationProfile>1</S100:applicationProfile>
+    <S100:datasetFileIdentifier>127XX00CURVE.GML</S100:datasetFileIdentifier>
+    <S100:datasetTitle>Synthetic S-127 curves</S100:datasetTitle>
+    <S100:datasetReferenceDate>2026-01-01</S100:datasetReferenceDate>
+    <S100:datasetLanguage>eng</S100:datasetLanguage>
+    <S100:datasetTopicCategory>transportation</S100:datasetTopicCategory>
+    <S100:datasetPurpose>base</S100:datasetPurpose>
+    <S100:updateNumber>0</S100:updateNumber>
   </S100:DatasetIdentificationInformation>
 
   <!-- Feature: RouteingMeasure as a directional traffic lane (curve, 4 vertices) -->

@@ -185,79 +185,6 @@ public class S129UkcRulesTests
         Assert.Contains("CP2", f.Message);
     }
 
-    // ── S129-R-3.1 — WGS-84 coordinate range ─────────────────────
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Passes_OnValidCoordinates()
-    {
-        var plan = Plan(
-            controlPoints: [
-                ControlPoint("CP1", lat: 10, lon: 20),
-                ControlPoint("CP2", lat: -45, lon: 178)],
-            area: PlanArea("PA", [
-                new GeoPosition(0, 0), new GeoPosition(0, 1), new GeoPosition(1, 1)]));
-        Assert.Empty(S129UkcRules.CoordinatesInWgs84Range.Evaluate(plan, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnControlPointOutOfRange()
-    {
-        var plan = Plan(controlPoints: [
-            ControlPoint("CP1", lat: 91, lon: 0)]);
-        var f = Assert.Single(
-            S129UkcRules.CoordinatesInWgs84Range.Evaluate(plan, ValidationContext.Default).ToList());
-        Assert.Equal("S129-R-3.1", f.RuleId);
-        Assert.Equal("CP1", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnPlanAreaOutOfRange()
-    {
-        var plan = Plan(area: PlanArea("PA", [
-            new GeoPosition(0, 0), new GeoPosition(0, 200), new GeoPosition(1, 1)]));
-        var findings = S129UkcRules.CoordinatesInWgs84Range
-            .Evaluate(plan, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Equal("PA", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnNonNavigableAreaOutOfRange()
-    {
-        var plan = Plan(nonNav: [
-            NonNav("NN1", [
-                new GeoPosition(-95, 0), new GeoPosition(0, 0), new GeoPosition(1, 1)])]);
-        var f = Assert.Single(
-            S129UkcRules.CoordinatesInWgs84Range.Evaluate(plan, ValidationContext.Default).ToList());
-        Assert.Equal("NN1", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnAlmostNonNavigableAreaOutOfRange()
-    {
-        var plan = Plan(almostNonNav: [
-            AlmostNonNav("AN1", [
-                new GeoPosition(0, -181), new GeoPosition(0, 0), new GeoPosition(1, 1)])]);
-        var f = Assert.Single(
-            S129UkcRules.CoordinatesInWgs84Range.Evaluate(plan, ValidationContext.Default).ToList());
-        Assert.Equal("AN1", f.RelatedFeatureId);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnInteriorRingOutOfRange()
-    {
-        IReadOnlyList<IReadOnlyList<GeoPosition>> holes = [
-            [
-                new GeoPosition(0, 0), new GeoPosition(0, 0.5), new GeoPosition(95, 0.5)]];
-        var plan = Plan(area: PlanArea(
-            "PA",
-            [new GeoPosition(0, 0), new GeoPosition(0, 1), new GeoPosition(1, 1)],
-            holes));
-        var f = Assert.Single(
-            S129UkcRules.CoordinatesInWgs84Range.Evaluate(plan, ValidationContext.Default).ToList());
-        Assert.Equal("PA", f.RelatedFeatureId);
-    }
-
     // ── S129-R-3.2 — plan-area geometry populated ────────────────
 
     [Fact]
@@ -412,16 +339,16 @@ public class S129UkcRulesTests
     // ── Rule set composition ─────────────────────────────────────
 
     [Fact]
-    public void Default_ContainsEightRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(8, S129UkcRules.Default.Rules.Count);
+        Assert.Equal(7, S129UkcRules.Default.Rules.Count(r => r.RuleId.StartsWith("S129-", StringComparison.Ordinal)));
         Assert.Equal(
             new[]
             {
-                "S129-R-1.1", "S129-R-2.1", "S129-R-3.1", "S129-R-3.2",
+                "S129-R-1.1", "S129-R-2.1", "S129-R-3.2",
                 "S129-R-4.1", "S129-R-5.1", "S129-R-5.2", "S129-GML-GEOM-REF",
             },
-            S129UkcRules.Default.Rules.Select(r => r.RuleId).ToArray());
+            S129UkcRules.Default.Rules.Select(r => r.RuleId).Where(id => id.StartsWith("S129-", StringComparison.Ordinal)).ToArray());
     }
 
     [Fact]

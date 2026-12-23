@@ -179,70 +179,6 @@ public class S128CatalogueRulesTests
         Assert.Equal("BAD", f.RelatedFeatureId);
     }
 
-    // ── S128-R-12.3 — WGS-84 lat/lon bounds ─────────────────────
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Passes_WhenNoCoordinates()
-    {
-        var cat = Catalogue(products: [
-            ElectronicProduct("E1")]);
-        Assert.Empty(S128CatalogueRules.CoordinatesInWgs84Range.Evaluate(cat, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Passes_OnValidPoints()
-    {
-        var cat = Catalogue(products: [
-            ElectronicProduct("E1",
-                geometryKind: S128GeometryKind.Point,
-                coordinates: [new GeoPosition(45.0, -120.0)])]);
-        Assert.Empty(S128CatalogueRules.CoordinatesInWgs84Range.Evaluate(cat, ValidationContext.Default));
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnOutOfRangeLatitude()
-    {
-        var cat = Catalogue(products: [
-            ElectronicProduct("BAD",
-                geometryKind: S128GeometryKind.Point,
-                coordinates: [new GeoPosition(95.0, 0.0)])]);
-        var findings = S128CatalogueRules.CoordinatesInWgs84Range
-            .Evaluate(cat, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Equal("S128-R-12.3", f.RuleId);
-        Assert.Equal("BAD", f.RelatedFeatureId);
-        Assert.Contains("latitude", f.Message);
-        Assert.Equal(new GeoPosition(95.0, 0.0), f.Point);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_Fails_OnOutOfRangeLongitude()
-    {
-        var cat = Catalogue(products: [
-            ElectronicProduct("BAD",
-                geometryKind: S128GeometryKind.Point,
-                coordinates: [new GeoPosition(0.0, 181.0)])]);
-        var findings = S128CatalogueRules.CoordinatesInWgs84Range
-            .Evaluate(cat, ValidationContext.Default).ToList();
-        var f = Assert.Single(findings);
-        Assert.Contains("longitude", f.Message);
-    }
-
-    [Fact]
-    public void CoordinatesInWgs84Range_FlagsAllOffendingVertices()
-    {
-        var cat = Catalogue(products: [
-            ElectronicProduct("E1",
-                geometryKind: S128GeometryKind.Curve,
-                coordinates: [
-                    new GeoPosition(0, 0),
-                    new GeoPosition(91, 0),
-                    new GeoPosition(0, -181)])]);
-        var findings = S128CatalogueRules.CoordinatesInWgs84Range
-            .Evaluate(cat, ValidationContext.Default).ToList();
-        Assert.Equal(2, findings.Count);
-    }
-
     // ── S128-R-12.4 — surface ring closure ──────────────────────
 
     [Fact]
@@ -440,13 +376,12 @@ public class S128CatalogueRulesTests
     // ── Default rule set + Validate entry point ─────────────────
 
     [Fact]
-    public void Default_ContainsAllEightRules()
+    public void Default_ContainsEveryProductRule()
     {
-        Assert.Equal(8, S128CatalogueRules.Default.Rules.Count);
+        Assert.Equal(7, S128CatalogueRules.Default.Rules.Count(r => r.RuleId.StartsWith("S128-", StringComparison.Ordinal)));
         var ids = S128CatalogueRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S128-R-12.1", ids);
         Assert.Contains("S128-R-12.2", ids);
-        Assert.Contains("S128-R-12.3", ids);
         Assert.Contains("S128-R-12.4", ids);
         Assert.Contains("S128-R-12.5", ids);
         Assert.Contains("S128-R-12.6", ids);
@@ -473,7 +408,7 @@ public class S128CatalogueRulesTests
         var report = S128CatalogueRules.Validate(cat);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(8, report.RulesEvaluated);
+        Assert.Equal(S128CatalogueRules.Default.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -498,7 +433,6 @@ public class S128CatalogueRulesTests
         var ids = report.Findings.Select(f => f.RuleId).ToHashSet();
         Assert.Contains("S128-R-12.1", ids);
         Assert.Contains("S128-R-12.2", ids);
-        Assert.Contains("S128-R-12.3", ids);
         Assert.Contains("S128-R-12.5", ids);
         Assert.Contains("S128-R-12.6", ids);
         Assert.Contains("S128-R-12.7", ids);

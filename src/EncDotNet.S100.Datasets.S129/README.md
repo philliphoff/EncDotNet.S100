@@ -118,12 +118,15 @@ foreach (var finding in report.Findings)
 |---|---|---|
 | `S129-R-1.1` | Error | The plan's `fixedTimeRange` start isn't after its end. |
 | `S129-R-2.1` | Error | Control-point `expectedPassingTime` values strictly increase. |
-| `S129-R-3.1` | Error | All feature coordinates are within the WGS 84 latitude and longitude ranges (S-100 Part 10b §6.2). |
 | `S129-R-3.2` | Error | The `UnderKeelClearancePlanArea`, when present, has at least three coordinates. |
 | `S129-R-4.1` | Error | The plan's `maximumDraught`, when present, is greater than 0. |
 | `S129-R-5.1` | Error | Control-point UKC and speed values are finite. |
 | `S129-R-5.2` | Warning | Each control point has a point position. |
 | `S129-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
+| `S158-100-100_nnnn` | Critical, Error or Warning | The generic GML checks of IHO S-158:100 Part 10b, listed in the [Core README](../EncDotNet.S100.Core/README.md#gml-encoding-checks). |
+
+The generic checks replace a rule this pack had: `S129-R-3.1` is now
+`S158-100-100_0183`.
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing a
 control point's UKC margin with an S-102 bathymetric grid, aren't included. A

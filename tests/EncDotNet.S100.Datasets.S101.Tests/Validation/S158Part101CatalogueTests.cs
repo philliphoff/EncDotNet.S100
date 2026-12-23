@@ -39,7 +39,8 @@ public class S158Part101CatalogueTests
         var implemented = S158Part100Rules.Default.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>()
             .Concat(S158Part100Rules.CoveredBy.Keys).ToHashSet();
 
-        Assert.Equal(S158Part100Checks.ForS101.Count, coverage.Total);
+        // The Part 17 checks are on the exchange set: S158Part100ExchangeSetRules counts them.
+        Assert.Equal(S158Part100Checks.ForS101.Count(c => !c.Parts.Contains("17")), coverage.Total);
         Assert.Equal(implemented.Count, coverage.Implemented);
         Assert.DoesNotContain(coverage.NotImplemented, implemented.Contains);
         Assert.All(S158Part100Rules.NotImplemented.Keys, id => Assert.Contains(id, coverage.NotImplemented));

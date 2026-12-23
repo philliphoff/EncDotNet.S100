@@ -32,6 +32,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     private readonly Dictionary<PickHit, StationTimeSeriesViewModel> _stationCharts = new(ReferenceEqualityComparer.Instance);
     private StationTimeSeriesViewModel? _stationChart;
     private bool _warningAttributesExpanded;
+    private bool _portrayalExpanded;
     private string? _featureType;
     private string? _featureTypeName;
     private string? _featureRef;
@@ -639,13 +640,78 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     internal void AttachDrawnAs(PickDrawnAsViewModel drawnAs)
     {
         ArgumentNullException.ThrowIfNull(drawnAs);
+        if (DrawnAs is not null)
+            DrawnAs.PropertyChanged -= OnDrawnAsPropertyChanged;
         DrawnAs = drawnAs;
+        drawnAs.PropertyChanged += OnDrawnAsPropertyChanged;
         OnPropertyChanged(nameof(DrawnAs));
         drawnAs.Show(_selectedHit);
+        RaisePortrayalChanged();
     }
 
     /// <summary>The Drawn as section and header glyph (R10, #1679), or <see langword="null"/> when not attached.</summary>
     public PickDrawnAsViewModel? DrawnAs { get; private set; }
+
+    /// <summary>
+    /// True when the grouped <b>Portrayal &amp; legend</b> expander has content
+    /// to show: either drawn parts for the selected feature or matching legend
+    /// key rows.
+    /// </summary>
+    public bool HasPortrayalOrLegend => DrawnAs?.HasParts == true || HasLegendKey;
+
+    /// <summary>
+    /// Whether the grouped <b>Portrayal &amp; legend</b> expander is open.
+    /// Collapsed by default so attributes lead; the choice holds across picks.
+    /// </summary>
+    public bool PortrayalExpanded
+    {
+        get => _portrayalExpanded;
+        set => SetProperty(ref _portrayalExpanded, value);
+    }
+
+    /// <summary>
+    /// Compact summary shown in the collapsed <b>Portrayal &amp; legend</b>
+    /// header (e.g. <c>"BCNLAT21 +1"</c>, <c>"1 part"</c>, or <c>"In legend"</c>).
+    /// </summary>
+    public string? PortrayalSummary
+    {
+        get
+        {
+            string? drawn = null;
+            if (DrawnAs is { HasParts: true } drawnAs)
+            {
+                if (drawnAs.Drawing?.Main?.ItemId is { Length: > 0 } id)
+                {
+                    drawn = drawnAs.Parts.Count > 1
+                        ? string.Format(CultureInfo.CurrentCulture, Strings.Pick_Portrayal_MainPlusMoreFormat, id, drawnAs.Parts.Count - 1)
+                        : id;
+                }
+                else
+                {
+                    drawn = drawnAs.Parts.Count == 1
+                        ? Strings.Pick_Portrayal_OnePart
+                        : string.Format(CultureInfo.CurrentCulture, Strings.Pick_Portrayal_ManyPartsFormat, drawnAs.Parts.Count);
+                }
+            }
+
+            string? legend = HasLegendKey ? Strings.Pick_InLegend : null;
+            return drawn is not null && legend is not null
+                ? $"{drawn} · {legend}"
+                : drawn ?? legend;
+        }
+    }
+
+    private void OnDrawnAsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PickDrawnAsViewModel.HasParts) or nameof(PickDrawnAsViewModel.Drawing))
+            RaisePortrayalChanged();
+    }
+
+    private void RaisePortrayalChanged()
+    {
+        OnPropertyChanged(nameof(HasPortrayalOrLegend));
+        OnPropertyChanged(nameof(PortrayalSummary));
+    }
 
     private void RefreshLegendKey()
     {
@@ -664,6 +730,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             }
         }
         OnPropertyChanged(nameof(HasLegendKey));
+        RaisePortrayalChanged();
     }
 
 

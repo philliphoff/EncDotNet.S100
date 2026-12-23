@@ -83,10 +83,11 @@ Load `s100-gml-products` too; this skill records only S-123 specifics.
 - Frequencies are integers in hertz (`shoreStationTransmits`/`Receives`);
   `RadioFrequencyInfo.FrequencyText` shows kHz below 30 MHz, MHz above.
 - Validation rule ids: `S123-R-7.5` (mandatory attributes, PS §7.5),
-  `S123-R-4.6` (permitted primitives), `S123-R-4.6-RING`, `S123-R-4.5`
-  (WGS 84 range), `S123-R-7.7` / `-REF` (ids and references),
+  `S123-R-4.6` (permitted primitives), `S123-R-4.6-RING`,
+  `S123-R-7.7` (unique ids),
   `S123-R-7.8` (DataCoverage), `S123-R-FC-ROLE`, `S123-R-FC-NAVTEX`,
-  `S123-R-FC-MMSI`, `S123-GML-GEOM-REF`.
+  `S123-R-FC-MMSI`, `S123-GML-GEOM-REF`; ranges and references are the
+  generic `S158-100-100_0183`, `_0172` and `_0178`.
 - Portrayal: the bundled Lua PC runs on the generic
   `PortrayalLuaDataProvider` over `GmlPortrayalDataView`.
   `RadioStation` emits `RDOSTA02`/`TOWERS15` and sector legs via
