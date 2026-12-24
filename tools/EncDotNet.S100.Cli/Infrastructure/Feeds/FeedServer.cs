@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Collections.Feeds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -43,14 +44,13 @@ internal sealed class FeedServer : IAsyncDisposable
         IPAddress address,
         int port,
         string? token,
-        Action<string>? log = null,
+        ILoggerFactory? loggers = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(publisher);
         ArgumentNullException.ThrowIfNull(address);
 
-        var builder = ServeHost.CreateBuilder();
-        builder.Logging.ClearProviders();
+        var builder = ServeHost.CreateBuilder(loggers);
         builder.WebHost.ConfigureKestrel(k => k.Listen(address, port));
         builder.Services.AddResponseCompression(o =>
         {
@@ -60,6 +60,8 @@ internal sealed class FeedServer : IAsyncDisposable
         });
 
         var app = builder.Build();
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategories.Feed);
+        RequestLogging.Use(app, tokenInPath: token is not null);
         app.UseResponseCompression();
 
         var prefix = token is null ? string.Empty : "/" + Uri.EscapeDataString(token);
@@ -72,7 +74,7 @@ internal sealed class FeedServer : IAsyncDisposable
         });
         app.MapGet(prefix + "/" + S100Feed.FileName, context => ServeFeedAsync(context, publisher));
         app.MapGet(prefix + "/items/{file}", context =>
-            ServeItemAsync(context, publisher, (string)context.Request.RouteValues["file"]!, log));
+            ServeItemAsync(context, publisher, (string)context.Request.RouteValues["file"]!, logger));
 
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
 
@@ -117,7 +119,7 @@ internal sealed class FeedServer : IAsyncDisposable
         await context.Response.Body.WriteAsync(feed.Json, context.RequestAborted).ConfigureAwait(false);
     }
 
-    private static async Task ServeItemAsync(HttpContext context, FeedPublisher publisher, string file, Action<string>? log)
+    private static async Task ServeItemAsync(HttpContext context, FeedPublisher publisher, string file, ILogger logger)
     {
         const string extension = ".zip";
         var id = file.EndsWith(extension, StringComparison.Ordinal) ? file[..^extension.Length] : null;
@@ -138,6 +140,6 @@ internal sealed class FeedServer : IAsyncDisposable
             body.AllowSynchronousIO = true;
 
         await S100FeedPackager.WriteZipAsync(context.Response.Body, entry.Location, context.RequestAborted).ConfigureAwait(false);
-        log?.Invoke($"{entry.Item.Name} ({entry.Item.ProductSpec}) → {context.Connection.RemoteIpAddress}");
+        logger.LogInformation("Sent {Dataset} ({Product})", entry.Item.Name, entry.Item.ProductSpec);
     }
 }

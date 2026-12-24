@@ -209,3 +209,9 @@ When you write a command:
   goes to standard output and only warnings and errors to standard error:
   container platforms such as Azure Container Apps log standard error as
   errors.
+- In a serve command, log what happens while it runs through the
+  `CliLoggerFactory` in `Infrastructure/Logging`, under a category in
+  `LogCategories`, and pass the factory to the server. It masks the access
+  token in every entry. Don't log a client's address: `RequestLogging` adds it
+  to the request entry when the user asks for it. See
+  [Logs](../../docs/cli.md#logs).

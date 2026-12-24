@@ -307,13 +307,13 @@ public sealed class TilesServeLayersTests : IDisposable
             expected = (await chart.ReadAsync(ChartZoom, at.X, at.Y, null, null, ct))!;
         }
 
-        var errors = new StringWriter();
+        var errors = new ErrorLog();
         string fingerprint;
         var rendered = OpenRendered(settings);
         await using (var source = new OverviewTileSource(rendered))
         {
             fingerprint = source.Revision!;
-            await using var server = await TileServer.StartAsync(source, IPAddress.Loopback, 0, token: null, cancellationToken: ct, errors: errors);
+            await using var server = await TileServer.StartAsync(source, IPAddress.Loopback, 0, token: null, cancellationToken: ct, loggers: errors.Loggers);
             using var http = new HttpClient();
             foreach (var path in new[]
             {
@@ -382,7 +382,7 @@ public sealed class TilesServeLayersTests : IDisposable
             () => TileRenderSession.Fingerprint(settings, Changes()),
             () => TilesServeCommand.OpenRendered(settings, out var reopened, styles, Changes(), managed) == 0 ? reopened : null,
             Timeout.InfiniteTimeSpan,
-            _ => { });
+            new LineLogger(_ => { }));
         datasets = new ServedDatasets(
             source,
             changes => TilesServeCommand.OpenRendered(settings, out var changed, styles, changes, managed) == 0 ? changed : null,

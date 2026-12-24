@@ -64,11 +64,11 @@ public sealed class TilesServeRefreshTests : IDisposable
                 return TilesServeCommand.OpenRendered(settings, out var reopened) == 0 ? reopened : null;
             },
             Timeout.InfiniteTimeSpan,
-            line =>
+            new LineLogger(line =>
             {
                 lock (_log)
                     _log.Add(line);
-            });
+            }));
     }
 
     /// <summary>Changes the cell's write time, as copying a new version over it would.</summary>
@@ -230,11 +230,11 @@ public sealed class TilesServeRefreshTests : IDisposable
                 return TilesServeCommand.OpenRendered(settings, out var reopened) == 0 ? reopened : null;
             },
             TimeSpan.FromMilliseconds(50),
-            line =>
+            new LineLogger(line =>
             {
                 lock (_log)
                     _log.Add(line);
-            });
+            }));
 
         Touch(cell);
 

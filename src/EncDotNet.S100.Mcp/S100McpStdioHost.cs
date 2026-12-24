@@ -1,5 +1,6 @@
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
@@ -46,12 +47,18 @@ public static class S100McpStdioHost
     /// The toolsets to serve (<see cref="McpToolsets"/>), or <see langword="null"/>
     /// for every toolset.
     /// </param>
+    /// <param name="loggers">
+    /// Where the host logs, or <see langword="null"/> for the console's
+    /// standard error. It must not write to standard output, which carries
+    /// the protocol. The caller disposes it.
+    /// </param>
     /// <param name="cancellationToken">Stops the host when signalled.</param>
     public static async Task RunAsync(
         IDatasetCatalog catalog,
         IReadOnlyList<McpServerTool>? additionalTools = null,
         EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache? routeCheckSources = null,
         IReadOnlyCollection<string>? toolsets = null,
+        ILoggerFactory? loggers = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(catalog);
@@ -61,7 +68,10 @@ public static class S100McpStdioHost
         // stdout is the MCP transport channel in stdio mode; keep every log
         // record on stderr so it never corrupts the protocol stream.
         builder.Logging.ClearProviders();
-        builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+        if (loggers is null)
+            builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
+        else
+            builder.Services.Replace(ServiceDescriptor.Singleton(loggers));
 
         // Suppress the generic host's "Application started / stopping" chatter
         // so stderr carries only real diagnostics.

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Feeds;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -20,8 +21,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// appear. Nothing is written. By default the server listens on localhost
 /// only; with <c>--host</c> set to another address a random access token is
 /// generated (unless <c>--token</c> or <c>--no-token</c> is given) and becomes
-/// part of every URL. The banner and request log go to standard output;
-/// problems found while indexing go to standard error.
+/// part of every URL. The banner and log go to standard output, warnings and errors to
+/// standard error, with any problems found while indexing.
 /// </remarks>
 internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
 {
@@ -57,8 +58,23 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
         [Description("How often, at most, to re-check the path for changes (default 10).")]
         public int RefreshSeconds { get; init; } = 10;
 
+        [CommandOption(LogOptions.LevelTemplate)]
+        [Description(LogOptions.LevelDescription)]
+        public string[] LogLevels { get; init; } = [];
+
+        [CommandOption(LogOptions.VerboseTemplate)]
+        [Description(LogOptions.VerboseDescription)]
+        public bool Verbose { get; init; }
+
+        [CommandOption(LogOptions.FormatTemplate)]
+        [Description(LogOptions.FormatDescription)]
+        public string? LogFormat { get; init; }
+
         public override ValidationResult Validate()
         {
+            var logging = LogOptions.Validate(LogLevels, LogFormat);
+            if (!logging.Successful)
+                return logging;
             if (!Directory.Exists(Path) && !File.Exists(Path))
                 return ValidationResult.Error($"'{Path}' does not exist.");
             var serve = ServeHost.Validate(Host, Port, Token, NoToken);
@@ -74,6 +90,9 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
     {
         var address = IPAddress.Parse(settings.Host);
         var token = ResolveToken(settings, address);
+        using var loggers = CliLoggerFactory.Create(
+            LogOptions.ForServer(settings.LogLevels, settings.Verbose, settings.LogFormat), standardErrorOnly: false);
+        loggers.Redact(token);
 
         var publisher = new FeedPublisher(settings.Path, TimeProvider.System, settings.Title, TimeSpan.FromSeconds(settings.RefreshSeconds));
         AnsiConsole.MarkupLine($"Indexing [bold]{Markup.Escape(publisher.Path)}[/]…");
@@ -89,13 +108,14 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
             output.Problem(string.Create(CultureInfo.CurrentCulture, $"…and {problems.Length - MaxShownProblems:N0} more problem(s)."));
 
         await using var server = await FeedServer.StartAsync(
-            publisher, address, settings.Port, token,
-            line => AnsiConsole.MarkupLine($"[grey]{DateTime.Now:HH:mm:ss}[/] {Markup.Escape(line)}")).ConfigureAwait(false);
+            publisher, address, settings.Port, token, loggers).ConfigureAwait(false);
 
         AnsiConsole.MarkupLine(string.Create(CultureInfo.CurrentCulture,
             $"Serving [bold]{feed.Document.Items.Count:N0}[/] dataset(s) as [bold]{Markup.Escape(feed.Document.Title ?? string.Empty)}[/]:"));
         foreach (var url in Urls(address, server.Port, token))
-            AnsiConsole.MarkupLine($"  [link]{Markup.Escape(url.AbsoluteUri)}[/]");
+            AnsiConsole.MarkupLine($"  [link]{Markup.Escape(ServeHost.DisplayUrl(url.AbsoluteUri, settings.Token))}[/]");
+        if (settings.Token is not null)
+            AnsiConsole.MarkupLine($"In these URLs, {SecretRedactor.Mask} stands for the --token value.");
         AnsiConsole.MarkupLine("Add the URL in the viewer under Library → Online Catalogue → Add URL. Ctrl-C to stop.");
 
         // The web host handles Ctrl-C and SIGTERM and stops itself.

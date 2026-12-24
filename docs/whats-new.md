@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Request logs for the serve commands.** `s100 tiles serve`, `feed serve` and
+  `mcp serve --transport http` log each HTTP request, and the web server's
+  warnings and errors. `--log-level`, `--verbose` and `--log-format`, or
+  `S100_LOG_LEVEL` and `S100_LOG_FORMAT`, set what's logged and as text or JSON.
+  Access tokens are always masked. Client IP addresses are left out unless you
+  pass `--log-level S100.Http.ClientAddress=information`; `feed serve` used to
+  print them for each download. `tiles serve` and `feed serve` no longer show a
+  `--token` value in the URLs they print. In the libraries,
+  `S100McpStdioHost.RunAsync` takes an `ILoggerFactory`. See
+  [Logs](cli.md#logs).
 - **Checks of datasets used together.** `s100 validate` takes several dataset
   files and checks them against each other with IHO S-158:98 Ed 1.0.0, and does
   the same for the datasets of an exchange set. It reports different vertical

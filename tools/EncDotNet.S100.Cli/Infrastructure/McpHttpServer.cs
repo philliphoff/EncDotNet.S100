@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Mcp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -59,13 +60,13 @@ internal sealed class McpHttpServer : IAsyncDisposable
         IPAddress address,
         int port,
         string? token,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ILoggerFactory? loggers = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(address);
 
-        var builder = ServeHost.CreateBuilder();
-        builder.Logging.ClearProviders();
+        var builder = ServeHost.CreateBuilder(loggers);
         builder.WebHost.ConfigureKestrel(k => k.Listen(address, port));
         builder.Services
             .AddMcpServer()
@@ -74,6 +75,7 @@ internal sealed class McpHttpServer : IAsyncDisposable
             .WithResources(S100McpTools.CreateResources(tools));
 
         var app = builder.Build();
+        RequestLogging.Use(app, tokenInPath: false);
         ServeHost.MapHealth(app);
 
         var expected = token is null ? null : Encoding.UTF8.GetBytes("Bearer " + token);

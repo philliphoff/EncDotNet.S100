@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Rendering.Scene;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -70,13 +71,12 @@ internal sealed class TileServer : IAsyncDisposable
         bool viewer = true,
         CancellationToken cancellationToken = default,
         ServedDatasets? datasets = null,
-        TextWriter? errors = null)
+        ILoggerFactory? loggers = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(address);
 
-        var builder = ServeHost.CreateBuilder();
-        builder.Logging.ClearProviders();
+        var builder = ServeHost.CreateBuilder(loggers);
         builder.WebHost.ConfigureKestrel(k => k.Listen(address, port));
         builder.Services.AddResponseCompression(o =>
         {
@@ -88,7 +88,8 @@ internal sealed class TileServer : IAsyncDisposable
             Web.ServeWeb.AddServices(builder, source, hasToken: token is not null);
 
         var app = builder.Build();
-        errors ??= Console.Error;
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategories.Tiles);
+        RequestLogging.Use(app, tokenInPath: token is not null);
         app.Use(async (context, next) =>
         {
             context.Response.Headers.AccessControlAllowOrigin = "*";
@@ -98,9 +99,8 @@ internal sealed class TileServer : IAsyncDisposable
             }
             catch (Exception e) when (!(e is OperationCanceledException && context.RequestAborted.IsCancellationRequested))
             {
-                // Logging providers are cleared, so an unhandled error would
-                // otherwise be an unexplained 500: report it with its route.
-                ReportError(errors, context, e);
+                // Handled here, so the web host doesn't log it: report it with its route.
+                ReportError(logger, context, e);
                 if (!context.Response.HasStarted)
                 {
                     context.Response.Clear();
@@ -276,18 +276,18 @@ internal sealed class TileServer : IAsyncDisposable
     /// the method, the path and query, the layer when the route names one
     /// (<c>{layer}</c>, or the WMTS <c>LAYER</c> parameter), and the exception.
     /// </summary>
-    private static void ReportError(TextWriter errors, HttpContext context, Exception exception)
+    private static void ReportError(ILogger logger, HttpContext context, Exception exception)
     {
         var request = context.Request;
         var layer = request.RouteValues.TryGetValue("layer", out var routed) ? routed as string
             : request.Query.TryGetValue("LAYER", out var queried) ? queried.ToString()
             : null;
-        var message = $"Error serving {request.Method} {request.Path}{request.QueryString}"
-            + (string.IsNullOrEmpty(layer) ? string.Empty : $" (layer '{layer}')")
-            // A budget too small is the operator's to fix, not a bug: its message alone.
-            + $": {(exception is DatasetMemoryBudgetException ? exception.Message : exception)}";
-        lock (errors)
-            errors.WriteLine(message);
+        var route = $"{request.Path.ToUriComponent()}{request.QueryString.ToUriComponent()}"
+            + (string.IsNullOrEmpty(layer) ? string.Empty : $" (layer '{layer}')");
+        // A budget too small is the operator's to fix, not a bug: its message alone.
+        logger.LogError(
+            exception is DatasetMemoryBudgetException ? null : exception,
+            "Error serving {Method} {Route}: {Reason}", request.Method, route, exception.Message);
     }
 
     /// <summary>Reads the <c>{palette}</c> route value; answers 404 when the source has no such palette.</summary>

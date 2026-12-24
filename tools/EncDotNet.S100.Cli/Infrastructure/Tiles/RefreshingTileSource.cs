@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Cli.Infrastructure.Tiles;
 
@@ -28,7 +29,7 @@ internal sealed class RefreshingTileSource : ITileSource, IAsyncDisposable
 {
     private readonly Func<RenderedTileSource?> _open;
     private readonly Func<string> _fingerprint;
-    private readonly Action<string> _log;
+    private readonly ILogger _logger;
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stopping = new();
     private readonly Task _loop;
@@ -49,20 +50,20 @@ internal sealed class RefreshingTileSource : ITileSource, IAsyncDisposable
     /// <param name="computeFingerprint">Fingerprints the input files as they are now.</param>
     /// <param name="open">Opens and prepares the datasets again; <see langword="null"/> when they can't be (having said why).</param>
     /// <param name="interval">How often to check the files; <see cref="Timeout.InfiniteTimeSpan"/> to check only through <see cref="CheckAsync"/>.</param>
-    /// <param name="log">Reports reloads and failures.</param>
+    /// <param name="logger">Reports reloads and failures.</param>
     public RefreshingTileSource(
         RenderedTileSource initial,
         string fingerprint,
         Func<string> computeFingerprint,
         Func<RenderedTileSource?> open,
         TimeSpan interval,
-        Action<string> log)
+        ILogger logger)
     {
         _current = new Generation(initial);
         _servedFingerprint = fingerprint;
         _fingerprint = computeFingerprint;
         _open = open;
-        _log = log;
+        _logger = logger;
         Interval = interval;
         _loop = interval == Timeout.InfiniteTimeSpan ? Task.CompletedTask : RunAsync(interval, _stopping.Token);
     }
@@ -353,7 +354,7 @@ internal sealed class RefreshingTileSource : ITileSource, IAsyncDisposable
         }
         catch (Exception e)
         {
-            _log($"The datasets changed but couldn't be reopened ({e.Message}); still serving the previous version.");
+            _logger.LogWarning("The datasets changed but couldn't be reopened ({Reason}); still serving the previous version.", e.Message);
             reason = e.Message;
             reopened = null;
         }
@@ -384,7 +385,7 @@ internal sealed class RefreshingTileSource : ITileSource, IAsyncDisposable
             }
             catch (Exception e)
             {
-                _log($"Telling a listener about a change to the datasets failed: {e.Message}");
+                _logger.LogWarning("Telling a listener about a change to the datasets failed: {Reason}", e.Message);
             }
         }
     }
@@ -402,7 +403,7 @@ internal sealed class RefreshingTileSource : ITileSource, IAsyncDisposable
         _servedFingerprint = fingerprint;
         _failedFingerprint = null;
         Interlocked.Increment(ref _reloads);
-        _log(message);
+        _logger.LogInformation("{Change}", message);
 
         lock (_retiring)
             _retiring.Add(RetireAsync(retired));
@@ -447,7 +448,7 @@ internal sealed class RefreshingTileSource : ITileSource, IAsyncDisposable
             }
             catch (Exception e)
             {
-                _log($"Checking the datasets for changes failed: {e.Message}");
+                _logger.LogWarning("Checking the datasets for changes failed: {Reason}", e.Message);
             }
         }
     }

@@ -125,7 +125,9 @@ are touched. `--cache-dir` is rejected when serving a built tile set.
 
 The server listens on `127.0.0.1:8200` by default. With a non-loopback
 `--host`, a random token is added to every URL unless `--token` or
-`--no-token` is given; read the URLs from the startup output. A built tile set
+`--no-token` is given; read the URLs from the startup output, which shows a
+generated token but masks a `--token` value as `***` (`--ready-json` has the
+real one). A built tile set
 is read at each request, so exporting it again while it is served is picked up
 without a restart. The process runs until Ctrl-C or SIGTERM, so start it in
 the background in scripts.

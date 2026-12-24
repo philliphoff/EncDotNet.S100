@@ -93,7 +93,7 @@ public sealed class ServeLiveTests : IDisposable
             () => TileRenderSession.Fingerprint(settings),
             open ?? (() => TilesServeCommand.OpenRendered(settings, out var reopened) == 0 ? reopened : null),
             interval ?? Timeout.InfiniteTimeSpan,
-            Log);
+            new LineLogger(Log));
     }
 
     /// <summary>A managed source and its datasets, as <c>tiles serve --manage-datasets --refresh 0</c> sets them up.</summary>
@@ -111,7 +111,7 @@ public sealed class ServeLiveTests : IDisposable
             () => TileRenderSession.Fingerprint(settings, Changes()),
             () => TilesServeCommand.OpenRendered(settings, out var reopened, styles, Changes(), managed) == 0 ? reopened : null,
             Timeout.InfiniteTimeSpan,
-            Log);
+            new LineLogger(Log));
         datasets = new ServedDatasets(
             source,
             changes => TilesServeCommand.OpenRendered(settings, out var changed, styles, changes, managed) == 0 ? changed : null,

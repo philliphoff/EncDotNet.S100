@@ -206,6 +206,77 @@ COLUMNS=120 s100 info dataset.h5 > info.txt  # wraps at 120 columns
 A wide table can still abbreviate its column headers to fit, as it does in a
 terminal of that width. Use `--format json` where a command offers it.
 
+### Logs
+
+`tiles serve`, `feed serve` and `mcp serve` log what they do while they run,
+including a line for each HTTP request:
+
+```text
+2026-12-24T15:30:21.118Z info: S100.Http.Requests[1] GET /***/12/3456/1678.png 200 14.2ms
+```
+
+The line has the method, path, status and duration. It leaves out the query,
+and shows the access token in a URL as `***`. No setting puts the token in a
+log entry. A request that ends because the client left before the answer has
+the status `499`.
+
+The servers don't write log files. Information goes to standard output, and
+warnings and errors go to standard error, so you can redirect them or let a
+container platform collect them. `mcp serve` over standard input and output
+logs only to standard error. If whatever reads the output stops reading, the
+server drops log entries rather than wait.
+
+These options set what's logged:
+
+| Option | Environment variable | Effect |
+|---|---|---|
+| `--log-level <level>` | `S100_LOG_LEVEL` | The least severe entries written: `trace`, `debug`, `information` (the default), `warning`, `error`, `critical` or `none`. |
+| `--log-level <category>=<level>` | `S100_LOG_LEVEL` | The same for one category and those below it. The most specific category applies. |
+| `--verbose` | | The same as `--log-level debug`. |
+| `--log-format <format>` | `S100_LOG_FORMAT` | `text` (the default), or `json` for one JSON object per line. |
+
+You can repeat `--log-level`. In `S100_LOG_LEVEL`, separate the values with
+commas. An option applies over its variable.
+
+| Category | Entries | Default level |
+|---|---|---|
+| `S100.Http.Requests` | Each request. Successful `/healthz` requests are at `debug`. | `information` |
+| `S100.Http.ClientAddress` | None of its own. At `information`, each request entry includes the client's IP address. | `none` |
+| `S100.Tiles` | Dataset changes and failed requests in `tiles serve`, and each block rendered at `debug`. | `information` |
+| `S100.Feed` | Datasets downloaded from `feed serve`. | `information` |
+| `Microsoft`, `System`, `ModelContextProtocol` | The web server's and other libraries' own entries. | `warning` |
+
+```bash
+s100 tiles serve charts/ --log-level warning
+s100 tiles serve charts/ --log-level S100.Http.Requests=none
+S100_LOG_LEVEL=warning,S100.Http.Requests=information s100 feed serve charts/
+```
+
+#### Log client IP addresses
+
+To see which computers use a server, turn on the client address category by
+name:
+
+```bash
+s100 tiles serve charts/ --host 0.0.0.0 --log-level S100.Http.ClientAddress=information
+```
+
+Each request entry then ends with the address, such as
+`client=192.168.1.105`. `--verbose` and a general level don't turn it on.
+
+- Behind a reverse proxy, the address is the proxy's. In a container, it can be
+  the container network's.
+- An address identifies a connection, not a person, so the log isn't an audit
+  record of who used the server.
+
+> [!IMPORTANT]
+> An IP address can be personal data, for example under the GDPR, and the paths
+> show which area each client looked at and when. If you turn addresses on, you
+> decide why they're collected, who can read them and how long they're kept, and
+> you may have to tell the people who use the server. `s100` keeps no copy and
+> sends the log nowhere. Remove addresses before you attach a log to a public
+> issue.
+
 ### Telemetry
 
 `s100` can export OpenTelemetry traces and metrics, for example to a collector
@@ -839,7 +910,7 @@ datasets, as `tiles export` searches it.
 When it renders datasets, `tiles serve` renders the block of `--metatile` ×
 `--metatile` tiles around a requested tile and keeps every tile of the block in
 memory, up to `--cache-mb`, so neighbouring tiles come back at once. At most
-`--parallel` blocks render at a time. With `--verbose`, it prints a line for
+`--parallel` blocks render at a time. With `--verbose`, it logs a line for
 each block it renders: the zoom and tiles, the time spent waiting for a render
 slot, preparing the zoom level, drawing and encoding, the chart cells drawn and
 held open, and how many requests waited on it.
@@ -976,7 +1047,8 @@ the tiles.
 By default only this computer can connect. With `--host 0.0.0.0`, other
 computers can, and `tiles serve` adds a random access token to every URL unless
 you pass `--token` or `--no-token`. It prints the tile URL, the TileJSON URL
-and the preview URL for each network address.
+and the preview URL for each network address. They include a token it
+generated, but show one you pass with `--token` as `***`.
 
 The options below are the server's own. When rendering datasets, the
 [`tiles export` options](#tiles-export-options) for inputs, zoom levels, the
@@ -1001,7 +1073,9 @@ area, the tile format and display settings apply too; the output options
 | `--cache-dir <folder>` | none | When rendering datasets, also keeps rendered tiles in this folder, across runs. |
 | `--cache-dir-mb <megabytes>` | `1024` | The most disk space the `--cache-dir` tiles take. |
 | `--clear-cache` | off | Deletes the tiles cached in `--cache-dir` before serving. |
-| `--verbose` | off | When rendering datasets, prints a line for each block rendered, with where its time went. |
+| `--log-level <level>` | `information` | The least severe log entries written, overall or for a category. Repeatable. See [Logs](#logs). |
+| `--verbose` | off | The same as `--log-level debug`. When rendering datasets, that includes a line for each block rendered, with where its time went. |
+| `--log-format <format>` | `text` | `text`, or `json` for one JSON object per line. |
 
 ```bash
 s100 tiles serve chart.pmtiles
@@ -1264,7 +1338,8 @@ output, before the usual start-up text:
 ```
 
 Read standard output until a line starts with `{` and parse it. Lines printed
-while datasets are portrayed can come before it. The members are:
+while datasets are portrayed can come before it. [Log entries](#logs) follow
+it; the server keeps running if you stop reading them. The members are:
 
 | Member | Content |
 |---|---|
@@ -3173,6 +3248,9 @@ lists them all.
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints a full stack trace on error. |
+| `--log-level <level>` | `information` | The least severe log entries written, overall or for a category. Repeatable. See [Logs](#logs). |
+| `--verbose` | off | The same as `--log-level debug`. |
+| `--log-format <format>` | `text` | `text`, or `json` for one JSON object per line. |
 
 ```bash
 s100 mcp serve dataset.h5
@@ -3235,7 +3313,8 @@ Sources you add with `--collection` are in the Library either way.
 checks the server. See [`health`](#health).
 
 Over HTTP, standard output is free, so the startup messages, the endpoint
-URLs, the token notice and the health-check URL go to standard output. Only
+URLs, the token notice, the health-check URL and the [request log](#logs) go to
+standard output. Only
 warnings and errors go to standard error, so a container platform that logs
 standard error as errors, such as Azure Container Apps, shows a healthy start
 as information.
@@ -3254,8 +3333,8 @@ computer can browse and download it. A folder is scanned recursively.
 The path is indexed in place; nothing is loaded or copied. `feed serve`
 checks it again at most every `--refresh` seconds, so datasets you add or
 change while it runs appear in the feed. Files that can't be read are reported
-on standard error at startup and left out. The feed URLs and the request log
-go to standard output.
+on standard error at startup and left out. The feed URLs and the
+[log](#logs) go to standard output.
 
 The server has these routes:
 
@@ -3269,7 +3348,8 @@ The server has these routes:
 By default only this computer can connect. With `--host 0.0.0.0`, other
 computers can, and `feed serve` adds a random access token to every URL unless
 you pass `--token` or `--no-token`. It prints one feed URL for each network
-address.
+address, which includes a token it generated, but shows one you pass with
+`--token` as `***`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -3279,6 +3359,9 @@ address.
 | `--no-token` | off | Serves without a token, even on a non-loopback address. |
 | `--title <title>` | the folder or file name | The feed's title. |
 | `--refresh <seconds>` | `10` | The most often the path is checked for changes. |
+| `--log-level <level>` | `information` | The least severe log entries written, overall or for a category. Repeatable. See [Logs](#logs). |
+| `--verbose` | off | The same as `--log-level debug`. |
+| `--log-format <format>` | `text` | `text`, or `json` for one JSON object per line. |
 
 ```bash
 s100 feed serve charts/
