@@ -42,7 +42,12 @@ internal sealed class AddinHostService(
 
     public override Task<ShutdownResponse> Shutdown(ShutdownRequest request, ServerCallContext context)
     {
-        lifetime.StopApplication();
+        // Answer first: stopping closes the connection, and the answer could be lost with it.
+        context.GetHttpContext().Response.OnCompleted(() =>
+        {
+            lifetime.StopApplication();
+            return Task.CompletedTask;
+        });
         return Task.FromResult(new ShutdownResponse());
     }
 

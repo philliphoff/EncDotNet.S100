@@ -1,6 +1,9 @@
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Datasets.Pipelines;
+using Grpc.Core;
+using Grpc.Net.Client;
 
 namespace EncDotNet.S100.Addins.Tests;
 
@@ -51,6 +54,23 @@ public sealed class SampleAddinCollection : ICollectionFixture<SampleAddinWarmup
 
     /// <summary>The options for a host that starts a sample.</summary>
     public static readonly OutOfProcAddinOptions HostOptions = new() { StartupTimeout = StartupTimeout };
+
+    /// <summary>
+    /// Asks a sample's process to exit without telling its host, as if it had crashed.
+    /// The process can close the connection before the client has read the answer, so a
+    /// lost answer isn't an error; the caller checks that the host saw the exit.
+    /// </summary>
+    public static async Task ExitAsync(GrpcChannel channel, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await new AddinHost.AddinHostClient(channel).ShutdownAsync(new ShutdownRequest(), cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unavailable)
+        {
+            // The process has gone.
+        }
+    }
 }
 
 /// <summary>Starts and stops each sample add-in once before the tests in <see cref="SampleAddinCollection"/>.</summary>
