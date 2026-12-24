@@ -1225,6 +1225,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     private void ResolveTerms(PickHit hit)
     {
         var version = ++_termVersion;
+        TermsResolved = Task.CompletedTask;
         if (_terms is not { } terms || PickTerms.SpecOf(hit) is not { } spec)
             return;
         if (terms.ReadyIndex(spec) is { } ready)
@@ -1233,8 +1234,14 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             return;
         }
 
-        _ = ResolveTermsAsync(terms, spec, hit, version);
+        TermsResolved = ResolveTermsAsync(terms, spec, hit, version);
     }
+
+    /// <summary>
+    /// Completes when the index the shown hit's terms wait for is read and
+    /// handed to <see cref="Post"/>, which by default applies it at once; for tests.
+    /// </summary>
+    internal Task TermsResolved { get; private set; } = Task.CompletedTask;
 
     private async Task ResolveTermsAsync(ReferenceTerms terms, EncDotNet.S100.Core.SpecRef spec, PickHit hit, int version)
     {

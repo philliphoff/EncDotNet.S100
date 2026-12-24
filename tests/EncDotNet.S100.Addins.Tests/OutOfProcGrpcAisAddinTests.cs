@@ -251,8 +251,8 @@ public sealed class OutOfProcGrpcAisAddinTests
         await firstBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
 
         // Simulate an abrupt add-in crash by sending Shutdown directly without telling the host supervisor.
-        var hostClient = new AddinHost.AddinHostClient(host.Channel!);
-        await hostClient.ShutdownAsync(new ShutdownRequest(), cancellationToken: ct);
+        Assert.NotNull(host.Channel);
+        await SampleAddinCollection.ExitAsync(host.Channel, ct);
 
         await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
         Assert.True(host.ConsecutiveRestarts >= 1);

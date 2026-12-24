@@ -115,14 +115,26 @@ public sealed class AddinApplicationTests
     }
 
     [Fact]
-    public async Task Shutdown_stops_the_addin()
+    public async Task Shutdown_answers_then_stops_the_addin()
     {
+        var ct = TestContext.Current.CancellationToken;
         await using var running = await StartAsync(_ => { });
         var lifetime = running.App.Services.GetRequiredService<IHostApplicationLifetime>();
+        var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var answered = new ManualResetEventSlim();
+        var answeredFirst = false;
+        // Holds the stop up until the answer has arrived, which it can't if the add-in stops first.
+        using var registration = lifetime.ApplicationStopping.Register(() =>
+        {
+            answeredFirst = answered.Wait(TimeSpan.FromSeconds(10));
+            stopping.TrySetResult();
+        });
 
-        await running.Client.ShutdownAsync(new ShutdownRequest(), cancellationToken: TestContext.Current.CancellationToken);
+        await running.Client.ShutdownAsync(new ShutdownRequest(), cancellationToken: ct);
+        answered.Set();
 
-        Assert.True(lifetime.ApplicationStopping.IsCancellationRequested);
+        await stopping.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Assert.True(answeredFirst);
     }
 
     [Fact]

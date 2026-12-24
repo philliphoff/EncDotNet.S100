@@ -213,9 +213,8 @@ public sealed class PickReferenceTermsTests
         var vm = pick.Report;
 
         S101Beacon(vm);
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (vm.FeatureTypeKey is null && DateTime.UtcNow < deadline)
-            await Task.Delay(20, TestContext.Current.CancellationToken);
+        // Not a poll of one term: they're applied one after another on another thread.
+        await vm.TermsResolved.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         Assert.Equal(Key(ReferenceKind.FeatureType, "LateralBeacon"), vm.FeatureTypeKey);
         Assert.Equal(Key(ReferenceKind.Attribute, "colour"), vm.AttributeRows[0].NameKey);

@@ -164,7 +164,15 @@ public sealed class ConformanceTests
     {
         await using var host = await AddinTestHost.StartProcessAsync("dotnet", [FindSample()], cancellationToken: Ct);
 
-        await host.CreateHostClient().ShutdownAsync(new ShutdownRequest(), cancellationToken: Ct);
+        try
+        {
+            await host.CreateHostClient().ShutdownAsync(new ShutdownRequest(), cancellationToken: Ct);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unavailable)
+        {
+            // The add-in can close the connection before the client has read the answer. Its
+            // standard input is still open, so only Shutdown can make it exit below.
+        }
 
         Assert.Equal(0, await host.WaitForExitAsync(TimeSpan.FromSeconds(20)));
     }

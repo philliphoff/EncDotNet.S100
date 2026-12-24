@@ -122,8 +122,7 @@ public sealed class AddinConnectionTests
             // Ask the process itself to exit, which the host didn't request.
             var channel = host.Channel;
             Assert.NotNull(channel);
-            await new Protocol.V1.AddinHost.AddinHostClient(channel)
-                .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
+            await SampleAddinCollection.ExitAsync(channel, ct);
 
             await faulted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             Assert.Equal([1, 2], attempts);
@@ -169,8 +168,7 @@ public sealed class AddinConnectionTests
             void OnRestarted(object? sender, Grpc.Net.Client.GrpcChannel channel) => restarted.TrySetResult();
             host.Restarted += OnRestarted;
             Assert.NotNull(host.Channel);
-            await new Protocol.V1.AddinHost.AddinHostClient(host.Channel)
-                .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
+            await SampleAddinCollection.ExitAsync(host.Channel, ct);
             await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             host.Restarted -= OnRestarted;
             return host.ConsecutiveRestarts;

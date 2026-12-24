@@ -127,6 +127,10 @@ public class AddinTestStream<TEvent> : IAsyncDisposable
         {
             // The test ended the call.
         }
+        catch (ObjectDisposedException) when (_stop.IsCancellationRequested)
+        {
+            // The test ended the call while this was between two reads, so the next read found it disposed.
+        }
         finally
         {
             _events.Writer.TryComplete();
