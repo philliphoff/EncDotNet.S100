@@ -1,5 +1,9 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.VisualTree;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -19,18 +23,31 @@ public sealed class DatasetsViewTests
         => ViewHost.Show(new DatasetsView { DataContext = datasets }, width: 420, height: 900);
 
     [AvaloniaFact]
-    public void Inspector_tabs_follow_the_view_model_both_ways()
+    public void Inspector_sublayers_follow_the_view_model_both_ways_and_hide_when_empty()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
         datasets.SelectDataset(cell);
-        datasets.InspectorTab = DatasetInspectorTab.Layers;
 
         using var host = Show(datasets);
-        var inspector = host.Find<TabControl>("Datasets.Inspector");
-        Assert.Equal(1, inspector.SelectedIndex);
+        Assert.True(host.IsShown("Datasets.Inspector"));
+        // Single-layer datasets hide the Sub-layers expander completely.
+        Assert.False(host.IsShown("Datasets.Inspector.SubLayers"));
 
-        ((TabItem)inspector.Items[0]!).IsSelected = true;
+        cell.SubLayers.Add(new DatasetSubLayer("base", "Base chart"));
+        cell.SubLayers.Add(new DatasetSubLayer("contours", "Depth contours"));
+        host.Settle();
+
+        var subLayers = host.Find<Expander>("Datasets.Inspector.SubLayers");
+        Assert.True(host.IsShown("Datasets.Inspector.SubLayers"));
+        Assert.False(subLayers.IsExpanded);
+
+        datasets.InspectorTab = DatasetInspectorTab.Layers;
+        host.Settle();
+        Assert.True(subLayers.IsExpanded);
+
+        subLayers.IsExpanded = false;
+        host.Settle();
         Assert.Equal(DatasetInspectorTab.Dataset, datasets.InspectorTab);
     }
 
@@ -42,15 +59,17 @@ public sealed class DatasetsViewTests
         var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
 
         using var host = Show(datasets);
+        Assert.False(host.IsShown("Datasets.Inspector"));
+
         datasets.SelectDataset(cell);
         host.Settle();
 
         Assert.Same(cell, host.Find<ListBox>("Datasets.List").SelectedItem);
-        Assert.True(host.Find<TabControl>("Datasets.Inspector").IsVisible);
+        Assert.True(host.Find<DockPanel>("Datasets.Inspector").IsVisible);
     }
 
     [AvaloniaFact]
-    public void Clicking_a_row_selects_the_dataset_and_opens_its_inspector()
+    public void Clicking_a_row_opens_the_inspector_and_close_dismisses_it()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         datasets.Add("/data/US5OTHER.000", "S-57");
@@ -59,29 +78,18 @@ public sealed class DatasetsViewTests
         using var host = Show(datasets);
         host.Click(host.Find<TabItem>("Datasets.DatasetsTab"));
         Assert.False(datasets.HasSelection);
+        Assert.False(host.IsShown("Datasets.Inspector"));
 
         host.Click(Row(host, cell));
 
         Assert.Same(cell, datasets.SelectedDataset);
-        Assert.True(host.Find<TabControl>("Datasets.Inspector").IsEffectivelyVisible);
-    }
+        Assert.True(host.Find<DockPanel>("Datasets.Inspector").IsEffectivelyVisible);
 
-    [AvaloniaFact]
-    public void Clicking_an_inspector_tab_switches_the_inspector()
-    {
-        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
-        var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
-        datasets.SelectDataset(cell);
+        host.Click(host.Find<Button>("Datasets.Inspector.Close"));
+        host.Settle();
 
-        using var host = Show(datasets);
-        host.Click(host.Find<TabItem>("Datasets.DatasetsTab"));
-        Assert.Equal(DatasetInspectorTab.Dataset, datasets.InspectorTab);
-
-        host.Click(host.Find<TabItem>("Datasets.Inspector.LayersTab"));
-        Assert.Equal(DatasetInspectorTab.Layers, datasets.InspectorTab);
-
-        // Findings are in the bottom dock now (validation-findings-ux D14).
-        Assert.Empty(host.FindAll<TabItem>("Datasets.Inspector.ValidationTab"));
+        Assert.False(datasets.HasSelection);
+        Assert.False(host.IsShown("Datasets.Inspector"));
     }
 
     [AvaloniaFact]
@@ -106,7 +114,7 @@ public sealed class DatasetsViewTests
     }
 
     [AvaloniaFact]
-    public void A_rows_buttons_act_on_that_dataset_only()
+    public void A_rows_controls_and_menu_act_on_that_dataset_only()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         var other = datasets.Add("/data/US5OTHER.000", "S-57");
@@ -120,11 +128,42 @@ public sealed class DatasetsViewTests
         Assert.False(cell.IsVisibleAnywhere);
         Assert.True(other.IsVisibleAnywhere);
 
-        host.Click(host.Find<Button>("Datasets.Row.MoveDown", Row(host, cell)));
+        var menu = host.RightClick(Row(host, cell).GetVisualDescendants().OfType<Border>().First(b => b.ContextMenu is not null));
+        var moveDown = menu.Items.OfType<MenuItem>().Single(m => AutomationProperties.GetAutomationId(m) == "Datasets.RowMenu.MoveDown");
+        moveDown.Command!.Execute(moveDown.CommandParameter);
         Assert.Equal([other, cell], datasets.Entries);
+        host.Settle();
 
-        host.Click(host.Find<Button>("Datasets.Row.Remove", Row(host, cell)));
+        var menuAfterMove = host.RightClick(Row(host, cell).GetVisualDescendants().OfType<Border>().First(b => b.ContextMenu is not null));
+        var remove = menuAfterMove.Items.OfType<MenuItem>().Single(m => AutomationProperties.GetAutomationId(m) == "Datasets.RowMenu.Remove");
+        remove.Command!.Execute(remove.CommandParameter);
         Assert.Equal([other], datasets.Entries);
+    }
+
+    [AvaloniaFact]
+    public void By_source_toggle_groups_exchange_sets_by_default_and_switches_to_flat_order()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var source = new EmptyAssetSource();
+        var header = datasets.RegisterExchangeSetHeader(source, "/data/ENC_ROOT", "ACME", "2026-10-01", 1, _ => { });
+        var member = datasets.AddFromExchangeSet(source, "US5A.000", "S-57");
+        var loose = datasets.Add("/data/LOOSE.000", "S-57");
+
+        using var host = Show(datasets);
+        var toggle = host.Find<ToggleButton>("Datasets.Toolbar.GroupBySource");
+        Assert.True(toggle.IsEffectivelyVisible);
+        Assert.True(toggle.IsChecked);
+        Assert.True(host.IsShown("Datasets.Sources"));
+        Assert.False(host.IsShown("Datasets.List"));
+        Assert.Equal(new object[] { header, loose }, datasets.GroupedNodes);
+        Assert.Contains(member, header.Datasets);
+
+        host.Click(toggle);
+        host.Settle();
+
+        Assert.False(toggle.IsChecked);
+        Assert.False(host.IsShown("Datasets.Sources"));
+        Assert.True(host.IsShown("Datasets.List"));
     }
 
     [AvaloniaFact]
@@ -191,4 +230,11 @@ public sealed class DatasetsViewTests
 
     private static ListBoxItem Row(ViewHost host, DatasetEntry entry)
         => host.Find<ListBoxItem>(item => ReferenceEquals(item.DataContext, entry));
+
+    private sealed class EmptyAssetSource : IAssetSource
+    {
+        public Task<Stream> OpenAsync(string relativePath, CancellationToken cancellationToken = default)
+            => Task.FromResult<Stream>(new MemoryStream());
+        public void Dispose() { }
+    }
 }

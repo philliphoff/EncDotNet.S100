@@ -689,8 +689,12 @@ internal sealed partial class DatasetEntry : ViewModelBase
             _opacity = clamped;
             UpdateMapDataset();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(OpacityPercentText));
         }
     }
+
+    /// <summary>Formatted percentage for the compact inspector opacity row (e.g. <c>"75%"</c>).</summary>
+    public string OpacityPercentText => $"{Math.Round(Opacity * 100):0}%";
 
     /// <summary>
     /// UI helper: dims the row text when the dataset is hidden or still
@@ -1311,12 +1315,20 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// </summary>
     public ObservableCollection<ExchangeSetHeader> ExchangeSetHeaders { get; } = new();
 
+    /// <summary>
+    /// Top-level nodes for the unified <b>Datasets</b> tab when
+    /// <see cref="ShowGroupedView"/> is true: each loaded
+    /// <see cref="ExchangeSetHeader"/> (expandable to its member datasets)
+    /// followed by any loose <see cref="DatasetEntry"/> items (files or live
+    /// feeds not belonging to an exchange set).
+    /// </summary>
+    public ObservableCollection<object> GroupedNodes { get; } = new();
+
     private DatasetEntry? _selectedDataset;
     /// <summary>
-    /// The dataset row currently highlighted in the <b>Datasets</b> tab's
-    /// flat list. Bound TwoWay to that list's selection. When the Datasets
-    /// tab is active this drives the pinned inspector via
-    /// <see cref="SelectedEntry"/>.
+    /// The dataset row currently highlighted in the flat render-order list.
+    /// Bound TwoWay to <c>Datasets.List</c>. When <see cref="ShowFlatView"/>
+    /// is true this drives the inspector via <see cref="SelectedEntry"/>.
     /// </summary>
     public DatasetEntry? SelectedDataset
     {
@@ -1334,11 +1346,10 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
 
     private object? _selectedSourceNode;
     /// <summary>
-    /// The node selected in the <b>Exchange sets</b> tab's source tree.
+    /// The node selected in the grouped-by-source tree (<c>Datasets.Sources</c>).
     /// Either an <see cref="ExchangeSetHeader"/> (a source) or a
-    /// <see cref="DatasetEntry"/> (a nested dataset). Bound TwoWay to the
-    /// tree's selection. When the Exchange sets tab is active this drives
-    /// the pinned inspector.
+    /// <see cref="DatasetEntry"/> (nested in an exchange set or a top-level
+    /// loose dataset). Bound TwoWay to the tree's selection.
     /// </summary>
     public object? SelectedSourceNode
     {
@@ -1348,30 +1359,76 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
             if (!ReferenceEquals(_selectedSourceNode, value))
             {
                 _selectedSourceNode = value;
+                if (value is ExchangeSetHeader && !_groupBySource)
+                {
+                    _groupBySource = true;
+                    OnPropertyChanged(nameof(GroupBySource));
+                    OnPropertyChanged(nameof(ShowGroupedView));
+                    OnPropertyChanged(nameof(ShowFlatView));
+                }
                 OnPropertyChanged();
                 RecomputeInspection();
             }
         }
     }
 
-    /// <summary>Tab index constant for the Exchange sets tab.</summary>
-    public const int ExchangeSetsTabIndex = 0;
-
-    /// <summary>Tab index constant for the Datasets tab.</summary>
-    public const int DatasetsTabIndex = 1;
+    /// <summary>Tab index constant for the unified Datasets tab.</summary>
+    public const int DatasetsTabIndex = 0;
 
     /// <summary>Tab index constant for the Layers (S-98 display plane stack) tab.</summary>
-    public const int LayersTabIndex = 2;
+    public const int LayersTabIndex = 1;
 
-    private bool _suppressTabUserFlag;
-    private bool _userSelectedTab;
-    private int _activeTabIndex = ExchangeSetsTabIndex;
+    private bool _groupBySource = true;
     /// <summary>
-    /// Active tab in the panel: <see cref="ExchangeSetsTabIndex"/> (0),
-    /// <see cref="DatasetsTabIndex"/> (1), or <see cref="LayersTabIndex"/> (2).
-    /// Bound TwoWay to the <c>TabControl.SelectedIndex</c>. A genuine user
-    /// switch pins the choice so the conditional default (see
-    /// <see cref="ApplyDefaultTab"/>) stops overriding it.
+    /// When <c>true</c> (the default) and at least one exchange set is loaded,
+    /// the Datasets tab groups exchange-set members under collapsible source
+    /// headers; when <c>false</c>, shows the flat render-order list.
+    /// </summary>
+    public bool GroupBySource
+    {
+        get => _groupBySource;
+        set
+        {
+            if (_groupBySource == value) return;
+            var currentDataset = _inspectedDataset;
+            _groupBySource = value;
+            if (_groupBySource)
+            {
+                if (currentDataset is not null && !ReferenceEquals(_selectedSourceNode, currentDataset))
+                {
+                    _selectedSourceNode = currentDataset;
+                    OnPropertyChanged(nameof(SelectedSourceNode));
+                }
+            }
+            else
+            {
+                if (currentDataset is not null && !ReferenceEquals(_selectedDataset, currentDataset))
+                {
+                    _selectedDataset = currentDataset;
+                    OnPropertyChanged(nameof(SelectedDataset));
+                }
+            }
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ShowGroupedView));
+            OnPropertyChanged(nameof(ShowFlatView));
+            RecomputeInspection();
+        }
+    }
+
+    /// <summary>True when the toolbar's <b>By source</b> toggle should appear (only when exchange sets exist).</summary>
+    public bool ShowGroupBySourceToggle => HasExchangeSets;
+
+    /// <summary>True when the Datasets tab renders the grouped-by-source tree.</summary>
+    public bool ShowGroupedView => _groupBySource && HasExchangeSets;
+
+    /// <summary>True when the Datasets tab renders the flat render-order list.</summary>
+    public bool ShowFlatView => !ShowGroupedView;
+
+    private int _activeTabIndex = DatasetsTabIndex;
+    /// <summary>
+    /// Active tab in the panel: <see cref="DatasetsTabIndex"/> (0) or
+    /// <see cref="LayersTabIndex"/> (1). Bound TwoWay to the
+    /// <c>TabControl.SelectedIndex</c>.
     /// </summary>
     public int ActiveTabIndex
     {
@@ -1380,11 +1437,9 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         {
             if (_activeTabIndex == value) return;
             _activeTabIndex = value;
-            if (!_suppressTabUserFlag) _userSelectedTab = true;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsLayersTabSelected));
             OnPropertyChanged(nameof(IsInspectorVisible));
-            RecomputeInspection();
         }
     }
 
@@ -1392,10 +1447,11 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     public bool IsLayersTabSelected => _activeTabIndex == LayersTabIndex;
 
     /// <summary>
-    /// True while the bottom inspector should be shown. Collapsed on the Layers
-    /// tab so the S-98 plane tree gets the full vertical height of the dock.
+    /// True while the bottom inspector should be shown: on the Datasets tab
+    /// whenever a dataset or exchange set is selected. Auto-collapses to 0 px
+    /// when nothing is selected or on the Layers tab.
     /// </summary>
-    public bool IsInspectorVisible => !IsLayersTabSelected;
+    public bool IsInspectorVisible => !IsLayersTabSelected && !HasNoInspectorSelection;
 
     private LayerStackViewModel? _layerStack;
 
@@ -1419,12 +1475,11 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     private ExchangeSetHeader? _inspectedExchangeSet;
 
     /// <summary>
-    /// The dataset reflected in the pinned inspector (DATASET / LAYERS /
-    /// VALIDATION). Normally derived from the active tab's selection via
-    /// <see cref="RecomputeInspection"/>, but also directly settable so
-    /// hosts/tests can drive the inspector (and the on-map validation
-    /// overlay that <see cref="Services.ValidationOverlayService"/> keys
-    /// off it) without going through a selection control.
+    /// The dataset reflected in the inspector. Normally derived from the active
+    /// list's selection via <see cref="RecomputeInspection"/>, but also directly
+    /// settable so hosts/tests can drive the inspector (and the on-map
+    /// validation overlay that <see cref="Services.ValidationOverlayService"/>
+    /// keys off it) without going through a selection control.
     /// </summary>
     public DatasetEntry? SelectedEntry
     {
@@ -1437,16 +1492,17 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(HasNoInspectorSelection));
+                OnPropertyChanged(nameof(IsInspectorVisible));
             }
         }
     }
 
     private DatasetInspectorTab _inspectorTab = DatasetInspectorTab.Dataset;
     /// <summary>
-    /// The tab the pinned dataset inspector shows (Dataset / Layers /
-    /// Validation). Kept across selection changes, as the tab strip is.
-    /// Hosts (e.g. the MCP <c>select_dataset</c> tool) set it to switch
-    /// tabs; <see cref="InspectorTabIndex"/> is the view's binding.
+    /// Which section of the flat dataset inspector is emphasized
+    /// (<see cref="DatasetInspectorTab.Layers"/> expands the inline
+    /// Sub-layers section). Kept across selection changes so hosts (e.g. the
+    /// MCP <c>select_dataset</c> tool) continue to work seamlessly.
     /// </summary>
     public DatasetInspectorTab InspectorTab
     {
@@ -1457,14 +1513,13 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
             _inspectorTab = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(InspectorTabIndex));
+            OnPropertyChanged(nameof(IsSubLayersExpanded));
         }
     }
 
     /// <summary>
-    /// <see cref="InspectorTab"/> as a tab index, bound TwoWay to the
-    /// inspector <c>TabControl.SelectedIndex</c> so a click on a tab and a
-    /// programmatic change stay in sync. Out-of-range values (such as the
-    /// -1 a tab strip reports while it has no items) are ignored.
+    /// <see cref="InspectorTab"/> as a numeric index. Out-of-range values are
+    /// ignored.
     /// </summary>
     public int InspectorTabIndex
     {
@@ -1473,22 +1528,67 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Selects <paramref name="entry"/> as a click on its row in the
-    /// <b>Datasets</b> tab does: switches the panel to that tab and makes
-    /// the entry the list selection, so <see cref="SelectedEntry"/>, the
-    /// inspector and the validation overlay follow. Switching tabs pins
-    /// the choice, as a user's tab click does.
+    /// Whether the inline <b>Sub-layers</b> expander in the dataset inspector
+    /// is open. Collapsed by default; mirrors
+    /// <see cref="InspectorTab"/> == <see cref="DatasetInspectorTab.Layers"/>.
+    /// </summary>
+    public bool IsSubLayersExpanded
+    {
+        get => _inspectorTab == DatasetInspectorTab.Layers;
+        set => InspectorTab = value ? DatasetInspectorTab.Layers : DatasetInspectorTab.Dataset;
+    }
+
+    /// <summary>
+    /// Selects <paramref name="entry"/> on the <b>Datasets</b> tab in both
+    /// grouped and flat views, so <see cref="SelectedEntry"/>, the inspector
+    /// and the validation overlay follow.
     /// </summary>
     /// <param name="entry">An entry of <see cref="Entries"/>.</param>
     public void SelectDataset(DatasetEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
         ActiveTabIndex = DatasetsTabIndex;
-        SelectedDataset = entry;
+        if (!ReferenceEquals(_selectedDataset, entry))
+        {
+            _selectedDataset = entry;
+            OnPropertyChanged(nameof(SelectedDataset));
+        }
+        if (!ReferenceEquals(_selectedSourceNode, entry))
+        {
+            _selectedSourceNode = entry;
+            OnPropertyChanged(nameof(SelectedSourceNode));
+        }
+        RecomputeInspection();
     }
 
-    /// <summary>The exchange set reflected in the pinned inspector when a
-    /// source node (not a dataset) is selected on the Exchange sets tab.</summary>
+    /// <summary>Clears the active selection and collapses the bottom inspector.</summary>
+    public void ClearSelection()
+    {
+        var datasetListChanged = _selectedDataset is not null;
+        var sourceNodeChanged = _selectedSourceNode is not null;
+        var inspectedDatasetChanged = _inspectedDataset is not null;
+        var inspectedSetChanged = _inspectedExchangeSet is not null;
+
+        _selectedDataset = null;
+        _selectedSourceNode = null;
+        _inspectedDataset = null;
+        _inspectedExchangeSet = null;
+
+        if (datasetListChanged) OnPropertyChanged(nameof(SelectedDataset));
+        if (sourceNodeChanged) OnPropertyChanged(nameof(SelectedSourceNode));
+        if (inspectedDatasetChanged) OnPropertyChanged(nameof(SelectedEntry));
+        if (inspectedSetChanged) OnPropertyChanged(nameof(InspectedExchangeSet));
+        if (inspectedDatasetChanged || inspectedSetChanged)
+        {
+            OnPropertyChanged(nameof(HasSelection));
+            OnPropertyChanged(nameof(HasExchangeSetSelection));
+            OnPropertyChanged(nameof(HasNoInspectorSelection));
+            OnPropertyChanged(nameof(IsInspectorVisible));
+        }
+    }
+
+    /// <summary>The exchange set reflected in the inspector when a
+    /// source node (not a dataset) is selected in grouped view.</summary>
     public ExchangeSetHeader? InspectedExchangeSet => _inspectedExchangeSet;
 
     /// <summary>True when the inspector targets a dataset; controls
@@ -1499,13 +1599,11 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// visibility of the exchange-set inspector variant.</summary>
     public bool HasExchangeSetSelection => _inspectedExchangeSet is not null;
 
-    /// <summary>True when nothing is selected; shows the inspector's
-    /// "select an item" placeholder.</summary>
+    /// <summary>True when nothing is selected; collapses the bottom inspector.</summary>
     public bool HasNoInspectorSelection =>
         _inspectedDataset is null && _inspectedExchangeSet is null;
 
-    /// <summary>True when at least one exchange set is loaded; lets the
-    /// Exchange sets tab swap its empty-state for the source tree.</summary>
+    /// <summary>True when at least one exchange set is loaded.</summary>
     public bool HasExchangeSets => ExchangeSetHeaders.Count > 0;
 
     private void RecomputeInspection()
@@ -1513,7 +1611,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         DatasetEntry? dataset;
         ExchangeSetHeader? exchangeSet = null;
 
-        if (_activeTabIndex == DatasetsTabIndex)
+        if (ShowFlatView)
         {
             dataset = _selectedDataset;
         }
@@ -1546,30 +1644,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasExchangeSetSelection));
         OnPropertyChanged(nameof(HasNoInspectorSelection));
-    }
-
-    /// <summary>
-    /// Applies the conditional default tab: the Exchange sets tab unless
-    /// only loose (non-exchange-set) datasets are loaded, in which case
-    /// the Datasets tab. A genuine user tab switch pins the choice and
-    /// suppresses this. The pin resets once the panel empties.
-    /// </summary>
-    private void ApplyDefaultTab()
-    {
-        if (IsEmpty)
-        {
-            _userSelectedTab = false;
-        }
-
-        if (_userSelectedTab) return;
-
-        var desired = HasExchangeSets ? ExchangeSetsTabIndex : DatasetsTabIndex;
-        if (_activeTabIndex != desired)
-        {
-            _suppressTabUserFlag = true;
-            ActiveTabIndex = desired;
-            _suppressTabUserFlag = false;
-        }
+        OnPropertyChanged(nameof(IsInspectorVisible));
     }
 
     /// <summary>
@@ -1641,6 +1716,8 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// and on every <see cref="DatasetEntry.SubLayers"/> child.
     /// </summary>
     public ICommand ResetOpacityCommand { get; }
+    /// <summary>Clears the active selection and collapses the bottom inspector.</summary>
+    public ICommand ClearSelectionCommand { get; }
 
     /// <summary>
     /// Opens the Legend tab at the dataset's section: <b>Show legend</b> in a
@@ -1887,6 +1964,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         HideAllCommand = new RelayCommand(HideAll);
         IsolateCommand = new RelayCommand<DatasetEntry>(Isolate);
         ResetOpacityCommand = new RelayCommand(ResetOpacity);
+        ClearSelectionCommand = new RelayCommand(ClearSelection);
         ShowLegendCommand = new RelayCommand<DatasetEntry>(ShowLegend, entry => LegendSectionOf(entry) is not null);
         ShowCataloguesCommand = new RelayCommand<DatasetEntry>(
             ShowCatalogues, entry => _showCatalogueProduct is not null && CatalogueProductOf(entry) is not null);
@@ -1922,7 +2000,6 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
             }
 
             RebuildExchangeSetGrouping();
-            ApplyDefaultTab();
 
             // A removed dataset may have been the inspected one; drop the
             // selection so the inspector doesn't dangle on a gone entry.
@@ -1939,8 +2016,10 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         ExchangeSetHeaders.CollectionChanged += (_, e) =>
         {
             OnPropertyChanged(nameof(HasExchangeSets));
+            OnPropertyChanged(nameof(ShowGroupBySourceToggle));
+            OnPropertyChanged(nameof(ShowGroupedView));
+            OnPropertyChanged(nameof(ShowFlatView));
             RebuildExchangeSetGrouping();
-            ApplyDefaultTab();
 
             if (e.OldItems is not null)
             {
@@ -1949,6 +2028,8 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
                     if (ReferenceEquals(item, _selectedSourceNode)) SelectedSourceNode = null;
                 }
             }
+
+            RecomputeInspection();
         };
     }
 
@@ -2190,6 +2271,31 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
                 header.Datasets.Add(member);
             }
         }
+
+        // Keep the unified grouped tree in sync: exchange set headers first,
+        // followed by loose entries (files or live feeds not in any set).
+        var desired = new List<object>(ExchangeSetHeaders.Count + Entries.Count);
+        foreach (var header in ExchangeSetHeaders)
+            desired.Add(header);
+        foreach (var entry in Entries)
+        {
+            if (!ExchangeSetHeaders.Any(h => h.Contains(entry.Source)))
+                desired.Add(entry);
+        }
+
+        if (GroupedNodes.Count == desired.Count)
+        {
+            var same = true;
+            for (var i = 0; i < desired.Count; i++)
+            {
+                if (!ReferenceEquals(GroupedNodes[i], desired[i])) { same = false; break; }
+            }
+            if (same) return;
+        }
+
+        GroupedNodes.Clear();
+        foreach (var node in desired)
+            GroupedNodes.Add(node);
     }
 
     /// <summary>

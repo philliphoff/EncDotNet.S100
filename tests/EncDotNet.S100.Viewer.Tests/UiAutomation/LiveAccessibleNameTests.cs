@@ -167,7 +167,6 @@ public sealed partial class LiveAccessibleNameTests
         datasets.Add("/data/ENC_ROOT/US5SEAFL.000", "S-57");
         datasets.RegisterExchangeSetHeader(new EmptyAssetSource(), "/data/ENC_ROOT", "ACME", "2026-10-01", 1, _ => { });
         using var host = ViewHost.Show(new DatasetsView { DataContext = datasets }, width: 420, height: 900);
-        host.Click(host.Find<Avalonia.Controls.TabItem>("Datasets.ExchangeSetsTab"));
 
         await AssertRealNamesAsync(host, minimumRows: 1);
     }

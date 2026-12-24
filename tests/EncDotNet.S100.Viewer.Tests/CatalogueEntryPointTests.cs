@@ -174,13 +174,19 @@ public sealed class CatalogueEntryPointTests : IDisposable
         using var host = Show(datasets);
         host.Click(host.Find<TabItem>("Datasets.DatasetsTab"));
 
-        Assert.True(host.Find<TextBlock>("Datasets.Row.VersionWarning", Row(host, cell)).IsEffectivelyVisible);
-        Assert.Equal(cell.VersionWarningTooltip, host.Find<TextBlock>("Datasets.Row.VersionWarning", Row(host, cell)).Text);
-        Assert.DoesNotContain(
-            host.FindAll<Button>("Datasets.Row.VersionWarning.Catalogues"),
-            b => b.GetVisualAncestors().Contains(Row(host, other)));
+        // Row stays quiet with a warning icon; full version-warning message and
+        // Catalogues… link appear in the inspector when selected.
+        Assert.True(host.IsShown("Datasets.Row.Warning"));
+        datasets.SelectDataset(other);
+        host.Settle();
+        Assert.False(host.IsShown("Datasets.Inspector.VersionWarning"));
 
-        host.Click(host.Find<Button>("Datasets.Row.VersionWarning.Catalogues", Row(host, cell)));
+        datasets.SelectDataset(cell);
+        host.Settle();
+        Assert.True(host.Find<TextBlock>("Datasets.Inspector.VersionWarning").IsEffectivelyVisible);
+        Assert.Equal(cell.VersionWarningTooltip, host.Find<TextBlock>("Datasets.Inspector.VersionWarning").Text);
+
+        host.Click(host.Find<Button>("Datasets.Inspector.VersionWarning.Catalogues"));
 
         Assert.Equal("S-102", catalogues.SelectedRow?.Spec);
     }

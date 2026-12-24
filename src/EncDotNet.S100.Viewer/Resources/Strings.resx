@@ -383,6 +383,32 @@
   <data name="Pane_DatasetTab_Layers" xml:space="preserve">
     <value>Layers</value>
   </data>
+  <data name="Pane_DatasetSubLayers" xml:space="preserve">
+    <value>Sub-layers</value>
+    <comment>Collapsible section header for a dataset's own sub-layers inside the dataset inspector.</comment>
+  </data>
+  <data name="Datasets_Toolbar_GroupBySource" xml:space="preserve">
+    <value>By source</value>
+    <comment>Toggle button in the Datasets toolbar to group exchange-set cells under their exchange set or show a flat render-order list.</comment>
+  </data>
+  <data name="Tooltip_GroupBySource" xml:space="preserve">
+    <value>Group datasets by exchange set, or switch off for flat render order</value>
+  </data>
+  <data name="Label_DatasetsMoreActions" xml:space="preserve">
+    <value>Dataset list actions</value>
+  </data>
+  <data name="Tooltip_DatasetsMoreActions" xml:space="preserve">
+    <value>Show all, hide all, or reset opacities</value>
+  </data>
+  <data name="Label_DatasetActions" xml:space="preserve">
+    <value>Dataset actions</value>
+  </data>
+  <data name="Label_CloseInspector" xml:space="preserve">
+    <value>Close inspector</value>
+  </data>
+  <data name="Menu_RemoveDataset" xml:space="preserve">
+    <value>Remove dataset</value>
+  </data>
   <data name="Pane_DatasetTab_NoLayers" xml:space="preserve">
     <value>This dataset has no separately-controllable layers.</value>
   </data>

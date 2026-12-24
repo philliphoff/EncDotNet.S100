@@ -21,7 +21,6 @@ public partial class DatasetsView : UserControl
         InitializeComponent();
         EmptyAddButton.Click += OnAddClick;
         ToolbarAddButton.Click += OnAddClick;
-        SourcesAddButton.Click += OnAddClick;
         ((MenuFlyout)EmptyAddSourceButton.Flyout!).Opening += OnAddSourceFlyoutOpening;
         DataContextChanged += OnDatasetsDataContextChanged;
     }
@@ -126,10 +125,19 @@ public partial class DatasetsView : UserControl
             FillShowIn(menu, entry);
     }
 
-    /// <summary>Fills <paramref name="menu"/>'s <b>Show in</b> submenu for <paramref name="entry"/>.</summary>
-    internal static void FillShowIn(ContextMenu menu, DatasetEntry entry)
+    private void OnRowMenuFlyoutOpening(object? sender, EventArgs e)
     {
-        if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => AutomationProperties.GetAutomationId(i) == "Datasets.RowMenu.ShowIn") is not { } showIn)
+        if (sender is MenuFlyout { Target.DataContext: DatasetEntry entry } flyout)
+            FillShowIn(flyout.Items, entry);
+    }
+
+    /// <summary>Fills <paramref name="menu"/>'s <b>Show in</b> submenu for <paramref name="entry"/>.</summary>
+    internal static void FillShowIn(ContextMenu menu, DatasetEntry entry) =>
+        FillShowIn(menu.Items, entry);
+
+    private static void FillShowIn(System.Collections.IEnumerable items, DatasetEntry entry)
+    {
+        if (items.OfType<MenuItem>().FirstOrDefault(i => AutomationProperties.GetAutomationId(i) == "Datasets.RowMenu.ShowIn") is not { } showIn)
             return;
         showIn.Items.Clear();
         var chips = entry.PaneChips;

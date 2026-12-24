@@ -147,6 +147,40 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
+        <!-- Quiet row action button (⋯ / close): hidden on idle rows, revealed
+             on row hover, selection, or keyboard focus so dataset names get the
+             full width of the narrow dock. -->
+        <Style Selector="Button.RowMenuButton">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Border.datasetRow:pointerover Button.RowMenuButton,
+                         Border.datasetRow:focus-within Button.RowMenuButton,
+                         ListBoxItem:selected Button.RowMenuButton,
+                         TreeViewItem:selected > Border Button.RowMenuButton,
+                         Button.RowMenuButton:focus-within">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <!-- Compact toolbar toggle for "By source" grouping. -->
+        <Style Selector="ToggleButton.groupToggle">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ToggleButton.groupToggle:checked">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
     </UserControl.Styles>
 
     <Panel>
@@ -185,11 +219,11 @@
             </Button>
         </StackPanel>
 
-        <!-- Populated state: two tabs (Exchange sets / Datasets) above a
-             pinned inspector, separated by the standard PaneSplitter. The
-             inspector reflects the active tab's selection — an exchange set
-             or a dataset. Only one list shows at a time, so a long load
-             list never crowds the inspector's space below. -->
+        <!-- Populated state: two top tabs (Datasets / Layers) above an
+             auto-collapsing inspector, separated by the standard PaneSplitter.
+             The inspector opens only when a dataset or exchange set is
+             selected on the Datasets tab, and collapses to 0 px when nothing
+             is selected or on the Layers tab. -->
         <Grid x:Name="PopulatedGrid" IsVisible="{Binding !IsEmpty}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="2*" MinHeight="80" />
@@ -197,634 +231,681 @@
                 <RowDefinition Height="*" MinHeight="80" />
             </Grid.RowDefinitions>
 
-            <!-- The viewer's segmented tabs (PanelStyles.axaml); the lists under them scroll. -->
+            <!-- Two clean top tabs: Datasets (unified) | Layers (S-98 plane stack). -->
             <TabControl Grid.Row="0"
                         Classes="segmentTabs"
                         Padding="0,6,0,0"
                         SelectedIndex="{Binding ActiveTabIndex, Mode=TwoWay}">
 
-                <!-- ── Exchange sets tab: source → dataset tree, no reorder. -->
-                <TabItem Header="{x:Static loc:Strings.Pane_Tab_ExchangeSets}"
-                         AutomationProperties.Name="{x:Static loc:Strings.Label_Tab_ExchangeSets}"
-                         AutomationProperties.AutomationId="Datasets.ExchangeSetsTab">
-                    <DockPanel LastChildFill="True">
-                        <!-- Add-source affordance, left-aligned. -->
-                        <Grid DockPanel.Dock="Top"
-                              Margin="8,0,8,6">
-                            <Button x:Name="SourcesAddButton"
-                                    AutomationProperties.AutomationId="Datasets.Sources.Add"
-                                    AutomationProperties.Name="{x:Static loc:Strings.Label_OpenDataset}"
-                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_AddSource}"
-                                    Classes="Icon"
-                                    HorizontalAlignment="Left"
-                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_AddSource}">
-                                <ic:FluentIcon Icon="Add" IconVariant="Regular" FontSize="14" />
-                            </Button>
-                        </Grid>
-
-                        <!-- Empty message when no exchange sets are loaded
-                             (loose datasets live only in the Datasets tab). -->
-                        <TextBlock DockPanel.Dock="Top"
-                                   IsVisible="{Binding !HasExchangeSets}"
-                                   Text="{x:Static loc:Strings.Pane_ExchangeSets_Empty}"
-                                   Opacity="0.6"
-                                   TextWrapping="Wrap"
-                                   Margin="16"
-                                   HorizontalAlignment="Center"
-                                   TextAlignment="Center" />
-
-                        <!-- Two-level tree: each source expands to its
-                             datasets with per-item show/hide. Render order
-                             is a cross-source concern and lives in the
-                             Datasets tab, so there is no reordering here. -->
-                        <TreeView IsVisible="{Binding HasExchangeSets}"
-                                  AutomationProperties.AutomationId="Datasets.Sources"
-                                  Classes="accentTree"
-                                  ItemsSource="{Binding ExchangeSetHeaders}"
-                                  SelectedItem="{Binding SelectedSourceNode, Mode=TwoWay}"
-                                  Background="Transparent"
-                                  BorderThickness="0"
-                                  Margin="4,0,4,0"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                            <TreeView.Styles>
-                                <!-- Sources and their datasets are named after their display
-                                     names, not their view models' types (#784); both types
-                                     have DisplayName. -->
-                                <Style Selector="TreeViewItem">
-                                    <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding DisplayName}" />
-                                </Style>
-                            </TreeView.Styles>
-                            <TreeView.DataTemplates>
-                                <!-- Source row: name, count badge, signature,
-                                     per-source show/hide and close. -->
-                                <TreeDataTemplate DataType="vm:ExchangeSetHeader"
-                                                  ItemsSource="{Binding Datasets}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto"
-                                          RowDefinitions="Auto,Auto"
-                                          ColumnSpacing="6">
-                                        <!-- While split, a chip per pane over all the set's cells (Q2, D18). -->
-                                        <views:PaneChipStrip Grid.Column="0"
-                                                             Chips="{Binding PaneChips}"
-                                                             ChipAutomationId="Datasets.Source.Chip"
-                                                             IsVisible="{Binding HasPaneChips}" />
-                                        <Button Grid.Column="0"
-                                                IsVisible="{Binding ShowsEye}"
-                                                AutomationProperties.AutomationId="Datasets.Source.ToggleVisibility"
-                                                AutomationProperties.Name="{x:Static loc:Strings.Label_ToggleExchangeSetVisibility}"
-                                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ToggleExchangeSetVisibility}"
-                                                Classes="Icon"
-                                                Command="{Binding ToggleVisibilityCommand}"
-                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ToggleExchangeSetVisibility}"
-                                                VerticalAlignment="Center">
-                                            <Panel>
-                                                <ic:FluentIcon Icon="Eye" IconVariant="Regular" FontSize="16"
-                                                               IsVisible="{Binding IsAnyDatasetVisible}" />
-                                                <ic:FluentIcon Icon="EyeOff" IconVariant="Regular" FontSize="16"
-                                                               IsVisible="{Binding !IsAnyDatasetVisible}" />
-                                            </Panel>
-                                        </Button>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding DisplayName}"
-                                                   FontWeight="SemiBold"
-                                                   VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip.Tip="{Binding SourcePath}" />
-                                        <Border Grid.Column="2" Classes="CountBadge">
-                                            <TextBlock Text="{Binding MemberCount}"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource ForegroundColor}"
-                                                       TextAlignment="Center" />
-                                        </Border>
-                                        <Panel Grid.Column="3"
-                                               VerticalAlignment="Center"
-                                               Margin="2,0,0,0"
-                                               ToolTip.Tip="{Binding SignatureTooltip}"
-                                               IsVisible="{Binding SignatureStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusVerifiedConverter}}"
-                                                           Icon="ShieldCheckmark" IconVariant="Filled" Foreground="#16a34a" />
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusVerifiedTestConverter}}"
-                                                           Icon="ShieldCheckmark" IconVariant="Regular" Foreground="#d97706" />
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusUnsignedConverter}}"
-                                                           Icon="ShieldDismiss" IconVariant="Regular" Opacity="0.5" />
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusInvalidConverter}}"
-                                                           Icon="ShieldError" IconVariant="Filled" Foreground="#dc2626" />
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusUnverifiedConverter}}"
-                                                           Icon="ShieldQuestion" IconVariant="Filled" Foreground="#d97706" />
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusNotCheckedConverter}}"
-                                                           Icon="ShieldQuestion" IconVariant="Regular" Opacity="0.5" />
-                                            <ic:FluentIcon FontSize="18"
-                                                           IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusCheckingConverter}}"
-                                                           Icon="Shield" IconVariant="Regular" Opacity="0.4" />
-                                        </Panel>
-                                        <!-- AML set (#1371, decision 7): the AML badge, the
-                                             highest marking in the set and "highest of N".
-                                             It sits beside the signature badge, not instead
-                                             of it, so a signed set shows both. -->
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4"
-                                                    Orientation="Horizontal"
-                                                    Spacing="6"
-                                                    Margin="0,3,0,2"
-                                                    IsVisible="{Binding IsAml}"
-                                                    AutomationProperties.AutomationId="Datasets.Source.Aml">
-                                            <views:AmlTagChip Text="{x:Static loc:Strings.Aml_Chip}"
-                                                              ToolTip.Tip="{x:Static loc:Strings.Aml_Heading}" />
-                                            <views:AmlMarkingChip Marking="{Binding AmlHighestMarking}"
-                                                                  IsVisible="{Binding HasAmlHighestMarking}"
-                                                                  AutomationProperties.AutomationId="Datasets.Source.AmlMarking"
-                                                                  AutomationProperties.Name="{Binding AmlHighestMarking}"
-                                                                  ToolTip.Tip="{x:Static loc:Strings.Aml_ProtectiveMarking}" />
-                                            <TextBlock Text="{Binding AmlHighestOfText}"
-                                                       IsVisible="{Binding HasAmlHighestMarking}"
-                                                       FontSize="11.5"
-                                                       Foreground="{DynamicResource MutedColor}"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <Button Grid.Column="4"
-                                                AutomationProperties.AutomationId="Datasets.Source.Close"
-                                                AutomationProperties.Name="{x:Static loc:Strings.Label_CloseExchangeSet}"
-                                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CloseExchangeSet}"
-                                                Classes="Icon"
-                                                VerticalAlignment="Center"
-                                                Command="{Binding CloseCommand}"
-                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_CloseExchangeSet}">
-                                            <ic:FluentIcon Icon="Delete" IconVariant="Regular" FontSize="16" />
-                                        </Button>
-                                    </Grid>
-                                </TreeDataTemplate>
-                                <!-- Nested dataset row: per-item show/hide + spec tag. -->
-                                <DataTemplate DataType="vm:DatasetEntry">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto"
-                                          ColumnSpacing="6">
-                                        <views:PaneChipStrip Grid.Column="0"
-                                                             Chips="{Binding PaneChips}"
-                                                             ChipAutomationId="Datasets.Source.Dataset.Chip"
-                                                             IsVisible="{Binding HasPaneChips}" />
-                                        <Button Grid.Column="0"
-                                                IsVisible="{Binding ShowsEye}"
-                                                AutomationProperties.AutomationId="Datasets.Source.Dataset.ToggleVisibility"
-                                                AutomationProperties.Name="{x:Static loc:Strings.Label_ToggleDatasetVisibility}"
-                                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
-                                                Classes="Icon"
-                                                Command="{Binding ToggleVisibilityCommand}"
-                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
-                                                VerticalAlignment="Center">
-                                            <Panel>
-                                                <ic:FluentIcon Icon="Eye" IconVariant="Regular" FontSize="14"
-                                                               IsVisible="{Binding IsVisibleAnywhere}" />
-                                                <ic:FluentIcon Icon="EyeOff" IconVariant="Regular" FontSize="14"
-                                                               IsVisible="{Binding !IsVisibleAnywhere}" />
-                                            </Panel>
-                                        </Button>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DisplayName}"
-                                                       IsVisible="{Binding !IsAml}"
-                                                       Opacity="{Binding RowOpacity}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <!-- AML row (#1371, decision 8): the cell, "AML · {code},
-                                                 {product name}" and the state. The icon is a dashed ink
-                                                 frame while the cell isn't drawn, never the failure look. -->
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"
-                                                  IsVisible="{Binding IsAml}"
-                                                  Opacity="{Binding RowOpacity}">
-                                                <Panel Grid.Column="0" Width="14" Height="14" VerticalAlignment="Center">
-                                                    <Rectangle Width="12" Height="12"
-                                                               Stroke="{DynamicResource ForegroundColor}"
-                                                               StrokeThickness="1.2"
-                                                               StrokeDashArray="2,1.5"
-                                                               IsVisible="{Binding ShowsAmlNotDrawnIcon}"
-                                                               AutomationProperties.AutomationId="Datasets.Source.Dataset.AmlNotDrawnIcon"
-                                                               ToolTip.Tip="{x:Static loc:Strings.Aml_Row_NotDrawnIconToolTip}" />
-                                                    <ic:FluentIcon Icon="Layer" IconVariant="Regular" FontSize="14"
-                                                                   IsVisible="{Binding ShowsAmlDrawnIcon}" />
-                                                </Panel>
-                                                <TextBlock Grid.Column="1"
-                                                           Text="{Binding DisplayName}"
-                                                           FontFamily="{StaticResource MonoFontFamily}"
-                                                           VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <views:AmlMarkingChip Grid.Column="2"
-                                                                      Marking="{Binding AmlMarking}"
-                                                                      IsVisible="{Binding ShowsAmlMarking}" />
-                                            </Grid>
-                                            <TextBlock Text="{Binding AmlProductLine}"
-                                                       IsVisible="{Binding IsAml}"
-                                                       Opacity="{Binding RowOpacity}"
-                                                       AutomationProperties.AutomationId="Datasets.Source.Dataset.AmlProduct"
-                                                       ToolTip.Tip="{Binding AmlTagToolTip}"
-                                                       Margin="20,1,0,0"
-                                                       FontSize="12"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding AmlStateText}"
-                                                       IsVisible="{Binding IsAml}"
-                                                       Opacity="{Binding RowOpacity}"
-                                                       AutomationProperties.AutomationId="Datasets.Source.Dataset.AmlState"
-                                                       Margin="20,1,0,2"
-                                                       FontSize="11.5"
-                                                       Foreground="{DynamicResource MutedColor}"
-                                                       TextWrapping="Wrap" />
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasLayerTime}">
-                                            <Button Grid.Column="0"
-                                                    AutomationProperties.AutomationId="Datasets.Source.Dataset.LayerTime"
-                                                    AutomationProperties.Name="{Binding LayerTimeText}"
-                                                    Classes="LayerTime"
-                                                    Classes.hidden="{Binding IsLayerWarning}"
-                                                    Classes.drawing="{Binding IsLayerDrawing}"
-                                                    Command="{Binding JumpToLayerDataCommand}"
-                                                    ToolTip.Tip="{Binding LayerTimeText}">
-                                                <TextBlock Text="{Binding LayerTimeText}" TextTrimming="CharacterEllipsis" />
-                                            </Button>
-                                            <Panel Grid.Column="1">
-                                                <Border Classes="HiddenTag" IsVisible="{Binding IsLayerWarning}"
-                                                        AutomationProperties.AutomationId="Datasets.Source.Dataset.TimeTag"
-                                                        AutomationProperties.Name="{Binding LayerTagText}">
-                                                    <TextBlock Text="{Binding LayerTagText}"
-                                                               FontSize="10"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource WarningColor}" />
-                                                </Border>
-                                                <!-- Stale data drawn at the view time (vector-weather.md §7): a surface analysis over 6 hours old. -->
-                                                <Border Classes="HiddenTag" IsVisible="{Binding IsLayerStale}"
-                                                        AutomationProperties.AutomationId="Datasets.Source.Dataset.StaleTag"
-                                                        AutomationProperties.Name="{x:Static loc:Strings.LayerTime_Stale}">
-                                                    <TextBlock Text="{x:Static loc:Strings.LayerTime_Stale}"
-                                                               FontSize="10"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource WarningColor}" />
-                                                </Border>
-                                            </Panel>
-                                        </Grid>
-                                        </StackPanel>
-                                        <Button Grid.Column="2" Classes="ValidationBadgeButton"
-                                                IsVisible="{Binding HasRowBadge}"
-                                                AutomationProperties.AutomationId="Datasets.Source.Dataset.Findings"
-                                                AutomationProperties.Name="{Binding RowBadgeTooltip}"
-                                                AutomationProperties.HelpText="{Binding RowBadgeHelp}"
-                                                ToolTip.Tip="{Binding RowBadgeHelp}"
-                                                Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowFindingsCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Border Classes="ValidationBadge"
-                                                    Classes.Critical="{Binding BadgeIsCritical}"
-                                                    Classes.Error="{Binding BadgeIsError}">
-                                                <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
-                                                                   VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
-                                                    <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
-                                                                   VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
-                                                    <TextBlock Text="{Binding RowBadgeCount}" />
-                                                </StackPanel>
-                                            </Border>
-                                        </Button>
-                                        <!-- The product tag (e.g. "S-101"), the Library's and the Legend's kind tag. -->
-                                        <Border Grid.Column="3" Classes="kindTag" IsVisible="{Binding ShowsSpecTag}">
-                                            <TextBlock Text="{Binding ProductSpec}" />
-                                        </Border>
-                                    </Grid>
-                                </DataTemplate>
-                            </TreeView.DataTemplates>
-                        </TreeView>
-                    </DockPanel>
-                </TabItem>
-
-                <!-- ── Datasets tab: flat render-order list with reorder. -->
+                <!-- ── Unified Datasets tab: grouped by source (default when exchange sets
+                     are loaded) or flat render-order list. -->
                 <TabItem Header="{x:Static loc:Strings.Pane_Tab_Datasets}"
                          AutomationProperties.Name="{x:Static loc:Strings.Label_Tab_Datasets}"
                          AutomationProperties.AutomationId="Datasets.DatasetsTab">
                     <DockPanel LastChildFill="True">
-                        <!-- Bulk-action toolbar: applies to every loaded
-                             dataset. "Isolate" is per-row (context menu). -->
-                        <StackPanel DockPanel.Dock="Top"
-                                    Orientation="Horizontal"
-                                    HorizontalAlignment="Left"
-                                    Spacing="4"
-                                    Margin="8,0,8,4">
-                            <Button Classes="Icon"
+                        <!-- Streamlined toolbar: + Add on the left; By source toggle
+                             (contextual when exchange sets exist) + ⋯ bulk menu on the right. -->
+                        <Grid DockPanel.Dock="Top"
+                              ColumnDefinitions="Auto,*,Auto"
+                              Margin="8,0,8,6">
+                            <Button Grid.Column="0"
+                                    Classes="Icon"
                                     AutomationProperties.AutomationId="Datasets.Toolbar.Add"
                                     AutomationProperties.Name="{x:Static loc:Strings.Tooltip_AddDataset}"
                                     x:Name="ToolbarAddButton"
                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_AddDataset}">
                                 <ic:FluentIcon Icon="Add" IconVariant="Regular" FontSize="14" />
                             </Button>
-                            <Button Classes="Icon"
-                                    AutomationProperties.AutomationId="Datasets.Toolbar.ShowAll"
-                                    AutomationProperties.Name="{x:Static loc:Strings.Tooltip_ShowAllDatasets}"
-                                    Command="{Binding ShowAllCommand}"
-                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ShowAllDatasets}">
-                                <ic:FluentIcon Icon="Eye" IconVariant="Regular" FontSize="14" />
-                            </Button>
-                            <Button Classes="Icon"
-                                    AutomationProperties.AutomationId="Datasets.Toolbar.HideAll"
-                                    AutomationProperties.Name="{x:Static loc:Strings.Tooltip_HideAllDatasets}"
-                                    Command="{Binding HideAllCommand}"
-                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_HideAllDatasets}">
-                                <ic:FluentIcon Icon="EyeOff" IconVariant="Regular" FontSize="14" />
-                            </Button>
-                            <Button Classes="Icon"
-                                    AutomationProperties.AutomationId="Datasets.Toolbar.ResetOpacity"
-                                    AutomationProperties.Name="{x:Static loc:Strings.Label_ResetOpacity}"
-                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ResetDatasetOpacity}"
-                                    Command="{Binding ResetOpacityCommand}"
-                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ResetDatasetOpacity}">
-                                <ic:FluentIcon Icon="ArrowReset" IconVariant="Regular" FontSize="14" />
-                            </Button>
-                        </StackPanel>
 
-                        <!-- Flat dataset list (render order). Padding/margin
-                             zeroed on items so the entire row hit-tests for
-                             click-to-select and right-click. -->
-                        <ListBox x:Name="DatasetList"
-                     AutomationProperties.AutomationId="Datasets.List"
-                     ItemsSource="{Binding Entries}"
-                     SelectedItem="{Binding SelectedDataset, Mode=TwoWay}"
-                     Classes="accentList"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     Padding="0"
-                     Margin="8,0,8,0"
-                     DoubleTapped="OnDatasetDoubleTapped"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.Styles>
-                    <!-- Rows are named after their dataset, not DatasetEntry (#784). -->
-                    <Style Selector="ListBoxItem" x:DataType="vm:DatasetEntry">
-                        <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
-                    </Style>
-                </ListBox.Styles>
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:DatasetEntry">
-                        <Border Background="Transparent" Focusable="True" ContextRequested="OnRowContextRequested">
-                            <Border.KeyBindings>
-                                <KeyBinding Gesture="Alt+Up"
-                                            Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveUpCommand}"
-                                            CommandParameter="{Binding}" />
-                                <KeyBinding Gesture="Alt+Down"
-                                            Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveDownCommand}"
-                                            CommandParameter="{Binding}" />
-                            </Border.KeyBindings>
-                            <Border.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_BringDatasetToFront}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.BringToFront"
-                                              IsVisible="{Binding IsFile}"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).BringToFrontCommand}"
-                                              CommandParameter="{Binding}" />
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_MoveDatasetUp}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.MoveUp"
-                                              IsVisible="{Binding IsFile}"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveUpCommand}"
-                                              CommandParameter="{Binding}" />
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_MoveDatasetDown}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.MoveDown"
-                                              IsVisible="{Binding IsFile}"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveDownCommand}"
-                                              CommandParameter="{Binding}" />
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_SendDatasetToBack}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.SendToBack"
-                                              IsVisible="{Binding IsFile}"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).SendToBackCommand}"
-                                              CommandParameter="{Binding}" />
-                                    <Separator IsVisible="{Binding IsFile}" />
-                                    <!-- The chips' keyboard and automation path (D18): Map 1, Map 2,
-                                         Only Map n, Every map. Filled when the menu opens. -->
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_ShowIn}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn"
-                                              IsVisible="{Binding HasPaneChips}">
-                                        <MenuItem Header="{x:Static loc:Strings.Menu_ShowInEveryMap}"
-                                                  AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn.Every" />
-                                    </MenuItem>
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_IsolateDataset}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.Isolate"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).IsolateCommand}"
-                                              CommandParameter="{Binding}" />
-                                    <!-- #1410 (legends D3): only for a dataset that draws legend rows. -->
-                                    <MenuItem Header="{x:Static loc:Strings.Menu_ShowDatasetLegend}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.ShowLegend"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowLegendCommand}"
-                                              CommandParameter="{Binding}"
-                                              IsVisible="{Binding $self.IsEffectivelyEnabled}" />
-                                    <!-- catalogue-panels D10 (CR3): Catalogues at the dataset's product. -->
-                                    <MenuItem Header="{x:Static loc:Strings.Catalogues_Link}"
-                                              AutomationProperties.AutomationId="Datasets.RowMenu.Catalogues"
-                                              ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
-                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowCataloguesCommand}"
-                                              CommandParameter="{Binding}"
-                                              IsVisible="{Binding $self.IsEffectivelyEnabled}" />
-                                </ContextMenu>
-                            </Border.ContextMenu>
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-                                <!-- While split, the eye becomes a number chip per pane
-                                     (split map step 2 §2.6, D18); a received route keeps
-                                     its one eye (Q4). -->
-                                <views:PaneChipStrip Grid.Column="0"
-                                                     Margin="0,0,10,0"
-                                                     Chips="{Binding PaneChips}"
-                                                     ChipAutomationId="Datasets.Row.Chip"
-                                                     IsVisible="{Binding HasPaneChips}" />
-                                <Button Grid.Column="0"
-                                        IsVisible="{Binding ShowsEye}"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Label_ToggleDatasetVisibility}"
-                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
-                                        Classes="Icon"
-                                        Command="{Binding ToggleVisibilityCommand}"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
-                                        AutomationProperties.AutomationId="Datasets.Row.ToggleVisibility"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,10,0">
-                                    <Panel>
-                                        <ic:FluentIcon Icon="Eye"
-                                                       IconVariant="Regular"
-                                                       FontSize="16"
-                                                       IsVisible="{Binding IsVisibleAnywhere}" />
-                                        <ic:FluentIcon Icon="EyeOff"
-                                                       IconVariant="Regular"
-                                                       FontSize="16"
-                                                       IsVisible="{Binding !IsVisibleAnywhere}" />
-                                    </Panel>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="4"
+                                        VerticalAlignment="Center">
+                                <ToggleButton Classes="groupToggle"
+                                              IsVisible="{Binding ShowGroupBySourceToggle}"
+                                              IsChecked="{Binding GroupBySource, Mode=TwoWay}"
+                                              Content="{x:Static loc:Strings.Datasets_Toolbar_GroupBySource}"
+                                              AutomationProperties.AutomationId="Datasets.Toolbar.GroupBySource"
+                                              AutomationProperties.Name="{x:Static loc:Strings.Datasets_Toolbar_GroupBySource}"
+                                              AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_GroupBySource}"
+                                              ToolTip.Tip="{x:Static loc:Strings.Tooltip_GroupBySource}" />
+                                <Button Classes="Icon"
+                                        AutomationProperties.AutomationId="Datasets.Toolbar.More"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_DatasetsMoreActions}"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_DatasetsMoreActions}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_DatasetsMoreActions}">
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                            <MenuItem Header="{x:Static loc:Strings.Tooltip_ShowAllDatasets}"
+                                                      AutomationProperties.AutomationId="Datasets.Toolbar.ShowAll"
+                                                      Command="{Binding ShowAllCommand}" />
+                                            <MenuItem Header="{x:Static loc:Strings.Tooltip_HideAllDatasets}"
+                                                      AutomationProperties.AutomationId="Datasets.Toolbar.HideAll"
+                                                      Command="{Binding HideAllCommand}" />
+                                            <Separator />
+                                            <MenuItem Header="{x:Static loc:Strings.Label_ResetOpacity}"
+                                                      AutomationProperties.AutomationId="Datasets.Toolbar.ResetOpacity"
+                                                      Command="{Binding ResetOpacityCommand}" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                    <ic:FluentIcon Icon="MoreHorizontal" IconVariant="Regular" FontSize="16" />
                                 </Button>
-                                <StackPanel Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            Opacity="{Binding RowOpacity}">
-                                    <TextBlock Text="{Binding DisplayName}"
-                                               Classes="accentListTitle"
-                                               FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <!-- A file's product, or a live feed's status (data source design D8):
-                                         "Live · updated 3 min ago", "Waiting for zoom (below 25°)". A Grid, so a long
-                                         one is trimmed and stays clear of the badges. -->
-                                    <Grid ColumnDefinitions="Auto,*">
-                                        <Border Grid.Column="0"
-                                                Classes="HiddenTag"
-                                                Margin="0,0,6,0"
-                                                IsVisible="{Binding HasSourceGroup}"
-                                                AutomationProperties.AutomationId="Datasets.Row.SourceGroup"
-                                                AutomationProperties.Name="{Binding SourceGroupLabel}">
-                                            <TextBlock Text="{Binding SourceGroupLabel}"
-                                                       FontSize="10"
-                                                       FontWeight="SemiBold" />
-                                        </Border>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Subtitle}"
-                                                   FontSize="11"
-                                                   Opacity="0.6"
-                                                   Classes.attention="{Binding NeedsAttention}"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip.Tip="{Binding SubtitleTooltip}"
-                                                   AutomationProperties.AutomationId="Datasets.Row.Subtitle"
-                                                   AutomationProperties.Name="{Binding Subtitle}" />
-                                    </Grid>
-                                    <!-- Spec-version warning (catalogue-panels D10, §6.4): what's wrong and
-                                         Catalogues… at the product, where a newer catalogue can be added. -->
-                                    <StackPanel IsVisible="{Binding HasVersionWarning}"
-                                                Margin="0,2,0,0"
-                                                Spacing="0">
-                                        <TextBlock Text="{Binding VersionWarningTooltip}"
-                                                   FontSize="11"
-                                                   Opacity="0.7"
-                                                   TextWrapping="Wrap"
-                                                   MaxLines="2"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip.Tip="{Binding VersionWarningTooltip}"
-                                                   AutomationProperties.AutomationId="Datasets.Row.VersionWarning"
-                                                   AutomationProperties.Name="{Binding VersionWarningTooltip}" />
-                                        <Button Classes="Ghost"
-                                                Padding="0"
-                                                FontSize="11"
-                                                HorizontalAlignment="Left"
-                                                Content="{x:Static loc:Strings.Catalogues_Link}"
-                                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
-                                                AutomationProperties.AutomationId="Datasets.Row.VersionWarning.Catalogues"
-                                                AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Link}"
-                                                AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_LinkTooltip}"
-                                                Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowCataloguesCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                    <!-- Made inactive by the active display combination (#1192):
-                                         "Not in Pilotage". The layer stack's Active toggle turns it back on. -->
-                                    <Border Classes="HiddenTag"
-                                            HorizontalAlignment="Left"
-                                            Margin="0,2,0,0"
-                                            IsVisible="{Binding HasInactiveReason}"
-                                            AutomationProperties.AutomationId="Datasets.Row.InactiveReason"
-                                            AutomationProperties.Name="{Binding InactiveReason}">
-                                        <TextBlock Text="{Binding InactiveReason}"
-                                                   FontSize="10"
-                                                   FontWeight="SemiBold" />
-                                    </Border>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasLayerTime}">
-                                        <Button Grid.Column="0"
-                                                AutomationProperties.AutomationId="Datasets.Row.LayerTime"
-                                                AutomationProperties.Name="{Binding LayerTimeText}"
-                                                Classes="LayerTime"
-                                                Classes.hidden="{Binding IsLayerWarning}"
-                                                Classes.drawing="{Binding IsLayerDrawing}"
-                                                Command="{Binding JumpToLayerDataCommand}"
-                                                ToolTip.Tip="{Binding LayerTimeText}">
-                                            <TextBlock Text="{Binding LayerTimeText}" TextTrimming="CharacterEllipsis" />
-                                        </Button>
-                                        <Panel Grid.Column="1">
-                                            <Border Classes="HiddenTag" IsVisible="{Binding IsLayerWarning}"
-                                                    AutomationProperties.AutomationId="Datasets.Row.TimeTag"
-                                                    AutomationProperties.Name="{Binding LayerTagText}">
-                                                <TextBlock Text="{Binding LayerTagText}"
-                                                           FontSize="10"
+                            </StackPanel>
+                        </Grid>
+
+                        <Panel>
+                            <!-- Grouped-by-source view (shown when By source is on and exchange sets exist):
+                                 exchange set headers expand to their cells, followed by loose datasets / live feeds. -->
+                            <TreeView x:Name="GroupedTree"
+                                      IsVisible="{Binding ShowGroupedView}"
+                                      AutomationProperties.AutomationId="Datasets.Sources"
+                                      Classes="accentTree"
+                                      ItemsSource="{Binding GroupedNodes}"
+                                      SelectedItem="{Binding SelectedSourceNode, Mode=TwoWay}"
+                                      DoubleTapped="OnDatasetDoubleTapped"
+                                      Background="Transparent"
+                                      BorderThickness="0"
+                                      Margin="4,0,4,0"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <TreeView.Styles>
+                                    <Style Selector="TreeViewItem">
+                                        <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding DisplayName}" />
+                                    </Style>
+                                </TreeView.Styles>
+                                <TreeView.DataTemplates>
+                                    <!-- Exchange set source row: eye/chips, name, count badge, signature, hover/selected close. -->
+                                    <TreeDataTemplate DataType="vm:ExchangeSetHeader"
+                                                      ItemsSource="{Binding Datasets}">
+                                        <Border Classes="datasetRow" Background="Transparent">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                                                  RowDefinitions="Auto,Auto"
+                                                  ColumnSpacing="6">
+                                                <views:PaneChipStrip Grid.Column="0"
+                                                                     Chips="{Binding PaneChips}"
+                                                                     ChipAutomationId="Datasets.Source.Chip"
+                                                                     IsVisible="{Binding HasPaneChips}" />
+                                                <Button Grid.Column="0"
+                                                        IsVisible="{Binding ShowsEye}"
+                                                        AutomationProperties.AutomationId="Datasets.Source.ToggleVisibility"
+                                                        AutomationProperties.Name="{x:Static loc:Strings.Label_ToggleExchangeSetVisibility}"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ToggleExchangeSetVisibility}"
+                                                        Classes="Icon"
+                                                        Command="{Binding ToggleVisibilityCommand}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ToggleExchangeSetVisibility}"
+                                                        VerticalAlignment="Center">
+                                                    <Panel>
+                                                        <ic:FluentIcon Icon="Eye" IconVariant="Regular" FontSize="16"
+                                                                       IsVisible="{Binding IsAnyDatasetVisible}" />
+                                                        <ic:FluentIcon Icon="EyeOff" IconVariant="Regular" FontSize="16"
+                                                                       IsVisible="{Binding !IsAnyDatasetVisible}" />
+                                                    </Panel>
+                                                </Button>
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding DisplayName}"
                                                            FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource WarningColor}" />
-                                            </Border>
-                                            <!-- Stale data drawn at the view time (vector-weather.md §7): a surface analysis over 6 hours old. -->
-                                            <Border Classes="HiddenTag" IsVisible="{Binding IsLayerStale}"
-                                                    AutomationProperties.AutomationId="Datasets.Row.StaleTag"
-                                                    AutomationProperties.Name="{x:Static loc:Strings.LayerTime_Stale}">
-                                                <TextBlock Text="{x:Static loc:Strings.LayerTime_Stale}"
-                                                           FontSize="10"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource WarningColor}" />
-                                            </Border>
-                                        </Panel>
-                                    </Grid>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2"
-                                            Orientation="Horizontal"
-                                            VerticalAlignment="Center">
-                                    <!-- Critical findings, else Error findings: a badge only; the
-                                         dataset still loads and draws (#1828). -->
-                                    <!-- The badge is a button (validation-findings-ux D15): it
-                                         selects the dataset and opens the dock's Validation tab. -->
-                                    <Button Margin="6,0,0,0" Classes="ValidationBadgeButton"
-                                            IsVisible="{Binding HasRowBadge}"
-                                            AutomationProperties.AutomationId="Datasets.Row.Findings"
-                                            AutomationProperties.Name="{Binding RowBadgeTooltip}"
-                                            AutomationProperties.HelpText="{Binding RowBadgeHelp}"
-                                            ToolTip.Tip="{Binding RowBadgeHelp}"
-                                            Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowFindingsCommand}"
-                                            CommandParameter="{Binding}">
-                                        <Border Classes="ValidationBadge"
-                                                Classes.Critical="{Binding BadgeIsCritical}"
-                                                Classes.Error="{Binding BadgeIsError}">
-                                            <StackPanel Orientation="Horizontal" Spacing="3">
-                                                <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
-                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
-                                                <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
-                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
-                                                <TextBlock Text="{Binding RowBadgeCount}" />
-                                            </StackPanel>
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding SourcePath}" />
+                                                <Border Grid.Column="2" Classes="CountBadge">
+                                                    <TextBlock Text="{Binding MemberCount}"
+                                                               FontSize="11"
+                                                               Foreground="{DynamicResource ForegroundColor}"
+                                                               TextAlignment="Center" />
+                                                </Border>
+                                                <Panel Grid.Column="3"
+                                                       VerticalAlignment="Center"
+                                                       Margin="2,0,0,0"
+                                                       ToolTip.Tip="{Binding SignatureTooltip}"
+                                                       IsVisible="{Binding SignatureStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusVerifiedConverter}}"
+                                                                   Icon="ShieldCheckmark" IconVariant="Filled" Foreground="#16a34a" />
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusVerifiedTestConverter}}"
+                                                                   Icon="ShieldCheckmark" IconVariant="Regular" Foreground="#d97706" />
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusUnsignedConverter}}"
+                                                                   Icon="ShieldDismiss" IconVariant="Regular" Opacity="0.5" />
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusInvalidConverter}}"
+                                                                   Icon="ShieldError" IconVariant="Filled" Foreground="#dc2626" />
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusUnverifiedConverter}}"
+                                                                   Icon="ShieldQuestion" IconVariant="Filled" Foreground="#d97706" />
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusNotCheckedConverter}}"
+                                                                   Icon="ShieldQuestion" IconVariant="Regular" Opacity="0.5" />
+                                                    <ic:FluentIcon FontSize="18"
+                                                                   IsVisible="{Binding SignatureStatus, Converter={StaticResource SignatureStatusCheckingConverter}}"
+                                                                   Icon="Shield" IconVariant="Regular" Opacity="0.4" />
+                                                </Panel>
+                                                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4"
+                                                            Orientation="Horizontal"
+                                                            Spacing="6"
+                                                            Margin="0,3,0,2"
+                                                            IsVisible="{Binding IsAml}"
+                                                            AutomationProperties.AutomationId="Datasets.Source.Aml">
+                                                    <views:AmlTagChip Text="{x:Static loc:Strings.Aml_Chip}"
+                                                                      ToolTip.Tip="{x:Static loc:Strings.Aml_Heading}" />
+                                                    <views:AmlMarkingChip Marking="{Binding AmlHighestMarking}"
+                                                                          IsVisible="{Binding HasAmlHighestMarking}"
+                                                                          AutomationProperties.AutomationId="Datasets.Source.AmlMarking"
+                                                                          AutomationProperties.Name="{Binding AmlHighestMarking}"
+                                                                          ToolTip.Tip="{x:Static loc:Strings.Aml_ProtectiveMarking}" />
+                                                    <TextBlock Text="{Binding AmlHighestOfText}"
+                                                               IsVisible="{Binding HasAmlHighestMarking}"
+                                                               FontSize="11.5"
+                                                               Foreground="{DynamicResource MutedColor}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <Button Grid.Column="4"
+                                                        AutomationProperties.AutomationId="Datasets.Source.Close"
+                                                        AutomationProperties.Name="{x:Static loc:Strings.Label_CloseExchangeSet}"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CloseExchangeSet}"
+                                                        Classes="Icon RowMenuButton"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding CloseCommand}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_CloseExchangeSet}">
+                                                    <ic:FluentIcon Icon="Delete" IconVariant="Regular" FontSize="15" />
+                                                </Button>
+                                            </Grid>
                                         </Border>
-                                    </Button>
-                                    <ic:FluentIcon Icon="Warning"
-                                                   IconVariant="Filled"
-                                                   FontSize="16"
-                                                   Foreground="#E8A317"
-                                                   VerticalAlignment="Center"
-                                                   Margin="6,0,0,0"
-                                                   IsVisible="{Binding HasDatasetWarning}"
-                                                   AutomationProperties.AutomationId="Datasets.Row.Warning"
-                                                   ToolTip.Tip="{Binding DatasetWarningTooltip}" />
-                                </StackPanel>
-                                <Button Grid.Column="3"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Label_MoveUp}"
-                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MoveDatasetUp}"
-                                        Classes="Icon"
-                                        Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveUpCommand}"
-                                        CommandParameter="{Binding}"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_MoveDatasetUp}"
-                                        AutomationProperties.AutomationId="Datasets.Row.MoveUp"
-                                        IsVisible="{Binding IsFile}"
-                                        VerticalAlignment="Center"
-                                        Margin="6,0,0,0">
-                                    <ic:FluentIcon Icon="ChevronUp" IconVariant="Regular" FontSize="14" />
-                                </Button>
-                                <Button Grid.Column="4"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Label_MoveDown}"
-                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_MoveDatasetDown}"
-                                        Classes="Icon"
-                                        Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveDownCommand}"
-                                        CommandParameter="{Binding}"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_MoveDatasetDown}"
-                                        AutomationProperties.AutomationId="Datasets.Row.MoveDown"
-                                        IsVisible="{Binding IsFile}"
-                                        VerticalAlignment="Center"
-                                        Margin="2,0,0,0">
-                                    <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="14" />
-                                </Button>
-                                <Button Grid.Column="5"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Tooltip_RemoveDataset}"
-                                        Classes="Icon"
-                                        Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).RemoveCommand}"
-                                        CommandParameter="{Binding}"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_RemoveDataset}"
-                                        AutomationProperties.AutomationId="Datasets.Row.Remove"
-                                        VerticalAlignment="Center"
-                                        Margin="2,0,0,0">
-                                    <ic:FluentIcon Icon="Delete" IconVariant="Regular" FontSize="16" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                        </ListBox.ItemTemplate>
-                        </ListBox>
+                                    </TreeDataTemplate>
+
+                                    <!-- Dataset row inside grouped view (both exchange-set members and top-level loose items). -->
+                                    <DataTemplate DataType="vm:DatasetEntry">
+                                        <Border Classes="datasetRow" Background="Transparent" ContextRequested="OnRowContextRequested">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_ShowIn}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn"
+                                                              IsVisible="{Binding HasPaneChips}">
+                                                        <MenuItem Header="{x:Static loc:Strings.Menu_ShowInEveryMap}"
+                                                                  AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn.Every" />
+                                                    </MenuItem>
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_IsolateDataset}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.Isolate"
+                                                              Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).IsolateCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_ShowDatasetLegend}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.ShowLegend"
+                                                              Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowLegendCommand}"
+                                                              CommandParameter="{Binding}"
+                                                              IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                    <MenuItem Header="{x:Static loc:Strings.Catalogues_Link}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.Catalogues"
+                                                              ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                              Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowCataloguesCommand}"
+                                                              CommandParameter="{Binding}"
+                                                              IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                    <Separator />
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_RemoveDataset}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.Remove"
+                                                              Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).RemoveCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                                                  ColumnSpacing="6">
+                                                <views:PaneChipStrip Grid.Column="0"
+                                                                     Chips="{Binding PaneChips}"
+                                                                     ChipAutomationId="Datasets.Source.Dataset.Chip"
+                                                                     IsVisible="{Binding HasPaneChips}" />
+                                                <Button Grid.Column="0"
+                                                        IsVisible="{Binding ShowsEye}"
+                                                        AutomationProperties.AutomationId="Datasets.Source.Dataset.ToggleVisibility"
+                                                        AutomationProperties.Name="{x:Static loc:Strings.Label_ToggleDatasetVisibility}"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
+                                                        Classes="Icon"
+                                                        Command="{Binding ToggleVisibilityCommand}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
+                                                        VerticalAlignment="Center">
+                                                    <Panel>
+                                                        <ic:FluentIcon Icon="Eye" IconVariant="Regular" FontSize="14"
+                                                                       IsVisible="{Binding IsVisibleAnywhere}" />
+                                                        <ic:FluentIcon Icon="EyeOff" IconVariant="Regular" FontSize="14"
+                                                                       IsVisible="{Binding !IsVisibleAnywhere}" />
+                                                    </Panel>
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               IsVisible="{Binding !IsAml}"
+                                                               Opacity="{Binding RowOpacity}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"
+                                                          IsVisible="{Binding IsAml}"
+                                                          Opacity="{Binding RowOpacity}">
+                                                        <Panel Grid.Column="0" Width="14" Height="14" VerticalAlignment="Center">
+                                                            <Rectangle Width="12" Height="12"
+                                                                       Stroke="{DynamicResource ForegroundColor}"
+                                                                       StrokeThickness="1.2"
+                                                                       StrokeDashArray="2,1.5"
+                                                                       IsVisible="{Binding ShowsAmlNotDrawnIcon}"
+                                                                       AutomationProperties.AutomationId="Datasets.Source.Dataset.AmlNotDrawnIcon"
+                                                                       ToolTip.Tip="{x:Static loc:Strings.Aml_Row_NotDrawnIconToolTip}" />
+                                                            <ic:FluentIcon Icon="Layer" IconVariant="Regular" FontSize="14"
+                                                                           IsVisible="{Binding ShowsAmlDrawnIcon}" />
+                                                        </Panel>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding DisplayName}"
+                                                                   FontFamily="{StaticResource MonoFontFamily}"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <views:AmlMarkingChip Grid.Column="2"
+                                                                              Marking="{Binding AmlMarking}"
+                                                                              IsVisible="{Binding ShowsAmlMarking}" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding AmlProductLine}"
+                                                               IsVisible="{Binding IsAml}"
+                                                               Opacity="{Binding RowOpacity}"
+                                                               AutomationProperties.AutomationId="Datasets.Source.Dataset.AmlProduct"
+                                                               ToolTip.Tip="{Binding AmlTagToolTip}"
+                                                               Margin="20,1,0,0"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding AmlStateText}"
+                                                               IsVisible="{Binding IsAml}"
+                                                               Opacity="{Binding RowOpacity}"
+                                                               AutomationProperties.AutomationId="Datasets.Source.Dataset.AmlState"
+                                                               Margin="20,1,0,2"
+                                                               FontSize="11.5"
+                                                               Foreground="{DynamicResource MutedColor}"
+                                                               TextWrapping="Wrap" />
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasLayerTime}">
+                                                        <Button Grid.Column="0"
+                                                                AutomationProperties.AutomationId="Datasets.Source.Dataset.LayerTime"
+                                                                AutomationProperties.Name="{Binding LayerTimeText}"
+                                                                Classes="LayerTime"
+                                                                Classes.hidden="{Binding IsLayerWarning}"
+                                                                Classes.drawing="{Binding IsLayerDrawing}"
+                                                                Command="{Binding JumpToLayerDataCommand}"
+                                                                ToolTip.Tip="{Binding LayerTimeText}">
+                                                            <TextBlock Text="{Binding LayerTimeText}" TextTrimming="CharacterEllipsis" />
+                                                        </Button>
+                                                        <Panel Grid.Column="1">
+                                                            <Border Classes="HiddenTag" IsVisible="{Binding IsLayerWarning}"
+                                                                    AutomationProperties.AutomationId="Datasets.Source.Dataset.TimeTag"
+                                                                    AutomationProperties.Name="{Binding LayerTagText}">
+                                                                <TextBlock Text="{Binding LayerTagText}"
+                                                                           FontSize="10"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource WarningColor}" />
+                                                            </Border>
+                                                            <Border Classes="HiddenTag" IsVisible="{Binding IsLayerStale}"
+                                                                    AutomationProperties.AutomationId="Datasets.Source.Dataset.StaleTag"
+                                                                    AutomationProperties.Name="{x:Static loc:Strings.LayerTime_Stale}">
+                                                                <TextBlock Text="{x:Static loc:Strings.LayerTime_Stale}"
+                                                                           FontSize="10"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource WarningColor}" />
+                                                            </Border>
+                                                        </Panel>
+                                                    </Grid>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                                                    <Button Classes="ValidationBadgeButton"
+                                                            IsVisible="{Binding HasRowBadge}"
+                                                            AutomationProperties.AutomationId="Datasets.Source.Dataset.Findings"
+                                                            AutomationProperties.Name="{Binding RowBadgeTooltip}"
+                                                            AutomationProperties.HelpText="{Binding RowBadgeHelp}"
+                                                            ToolTip.Tip="{Binding RowBadgeHelp}"
+                                                            Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowFindingsCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <Border Classes="ValidationBadge"
+                                                                Classes.Critical="{Binding BadgeIsCritical}"
+                                                                Classes.Error="{Binding BadgeIsError}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                                <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
+                                                                <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
+                                                                <TextBlock Text="{Binding RowBadgeCount}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
+                                                    <ic:FluentIcon Icon="Warning"
+                                                                   IconVariant="Filled"
+                                                                   FontSize="14"
+                                                                   Foreground="#E8A317"
+                                                                   VerticalAlignment="Center"
+                                                                   IsVisible="{Binding HasDatasetWarning}"
+                                                                   ToolTip.Tip="{Binding DatasetWarningTooltip}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="3" Classes="kindTag" IsVisible="{Binding ShowsSpecTag}">
+                                                    <TextBlock Text="{Binding ProductSpec}" />
+                                                </Border>
+                                                <Button Grid.Column="4"
+                                                        Classes="Icon RowMenuButton"
+                                                        AutomationProperties.AutomationId="Datasets.Source.Dataset.Menu"
+                                                        AutomationProperties.Name="{x:Static loc:Strings.Label_DatasetActions}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Label_DatasetActions}"
+                                                        VerticalAlignment="Center">
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnRowMenuFlyoutOpening">
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_ShowIn}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn"
+                                                                      IsVisible="{Binding HasPaneChips}">
+                                                                <MenuItem Header="{x:Static loc:Strings.Menu_ShowInEveryMap}"
+                                                                          AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn.Every" />
+                                                            </MenuItem>
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_IsolateDataset}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.Isolate"
+                                                                      Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).IsolateCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_ShowDatasetLegend}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.ShowLegend"
+                                                                      Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowLegendCommand}"
+                                                                      CommandParameter="{Binding}"
+                                                                      IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Catalogues_Link}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.Catalogues"
+                                                                      ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                                      Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowCataloguesCommand}"
+                                                                      CommandParameter="{Binding}"
+                                                                      IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                            <Separator />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_RemoveDataset}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.Remove"
+                                                                      Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).RemoveCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                    <ic:FluentIcon Icon="MoreHorizontal" IconVariant="Regular" FontSize="15" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </TreeView.DataTemplates>
+                            </TreeView>
+
+                            <!-- Flat dataset list (render order; shown when only loose files are loaded
+                                 or when By source is toggled off). -->
+                            <ListBox x:Name="DatasetList"
+                                     IsVisible="{Binding ShowFlatView}"
+                                     AutomationProperties.AutomationId="Datasets.List"
+                                     ItemsSource="{Binding Entries}"
+                                     SelectedItem="{Binding SelectedDataset, Mode=TwoWay}"
+                                     Classes="accentList"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     Margin="8,0,8,0"
+                                     DoubleTapped="OnDatasetDoubleTapped"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.Styles>
+                                    <!-- Rows are named after their dataset, not DatasetEntry (#784). -->
+                                    <Style Selector="ListBoxItem" x:DataType="vm:DatasetEntry">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+                                    </Style>
+                                </ListBox.Styles>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DatasetEntry">
+                                        <Border Classes="datasetRow" Background="Transparent" Focusable="True" ContextRequested="OnRowContextRequested">
+                                            <Border.KeyBindings>
+                                                <KeyBinding Gesture="Alt+Up"
+                                                            Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveUpCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                <KeyBinding Gesture="Alt+Down"
+                                                            Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveDownCommand}"
+                                                            CommandParameter="{Binding}" />
+                                            </Border.KeyBindings>
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_BringDatasetToFront}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.BringToFront"
+                                                              IsVisible="{Binding IsFile}"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).BringToFrontCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_MoveDatasetUp}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.MoveUp"
+                                                              IsVisible="{Binding IsFile}"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveUpCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_MoveDatasetDown}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.MoveDown"
+                                                              IsVisible="{Binding IsFile}"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveDownCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_SendDatasetToBack}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.SendToBack"
+                                                              IsVisible="{Binding IsFile}"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).SendToBackCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <Separator IsVisible="{Binding IsFile}" />
+                                                    <!-- The chips' keyboard and automation path (D18): Map 1, Map 2,
+                                                         Only Map n, Every map. Filled when the menu opens. -->
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_ShowIn}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn"
+                                                              IsVisible="{Binding HasPaneChips}">
+                                                        <MenuItem Header="{x:Static loc:Strings.Menu_ShowInEveryMap}"
+                                                                  AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn.Every" />
+                                                    </MenuItem>
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_IsolateDataset}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.Isolate"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).IsolateCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <!-- #1410 (legends D3): only for a dataset that draws legend rows. -->
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_ShowDatasetLegend}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.ShowLegend"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowLegendCommand}"
+                                                              CommandParameter="{Binding}"
+                                                              IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                    <!-- catalogue-panels D10 (CR3): Catalogues at the dataset's product. -->
+                                                    <MenuItem Header="{x:Static loc:Strings.Catalogues_Link}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.Catalogues"
+                                                              ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowCataloguesCommand}"
+                                                              CommandParameter="{Binding}"
+                                                              IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                    <Separator />
+                                                    <MenuItem Header="{x:Static loc:Strings.Menu_RemoveDataset}"
+                                                              AutomationProperties.AutomationId="Datasets.RowMenu.Remove"
+                                                              Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).RemoveCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                                <!-- While split, the eye becomes a number chip per pane
+                                                     (split map step 2 §2.6, D18); a received route keeps
+                                                     its one eye (Q4). -->
+                                                <views:PaneChipStrip Grid.Column="0"
+                                                                     Margin="0,0,10,0"
+                                                                     Chips="{Binding PaneChips}"
+                                                                     ChipAutomationId="Datasets.Row.Chip"
+                                                                     IsVisible="{Binding HasPaneChips}" />
+                                                <Button Grid.Column="0"
+                                                        IsVisible="{Binding ShowsEye}"
+                                                        AutomationProperties.Name="{x:Static loc:Strings.Label_ToggleDatasetVisibility}"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
+                                                        Classes="Icon"
+                                                        Command="{Binding ToggleVisibilityCommand}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ToggleDatasetVisibility}"
+                                                        AutomationProperties.AutomationId="Datasets.Row.ToggleVisibility"
+                                                        VerticalAlignment="Center"
+                                                        Margin="0,0,10,0">
+                                                    <Panel>
+                                                        <ic:FluentIcon Icon="Eye"
+                                                                       IconVariant="Regular"
+                                                                       FontSize="16"
+                                                                       IsVisible="{Binding IsVisibleAnywhere}" />
+                                                        <ic:FluentIcon Icon="EyeOff"
+                                                                       IconVariant="Regular"
+                                                                       FontSize="16"
+                                                                       IsVisible="{Binding !IsVisibleAnywhere}" />
+                                                    </Panel>
+                                                </Button>
+                                                <StackPanel Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Opacity="{Binding RowOpacity}">
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               Classes="accentListTitle"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <!-- A file's product, or a live feed's status (data source design D8). -->
+                                                    <Grid ColumnDefinitions="Auto,*">
+                                                        <Border Grid.Column="0"
+                                                                Classes="HiddenTag"
+                                                                Margin="0,0,6,0"
+                                                                IsVisible="{Binding HasSourceGroup}"
+                                                                AutomationProperties.AutomationId="Datasets.Row.SourceGroup"
+                                                                AutomationProperties.Name="{Binding SourceGroupLabel}">
+                                                            <TextBlock Text="{Binding SourceGroupLabel}"
+                                                                       FontSize="10"
+                                                                       FontWeight="SemiBold" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding Subtitle}"
+                                                                   FontSize="11"
+                                                                   Opacity="0.6"
+                                                                   Classes.attention="{Binding NeedsAttention}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding SubtitleTooltip}"
+                                                                   AutomationProperties.AutomationId="Datasets.Row.Subtitle"
+                                                                   AutomationProperties.Name="{Binding Subtitle}" />
+                                                    </Grid>
+                                                    <!-- Made inactive by the active display combination (#1192):
+                                                         "Not in Pilotage". -->
+                                                    <Border Classes="HiddenTag"
+                                                            HorizontalAlignment="Left"
+                                                            Margin="0,2,0,0"
+                                                            IsVisible="{Binding HasInactiveReason}"
+                                                            AutomationProperties.AutomationId="Datasets.Row.InactiveReason"
+                                                            AutomationProperties.Name="{Binding InactiveReason}">
+                                                        <TextBlock Text="{Binding InactiveReason}"
+                                                                   FontSize="10"
+                                                                   FontWeight="SemiBold" />
+                                                    </Border>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding HasLayerTime}">
+                                                        <Button Grid.Column="0"
+                                                                AutomationProperties.AutomationId="Datasets.Row.LayerTime"
+                                                                AutomationProperties.Name="{Binding LayerTimeText}"
+                                                                Classes="LayerTime"
+                                                                Classes.hidden="{Binding IsLayerWarning}"
+                                                                Classes.drawing="{Binding IsLayerDrawing}"
+                                                                Command="{Binding JumpToLayerDataCommand}"
+                                                                ToolTip.Tip="{Binding LayerTimeText}">
+                                                            <TextBlock Text="{Binding LayerTimeText}" TextTrimming="CharacterEllipsis" />
+                                                        </Button>
+                                                        <Panel Grid.Column="1">
+                                                            <Border Classes="HiddenTag" IsVisible="{Binding IsLayerWarning}"
+                                                                    AutomationProperties.AutomationId="Datasets.Row.TimeTag"
+                                                                    AutomationProperties.Name="{Binding LayerTagText}">
+                                                                <TextBlock Text="{Binding LayerTagText}"
+                                                                           FontSize="10"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource WarningColor}" />
+                                                            </Border>
+                                                            <Border Classes="HiddenTag" IsVisible="{Binding IsLayerStale}"
+                                                                    AutomationProperties.AutomationId="Datasets.Row.StaleTag"
+                                                                    AutomationProperties.Name="{x:Static loc:Strings.LayerTime_Stale}">
+                                                                <TextBlock Text="{x:Static loc:Strings.LayerTime_Stale}"
+                                                                           FontSize="10"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource WarningColor}" />
+                                                            </Border>
+                                                        </Panel>
+                                                    </Grid>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2"
+                                                            Orientation="Horizontal"
+                                                            VerticalAlignment="Center">
+                                                    <Button Margin="6,0,0,0" Classes="ValidationBadgeButton"
+                                                            IsVisible="{Binding HasRowBadge}"
+                                                            AutomationProperties.AutomationId="Datasets.Row.Findings"
+                                                            AutomationProperties.Name="{Binding RowBadgeTooltip}"
+                                                            AutomationProperties.HelpText="{Binding RowBadgeHelp}"
+                                                            ToolTip.Tip="{Binding RowBadgeHelp}"
+                                                            Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowFindingsCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <Border Classes="ValidationBadge"
+                                                                Classes.Critical="{Binding BadgeIsCritical}"
+                                                                Classes.Error="{Binding BadgeIsError}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                                <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
+                                                                <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
+                                                                <TextBlock Text="{Binding RowBadgeCount}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Button>
+                                                    <ic:FluentIcon Icon="Warning"
+                                                                   IconVariant="Filled"
+                                                                   FontSize="15"
+                                                                   Foreground="#E8A317"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="6,0,0,0"
+                                                                   IsVisible="{Binding HasDatasetWarning}"
+                                                                   AutomationProperties.AutomationId="Datasets.Row.Warning"
+                                                                   ToolTip.Tip="{Binding DatasetWarningTooltip}" />
+                                                </StackPanel>
+                                                <!-- Quiet hover/selected row actions menu (replaces permanent ↑ ↓ 🗑 buttons). -->
+                                                <Button Grid.Column="3"
+                                                        Classes="Icon RowMenuButton"
+                                                        AutomationProperties.AutomationId="Datasets.Row.Menu"
+                                                        AutomationProperties.Name="{x:Static loc:Strings.Label_DatasetActions}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Label_DatasetActions}"
+                                                        VerticalAlignment="Center"
+                                                        Margin="4,0,0,0">
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="OnRowMenuFlyoutOpening">
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_BringDatasetToFront}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.BringToFront"
+                                                                      IsVisible="{Binding IsFile}"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).BringToFrontCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_MoveDatasetUp}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.MoveUp"
+                                                                      IsVisible="{Binding IsFile}"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveUpCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_MoveDatasetDown}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.MoveDown"
+                                                                      IsVisible="{Binding IsFile}"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).MoveDownCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_SendDatasetToBack}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.SendToBack"
+                                                                      IsVisible="{Binding IsFile}"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).SendToBackCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                            <Separator IsVisible="{Binding IsFile}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_ShowIn}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn"
+                                                                      IsVisible="{Binding HasPaneChips}">
+                                                                <MenuItem Header="{x:Static loc:Strings.Menu_ShowInEveryMap}"
+                                                                          AutomationProperties.AutomationId="Datasets.RowMenu.ShowIn.Every" />
+                                                            </MenuItem>
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_IsolateDataset}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.Isolate"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).IsolateCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_ShowDatasetLegend}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.ShowLegend"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowLegendCommand}"
+                                                                      CommandParameter="{Binding}"
+                                                                      IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                            <MenuItem Header="{x:Static loc:Strings.Catalogues_Link}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.Catalogues"
+                                                                      ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).ShowCataloguesCommand}"
+                                                                      CommandParameter="{Binding}"
+                                                                      IsVisible="{Binding $self.IsEffectivelyEnabled}" />
+                                                            <Separator />
+                                                            <MenuItem Header="{x:Static loc:Strings.Menu_RemoveDataset}"
+                                                                      AutomationProperties.AutomationId="Datasets.RowMenu.Remove"
+                                                                      Command="{Binding $parent[ListBox].((vm:DatasetsViewModel)DataContext).RemoveCommand}"
+                                                                      CommandParameter="{Binding}" />
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                    <ic:FluentIcon Icon="MoreHorizontal" IconVariant="Regular" FontSize="16" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Panel>
                     </DockPanel>
                 </TabItem>
 
@@ -837,9 +918,7 @@
                 </TabItem>
             </TabControl>
 
-            <!-- Splitter between list and properties. The 1px hairline is
-                 a separate non-hit-testing border; the GridSplitter sits
-                 on top with the standard 4px hit target. Hidden on Layers. -->
+            <!-- Splitter between list and inspector. Hidden when inspector is collapsed. -->
             <Border Grid.Row="1"
                     IsVisible="{Binding IsInspectorVisible}"
                     Height="1"
@@ -858,282 +937,221 @@
                           bh:HoverDelay.DelayMilliseconds="500"
                           bh:SplitterPersistence.SavedFraction="{Binding $parent[shadui:Window].((vm:MainViewModel)DataContext).Layout.DatasetsInnerSplit, Mode=TwoWay}" />
 
-            <!-- Properties sub-panel. Tabbed: "Dataset" controls
-                 the dataset as a whole, "Layers" exposes per-sub-layer
-                 toggles and opacities. The dataset name is implicit
-                 from the list selection above; no header needed. -->
+            <!-- Auto-collapsing flat inspector (no nested Dataset | Layers tabs). -->
             <Border Grid.Row="2" IsVisible="{Binding IsInspectorVisible}" ClipToBounds="True">
                 <Panel>
-                    <!-- Empty-state placeholder (nothing selected in either tab). -->
-                    <TextBlock IsVisible="{Binding HasNoInspectorSelection}"
-                               Text="{x:Static loc:Strings.Pane_InspectorSelectPlaceholder}"
-                               Opacity="0.6"
-                               TextWrapping="Wrap"
-                               Margin="16"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               TextAlignment="Center" />
-
                     <!-- Exchange-set metadata view (source-node selection). -->
-                    <ScrollViewer IsVisible="{Binding HasExchangeSetSelection}"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto"
-                                  Margin="0,8,0,0">
-                        <StackPanel Spacing="12" Margin="8,8,8,8">
-                            <Grid ColumnDefinitions="Auto,*" RowSpacing="6" ColumnSpacing="12">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Grid.Column="0" Opacity="0.6"
-                                           Text="{x:Static loc:Strings.Pane_ExchangeSetField_Source}" />
-                                <TextBlock Grid.Row="0" Grid.Column="1"
+                    <DockPanel IsVisible="{Binding HasExchangeSetSelection}"
+                               AutomationProperties.AutomationId="Datasets.ExchangeSetInspector">
+                        <Border DockPanel.Dock="Top"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="0,0,0,1"
+                                Padding="10,6,6,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0"
                                            Text="{Binding InspectedExchangeSet.DisplayName}"
-                                           TextWrapping="Wrap" FontWeight="SemiBold" />
-                                <TextBlock Grid.Row="1" Grid.Column="0" Opacity="0.6"
-                                           Text="{x:Static loc:Strings.Pane_ExchangeSetField_Producer}"
-                                           IsVisible="{Binding InspectedExchangeSet.Producer, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                <TextBlock Grid.Row="1" Grid.Column="1"
-                                           Text="{Binding InspectedExchangeSet.Producer}"
-                                           TextWrapping="Wrap"
-                                           IsVisible="{Binding InspectedExchangeSet.Producer, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                <TextBlock Grid.Row="2" Grid.Column="0" Opacity="0.6"
-                                           Text="{x:Static loc:Strings.Pane_ExchangeSetField_Issued}"
-                                           IsVisible="{Binding InspectedExchangeSet.IssueDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                <TextBlock Grid.Row="2" Grid.Column="1"
-                                           Text="{Binding InspectedExchangeSet.IssueDate}"
-                                           IsVisible="{Binding InspectedExchangeSet.IssueDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                <TextBlock Grid.Row="3" Grid.Column="0" Opacity="0.6"
-                                           Text="{x:Static loc:Strings.Pane_ExchangeSetField_Datasets}" />
-                                <TextBlock Grid.Row="3" Grid.Column="1"
-                                           Text="{Binding InspectedExchangeSet.MemberCount}" />
-                                <TextBlock Grid.Row="4" Grid.Column="0" Opacity="0.6"
-                                           Text="{x:Static loc:Strings.Pane_ExchangeSetField_Path}" />
-                                <TextBlock Grid.Row="4" Grid.Column="1"
-                                           Text="{Binding InspectedExchangeSet.SourcePath}"
-                                           TextWrapping="Wrap" FontSize="11" Opacity="0.8" />
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" Spacing="6"
-                                        ToolTip.Tip="{Binding InspectedExchangeSet.SignatureTooltip}">
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusVerifiedConverter}}"
-                                               Icon="ShieldCheckmark" IconVariant="Filled" Foreground="#16a34a" />
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusVerifiedTestConverter}}"
-                                               Icon="ShieldCheckmark" IconVariant="Regular" Foreground="#d97706" />
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusUnsignedConverter}}"
-                                               Icon="ShieldDismiss" IconVariant="Regular" Opacity="0.5" />
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusInvalidConverter}}"
-                                               Icon="ShieldError" IconVariant="Filled" Foreground="#dc2626" />
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusUnverifiedConverter}}"
-                                               Icon="ShieldQuestion" IconVariant="Filled" Foreground="#d97706" />
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusNotCheckedConverter}}"
-                                               Icon="ShieldQuestion" IconVariant="Regular" Opacity="0.5" />
-                                <ic:FluentIcon FontSize="18"
-                                               IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusCheckingConverter}}"
-                                               Icon="Shield" IconVariant="Regular" Opacity="0.4" />
-                                <TextBlock Text="{Binding InspectedExchangeSet.SignatureTooltip}"
-                                           VerticalAlignment="Center" FontSize="12" Opacity="0.8"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                            <Button Classes="Outline" HorizontalAlignment="Left" Padding="10,3" FontSize="12"
-                                    IsVisible="{Binding InspectedExchangeSet.ShowsSchemeAdministratorsLink}"
-                                    Content="{x:Static loc:Strings.Keys_Fix_SchemeAdmins}"
-                                    Command="{Binding OpenSchemeAdministratorsCommand}"
-                                    ToolTip.Tip="{x:Static loc:Strings.Keys_Fix_SchemeAdmins_Help}"
-                                    AutomationProperties.AutomationId="Datasets.Inspector.SchemeAdmins"
-                                    AutomationProperties.HelpText="{x:Static loc:Strings.Keys_Fix_SchemeAdmins_Help}" />
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <TabControl Classes="segmentTabs"
-                                x:Name="InspectorTabs"
-                                AutomationProperties.AutomationId="Datasets.Inspector"
-                                IsVisible="{Binding HasSelection}"
-                                SelectedIndex="{Binding InspectorTabIndex, Mode=TwoWay}"
-                                Padding="0,8,0,0"
-                                Margin="0,8,0,0">
-                        <!-- Dataset-wide UX -->
-                        <TabItem Header="{x:Static loc:Strings.Pane_DatasetTab_Dataset}"
-                         AutomationProperties.Name="{x:Static loc:Strings.Label_Tab_Dataset}"
-                                 AutomationProperties.AutomationId="Datasets.Inspector.DatasetTab">
-                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                                          VerticalScrollBarVisibility="Auto">
-                                <StackPanel Spacing="12" Margin="8,8,8,8">
-                                    <!-- Spec + per-step time label (read-only). -->
-                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
-                                          RowSpacing="4" ColumnSpacing="12">
-                                        <TextBlock Grid.Row="0" Grid.Column="0"
-                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Spec}"
-                                                   Opacity="0.6" />
-                                        <TextBlock Grid.Row="0" Grid.Column="1"
-                                                   Text="{Binding SelectedEntry.ProductSpec}" />
-                                        <!-- The edition the dataset declares (catalogue-versions-ux.md D9). -->
-                                        <TextBlock Grid.Row="1" Grid.Column="0"
-                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Edition}"
-                                                   Opacity="0.6"
-                                                   IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="1"
-                                                   Text="{Binding SelectedEntry.Edition}"
-                                                   IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
-                                                   AutomationProperties.AutomationId="Datasets.Inspector.Edition"
-                                                   AutomationProperties.Name="{Binding SelectedEntry.Edition}" />
-                                        <TextBlock Grid.Row="2" Grid.Column="0"
-                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Time}"
-                                                   Opacity="0.6"
-                                                   IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
-                                        <TextBlock Grid.Row="2" Grid.Column="1"
-                                                   Text="{Binding SelectedEntry.CurrentTimeLabel}"
-                                                   IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
-                                    </Grid>
-
-                                    <!-- The catalogues it's drawn with (catalogue-panels D10, §6.4, CR3). -->
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
-                                          IsVisible="{Binding HasSelectedDrawnWith}">
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{x:Static loc:Strings.Catalogues_DrawnWith_Label}"
-                                                   Opacity="0.6" />
-                                        <StackPanel Grid.Column="1" Spacing="0">
-                                            <TextBlock Text="{Binding SelectedDrawnWith}"
-                                                       TextWrapping="Wrap"
-                                                       AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith"
-                                                       AutomationProperties.Name="{Binding SelectedDrawnWith}" />
-                                            <!-- Converted forward when it loaded (catalogue-versions-ux.md D9). -->
-                                            <TextBlock Text="{Binding SelectedEntry.DrawnWithConversion}"
-                                                       FontSize="12"
-                                                       Opacity="0.6"
-                                                       TextWrapping="Wrap"
-                                                       IsVisible="{Binding SelectedEntry.HasDrawnWithConversion, FallbackValue=False}"
-                                                       AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith.Conversion"
-                                                       AutomationProperties.Name="{Binding SelectedEntry.DrawnWithConversion}" />
-                                            <Button Classes="Ghost"
-                                                    Padding="0"
-                                                    FontSize="12"
-                                                    HorizontalAlignment="Left"
-                                                    Content="{x:Static loc:Strings.Catalogues_Link}"
-                                                    ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
-                                                    AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith.Catalogues"
-                                                    AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Link}"
-                                                    AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_LinkTooltip}"
-                                                    Command="{Binding ShowCataloguesCommand}"
-                                                    CommandParameter="{Binding SelectedEntry}" />
-                                        </StackPanel>
-                                    </Grid>
-
-                                    <!-- The portrayal workarounds (encoding-independent-portrayal.md §6). -->
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
-                                          IsVisible="{Binding SelectedEntry.HasPortrayalWorkarounds, FallbackValue=False}">
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Workarounds}"
-                                                   Opacity="0.6" />
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding SelectedEntry.PortrayalWorkaroundsLine, FallbackValue=''}"
-                                                   TextWrapping="Wrap"
-                                                   ToolTip.Tip="{Binding SelectedEntry.PortrayalWorkaroundsTooltip}"
-                                                   AutomationProperties.AutomationId="Datasets.Inspector.Workarounds"
-                                                   AutomationProperties.Name="{Binding SelectedEntry.PortrayalWorkaroundsLine, FallbackValue=''}"
-                                                   AutomationProperties.HelpText="{Binding SelectedEntry.PortrayalWorkaroundsTooltip}" />
-                                    </Grid>
-
-                                    <!--
-                                        Validation line (validation-findings-ux D14): the counts in
-                                        words or the check's state, and Show findings, which opens
-                                        the dock's Validation tab. Disabled in a narrow window (D16).
-                                    -->
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
-                                          IsVisible="{Binding SelectedEntry.IsFile, FallbackValue=False}">
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{x:Static loc:Strings.Label_ValidationLine}"
-                                                   Opacity="0.6" />
-                                        <StackPanel Grid.Column="1" Spacing="0">
-                                            <TextBlock Text="{Binding SelectedEntry.ValidationLine, FallbackValue=''}"
-                                                       TextWrapping="Wrap"
-                                                       AutomationProperties.AutomationId="Datasets.Inspector.Validation"
-                                                       AutomationProperties.Name="{Binding SelectedEntry.ValidationLine, FallbackValue=''}" />
-                                            <Button Classes="Ghost"
-                                                    Padding="0"
-                                                    FontSize="12"
-                                                    HorizontalAlignment="Left"
-                                                    Content="{x:Static loc:Strings.Validation_ShowFindings}"
-                                                    ToolTip.Tip="{Binding ShowFindingsTooltip}"
-                                                    ToolTip.ShowOnDisabled="True"
-                                                    AutomationProperties.AutomationId="Datasets.Inspector.ShowFindings"
-                                                    AutomationProperties.HelpText="{Binding ShowFindingsTooltip}"
-                                                    IsVisible="{Binding SelectedEntry.HasValidationFindings, FallbackValue=False}"
-                                                    Command="{Binding ShowSelectedFindingsCommand}" />
-                                        </StackPanel>
-                                    </Grid>
-
-                                    <!-- The product defines no portrayal, so its symbols are ours (issue #937). -->
-                                    <TextBlock Text="{Binding SelectedEntry.PortrayalNote}"
-                                               FontSize="12"
-                                               FontStyle="Italic"
-                                               Opacity="0.7"
-                                               IsVisible="{Binding SelectedEntry.HasPortrayalNote, FallbackValue=False}"
-                                               TextWrapping="Wrap" />
-
-                                    <!-- The data's credit from its Library source (#1075): attribution and licence. -->
-                                    <SelectableTextBlock Text="{Binding SelectedEntry.CreditText, FallbackValue=''}"
-                                                         FontSize="12"
-                                                         Opacity="0.7"
-                                                         IsVisible="{Binding SelectedEntry.HasCredit, FallbackValue=False}"
-                                                         AutomationProperties.AutomationId="Datasets.Details.Credit"
-                                                         AutomationProperties.Name="{x:Static loc:Strings.Library_DataCreditName}"
-                                                         TextWrapping="Wrap" />
-
-                                    <!-- Loader status text (e.g. feature counts). -->
-                                    <TextBlock Text="{Binding SelectedEntry.Info}"
-                                               FontSize="12"
-                                               Opacity="0.7"
-                                               IsVisible="{Binding SelectedEntry.IsLoaded, FallbackValue=False}"
-                                               TextWrapping="Wrap" />
-
-                                    <!-- Opacity. -->
-                                    <StackPanel Spacing="4"
-                                                IsVisible="{Binding SelectedEntry.IsLoaded, FallbackValue=False}">
-                                        <TextBlock Text="{x:Static loc:Strings.Pane_DatasetOpacity}"
-                                                   FontWeight="SemiBold"
-                                                   Opacity="0.8" />
-                                        <Slider Minimum="0"
-                                                AutomationProperties.AutomationId="Datasets.Inspector.Opacity"
-                                                AutomationProperties.Name="{x:Static loc:Strings.Pane_DatasetOpacity}"
-                                                Maximum="1"
-                                                SmallChange="0.05"
-                                                LargeChange="0.1"
-                                                Value="{Binding SelectedEntry.Opacity, Mode=TwoWay}"
-                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_DatasetOpacity}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </TabItem>
-
-                        <!-- Sub-layer UX. Always present so users learn
-                             where to look; an empty-state message covers
-                             single-layer products. -->
-                        <TabItem Header="{x:Static loc:Strings.Pane_DatasetTab_Layers}"
-                         AutomationProperties.Name="{x:Static loc:Strings.Label_Tab_Layers}"
-                                 AutomationProperties.AutomationId="Datasets.Inspector.LayersTab">
-                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                                          VerticalScrollBarVisibility="Auto">
-                                <Panel Margin="8,8,8,8">
-                                    <TextBlock IsVisible="{Binding !SelectedEntry.HasSubLayers, FallbackValue=True}"
-                                               Text="{x:Static loc:Strings.Pane_DatasetTab_NoLayers}"
-                                               Opacity="0.6"
+                                <Button Grid.Column="1"
+                                        Classes="Icon"
+                                        AutomationProperties.AutomationId="Datasets.ExchangeSetInspector.Close"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_CloseInspector}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Label_CloseInspector}"
+                                        Command="{Binding ClearSelectionCommand}">
+                                    <ic:FluentIcon Icon="Dismiss" IconVariant="Regular" FontSize="12" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="10,8,10,10">
+                                <Grid ColumnDefinitions="Auto,*" RowSpacing="6" ColumnSpacing="12">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Opacity="0.6"
+                                               Text="{x:Static loc:Strings.Pane_ExchangeSetField_Producer}"
+                                               IsVisible="{Binding InspectedExchangeSet.Producer, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1"
+                                               Text="{Binding InspectedExchangeSet.Producer}"
                                                TextWrapping="Wrap"
-                                               HorizontalAlignment="Center"
-                                               TextAlignment="Center" />
-                                    <ItemsControl IsVisible="{Binding SelectedEntry.HasSubLayers, FallbackValue=False}"
-                                                  ItemsSource="{Binding SelectedEntry.SubLayers}">
+                                               IsVisible="{Binding InspectedExchangeSet.Producer, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Opacity="0.6"
+                                               Text="{x:Static loc:Strings.Pane_ExchangeSetField_Issued}"
+                                               IsVisible="{Binding InspectedExchangeSet.IssueDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1"
+                                               Text="{Binding InspectedExchangeSet.IssueDate}"
+                                               IsVisible="{Binding InspectedExchangeSet.IssueDate, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Opacity="0.6"
+                                               Text="{x:Static loc:Strings.Pane_ExchangeSetField_Datasets}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1"
+                                               Text="{Binding InspectedExchangeSet.MemberCount}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Opacity="0.6"
+                                               Text="{x:Static loc:Strings.Pane_ExchangeSetField_Path}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1"
+                                               Text="{Binding InspectedExchangeSet.SourcePath}"
+                                               TextWrapping="Wrap" FontSize="11" Opacity="0.8" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="6"
+                                            ToolTip.Tip="{Binding InspectedExchangeSet.SignatureTooltip}">
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusVerifiedConverter}}"
+                                                   Icon="ShieldCheckmark" IconVariant="Filled" Foreground="#16a34a" />
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusVerifiedTestConverter}}"
+                                                   Icon="ShieldCheckmark" IconVariant="Regular" Foreground="#d97706" />
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusUnsignedConverter}}"
+                                                   Icon="ShieldDismiss" IconVariant="Regular" Opacity="0.5" />
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusInvalidConverter}}"
+                                                   Icon="ShieldError" IconVariant="Filled" Foreground="#dc2626" />
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusUnverifiedConverter}}"
+                                                   Icon="ShieldQuestion" IconVariant="Filled" Foreground="#d97706" />
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusNotCheckedConverter}}"
+                                                   Icon="ShieldQuestion" IconVariant="Regular" Opacity="0.5" />
+                                    <ic:FluentIcon FontSize="18"
+                                                   IsVisible="{Binding InspectedExchangeSet.SignatureStatus, Converter={StaticResource SignatureStatusCheckingConverter}}"
+                                                   Icon="Shield" IconVariant="Regular" Opacity="0.4" />
+                                    <TextBlock Text="{Binding InspectedExchangeSet.SignatureTooltip}"
+                                               VerticalAlignment="Center" FontSize="12" Opacity="0.8"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Classes="Outline" HorizontalAlignment="Left" Padding="10,3" FontSize="12"
+                                        IsVisible="{Binding InspectedExchangeSet.ShowsSchemeAdministratorsLink}"
+                                        Content="{x:Static loc:Strings.Keys_Fix_SchemeAdmins}"
+                                        Command="{Binding OpenSchemeAdministratorsCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Keys_Fix_SchemeAdmins_Help}"
+                                        AutomationProperties.AutomationId="Datasets.Inspector.SchemeAdmins"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Keys_Fix_SchemeAdmins_Help}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+
+                    <!-- Flat dataset inspector: header + × close, Opacity at top,
+                         collapsible Sub-layers (only when HasSubLayers), and compact details. -->
+                    <DockPanel x:Name="DatasetInspector"
+                               AutomationProperties.AutomationId="Datasets.Inspector"
+                               IsVisible="{Binding HasSelection}">
+                        <Border DockPanel.Dock="Top"
+                                BorderBrush="{DynamicResource BorderColor}"
+                                BorderThickness="0,0,0,1"
+                                Padding="10,6,6,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SelectedEntry.DisplayName}"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding SelectedEntry.Info}"
+                                               FontSize="11"
+                                               Opacity="0.65"
+                                               IsVisible="{Binding SelectedEntry.IsLoaded, FallbackValue=False}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Classes="Icon"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AutomationId="Datasets.Inspector.Close"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_CloseInspector}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Label_CloseInspector}"
+                                        Command="{Binding ClearSelectionCommand}">
+                                    <ic:FluentIcon Icon="Dismiss" IconVariant="Regular" FontSize="12" />
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="10,8,10,10">
+                                <!-- Compact 1-line Opacity row at top (the #1 control adjusted). -->
+                                <Grid ColumnDefinitions="Auto,*,Auto"
+                                      ColumnSpacing="8"
+                                      IsVisible="{Binding SelectedEntry.IsLoaded, FallbackValue=False}">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Pane_DatasetOpacity}"
+                                               FontSize="12"
+                                               Opacity="0.7"
+                                               VerticalAlignment="Center" />
+                                    <Slider Grid.Column="1"
+                                            Minimum="0"
+                                            Maximum="1"
+                                            SmallChange="0.05"
+                                            LargeChange="0.1"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AutomationId="Datasets.Inspector.Opacity"
+                                            AutomationProperties.Name="{x:Static loc:Strings.Pane_DatasetOpacity}"
+                                            Value="{Binding SelectedEntry.Opacity, Mode=TwoWay}"
+                                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_DatasetOpacity}" />
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding SelectedEntry.OpacityPercentText, FallbackValue='100%'}"
+                                               FontFamily="{StaticResource MonoFontFamily}"
+                                               FontSize="11"
+                                               Opacity="0.7"
+                                               MinWidth="34"
+                                               TextAlignment="Right"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+
+                                <!-- Spec-version warning callout (moved here from the list row so rows stay compact). -->
+                                <Border IsVisible="{Binding SelectedEntry.HasVersionWarning, FallbackValue=False}"
+                                        Background="{DynamicResource LayerHiddenTagBackground}"
+                                        BorderBrush="{DynamicResource LayerHiddenTagBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Padding="8,6">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding SelectedEntry.VersionWarningTooltip, FallbackValue=''}"
+                                                   FontSize="11.5"
+                                                   TextWrapping="Wrap"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.VersionWarning"
+                                                   AutomationProperties.Name="{Binding SelectedEntry.VersionWarningTooltip, FallbackValue=''}" />
+                                        <Button Classes="Ghost"
+                                                Padding="0"
+                                                FontSize="11.5"
+                                                HorizontalAlignment="Left"
+                                                Content="{x:Static loc:Strings.Catalogues_Link}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                AutomationProperties.AutomationId="Datasets.Inspector.VersionWarning.Catalogues"
+                                                AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Link}"
+                                                AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                Command="{Binding ShowCataloguesCommand}"
+                                                CommandParameter="{Binding SelectedEntry}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Collapsible Sub-layers section (hidden completely for single-layer datasets). -->
+                                <Expander IsVisible="{Binding SelectedEntry.HasSubLayers, FallbackValue=False}"
+                                          IsExpanded="{Binding IsSubLayersExpanded, Mode=TwoWay}"
+                                          AutomationProperties.AutomationId="Datasets.Inspector.SubLayers"
+                                          AutomationProperties.Name="{x:Static loc:Strings.Pane_DatasetSubLayers}"
+                                          HorizontalAlignment="Stretch">
+                                    <Expander.Header>
+                                        <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{x:Static loc:Strings.Pane_DatasetSubLayers}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding SelectedEntry.SubLayers.Count, FallbackValue=0}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedColor}"
+                                                       Margin="8,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Expander.Header>
+                                    <ItemsControl ItemsSource="{Binding SelectedEntry.SubLayers}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <StackPanel Spacing="12" />
+                                                <StackPanel Spacing="10" />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
@@ -1176,11 +1194,135 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                </Panel>
-                            </ScrollViewer>
-                        </TabItem>
+                                </Expander>
 
-                    </TabControl>
+                                <!-- Compact metadata details. -->
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
+                                      RowSpacing="4" ColumnSpacing="12">
+                                    <TextBlock Grid.Row="0" Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Pane_DatasetField_Spec}"
+                                               FontSize="12"
+                                               Opacity="0.6" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1"
+                                               FontSize="12"
+                                               Text="{Binding SelectedEntry.ProductSpec}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Pane_DatasetField_Edition}"
+                                               FontSize="12"
+                                               Opacity="0.6"
+                                               IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1"
+                                               FontSize="12"
+                                               Text="{Binding SelectedEntry.Edition}"
+                                               IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                               AutomationProperties.AutomationId="Datasets.Inspector.Edition"
+                                               AutomationProperties.Name="{Binding SelectedEntry.Edition}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Pane_DatasetField_Time}"
+                                               FontSize="12"
+                                               Opacity="0.6"
+                                               IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1"
+                                               FontSize="12"
+                                               Text="{Binding SelectedEntry.CurrentTimeLabel}"
+                                               IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
+                                </Grid>
+
+                                <!-- Drawn with catalogues. -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                      IsVisible="{Binding HasSelectedDrawnWith}">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Catalogues_DrawnWith_Label}"
+                                               FontSize="12"
+                                               Opacity="0.6" />
+                                    <StackPanel Grid.Column="1" Spacing="0">
+                                        <TextBlock Text="{Binding SelectedDrawnWith}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith"
+                                                   AutomationProperties.Name="{Binding SelectedDrawnWith}" />
+                                        <TextBlock Text="{Binding SelectedEntry.DrawnWithConversion}"
+                                                   FontSize="11.5"
+                                                   Opacity="0.6"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding SelectedEntry.HasDrawnWithConversion, FallbackValue=False}"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith.Conversion"
+                                                   AutomationProperties.Name="{Binding SelectedEntry.DrawnWithConversion}" />
+                                        <Button Classes="Ghost"
+                                                Padding="0"
+                                                FontSize="11.5"
+                                                HorizontalAlignment="Left"
+                                                Content="{x:Static loc:Strings.Catalogues_Link}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith.Catalogues"
+                                                AutomationProperties.Name="{x:Static loc:Strings.Catalogues_Link}"
+                                                AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_LinkTooltip}"
+                                                Command="{Binding ShowCataloguesCommand}"
+                                                CommandParameter="{Binding SelectedEntry}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Portrayal workarounds. -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                      IsVisible="{Binding SelectedEntry.HasPortrayalWorkarounds, FallbackValue=False}">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Pane_DatasetField_Workarounds}"
+                                               FontSize="12"
+                                               Opacity="0.6" />
+                                    <TextBlock Grid.Column="1"
+                                               FontSize="12"
+                                               Text="{Binding SelectedEntry.PortrayalWorkaroundsLine, FallbackValue=''}"
+                                               TextWrapping="Wrap"
+                                               ToolTip.Tip="{Binding SelectedEntry.PortrayalWorkaroundsTooltip}"
+                                               AutomationProperties.AutomationId="Datasets.Inspector.Workarounds"
+                                               AutomationProperties.Name="{Binding SelectedEntry.PortrayalWorkaroundsLine, FallbackValue=''}"
+                                               AutomationProperties.HelpText="{Binding SelectedEntry.PortrayalWorkaroundsTooltip}" />
+                                </Grid>
+
+                                <!-- Validation line + Show findings. -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                      IsVisible="{Binding SelectedEntry.IsFile, FallbackValue=False}">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{x:Static loc:Strings.Label_ValidationLine}"
+                                               FontSize="12"
+                                               Opacity="0.6" />
+                                    <StackPanel Grid.Column="1" Spacing="0">
+                                        <TextBlock Text="{Binding SelectedEntry.ValidationLine, FallbackValue=''}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.Validation"
+                                                   AutomationProperties.Name="{Binding SelectedEntry.ValidationLine, FallbackValue=''}" />
+                                        <Button Classes="Ghost"
+                                                Padding="0"
+                                                FontSize="11.5"
+                                                HorizontalAlignment="Left"
+                                                Content="{x:Static loc:Strings.Validation_ShowFindings}"
+                                                ToolTip.Tip="{Binding ShowFindingsTooltip}"
+                                                ToolTip.ShowOnDisabled="True"
+                                                AutomationProperties.AutomationId="Datasets.Inspector.ShowFindings"
+                                                AutomationProperties.HelpText="{Binding ShowFindingsTooltip}"
+                                                IsVisible="{Binding SelectedEntry.HasValidationFindings, FallbackValue=False}"
+                                                Command="{Binding ShowSelectedFindingsCommand}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="{Binding SelectedEntry.PortrayalNote}"
+                                           FontSize="11.5"
+                                           FontStyle="Italic"
+                                           Opacity="0.7"
+                                           IsVisible="{Binding SelectedEntry.HasPortrayalNote, FallbackValue=False}"
+                                           TextWrapping="Wrap" />
+
+                                <SelectableTextBlock Text="{Binding SelectedEntry.CreditText, FallbackValue=''}"
+                                                     FontSize="11.5"
+                                                     Opacity="0.7"
+                                                     IsVisible="{Binding SelectedEntry.HasCredit, FallbackValue=False}"
+                                                     AutomationProperties.AutomationId="Datasets.Details.Credit"
+                                                     AutomationProperties.Name="{x:Static loc:Strings.Library_DataCreditName}"
+                                                     TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
                 </Panel>
             </Border>
 

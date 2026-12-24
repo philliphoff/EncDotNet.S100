@@ -179,12 +179,13 @@ public class DatasetsPanelTabsTests
         var header = vm.RegisterExchangeSetHeader(src, "/a", "ACME", "2024-01-01", 1, _ => { });
         vm.AddFromExchangeSet(src, "a/d1.000", "S-101");
 
-        vm.ActiveTabIndex = DatasetsViewModel.ExchangeSetsTabIndex;
+        Assert.True(vm.ShowGroupedView);
         vm.SelectedSourceNode = header;
 
         Assert.True(vm.HasExchangeSetSelection);
         Assert.False(vm.HasSelection);
         Assert.False(vm.HasNoInspectorSelection);
+        Assert.True(vm.IsInspectorVisible);
         Assert.Same(header, vm.InspectedExchangeSet);
     }
 
@@ -196,31 +197,33 @@ public class DatasetsPanelTabsTests
         vm.RegisterExchangeSetHeader(src, "/a", null, null, 1, _ => { });
         var d1 = vm.AddFromExchangeSet(src, "a/d1.000", "S-101");
 
-        vm.ActiveTabIndex = DatasetsViewModel.ExchangeSetsTabIndex;
+        Assert.True(vm.ShowGroupedView);
         vm.SelectedSourceNode = d1;
 
         Assert.True(vm.HasSelection);
         Assert.False(vm.HasExchangeSetSelection);
+        Assert.True(vm.IsInspectorVisible);
         Assert.Same(d1, vm.SelectedEntry);
         Assert.Null(vm.InspectedExchangeSet);
     }
 
     [Fact]
-    public void Selection_DatasetsTab_UsesFlatListSelection()
+    public void Selection_FlatView_UsesFlatListSelection()
     {
         var vm = NewVm();
         var d1 = vm.Add("/disk/loose.000", "S-101");
 
-        vm.ActiveTabIndex = DatasetsViewModel.DatasetsTabIndex;
+        Assert.True(vm.ShowFlatView);
         vm.SelectedDataset = d1;
 
         Assert.True(vm.HasSelection);
+        Assert.True(vm.IsInspectorVisible);
         Assert.Same(d1, vm.SelectedEntry);
         Assert.False(vm.HasExchangeSetSelection);
     }
 
     [Fact]
-    public void Selection_SwitchingTabs_RetargetsInspector()
+    public void Grouping_BySourceDefault_AndTogglingPreservesSelectedDataset()
     {
         var vm = NewVm();
         var src = new StubAssetSource();
@@ -228,25 +231,32 @@ public class DatasetsPanelTabsTests
         var nested = vm.AddFromExchangeSet(src, "a/d1.000", "S-101");
         var loose = vm.Add("/disk/loose.000", "S-101");
 
-        vm.SelectedSourceNode = header;
-        vm.SelectedDataset = loose;
-
-        // Exchange sets tab active → exchange set inspected.
-        vm.ActiveTabIndex = DatasetsViewModel.ExchangeSetsTabIndex;
-        Assert.Same(header, vm.InspectedExchangeSet);
-        Assert.False(vm.HasSelection);
-
-        // Datasets tab active → the flat-list selection is inspected.
-        vm.ActiveTabIndex = DatasetsViewModel.DatasetsTabIndex;
-        Assert.Same(loose, vm.SelectedEntry);
-        Assert.Null(vm.InspectedExchangeSet);
-
-        // Sanity: nested entry is part of the source's children.
+        // Unified grouped view shows exchange set headers followed by loose datasets.
+        Assert.True(vm.GroupBySource);
+        Assert.True(vm.ShowGroupBySourceToggle);
+        Assert.True(vm.ShowGroupedView);
+        Assert.Equal(new object[] { header, loose }, vm.GroupedNodes);
         Assert.Contains(nested, header.Datasets);
+
+        // Selecting a dataset in grouped mode and switching to flat preserves selection.
+        vm.SelectedSourceNode = nested;
+        Assert.Same(nested, vm.SelectedEntry);
+
+        vm.GroupBySource = false;
+        Assert.True(vm.ShowFlatView);
+        Assert.Same(nested, vm.SelectedDataset);
+        Assert.Same(nested, vm.SelectedEntry);
+
+        // Selecting a loose dataset in flat mode and switching back preserves it too.
+        vm.SelectedDataset = loose;
+        vm.GroupBySource = true;
+        Assert.True(vm.ShowGroupedView);
+        Assert.Same(loose, vm.SelectedSourceNode);
+        Assert.Same(loose, vm.SelectedEntry);
     }
 
     [Fact]
-    public void Selection_NothingSelected_ShowsPlaceholder()
+    public void Selection_NothingSelected_CollapsesInspector()
     {
         var vm = NewVm();
         vm.Add("/disk/loose.000", "S-101");
@@ -254,12 +264,29 @@ public class DatasetsPanelTabsTests
         Assert.True(vm.HasNoInspectorSelection);
         Assert.False(vm.HasSelection);
         Assert.False(vm.HasExchangeSetSelection);
+        Assert.False(vm.IsInspectorVisible);
     }
 
-    // ── Conditional default tab ──────────────────────────────────────
+    [Fact]
+    public void ClearSelection_DismissesAndCollapsesInspector()
+    {
+        var vm = NewVm();
+        var loose = vm.Add("/disk/loose.000", "S-101");
+        vm.SelectDataset(loose);
+        Assert.True(vm.IsInspectorVisible);
+
+        vm.ClearSelectionCommand.Execute(null);
+
+        Assert.True(vm.HasNoInspectorSelection);
+        Assert.False(vm.IsInspectorVisible);
+        Assert.Null(vm.SelectedDataset);
+        Assert.Null(vm.SelectedEntry);
+    }
+
+    // ── Contextual By-source toggle ──────────────────────────────────
 
     [Fact]
-    public void DefaultTab_WithExchangeSets_IsExchangeSets()
+    public void GroupedView_EnabledByDefaultWhenExchangeSetsExist()
     {
         var vm = NewVm();
         var src = new StubAssetSource();
@@ -267,52 +294,24 @@ public class DatasetsPanelTabsTests
         vm.AddFromExchangeSet(src, "a/d1.000", "S-101");
 
         Assert.True(vm.HasExchangeSets);
-        Assert.Equal(DatasetsViewModel.ExchangeSetsTabIndex, vm.ActiveTabIndex);
+        Assert.True(vm.GroupBySource);
+        Assert.True(vm.ShowGroupBySourceToggle);
+        Assert.True(vm.ShowGroupedView);
+        Assert.False(vm.ShowFlatView);
+        Assert.Equal(DatasetsViewModel.DatasetsTabIndex, vm.ActiveTabIndex);
     }
 
     [Fact]
-    public void DefaultTab_OnlyLooseDatasets_IsDatasets()
+    public void GroupedView_HiddenWhenOnlyLooseDatasets()
     {
         var vm = NewVm();
         vm.Add("/disk/loose.000", "S-101");
 
         Assert.False(vm.HasExchangeSets);
+        Assert.False(vm.ShowGroupBySourceToggle);
+        Assert.False(vm.ShowGroupedView);
+        Assert.True(vm.ShowFlatView);
         Assert.Equal(DatasetsViewModel.DatasetsTabIndex, vm.ActiveTabIndex);
-    }
-
-    [Fact]
-    public void DefaultTab_UserPin_IsNotOverriddenByLaterLoads()
-    {
-        var vm = NewVm();
-        vm.Add("/disk/loose.000", "S-101");
-        Assert.Equal(DatasetsViewModel.DatasetsTabIndex, vm.ActiveTabIndex);
-
-        // User explicitly switches to Exchange sets.
-        vm.ActiveTabIndex = DatasetsViewModel.ExchangeSetsTabIndex;
-
-        // A later loose load must not yank the tab back to Datasets.
-        vm.Add("/disk/loose2.000", "S-101");
-
-        Assert.Equal(DatasetsViewModel.ExchangeSetsTabIndex, vm.ActiveTabIndex);
-    }
-
-    [Fact]
-    public void DefaultTab_PinResets_WhenPanelEmpties()
-    {
-        var vm = NewVm();
-        var loose = vm.Add("/disk/loose.000", "S-101");
-        vm.ActiveTabIndex = DatasetsViewModel.ExchangeSetsTabIndex;
-
-        // Empty the panel; the pin resets so the default applies again.
-        vm.Entries.Remove(loose);
-        Assert.True(vm.IsEmpty);
-
-        // Now load an exchange set; default should pick Exchange sets.
-        var src = new StubAssetSource();
-        vm.RegisterExchangeSetHeader(src, "/a", null, null, 1, _ => { });
-        vm.AddFromExchangeSet(src, "a/d1.000", "S-101");
-
-        Assert.Equal(DatasetsViewModel.ExchangeSetsTabIndex, vm.ActiveTabIndex);
     }
 
     [Fact]
@@ -322,10 +321,10 @@ public class DatasetsPanelTabsTests
         Assert.False(vm.HasExchangeSets);
     }
 
-    // ── Inspector tab and programmatic selection ─────────────────────
+    // ── Inspector sub-layers state and programmatic selection ────────
 
     [Fact]
-    public void InspectorTab_DefaultsToDataset_AndMirrorsTheIndex()
+    public void InspectorTab_DefaultsToDataset_AndMirrorsIndexAndSubLayersExpanded()
     {
         var vm = NewVm();
         var changed = new List<string?>();
@@ -333,14 +332,18 @@ public class DatasetsPanelTabsTests
 
         Assert.Equal(DatasetInspectorTab.Dataset, vm.InspectorTab);
         Assert.Equal(0, vm.InspectorTabIndex);
+        Assert.False(vm.IsSubLayersExpanded);
 
         vm.InspectorTab = DatasetInspectorTab.Layers;
         Assert.Equal(1, vm.InspectorTabIndex);
+        Assert.True(vm.IsSubLayersExpanded);
         Assert.Contains(nameof(DatasetsViewModel.InspectorTab), changed);
         Assert.Contains(nameof(DatasetsViewModel.InspectorTabIndex), changed);
+        Assert.Contains(nameof(DatasetsViewModel.IsSubLayersExpanded), changed);
 
-        vm.InspectorTabIndex = 0;
+        vm.IsSubLayersExpanded = false;
         Assert.Equal(DatasetInspectorTab.Dataset, vm.InspectorTab);
+        Assert.Equal(0, vm.InspectorTabIndex);
     }
 
     [Theory]
@@ -368,23 +371,25 @@ public class DatasetsPanelTabsTests
         vm.SelectDataset(b);
 
         Assert.Equal(DatasetInspectorTab.Layers, vm.InspectorTab);
+        Assert.True(vm.IsSubLayersExpanded);
     }
 
     [Fact]
-    public void SelectDataset_SwitchesToTheDatasetsTab_AndDrivesTheInspector()
+    public void SelectDataset_SelectsEntryInUnifiedTab_AndDrivesTheInspector()
     {
         var vm = NewVm();
         var src = new StubAssetSource();
         vm.RegisterExchangeSetHeader(src, "/a", null, null, 1, _ => { });
         var cell = vm.AddFromExchangeSet(src, "a/d1.000", "S-101");
-        Assert.Equal(DatasetsViewModel.ExchangeSetsTabIndex, vm.ActiveTabIndex);
 
         vm.SelectDataset(cell);
 
         Assert.Equal(DatasetsViewModel.DatasetsTabIndex, vm.ActiveTabIndex);
         Assert.Same(cell, vm.SelectedDataset);
+        Assert.Same(cell, vm.SelectedSourceNode);
         Assert.Same(cell, vm.SelectedEntry);
         Assert.True(vm.HasSelection);
+        Assert.True(vm.IsInspectorVisible);
     }
 
     [Fact]
@@ -393,6 +398,8 @@ public class DatasetsPanelTabsTests
         var loader = new NoopLoader();
         var vm = new DatasetsViewModel(loader);
         var stack = new LayerStackViewModel(loader, dynamicSources: null, timeFormat: null, displayCombinations: null, datasets: vm, legend: null);
+        var cell = vm.Add("/disk/a.000", "S-101");
+        vm.SelectDataset(cell);
 
         Assert.False(vm.HasLayerStack);
         vm.AttachLayerStack(stack);
