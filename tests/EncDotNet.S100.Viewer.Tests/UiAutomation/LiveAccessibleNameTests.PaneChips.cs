@@ -31,7 +31,6 @@ public sealed partial class LiveAccessibleNameTests
         f.Datasets.RegisterExchangeSetHeader(source, "/data/ENC_ROOT", "ACME", "2026-10-01", 1, _ => { });
         f.Split.OpenSplit();
         using var host = ViewHost.Show(new DatasetsView { DataContext = f.Datasets }, width: 420, height: 900);
-        host.Click(host.Find<Avalonia.Controls.TabItem>("Datasets.ExchangeSetsTab"));
 
         Assert.Equal(2, host.FindAll<PaneChip>("Datasets.Source.Chip").Count(c => c.IsEffectivelyVisible));
         await AssertRealNamesAsync(host, minimumRows: 1);

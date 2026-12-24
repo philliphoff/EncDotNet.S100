@@ -61,6 +61,14 @@ internal static partial class Strings
     public static string Pane_DatasetField_Time => Get(nameof(Pane_DatasetField_Time));
     public static string Pane_DatasetTab_Dataset => Get(nameof(Pane_DatasetTab_Dataset));
     public static string Pane_DatasetTab_Layers => Get(nameof(Pane_DatasetTab_Layers));
+    public static string Pane_DatasetSubLayers => Get(nameof(Pane_DatasetSubLayers));
+    public static string Datasets_Toolbar_GroupBySource => Get(nameof(Datasets_Toolbar_GroupBySource));
+    public static string Tooltip_GroupBySource => Get(nameof(Tooltip_GroupBySource));
+    public static string Label_DatasetsMoreActions => Get(nameof(Label_DatasetsMoreActions));
+    public static string Tooltip_DatasetsMoreActions => Get(nameof(Tooltip_DatasetsMoreActions));
+    public static string Label_DatasetActions => Get(nameof(Label_DatasetActions));
+    public static string Label_CloseInspector => Get(nameof(Label_CloseInspector));
+    public static string Menu_RemoveDataset => Get(nameof(Menu_RemoveDataset));
     public static string Pane_DatasetTab_NoLayers => Get(nameof(Pane_DatasetTab_NoLayers));
     public static string Pane_DatasetTab_Validation => Get(nameof(Pane_DatasetTab_Validation));
 

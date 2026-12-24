@@ -58,15 +58,16 @@ public sealed class ViewerUiAutomationTests
         await automation.ActAsync(new UiTarget(null, row.Ref), UiAction.Select, null);
         Assert.Same(cell, datasets.SelectedDataset);
 
-        // The row's Remove button repeats per row: unscoped, the id is ambiguous.
+        // The row's ToggleVisibility button repeats per row: unscoped, the id is ambiguous.
         var ambiguous = await Assert.ThrowsAsync<UiAutomationException>(
-            () => automation.ActAsync(new UiTarget("Datasets.Row.Remove", null), UiAction.Invoke, null));
+            () => automation.ActAsync(new UiTarget("Datasets.Row.ToggleVisibility", null), UiAction.Invoke, null));
         Assert.Equal(UiFailure.Ambiguous, ambiguous.Failure);
         Assert.Equal(2, ambiguous.Candidates.Count);
         Assert.Contains(ambiguous.Candidates, c => c.Context?.Contains("US5SEAFL") == true);
 
-        await automation.ActAsync(new UiTarget("Datasets.Row.Remove", null, Within: row.Ref), UiAction.Invoke, null);
-        Assert.Equal([other], datasets.Entries);
+        await automation.ActAsync(new UiTarget("Datasets.Row.ToggleVisibility", null, Within: row.Ref), UiAction.Invoke, null);
+        Assert.False(cell.IsVisibleAnywhere);
+        Assert.True(other.IsVisibleAnywhere);
     }
 
     [AvaloniaFact]

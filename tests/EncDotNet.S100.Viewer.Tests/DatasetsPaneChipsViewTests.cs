@@ -221,7 +221,6 @@ public sealed class DatasetsPaneChipsViewTests
         b.SetVisibleIn(Map2, false);
 
         using var host = Show(f.Datasets);
-        host.Click(host.Find<TabItem>("Datasets.ExchangeSetsTab"));
         var headerRow = host.Find<TreeViewItem>(i => ReferenceEquals(i.DataContext, header));
         var two = Chip(host, "Datasets.Source.Chip", headerRow, "Map 2");
         Assert.Null(two.IsChecked);
