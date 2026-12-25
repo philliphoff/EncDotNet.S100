@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Mcp.Tools.Tides;
 using EncDotNet.S100.Tides.Stations;
 using EncDotNet.S100.Tides.Stations.Mirror;
@@ -28,7 +29,7 @@ internal sealed class TidesUpdateCommand : AsyncCommand<TidesUpdateCommand.Setti
     /// <summary>Makes the HTTP client the command downloads with; replaced by tests.</summary>
     internal static Func<HttpClient> HttpFactory { get; set; } = () => new HttpClient();
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandOption("--check")]
         [Description("Only check whether there's newer data than the catalogue (one request to the mirror, or a few to NOAA); download nothing. Exits with 0 when it's current and 8 when there's newer data.")]
@@ -83,8 +84,7 @@ internal sealed class TidesUpdateCommand : AsyncCommand<TidesUpdateCommand.Setti
                     return 1;
                 }
 
-                Console.Error.WriteLine($"The mirror at {mirror} {reason}");
-                Console.Error.WriteLine(local is not null ? "Checking NOAA instead." : "Downloading from NOAA instead.");
+                CliLog.Warn(LogCategories.Tides, $"The mirror at {mirror} {reason} {(local is not null ? "Checking NOAA instead." : "Downloading from NOAA instead.")}");
             }
         }
 
@@ -198,7 +198,7 @@ internal sealed class TidesUpdateCommand : AsyncCommand<TidesUpdateCommand.Setti
         {
             if (fallBack)
             {
-                Console.Error.WriteLine($"The mirror's catalogue ({mirrored}) is in a newer format than this version of s100 reads. Checking NOAA instead.");
+                CliLog.Warn(LogCategories.Tides, $"The mirror's catalogue ({mirrored}) is in a newer format than this version of s100 reads. Checking NOAA instead.");
                 return null;
             }
 

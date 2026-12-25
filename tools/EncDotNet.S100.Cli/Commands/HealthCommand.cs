@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -16,7 +17,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class HealthCommand : AsyncCommand<HealthCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandOption("--host <ADDRESS>")]
         [Description("The server's address (default 127.0.0.1).")]

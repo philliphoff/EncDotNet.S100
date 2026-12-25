@@ -1,3 +1,4 @@
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
@@ -58,7 +59,7 @@ internal sealed class OneShotSources : IDisposable
             {
                 if (SourceArgument.TryParse(text, out var parseError) is not { } argument)
                     return (Fail(sources), parseError);
-                if (LiveSourceFactory.TryCreate(registry, argument.Id, argument.Options, environment, null, out var problem) is not { } created)
+                if (LiveSourceFactory.TryCreate(registry, argument.Id, argument.Options, environment, CliLog.Loggers, out var problem) is not { } created)
                     return (Fail(sources), $"--source {text}: {problem!.Reason}.");
                 sources._processors.Add(created.Processor);
                 if (created.Processor is IHostedDatasetProcessor hosted)

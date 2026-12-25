@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Pipelines;
 using Spectre.Console;
@@ -13,7 +14,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// the S-111 file to write, the variables and level to read, and the times
 /// and area to keep.
 /// </summary>
-internal sealed class S111ConvertCommandSettings : CommandSettings
+internal sealed class S111ConvertCommandSettings : CliSettings
 {
     [CommandArgument(0, "<input>")]
     [Description("The NetCDF-CF model file (.nc, NetCDF-3 or NetCDF-4) holding surface currents on a regular latitude/longitude grid, a curvilinear grid (ROMS) or an unstructured mesh (FVCOM, UGRID).")]

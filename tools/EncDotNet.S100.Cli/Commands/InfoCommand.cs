@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -161,18 +162,18 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
 
             AnsiConsole.Write(table);
 
-            // Non-blocking: surface a one-line warning on stderr when the
+            // Non-blocking: log a warning when the
             // declared edition diverges from what this build implements in a
             // way that may degrade rendering (issue #248).
             if (assessment?.IsWarning == true)
             {
-                Console.Error.WriteLine(assessment.BuildMessage());
+                CliLog.Warn(LogCategories.Datasets, assessment.BuildMessage());
             }
 
             // Likewise for swapped or inconsistent axis order (issue #650).
             if (axisOrder?.IsWarning == true)
             {
-                Console.Error.WriteLine(axisOrder.BuildMessage());
+                CliLog.Warn(LogCategories.Datasets, axisOrder.BuildMessage());
             }
 
             if (processor is ITimeAwareDatasetProcessor ta && ta.AvailableTimes.Count > 0)

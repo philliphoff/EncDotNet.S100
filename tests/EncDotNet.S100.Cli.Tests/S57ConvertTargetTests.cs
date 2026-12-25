@@ -41,7 +41,7 @@ public sealed class S57ConvertTargetTests : IDisposable
         var output = Path.Combine(_dir, "converted.000");
         var report = Path.Combine(_dir, "report.json");
 
-        var (exit, _) = Run(["s57", "convert", .. targetArgs, "-o", output, "--report", report, source]);
+        var (exit, _, _) = Run(["s57", "convert", .. targetArgs, "-o", output, "--report", report, source]);
 
         Assert.Equal(0, exit);
 
@@ -65,7 +65,7 @@ public sealed class S57ConvertTargetTests : IDisposable
         var source = SyntheticS57Cell.Write(_dir, "U37TEST.000", InlandEnc);
         var output = Path.Combine(_dir, "converted.000");
 
-        var (exit, stdout) = Run(["s57", "convert", "-o", output, source]);
+        var (exit, stdout, _) = Run(["s57", "convert", "-o", output, source]);
 
         Assert.Equal(0, exit);
         Assert.Contains("as S-401 1.3.0", Flatten(stdout));
@@ -78,13 +78,11 @@ public sealed class S57ConvertTargetTests : IDisposable
         var source = SyntheticS57Cell.Write(_dir, "US5TEST.000", MaritimeEnc);
         var output = Path.Combine(_dir, "converted.000");
 
-        var (exit, stdout) = Run(["s57", "convert", "--target", "s401", "-o", output, source]);
+        var (exit, stdout, stderr) = Run(["s57", "convert", "--target", "s401", "-o", output, source]);
 
         Assert.Equal(0, exit);
-        var text = Flatten(stdout);
-        Assert.Contains("Warning:", text);
-        Assert.Contains("does not declare the inland ENC product specification", text);
-        Assert.Contains("as S-401 1.3.0", text);
+        Assert.Contains("warn: S100.Convert[0] The cell does not declare the inland ENC product specification", stderr);
+        Assert.Contains("as S-401 1.3.0", Flatten(stdout));
     }
 
     [Fact]
@@ -93,11 +91,11 @@ public sealed class S57ConvertTargetTests : IDisposable
         var source = SyntheticS57Cell.Write(_dir, "US5TEST.000", MaritimeEnc);
         var output = Path.Combine(_dir, "converted.000");
 
-        var (exit, stdout) = Run(["s57", "convert", "-o", output, source]);
+        var (exit, stdout, stderr) = Run(["s57", "convert", "-o", output, source]);
 
         Assert.Equal(0, exit);
         Assert.Contains("as S-101 2.1.0", Flatten(stdout));
-        Assert.DoesNotContain("Warning", stdout);
+        Assert.Empty(stderr);
     }
 
     [Fact]
@@ -106,7 +104,7 @@ public sealed class S57ConvertTargetTests : IDisposable
         var source = SyntheticS57Cell.Write(_dir, "US5TEST.000", MaritimeEnc);
         var output = Path.Combine(_dir, "converted.000");
 
-        var (exit, _) = Run(["s57", "convert", "--target", "s102", "-o", output, source]);
+        var (exit, _, _) = Run(["s57", "convert", "--target", "s102", "-o", output, source]);
 
         Assert.NotEqual(0, exit);
         Assert.False(File.Exists(output));
@@ -116,7 +114,7 @@ public sealed class S57ConvertTargetTests : IDisposable
     /// Runs the CLI with the static <see cref="AnsiConsole"/> (which the command
     /// writes through) redirected to a wide, colourless in-memory console.
     /// </summary>
-    private static (int Exit, string Stdout) Run(string[] args)
+    private static (int Exit, string Stdout, string Stderr) Run(string[] args)
     {
         var writer = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
@@ -128,15 +126,19 @@ public sealed class S57ConvertTargetTests : IDisposable
         console.Profile.Width = 1000;
 
         var original = AnsiConsole.Console;
+        var originalError = Console.Error;
+        using var stderr = new StringWriter();
         AnsiConsole.Console = console;
+        Console.SetError(stderr);
         try
         {
             var exit = CliApp.Build(console: console).Run(args);
-            return (exit, writer.ToString());
+            return (exit, writer.ToString(), stderr.ToString());
         }
         finally
         {
             AnsiConsole.Console = original;
+            Console.SetError(originalError);
         }
     }
 

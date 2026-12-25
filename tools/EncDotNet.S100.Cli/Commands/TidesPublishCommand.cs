@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Tides.Stations;
 using EncDotNet.S100.Tides.Stations.Mirror;
 using EncDotNet.S100.Tides.Stations.Noaa;
@@ -25,7 +26,7 @@ internal sealed class TidesPublishCommand : AsyncCommand<TidesPublishCommand.Set
     /// <summary>The most station identifiers the summary lists for each kind of change.</summary>
     private const int MaxListed = 20;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "<OUTPUT>")]
         [Description("The folder to write tide-stations.json.gz and tide-stations.manifest.json into, to upload to the mirror.")]

@@ -1,3 +1,4 @@
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
@@ -204,7 +205,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
 
         foreach (var warning in warnings)
         {
-            Console.Error.WriteLine(warning);
+            CliLog.Warn(LogCategories.Datasets, warning);
         }
 
         var kind = ExchangeSetInput.LooksLikeExchangeSet(path) ? DatasetSourceKind.ExchangeSet
@@ -345,13 +346,13 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
             processor = _factory.CreateProcessor(input.Path, input.Spec);
             if (LoadedDatasetProjector.Project(id, processor, input.ExternalTextResolver, _transforms) is { } projected)
                 return new Entry(projected, processor, input);
-            Console.Error.WriteLine($"Kept '{id.Value}' as it was: it has no catalog projection when reopened.");
+            CliLog.Warn(LogCategories.Datasets, $"Kept '{id.Value}' as it was: it has no catalog projection when reopened.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
             or InvalidOperationException or FormatException or NotSupportedException
             or ArgumentException or S100DatasetSchemaException)
         {
-            Console.Error.WriteLine($"Kept '{id.Value}' as it was: it couldn't be reopened: {ex.Message}");
+            CliLog.Warn(LogCategories.Datasets, $"Kept '{id.Value}' as it was: it couldn't be reopened: {ex.Message}");
         }
 
         (processor as IDisposable)?.Dispose();
@@ -413,7 +414,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         // outcome's problems so open_dataset can say why nothing loaded.
         void Skip(string message)
         {
-            Console.Error.WriteLine(message);
+            CliLog.Warn(LogCategories.Datasets, message);
             problems?.Add(message);
         }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
@@ -149,8 +150,9 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
         if (edition.StartsWith("2.", StringComparison.Ordinal))
             return;
 
-        AnsiConsole.MarkupLineInterpolated(
-            $"[yellow]Warning:[/] the dataset declares S-101 Edition {(edition.Length == 0 ? "(none)" : edition)}; S-65 Annex C converts Edition 2.0.0. Feature classes and attributes renamed since are reported as unmapped and not converted.");
+        CliLog.Warn(
+            LogCategories.Convert,
+            $"The dataset declares S-101 Edition {(edition.Length == 0 ? "(none)" : edition)}; S-65 Annex C converts Edition 2.0.0. Feature classes and attributes renamed since are reported as unmapped and not converted.");
     }
 
     private static void PrintDiagnosticsSummary(S101ToS57TranslationDiagnostics diagnostics)
@@ -202,8 +204,9 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
 
         foreach (var datum in diagnostics.DatumsNotStated)
         {
-            AnsiConsole.MarkupLineInterpolated(
-                $"[yellow]Warning:[/] the dataset states no {(datum.Subfield == "SDAT" ? "sounding" : "vertical")} datum, so DSPM {datum.Subfield} is 0 (S-65 Annex C §{datum.Clause}). Set it before distributing the cell.");
+            CliLog.Warn(
+                LogCategories.Convert,
+                $"The dataset states no {(datum.Subfield == "SDAT" ? "sounding" : "vertical")} datum, so DSPM {datum.Subfield} is 0 (S-65 Annex C §{datum.Clause}). Set it before distributing the cell.");
         }
 
         void AddCounts(string label, IEnumerable<int> values)

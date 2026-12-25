@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Cli.Infrastructure.Tiles;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Pipelines;
@@ -16,7 +17,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// an exchange set — plus, as <c>s100 mcp serve</c> takes it, a plain folder of
 /// datasets (searched recursively) or an S-57 exchange set (<c>CATALOG.031</c>).
 /// </summary>
-internal abstract class TilesRenderSettings : CommandSettings
+internal abstract class TilesRenderSettings : CliSettings, IDebugSettings
 {
     [CommandArgument(0, "[input]")]
     [Description("The dataset to tile, an exchange set (a directory containing a CATALOG.XML, a CATALOG.XML, or an exchange-set .zip), or a folder of datasets, searched recursively (an S-57 ENC_ROOT with a CATALOG.031 is read this way). tiles serve also takes a built tile set: a {z}/{x}/{y} directory, a .pmtiles archive, a .mbtiles database or a .gpkg GeoPackage. Omit when using --layer or --exchange-set.")]
@@ -197,7 +198,7 @@ internal abstract class TilesRenderSettings : CommandSettings
     public bool NoUpdates { get; init; }
 
     [CommandOption("--debug")]
-    [Description("Show full stack traces on error, and surface host/Lua portrayal diagnostics on stderr.")]
+    [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
     public bool Debug { get; init; }
 
     public bool IsComposite => Layers.Length > 0;

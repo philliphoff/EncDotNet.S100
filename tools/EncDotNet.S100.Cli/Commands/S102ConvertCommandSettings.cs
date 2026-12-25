@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S102.Grids;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Pipelines;
@@ -15,7 +16,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// GeoTIFF and its band of uncertainties, plus an optional box to cut the
 /// grid to.
 /// </summary>
-internal sealed class S102ConvertCommandSettings : CommandSettings
+internal sealed class S102ConvertCommandSettings : CliSettings, IDebugSettings
 {
     [CommandArgument(0, "<source>")]
     [Description("Path to the bathymetry to convert: a single-resolution BAG (.bag), a GeoTIFF (.tif), an ESRI ASCII grid (.asc) or an XYZ file of gridded or scattered points (.xyz).")]
@@ -62,7 +63,7 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     public int? UncertaintyBand { get; init; }
 
     [CommandOption("--debug")]
-    [Description("Show full stack traces on error.")]
+    [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
     public bool Debug { get; init; }
 
     public override Spectre.Console.ValidationResult Validate()

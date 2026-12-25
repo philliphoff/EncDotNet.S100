@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S57;
 using Spectre.Console.Cli;
 
@@ -8,7 +9,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// Settings for <c>s100 s57 convert</c>: the S-57 source cell to read, the
 /// S-100 product to translate it into, and the dataset file to write.
 /// </summary>
-internal sealed class S57ConvertCommandSettings : CommandSettings
+internal sealed class S57ConvertCommandSettings : CliSettings, IDebugSettings
 {
     [CommandArgument(0, "<source>")]
     [Description("Path to the source S-57 base cell (.000).")]
@@ -36,7 +37,7 @@ internal sealed class S57ConvertCommandSettings : CommandSettings
     public bool StrictUpdates { get; init; }
 
     [CommandOption("--debug")]
-    [Description("Show full stack traces on error.")]
+    [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
     public bool Debug { get; init; }
 
     public override Spectre.Console.ValidationResult Validate()

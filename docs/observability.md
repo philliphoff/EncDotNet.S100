@@ -58,10 +58,11 @@ Without one, nothing is exported and nothing retries in the background.
 
 ### Collect telemetry from the s100 CLI
 
-The `s100` CLI exports traces and metrics when `OTEL_EXPORTER_OTLP_ENDPOINT`,
+The `s100` CLI exports traces, metrics and its log when `OTEL_EXPORTER_OTLP_ENDPOINT`,
 `ENC_DOTNET_OTEL_FILE` or `ENC_DOTNET_OTEL_CONSOLE` is set; its service name
 defaults to `s100`. It reads `TRACEPARENT` and `TRACESTATE`, so a command run
-by another traced process joins that process's trace. For the variables and
+by another traced process joins that process's trace. Its serve commands also
+export ASP.NET Core's request metrics. For the variables and
 the spans it adds, see [Telemetry](cli.md#telemetry).
 
 ### Use the Aspire AppHost

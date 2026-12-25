@@ -95,17 +95,7 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
         [Description("When rendering datasets: also serve the datasets as WMTS layers by group, each with its own time steps and extent, besides the one layer of all of them: 'product' (chart for S-57, S-101 and S-102; S104, S111, S124, … for the rest) or 'none' (default).")]
         public string? LayersBy { get; init; }
 
-        [CommandOption(LogOptions.LevelTemplate)]
-        [Description(LogOptions.LevelDescription)]
-        public string[] LogLevels { get; init; } = [];
-
-        [CommandOption(LogOptions.VerboseTemplate)]
-        [Description(LogOptions.VerboseDescription + " When rendering datasets, that includes a line for each block rendered, with its zoom, tiles, the time spent waiting for a render slot, preparing, drawing and encoding, and how many requests waited on it.")]
-        public bool Verbose { get; init; }
-
-        [CommandOption(LogOptions.FormatTemplate)]
-        [Description(LogOptions.FormatDescription)]
-        public string? LogFormat { get; init; }
+        internal override LogDestination LogDestination => LogDestination.Server;
 
         /// <inheritdoc/>
         public override string? FingerprintExcludedFolder => CacheDirectory;
@@ -116,9 +106,6 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
 
         public override ValidationResult Validate()
         {
-            var logging = LogOptions.Validate(LogLevels, LogFormat);
-            if (!logging.Successful)
-                return logging;
             var lists = ReadLayerLists();
             if (!lists.Successful)
                 return lists;
@@ -162,9 +149,7 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
 
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
-        using var loggers = CliLoggerFactory.Create(
-            LogOptions.ForServer(settings.LogLevels, settings.Verbose, settings.LogFormat), standardErrorOnly: false);
+        using var loggers = CliLog.Loggers;
         loggers.Redact(settings.Token);
         var logger = loggers.CreateLogger(LogCategories.Tiles);
         ITileSource source;

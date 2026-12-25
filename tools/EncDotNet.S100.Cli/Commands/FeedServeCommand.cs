@@ -28,7 +28,7 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
 {
     private const int MaxShownProblems = 5;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "<path>")]
         [Description("A folder (scanned recursively), an exchange set (folder, CATALOG.XML, CATALOG.031 or .zip), or a single dataset.")]
@@ -58,23 +58,10 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
         [Description("How often, at most, to re-check the path for changes (default 10).")]
         public int RefreshSeconds { get; init; } = 10;
 
-        [CommandOption(LogOptions.LevelTemplate)]
-        [Description(LogOptions.LevelDescription)]
-        public string[] LogLevels { get; init; } = [];
-
-        [CommandOption(LogOptions.VerboseTemplate)]
-        [Description(LogOptions.VerboseDescription)]
-        public bool Verbose { get; init; }
-
-        [CommandOption(LogOptions.FormatTemplate)]
-        [Description(LogOptions.FormatDescription)]
-        public string? LogFormat { get; init; }
+        internal override LogDestination LogDestination => LogDestination.Server;
 
         public override ValidationResult Validate()
         {
-            var logging = LogOptions.Validate(LogLevels, LogFormat);
-            if (!logging.Successful)
-                return logging;
             if (!Directory.Exists(Path) && !File.Exists(Path))
                 return ValidationResult.Error($"'{Path}' does not exist.");
             var serve = ServeHost.Validate(Host, Port, Token, NoToken);
@@ -90,22 +77,18 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
     {
         var address = IPAddress.Parse(settings.Host);
         var token = ResolveToken(settings, address);
-        using var loggers = CliLoggerFactory.Create(
-            LogOptions.ForServer(settings.LogLevels, settings.Verbose, settings.LogFormat), standardErrorOnly: false);
+        using var loggers = CliLog.Loggers;
         loggers.Redact(token);
 
         var publisher = new FeedPublisher(settings.Path, TimeProvider.System, settings.Title, TimeSpan.FromSeconds(settings.RefreshSeconds));
         AnsiConsole.MarkupLine($"Indexing [bold]{Markup.Escape(publisher.Path)}[/]…");
         var feed = await publisher.GetAsync(force: true).ConfigureAwait(false);
         // Files that could not be read are left out; show a few rather than flood the console.
-        // They are warnings, so they go to standard error; the banner and request log
-        // stay on standard output (#1942).
-        var output = ServeOutput.ForHttp();
         var problems = publisher.Diagnostics.Where(d => d.Severity != Collections.IndexDiagnosticSeverity.Info).ToArray();
         foreach (var diagnostic in problems.Take(MaxShownProblems))
-            output.Problem(diagnostic.Path is null ? diagnostic.Message : $"{diagnostic.Message} {diagnostic.Path}");
+            CliLog.Warn(LogCategories.Feed, diagnostic.Path is null ? diagnostic.Message : $"{diagnostic.Message} {diagnostic.Path}");
         if (problems.Length > MaxShownProblems)
-            output.Problem(string.Create(CultureInfo.CurrentCulture, $"…and {problems.Length - MaxShownProblems:N0} more problem(s)."));
+            CliLog.Warn(LogCategories.Feed, string.Create(CultureInfo.CurrentCulture, $"…and {problems.Length - MaxShownProblems:N0} more problem(s)."));
 
         await using var server = await FeedServer.StartAsync(
             publisher, address, settings.Port, token, loggers).ConfigureAwait(false);

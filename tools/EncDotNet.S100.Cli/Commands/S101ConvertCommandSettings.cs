@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S57;
 using Spectre.Console.Cli;
 
@@ -9,7 +10,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// S-57 cell (or exchange set) to write, and the choices S-65 Annex C leaves to
 /// the converter (<see cref="S101ToS57TranslationOptions"/>).
 /// </summary>
-internal sealed class S101ConvertCommandSettings : CommandSettings
+internal sealed class S101ConvertCommandSettings : CliSettings, IDebugSettings
 {
     [CommandArgument(0, "<source>")]
     [Description("Path to the source S-101 base dataset (.000).")]
@@ -73,7 +74,7 @@ internal sealed class S101ConvertCommandSettings : CommandSettings
     public string NameWithoutUsage { get; init; } = "by-language";
 
     [CommandOption("--debug")]
-    [Description("Show full stack traces on error.")]
+    [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
     public bool Debug { get; init; }
 
     public override Spectre.Console.ValidationResult Validate()

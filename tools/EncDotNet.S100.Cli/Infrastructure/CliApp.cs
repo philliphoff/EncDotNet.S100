@@ -1,4 +1,5 @@
 using EncDotNet.S100.Cli.Commands;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 using Spectre.Console.Cli.Help;
@@ -15,15 +16,12 @@ internal static class CliApp
         string? applicationVersion = null,
         IAnsiConsole? console = null,
         IHelpProvider? helpProvider = null,
-        ICommandInterceptor? interceptor = null)
+        LoggingInterceptor? logging = null)
     {
         var app = new CommandApp();
         app.Configure(config =>
         {
-            if (interceptor is not null)
-            {
-                config.SetInterceptor(interceptor);
-            }
+            config.SetInterceptor(logging ?? new LoggingInterceptor());
 
             config.SetApplicationName("s100");
             config.SetApplicationVersion(

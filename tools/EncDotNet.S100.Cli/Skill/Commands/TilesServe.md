@@ -96,7 +96,10 @@ answer `204`. TileJSON `minzoom` becomes 0, with the chart's in
 Rendering uses the `tiles export` display, zoom and area options, renders
 `--metatile`-square blocks around each requested tile, keeps up to `--cache-mb`
 of tiles in memory, and runs at most `--parallel` renders at once. The first
-request for a block, and for each palette, is slow; later ones are cached.
+request for a block, and for each palette, is slow; later ones are cached. With
+`--verbose`, each block rendered is logged with its zoom, tiles, the time spent
+waiting for a render slot, preparing, drawing and encoding, and how many
+requests waited on it.
 
 Chart cells (S-57, S-101, S-401) are indexed at start-up and portrayed only
 when a block they reach (extent within one tile of it) draws them at its zoom,

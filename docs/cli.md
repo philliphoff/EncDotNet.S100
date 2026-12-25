@@ -208,8 +208,15 @@ terminal of that width. Use `--format json` where a command offers it.
 
 ### Logs
 
-`tiles serve`, `feed serve` and `mcp serve` log what they do while they run,
-including a line for each HTTP request:
+Every command logs warnings, such as a dataset it leaves out, to standard
+error. They don't mix with the command's result on standard output:
+
+```text
+warn: S100.Datasets[0] Skipped unsupported dataset (no known product specification): charts/notes.gml
+```
+
+The servers, `tiles serve`, `feed serve` and `mcp serve`, also log what they do
+while they run, including a line for each HTTP request:
 
 ```text
 2026-12-24T15:30:21.118Z info: S100.Http.Requests[1] GET /***/12/3456/1678.png 200 14.2ms
@@ -220,33 +227,40 @@ and shows the access token in a URL as `***`. No setting puts the token in a
 log entry. A request that ends because the client left before the answer has
 the status `499`.
 
-The servers don't write log files. Information goes to standard output, and
-warnings and errors go to standard error, so you can redirect them or let a
+`s100` doesn't write log files. A server writes information to standard output,
+and warnings and errors to standard error, so you can redirect them or let a
 container platform collect them. `mcp serve` over standard input and output
-logs only to standard error. If whatever reads the output stops reading, the
+logs only to standard error. If whatever reads the output stops reading, a
 server drops log entries rather than wait.
 
-These options set what's logged:
+Every command takes these options, which set what's logged:
 
 | Option | Environment variable | Effect |
 |---|---|---|
-| `--log-level <level>` | `S100_LOG_LEVEL` | The least severe entries written: `trace`, `debug`, `information` (the default), `warning`, `error`, `critical` or `none`. |
+| `--log-level <level>` | `S100_LOG_LEVEL` | The least severe entries written: `trace`, `debug`, `information`, `warning`, `error`, `critical` or `none`. The default is `information` for a server and `warning` for the other commands. |
 | `--log-level <category>=<level>` | `S100_LOG_LEVEL` | The same for one category and those below it. The most specific category applies. |
-| `--verbose` | | The same as `--log-level debug`. |
+| `--verbose` | | The same as `--log-level debug`. `--debug`, on the commands that have it, does this too. |
 | `--log-format <format>` | `S100_LOG_FORMAT` | `text` (the default), or `json` for one JSON object per line. |
 
 You can repeat `--log-level`. In `S100_LOG_LEVEL`, separate the values with
-commas. An option applies over its variable.
+commas. An option applies over its variable. An error that ends a command is
+always shown, whatever the level.
 
 | Category | Entries | Default level |
 |---|---|---|
-| `S100.Http.Requests` | Each request. Successful `/healthz` requests are at `debug`. | `information` |
+| `S100.Http.Requests` | Each request. Successful `/healthz` requests are at `debug`. | The general level |
 | `S100.Http.ClientAddress` | None of its own. At `information`, each request entry includes the client's IP address. | `none` |
-| `S100.Tiles` | Dataset changes and failed requests in `tiles serve`, and each block rendered at `debug`. | `information` |
-| `S100.Feed` | Datasets downloaded from `feed serve`. | `information` |
+| `S100.Tiles` | Dataset changes and failed requests in `tiles serve`, and each block rendered at `debug`. | The general level |
+| `S100.Feed` | Datasets downloaded from `feed serve`, and files it or `feed export` can't read. | The general level |
+| `S100.Datasets` | Datasets left out, and those read with a reservation, such as an edition `s100` doesn't implement. | The general level |
+| `S100.Convert` | The `convert` commands' reservations about their source. | The general level |
+| `S100.Fleet`, `S100.Tides`, `S100.Sources` | Vessels, tide catalogue mirrors, and live sources and collections that can't be used. | The general level |
+| `S100.Diagnostics` | Portrayal and Lua rule diagnostics, at `debug`. | The general level |
 | `Microsoft`, `System`, `ModelContextProtocol` | The web server's and other libraries' own entries. | `warning` |
 
 ```bash
+s100 render ENC_ROOT chart.png --log-level error
+s100 render chart.000 chart.png --log-level S100.Diagnostics=debug
 s100 tiles serve charts/ --log-level warning
 s100 tiles serve charts/ --log-level S100.Http.Requests=none
 S100_LOG_LEVEL=warning,S100.Http.Requests=information s100 feed serve charts/
@@ -273,21 +287,22 @@ Each request entry then ends with the address, such as
 > An IP address can be personal data, for example under the GDPR, and the paths
 > show which area each client looked at and when. If you turn addresses on, you
 > decide why they're collected, who can read them and how long they're kept, and
-> you may have to tell the people who use the server. `s100` keeps no copy and
-> sends the log nowhere. Remove addresses before you attach a log to a public
+> you may have to tell the people who use the server. `s100` keeps no copy, and
+> sends the log nowhere unless you turn on [log export](#telemetry); addresses
+> are then exported too. Remove addresses before you attach a log to a public
 > issue.
 
 ### Telemetry
 
-`s100` can export OpenTelemetry traces and metrics, for example to a collector
+`s100` can export OpenTelemetry traces, metrics and logs, for example to a collector
 in a hosted sandbox. Telemetry is off unless one of these variables turns an
 exporter on:
 
 | Variable | Effect |
 |---|---|
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | Exports traces and metrics over OTLP to this endpoint. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` turns on one signal only. The other standard `OTEL_EXPORTER_OTLP_*` variables, such as `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`, apply. |
-| `ENC_DOTNET_OTEL_FILE=<path>` | Writes traces and metrics to `<path>` as newline-delimited JSON. |
-| `ENC_DOTNET_OTEL_CONSOLE=1` | Writes traces and metrics to standard output. This mixes them into the command's output, so use it only to check the setup. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Exports traces, metrics and logs over OTLP to this endpoint. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` or `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` turns on one signal only. The other standard `OTEL_EXPORTER_OTLP_*` variables, such as `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`, apply. |
+| `ENC_DOTNET_OTEL_FILE=<path>` | Writes traces and metrics, but not logs, to `<path>` as newline-delimited JSON. |
+| `ENC_DOTNET_OTEL_CONSOLE=1` | Writes traces, metrics and logs to standard output. This mixes them into the command's output, so use it only to check the setup. |
 
 These standard variables also apply when telemetry is on:
 
@@ -307,6 +322,16 @@ reading, portraying and validating datasets sit under it. `s57 convert` adds
 `s100.cli.s57.convert`, with `s100.cli.s57.open`, `s100.s57.translate` and
 `s100.cli.s101.write` below it, and `validate` adds `s100.cli.validate`. The
 `s100.cli.command.duration` histogram records each command's duration.
+
+The exported logs are the entries of the command's [log](#logs). The same
+options set what's exported: `--log-level`, `--verbose` and `S100_LOG_LEVEL`
+apply to the console and the export alike, and access tokens are masked in both.
+
+The servers also export ASP.NET Core's request metrics,
+`http.server.request.duration` and `http.server.active_requests`. They have the
+method, status and route of requests, such as `/{z}/{x}/{tile}`, but not the
+path, the token or the client's address. HTTP requests aren't exported as
+traces.
 
 `s100` flushes telemetry before it exits, including after an error. Standard
 output, standard error and the exit code are the same with telemetry on or
@@ -381,7 +406,7 @@ other extension writes PNG, unless you set `--format`.
 | `--no-updates` | off | Single-dataset form only. Renders an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
-| `--debug` | off | Prints full stack traces on error, and portrayal and Lua diagnostics on standard error. |
+| `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`, including portrayal and Lua diagnostics. |
 
 `--hide`, `--no-text` and `--basemap` apply to every layer of a composite.
 
@@ -798,7 +823,7 @@ the old file is left as it was.
 | `--no-updates` | off | Tiles an S-101 base cell, given on its own, with `--layer` or loose in a folder, without its update files. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
-| `--debug` | off | Prints full stack traces on error, and portrayal and Lua diagnostics on standard error. |
+| `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`, including portrayal and Lua diagnostics. |
 
 ### Tiles export examples
 
@@ -1339,7 +1364,9 @@ output, before the usual start-up text:
 
 Read standard output until a line starts with `{` and parse it. Lines printed
 while datasets are portrayed can come before it. [Log entries](#logs) follow
-it; the server keeps running if you stop reading them. The members are:
+it; the server keeps running if you stop reading them. With `--log-format json`,
+log entries start with `{` too, so look for the line with `"event":"ready"`. The
+members are:
 
 | Member | Content |
 |---|---|
@@ -1699,7 +1726,7 @@ s100 info al092022_5day_020.zip
 |---|---|---|
 | `--no-updates` | off | Reads an S-101 base cell without its update files. |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
-| `--debug` | off | Prints full stack traces on error. |
+| `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`. |
 
 ## identify
 
@@ -1752,7 +1779,7 @@ variable, such as `ENCDOTNET_AIS_STREAM_KEY`: a key is never accepted as a
 | `--max-results <n>` | `20` | Maximum features to report, from 1 to 200. |
 | `--attributes` | off | Includes each feature's attributes. |
 | `--format <format>` | `table` | `table` or `json`. |
-| `--debug` | off | Prints full stack traces on error. |
+| `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`. |
 
 ```bash
 s100 identify warnings.gml --lat 51.085 --lon 1.30
@@ -1862,7 +1889,7 @@ records.
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
 | `--no-updates` | off | Validates an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
-| `--debug` | off | Prints full stack traces on error. |
+| `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`. |
 
 ```bash
 s100 validate warnings.gml
@@ -2027,7 +2054,7 @@ Other options:
 | `--only <specs>` | all | Exchange set or folder only. Loads only these product specifications, comma-separated. |
 | `--fail-on <level>` | `must-review` | When to exit with code `7`: `must-review`, `check` or `never`. See [Exit codes for CI](#exit-codes-for-ci). |
 | `--format <format>` | `text` | `text` or `json`. |
-| `--debug` | off | Prints full stack traces on error. |
+| `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`. |
 
 The default safety contour and depth are the S-101 portrayal defaults, which
 flag most coastal water. Set them to the vessel's values.
@@ -2090,7 +2117,7 @@ number has.
 | `--source <source>` | required | The AIS source. Repeat it for several. See below. |
 | `--wait <seconds>` | `30` | How long to listen, at most 3600. It ends sooner once every vessel is live. A vessel at anchor reports only every 3 minutes. |
 | `--format <format>` | `table` | `table` or `json`. The JSON is what the MCP tool [`get_fleet_status`](mcp-server.md#fleet-tools) returns. |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 `--source` takes:
 
@@ -2147,7 +2174,7 @@ for navigation.
 | `--wait <seconds>` | `30` | With `--source`, how long to listen. |
 | `--fail-on <level>` | `must-review` | When to exit with code `7`, by the worst verdict. See [Exit codes for CI](#exit-codes-for-ci). |
 | `--format <format>` | `markdown` | `markdown` or `json`. The JSON is what the MCP tool [`check_fleet_risks`](mcp-server.md#fleet-tools) returns. |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 Without `--source`, each vessel's whole route is checked from its departure.
 With it, a vessel that is heard is checked from its position, now and at its
@@ -2585,7 +2612,7 @@ didn't.
 | `--report <path>` | off | Also writes the full translation diagnostics as JSON. |
 | `--no-updates` | off | Converts the base cell without its update files. |
 | `--strict-updates` | off | Exits with code `10` when an update file isn't applied or an update cancels the cell. The output and report are still written. |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 ```bash
 s100 s57 convert -o my-s101-dataset.000 my-s57-dataset.000
@@ -2640,7 +2667,7 @@ They don't change the exit code.
 | `--inform-length <policy>` | `keep` | `keep` keeps a longer text and reports it; `truncate` cuts it at `--max-inform-length`. |
 | `--national-language <code>` | first | The ISO 639-2 language, such as `fra`, to prefer for `NOBJNM`, `NINFOM` and `NTXTDS`. |
 | `--name-without-usage <policy>` | `by-language` | A name with no `nameUsage`: `by-language` writes an English or unlabelled name to `OBJNAM` and any other to `NOBJNM`; `drop` doesn't convert it. |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 ```bash
 s100 s101 convert --to s57 -o XX5CELL1.000 101XX00CELL1.000
@@ -2831,7 +2858,7 @@ any unit conversion, and counts the cells with an uncertainty.
 | `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
 | `--band <n>` | the only band | The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
 | `--uncertainty-band <n>` | none | The GeoTIFF band of uncertainties, numbered from 1, written as the S-102 uncertainty in metres. Not the `--band`; not negated by `--positive`; a negative value is refused. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 ```bash
 s100 s102 convert -o 102US00SURVEY.h5 survey.bag
@@ -2913,7 +2940,7 @@ production ENC.
 | `--agency-code <TOKEN=CODE>` | `US=550` | The numeric code of a two-character agency token in the NIS long names. Repeat for each token. |
 | `--no-coverage` | off | Doesn't add M_COVR objects when the cell has none. |
 | `--report <path>` | off | Also writes the translation diagnostics as JSON. |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 ```bash
 s100 nis convert --list TUTORIAL_NIS.gdb
@@ -3247,7 +3274,7 @@ lists them all.
 | `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library` and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
-| `--debug` | off | Prints a full stack trace on error. |
+| `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 | `--log-level <level>` | `information` | The least severe log entries written, overall or for a category. Repeatable. See [Logs](#logs). |
 | `--verbose` | off | The same as `--log-level debug`. |
 | `--log-format <format>` | `text` | `text`, or `json` for one JSON object per line. |

@@ -1,10 +1,9 @@
 using Microsoft.Extensions.Logging;
-using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Infrastructure.Logging;
 
 /// <summary>
-/// The logging options the serve commands share (issue #2206):
+/// The logging options every command has (issue #2206):
 /// <c>--log-level</c>, <c>--verbose</c> and <c>--log-format</c>, with the
 /// <see cref="LevelVariable"/> and <see cref="FormatVariable"/> environment
 /// variables behind them.
@@ -13,7 +12,7 @@ namespace EncDotNet.S100.Cli.Infrastructure.Logging;
 /// A level applies to every category or, as <c>CATEGORY=LEVEL</c>, to one
 /// category and those below it. The most specific category wins, so a general
 /// level never overrides the rules for the categories in
-/// <see cref="ServerRules"/>.
+/// <see cref="DefaultRules"/>.
 /// </remarks>
 internal sealed class LogOptions
 {
@@ -22,7 +21,7 @@ internal sealed class LogOptions
 
     /// <summary>The <c>--log-level</c> option's help text.</summary>
     public const string LevelDescription =
-        "The least severe log entries to write: trace, debug, information (default), warning, error, critical or none. CATEGORY=LEVEL sets one category, such as S100.Http.Requests=none to leave out requests or S100.Http.ClientAddress=information to add client IP addresses to them. Repeatable. The S100_LOG_LEVEL environment variable takes the same values, comma-separated.";
+        "The least severe log entries to write (trace, debug, information, warning, error, critical or none), or CATEGORY=LEVEL for one category. Repeatable. Default: S100_LOG_LEVEL, or information for a server and warning for other commands.";
 
     /// <summary>The <c>--verbose</c> option's template.</summary>
     public const string VerboseTemplate = "--verbose";
@@ -35,7 +34,7 @@ internal sealed class LogOptions
 
     /// <summary>The <c>--log-format</c> option's help text.</summary>
     public const string FormatDescription =
-        "How log entries are written: text (default), or json for one JSON object per line. The S100_LOG_FORMAT environment variable takes the same values.";
+        "How log entries are written: text, or json for one JSON object per line. Default: S100_LOG_FORMAT, or text.";
 
     /// <summary>The environment variable behind <c>--log-level</c>.</summary>
     public const string LevelVariable = "S100_LOG_LEVEL";
@@ -47,14 +46,13 @@ internal sealed class LogOptions
     private const string AnyCategory = "";
 
     /// <summary>
-    /// The levels a server starts from. Client addresses can be personal
+    /// The levels a command starts from, beside its general one. Client addresses can be personal
     /// data, so they're off until someone names their category. The
     /// frameworks' own information (listening addresses, a line for each
     /// protocol message) repeats the server's.
     /// </summary>
-    private static readonly IReadOnlyDictionary<string, LogLevel> ServerRules = new Dictionary<string, LogLevel>
+    private static readonly IReadOnlyDictionary<string, LogLevel> DefaultRules = new Dictionary<string, LogLevel>
     {
-        [AnyCategory] = LogLevel.Information,
         [LogCategories.ClientAddress] = LogLevel.None,
         ["Microsoft"] = LogLevel.Warning,
         ["System"] = LogLevel.Warning,
@@ -73,56 +71,39 @@ internal sealed class LogOptions
     /// <summary>Whether entries are written as JSON.</summary>
     public bool Json { get; }
 
-    /// <summary>Checks the option values and environment variables of a serve command.</summary>
-    /// <param name="levels">The <c>--log-level</c> values.</param>
-    /// <param name="format">The <c>--log-format</c> value.</param>
-    /// <param name="environment">Reads an environment variable; <see langword="null"/> for the process's.</param>
-    /// <returns>Success, or an error naming the option or variable at fault.</returns>
-    public static ValidationResult Validate(
-        IReadOnlyList<string> levels, string? format, Func<string, string?>? environment = null) =>
-        TryCreate(levels, verbose: false, format, environment, out _, out var error)
-            ? ValidationResult.Success()
-            : ValidationResult.Error(error);
-
     /// <summary>
-    /// The options of a serve command that <see cref="Validate"/> accepted.
-    /// The server's defaults come first, then the environment, then
-    /// <c>--verbose</c>, then each <c>--log-level</c>; a later level for the
-    /// same category replaces an earlier one.
+    /// The options a command was given. The defaults come first, then the
+    /// environment, then <paramref name="verbose"/>, then each
+    /// <c>--log-level</c>; a later level for the same category replaces an
+    /// earlier one.
     /// </summary>
+    /// <param name="destination">Where the log goes: a server starts at information, any other command at warning.</param>
     /// <param name="levels">The <c>--log-level</c> values.</param>
-    /// <param name="verbose">Whether <c>--verbose</c> was given.</param>
+    /// <param name="verbose">Whether <c>--verbose</c> or <c>--debug</c> was given.</param>
     /// <param name="format">The <c>--log-format</c> value.</param>
     /// <param name="environment">Reads an environment variable; <see langword="null"/> for the process's.</param>
     /// <returns>The options.</returns>
-    /// <exception cref="ArgumentException">A value isn't valid.</exception>
-    public static LogOptions ForServer(
-        IReadOnlyList<string> levels, bool verbose, string? format, Func<string, string?>? environment = null) =>
-        TryCreate(levels, verbose, format, environment, out var options, out var error)
-            ? options
-            : throw new ArgumentException(error);
-
-    private static bool TryCreate(
+    /// <exception cref="FormatException">A value isn't valid. The message names the option or variable.</exception>
+    public static LogOptions Create(
+        LogDestination destination,
         IReadOnlyList<string> levels,
         bool verbose,
         string? format,
-        Func<string, string?>? environment,
-        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out LogOptions? options,
-        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+        Func<string, string?>? environment = null)
     {
         ArgumentNullException.ThrowIfNull(levels);
         environment ??= Environment.GetEnvironmentVariable;
-        options = null;
 
-        var rules = new Dictionary<string, LogLevel>(ServerRules, StringComparer.OrdinalIgnoreCase);
+        var rules = new Dictionary<string, LogLevel>(DefaultRules, StringComparer.OrdinalIgnoreCase)
+        {
+            [AnyCategory] = destination == LogDestination.Command ? LogLevel.Warning : LogLevel.Information,
+        };
         var fromEnvironment = (environment(LevelVariable) ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (!TryApply(rules, fromEnvironment, LevelVariable, out error))
-            return false;
+        Apply(rules, fromEnvironment, LevelVariable);
         if (verbose)
             rules[AnyCategory] = LogLevel.Debug;
-        if (!TryApply(rules, levels, "--log-level", out error))
-            return false;
+        Apply(rules, levels, "--log-level");
 
         var formatVariable = environment(FormatVariable);
         var (name, value) = format is not null ? ("--log-format", format)
@@ -130,20 +111,12 @@ internal sealed class LogOptions
             : (FormatVariable, formatVariable.Trim());
         var json = string.Equals(value, "json", StringComparison.OrdinalIgnoreCase);
         if (!json && !string.Equals(value, "text", StringComparison.OrdinalIgnoreCase))
-        {
-            error = $"{name} must be text or json, not '{value}'.";
-            return false;
-        }
+            throw new FormatException($"{name} must be text or json, not '{value}'.");
 
-        options = new LogOptions(rules, json);
-        return true;
+        return new LogOptions(rules, json);
     }
 
-    private static bool TryApply(
-        Dictionary<string, LogLevel> rules,
-        IEnumerable<string> values,
-        string source,
-        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    private static void Apply(Dictionary<string, LogLevel> rules, IEnumerable<string> values, string source)
     {
         foreach (var value in values)
         {
@@ -153,15 +126,12 @@ internal sealed class LogOptions
                 || category.Count(c => c == '*') > 1
                 || !TryParseLevel(value[(separator + 1)..].Trim(), out var level))
             {
-                error = $"{source}: '{value}' is not a level (trace, debug, information, warning, error, critical or none) or CATEGORY=LEVEL.";
-                return false;
+                throw new FormatException(
+                    $"{source}: '{value}' is not a level (trace, debug, information, warning, error, critical or none) or CATEGORY=LEVEL.");
             }
 
             rules[category] = level;
         }
-
-        error = null;
-        return true;
     }
 
     private static bool TryParseLevel(string text, out LogLevel level)

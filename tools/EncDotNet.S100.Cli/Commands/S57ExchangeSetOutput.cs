@@ -1,7 +1,7 @@
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S57;
 using EncDotNet.S57.ExchangeSets;
-using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Commands;
 
@@ -71,7 +71,8 @@ internal static class S57ExchangeSetOutput
         if (cellName.Length == 8 && cellName.All(char.IsAsciiLetterOrDigit))
             return;
 
-        AnsiConsole.MarkupLineInterpolated(
-            $"[yellow]Warning:[/] '{cellName}' is not an 8-character S-57 cell name (such as XX5CELL1); some S-57 tools may reject it. Pass --cell-name to choose one.");
+        CliLog.Warn(
+            LogCategories.Convert,
+            $"'{cellName}' is not an 8-character S-57 cell name (such as XX5CELL1); some S-57 tools may reject it. Pass --cell-name to choose one.");
     }
 }

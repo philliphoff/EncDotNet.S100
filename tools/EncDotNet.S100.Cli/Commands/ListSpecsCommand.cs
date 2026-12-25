@@ -1,3 +1,4 @@
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Specifications;
 using Spectre.Console;
@@ -26,7 +27,7 @@ internal sealed class ListSpecsCommand : Command<ListSpecsCommand.Settings>
         "S-401", "S-411", "S-421",
     };
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
     }
 

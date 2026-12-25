@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Nis;
 using Spectre.Console.Cli;
 
@@ -10,7 +11,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// cell in it to convert, the S-57 cell (or exchange set) to write, and the
 /// dataset records the NIS doesn't hold (<see cref="NisToS57Options"/>).
 /// </summary>
-internal sealed class NisConvertCommandSettings : CommandSettings
+internal sealed class NisConvertCommandSettings : CliSettings, IDebugSettings
 {
     [CommandArgument(0, "<source>")]
     [Description("Path to the NIS file geodatabase (a .gdb directory).")]
@@ -71,7 +72,7 @@ internal sealed class NisConvertCommandSettings : CommandSettings
     public string? ReportPath { get; init; }
 
     [CommandOption("--debug")]
-    [Description("Show full stack traces on error.")]
+    [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
     public bool Debug { get; init; }
 
     public override Spectre.Console.ValidationResult Validate()

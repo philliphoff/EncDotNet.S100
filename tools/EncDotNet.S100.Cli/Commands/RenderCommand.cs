@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
@@ -51,7 +52,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// <summary>Maximum supported output dimension (per axis), to guard against OOM.</summary>
     private const int MaxDimension = 16384;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings, IDebugSettings
     {
         [CommandArgument(0, "[input]")]
         [Description("Single-dataset form: the dataset to render. Composite form (with --layer and no -o): the output image path.")]
@@ -168,7 +169,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         public string? ShowLayer { get; init; }
 
         [CommandOption("--debug")]
-        [Description("Show full stack traces on error, and surface host/Lua portrayal diagnostics on stderr.")]
+        [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
         public bool Debug { get; init; }
 
         [CommandOption("--no-updates")]
@@ -459,7 +460,6 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
     private static int ExecuteSingle(Settings settings)
     {
-        using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         var datasetPath = settings.Input!;
         var outputPath = settings.ResolveOutputPath()!;
         var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
@@ -483,7 +483,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             // proceeds (issue #248).
             if (processor.VersionAssessment?.IsWarning == true)
             {
-                Console.Error.WriteLine(processor.VersionAssessment.BuildMessage());
+                CliLog.Warn(LogCategories.Datasets, processor.VersionAssessment.BuildMessage());
             }
 
             // Say which bundled edition drew the chart when --catalogue-version chose one.
@@ -617,7 +617,6 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
     private static int ExecuteComposite(Settings settings)
     {
-        using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         var outputPath = settings.ResolveOutputPath()!;
 
         var resolved = new List<(string Path, string Spec)>(settings.Layers.Length);
@@ -629,7 +628,6 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
     private static int ExecuteExchangeSetComposite(Settings settings)
     {
-        using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         var source = settings.ExchangeSetSource!;
         var outputPath = settings.ResolveOutputPath()!;
 
@@ -644,8 +642,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             // Surface discovery-time skips (unsupported spec, missing file,
             // orphan update, data protection) on stderr so they are visible
             // without polluting the success line on stdout.
-            foreach (var warning in resolution.Warnings)
-                Console.Error.WriteLine(warning);
+            CliLog.Warn(LogCategories.Datasets, resolution.Warnings);
 
             if (resolution.Layers.Count == 0)
             {
@@ -770,8 +767,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             error = problem;
             return null;
         }
-        foreach (var warning in sources!.Warnings)
-            Console.Error.WriteLine(warning);
+        CliLog.Warn(LogCategories.Sources, sources!.Warnings);
         return sources;
     }
 

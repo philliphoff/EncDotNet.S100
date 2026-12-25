@@ -80,7 +80,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
     /// <summary>The default port of <c>--transport http</c>.</summary>
     public const int DefaultHttpPort = 8300;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings, IDebugSettings
     {
         [CommandArgument(0, "[input]")]
         [Description("A dataset to serve; an exchange set (a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one); or a plain folder of datasets, searched recursively.")]
@@ -193,20 +193,10 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         public string LuaEngine { get; init; } = LuaEngineOption.Default;
 
         [CommandOption("--debug")]
-        [Description("Show full stack traces on error.")]
+        [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
         public bool Debug { get; init; }
 
-        [CommandOption(LogOptions.LevelTemplate)]
-        [Description(LogOptions.LevelDescription)]
-        public string[] LogLevels { get; init; } = [];
-
-        [CommandOption(LogOptions.VerboseTemplate)]
-        [Description(LogOptions.VerboseDescription)]
-        public bool Verbose { get; init; }
-
-        [CommandOption(LogOptions.FormatTemplate)]
-        [Description(LogOptions.FormatDescription)]
-        public string? LogFormat { get; init; }
+        internal override LogDestination LogDestination => IsHttp ? LogDestination.Server : LogDestination.ProtocolServer;
 
         /// <summary>True for <c>--transport http</c>.</summary>
         public bool IsHttp => string.Equals(Transport, "http", StringComparison.OrdinalIgnoreCase);
@@ -219,10 +209,6 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
 
         public override ValidationResult Validate()
         {
-            var logging = LogOptions.Validate(LogLevels, LogFormat);
-            if (!logging.Successful)
-                return logging;
-
             if (!_layerListsRead)
             {
                 var lists = LayerListFile.Expand(ref _layers, LayersFrom);
@@ -279,8 +265,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         // to stderr. Over HTTP, information goes to stdout and only warnings and
         // errors to stderr, which container platforms log as errors (#1942).
         var output = settings.IsHttp ? ServeOutput.ForHttp() : ServeOutput.ForStdioProtocol();
-        using var loggers = CliLoggerFactory.Create(
-            LogOptions.ForServer(settings.LogLevels, settings.Verbose, settings.LogFormat), standardErrorOnly: !settings.IsHttp);
+        using var loggers = CliLog.Loggers;
         IDisposable? exchangeSetResolution = null;
         var warnings = new List<string>();
         var temporaryDataDir = settings.DataDir is null
@@ -292,8 +277,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 settings.Input, settings.Layers, settings.ExchangeSet, settings.Only,
                 warnings, out exchangeSetResolution);
 
-            foreach (var warning in warnings)
-                output.Problem(warning);
+            CliLog.Warn(LogCategories.Datasets, warnings);
 
             var askedForDatasets = !string.IsNullOrWhiteSpace(settings.Input) || settings.Layers.Length > 0
                 || !string.IsNullOrWhiteSpace(settings.ExchangeSet);
@@ -337,6 +321,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 new LibraryServicesOptions
                 {
                     IsInUse = opener.IsInUse,
+                    LoggerFactory = loggers,
                     // Alerts sources ask api.weather.gov for the marine zones in an area (#1075).
                     MarineZones = area => EncDotNet.S100.Datasets.Cap.MarineZoneLayer.Default.CodesIn(area.South, area.West, area.North, area.East),
                 });
@@ -364,7 +349,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             using var session = new HeadlessS100Session(catalog);
             // Data source design note D9: live sources, run for the session's viewport.
             using var liveSources = new HeadlessLiveSources(
-                EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault(), catalog, session);
+                EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault(), catalog, session, loggers);
             foreach (var text in settings.Sources)
             {
                 if (SourceArgument.TryParse(text, out var parseError) is not { } source)
@@ -386,7 +371,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                     .Select(s => s.Definition)
                     .OfType<EncDotNet.S100.Collections.LiveFeedSource>()
                     .Select(f => (f.RegistrationId, f.Options));
-                var added = liveSources.AddFeeds(feeds, output.Problem);
+                var added = liveSources.AddFeeds(feeds, line => CliLog.Warn(LogCategories.Sources, line));
                 output.Info($"Added {added} live feed(s) from the Library; they run once set_viewport narrows the view to their range.");
             }
             var additionalTools = S100MutableTools.Create(
@@ -445,7 +430,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // Fleets (#2153), followed over their own AIS sources and checked against the catalog.
             var fleetSources = routeCheckSources ?? new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
             string? fleetProblem = null;
-            var fleetAis = settings.FleetSources.Length == 0 ? null : FleetAis.TryCreate(settings.FleetSources, out fleetProblem);
+            var fleetAis = settings.FleetSources.Length == 0 ? null : FleetAis.TryCreate(settings.FleetSources, out fleetProblem, loggers);
             if (fleetProblem is not null)
             {
                 output.Problem(fleetProblem.Replace("--source", "--fleet-source", StringComparison.Ordinal));
@@ -469,8 +454,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 var skipped = new List<string>();
                 foreach (var (vessel, route) in FleetFiles.MatchRoutes(fleetRoutes, fleet.Fleets, DateTimeOffset.UtcNow, skipped))
                     fleet.Assign(vessel, route);
-                foreach (var warning in skipped)
-                    output.Problem(warning);
+                CliLog.Warn(LogCategories.Fleet, skipped);
             }
 
             additionalTools.AddRange(FleetMcpTools.Create(fleet, allowChanges));
@@ -495,7 +479,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // from the dataset directory on describe_feature calls.
             exchangeSetResolution?.Dispose();
             if (temporaryDataDir is not null)
-                TryDelete(temporaryDataDir, output);
+                TryDelete(temporaryDataDir);
         }
     }
 
@@ -632,7 +616,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         JsonSerializer.Serialize(source with { Id = Guid.Empty },
             (JsonTypeInfo<CollectionSource>)CollectionJson.StoreOptions.GetTypeInfo(typeof(CollectionSource)));
 
-    private static void TryDelete(string directory, ServeOutput output)
+    private static void TryDelete(string directory)
     {
         try
         {
@@ -641,7 +625,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            output.Problem($"Could not remove the temporary Library data in {directory}: {ex.Message}");
+            CliLog.Warn(LogCategories.Sources, $"Could not remove the temporary Library data in {directory}: {ex.Message}");
         }
     }
 }

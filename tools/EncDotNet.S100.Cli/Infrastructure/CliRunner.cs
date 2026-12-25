@@ -1,3 +1,4 @@
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Cli.Infrastructure.Updates;
 using Spectre.Console;
 
@@ -88,11 +89,12 @@ internal static class CliRunner
     {
         using var telemetry = CliTelemetry.Start(version.InformationalVersion, getEnvironmentVariable, standardError);
         using var command = telemetry.StartCommand(args);
+        var logging = new LoggingInterceptor(telemetry.IsEnabled ? command : null, getEnvironmentVariable, telemetry);
         var exitCode = -1;
         try
         {
             exitCode = CliApp
-                .Build(version.DisplayVersion, commandConsole, interceptor: telemetry.IsEnabled ? command : null)
+                .Build(version.DisplayVersion, commandConsole, logging: logging)
                 .Run(args);
             return exitCode;
         }

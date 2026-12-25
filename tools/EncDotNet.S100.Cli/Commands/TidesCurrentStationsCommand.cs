@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Mcp.Tools.Tides;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -16,7 +17,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class TidesCurrentStationsCommand : AsyncCommand<TidesCurrentStationsCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandOption("--near <LAT,LON>")]
         [Description("The point to search round, as latitude,longitude in decimal degrees (e.g. --near 48.406,-122.643).")]

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Mcp.Tools.Fleet;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -20,7 +21,7 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
     /// <summary>The longest wait <c>--wait</c> takes, in seconds.</summary>
     internal const double LongestWaitSeconds = 3600;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings, IDebugSettings
     {
         [CommandOption("--fleet <FILE>")]
         [Description("The fleet: a JSON fleet file or a CSV vessel table, as SoundCharts exports them.")]
@@ -41,7 +42,7 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
         public string Format { get; init; } = "table";
 
         [CommandOption("--debug")]
-        [Description("Show full stack traces on error.")]
+        [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
         public bool Debug { get; init; }
 
         public override ValidationResult Validate()
@@ -63,7 +64,7 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
         try
         {
             var fleets = FleetFiles.Read(settings.Fleet);
-            if (FleetAis.TryCreate(settings.Sources, out var problem) is not { } ais)
+            if (FleetAis.TryCreate(settings.Sources, out var problem, CliLog.Loggers) is not { } ais)
             {
                 Console.Error.WriteLine(problem);
                 return 2;
@@ -73,7 +74,7 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
             fleet.Add(fleets);
             var now = await fleet.ListenAsync(TimeSpan.FromSeconds(settings.WaitSeconds), cancellationToken).ConfigureAwait(false);
             foreach (var warning in fleet.AisWarnings(now))
-                Console.Error.WriteLine(warning);
+                CliLog.Warn(LogCategories.Fleet, warning);
 
             var status = new FleetStatusResult(now.Time, now.Sources, [.. now.Fleets.Select(f => FleetDtos.Status(f, now))]);
             if (string.Equals(settings.Format, "json", StringComparison.OrdinalIgnoreCase))

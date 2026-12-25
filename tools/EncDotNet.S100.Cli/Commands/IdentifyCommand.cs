@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -42,7 +43,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </remarks>
 internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings, IDebugSettings
     {
         [CommandArgument(0, "[input]")]
         [Description("Single-dataset form: the dataset to pick. Exchange-set form: a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one.")]
@@ -113,7 +114,7 @@ internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
         public string Format { get; init; } = "table";
 
         [CommandOption("--debug")]
-        [Description("Show full stack traces on error.")]
+        [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
         public bool Debug { get; init; }
 
         public override ValidationResult Validate()
@@ -208,8 +209,7 @@ internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
                 : [];
             if (askedForFiles && inputs.Count == 0)
             {
-                foreach (var warning in warnings)
-                    Console.Error.WriteLine(warning);
+                CliLog.Warn(LogCategories.Datasets, warnings);
                 AnsiConsole.MarkupLine("[red]No datasets could be resolved for the pick.[/]");
                 return 2;
             }
@@ -226,8 +226,7 @@ internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
                 return 2;
             }
             var catalog = new StaticDatasetCatalog([.. files.Datasets, .. sources?.Datasets ?? []]);
-            foreach (var warning in warnings)
-                Console.Error.WriteLine(warning);
+            CliLog.Warn(LogCategories.Datasets, warnings);
 
             if (catalog.Datasets.Count == 0)
             {

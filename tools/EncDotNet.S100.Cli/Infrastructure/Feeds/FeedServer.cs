@@ -65,15 +65,19 @@ internal sealed class FeedServer : IAsyncDisposable
         app.UseResponseCompression();
 
         var prefix = token is null ? string.Empty : "/" + Uri.EscapeDataString(token);
+        if (token is not null)
+            ServeHost.UseTokenPathBase(app, PathString.FromUriComponent(prefix), redirectBare: false);
+        app.UseRouting();
+
         // RequestDelegate endpoints: nothing is bound by reflection (issue #764).
         ServeHost.MapHealth(app);
-        app.MapGet(prefix + "/", context =>
+        app.MapGet("/", context =>
         {
             context.Response.Redirect(prefix + "/" + S100Feed.FileName);
             return Task.CompletedTask;
         });
-        app.MapGet(prefix + "/" + S100Feed.FileName, context => ServeFeedAsync(context, publisher));
-        app.MapGet(prefix + "/items/{file}", context =>
+        app.MapGet("/" + S100Feed.FileName, context => ServeFeedAsync(context, publisher));
+        app.MapGet("/items/{file}", context =>
             ServeItemAsync(context, publisher, (string)context.Request.RouteValues["file"]!, logger));
 
         await app.StartAsync(cancellationToken).ConfigureAwait(false);
