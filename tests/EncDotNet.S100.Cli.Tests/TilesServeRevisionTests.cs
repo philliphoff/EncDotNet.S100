@@ -94,8 +94,8 @@ public sealed class TilesServeRevisionTests : IDisposable
     public async Task A_tile_that_fails_answers_500_and_is_reported_with_its_route_and_layer()
     {
         var ct = TestContext.Current.CancellationToken;
-        var errors = new StringWriter();
-        await using var server = await TileServer.StartAsync(new FailingSource(), IPAddress.Loopback, 0, token: null, cancellationToken: ct, errors: errors);
+        var errors = new ErrorLog();
+        await using var server = await TileServer.StartAsync(new FailingSource(), IPAddress.Loopback, 0, token: null, cancellationToken: ct, loggers: errors.Loggers);
         using var http = new HttpClient();
 
         using (var response = await http.GetAsync(new Uri(server.BaseUri, "wmts?SERVICE=WMTS&REQUEST=GetTile&LAYER=chart&STYLE=default&TILEMATRIXSET=WebMercatorQuad&TILEMATRIX=2&TILEROW=1&TILECOL=1&FORMAT=image/png"), ct))
@@ -190,7 +190,7 @@ public sealed class TilesServeRevisionTests : IDisposable
             () => TileRenderSession.Fingerprint(settings),
             () => TilesServeCommand.OpenRendered(settings, out var reopened) == 0 ? reopened : null,
             Timeout.InfiniteTimeSpan,
-            _ => { });
+            new LineLogger(_ => { }));
 
         // The revision is the disk-cache fingerprint, published in the TileJSON.
         var before = source.Revision;

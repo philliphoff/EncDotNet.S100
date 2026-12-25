@@ -72,11 +72,11 @@ public sealed class TilesServeManageDatasetsTests : IDisposable
             () => TileRenderSession.Fingerprint(settings, Changes()),
             () => TilesServeCommand.OpenRendered(settings, out var reopened, styles, Changes(), managed) == 0 ? reopened : null,
             Timeout.InfiniteTimeSpan,
-            line =>
+            new LineLogger(line =>
             {
                 lock (_log)
                     _log.Add(line);
-            });
+            }));
         datasets = new ServedDatasets(
             source,
             changes => TilesServeCommand.OpenRendered(settings, out var changed, styles, changes, managed) == 0 ? changed : null,

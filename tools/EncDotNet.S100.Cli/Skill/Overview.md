@@ -63,6 +63,15 @@ command offers it, and treat paths as local filesystem paths.
   or `ENC_DOTNET_OTEL_CONSOLE=1` is set. Set `TRACEPARENT` to make a command's
   root span join a caller's trace. Telemetry doesn't change output or exit
   codes, except that `ENC_DOTNET_OTEL_CONSOLE` writes to standard output.
+- The serve commands (`tiles serve`, `feed serve`, `mcp serve`) log to standard
+  output, with warnings and errors on standard error; `mcp serve` over stdio
+  logs only to standard error. Each HTTP request is one entry in the
+  `S100.Http.Requests` category, with the access token masked. Set levels with
+  `--log-level <LEVEL>` or `--log-level <CATEGORY>=<LEVEL>` (repeatable), or
+  `S100_LOG_LEVEL` (comma-separated), and use `--log-format json` or
+  `S100_LOG_FORMAT=json` to parse entries. Client IP addresses are left out
+  unless `S100.Http.ClientAddress=information` is given; they can be personal
+  data, so ask before turning them on.
 - Do not infer that exit code `0` from `validate` means rules were available.
   Its text or JSON result distinguishes “no rules available” from a conformant
   result.

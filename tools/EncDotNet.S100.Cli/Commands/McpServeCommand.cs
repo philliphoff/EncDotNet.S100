@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Feeds;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Persistence;
@@ -195,6 +196,18 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         [Description("Show full stack traces on error.")]
         public bool Debug { get; init; }
 
+        [CommandOption(LogOptions.LevelTemplate)]
+        [Description(LogOptions.LevelDescription)]
+        public string[] LogLevels { get; init; } = [];
+
+        [CommandOption(LogOptions.VerboseTemplate)]
+        [Description(LogOptions.VerboseDescription)]
+        public bool Verbose { get; init; }
+
+        [CommandOption(LogOptions.FormatTemplate)]
+        [Description(LogOptions.FormatDescription)]
+        public string? LogFormat { get; init; }
+
         /// <summary>True for <c>--transport http</c>.</summary>
         public bool IsHttp => string.Equals(Transport, "http", StringComparison.OrdinalIgnoreCase);
 
@@ -206,6 +219,10 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
 
         public override ValidationResult Validate()
         {
+            var logging = LogOptions.Validate(LogLevels, LogFormat);
+            if (!logging.Successful)
+                return logging;
+
             if (!_layerListsRead)
             {
                 var lists = LayerListFile.Expand(ref _layers, LayersFrom);
@@ -262,6 +279,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         // to stderr. Over HTTP, information goes to stdout and only warnings and
         // errors to stderr, which container platforms log as errors (#1942).
         var output = settings.IsHttp ? ServeOutput.ForHttp() : ServeOutput.ForStdioProtocol();
+        using var loggers = CliLoggerFactory.Create(
+            LogOptions.ForServer(settings.LogLevels, settings.Verbose, settings.LogFormat), standardErrorOnly: !settings.IsHttp);
         IDisposable? exchangeSetResolution = null;
         var warnings = new List<string>();
         var temporaryDataDir = settings.DataDir is null
@@ -457,9 +476,9 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             additionalTools.AddRange(FleetMcpTools.Create(fleet, allowChanges));
 
             if (settings.IsHttp)
-                return await ServeHttpAsync(settings, catalog, additionalTools, routeCheckSources, output, cancellationToken).ConfigureAwait(false);
+                return await ServeHttpAsync(settings, catalog, additionalTools, routeCheckSources, output, loggers, cancellationToken).ConfigureAwait(false);
 
-            await S100McpStdioHost.RunAsync(catalog, additionalTools, routeCheckSources, settings.SelectedToolsets, cancellationToken);
+            await S100McpStdioHost.RunAsync(catalog, additionalTools, routeCheckSources, settings.SelectedToolsets, loggers, cancellationToken);
             return 0;
         }
         catch (Exception ex)
@@ -487,15 +506,17 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         IReadOnlyList<ModelContextProtocol.Server.McpServerTool> additionalTools,
         RouteCheckSourceCache? routeCheckSources,
         ServeOutput output,
+        CliLoggerFactory loggers,
         CancellationToken cancellationToken)
     {
         var address = System.Net.IPAddress.Parse(settings.HttpHost);
         var token = ServeHost.ResolveToken(settings.Token, settings.NoToken, address);
+        loggers.Redact(token);
         var tools = McpToolsets.Select(
             S100McpTools.Create(catalog, routeCheckSources: routeCheckSources).Concat(additionalTools),
             settings.SelectedToolsets);
 
-        await using var server = await McpHttpServer.StartAsync(tools, address, settings.HttpPort, token, cancellationToken).ConfigureAwait(false);
+        await using var server = await McpHttpServer.StartAsync(tools, address, settings.HttpPort, token, cancellationToken, loggers).ConfigureAwait(false);
         var shownAddresses = ServeHost.DisplayAddresses(address);
         foreach (var shown in shownAddresses)
             output.Info($"MCP endpoint: {McpHttpServer.EndpointUri(shown, server.Port)}");

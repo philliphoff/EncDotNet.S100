@@ -248,6 +248,20 @@ The image has no shell or `curl`, so a health check runs
 8200 and exits with 0 when the server answers. Pass `--port 8100` for
 `feed serve`, and `--port 8300` for `mcp serve --transport http`. Kubernetes and load balancers can ask `/healthz` directly.
 
+## Read the logs
+
+The servers log each request to the container's output, so `docker logs` shows
+them. Set `S100_LOG_FORMAT` to `json` for a log collector, and `S100_LOG_LEVEL`
+to choose what's logged:
+
+```bash
+docker run --rm -p 8200:8200 -e S100_LOG_FORMAT=json -e S100_LOG_LEVEL=warning -v path/to/charts:/data:ro ghcr.io/philliphoff/s100 tiles serve /data --host 0.0.0.0 --no-token
+```
+
+Client IP addresses are left out unless you ask for them. See
+[Logs](cli.md#logs) for the levels and categories, and for what to consider
+before you log addresses.
+
 ## Give an agent the MCP tools
 
 [`mcp serve`](cli.md#mcp-serve) talks MCP over standard input and output. An

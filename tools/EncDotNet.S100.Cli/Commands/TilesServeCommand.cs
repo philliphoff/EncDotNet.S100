@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Net;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Cli.Infrastructure.Tiles;
+using Microsoft.Extensions.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -93,9 +95,17 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
         [Description("When rendering datasets: also serve the datasets as WMTS layers by group, each with its own time steps and extent, besides the one layer of all of them: 'product' (chart for S-57, S-101 and S-102; S104, S111, S124, … for the rest) or 'none' (default).")]
         public string? LayersBy { get; init; }
 
-        [CommandOption("--verbose")]
-        [Description("When rendering datasets: print a line for each block rendered, with its zoom, tiles, the time spent waiting for a render slot, preparing, drawing and encoding, and how many requests waited on it.")]
+        [CommandOption(LogOptions.LevelTemplate)]
+        [Description(LogOptions.LevelDescription)]
+        public string[] LogLevels { get; init; } = [];
+
+        [CommandOption(LogOptions.VerboseTemplate)]
+        [Description(LogOptions.VerboseDescription + " When rendering datasets, that includes a line for each block rendered, with its zoom, tiles, the time spent waiting for a render slot, preparing, drawing and encoding, and how many requests waited on it.")]
         public bool Verbose { get; init; }
+
+        [CommandOption(LogOptions.FormatTemplate)]
+        [Description(LogOptions.FormatDescription)]
+        public string? LogFormat { get; init; }
 
         /// <inheritdoc/>
         public override string? FingerprintExcludedFolder => CacheDirectory;
@@ -106,6 +116,9 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
 
         public override ValidationResult Validate()
         {
+            var logging = LogOptions.Validate(LogLevels, LogFormat);
+            if (!logging.Successful)
+                return logging;
             var lists = ReadLayerLists();
             if (!lists.Successful)
                 return lists;
@@ -150,6 +163,10 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
+        using var loggers = CliLoggerFactory.Create(
+            LogOptions.ForServer(settings.LogLevels, settings.Verbose, settings.LogFormat), standardErrorOnly: false);
+        loggers.Redact(settings.Token);
+        var logger = loggers.CreateLogger(LogCategories.Tiles);
         ITileSource source;
         ServedDatasets? datasets = null;
         try
@@ -169,7 +186,7 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
                 // changes to the datasets, so the tiles of those still served stay cached.
                 var managed = settings.ManageDatasets ? new ManagedDatasetTiles(settings.CacheMegabytes * 1024L * 1024L) : null;
                 DatasetChanges Changes() => datasets?.Changes ?? DatasetChanges.None;
-                int exitCode = OpenRendered(settings, out var rendered, marinerStyles, managed: managed);
+                int exitCode = OpenRendered(settings, out var rendered, marinerStyles, managed: managed, logger: logger);
                 if (rendered is null)
                     return exitCode;
 
@@ -183,15 +200,15 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
                         rendered,
                         fingerprint,
                         () => TileRenderSession.Fingerprint(settings, Changes()),
-                        () => OpenRendered(settings, out var reopened, marinerStyles, Changes(), managed) == 0 ? reopened : null,
+                        () => OpenRendered(settings, out var reopened, marinerStyles, Changes(), managed, logger) == 0 ? reopened : null,
                         settings.RefreshSeconds == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(settings.RefreshSeconds),
-                        line => AnsiConsole.MarkupLine($"[grey]{DateTime.Now:HH:mm:ss}[/] {Markup.Escape(line)}"));
+                        logger);
                     source = refreshing;
                     if (managed is not null)
                     {
                         datasets = new ServedDatasets(
                             refreshing,
-                            changes => OpenRendered(settings, out var changed, marinerStyles, changes, managed) == 0 ? changed : null,
+                            changes => OpenRendered(settings, out var changed, marinerStyles, changes, managed, logger) == 0 ? changed : null,
                             changes => TileRenderSession.Fingerprint(settings, changes));
                     }
                 }
@@ -216,9 +233,10 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
         {
             var address = IPAddress.Parse(settings.Host);
             var token = ServeHost.ResolveToken(settings.Token, settings.NoToken, address);
+            loggers.Redact(token);
             var tileJson = source.ToTileJson(palette: null);
 
-            await using var server = await TileServer.StartAsync(source, address, settings.Port, token, viewer: !settings.NoViewer, datasets: datasets).ConfigureAwait(false);
+            await using var server = await TileServer.StartAsync(source, address, settings.Port, token, viewer: !settings.NoViewer, datasets: datasets, loggers: loggers).ConfigureAwait(false);
 
             if (settings.ReadyJson)
             {
@@ -227,40 +245,43 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
                 Console.Out.Flush();
             }
 
+            string Shown(string url) => Markup.Escape(ServeHost.DisplayUrl(url, settings.Token));
             var what = source is ITileSetSource set ? $"{ContainerName(set.Container)}, " : "rendered on demand, ";
             AnsiConsole.MarkupLine(
                 $"Serving [bold]{Markup.Escape(source.Path)}[/] ({what}{TileSetMetadata.FormatToken(source.Format)}, zoom {tileJson["minzoom"]?.ToString() ?? "?"}–{tileJson["maxzoom"]?.ToString() ?? "?"}):");
             foreach (var baseUri in ServeHost.DisplayAddresses(address).Select(a => ServeHost.BaseUri(a, server.Port, token)))
             {
-                AnsiConsole.MarkupLine($"  Tiles:    [link]{Markup.Escape(TileServer.TileUrlTemplate(baseUri, source.Format))}[/]");
+                AnsiConsole.MarkupLine($"  Tiles:    [link]{Shown(TileServer.TileUrlTemplate(baseUri, source.Format))}[/]");
                 if (source.CanReadPixelRatio(2))
-                    AnsiConsole.MarkupLine($"  High-DPI: [link]{Markup.Escape(TileServer.TileUrlTemplate(baseUri, source.Format, highDpi: true))}[/] (512-pixel tiles)");
-                AnsiConsole.MarkupLine($"  TileJSON: [link]{Markup.Escape(new Uri(baseUri, XyzDirectoryTileSink.TileJsonFileName).AbsoluteUri)}[/]");
+                    AnsiConsole.MarkupLine($"  High-DPI: [link]{Shown(TileServer.TileUrlTemplate(baseUri, source.Format, highDpi: true))}[/] (512-pixel tiles)");
+                AnsiConsole.MarkupLine($"  TileJSON: [link]{Shown(new Uri(baseUri, XyzDirectoryTileSink.TileJsonFileName).AbsoluteUri)}[/]");
                 if (source.Palettes.Count > 0)
                 {
                     AnsiConsole.MarkupLine(
-                        $"  Palettes: [link]{Markup.Escape(baseUri.AbsoluteUri + "{palette}/{z}/{x}/{y}." + TileSetMetadata.FormatToken(source.Format))}[/] ({string.Join(", ", source.Palettes)})");
+                        $"  Palettes: [link]{Shown(baseUri.AbsoluteUri + "{palette}/{z}/{x}/{y}." + TileSetMetadata.FormatToken(source.Format))}[/] ({string.Join(", ", source.Palettes)})");
                 }
 
-                AnsiConsole.MarkupLine($"  WMTS:     [link]{Markup.Escape(new Uri(baseUri, WmtsService.CapabilitiesPath).AbsoluteUri)}[/]");
+                AnsiConsole.MarkupLine($"  WMTS:     [link]{Shown(new Uri(baseUri, WmtsService.CapabilitiesPath).AbsoluteUri)}[/]");
                 if (source.Layers.Count > 0)
                 {
                     AnsiConsole.MarkupLine(
-                        $"  Layers:   [link]{Markup.Escape(baseUri.AbsoluteUri + TileServer.LayersPath + "/{layer}/" + XyzDirectoryTileSink.TileJsonFileName)}[/] ({Markup.Escape(string.Join(", ", source.Layers))})");
+                        $"  Layers:   [link]{Shown(baseUri.AbsoluteUri + TileServer.LayersPath + "/{layer}/" + XyzDirectoryTileSink.TileJsonFileName)}[/] ({Markup.Escape(string.Join(", ", source.Layers))})");
                 }
                 if (TileServer.PmTilesArchive(source) is not null)
-                    AnsiConsole.MarkupLine($"  PMTiles:  [link]{Markup.Escape(new Uri(baseUri, TileServer.PmTilesArchivePath).AbsoluteUri)}[/] (the archive, for pmtiles:// clients)");
-                AnsiConsole.MarkupLine($"  WMS:      [link]{Markup.Escape(new Uri(baseUri, WmsService.Path).AbsoluteUri)}[/]");
+                    AnsiConsole.MarkupLine($"  PMTiles:  [link]{Shown(new Uri(baseUri, TileServer.PmTilesArchivePath).AbsoluteUri)}[/] (the archive, for pmtiles:// clients)");
+                AnsiConsole.MarkupLine($"  WMS:      [link]{Shown(new Uri(baseUri, WmsService.Path).AbsoluteUri)}[/]");
                 if (datasets is not null)
-                    AnsiConsole.MarkupLine($"  Datasets: [link]{Markup.Escape(new Uri(baseUri, ServedDatasets.Path).AbsoluteUri)}[/]");
+                    AnsiConsole.MarkupLine($"  Datasets: [link]{Shown(new Uri(baseUri, ServedDatasets.Path).AbsoluteUri)}[/]");
                 if (!settings.NoViewer)
-                    AnsiConsole.MarkupLine($"  Preview:  [link]{Markup.Escape(baseUri.AbsoluteUri)}[/]");
+                    AnsiConsole.MarkupLine($"  Preview:  [link]{Shown(baseUri.AbsoluteUri)}[/]");
             }
 
             if (((source as OverviewTileSource)?.Inner ?? source) is RefreshingTileSource && settings.RefreshSeconds > 0)
                 AnsiConsole.MarkupLine($"[grey]Checking the datasets for changes every {settings.RefreshSeconds} s.[/]");
             if (source is OverviewTileSource overview)
                 AnsiConsole.MarkupLine($"[grey]Drawing dataset coverage and names below zoom {overview.ChartMinZoom}.[/]");
+            if (settings.Token is not null)
+                AnsiConsole.MarkupLine($"In these URLs, {SecretRedactor.Mask} stands for the --token value.");
             AnsiConsole.MarkupLine("Add the tile URL or TileJSON as a raster source with tileSize 256, or the WMTS or WMS URL in a GIS. Ctrl-C to stop.");
 
             // The web host handles Ctrl-C and SIGTERM and stops itself.
@@ -287,7 +308,8 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
         out RenderedTileSource? source,
         MarinerStyleRegistry? marinerStyles = null,
         DatasetChanges? changes = null,
-        ManagedDatasetTiles? managed = null)
+        ManagedDatasetTiles? managed = null,
+        ILogger? logger = null)
     {
         source = null;
         long? budget = settings.DatasetMemoryMegabytes is int megabytes ? megabytes * 1024L * 1024L : null;
@@ -337,7 +359,7 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
                 managed?.Memory,
                 managed is null ? null : new DatasetTileKeys(session, layout, settings.Metatile),
                 TileLayers.Assign(session.Paths, session.Specs, settings.LayersBy, changes),
-                settings.Verbose ? line => AnsiConsole.MarkupLine($"[grey]{DateTime.Now:HH:mm:ss.fff} {Markup.Escape(line)}[/]") : null);
+                logger?.IsEnabled(LogLevel.Debug) == true ? line => logger.LogDebug("{Block}", line) : null);
             managed?.ReferenceLatitude ??= layout.ReferenceLatitude;
             return 0;
         }

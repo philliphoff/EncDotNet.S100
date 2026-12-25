@@ -3,9 +3,13 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Infrastructure;
@@ -95,7 +99,21 @@ internal static class ServeHost
     }
 
     /// <summary>
-    /// A slim web application builder that watches no files (issue #1506).
+    /// <paramref name="url"/> as the startup output shows it: a generated
+    /// token is shown, because clients need it, but one given with
+    /// <c>--token</c> is masked, so it stays out of captured output.
+    /// </summary>
+    /// <param name="url">A URL that may carry the token.</param>
+    /// <param name="givenToken">The <c>--token</c> value, if any.</param>
+    public static string DisplayUrl(string url, string? givenToken)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return givenToken is null ? url : url.Replace("/" + givenToken + "/", "/" + SecretRedactor.Mask + "/", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A slim web application builder that watches no files (issue #1506) and
+    /// logs to <paramref name="loggers"/> (issue #2206).
     /// </summary>
     /// <remarks>
     /// By default the host roots its content at the working directory and
@@ -106,12 +124,19 @@ internal static class ServeHost
     /// read no configuration files, so the content root is the app's own
     /// folder and configuration doesn't reload: nothing is watched.
     /// </remarks>
-    public static WebApplicationBuilder CreateBuilder() =>
-        WebApplication.CreateSlimBuilder(new WebApplicationOptions
+    /// <param name="loggers">Where the web host and the server log; <see langword="null"/> for nowhere. The caller disposes it.</param>
+    public static WebApplicationBuilder CreateBuilder(ILoggerFactory? loggers = null)
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
         {
             ContentRootPath = AppContext.BaseDirectory,
             Args = ["--" + ReloadConfigOnChangeKey + "=false"],
         });
+        builder.Logging.ClearProviders();
+        if (loggers is not null)
+            builder.Services.Replace(ServiceDescriptor.Singleton(loggers));
+        return builder;
+    }
 
     /// <summary>The host setting that turns configuration reload on change on or off.</summary>
     internal const string ReloadConfigOnChangeKey = "hostBuilder:reloadConfigOnChange";

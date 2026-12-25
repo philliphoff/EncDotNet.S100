@@ -196,7 +196,7 @@ public sealed class TilesServeFolderTests : IDisposable
                 return TilesServeCommand.OpenRendered(settings, out var reopened) == 0 ? reopened : null;
             },
             Timeout.InfiniteTimeSpan,
-            _ => { });
+            new LineLogger(_ => { }));
 
         // Tiles written to a cache kept inside the folder are not a change.
         Directory.CreateDirectory(Path.Combine(folder, "cache", "served"));

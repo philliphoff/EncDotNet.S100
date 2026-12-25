@@ -99,6 +99,9 @@ It runs until standard input closes or the cancellation token is cancelled.
 Standard output carries the protocol, so the host sends all logging to standard
 error. Don't write to `Console.Out` from your own code while it runs.
 
+Pass an `ILoggerFactory` as `loggers` to use your own logging instead. It must not
+write to standard output either.
+
 ## Built-in tools
 
 `S100McpTools.Create(catalog)` returns the built-in tools, which

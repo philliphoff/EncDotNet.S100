@@ -164,8 +164,8 @@ public sealed class TilesServeLazyCellsTests : IDisposable
     public async Task A_block_too_heavy_for_the_budget_answers_503_naming_the_option()
     {
         var ct = TestContext.Current.CancellationToken;
-        var errors = new StringWriter();
-        await using var server = await TileServer.StartAsync(new OverBudgetSource(), IPAddress.Loopback, 0, token: null, cancellationToken: ct, errors: errors);
+        var errors = new ErrorLog();
+        await using var server = await TileServer.StartAsync(new OverBudgetSource(), IPAddress.Loopback, 0, token: null, cancellationToken: ct, loggers: errors.Loggers);
         using var http = new HttpClient();
 
         using var response = await http.GetAsync(new Uri(server.BaseUri, "12/2/1.png"), ct);
