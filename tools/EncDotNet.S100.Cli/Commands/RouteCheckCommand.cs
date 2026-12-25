@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
@@ -35,7 +36,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
     /// <summary>Exit code returned when the check has findings at or above <c>--fail-on</c>.</summary>
     internal const int FindingsExitCode = 7;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings, IDebugSettings
     {
         [CommandArgument(0, "<route>")]
         [Description("The route: an RTZ file (1.0, 1.1 or 1.2) or an S-421 GML dataset.")]
@@ -156,7 +157,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         public string Format { get; init; } = "text";
 
         [CommandOption("--debug")]
-        [Description("Show full stack traces on error.")]
+        [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
         public bool Debug { get; init; }
 
         // The kinds --areas-off names, each with the kind it parses to, or null.
@@ -253,8 +254,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
             // S-101 alerts (#1127).
             var catalog = FileDatasetCatalog.Build(inputs, transforms, LuaEngineFactory.Create());
             warnings.AddRange(catalog.Warnings);
-            foreach (var warning in warnings)
-                Console.Error.WriteLine(warning);
+            CliLog.Warn(LogCategories.Datasets, warnings);
             if (catalog.Datasets.Count == 0)
             {
                 Console.Error.WriteLine("No datasets could be loaded to check the route against.");
@@ -416,8 +416,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
             folders.SingleOrDefault(), files, exchangeSets.SingleOrDefault(), only, warnings, out resolution);
         if (inputs.Count == 0)
         {
-            foreach (var warning in warnings)
-                Console.Error.WriteLine(warning);
+            CliLog.Warn(LogCategories.Datasets, warnings);
             warnings.Clear();
             error = "No datasets could be resolved from the inputs.";
             return false;

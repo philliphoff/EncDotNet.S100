@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -12,7 +13,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class SourcesCommand : Command<SourcesCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
     }
 

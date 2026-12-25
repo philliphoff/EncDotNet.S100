@@ -49,6 +49,44 @@ internal static class ServeHost
         });
     }
 
+    /// <summary>
+    /// Serves every route under <paramref name="prefix"/>, <c>/{token}</c>: a
+    /// request under it continues with the token moved to its path base, so
+    /// links a page builds keep it; any other request but the health check is
+    /// not found. Call it before <c>UseRouting</c>. The token must not be in a
+    /// route's template instead: ASP.NET Core's metrics report the template as
+    /// <c>http.route</c>.
+    /// </summary>
+    /// <param name="app">The application.</param>
+    /// <param name="prefix">The token's path segment.</param>
+    /// <param name="redirectBare">Whether the prefix alone redirects to its slashed URL, for a page that loads its files relative to itself.</param>
+    public static void UseTokenPathBase(WebApplication app, PathString prefix, bool redirectBare)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        app.Use((context, next) =>
+        {
+            var request = context.Request;
+            if (request.Path.StartsWithSegments(prefix, out var matched, out var rest))
+            {
+                if (!rest.HasValue && redirectBare)
+                {
+                    context.Response.Redirect(request.PathBase + prefix + "/" + request.QueryString);
+                    return Task.CompletedTask;
+                }
+
+                request.PathBase = request.PathBase.Add(matched);
+                request.Path = rest.HasValue ? rest : "/";
+                return next(context);
+            }
+
+            if (request.Path == HealthPath)
+                return next(context);
+
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        });
+    }
+
     /// <summary>Checks <c>--host</c>, <c>--port</c>, <c>--token</c> and <c>--no-token</c>.</summary>
     public static ValidationResult Validate(string host, int port, string? token, bool noToken)
     {

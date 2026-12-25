@@ -3,6 +3,7 @@ using System.Text.Json;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -19,7 +20,7 @@ internal sealed class AddinValidateCommand : AsyncCommand<AddinValidateCommand.S
     /// <summary>Exit code when an add-in has an error.</summary>
     internal const int AddinFailedExitCode = 11;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "<FOLDER>")]
         [Description("An add-in folder (one with an addin.json), or a folder of add-in folders.")]

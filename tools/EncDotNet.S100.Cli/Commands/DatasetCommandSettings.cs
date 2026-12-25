@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console.Cli;
 
 namespace EncDotNet.S100.Cli.Commands;
@@ -8,7 +9,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// a derived class declares as a required or optional argument, and the
 /// options for reading it.
 /// </summary>
-internal abstract class DatasetOptionsSettings : CommandSettings
+internal abstract class DatasetOptionsSettings : CliSettings, IDebugSettings
 {
     /// <summary>The dataset path; the derived class declares its argument.</summary>
     public abstract string DatasetPath { get; init; }
@@ -17,7 +18,7 @@ internal abstract class DatasetOptionsSettings : CommandSettings
     protected string DatasetPathValue { get; set; } = string.Empty;
 
     [CommandOption("--debug")]
-    [Description("Show full stack traces on error, and surface host/Lua portrayal diagnostics on stderr.")]
+    [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
     public bool Debug { get; init; }
 
     [CommandOption("--no-updates")]

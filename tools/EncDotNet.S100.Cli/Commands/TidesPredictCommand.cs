@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S104.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Mcp.Tools.Tides;
@@ -21,7 +22,7 @@ internal sealed class TidesPredictCommand : AsyncCommand<TidesPredictCommand.Set
     /// <summary>The most series heights the table, CSV and JSON print.</summary>
     internal const int MaxPoints = 100_000;
 
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "[station]")]
         [Description("A station id (e.g. 9447130) or name (e.g. Seattle; a unique part of a name will do). Or use --near.")]

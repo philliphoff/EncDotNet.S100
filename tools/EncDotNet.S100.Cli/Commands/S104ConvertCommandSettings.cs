@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104.Writing;
@@ -17,7 +18,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// relative to (never guessed) and an optional constant or gridded offset to
 /// it, and the times and area to keep.
 /// </summary>
-internal sealed class S104ConvertCommandSettings : CommandSettings
+internal sealed class S104ConvertCommandSettings : CliSettings
 {
     /// <summary>The default <c>waterLevelTrendThreshold</c>, in metres per hour.</summary>
     internal const double DefaultTrendThreshold = S104ConversionOptions.DefaultTrendThreshold;

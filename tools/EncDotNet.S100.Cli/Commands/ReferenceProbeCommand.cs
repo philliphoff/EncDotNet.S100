@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using Spectre.Console;
@@ -17,7 +18,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class ReferenceProbeCommand : AsyncCommand<ReferenceProbeCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandOption("--spec <SPEC>")]
         [Description("The product specification whose bundled catalogues are probed. Only S-101 is supported.")]

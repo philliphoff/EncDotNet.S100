@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
@@ -23,7 +24,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </remarks>
 internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings, IDebugSettings
     {
         [CommandOption("--fleet <FILE>")]
         [Description("The fleet: a JSON fleet file or a CSV vessel table, as SoundCharts exports them. Its drafts, clearances and weather limits are used where a route has none.")]
@@ -61,7 +62,7 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
         public string Format { get; init; } = "markdown";
 
         [CommandOption("--debug")]
-        [Description("Show full stack traces on error.")]
+        [Description("Show full stack traces on error, and log at debug, as --verbose does.")]
         public bool Debug { get; init; }
 
         public override ValidationResult Validate()
@@ -92,7 +93,7 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
         {
             var fleets = FleetFiles.Read(settings.Fleet);
             var routes = FleetFiles.MatchRoutes(settings.Routes, fleets, DateTimeOffset.UtcNow, warnings);
-            WriteWarnings(warnings);
+            WriteWarnings(warnings, LogCategories.Fleet);
             if (routes.Count == 0)
             {
                 Console.Error.WriteLine($"No route in {settings.Routes} is for a vessel of the fleet.");
@@ -120,7 +121,7 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
             }
 
             string? problem = null;
-            var ais = settings.Sources.Length == 0 ? null : FleetAis.TryCreate(settings.Sources, out problem);
+            var ais = settings.Sources.Length == 0 ? null : FleetAis.TryCreate(settings.Sources, out problem, CliLog.Loggers);
             if (problem is not null)
             {
                 Console.Error.WriteLine(problem);
@@ -133,12 +134,11 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
             foreach (var (vessel, route) in routes)
             {
                 if (!fleet.Assign(vessel, route))
-                    Console.Error.WriteLine($"Skipped {route.Path}: the route has no leg.");
+                    CliLog.Warn(LogCategories.Fleet, $"Skipped {route.Path}: the route has no leg.");
             }
 
             var now = await fleet.ListenAsync(TimeSpan.FromSeconds(settings.WaitSeconds), cancellationToken).ConfigureAwait(false);
-            foreach (var warning in fleet.AisWarnings(now))
-                Console.Error.WriteLine(warning);
+            CliLog.Warn(LogCategories.Fleet, fleet.AisWarnings(now));
 
             var vessels = now.Fleets.SelectMany(f => f.Members).Select(m => m.Profile.Key).Distinct().ToList();
             var risks = await fleet.CheckRisksAsync(vessels, cancellationToken).ConfigureAwait(false);
@@ -228,10 +228,9 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
             .Replace("<", "&lt;", StringComparison.Ordinal)
             .ReplaceLineEndings(" ");
 
-    private static void WriteWarnings(List<string> warnings)
+    private static void WriteWarnings(List<string> warnings, string category = LogCategories.Datasets)
     {
-        foreach (var warning in warnings)
-            Console.Error.WriteLine(warning);
+        CliLog.Warn(category, warnings);
         warnings.Clear();
     }
 }

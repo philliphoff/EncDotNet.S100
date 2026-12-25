@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Cli.Commands;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
@@ -213,7 +214,7 @@ internal sealed class TileRenderSession : IDisposable
                 // their sibling S-101 updates; cells in an S-100 exchange set don't.
                 var resolved = DatasetInputResolver.Resolve(folder, [], null, settings.Only, skipped, out resolution);
                 foreach (var skip in skipped)
-                    Console.Error.WriteLine(skip.Warning);
+                    CliLog.Warn(LogCategories.Datasets, skip.Warning);
                 inputs = resolved
                     .Select(i => (i.Path, i.Spec, applyUpdates && !IsInsideExchangeSet(i.Path, folder)))
                     .ToList();
@@ -227,7 +228,7 @@ internal sealed class TileRenderSession : IDisposable
                 var exchangeSet = ExchangeSetLayerResolution.Resolve(settings.ExchangeSetSource!, only);
                 resolution = exchangeSet;
                 foreach (var warning in exchangeSet.Warnings)
-                    Console.Error.WriteLine(warning);
+                    CliLog.Warn(LogCategories.Datasets, warning);
                 skipped.AddRange(exchangeSet.Skipped);
                 inputs = exchangeSet.Layers.Select(l => (l.Path, l.Spec, false)).ToList();
             }
@@ -292,20 +293,20 @@ internal sealed class TileRenderSession : IDisposable
                 {
                     // In a folder, one unreadable dataset doesn't stop the rest.
                     var failed = SkippedDataset.FailedToOpen(Path.GetFullPath(path), spec, e.Message);
-                    Console.Error.WriteLine(failed.Warning);
+                    CliLog.Warn(LogCategories.Datasets, failed.Warning);
                     skipped.Add(failed);
                     continue;
                 }
 
                 if (processor.VersionAssessment?.IsWarning == true)
-                    Console.Error.WriteLine(processor.VersionAssessment.BuildMessage());
+                    CliLog.Warn(LogCategories.Datasets, processor.VersionAssessment.BuildMessage());
                 if (processor is not (IVectorPortrayalSource or ICoveragePortrayalSource))
                 {
                     (processor as IDisposable)?.Dispose();
                     if (folder is not null)
                     {
                         var untiled = SkippedDataset.NotTileable(Path.GetFullPath(path), spec);
-                        Console.Error.WriteLine(untiled.Warning);
+                        CliLog.Warn(LogCategories.Datasets, untiled.Warning);
                         skipped.Add(untiled);
                         continue;
                     }
@@ -346,7 +347,7 @@ internal sealed class TileRenderSession : IDisposable
             }
 
             if (outside > 0)
-                Console.Error.WriteLine($"Left out {outside} dataset(s) outside --bbox.");
+                CliLog.Warn(LogCategories.Datasets, $"Left out {outside} dataset(s) outside --bbox.");
 
             if (datasets.Count == 0 && outside > 0)
             {

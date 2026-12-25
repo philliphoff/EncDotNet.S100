@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Cli.Reference;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -23,7 +24,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class ReferenceExportCommand : AsyncCommand<ReferenceExportCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandOption("--spec <SPEC>")]
         [Description("The product specification, such as S-101. Defaults to S-101.")]

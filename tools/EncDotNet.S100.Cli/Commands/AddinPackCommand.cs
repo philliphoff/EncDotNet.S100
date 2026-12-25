@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -13,7 +14,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class AddinPackCommand : AsyncCommand<AddinPackCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "[PROJECT]")]
         [Description("The add-in's project file, or a folder with one project file (default: the current folder).")]

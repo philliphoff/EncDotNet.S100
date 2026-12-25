@@ -129,7 +129,7 @@ internal sealed class TileServer : IAsyncDisposable
 
         var prefix = token is null ? string.Empty : "/" + Uri.EscapeDataString(token);
         if (token is not null)
-            UseTokenPathBase(app, PathString.FromUriComponent(prefix), viewer);
+            ServeHost.UseTokenPathBase(app, PathString.FromUriComponent(prefix), redirectBare: viewer);
 
         // Routing runs after the token's path base is taken off the path, so
         // the routes below are the same with a token and without (issue #1575).
@@ -204,40 +204,6 @@ internal sealed class TileServer : IAsyncDisposable
 
         var bound = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First());
         return new TileServer(app, ServeHost.BaseUri(address, bound.Port, token));
-    }
-
-    /// <summary>
-    /// Serves every route under <paramref name="prefix"/>, <c>/{token}</c>: a
-    /// request under it continues with the token moved to its path base, so
-    /// links the page builds keep it; any other request but the health check
-    /// is not found. The prefix alone redirects to the page's slashed URL.
-    /// </summary>
-    private static void UseTokenPathBase(WebApplication app, PathString prefix, bool viewer)
-    {
-        app.Use((context, next) =>
-        {
-            var request = context.Request;
-            if (request.Path.StartsWithSegments(prefix, out var matched, out var rest))
-            {
-                if (!rest.HasValue && viewer)
-                {
-                    // The page loads its files relative to itself, so it's
-                    // served from the slashed URL.
-                    context.Response.Redirect(request.PathBase + prefix + "/" + request.QueryString);
-                    return Task.CompletedTask;
-                }
-
-                request.PathBase = request.PathBase.Add(matched);
-                request.Path = rest.HasValue ? rest : "/";
-                return next(context);
-            }
-
-            if (request.Path == ServeHost.HealthPath)
-                return next(context);
-
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            return Task.CompletedTask;
-        });
     }
 
     /// <summary>The suffix of a high-DPI tile's row in its URL (issue #1563): <c>{z}/{x}/{y}@2x.png</c>.</summary>

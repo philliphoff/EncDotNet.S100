@@ -48,7 +48,7 @@ public sealed class S101ConvertCommandTests : IDisposable
         var output = Path.Combine(_outputDir, "converted.000");
         var report = Path.Combine(_outputDir, "report.json");
 
-        var (exit, stdout) = Run(["s101", "convert", "--to", "s57", "-o", output, "--report", report, source]);
+        var (exit, stdout, _) = Run(["s101", "convert", "--to", "s57", "-o", output, "--report", report, source]);
 
         Assert.True(exit == 0, stdout);
         Assert.Contains("as S-57 3.1", stdout);
@@ -60,7 +60,7 @@ public sealed class S101ConvertCommandTests : IDisposable
         using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(report));
         Assert.Equal(document.FeatureRecords.Count, json.RootElement.GetProperty("featuresWritten").GetInt32());
 
-        var (infoExit, info) = Run(["info", output]);
+        var (infoExit, info, _) = Run(["info", output]);
         Assert.True(infoExit == 0, info);
         Assert.Contains("S-57", info);
     }
@@ -70,7 +70,7 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var output = Path.Combine(_outputDir, "converted.000");
 
-        var (exit, stdout) = Run(["s101", "convert", "-o", output, FixturePath(Cell)]);
+        var (exit, stdout, _) = Run(["s101", "convert", "-o", output, FixturePath(Cell)]);
 
         Assert.True(exit == 0, stdout);
         Assert.True(File.Exists(output));
@@ -81,7 +81,7 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var output = Path.Combine(_outputDir, "converted.000");
 
-        var (exit, stdout) = Run(["s101", "convert", "--to", "s57", "-o", output, FixturePath(Cell)]);
+        var (exit, stdout, _) = Run(["s101", "convert", "--to", "s57", "-o", output, FixturePath(Cell)]);
 
         Assert.Equal(0, exit);
         Assert.Contains("S-101 features read", stdout);
@@ -94,11 +94,11 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var output = Path.Combine(_outputDir, "converted.000");
 
-        var (exit, stdout) = Run(["s101", "convert", "--to", "s57", "-o", output, FixturePath(Cell)]);
+        var (exit, _, stderr) = Run(["s101", "convert", "--to", "s57", "-o", output, FixturePath(Cell)]);
 
         Assert.Equal(0, exit);
-        Assert.Contains("declares S-101 Edition 1.0", stdout);
-        Assert.Contains("S-65 Annex C converts Edition 2.0.0", stdout);
+        Assert.Contains("declares S-101 Edition 1.0", stderr);
+        Assert.Contains("S-65 Annex C converts Edition 2.0.0", stderr);
     }
 
     [Fact]
@@ -109,8 +109,8 @@ public sealed class S101ConvertCommandTests : IDisposable
         var s101 = Path.Combine(_outputDir, "US5MA1BO.s101.000");
         var s57 = Path.Combine(_outputDir, "US5MA1BO.000");
 
-        var (forwardExit, forward) = Run(["s57", "convert", "-o", s101, source]);
-        var (reverseExit, reverse) = Run(["s101", "convert", "--to", "s57", "-o", s57, s101]);
+        var (forwardExit, forward, _) = Run(["s57", "convert", "-o", s101, source]);
+        var (reverseExit, reverse, _) = Run(["s101", "convert", "--to", "s57", "-o", s57, s101]);
 
         Assert.True(forwardExit == 0, forward);
         Assert.True(reverseExit == 0, reverse);
@@ -134,7 +134,7 @@ public sealed class S101ConvertCommandTests : IDisposable
         var output = Path.Combine(_outputDir, "converted.000");
         var report = Path.Combine(_outputDir, "report.json");
 
-        var (exit, _) = Run([
+        var (exit, _, _) = Run([
             "s101", "convert", "--to", "s57", "-o", output, "--report", report,
             "--inform-separator", " | ", "--max-inform-length", "120", "--inform-length", "truncate",
             "--national-language", "fra", "--name-without-usage", "drop", "--no-optional-inform",
@@ -162,7 +162,7 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var root = Path.Combine(_outputDir, "set");
 
-        var (exit, stdout) = Run([
+        var (exit, stdout, _) = Run([
             "s101", "convert", "--to", "s57", "--exchange-set", "--cell-name", "AA5DS016", "-o", root, FixturePath(Cell)]);
 
         Assert.True(exit == 0, stdout);
@@ -205,11 +205,11 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var root = Path.Combine(_outputDir, "set");
 
-        var (exit, stdout) = Run(["s101", "convert", "--exchange-set", "-o", root, FixturePath(Cell)]);
+        var (exit, _, stderr) = Run(["s101", "convert", "--exchange-set", "-o", root, FixturePath(Cell)]);
 
         Assert.Equal(0, exit);
         Assert.True(File.Exists(Path.Combine(root, "ENC_ROOT", "101AA00DS0016", "101AA00DS0016.000")));
-        Assert.Contains("not an 8-character S-57 cell name", stdout);
+        Assert.Contains("not an 8-character S-57 cell name", stderr);
     }
 
     [Theory]
@@ -222,7 +222,7 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var output = Path.Combine(_outputDir, "converted.000");
 
-        var (exit, _) = Run(["s101", "convert", option, value, "-o", output, FixturePath(Cell)]);
+        var (exit, _, _) = Run(["s101", "convert", option, value, "-o", output, FixturePath(Cell)]);
 
         Assert.NotEqual(0, exit);
         Assert.False(File.Exists(output));
@@ -233,7 +233,7 @@ public sealed class S101ConvertCommandTests : IDisposable
     {
         var output = Path.Combine(_outputDir, "converted.000");
 
-        var (exit, _) = Run(["s101", "convert", "--to", "s57", "-o", output, "does-not-exist.000"]);
+        var (exit, _, _) = Run(["s101", "convert", "--to", "s57", "-o", output, "does-not-exist.000"]);
 
         Assert.NotEqual(0, exit);
         Assert.False(File.Exists(output));
@@ -242,7 +242,7 @@ public sealed class S101ConvertCommandTests : IDisposable
     [Fact]
     public void Convert_missing_output_option_returns_validation_error()
     {
-        var (exit, _) = Run(["s101", "convert", "--to", "s57", FixturePath(Cell)]);
+        var (exit, _, _) = Run(["s101", "convert", "--to", "s57", FixturePath(Cell)]);
 
         Assert.NotEqual(0, exit);
     }
@@ -253,7 +253,7 @@ public sealed class S101ConvertCommandTests : IDisposable
         var missingDir = Path.Combine(_outputDir, "missing");
         var output = Path.Combine(missingDir, "converted.000");
 
-        var (exit, _) = Run(["s101", "convert", "--to", "s57", "-o", output, FixturePath(Cell)]);
+        var (exit, _, _) = Run(["s101", "convert", "--to", "s57", "-o", output, FixturePath(Cell)]);
 
         Assert.NotEqual(0, exit);
         Assert.False(Directory.Exists(missingDir));
@@ -265,13 +265,13 @@ public sealed class S101ConvertCommandTests : IDisposable
         var output = Path.Combine(_outputDir, "converted.000");
         var report = Path.Combine(_outputDir, "missing", "report.json");
 
-        var (exit, _) = Run(["s101", "convert", "--to", "s57", "-o", output, "--report", report, FixturePath(Cell)]);
+        var (exit, _, _) = Run(["s101", "convert", "--to", "s57", "-o", output, "--report", report, FixturePath(Cell)]);
 
         Assert.NotEqual(0, exit);
         Assert.False(File.Exists(report));
     }
 
-    private static (int Exit, string Stdout) Run(string[] args)
+    private static (int Exit, string Stdout, string Stderr) Run(string[] args)
     {
         var writer = new StringWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
@@ -283,15 +283,19 @@ public sealed class S101ConvertCommandTests : IDisposable
         console.Profile.Width = 1000;
 
         var original = AnsiConsole.Console;
+        var originalError = Console.Error;
+        using var stderr = new StringWriter();
         AnsiConsole.Console = console;
+        Console.SetError(stderr);
         try
         {
             int exit = CliApp.Build(console: console).Run(args, TestContext.Current.CancellationToken);
-            return (exit, writer.ToString());
+            return (exit, writer.ToString(), stderr.ToString());
         }
         finally
         {
             AnsiConsole.Console = original;
+            Console.SetError(originalError);
         }
     }
 }

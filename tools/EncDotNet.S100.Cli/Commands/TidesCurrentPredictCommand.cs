@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S111.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Mcp.Tools.Tides;
@@ -19,7 +20,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class TidesCurrentPredictCommand : AsyncCommand<TidesCurrentPredictCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "[station]")]
         [Description("A current station id (e.g. PUG1701_33), a NOAA station id without its depth bin (PUG1701: the shallowest bin) or a name (e.g. Deception Pass). Or use --near.")]

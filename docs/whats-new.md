@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Logging options on every `s100` command.** `--log-level`, `--verbose` and
+  `--log-format` work on every command, not only the serve commands. Warnings,
+  such as a dataset that's left out, are log entries on standard error: they
+  start with `warn:` and a category, and `--log-level error` hides them. The
+  `convert` and `feed export` warnings used to go to standard output. `--debug`
+  also logs at `debug`, and portrayal and Lua diagnostics are in the
+  `S100.Diagnostics` category. See [Logs](cli.md#logs).
+- **Log and request metrics export from `s100`.** With
+  `OTEL_EXPORTER_OTLP_ENDPOINT` set, `s100` exports its log over OTLP too, at the
+  level the log options set and with access tokens masked. The serve commands
+  export ASP.NET Core's `http.server.request.duration` and
+  `http.server.active_requests` metrics. See [Telemetry](cli.md#telemetry).
 - **Request logs for the serve commands.** `s100 tiles serve`, `feed serve` and
   `mcp serve --transport http` log each HTTP request, and the web server's
   warnings and errors. `--log-level`, `--verbose` and `--log-format`, or

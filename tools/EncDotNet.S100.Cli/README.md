@@ -169,7 +169,11 @@ flushes its spans. `CliTelemetry.CommandScope` is the Spectre interceptor that
 names the span after the resolved command and tags its key options. Commands
 start their own spans from `CliTelemetry.ActivitySource`; `s57 convert` and
 `validate` do. With nothing configured no provider is built, so
-`StartActivity` returns `null` and a run pays nothing. For the variables, see
+`StartActivity` returns `null` and a run pays nothing. `LoggingInterceptor` adds
+the log exporters to the command's `CliLoggerFactory`, so its levels and token
+masking apply to them, and `CliTelemetry` subscribes to ASP.NET Core's request
+metrics. Those report a route's template, so keep the access token out of it:
+use `ServeHost.UseTokenPathBase`. For the variables, see
 [Telemetry](../../docs/cli.md#telemetry).
 
 ## Add or change a command
@@ -209,9 +213,18 @@ When you write a command:
   goes to standard output and only warnings and errors to standard error:
   container platforms such as Azure Container Apps log standard error as
   errors.
-- In a serve command, log what happens while it runs through the
-  `CliLoggerFactory` in `Infrastructure/Logging`, under a category in
-  `LogCategories`, and pass the factory to the server. It masks the access
-  token in every entry. Don't log a client's address: `RequestLogging` adds it
+- Derive the settings class from `CliSettings`, which has the logging options;
+  a test checks that each one does. If the command has `--debug`, implement
+  `IDebugSettings` too. `LoggingInterceptor` creates the command's loggers
+  before it runs.
+- Log warnings with `CliLog.Warn`, under a category in `LogCategories`, not
+  with `Console.Error`. Write directly only what the user asked for: the
+  result, a summary or progress of the work, and the error that ends the
+  command. Library code that takes an `ILoggerFactory` gets `CliLog.Loggers`,
+  and what libraries write to `System.Diagnostics.Trace` is logged under
+  `S100.Diagnostics`.
+- In a serve command, override `LogDestination`, log what happens while it
+  runs, and pass `CliLog.Loggers` to the server. It masks the access token,
+  given to `Redact`, in every entry. Don't log a client's address: `RequestLogging` adds it
   to the request entry when the user asks for it. See
   [Logs](../../docs/cli.md#logs).

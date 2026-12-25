@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Tiles;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Rendering.Scene;
@@ -75,7 +74,6 @@ internal sealed class TilesExportCommand : Command<TilesExportCommand.Settings>
 
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         try
         {
             // Every chart cell is drawn into each zoom level's composite, so the

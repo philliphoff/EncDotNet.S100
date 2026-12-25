@@ -8,6 +8,7 @@ using EncDotNet.S100.Addins.Protocol.Position.V1;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
@@ -23,7 +24,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class AddinProbeCommand : AsyncCommand<AddinProbeCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "<TARGET>")]
         [Description("An add-in folder (one with an addin.json, or a folder of add-in folders), or a running add-in's address, such as http://127.0.0.1:5000.")]

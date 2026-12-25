@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
@@ -174,8 +175,9 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 
         if (target == S57TranslationTarget.S401)
         {
-            AnsiConsole.MarkupLineInterpolated(
-                $"[yellow]Warning:[/] the cell does not declare the inland ENC product specification (DSID PRSP = 10); writing {target.Spec} as requested by --target. Maritime content without an S-401 equivalent is dropped.");
+            CliLog.Warn(
+                LogCategories.Convert,
+                $"The cell does not declare the inland ENC product specification (DSID PRSP = 10); writing {target.Spec} as requested by --target. Maritime content without an S-401 equivalent is dropped.");
         }
         else
         {

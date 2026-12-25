@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure.Feeds;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -14,7 +15,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 internal sealed class FeedExportCommand : AsyncCommand<FeedExportCommand.Settings>
 {
-    internal sealed class Settings : CommandSettings
+    internal sealed class Settings : CliSettings
     {
         [CommandArgument(0, "<path>")]
         [Description("A folder (scanned recursively), an exchange set (folder, CATALOG.XML, CATALOG.031 or .zip), or a single dataset.")]
@@ -48,9 +49,9 @@ internal sealed class FeedExportCommand : AsyncCommand<FeedExportCommand.Setting
 
         var problems = publisher.Diagnostics.Where(d => d.Severity != Collections.IndexDiagnosticSeverity.Info).ToArray();
         foreach (var diagnostic in problems.Take(5))
-            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(diagnostic.Message)}[/] [grey]{Markup.Escape(diagnostic.Path ?? string.Empty)}[/]");
+            CliLog.Warn(LogCategories.Feed, diagnostic.Path is null ? diagnostic.Message : $"{diagnostic.Message} {diagnostic.Path}");
         if (problems.Length > 5)
-            AnsiConsole.MarkupLine(string.Create(CultureInfo.CurrentCulture, $"[yellow]…and {problems.Length - 5:N0} more problem(s).[/]"));
+            CliLog.Warn(LogCategories.Feed, string.Create(CultureInfo.CurrentCulture, $"…and {problems.Length - 5:N0} more problem(s)."));
 
         var output = System.IO.Path.GetFullPath(settings.Output);
         var result = await FeedExporter.ExportAsync(

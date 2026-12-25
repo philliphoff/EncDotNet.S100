@@ -3,7 +3,9 @@ using System.Diagnostics.Metrics;
 using EncDotNet.S100.Cli.Commands;
 using EncDotNet.S100.Diagnostics;
 using EncDotNet.S100.Diagnostics.Export;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -13,7 +15,8 @@ namespace EncDotNet.S100.Cli.Infrastructure;
 
 /// <summary>
 /// Opt-in OpenTelemetry for one <c>s100</c> run (issue #1909): exports the
-/// <c>EncDotNet.S100.*</c> traces and metrics through whichever exporters the
+/// <c>EncDotNet.S100.*</c> traces and metrics, the command's log and, for a
+/// serve command, ASP.NET Core's HTTP metrics through whichever exporters the
 /// environment turns on (<see cref="TelemetryExportOptions"/>), and flushes
 /// them when the run ends.
 /// </summary>
@@ -51,21 +54,32 @@ internal sealed class CliTelemetry : IDisposable
         unit: "ms",
         description: "Wall-clock duration of one s100 command.");
 
+    /// <summary>
+    /// ASP.NET Core's meter for requests: <c>http.server.request.duration</c>
+    /// and <c>http.server.active_requests</c>. Its tags have the route's
+    /// template, not the path or the client's address.
+    /// </summary>
+    private const string HttpServerMeter = "Microsoft.AspNetCore.Hosting";
+
+    private readonly Action<ILoggingBuilder>? _addLogExport;
     private readonly TracerProvider? _tracerProvider;
     private readonly MeterProvider? _meterProvider;
     private readonly Func<string, string?> _getEnvironmentVariable;
     private readonly EventHandler? _processExit;
+    private ILoggerFactory? _loggers;
     private int _disposed;
 
     private CliTelemetry(
         TracerProvider? tracerProvider,
         MeterProvider? meterProvider,
-        Func<string, string?> getEnvironmentVariable)
+        Func<string, string?> getEnvironmentVariable,
+        Action<ILoggingBuilder>? addLogExport = null)
     {
+        _addLogExport = addLogExport;
         _tracerProvider = tracerProvider;
         _meterProvider = meterProvider;
         _getEnvironmentVariable = getEnvironmentVariable;
-        if (tracerProvider is not null || meterProvider is not null)
+        if (tracerProvider is not null || meterProvider is not null || addLogExport is not null)
         {
             // A last-chance flush for a run that ends without returning through
             // CliRunner, such as a SIGTERM to a serve command.
@@ -74,8 +88,30 @@ internal sealed class CliTelemetry : IDisposable
         }
     }
 
-    /// <summary>Whether any exporter is on, so spans are recorded.</summary>
+    /// <summary>Whether traces or metrics are exported, so commands are recorded.</summary>
     public bool IsEnabled => _tracerProvider is not null || _meterProvider is not null;
+
+    /// <summary>Whether the command's log is exported.</summary>
+    public bool ExportsLogs => _addLogExport is not null;
+
+    /// <summary>
+    /// Adds the log exporters to a command's loggers, whose levels and masking
+    /// apply to what's exported.
+    /// </summary>
+    /// <param name="builder">The logging builder.</param>
+    public void AddLogExport(ILoggingBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        _addLogExport?.Invoke(builder);
+    }
+
+    /// <summary>Disposes <paramref name="loggers"/> with this, which sends the entries still queued for export.</summary>
+    /// <param name="loggers">The command's loggers.</param>
+    public void FlushOnDispose(ILoggerFactory loggers)
+    {
+        ArgumentNullException.ThrowIfNull(loggers);
+        _loggers = loggers;
+    }
 
     /// <summary>
     /// Builds the providers the environment asks for, or none.
@@ -93,7 +129,7 @@ internal sealed class CliTelemetry : IDisposable
         ArgumentNullException.ThrowIfNull(standardError);
 
         var options = TelemetryExportOptions.FromEnvironment(DefaultServiceName, getEnvironmentVariable);
-        if (!options.ExportsTraces && !options.ExportsMetrics)
+        if (!options.ExportsTraces && !options.ExportsMetrics && !options.ExportsLogs)
         {
             return new CliTelemetry(null, null, getEnvironmentVariable);
         }
@@ -112,9 +148,19 @@ internal sealed class CliTelemetry : IDisposable
     private static CliTelemetry Build(
         TelemetryExportOptions options, string serviceVersion, Func<string, string?> getEnvironmentVariable)
     {
-
         var resource = ResourceBuilder.CreateDefault()
             .AddService(serviceName: options.ServiceName, serviceVersion: serviceVersion);
+
+        Action<ILoggingBuilder>? addLogExport = options.ExportsLogs
+            ? builder => builder.AddOpenTelemetry(logging =>
+            {
+                logging.SetResourceBuilder(resource);
+                logging.IncludeFormattedMessage = true;
+                logging.IncludeScopes = true;
+                logging.ParseStateValues = true;
+                logging.AddS100Exporters(options);
+            })
+            : null;
 
         // The default parent-based sampler keeps a caller's sampling decision
         // (TRACEPARENT's sampled flag) and honours OTEL_TRACES_SAMPLER.
@@ -131,10 +177,11 @@ internal sealed class CliTelemetry : IDisposable
                 ? Sdk.CreateMeterProviderBuilder()
                     .SetResourceBuilder(resource)
                     .AddMeter(TelemetryExportOptions.SourceWildcard)
+                    .AddMeter(HttpServerMeter)
                     .AddS100Exporters(options)
                     .Build()
                 : null;
-            return new CliTelemetry(tracerProvider, meterProvider, getEnvironmentVariable);
+            return new CliTelemetry(tracerProvider, meterProvider, getEnvironmentVariable, addLogExport);
         }
         catch
         {
@@ -207,6 +254,7 @@ internal sealed class CliTelemetry : IDisposable
         {
             AppDomain.CurrentDomain.ProcessExit -= _processExit;
         }
+        _loggers?.Dispose();
         _tracerProvider?.Dispose();
         _meterProvider?.Dispose();
     }

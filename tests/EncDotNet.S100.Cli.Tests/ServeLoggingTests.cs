@@ -26,7 +26,7 @@ public sealed class ServeLoggingTests : IDisposable
     private static string? NoEnvironment(string name) => null;
 
     private static LogOptions Options(string[] levels, bool verbose = false, string? format = null, string? variable = null) =>
-        LogOptions.ForServer(levels, verbose, format, name => name == LogOptions.LevelVariable ? variable : null);
+        LogOptions.Create(LogDestination.Server, levels, verbose, format, name => name == LogOptions.LevelVariable ? variable : null);
 
     /// <summary>A factory with the levels of <paramref name="options"/> whose entries go to <paramref name="entries"/>.</summary>
     private static CliLoggerFactory Capture(LogOptions options, EntryList entries) =>
@@ -87,12 +87,10 @@ public sealed class ServeLoggingTests : IDisposable
     [InlineData("S100.*.*=debug")]
     public void A_bad_level_is_refused_naming_where_it_came_from(string value)
     {
-        var option = LogOptions.Validate([value], null, NoEnvironment);
-        Assert.False(option.Successful);
+        var option = Assert.Throws<FormatException>(() => Options([value]));
         Assert.StartsWith("--log-level:", option.Message, StringComparison.Ordinal);
 
-        var variable = LogOptions.Validate([], null, name => name == LogOptions.LevelVariable ? value : null);
-        Assert.False(variable.Successful);
+        var variable = Assert.Throws<FormatException>(() => Options([], variable: value));
         Assert.StartsWith("S100_LOG_LEVEL:", variable.Message, StringComparison.Ordinal);
     }
 
@@ -101,10 +99,10 @@ public sealed class ServeLoggingTests : IDisposable
     {
         string? Json(string name) => name == LogOptions.FormatVariable ? "json" : null;
 
-        Assert.False(LogOptions.ForServer([], false, null, NoEnvironment).Json);
-        Assert.True(LogOptions.ForServer([], false, null, Json).Json);
-        Assert.False(LogOptions.ForServer([], false, "TEXT", Json).Json);
-        Assert.False(LogOptions.Validate([], "xml", NoEnvironment).Successful);
+        Assert.False(LogOptions.Create(LogDestination.Server, [], false, null, NoEnvironment).Json);
+        Assert.True(LogOptions.Create(LogDestination.Server, [], false, null, Json).Json);
+        Assert.False(LogOptions.Create(LogDestination.Server, [], false, "TEXT", Json).Json);
+        Assert.Throws<FormatException>(() => Options([], format: "xml"));
     }
 
     [Theory]
@@ -256,7 +254,7 @@ public sealed class ServeLoggingTests : IDisposable
         Console.SetError(stderr);
         try
         {
-            using (var loggers = CliLoggerFactory.Create(Options([], format: format), standardErrorOnly))
+            using (var loggers = CliLoggerFactory.Create(Options([], format: format), standardErrorOnly ? LogDestination.ProtocolServer : LogDestination.Server))
             {
                 var logger = loggers.CreateLogger(LogCategories.Tiles);
                 logger.LogInformation("Serving {Name}", "one");
