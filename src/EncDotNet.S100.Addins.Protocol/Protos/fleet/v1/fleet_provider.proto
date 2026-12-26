@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.fleet.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Fleet.V1";
+
+// Fleet provider capability service ("fleet.provider.v1"). Supplies externally
+// managed fleet definitions, vessel static/operational profiles, and optional
+// voyage route assignments from fleet management systems or enterprise feeds.
+service FleetProvider {
+  // Returns provider metadata and sync capabilities. The host asks before
+  // opening a stream, without options, so answer even when disconnected.
+  rpc GetCapabilities(GetFleetCapabilitiesRequest) returns (FleetProviderCapabilities);
+
+  // Bi-directional subscription stream. The host sends Subscribe first and may
+  // send Refresh commands later; the provider streams full snapshots,
+  // incremental updates, and status changes until the host cancels the call.
+  rpc Stream(stream FleetClientCommand) returns (stream FleetServerEvent);
+}
+
+message GetFleetCapabilitiesRequest {}
+
+message FleetProviderCapabilities {
+  // Human-readable name of the fleet provider or upstream system.
+  string provider_name = 1;
+  // Set when the fleet data is synthetic, for a demonstration or a test.
+  bool is_simulated = 2;
+  // Whether this provider can supply planned voyage route assignments.
+  bool supports_voyage_routes = 3;
+  // Whether this provider honours on-demand FleetRefreshRequest commands.
+  bool supports_refresh_command = 4;
+  // Suggested sync interval in seconds; 0 means no recommendation.
+  int32 recommended_sync_interval_seconds = 5;
+}
+
+message FleetClientCommand {
+  oneof command {
+    FleetSubscribeRequest subscribe = 1;
+    FleetRefreshRequest refresh = 2;
+  }
+}
+
+message FleetSubscribeRequest {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+}
+
+// Asks the provider to re-sync from its upstream source and publish updated
+// fleet and voyage state.
+message FleetRefreshRequest {
+  // Optional human-readable reason (for example "user" or "scheduled").
+  string reason = 1;
+}
+
+message FleetServerEvent {
+  // When true, fleets and voyages replace the host's entire state for this
+  // provider. When false, entries are merged incrementally and removals are
+  // applied by id/vessel key.
+  bool is_full_snapshot = 1;
+  // Fleets to upsert (or the full set when is_full_snapshot is true).
+  repeated FleetDefinitionProto fleets = 2;
+  // Fleet ids removed since the previous update (ignored on full snapshots).
+  repeated string removed_fleet_ids = 3;
+  // Voyage assignments to upsert (or the full set when is_full_snapshot is true).
+  repeated FleetVoyageAssignmentProto voyages = 4;
+  // Vessel keys whose voyage assignments were cleared (ignored on full snapshots).
+  repeated string removed_voyage_vessel_keys = 5;
+  // Stream status update, if any.
+  optional FleetStreamStatusProto status = 6;
+}
+
+message FleetDefinitionProto {
+  // Stable unique identifier for this fleet (up to 128 characters).
+  string id = 1;
+  // Display name of the fleet (up to 200 characters).
+  string name = 2;
+  // Optional short label or abbreviation for compact UI badges.
+  string short_label = 3;
+  // Optional logical colour key used by presentation layers.
+  string colour_key = 4;
+  // Managed vessels belonging to this fleet.
+  repeated FleetVesselProfileProto vessels = 5;
+}
+
+message FleetVesselProfileProto {
+  // Validated 7-digit IMO ship identification number, when known.
+  optional int32 imo = 1;
+  // Currently bound AIS Maritime Mobile Service Identity, when known.
+  optional int32 bound_mmsi = 2;
+  // Vessel name.
+  string name = 3;
+  // Radio call sign.
+  string call_sign = 4;
+  // ITU-R M.1371-5 Table 53 ship type code (0..99), when known.
+  optional int32 ship_type = 5;
+  // Overall length (LOA) in metres.
+  optional double length_overall_m = 6;
+  // Extreme breadth (beam) in metres.
+  optional double beam_m = 7;
+  // Static design or operational draught in metres.
+  optional double design_draught_m = 8;
+  // Hydrodynamic squat allowance in metres.
+  optional double squat_allowance_m = 9;
+  // Required minimum under-keel clearance (UKC) in metres.
+  optional double required_ukc_m = 10;
+  // Air draft from waterline to highest mast or structure in metres.
+  optional double air_draft_m = 11;
+  // Required minimum vertical clearance margin (air gap) in metres.
+  optional double required_air_gap_m = 12;
+  // Maximum operational wind speed limit in metres per second.
+  optional double max_wind_mps = 13;
+  // Maximum operational significant wave height limit in metres.
+  optional double max_wave_m = 14;
+  // Free-form operator notes for this vessel.
+  string notes = 15;
+  // Arbitrary key/value metadata.
+  map<string, string> metadata = 16;
+}
+
+message FleetVoyageAssignmentProto {
+  // Durable vessel key (for example "imo:9074729" or "mmsi:366999111").
+  string vessel_key = 1;
+  // Stable identifier for the planned route or voyage.
+  string route_id = 2;
+  // Optional human-readable route name.
+  string route_name = 3;
+  // Ordered planned waypoints defining the route legs.
+  repeated FleetWaypointProto waypoints = 4;
+  // Optional raw IEC 61174 RTZ XML route document.
+  optional string rtz_xml = 5;
+  // Optional raw IHO S-421 route plan payload.
+  optional bytes s421_payload = 6;
+}
+
+message FleetWaypointProto {
+  // WGS-84 latitude in decimal degrees (-90 to 90).
+  double latitude = 1;
+  // WGS-84 longitude in decimal degrees (-180 to 180).
+  double longitude = 2;
+  // Optional waypoint name.
+  string name = 3;
+  // Optional planned speed over ground for the leg ending at this waypoint, in knots.
+  optional double planned_speed_kn = 4;
+  // Optional planned UTC arrival time at this waypoint, in Unix milliseconds.
+  optional int64 planned_eta_unix_ms = 5;
+  // Optional port cross-track distance limit for the leg ending at this waypoint, in metres.
+  optional double leg_xtd_port_m = 6;
+  // Optional starboard cross-track distance limit for the leg ending at this waypoint, in metres.
+  optional double leg_xtd_stbd_m = 7;
+}
+
+enum FleetStreamState {
+  FLEET_STREAM_STATE_UNKNOWN = 0;
+  // Connecting to the upstream fleet management system.
+  FLEET_STREAM_STATE_CONNECTING = 1;
+  // Fetching or applying a fleet sync.
+  FLEET_STREAM_STATE_SYNCING = 2;
+  // Synchronised with the upstream fleet source.
+  FLEET_STREAM_STATE_SYNCED = 3;
+  // Upstream source cannot be reached or returned an error; message says why.
+  FLEET_STREAM_STATE_ERROR = 4;
+}
+
+message FleetStreamStatusProto {
+  FleetStreamState state = 1;
+  string message = 2;
+  // When the provider last completed a sync, in Unix milliseconds.
+  optional int64 last_synced_unix_ms = 3;
+}

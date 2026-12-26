@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>gRPC fleet add-in adapter (AddinFleetFeed): keeps a fleet.provider.v1 add-in or endpoint running, validates and merges full and incremental fleet and voyage snapshots, and sends refresh requests. Not for navigation.</Description>
+    <PackageTags>S-100;addins;gRPC;fleet;voyage;vessels;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>

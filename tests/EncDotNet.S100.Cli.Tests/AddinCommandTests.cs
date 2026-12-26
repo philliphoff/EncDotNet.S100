@@ -90,6 +90,22 @@ public sealed class AddinCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Probe_reads_fleet_provider_messages_as_json_lines()
+    {
+        var folder = SampleFolder("EncDotNet.S100.Addins.Fleet.Sample");
+
+        var (exit, stdout, stderr) = await RunAsync(["addin", "probe", folder, "--capability", "fleet", "--count", "2", "--option", "IntervalMs=50"]);
+
+        Assert.Equal(0, exit);
+        var lines = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.Equal(2, lines.Length);
+        Assert.All(lines, line => JsonDocument.Parse(line).Dispose());
+        Assert.Contains(lines, line => line.Contains("\"fleets\"", StringComparison.Ordinal));
+        Assert.Contains("sample.fleet.managed 1.0.0: fleet.provider.v1", stderr);
+        Assert.Contains("Capabilities: {", stderr);
+    }
+
+    [Fact]
     public async Task Probe_refuses_a_capability_the_addin_doesnt_offer()
     {
         var (exit, _, stderr) = await RunAsync(["addin", "probe", SampleFolder(), "--capability", "sonar", "--timeout", "15"]);
@@ -112,6 +128,8 @@ public sealed class AddinCommandTests : IDisposable
     [InlineData("position", new[] { "ais.provider.v1", "position.provider.v1" }, "position.provider.v1")]
     [InlineData("SONAR.provider.v1", new[] { "sonar.provider.v1" }, "sonar.provider.v1")]
     [InlineData("alerts", new[] { "sonar.provider.v1", "alerts.provider.v1" }, "alerts.provider.v1")]
+    [InlineData("fleet", new[] { "ais.provider.v1", "fleet.provider.v1" }, "fleet.provider.v1")]
+    [InlineData("FLEET.provider.v1", new[] { "fleet.provider.v1" }, "fleet.provider.v1")]
     [InlineData(null, new[] { "ais.provider.v1", "position.provider.v1" }, null)]
     [InlineData(null, new[] { "weather.provider.v1" }, null)]
     [InlineData("weather", new[] { "ais.provider.v1" }, null)]
@@ -235,10 +253,9 @@ public sealed class AddinCommandTests : IDisposable
         File.WriteAllText(Path.Combine(target, "addin.json"), manifest.ToJsonString());
     }
 
-    /// <summary>The sample AIS add-in's build output, which the build gives an addin.json.</summary>
-    private static string SampleFolder()
+    /// <summary>A sample add-in's build output, which the build gives an addin.json.</summary>
+    private static string SampleFolder(string sample = "EncDotNet.S100.Addins.Ais.Sample")
     {
-        const string sample = "EncDotNet.S100.Addins.Ais.Sample";
         var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name ?? "Release";
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

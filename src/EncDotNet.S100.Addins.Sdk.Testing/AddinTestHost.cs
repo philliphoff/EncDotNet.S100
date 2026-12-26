@@ -222,6 +222,10 @@ public sealed class AddinTestHost : IAsyncDisposable
     /// <returns>The client.</returns>
     public AlertsTestClient CreateAlertsClient() => new(Channel);
 
+    /// <summary>Creates a client for the add-in's <c>fleet.provider.v1</c> service.</summary>
+    /// <returns>The client.</returns>
+    public FleetTestClient CreateFleetClient() => new(Channel);
+
     /// <summary>
     /// Closes a child process's standard input, as the host does when it no
     /// longer wants the add-in, and waits for the process to exit.

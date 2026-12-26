@@ -196,6 +196,28 @@ the host shows.
 - When the call ends, the host clears every alert of the add-in, and tries
   again after a wait of 1 s that doubles each time, up to 30 s.
 
+### fleet.provider.v1
+
+`encdotnet.s100.addins.fleet.v1.FleetProvider`, in `fleet/v1/fleet_provider.proto`.
+A fleet provider supplies externally managed fleet definitions, vessel profiles,
+and optional voyage route assignments.
+
+- `GetCapabilities` answers without options, before every `Stream`, and names
+  the provider in `provider_name`.
+- The first command of `Stream` must be `subscribe`. Otherwise the call ends
+  with `INVALID_ARGUMENT`.
+- The first message of `Stream` carries a status.
+- A full snapshot (`is_full_snapshot = true`) replaces the host's fleets and
+  voyages for this provider; an incremental event (`is_full_snapshot = false`)
+  applies removals then upserts.
+- Each fleet has an `id` of at most 128 characters and a `name` of at most 200
+  characters. Each vessel specifies a valid 7-digit IMO number, a positive MMSI,
+  or both, with non-negative finite SI dimensions and operational limits.
+- Each voyage specifies a canonical `vessel_key` (`imo:<7 digits>` or
+  `mmsi:<digits>`), a `route_id`, and either structured WGS-84 waypoints, an
+  RTZ XML payload, or an S-421 payload.
+- A `refresh` command doesn't end the call.
+
 ## Host services
 
 An add-in can read SoundCharts' context, such as own ship, through the host

@@ -13,6 +13,7 @@ public sealed class GeneratedAddinManifestTests
     [Theory]
     [InlineData("EncDotNet.S100.Addins.Ais.Sample", "sample.ais.simulator", AddinCapabilities.AisProviderV1)]
     [InlineData("EncDotNet.S100.Addins.Sonar.Sample", "sample.sonar.seabed", AddinCapabilities.SonarProviderV1)]
+    [InlineData("EncDotNet.S100.Addins.Fleet.Sample", "sample.fleet.managed", AddinCapabilities.FleetProviderV1)]
     public async Task The_host_discovers_and_starts_a_sample_from_its_generated_addin_json(string sample, string id, string capability)
     {
         var folder = Path.GetDirectoryName(OutOfProcGrpcAisAddinTests.FindSampleAddinDll(sample));
