@@ -245,4 +245,80 @@ public class S124NavigationalWarningTests
         Assert.Throws<ArgumentNullException>(() =>
             S124NavigationalWarning.From(null!, out _));
     }
+
+    [Fact]
+    public void From_PreservesPolygonInteriorRingsOnPartAndAffectedArea()
+    {
+        const string gml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <S124:Dataset gml:id="DS_HOLE"
+                xmlns:S124="http://www.iho.int/S124/2.0"
+                xmlns:S100="http://www.iho.int/s100gml/5.0"
+                xmlns:gml="http://www.opengis.net/gml/3.2"
+                xmlns:xlink="http://www.w3.org/1999/xlink">
+                <gml:boundedBy>
+                    <gml:Envelope srsName="EPSG:4326">
+                        <gml:lowerCorner>50 0</gml:lowerCorner>
+                        <gml:upperCorner>54 4</gml:upperCorner>
+                    </gml:Envelope>
+                </gml:boundedBy>
+                <S124:members>
+                    <S124:NavwarnPart gml:id="P1">
+                        <S124:restriction>7</S124:restriction>
+                        <S124:geometry>
+                            <S100:surfaceProperty>
+                                <gml:Polygon srsName="EPSG:4326">
+                                    <gml:exterior>
+                                        <gml:LinearRing>
+                                            <gml:posList>50 0 50 4 54 4 54 0 50 0</gml:posList>
+                                        </gml:LinearRing>
+                                    </gml:exterior>
+                                    <gml:interior>
+                                        <gml:LinearRing>
+                                            <gml:posList>51 1 53 1 53 3 51 3 51 1</gml:posList>
+                                        </gml:LinearRing>
+                                    </gml:interior>
+                                </gml:Polygon>
+                            </S100:surfaceProperty>
+                        </S124:geometry>
+                        <S124:affects xlink:href="#AA1"/>
+                    </S124:NavwarnPart>
+                    <S124:NavwarnAreaAffected gml:id="AA1">
+                        <S124:restriction>14</S124:restriction>
+                        <S124:geometry>
+                            <S100:surfaceProperty>
+                                <gml:Polygon srsName="EPSG:4326">
+                                    <gml:exterior>
+                                        <gml:LinearRing>
+                                            <gml:posList>50 0 50 4 54 4 54 0 50 0</gml:posList>
+                                        </gml:LinearRing>
+                                    </gml:exterior>
+                                    <gml:interior>
+                                        <gml:LinearRing>
+                                            <gml:posList>51.5 1.5 52.5 1.5 52.5 2.5 51.5 2.5 51.5 1.5</gml:posList>
+                                        </gml:LinearRing>
+                                    </gml:interior>
+                                </gml:Polygon>
+                            </S100:surfaceProperty>
+                        </S124:geometry>
+                    </S124:NavwarnAreaAffected>
+                </S124:members>
+            </S124:Dataset>
+            """;
+
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(gml));
+        var warning = S124NavigationalWarning.From(S124Dataset.Open(stream), out var diagnostics);
+
+        Assert.Empty(diagnostics);
+        var part = Assert.Single(warning.Parts);
+        Assert.Equal(S124GeometryKind.Surface, part.GeometryKind);
+        var partHole = Assert.Single(part.InteriorRings);
+        Assert.Equal(5, partHole.Count);
+        Assert.Equal(new GeoPosition(51, 1), partHole[0]);
+
+        var affected = Assert.Single(part.AffectedAreas);
+        var areaHole = Assert.Single(affected.InteriorRings);
+        Assert.Equal(5, areaHole.Count);
+        Assert.Equal(new GeoPosition(51.5, 1.5), areaHole[0]);
+    }
 }

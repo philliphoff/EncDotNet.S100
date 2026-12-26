@@ -242,14 +242,16 @@ internal sealed class CatalogRouteAreaSource : IRouteAreaSource
                 }
 
                 RouteAreaKind kind;
-                int? restriction, category, iucn = null;
+                IReadOnlyList<int> restrictions;
+                IReadOnlyList<int> categories;
+                int? iucn = null;
                 switch (feature)
                 {
                     case S122MarineProtectedArea mpa:
-                        (kind, restriction, category, iucn) = (RouteAreaKind.MarineProtectedArea, mpa.Restriction, mpa.CategoryOfRestrictedArea, mpa.CategoryOfMarineProtectedArea);
+                        (kind, restrictions, categories, iucn) = (RouteAreaKind.MarineProtectedArea, mpa.Restrictions, mpa.CategoriesOfRestrictedArea, mpa.CategoryOfMarineProtectedArea);
                         break;
                     case S122RestrictedArea restricted:
-                        (kind, restriction, category) = (RouteAreaKind.RestrictedArea, restricted.Restriction, restricted.CategoryOfRestrictedArea);
+                        (kind, restrictions, categories) = (RouteAreaKind.RestrictedArea, restricted.Restrictions, restricted.CategoriesOfRestrictedArea);
                         break;
                     default:
                         continue;
@@ -263,8 +265,8 @@ internal sealed class CatalogRouteAreaSource : IRouteAreaSource
                     new RouteFindingFeature(dataset.Id.Value, surface.Id))
                 {
                     Name = surface.FeatureName,
-                    Restrictions = restriction is { } code ? [code] : [],
-                    Categories = category is { } cat ? [cat] : [],
+                    Restrictions = restrictions,
+                    Categories = categories,
                     CategoryOfMarineProtectedArea = iucn,
                     FixedDateRange = surface.FixedDateRange is { } f ? new RouteAreaDateRange(f.DateStart, f.DateEnd) : null,
                     PeriodicDateRanges = surface.PeriodicDateRanges.Select(p => new RouteAreaDateRange(p.DateStart, p.DateEnd)).ToList(),

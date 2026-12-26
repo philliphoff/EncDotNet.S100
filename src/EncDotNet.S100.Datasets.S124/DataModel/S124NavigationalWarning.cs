@@ -288,7 +288,7 @@ public sealed class S124NavigationalWarning
                 : null;
         }
 
-        var (kind, coords) = ProjectGeometry(f);
+        var (kind, coords, interiorRings) = ProjectGeometry(f);
 
         // Resolve associated areas and text placements via xlinks.
         var areas = new List<S124AffectedArea>();
@@ -323,6 +323,7 @@ public sealed class S124NavigationalWarning
             TextPlacements = texts,
             GeometryKind = kind,
             Coordinates = coords,
+            InteriorRings = interiorRings,
             ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes, "restriction", "category"),
         };
     }
@@ -364,13 +365,14 @@ public sealed class S124NavigationalWarning
 
     private static S124AffectedArea ProjectAffectedArea(S124Feature f, ProjectionContext ctx)
     {
-        var (kind, coords) = ProjectGeometry(f);
+        var (kind, coords, interiorRings) = ProjectGeometry(f);
         return new S124AffectedArea
         {
             Id = f.Id,
             Restriction = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("restriction"), ctx, f.Id, "restriction"),
             GeometryKind = kind,
             Coordinates = coords,
+            InteriorRings = interiorRings,
             ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes, "restriction"),
         };
     }
@@ -405,24 +407,28 @@ public sealed class S124NavigationalWarning
         };
     }
 
-    private static (S124GeometryKind, IReadOnlyList<GeoPosition>) ProjectGeometry(S124Feature f)
+    private static (S124GeometryKind, IReadOnlyList<GeoPosition>, IReadOnlyList<IReadOnlyList<GeoPosition>>) ProjectGeometry(S124Feature f)
     {
         switch (f.GeometryType)
         {
             case S100GeometryType.Point:
                 return (S124GeometryKind.Point, f.Points.Count == 0
                     ? []
-                    : f.Points.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray());
+                    : f.Points.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray(), []);
             case S100GeometryType.Curve:
                 return (S124GeometryKind.Curve, f.Curves.Count == 0
                     ? []
-                    : f.Curves.SelectMany(c => c).Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray());
+                    : f.Curves.SelectMany(c => c).Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray(), []);
             case S100GeometryType.Surface:
-                return (S124GeometryKind.Surface, f.ExteriorRing.Count == 0
-                    ? []
-                    : f.ExteriorRing.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray());
+                return (S124GeometryKind.Surface,
+                    f.ExteriorRing.Count == 0
+                        ? []
+                        : f.ExteriorRing.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray(),
+                    f.InteriorRings.Count == 0
+                        ? []
+                        : f.InteriorRings.Select(r => (IReadOnlyList<GeoPosition>)r.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToArray()).ToArray());
             default:
-                return (S124GeometryKind.None, []);
+                return (S124GeometryKind.None, [], []);
         }
     }
 }

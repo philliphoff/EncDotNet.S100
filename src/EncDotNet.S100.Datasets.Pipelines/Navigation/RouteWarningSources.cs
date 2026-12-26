@@ -40,7 +40,7 @@ public static class RouteWarningSources
             foreach (var part in warning.Parts)
             {
                 var info = S124WarningInfo.From(warning, part);
-                IReadOnlyList<S100FeatureGeometry> shapes = S124WarningInfo.Geometry(part.GeometryKind, part.Coordinates) is { } own
+                IReadOnlyList<S100FeatureGeometry> shapes = S124WarningInfo.Geometry(part.GeometryKind, part.Coordinates, part.InteriorRings) is { } own
                     ? [own, .. info.AffectedAreas]
                     : info.AffectedAreas;
                 warnings.Add(new RouteWarning(info, shapes, new RouteFindingFeature(dataset.Id.Value, part.Id)));

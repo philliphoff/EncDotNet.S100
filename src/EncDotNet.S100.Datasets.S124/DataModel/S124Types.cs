@@ -188,6 +188,13 @@ public sealed class S124NavwarnPart
     /// <summary>The coordinates of the source feature (semantics depend on <see cref="GeometryKind"/>).</summary>
     public IReadOnlyList<GeoPosition> Coordinates { get; init; } = [];
 
+    /// <summary>
+    /// A surface's interior rings (holes), each a closed sequence of positions;
+    /// empty for other geometry and for a surface without holes.
+    /// <see cref="Coordinates"/> holds the exterior ring only.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
+
     /// <summary>Source attributes that the typed model did not consume.</summary>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
         ReadOnlyDictionary<string, string>.Empty;
@@ -209,6 +216,13 @@ public sealed class S124AffectedArea
 
     /// <summary>Coordinates whose semantics depend on <see cref="GeometryKind"/>.</summary>
     public IReadOnlyList<GeoPosition> Coordinates { get; init; } = [];
+
+    /// <summary>
+    /// A surface's interior rings (holes), each a closed sequence of positions;
+    /// empty for other geometry and for a surface without holes.
+    /// <see cref="Coordinates"/> holds the exterior ring only.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
     /// <summary>Source attributes that the typed model did not consume.</summary>
     public IReadOnlyDictionary<string, string> ExtraAttributes { get; init; } =
