@@ -114,8 +114,8 @@ issue.
    Slice 6 confirmed this against the data (§6.3). Dangers are now judged
    against the safety contour, as the catalogue judges them, wherever they
    lie ([#1151](https://github.com/philliphoff/EncDotNet.S100/issues/1151)).
-3. **Protected data stops at the library.** ([#1128](https://github.com/philliphoff/EncDotNet.S100/issues/1128)) Part 15 decryption, permits and
-   signature checks work in the library, but SoundCharts and `s100` don't
+3. **SoundCharts doesn't open protected data.** ([#1128](https://github.com/philliphoff/EncDotNet.S100/issues/1128)) Part 15 decryption, permits and
+   signature checks work in the library and `s100`, but SoundCharts doesn't
    open protected datasets. The viewer verifies exchange sets with
    `AllowUntrustedCertificates = true` and no Scheme Administrator roots,
    shows the result as a badge and never refuses data. A correct signature
@@ -524,17 +524,17 @@ S-57 records.
 | ManualUpdatesDates | S-98 20.4.4; IEC 61174: 6.8.17 | — | Gap | — | Needs manual updates. |
 | ManualUpdatesRetrieval | S-98: 20.4.4; IEC 61174: 6.8.17 | — | Gap | — | Needs manual updates. |
 | ManualUpdatesAlerts | S-98: 20.4.4; IEC 61174: 6.8.17 | — | Gap | — | Needs manual updates. |
-| InvalidPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | Library rejects a malformed permit file; the apps don't open protected data. |
+| InvalidPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | Library and `s100` reject a malformed permit file; SoundCharts doesn't open protected data. |
 | IncorrectPermitFormat | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | One bad entry fails the whole file. Library only. |
 | InvalidPermitChecksum | S-98: B-3 | — | Gap | `src/EncDotNet.S100.ExchangeSets/Protection/UserPermit.cs` | Only user permits have a CRC check. |
-| MissingPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library reports NotSigned. Library only. |
-| MultiplePermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | The library uses whichever matching permit allows the dataset. Library only. |
-| InvalidPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library rejects bad signatures. Library only. |
+| MissingPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library reports NotSigned, and `s100` refuses the permit. Not in SoundCharts. |
+| MultiplePermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | The library and `s100` use whichever matching permit allows the dataset. Not in SoundCharts. |
+| InvalidPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library and `s100` reject bad signatures. Not in SoundCharts. |
 | ExpiringPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/StoredPermit.cs` | Library reports a permit that expires within 30 days. Library only. |
 | InvalidPermitSignature | S-98: B-3 | — | Partial | `docs/protected-exchange-sets.md` | A wrong hardware ID only fails when the dataset is decrypted. |
 | ExpiredPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitKeyProvider.cs` | Datasets issued after expiry are refused; no expiry warning. |
 | PermitInstallation | S-98: 15-7.4 | — | Gap | `src/EncDotNet.S100.Viewer/ViewModels/Keys/KeysAndCertificatesViewModel.cs` | No permit install UI; the System IDs tab is a placeholder. |
-| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library merges permits from several data servers. Library only. |
+| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library and `s100` merge permits from several data servers. Not in SoundCharts. |
 | PermitManagement | S-98: 15-7.4 | — | Gap | — | No permit list or removal. |
 | InstallSACertificate | S-98: B-3 | — | Partial | `src/EncDotNet.S100.Viewer/ViewModels/Keys/AddAuthorityDialogViewModel.cs` | Authorities can be added but only SECOM uses them. |
 | MissingSACertificate | S-98: B-3 | — | Partial | `docs/protected-exchange-sets.md` | The library needs a trusted root for permits; the viewer doesn't for exchange sets. |
@@ -544,15 +544,15 @@ S-57 records.
 | NonSASignedData | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Library rejects chains outside the roots; the viewer allows untrusted certificates. |
 | AuthenticationDomainCoordinator | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Intermediate chains build in the library; the viewer doesn't anchor them to the SA. |
 | InvalidDatasetSignature | — | — | Partial | `src/EncDotNet.S100.Viewer/ViewModels/SignatureStatus.cs` | Shown as a badge; nothing is blocked. |
-| ContinuousAuthentication | — | — | Supported | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Each file gets its own result. The test's cells are encrypted, which the apps can't open. |
-| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Several signer certificates verify in the library; no decryption in the apps. |
+| ContinuousAuthentication | — | — | Supported | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Each file gets its own result. The test's cells are encrypted, which SoundCharts can't open. |
+| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Several signer certificates verify in the library; no decryption in SoundCharts. |
 | MissingCertificate | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Library flags it per file; the viewer doesn't block. |
 | ExpiredPermits | S-98: B-3 | — | Gap | — | No expiry warnings on import or display. |
 | ExpiringPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/StoredPermit.cs` | Library reports the expiry status; the apps don't show it. |
-| IncorrectCellKeys | S-63: 10.7.3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/DatasetDecryptionException.cs` | Library fails per dataset and continues. Library only. |
-| DataIntegrity | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/Part15SignatureContentResolver.cs` | Library verifies decrypted content. Library only. |
+| IncorrectCellKeys | S-63: 10.7.3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/DatasetDecryptionException.cs` | Library and `s100` fail per dataset and continue. Not in SoundCharts. |
+| DataIntegrity | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/Part15SignatureContentResolver.cs` | Library and `s100 validate` verify decrypted content. Not in SoundCharts. |
 | DataManagement | S-98: B-3 | — | Gap | — | No per-server key store. |
-| AdditionalPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library merges permit files. Library only. |
+| AdditionalPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library and `s100` merge permit files. Not in SoundCharts. |
 | ProviderChange | S-98: B-3 | — | Gap | — | No provider handling. |
 | CancelledDatasets | — | — | Partial | `src/EncDotNet.S100.Collections/Model/CollectionItem.cs` | Cancelled status comes from feeds; edition-0 cancellations aren't handled at load. |
 | Reissues | — | — | Partial | `src/EncDotNet.S100.Datasets.Pipelines/S101ExchangeSetUpdatePlan.cs` | A re-issue loads; it doesn't replace an earlier install. |

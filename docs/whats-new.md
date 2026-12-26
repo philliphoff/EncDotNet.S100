@@ -20,6 +20,13 @@ month. For package versions and release assets, see
   read. `IDatasetKeyProvider.GetCellKeys` replaces `TryGetCellKey`, and
   `DecryptingAssetSource` takes the exchange catalogue instead of `decompress`.
   See [Reading protected exchange sets](protected-exchange-sets.md#use-several-permit-files).
+- **`s100` opens protected exchange sets.** With `--hardware-id-file` and
+  `--permit`, `render`, `tiles`, `identify`, `validate`, `route check`,
+  `fleet check` and `mcp serve` decrypt S-100 Part 15 datasets in memory. A
+  dataset that can't be opened is skipped with the reason. In the libraries,
+  `ExchangeSet.IsReadable` says whether a dataset can be read unencrypted, and
+  the exchange-set validation checks use it. See
+  [Protected exchange sets](cli.md#protected-exchange-sets).
 - **`s100` reads ZIP exchange sets in place.** `render`, `identify`,
   `route check`, `fleet check`, `tiles` and `mcp serve` no longer extract a
   `.zip` exchange set to a temporary folder. `tiles serve` names a dataset in a

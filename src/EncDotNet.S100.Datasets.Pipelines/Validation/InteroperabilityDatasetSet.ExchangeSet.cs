@@ -54,7 +54,7 @@ public sealed partial class InteroperabilityDatasetSet
                 continue;
             }
 
-            if ((entry.DataProtection ? "it is encrypted" : entry.CompressionFlag ? "it is compressed" : null) is { } closed)
+            if ((exchangeSet.IsReadable(entry) ? null : entry.DataProtection ? "it is encrypted" : "it is compressed") is { } closed)
             {
                 unread.Add(new UnreadInteroperabilityDataset(id, product, closed));
                 continue;

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
@@ -29,6 +30,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
 {
     private readonly ICrsTransformFactory? _transforms;
     private readonly IDatasetProcessorFactory _factory;
+    private readonly ProtectedDataKeys? _keys;
     private readonly object _gate = new();
     private readonly List<Entry> _entries = [];
     private readonly HashSet<string> _usedIds = new(StringComparer.Ordinal);
@@ -63,11 +65,17 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
     /// datasets (the CLI passes a <see cref="BundledDatasetProcessorFactory"/>).
     /// The caller owns it and disposes it after this catalog.
     /// </param>
-    public HeadlessMutableCatalog(ICrsTransformFactory? transforms, IDatasetProcessorFactory factory)
+    /// <param name="keys">
+    /// Opens the data-protected datasets of exchange sets loaded later;
+    /// <see langword="null"/> to skip them. The caller owns it and disposes it
+    /// after this catalog.
+    /// </param>
+    public HeadlessMutableCatalog(ICrsTransformFactory? transforms, IDatasetProcessorFactory factory, ProtectedDataKeys? keys = null)
     {
         ArgumentNullException.ThrowIfNull(factory);
         _transforms = transforms;
         _factory = factory;
+        _keys = keys;
     }
 
     /// <inheritdoc />
@@ -201,7 +209,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         // exchange sets); the resolver otherwise auto-detects.
         var warnings = new List<string>();
         var inputs = DatasetInputResolver.Resolve(
-            path, [], exchangeSet: null, only: null, warnings, out var resolution, specHint);
+            path, [], exchangeSet: null, only: null, warnings, out var resolution, specHint, _keys);
 
         foreach (var warning in warnings)
         {
@@ -353,7 +361,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
             CliLog.Warn(LogCategories.Datasets, $"Kept '{id.Value}' as it was: it has no catalog projection when reopened.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-            or InvalidOperationException or FormatException or NotSupportedException
+            or InvalidOperationException or FormatException or NotSupportedException or CryptographicException
             or ArgumentException or S100DatasetSchemaException)
         {
             CliLog.Warn(LogCategories.Datasets, $"Kept '{id.Value}' as it was: it couldn't be reopened: {ex.Message}");
@@ -445,7 +453,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
                 processor = CreateProcessor(input);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                or InvalidOperationException or FormatException or NotSupportedException
+                or InvalidOperationException or FormatException or NotSupportedException or CryptographicException
                 or ArgumentException or S100DatasetSchemaException)
             {
                 Skip($"Skipped unreadable dataset '{input.Path}': {ex.Message}");
@@ -474,7 +482,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
                     id, processor, input.ExternalTextResolver, _transforms);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                or InvalidOperationException or FormatException or NotSupportedException
+                or InvalidOperationException or FormatException or NotSupportedException or CryptographicException
                 or S100DatasetSchemaException)
             {
                 Skip($"Skipped unreadable dataset '{input.Path}': {ex.Message}");

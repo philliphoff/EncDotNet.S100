@@ -56,6 +56,14 @@ command offers it, and treat paths as local filesystem paths.
   listed datasets follow any `--layer` values and are treated exactly like
   them. Use it when there are more datasets than fit on the command line
   (Windows stops at 32,767 characters). A list is read once, at start.
+- Data-protected (encrypted, S-100 Part 15) datasets of an S-100 exchange set
+  are skipped unless a hardware ID and a permit open them: `--hardware-id-file
+  <FILE>` (or `S100_HARDWARE_ID`, or `--user-permit-file` with
+  `--manufacturer-key-file`), plus `--permit <PATH>` when `PERMIT.XML` and
+  `PERMIT.SIGN` aren't inside the set. Permits must chain to the IHO's root or a
+  `--trust-root`. Never print these files' contents or put them in arguments.
+  A skipped dataset's warning says why it stayed closed. S-63 data isn't
+  decrypted.
 - S-101 sibling sequential updates (`.001`, `.002`, and so on) are normally
   discovered beside a base `.000` cell. Read each command's guidance because
   composite rendering deliberately handles updates differently.

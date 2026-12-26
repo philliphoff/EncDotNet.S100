@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Xml.Linq;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S101;
@@ -41,13 +42,16 @@ public static class S101ExchangeSetValidation
             var files = new List<S101DatasetFile>();
             foreach (var dataset in group)
             {
+                // Encrypted bytes aren't a cell to check.
+                if (dataset.DataProtection && !exchangeSet.IsReadable(dataset)) continue;
+
                 using var buffer = new MemoryStream();
                 try
                 {
                     await using var stream = await exchangeSet.FetchDatasetAsync(dataset, cancellationToken).ConfigureAwait(false);
                     await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
                 }
-                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+                catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or CryptographicException)
                 {
                     continue;
                 }

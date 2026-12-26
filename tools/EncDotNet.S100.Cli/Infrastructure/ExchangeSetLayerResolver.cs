@@ -2,6 +2,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Protection;
 
 namespace EncDotNet.S100.Cli.Infrastructure;
 
@@ -37,8 +38,8 @@ internal readonly record struct ResolvedExchangeSetLayer(string Path, string Spe
 /// <b>no</b> S-101 sequential/sibling updates, so update files (and orphan
 /// updates) are intentionally skipped here — only base and single cells are
 /// composited. Datasets whose product specification is unsupported, whose file
-/// is missing, or that declare data protection (encryption, which this CLI
-/// cannot decrypt) are skipped with a warning rather than failing the whole
+/// is missing, or that are data-protected (S-100 Part 15) without a permit that
+/// opens them are skipped with a warning rather than failing the whole
 /// render.
 /// </para>
 /// <para>
@@ -87,13 +88,18 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
     /// specification (case-insensitive, e.g. <c>S101</c> or <c>S-101</c>) is in
     /// the set; other supported datasets are silently omitted.
     /// </param>
+    /// <param name="keys">
+    /// Opens the data-protected datasets (S-100 Part 15) a permit allows, which
+    /// are decrypted as they're read; <see langword="null"/> to skip every one.
+    /// </param>
     /// <returns>The resolution (which the caller owns and must dispose).</returns>
     /// <exception cref="FileNotFoundException">No catalogue was found.</exception>
-    public static ExchangeSetLayerResolution Resolve(string path, IReadOnlySet<string>? only = null)
+    public static ExchangeSetLayerResolution Resolve(string path, IReadOnlySet<string>? only = null, ProtectedDataKeys? keys = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        var (source, cataloguePath, kind) = ExchangeSetInput.Open(path);
+        var (stored, cataloguePath, kind) = ExchangeSetInput.Open(path);
+        var source = stored;
         try
         {
             var root = kind == "catalogue"
@@ -102,6 +108,11 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
             ExchangeCatalogue catalogue;
             using (var stream = source.OpenAsync(cataloguePath).GetAwaiter().GetResult())
                 catalogue = ExchangeCatalogueReader.Read(stream);
+
+            // Datasets are read through the decrypting source; the stored one finds their files.
+            var setKeys = keys?.For(stored, catalogue);
+            if (setKeys is not null)
+                source = new DecryptingAssetSource(stored, setKeys.Provider, catalogue);
 
             var layers = new List<ResolvedExchangeSetLayer>();
             var skipped = new List<SkippedDataset>();
@@ -124,16 +135,16 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
                     continue;
                 }
 
-                // This CLI has no decryption keys, so a data-protected dataset
-                // cannot be opened; skip it visibly rather than failing the set.
-                if (metadata.DataProtection)
+                // Without a permit a data-protected dataset cannot be opened;
+                // skip it visibly rather than failing the set.
+                var absolutePath = Path.GetFullPath(Path.Combine(root, relativePath));
+                if (metadata.DataProtection && (setKeys is null || setKeys.WhyClosed(relativePath) is not null))
                 {
-                    skipped.Add(SkippedDataset.Protected(Path.GetFullPath(Path.Combine(root, relativePath)), relativePath));
+                    skipped.Add(SkippedDataset.Protected(absolutePath, relativePath, setKeys?.WhyClosed(relativePath)));
                     continue;
                 }
 
-                var absolutePath = Path.GetFullPath(Path.Combine(root, relativePath));
-                if (FindFile(source, relativePath) is not { } storedPath)
+                if (FindFile(stored, relativePath) is not { } storedPath)
                 {
                     skipped.Add(SkippedDataset.Missing(absolutePath, relativePath));
                     continue;
@@ -143,8 +154,18 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
                 // back to content sniffing when the catalogue omits it (common
                 // for ISO 8211 / HDF5 sets), so such datasets are not spuriously
                 // reported as unsupported.
-                var spec = DatasetPipelineFactory.MapProductSpecificationToSpec(metadata.ProductSpecification)
-                    ?? DatasetPipelineFactory.DetectProductSpecFromSource(source, storedPath);
+                string? spec;
+                try
+                {
+                    spec = DatasetPipelineFactory.MapProductSpecificationToSpec(metadata.ProductSpecification)
+                        ?? DatasetPipelineFactory.DetectProductSpecFromSource(source, storedPath);
+                }
+                catch (DatasetDecryptionException ex)
+                {
+                    skipped.Add(SkippedDataset.Protected(absolutePath, relativePath, ex.Message));
+                    continue;
+                }
+
                 if (spec is null)
                 {
                     skipped.Add(SkippedDataset.Unrecognized(absolutePath, relativePath, new DatasetSourceFile(source, storedPath)));

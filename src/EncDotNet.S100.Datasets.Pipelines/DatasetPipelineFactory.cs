@@ -4,6 +4,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Pipelines;
@@ -1030,6 +1031,12 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     /// The canonical product-specification string, or <c>null</c> when no
     /// product claims the file or the file cannot be read.
     /// </returns>
+    /// <exception cref="DatasetPermitException">
+    /// <paramref name="source"/> decrypts (S-100 Part 15), and no permit authorizes the dataset.
+    /// </exception>
+    /// <exception cref="DatasetDecryptionException">
+    /// <paramref name="source"/> decrypts, and the key is wrong or the file is damaged.
+    /// </exception>
     public static Task<string?> DetectProductSpecFromSourceAsync(
         IAssetSource source,
         string relativePath,
@@ -1100,7 +1107,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         {
             throw;
         }
-        catch
+        catch (Exception ex) when (ex is not (DatasetPermitException or DatasetDecryptionException))
         {
             // The dataset could not be read from the source.
             return null;

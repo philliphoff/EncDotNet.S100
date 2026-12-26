@@ -10,8 +10,8 @@ Choose exactly one input form:
 
 The S-98 authority determines cross-product display-plane order; repeated
 `--layer` order is only a within-plane tiebreak. Composite forms do not apply
-S-101 sequential updates. Unsupported, missing, or protected exchange-set
-members are skipped with warnings.
+S-101 sequential updates. Unsupported or missing exchange-set
+members, and protected ones no permit opens, are skipped with warnings.
 
 Use `--bbox` or the `--center` plus `--scale` pair for an explicit
 single-dataset or composite viewport. Gridded S-102, S-104, and S-111 products

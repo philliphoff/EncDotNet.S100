@@ -24,7 +24,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </remarks>
 internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Settings>
 {
-    internal sealed class Settings : CliSettings, IDebugSettings
+    internal sealed class Settings : ProtectedDataSettings, IDebugSettings
     {
         [CommandOption("--fleet <FILE>")]
         [Description("The fleet: a JSON fleet file or a CSV vessel table, as SoundCharts exports them. Its drafts, clearances and weather limits are used where a route has none.")]
@@ -75,6 +75,8 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
                 return ValidationResult.Error($"--routes: no such folder: {Routes}");
             if (Charts.Length == 0)
                 return ValidationResult.Error("--charts is required.");
+            if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
             if (!(WaitSeconds >= 0 && WaitSeconds <= FleetStatusCommand.LongestWaitSeconds))
                 return ValidationResult.Error($"--wait must be from 0 to {FleetStatusCommand.LongestWaitSeconds} seconds.");
             if (RouteCheckCommand.ParseFailLevel(FailOn) is null)
@@ -101,8 +103,9 @@ internal sealed class FleetCheckCommand : AsyncCommand<FleetCheckCommand.Setting
             }
 
             // The routes may sit in the folder of charts; they aren't data to check against.
+            using var keys = ProtectedDataKeys.Load(settings);
             if (!RouteCheckCommand.TryResolveDatasets(
-                    settings.Charts, settings.Only, [.. routes.Values.Select(r => r.Path)], warnings, out var inputs, out resolution, out var inputError))
+                    settings.Charts, settings.Only, [.. routes.Values.Select(r => r.Path)], warnings, out var inputs, out resolution, out var inputError, keys))
             {
                 WriteWarnings(warnings);
                 Console.Error.WriteLine(inputError);

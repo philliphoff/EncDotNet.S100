@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -13,6 +14,7 @@ using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.ExchangeSets.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Hdf5;
@@ -43,7 +45,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// <summary>Exit code returned when validation produced failing findings.</summary>
     private const int FindingsExitCode = 6;
 
-    internal sealed class Settings : DatasetOptionsSettings
+    internal sealed class Settings : DatasetOptionsSettings, IProtectedDataOptions
     {
         [CommandArgument(0, "[datasets]")]
         [Description(
@@ -84,12 +86,29 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             "more-likely-real findings.")]
         public string? Suppress { get; init; }
 
-        [CommandOption("--trust-root <PATH>")]
+        [CommandOption(ProtectedDataOptions.PermitTemplate)]
+        [Description(ProtectedDataOptions.PermitDescription)]
+        public string[] Permits { get; init; } = [];
+
+        [CommandOption(ProtectedDataOptions.HardwareIdTemplate)]
+        [Description(ProtectedDataOptions.HardwareIdDescription)]
+        public string[] HardwareIdFiles { get; init; } = [];
+
+        [CommandOption(ProtectedDataOptions.UserPermitTemplate)]
+        [Description(ProtectedDataOptions.UserPermitDescription)]
+        public string? UserPermitFile { get; init; }
+
+        [CommandOption(ProtectedDataOptions.ManufacturerKeyTemplate)]
+        [Description(ProtectedDataOptions.ManufacturerKeyDescription)]
+        public string? ManufacturerKeyFile { get; init; }
+
+        [CommandOption(ProtectedDataOptions.TrustRootTemplate)]
         [Description(
             "Trust a Scheme Administrator root certificate (DER or PEM file; repeatable) when " +
             "verifying an S-100 exchange set. Signatures count as verified only when their signer " +
             "chains to one of these roots. Check the root's SHA-256 fingerprint against the one " +
-            "its Scheme Administrator publishes.")]
+            "its Scheme Administrator publishes. Permits are authenticated against these roots and the " +
+            "IHO's, which is built in.")]
         public string[] TrustRoots { get; init; } = [];
 
         [CommandOption("-o|--output <PATH>")]
@@ -139,11 +158,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 return ValidationResult.Error(
                     "--suppress must be a comma-separated list of one or more rule ids or patterns.");
 
-            foreach (var trustRoot in TrustRoots)
-            {
-                if (!File.Exists(trustRoot))
-                    return ValidationResult.Error($"Trust root not found: {trustRoot}");
-            }
+            if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
 
             if (Output is not null && (string.IsNullOrWhiteSpace(Output) || Directory.Exists(Output)))
                 return ValidationResult.Error($"--output must name a file, not a folder: '{Output}'.");
@@ -304,8 +320,9 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             foreach (var trustRoot in settings.TrustRoots)
                 trustedRoots.AddRange(SchemeAdministratorRoots.LoadFile(trustRoot));
 
+            using var keys = ProtectedDataKeys.Load(settings);
             using var source = location.Open();
-            var (result, report) = CheckExchangeSetAsync(source, location, trustedRoots).GetAwaiter().GetResult();
+            var (result, report) = CheckExchangeSetAsync(source, location, trustedRoots, keys).GetAwaiter().GetResult();
 
             string[] patterns = [];
             if (settings.Suppress is not null)
@@ -353,7 +370,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// which the report says why.
     /// </summary>
     private static async Task<(ExchangeSetVerificationResult? Verification, ValidationReport Report)> CheckExchangeSetAsync(
-        IAssetSource source, ExchangeSetLocation location, IReadOnlyList<X509Certificate2> trustedRoots)
+        IAssetSource source, ExchangeSetLocation location, IReadOnlyList<X509Certificate2> trustedRoots, ProtectedDataKeys? keys)
     {
         ExchangeSet exchangeSet;
         try
@@ -367,7 +384,21 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             return (null, S158Part100ExchangeSetRules.Default.Run(unread));
         }
 
-        var result = await new ExchangeSetVerifier().VerifyAsync(
+        // A protected dataset is signed over its unencrypted bytes (S-100 Part 15
+        // §15-8.9), and its content is checked decrypted. The files are still
+        // verified as stored.
+        var setKeys = keys?.For(source, exchangeSet.Catalogue);
+        if (setKeys?.PermitRejected is { } rejected)
+            CliLog.Warn(LogCategories.Datasets, rejected);
+        var provider = setKeys?.Provider;
+        if (provider is not null)
+        {
+            exchangeSet = new ExchangeSet(
+                new DecryptingAssetSource(source, provider, exchangeSet.Catalogue, ownsInner: false), exchangeSet.Catalogue);
+        }
+
+        var verifier = provider is null ? new ExchangeSetVerifier() : new ExchangeSetVerifier(new Part15SignatureContentResolver(provider));
+        var result = await verifier.VerifyAsync(
             source,
             exchangeSet.Catalogue,
             new TrustAnchorOptions { TrustedRoots = trustedRoots, AllowUntrustedCertificates = true });

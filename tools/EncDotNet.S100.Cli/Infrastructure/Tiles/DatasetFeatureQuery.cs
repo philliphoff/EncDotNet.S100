@@ -88,15 +88,17 @@ internal sealed class DatasetFeatureQuery : IDisposable
         // Resolve the same datasets the tiles are drawn from: a folder (or an
         // S-57 exchange set's root) is searched recursively, as the renderer does.
         var folder = settings.FolderSource;
+        using var keys = ProtectedDataKeys.Load(settings);
         var inputs = folder is not null
-            ? DatasetInputResolver.Resolve(folder, [], null, settings.Only, warnings, out var resolution)
+            ? DatasetInputResolver.Resolve(folder, [], null, settings.Only, warnings, out var resolution, keys: keys)
             : DatasetInputResolver.Resolve(
                 settings.IsComposite || settings.IsExplicitExchangeSet ? null : settings.Input,
                 settings.Layers,
                 settings.IsExplicitExchangeSet ? settings.ExchangeSet : null,
                 settings.Only,
                 warnings,
-                out resolution);
+                out resolution,
+                keys: keys);
         if (inputs.Count == 0)
             return new Opened(null, resolution, warnings);
 

@@ -36,7 +36,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
     /// <summary>Exit code returned when the check has findings at or above <c>--fail-on</c>.</summary>
     internal const int FindingsExitCode = 7;
 
-    internal sealed class Settings : CliSettings, IDebugSettings
+    internal sealed class Settings : ProtectedDataSettings, IDebugSettings
     {
         [CommandArgument(0, "<route>")]
         [Description("The route: an RTZ file (1.0, 1.1 or 1.2) or an S-421 GML dataset.")]
@@ -171,6 +171,8 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
                 return ValidationResult.Error("A route file is required.");
             if (Datasets.Length == 0)
                 return ValidationResult.Error("At least one dataset, exchange set or folder is required.");
+            if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
             if (TidePredictions is { } stations && !File.Exists(stations))
                 return ValidationResult.Error($"Tide station list not found: {stations}");
 
@@ -243,7 +245,8 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         IDisposable? resolution = null;
         try
         {
-            if (!TryResolveDatasets(settings.Datasets, settings.Only, [route.Path], warnings, out var inputs, out resolution, out var inputError))
+            using var keys = ProtectedDataKeys.Load(settings);
+            if (!TryResolveDatasets(settings.Datasets, settings.Only, [route.Path], warnings, out var inputs, out resolution, out var inputError, keys))
             {
                 Console.Error.WriteLine(inputError);
                 return 2;
@@ -374,6 +377,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
     /// <param name="inputs">The datasets.</param>
     /// <param name="resolution">Dispose it when done with them.</param>
     /// <param name="error">Why they couldn't be resolved.</param>
+    /// <param name="keys">Opens data-protected datasets; <c>null</c> to skip them.</param>
     internal static bool TryResolveDatasets(
         IReadOnlyList<string> paths,
         string? only,
@@ -381,7 +385,8 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         List<string> warnings,
         out List<FileDatasetInput> inputs,
         out IDisposable? resolution,
-        out string? error)
+        out string? error,
+        ProtectedDataKeys? keys = null)
     {
         inputs = [];
         resolution = null;
@@ -413,7 +418,7 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         }
 
         inputs = DatasetInputResolver.Resolve(
-            folders.SingleOrDefault(), files, exchangeSets.SingleOrDefault(), only, warnings, out resolution);
+            folders.SingleOrDefault(), files, exchangeSets.SingleOrDefault(), only, warnings, out resolution, keys: keys);
         if (inputs.Count == 0)
         {
             CliLog.Warn(LogCategories.Datasets, warnings);

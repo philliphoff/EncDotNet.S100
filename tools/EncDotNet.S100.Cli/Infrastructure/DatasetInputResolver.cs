@@ -45,6 +45,7 @@ internal static class DatasetInputResolver
     /// auto-detecting it. Ignored for exchange sets and folders. When provided, the
     /// file is loaded as that spec even if auto-detection would fail.
     /// </param>
+    /// <param name="keys">Opens the data-protected datasets of exchange sets; <c>null</c> to skip them.</param>
     public static List<FileDatasetInput> Resolve(
         string? input,
         string[] layers,
@@ -52,10 +53,11 @@ internal static class DatasetInputResolver
         string? only,
         List<string> warnings,
         out IDisposable? exchangeSetResolution,
-        string? specHint = null)
+        string? specHint = null,
+        ProtectedDataKeys? keys = null)
     {
         var skipped = new List<SkippedDataset>();
-        var inputs = Resolve(input, layers, exchangeSet, only, skipped, out exchangeSetResolution, specHint);
+        var inputs = Resolve(input, layers, exchangeSet, only, skipped, out exchangeSetResolution, specHint, keys);
         warnings.AddRange(skipped.Select(s => s.Warning));
         return inputs;
     }
@@ -71,6 +73,7 @@ internal static class DatasetInputResolver
     /// <param name="skipped">Accumulates the datasets skipped, in input order.</param>
     /// <param name="exchangeSetResolution">Set to the disposable that owns the opened exchange sets; <c>null</c> when none was opened.</param>
     /// <param name="specHint">Optional product-spec hint for the single-file forms.</param>
+    /// <param name="keys">Opens the data-protected datasets of exchange sets; <c>null</c> to skip them.</param>
     public static List<FileDatasetInput> Resolve(
         string? input,
         string[] layers,
@@ -78,7 +81,8 @@ internal static class DatasetInputResolver
         string? only,
         List<SkippedDataset> skipped,
         out IDisposable? exchangeSetResolution,
-        string? specHint = null)
+        string? specHint = null,
+        ProtectedDataKeys? keys = null)
     {
         exchangeSetResolution = null;
         var inputs = new List<FileDatasetInput>();
@@ -93,10 +97,10 @@ internal static class DatasetInputResolver
 
         IReadOnlySet<string>? onlySpecs = string.IsNullOrWhiteSpace(only) ? null : ParseOnlySpecs(only);
         foreach (var source in exchangeSets)
-            AddExchangeSet(source, onlySpecs, inputs, usedIds, skipped, resolutions);
+            AddExchangeSet(source, onlySpecs, inputs, usedIds, skipped, resolutions, keys);
 
         if (!positionalIsExchangeSet && !string.IsNullOrWhiteSpace(input) && Directory.Exists(input))
-            AddFolder(input, onlySpecs, inputs, usedIds, skipped, resolutions);
+            AddFolder(input, onlySpecs, inputs, usedIds, skipped, resolutions, keys);
 
         var paths = layers.Concat(!positionalIsExchangeSet && !string.IsNullOrWhiteSpace(input) && !Directory.Exists(input) ? [input!] : []);
         foreach (var path in paths)
@@ -144,9 +148,9 @@ internal static class DatasetInputResolver
 
     private static void AddExchangeSet(
         string source, IReadOnlySet<string>? onlySpecs, List<FileDatasetInput> inputs, HashSet<string> usedIds,
-        List<SkippedDataset> skipped, List<IDisposable> resolutions, string? idPrefix = null)
+        List<SkippedDataset> skipped, List<IDisposable> resolutions, ProtectedDataKeys? keys, string? idPrefix = null)
     {
-        var resolution = ExchangeSetLayerResolution.Resolve(source, onlySpecs);
+        var resolution = ExchangeSetLayerResolution.Resolve(source, onlySpecs, keys);
         resolutions.Add(resolution);
         skipped.AddRange(resolution.Skipped);
 
@@ -175,7 +179,7 @@ internal static class DatasetInputResolver
     /// </summary>
     private static void AddFolder(
         string folder, IReadOnlySet<string>? onlySpecs, List<FileDatasetInput> inputs, HashSet<string> usedIds,
-        List<SkippedDataset> skipped, List<IDisposable> resolutions)
+        List<SkippedDataset> skipped, List<IDisposable> resolutions, ProtectedDataKeys? keys)
     {
         var root = Path.GetFullPath(folder);
         var pending = new Stack<string>();
@@ -187,7 +191,7 @@ internal static class DatasetInputResolver
             var relative = Path.GetRelativePath(root, directory).Replace(Path.DirectorySeparatorChar, '/');
             if (directory != root && ExchangeSetInput.LooksLikeExchangeSet(directory))
             {
-                AddExchangeSet(directory, onlySpecs, inputs, usedIds, skipped, resolutions, relative);
+                AddExchangeSet(directory, onlySpecs, inputs, usedIds, skipped, resolutions, keys, relative);
                 continue;
             }
 

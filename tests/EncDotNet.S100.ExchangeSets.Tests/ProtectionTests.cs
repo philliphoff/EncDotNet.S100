@@ -296,6 +296,32 @@ public class ProtectionTests
     }
 
     [Fact]
+    public async Task IsReadable_NeedsADecryptingSourceWithAPermitForTheDataset()
+    {
+        byte[] encryptedKey = S100Cipher.EncryptBlock(Hex("000102030405060708090A0B0C0D0E0F"), Hex(ExampleHardwareId));
+        var permitFile = await AuthenticatePermitAsync(BuildPermitXml("101AA00000000001", Convert.ToHexString(encryptedKey)));
+        var permitted = CreateProtectedCatalogue("101AA00000000001.000", issueDate: "2026-01-01");
+        var other = CreateProtectedCatalogue("101AA00000000009.000", issueDate: "2026-01-01");
+
+        bool IsReadable(ExchangeCatalogue catalogue, bool decrypting)
+        {
+            var stored = new InMemoryAssetSource();
+            using var source = new DecryptingAssetSource(
+                stored, new PermitKeyProvider(permitFile, HardwareId.Parse(ExampleHardwareId), catalogue), catalogue);
+            var exchangeSet = new ExchangeSet(decrypting ? source : stored, catalogue);
+            return exchangeSet.IsReadable(catalogue.DatasetDiscoveryMetadata.Single());
+        }
+
+        Assert.True(IsReadable(permitted, decrypting: true));
+        Assert.False(IsReadable(permitted, decrypting: false));
+        Assert.False(IsReadable(other, decrypting: true));
+
+        var set = new ExchangeSet(new InMemoryAssetSource(), permitted);
+        Assert.True(set.IsReadable(new DatasetDiscoveryMetadata { FileName = "plain.000" }));
+        Assert.False(set.IsReadable(new DatasetDiscoveryMetadata { FileName = "zipped.000", CompressionFlag = true }));
+    }
+
+    [Fact]
     public async Task DecryptingAssetSource_DecompressesSingleEntryZip()
     {
         byte[] cellKey = Hex("000102030405060708090A0B0C0D0E0F");

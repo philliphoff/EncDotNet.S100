@@ -5,6 +5,7 @@ using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
@@ -52,7 +53,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// <summary>Maximum supported output dimension (per axis), to guard against OOM.</summary>
     private const int MaxDimension = 16384;
 
-    internal sealed class Settings : CliSettings, IDebugSettings
+    internal sealed class Settings : ProtectedDataSettings, IDebugSettings
     {
         [CommandArgument(0, "[input]")]
         [Description("Single-dataset form: the dataset to render. Composite form (with --layer and no -o): the output image path.")]
@@ -76,7 +77,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         public string[] LayersFrom { get; init; } = [];
 
         [CommandOption("--exchange-set|--from <PATH>")]
-        [Description("Composite every discoverable dataset in an exchange set: a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one. A directory/CATALOG.XML/.zip passed positionally is also auto-detected. Mutually exclusive with --layer. The composite applies no S-101 updates; data-protected and unsupported datasets are skipped with a warning.")]
+        [Description("Composite every discoverable dataset in an exchange set: a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one. A directory/CATALOG.XML/.zip passed positionally is also auto-detected. Mutually exclusive with --layer. The composite applies no S-101 updates; unsupported datasets, and data-protected ones no permit opens (--hardware-id-file), are skipped with a warning.")]
         public string? ExchangeSet { get; init; }
 
         [CommandOption("--only <SPECS>")]
@@ -249,6 +250,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 _layers = Infrastructure.NisCells.ResolveArguments(_layers);
                 _input = Infrastructure.NisCells.ResolveArgument(_input);
             }
+
+            if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
 
             if (Quality is < 1 or > 100)
                 return ValidationResult.Error("--quality must be between 1 and 100.");
@@ -637,7 +641,8 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
         try
         {
-            using var resolution = ExchangeSetLayerResolution.Resolve(source, only);
+            using var keys = ProtectedDataKeys.Load(settings);
+            using var resolution = ExchangeSetLayerResolution.Resolve(source, only, keys);
 
             // Surface discovery-time skips (unsupported spec, missing file,
             // orphan update, data protection) on stderr so they are visible
@@ -683,10 +688,27 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             var layers = new List<S100Layer>(resolved.Count);
             foreach (var (open, spec) in resolved)
             {
-                var dataset = open();
+                S100Dataset dataset;
+                try
+                {
+                    dataset = open();
+                }
+                catch (DatasetDecryptionException ex)
+                {
+                    // A wrong hardware ID shows only now; the other datasets still render.
+                    CliLog.Warn(LogCategories.Datasets, SkippedDataset.Protected(ex.DatasetPath, ex.DatasetPath, ex.Message).Warning);
+                    continue;
+                }
+
                 datasets.Add(dataset);
                 layers.Add(new S100Layer { Dataset = dataset });
                 specNames.Add(spec);
+            }
+
+            if (datasets.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[red]None of the datasets could be opened.[/]");
+                return 2;
             }
 
             TryParsePalette(settings.Palette, out var palette);

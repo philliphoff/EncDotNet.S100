@@ -99,6 +99,37 @@ public sealed class DecryptingAssetSource : IAssetSource
     }
 
     /// <inheritdoc />
+    public string? FindPathIgnoringCase(string relativePath) => _inner.FindPathIgnoringCase(relativePath);
+
+    /// <summary>
+    /// Whether a permit authorizes decrypting a protected dataset, so
+    /// <see cref="OpenAsync"/> doesn't refuse it. The key itself is tested only
+    /// by reading the dataset.
+    /// </summary>
+    /// <param name="relativePath">The dataset's path in the exchange set.</param>
+    /// <returns>
+    /// <see langword="false"/> when no permit authorizes the dataset, or the
+    /// catalogue doesn't declare it protected.
+    /// </returns>
+    public bool CanDecrypt(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(relativePath);
+        if (_datasets.Find(relativePath) is not { DataProtection: true })
+        {
+            return false;
+        }
+
+        try
+        {
+            return _keyProvider.GetCellKeys(relativePath).Count > 0;
+        }
+        catch (DatasetPermitException)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         if (_ownsInner)

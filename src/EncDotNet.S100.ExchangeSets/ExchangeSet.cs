@@ -1,4 +1,5 @@
 using EncDotNet.S100.Core;
+using EncDotNet.S100.ExchangeSets.Protection;
 
 namespace EncDotNet.S100.ExchangeSets;
 
@@ -57,6 +58,22 @@ public sealed class ExchangeSet : IDisposable
     {
         ArgumentNullException.ThrowIfNull(dataset);
         return _source.OpenAsync(ResolveRelativePath(dataset.FilePath, dataset.FileName), cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether <see cref="FetchDatasetAsync"/> gives a dataset in its own
+    /// encoding, rather than encrypted or compressed bytes (S-100 Edition 5.2.1
+    /// Part 15 §15-5, §15-6). A protected dataset is readable when
+    /// <see cref="Source"/> is a <see cref="DecryptingAssetSource"/> with a
+    /// permit for it.
+    /// </summary>
+    /// <param name="dataset">The dataset's catalogue entry.</param>
+    public bool IsReadable(DatasetDiscoveryMetadata dataset)
+    {
+        ArgumentNullException.ThrowIfNull(dataset);
+        return dataset.DataProtection
+            ? _source is DecryptingAssetSource decrypting && decrypting.CanDecrypt(dataset.RelativePath)
+            : !dataset.CompressionFlag;
     }
 
     /// <summary>
