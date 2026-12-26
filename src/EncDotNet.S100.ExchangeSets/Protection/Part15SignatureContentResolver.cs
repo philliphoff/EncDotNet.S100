@@ -64,7 +64,14 @@ public sealed class Part15SignatureContentResolver : ISignatureContentResolver
                     $"for protected resource '{request.RelativePath}'.");
             }
 
-            content = ProtectedContentReader.Decrypt(content, _keyProvider, request.RelativePath);
+            var cellKeys = _keyProvider.GetCellKeys(request.RelativePath);
+            if (cellKeys.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    $"No Part 15 cell key is available for protected resource '{request.RelativePath}'.");
+            }
+
+            content = ProtectedContentReader.DecryptDataset(content, cellKeys, request.RelativePath);
         }
 
         if (request.DataStatus == SignatureDataStatus.Unencrypted && request.CompressionFlag)

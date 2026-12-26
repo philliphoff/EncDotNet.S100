@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.ExchangeSets.Protection;
@@ -294,7 +293,7 @@ public sealed class S100ExchangeSetTests
         using var source = new InMemoryAssetSource(new Dictionary<string, byte[]>
         {
             ["CATALOG.XML"] = Encoding.UTF8.GetBytes(ProtectedCatalogue(datasetPath)),
-            [datasetPath] = EncryptRejectedBy(plaintext, cellKey, wrongCellKey),
+            [datasetPath] = S100Cipher.EncryptDataset(plaintext, cellKey),
         });
 
         await using var exchangeSet = await S100ExchangeSet.OpenAsync(source, cancellationToken: TestContext.Current.CancellationToken);
@@ -350,33 +349,12 @@ public sealed class S100ExchangeSetTests
         </S100XC:S100_ExchangeCatalogue>
         """;
 
-    // Wrong-key detection relies on the PKCS#7 padding check, which a wrong key
-    // passes about once in 256 encryptions; re-encrypt until it is rejected so
-    // the test is deterministic.
-    private static byte[] EncryptRejectedBy(byte[] plaintext, byte[] cellKey, byte[] wrongCellKey)
-    {
-        while (true)
-        {
-            var ciphertext = S100Cipher.EncryptDataset(plaintext, cellKey);
-            try
-            {
-                S100Cipher.DecryptDataset(ciphertext, wrongCellKey);
-            }
-            catch (CryptographicException)
-            {
-                return ciphertext;
-            }
-        }
-    }
-
     private sealed class SingleKeyProvider(string datasetName, byte[] cellKey) : IDatasetKeyProvider
     {
-        public bool TryGetCellKey(string datasetFileName, out byte[]? key)
-        {
-            var name = Path.GetFileNameWithoutExtension(datasetFileName);
-            key = string.Equals(name, datasetName, StringComparison.OrdinalIgnoreCase) ? cellKey : null;
-            return key is not null;
-        }
+        public IReadOnlyList<byte[]> GetCellKeys(string datasetPath) =>
+            string.Equals(Path.GetFileNameWithoutExtension(datasetPath), datasetName, StringComparison.OrdinalIgnoreCase)
+                ? [[.. cellKey]]
+                : [];
     }
 
     private sealed class InMemoryAssetSource(IReadOnlyDictionary<string, byte[]> files) : IAssetSource

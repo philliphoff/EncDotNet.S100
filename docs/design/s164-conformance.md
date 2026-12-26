@@ -56,7 +56,7 @@ they drift.
 
 | Part | Area | Tests | Passes | Fails | Supported | Partial | Gap | N/A |
 |---|---|---|---|---|---|---|---|---|
-| 2 | Catalogue and dataset loading and updating | 70 | 5 | 0 | 10 | 34 | 21 | 0 |
+| 2 | Catalogue and dataset loading and updating | 70 | 5 | 0 | 10 | 38 | 17 | 0 |
 | 3 | Chart display | 61 | 11 | 0 | 31 | 14 | 4 | 1 |
 | 4 | Chart related functions | 47 | 21 | 0 | 0 | 14 | 10 | 2 |
 | 5 | Navigational hazards | 6 | 3 | 0 | 0 | 0 | 3 | 0 |
@@ -65,7 +65,7 @@ they drift.
 | 8 | S-57 testing | 0 | — | — | — | — | — | — |
 | 8 | S-64 tests on the S-57 path (§7, Part 8) | 35 | 22 | 0 | 6 | 0 | 5 | 2 |
 | 9 | Dual fuel mode and SECOM | 17 | 0 | 0 | 2 | 9 | 6 | 0 |
-| | **Total** | **212** | **45** | **0** | **43** | **73** | **48** | **3** |
+| | **Total** | **212** | **45** | **0** | **43** | **77** | **44** | **3** |
 
 Part 8 has no tests of its own in 2.0.1. It points S-57 testing at the
 S-64 datasets, which slice 7 runs against the S-57 path (§6.6). Those rows
@@ -528,13 +528,13 @@ S-57 records.
 | IncorrectPermitFormat | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | One bad entry fails the whole file. Library only. |
 | InvalidPermitChecksum | S-98: B-3 | — | Gap | `src/EncDotNet.S100.ExchangeSets/Protection/UserPermit.cs` | Only user permits have a CRC check. |
 | MissingPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library reports NotSigned. Library only. |
-| MultiplePermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | Several permits parse; the first match wins. |
+| MultiplePermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | The library uses whichever matching permit allows the dataset. Library only. |
 | InvalidPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library rejects bad signatures. Library only. |
-| ExpiringPermit | S-98: B-3 | — | Gap | `src/EncDotNet.S100.ExchangeSets/Protection/DataPermit.cs` | No 30-day permit expiry warning. |
+| ExpiringPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/StoredPermit.cs` | Library reports a permit that expires within 30 days. Library only. |
 | InvalidPermitSignature | S-98: B-3 | — | Partial | `docs/protected-exchange-sets.md` | A wrong hardware ID only fails when the dataset is decrypted. |
 | ExpiredPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitKeyProvider.cs` | Datasets issued after expiry are refused; no expiry warning. |
 | PermitInstallation | S-98: 15-7.4 | — | Gap | `src/EncDotNet.S100.Viewer/ViewModels/Keys/KeysAndCertificatesViewModel.cs` | No permit install UI; the System IDs tab is a placeholder. |
-| MultipleDataServers | S-98: B-3 | — | Gap | `src/EncDotNet.S100.ExchangeSets/Protection/PermitHeader.cs` | Data server is parsed; no per-server permit store. |
+| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library merges permits from several data servers. Library only. |
 | PermitManagement | S-98: 15-7.4 | — | Gap | — | No permit list or removal. |
 | InstallSACertificate | S-98: B-3 | — | Partial | `src/EncDotNet.S100.Viewer/ViewModels/Keys/AddAuthorityDialogViewModel.cs` | Authorities can be added but only SECOM uses them. |
 | MissingSACertificate | S-98: B-3 | — | Partial | `docs/protected-exchange-sets.md` | The library needs a trusted root for permits; the viewer doesn't for exchange sets. |
@@ -548,11 +548,11 @@ S-57 records.
 | MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Several signer certificates verify in the library; no decryption in the apps. |
 | MissingCertificate | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Library flags it per file; the viewer doesn't block. |
 | ExpiredPermits | S-98: B-3 | — | Gap | — | No expiry warnings on import or display. |
-| ExpiringPermits | S-98: B-3 | — | Gap | — | No 30-day warning. |
+| ExpiringPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/StoredPermit.cs` | Library reports the expiry status; the apps don't show it. |
 | IncorrectCellKeys | S-63: 10.7.3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/DatasetDecryptionException.cs` | Library fails per dataset and continues. Library only. |
 | DataIntegrity | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/Part15SignatureContentResolver.cs` | Library verifies decrypted content. Library only. |
 | DataManagement | S-98: B-3 | — | Gap | — | No per-server key store. |
-| AdditionalPermits | S-98: B-3 | — | Gap | — | Permit files aren't merged. |
+| AdditionalPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library merges permit files. Library only. |
 | ProviderChange | S-98: B-3 | — | Gap | — | No provider handling. |
 | CancelledDatasets | — | — | Partial | `src/EncDotNet.S100.Collections/Model/CollectionItem.cs` | Cancelled status comes from feeds; edition-0 cancellations aren't handled at load. |
 | Reissues | — | — | Partial | `src/EncDotNet.S100.Datasets.Pipelines/S101ExchangeSetUpdatePlan.cs` | A re-issue loads; it doesn't replace an earlier install. |

@@ -129,10 +129,27 @@ set's catalogue, because a permit applies only to the dataset edition, or issue
 date, it was issued for.
 
 `WithDecryption(keys)` returns an exchange set that decrypts datasets as it
-reads them. Files without a permit, such as the catalogue and unencrypted
-support files, are read unchanged. When the catalogue sets `compressionFlag`
-for any dataset, decrypted datasets are also decompressed. Keep the original
+reads them. Files the catalogue doesn't declare as protected, such as the
+catalogue itself and unencrypted support files, are read unchanged. A decrypted
+dataset is also decompressed when the catalogue sets `compressionFlag` for it. Keep the original
 exchange set open while you use the decrypting one.
+
+### Use several permit files
+
+To use permits from more than one data server, or for more than one system,
+put the authenticated permit files in a `PermitStore`:
+
+```csharp
+var store = new PermitStore([new DataClientSystem(hardwareId)], [permits, otherPermits]);
+var keys = new PermitKeyProvider(store, exchangeSet.Catalogue);
+```
+
+When several permits match a dataset, any that allows it is enough. A permit
+file can name the system it's for by user permit. Pass that system's
+`UserPermit` to `DataClientSystem` to skip permits meant for other systems.
+
+To warn about permits that are running out, call `GetExpiryStatus` on each of
+`store.Permits`. It returns `ExpiringSoon` from 30 days before the expiry date.
 
 ### Check permits before opening
 
@@ -156,6 +173,7 @@ foreach (var entry in exchangeSet.Datasets)
 | `IssueDateMismatch` / `IssueDateMissing` | The permit is tied to an issue date that doesn't match, or the catalogue doesn't state one. |
 | `IssuedAfterExpiry` | The dataset was issued after the permit expired. |
 | `BaseDatasetMissing` | A protected update's base dataset isn't in the exchange set. |
+| `AddressedToAnotherSystem` | The permit file names a system that isn't one of yours. |
 
 Expiry is checked against the dataset's **issue date**, not today's date, so a
 permit keeps working for the datasets it was issued for.
@@ -179,8 +197,8 @@ dataset, most often because the hardware ID is wrong.
 > `DatasetDecryptionException`, which names the dataset in its message and in
 > `DatasetPath`. If every protected dataset fails this way, check the hardware
 > ID, or the manufacturer key you recovered it with.
-> `DatasetDecryptionException` is a `CryptographicException`. Roughly one wrong
-> key in 256 decrypts without an error and gives unreadable content instead.
+> `DatasetDecryptionException` is a `CryptographicException`. Its `Failure` is
+> `WrongKey`, or `DataCorrupt` when the file itself is damaged.
 
 ## Verify signatures
 

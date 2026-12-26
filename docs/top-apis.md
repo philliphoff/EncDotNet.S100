@@ -48,8 +48,8 @@ or more control over the pipeline.
 - `ExchangeCatalogueReader`: parse a catalogue directly.
 - `ExchangeSetVerifier`: verify digital signatures and checksums.
 - `EncDotNet.S100.ExchangeSets.Protection`: S-100 Part 15 protection.
-  `PermitSignatureVerifier`, `PermitKeyProvider` and `DecryptingAssetSource`
-  read protected data; `Part15Signer`, `PermitFileWriter` and `DataPermit`
+  `PermitSignatureVerifier`, `PermitStore`, `PermitKeyProvider` and
+  `DecryptingAssetSource` read protected data; `Part15Signer`, `PermitFileWriter` and `DataPermit`
   create it. See [Reading protected exchange sets](protected-exchange-sets.md).
 
 ## EncDotNet.S100.Datasets.Pipelines

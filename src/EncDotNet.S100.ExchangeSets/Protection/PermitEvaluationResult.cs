@@ -8,12 +8,12 @@ public sealed class PermitEvaluationResult
     internal PermitEvaluationResult(
         PermitEvaluationOutcome outcome,
         DatasetDiscoveryMetadata dataset,
-        DataPermit? permit,
+        StoredPermit? storedPermit,
         string? detail = null)
     {
         Outcome = outcome;
         Dataset = dataset;
-        Permit = permit;
+        StoredPermit = storedPermit;
         Detail = detail;
     }
 
@@ -24,10 +24,28 @@ public sealed class PermitEvaluationResult
     public DatasetDiscoveryMetadata Dataset { get; }
 
     /// <summary>The matching permit, when one was found.</summary>
-    public DataPermit? Permit { get; }
+    public DataPermit? Permit => StoredPermit?.Permit;
+
+    /// <summary>
+    /// The matching permit with its Data Server and product, when one was found.
+    /// </summary>
+    public StoredPermit? StoredPermit { get; }
 
     /// <summary>Additional detail for a rejected dataset.</summary>
     public string? Detail { get; }
+
+    /// <summary>
+    /// Why the dataset can't be read, or <see langword="null"/> when the permit
+    /// authorizes it or it isn't protected.
+    /// </summary>
+    public ProtectionFailure? Failure => Outcome switch
+    {
+        PermitEvaluationOutcome.Allowed or PermitEvaluationOutcome.NotProtected => null,
+        PermitEvaluationOutcome.PermitNotFound => ProtectionFailure.PermitMissing,
+        PermitEvaluationOutcome.IssuedAfterExpiry => ProtectionFailure.PermitExpired,
+        PermitEvaluationOutcome.AddressedToAnotherSystem => ProtectionFailure.PermitForAnotherSystem,
+        _ => ProtectionFailure.PermitNotApplicable,
+    };
 
     /// <summary>Whether the permit authorizes the dataset.</summary>
     public bool IsAllowed => Outcome == PermitEvaluationOutcome.Allowed;

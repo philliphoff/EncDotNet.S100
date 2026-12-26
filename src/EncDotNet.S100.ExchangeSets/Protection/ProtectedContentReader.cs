@@ -22,41 +22,49 @@ internal static class ProtectedContentReader
         return buffer.ToArray();
     }
 
-    public static byte[] Decrypt(byte[] ciphertext, IDatasetKeyProvider keyProvider, string relativePath)
-    {
-        var fileName = GetFileName(relativePath);
-        if (!keyProvider.TryGetCellKey(fileName, out var cellKey) || cellKey is null)
-        {
-            throw new InvalidOperationException(
-                $"No Part 15 cell key is available for protected resource '{relativePath}'.");
-        }
-
-        return DecryptDataset(ciphertext, cellKey, relativePath);
-    }
-
     /// <summary>
-    /// Decrypts a protected resource with its cell key, then clears the key.
-    /// A decryption failure on well-formed ciphertext means the key is wrong,
-    /// so it is reported as a <see cref="DatasetDecryptionException"/>.
+    /// Decrypts a protected resource with the first of its candidate keys that
+    /// works, then clears the keys.
     /// </summary>
-    public static byte[] DecryptDataset(byte[] ciphertext, byte[] cellKey, string relativePath)
+    /// <exception cref="DatasetDecryptionException">No key works, or the file is damaged.</exception>
+    public static byte[] DecryptDataset(byte[] ciphertext, IReadOnlyList<byte[]> cellKeys, string relativePath)
     {
         try
         {
-            return S100Cipher.DecryptDataset(ciphertext, cellKey);
-        }
-        catch (CryptographicException ex) when (IsWholeBlocks(ciphertext))
-        {
-            throw new DatasetDecryptionException(relativePath, ex);
+            if (!IsWholeBlocks(ciphertext))
+            {
+                throw new DatasetDecryptionException(relativePath, ProtectionFailure.DataCorrupt, null);
+            }
+
+            CryptographicException? failure = null;
+            foreach (var cellKey in cellKeys)
+            {
+                try
+                {
+                    var plaintext = S100Cipher.DecryptDataset(ciphertext, cellKey);
+                    if (DatasetSignature.IsPlausible(plaintext, relativePath))
+                    {
+                        return plaintext;
+                    }
+                }
+                catch (CryptographicException ex)
+                {
+                    failure = ex;
+                }
+            }
+
+            throw new DatasetDecryptionException(relativePath, ProtectionFailure.WrongKey, failure);
         }
         finally
         {
-            Array.Clear(cellKey);
+            foreach (var cellKey in cellKeys)
+            {
+                Array.Clear(cellKey);
+            }
         }
     }
 
-    // Ciphertext that isn't whole AES blocks is malformed regardless of the key,
-    // so its failure is left as the cipher reports it.
+    // Ciphertext that isn't whole AES blocks is damaged whatever the key.
     private static bool IsWholeBlocks(byte[] ciphertext) =>
         ciphertext.Length > 0 && ciphertext.Length % S100Cipher.BlockSize == 0;
 
@@ -101,11 +109,5 @@ internal static class ProtectedContentReader
             capacity: entry.Length > 0 && entry.Length <= int.MaxValue ? (int)entry.Length : 4096);
         entryStream.CopyTo(output);
         return output.ToArray();
-    }
-
-    private static string GetFileName(string relativePath)
-    {
-        var slash = relativePath.LastIndexOfAny(['/', '\\']);
-        return slash >= 0 ? relativePath[(slash + 1)..] : relativePath;
     }
 }

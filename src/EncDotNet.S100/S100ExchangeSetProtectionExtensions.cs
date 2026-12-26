@@ -23,10 +23,9 @@ public static class S100ExchangeSetProtectionExtensions
     /// call this method.
     /// </para>
     /// <para>
-    /// Files for which <paramref name="keys"/> has no cell key (the catalogue,
-    /// unencrypted support files) are read unchanged. Decrypted datasets are also
-    /// decompressed when the catalogue declares <c>compressionFlag</c> for any
-    /// dataset (§15-5.2). Opening a protected dataset that its permit does not
+    /// Files that the catalogue doesn't declare as protected are read unchanged.
+    /// A decrypted dataset is also decompressed when the catalogue declares
+    /// <c>compressionFlag</c> for it (§15-5.2). Opening a protected dataset that its permit does not
     /// authorize throws <see cref="DatasetPermitException"/>. Reading a
     /// protected dataset that its permit authorizes but whose unwrapped cell key
     /// cannot decrypt it (most often a wrong hardware id) throws
@@ -50,8 +49,7 @@ public static class S100ExchangeSetProtectionExtensions
         ArgumentNullException.ThrowIfNull(exchangeSet);
         ArgumentNullException.ThrowIfNull(keys);
 
-        var decompress = exchangeSet.Catalogue.DatasetDiscoveryMetadata.Any(d => d.CompressionFlag);
-        var decrypting = new DecryptingAssetSource(exchangeSet.Source, keys, decompress, ownsInner: false);
+        var decrypting = new DecryptingAssetSource(exchangeSet.Source, keys, exchangeSet.Catalogue, ownsInner: false);
         return S100ExchangeSet.Create(decrypting, ownsSource: true, exchangeSet.Catalogue);
     }
 }

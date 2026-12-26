@@ -32,4 +32,7 @@ public enum PermitEvaluationOutcome
 
     /// <summary>The protected dataset was issued after the permit expired.</summary>
     IssuedAfterExpiry,
+
+    /// <summary>The only matching permits name a system that isn't one of the client's (§15-7.4.2).</summary>
+    AddressedToAnotherSystem,
 }
