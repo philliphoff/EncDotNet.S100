@@ -12,17 +12,35 @@ namespace EncDotNet.S100.Datasets.Pipelines.Catalog;
 /// The detected product specification name (e.g. <c>"S-101"</c>,
 /// <c>"S-102"</c>), typically from <c>DatasetPipelineFactory.DetectProductSpec</c>.
 /// </param>
-/// <param name="Path">Filesystem path to the dataset file (absolute, or relative to the current working directory).</param>
+/// <param name="Path">
+/// Filesystem path to the dataset file (absolute, or relative to the current working directory).
+/// With a <paramref name="SourceFile"/> it only identifies the dataset, in messages and the like,
+/// and no file need exist there (<c>set.zip/S-101/cell.000</c>).
+/// </param>
 /// <param name="ExternalTextResolver">
 /// Optional file-name → text delegate for S-101 <c>fileReference</c>
 /// attributes (S-101 Feature Catalogue); <c>null</c> for non-S-101 specs or
 /// loose cells with no sibling text files.
 /// </param>
+/// <param name="SourceFile">
+/// Where to read the dataset when it's inside an asset source, such as an
+/// exchange set's ZIP archive; <c>null</c> to read the file at <paramref name="Path"/>.
+/// </param>
 public sealed record FileDatasetInput(
     DatasetId Id,
     string Spec,
     string Path,
-    Func<string, string?>? ExternalTextResolver = null);
+    Func<string, string?>? ExternalTextResolver = null,
+    DatasetSourceFile? SourceFile = null)
+{
+    /// <summary>Whether there is a dataset to open; one in an asset source is taken to exist.</summary>
+    internal bool FileExists => SourceFile is not null || File.Exists(Path);
+
+    /// <summary>Opens the dataset as a seekable stream.</summary>
+    internal Stream Open() => SourceFile is { } file
+        ? AssetSourceHelpers.OpenSeekable(file.Source, file.RelativePath)
+        : File.OpenRead(Path);
+}
 
 /// <summary>
 /// A read-only, file-backed <see cref="IDatasetCatalog"/> built once from a
@@ -110,7 +128,7 @@ public sealed class FileDatasetCatalog : IDatasetCatalog
                 continue;
             }
 
-            if (string.IsNullOrEmpty(input.Path) || !File.Exists(input.Path))
+            if (string.IsNullOrEmpty(input.Path) || !input.FileExists)
             {
                 warnings.Add($"Skipped missing dataset file: {input.Path}");
                 continue;
@@ -119,7 +137,7 @@ public sealed class FileDatasetCatalog : IDatasetCatalog
             LoadedDataset? projected;
             try
             {
-                using var stream = File.OpenRead(input.Path);
+                using var stream = input.Open();
                 projected = LoadedDatasetProjector.Project(
                     input.Id, input.Spec, stream, input.ExternalTextResolver, transforms, luaEngine: luaEngine);
             }

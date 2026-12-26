@@ -239,6 +239,11 @@ if (depth.TryGetValue(out SampleCoverageResult? sample) && sample.Value is Depth
 }
 ```
 
+To read a dataset inside an exchange set's ZIP archive, or through any other
+`IAssetSource`, set `FileDatasetInput.SourceFile` to a `DatasetSourceFile` with
+the source and the dataset's path in it. `Path` then only identifies the dataset
+in messages.
+
 Pass `new ProjNetCrsTransformFactory()` to both `FileDatasetCatalog.Build` and
 `SampleCoverageService` so projected grids (such as UTM S-102 bathymetry) are
 reprojected accurately between native metres and WGS 84 degrees.

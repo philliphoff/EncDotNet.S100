@@ -21,7 +21,7 @@ namespace EncDotNet.S100.Cli.Infrastructure;
 /// </summary>
 /// <remarks>
 /// The composite renderer re-reads nothing per render (it paints the resident
-/// processors), but any extracted exchange-set resources are still held for the
+/// processors), but any exchange set opened is still held for the
 /// whole session and released only on <see cref="Dispose"/>, because a processor
 /// may lazily re-read its source bytes.
 /// </remarks>
@@ -151,7 +151,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
 
     /// <summary>
     /// Seeds the catalog with datasets resolved up front. Takes ownership of
-    /// <paramref name="resolution"/> (e.g. an exchange-set temp extraction),
+    /// <paramref name="resolution"/> (the exchange sets the inputs are read from),
     /// disposing it with the catalog.
     /// </summary>
     public void Seed(IEnumerable<FileDatasetInput> inputs, IDisposable? resolution)
@@ -165,7 +165,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         {
             var added = AddInputsLocked(inputs);
             changed = added.Count > 0;
-            // Only keep the extraction alive if it actually contributed a
+            // Only keep the exchange set open if it actually contributed a
             // dataset; otherwise release it now instead of holding it for the
             // whole session.
             retainedResolution = changed && resolution is not null;
@@ -217,8 +217,8 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         lock (_gate)
         {
             added = AddInputsLocked(inputs, warnings);
-            // Only keep the extraction alive if it actually contributed a
-            // dataset; a failed / empty load must not leak temp resources for
+            // Only keep the exchange set open if it actually contributed a
+            // dataset; a failed / empty load must not hold it for
             // the whole session.
             retainedResolution = added.Count > 0 && resolution is not null;
             if (retainedResolution)
@@ -338,12 +338,16 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         }
     }
 
+    private IDatasetProcessor CreateProcessor(FileDatasetInput input) => input.SourceFile is { } file
+        ? _factory.CreateProcessor(file.Source, file.RelativePath, input.Spec)
+        : _factory.CreateProcessor(input.Path, input.Spec);
+
     private Entry? TryOpenLocked(DatasetId id, FileDatasetInput input)
     {
         IDatasetProcessor? processor = null;
         try
         {
-            processor = _factory.CreateProcessor(input.Path, input.Spec);
+            processor = CreateProcessor(input);
             if (LoadedDatasetProjector.Project(id, processor, input.ExternalTextResolver, _transforms) is { } projected)
                 return new Entry(projected, processor, input);
             CliLog.Warn(LogCategories.Datasets, $"Kept '{id.Value}' as it was: it has no catalog projection when reopened.");
@@ -421,7 +425,8 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         var added = new List<DatasetId>();
         foreach (var input in inputs)
         {
-            if (input is null || string.IsNullOrEmpty(input.Path) || (!File.Exists(input.Path) && !Directory.Exists(input.Path)))
+            if (input is null || string.IsNullOrEmpty(input.Path)
+                || (input.SourceFile is null && !File.Exists(input.Path) && !Directory.Exists(input.Path)))
             {
                 continue;
             }
@@ -437,7 +442,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
                 // the correct processor. A factory that can map a declared spec
                 // (the bundled factory, or a decorator forwarding to it) does so;
                 // any other factory's default falls back to file detection.
-                processor = _factory.CreateProcessor(input.Path, input.Spec);
+                processor = CreateProcessor(input);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                 or InvalidOperationException or FormatException or NotSupportedException

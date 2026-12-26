@@ -70,7 +70,18 @@ internal static class ExchangeSetInput
             var entryName = FindRootCatalogueEntry(path)
                 ?? throw new FileNotFoundException(
                     $"No root {CatalogueFileName} found in archive: {path}");
-            return (ZipAssetSource.Create(path), entryName, "zip");
+            // Shared for deletion, so the archive can be replaced (moved over) on
+            // Windows while a server has it open.
+            var archive = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            try
+            {
+                return (ZipAssetSource.Create(archive), entryName, "zip");
+            }
+            catch
+            {
+                archive.Dispose();
+                throw;
+            }
         }
 
         throw new FileNotFoundException($"Not an S-100 exchange set: {path}");

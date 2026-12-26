@@ -619,9 +619,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     {
         var outputPath = settings.ResolveOutputPath()!;
 
-        var resolved = new List<(string Path, string Spec)>(settings.Layers.Length);
+        var resolved = new List<(Func<S100Dataset> Open, string Spec)>(settings.Layers.Length);
         foreach (var layerPath in settings.Layers)
-            resolved.Add((layerPath, DatasetPipelineFactory.DetectProductSpec(layerPath) ?? "unknown"));
+            resolved.Add((() => S100Dataset.Open(layerPath), DatasetPipelineFactory.DetectProductSpec(layerPath) ?? "unknown"));
 
         return RenderComposite(resolved, settings, outputPath, "composite");
     }
@@ -652,7 +652,8 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             }
 
             var resolved = resolution.Layers
-                .Select(l => (l.Path, l.Spec))
+                .Select(l => ((Func<S100Dataset>)(() =>
+                    S100Dataset.OpenAsync(l.File.Source, l.File.RelativePath).GetAwaiter().GetResult()), l.Spec))
                 .ToList();
 
             return RenderComposite(resolved, settings, outputPath, "exchange-set composite");
@@ -670,7 +671,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// exchange-set forms.
     /// </summary>
     private static int RenderComposite(
-        IReadOnlyList<(string Path, string Spec)> resolved,
+        IReadOnlyList<(Func<S100Dataset> Open, string Spec)> resolved,
         Settings settings,
         string outputPath,
         string label)
@@ -680,9 +681,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         {
             var specNames = new List<string>(resolved.Count);
             var layers = new List<S100Layer>(resolved.Count);
-            foreach (var (path, spec) in resolved)
+            foreach (var (open, spec) in resolved)
             {
-                var dataset = S100Dataset.Open(path);
+                var dataset = open();
                 datasets.Add(dataset);
                 layers.Add(new S100Layer { Dataset = dataset });
                 specNames.Add(spec);

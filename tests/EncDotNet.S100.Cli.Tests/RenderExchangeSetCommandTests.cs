@@ -153,7 +153,7 @@ public sealed class RenderExchangeSetCommandTests
     }
 
     [Fact]
-    public void Zip_exchange_set_is_extracted_and_composited()
+    public void Zip_exchange_set_is_composited()
     {
         Assert.SkipUnless(FixturePresent, "Synthetic-Renderable exchange-set fixture not present.");
 

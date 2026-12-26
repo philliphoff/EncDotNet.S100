@@ -100,6 +100,14 @@ internal sealed class ServedDatasets
                 return new Result(StatusCodes.Status400BadRequest, $"'{path}' is not a valid path.");
             }
 
+            // A dataset in an archive has no file of its own, but can be put in a layer, or served again once removed.
+            if (TileRenderSession.ArchiveOf(resolved) is not null
+                && Changes.Removed.Concat(Datasets.Select(d => d.Path)).Contains(resolved, DatasetChanges.PathComparer))
+            {
+                full.Add(resolved);
+                continue;
+            }
+
             if (!File.Exists(resolved))
                 return new Result(StatusCodes.Status400BadRequest, $"'{path}' is not a file that exists.");
             if (DatasetPipelineFactory.DetectProductSpec(resolved) is null)

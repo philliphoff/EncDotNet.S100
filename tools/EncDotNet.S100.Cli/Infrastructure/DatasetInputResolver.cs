@@ -34,9 +34,9 @@ internal static class DatasetInputResolver
     /// <param name="only">Optional comma-separated spec filter for the exchange-set form.</param>
     /// <param name="warnings">Accumulates human-readable skip warnings, in input order.</param>
     /// <param name="exchangeSetResolution">
-    /// Set to the disposable that owns any extracted exchange-set resources
-    /// (e.g. a temp directory for a <c>.zip</c>); the caller must dispose it
-    /// once the catalog is no longer needed. <c>null</c> when no exchange set
+    /// Set to the disposable that owns the opened exchange sets, which the
+    /// datasets are read from; the caller must dispose it once the catalog is
+    /// no longer needed. <c>null</c> when no exchange set
     /// was opened.
     /// </param>
     /// <param name="specHint">
@@ -69,7 +69,7 @@ internal static class DatasetInputResolver
     /// <param name="exchangeSet">Explicit <c>--from</c> exchange-set source, or <c>null</c>.</param>
     /// <param name="only">Optional comma-separated spec filter for the exchange-set form.</param>
     /// <param name="skipped">Accumulates the datasets skipped, in input order.</param>
-    /// <param name="exchangeSetResolution">Set to the disposable that owns any extracted exchange-set resources; <c>null</c> when none was opened.</param>
+    /// <param name="exchangeSetResolution">Set to the disposable that owns the opened exchange sets; <c>null</c> when none was opened.</param>
     /// <param name="specHint">Optional product-spec hint for the single-file forms.</param>
     public static List<FileDatasetInput> Resolve(
         string? input,
@@ -152,10 +152,13 @@ internal static class DatasetInputResolver
 
         foreach (var layer in resolution.Layers)
         {
-            var id = UniqueId(idPrefix is null ? layer.RelativePath : $"{idPrefix}/{layer.RelativePath}", usedIds);
+            var id = UniqueId(idPrefix is null ? layer.File.RelativePath : $"{idPrefix}/{layer.File.RelativePath}", usedIds);
             inputs.Add(new FileDatasetInput(
                 new DatasetId(id), layer.Spec, layer.Path,
-                BuildExternalTextResolver(layer.Spec, layer.Path)));
+                layer.Spec is "S-101" or "S-57"
+                    ? new ExternalTextFileResolver(layer.File.Source, layer.File.RelativePath).AsDelegate()
+                    : null,
+                layer.File));
         }
     }
 

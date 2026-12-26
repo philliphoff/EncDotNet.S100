@@ -1,23 +1,27 @@
-using System.IO.Compression;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.ExchangeSets;
 
 namespace EncDotNet.S100.Cli.Infrastructure;
 
 /// <summary>
-/// One dataset discovered in an exchange set and resolved to a local filesystem
-/// path, ready to be opened as a composite layer.
+/// One dataset discovered in an exchange set, ready to be opened as a composite
+/// layer.
 /// </summary>
-/// <param name="Path">Absolute filesystem path to the dataset file.</param>
+/// <param name="Path">
+/// The dataset's full path, which identifies it: in a ZIP archive, the archive's
+/// path followed by the entry's (<c>/data/set.zip/S-101/cell.000</c>). Read it
+/// through <paramref name="File"/>.
+/// </param>
 /// <param name="Spec">The detected product specification (e.g. <c>"S-101"</c>).</param>
-/// <param name="RelativePath">The source-relative path, for diagnostics.</param>
-internal readonly record struct ResolvedExchangeSetLayer(string Path, string Spec, string RelativePath);
+/// <param name="File">Where to read the dataset.</param>
+internal readonly record struct ResolvedExchangeSetLayer(string Path, string Spec, DatasetSourceFile File);
 
 /// <summary>
 /// Discovers the renderable datasets in an S-100 exchange set (a directory
 /// containing a top-level <c>CATALOG.XML</c>, a <c>CATALOG.XML</c> file, or a
-/// <c>.zip</c> archive whose root holds one) and resolves each to a local
-/// filesystem path, so <c>s100 render</c> can composite the whole set without
+/// <c>.zip</c> archive whose root holds one), so <c>s100 render</c> can composite the whole set without
 /// the user enumerating every <c>--layer</c>.
 /// </summary>
 /// <remarks>
@@ -38,26 +42,24 @@ internal readonly record struct ResolvedExchangeSetLayer(string Path, string Spe
 /// render.
 /// </para>
 /// <para>
-/// A <c>.zip</c> exchange set is extracted to a uniquely-named temporary
-/// directory; the resolution owns that directory and deletes it on
-/// <see cref="Dispose"/>. Callers must therefore keep the resolution alive until
-/// the datasets have been rendered, then dispose it.
+/// The datasets are read through the set's <see cref="IAssetSource"/>; nothing is
+/// extracted to disk. The resolution owns the source and closes it on
+/// <see cref="Dispose"/>, so keep it until the datasets are no longer used.
 /// </para>
 /// </remarks>
 internal sealed class ExchangeSetLayerResolution : IDisposable
 {
-    private readonly string? _tempDirectory;
-    private bool _disposed;
+    private readonly IAssetSource _source;
 
     private ExchangeSetLayerResolution(
         IReadOnlyList<ResolvedExchangeSetLayer> layers,
         IReadOnlyList<SkippedDataset> skipped,
-        string? tempDirectory)
+        IAssetSource source)
     {
         Layers = layers;
         Skipped = skipped;
         Warnings = [.. skipped.Select(s => s.Warning)];
-        _tempDirectory = tempDirectory;
+        _source = source;
     }
 
     /// <summary>The resolved renderable datasets, in catalogue order.</summary>
@@ -91,11 +93,15 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        string? tempDirectory = null;
+        var (source, cataloguePath, kind) = ExchangeSetInput.Open(path);
         try
         {
-            var (root, cataloguePath) = LocateCatalogue(path, ref tempDirectory);
-            var catalogue = ExchangeCatalogueReader.Read(cataloguePath);
+            var root = kind == "catalogue"
+                ? Path.GetDirectoryName(Path.GetFullPath(path)) ?? Path.GetFullPath(".")
+                : Path.GetFullPath(path);
+            ExchangeCatalogue catalogue;
+            using (var stream = source.OpenAsync(cataloguePath).GetAwaiter().GetResult())
+                catalogue = ExchangeCatalogueReader.Read(stream);
 
             var layers = new List<ResolvedExchangeSetLayer>();
             var skipped = new List<SkippedDataset>();
@@ -127,7 +133,7 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
                 }
 
                 var absolutePath = Path.GetFullPath(Path.Combine(root, relativePath));
-                if (!File.Exists(absolutePath))
+                if (FindFile(source, relativePath) is not { } storedPath)
                 {
                     skipped.Add(SkippedDataset.Missing(absolutePath, relativePath));
                     continue;
@@ -138,29 +144,25 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
                 // for ISO 8211 / HDF5 sets), so such datasets are not spuriously
                 // reported as unsupported.
                 var spec = DatasetPipelineFactory.MapProductSpecificationToSpec(metadata.ProductSpecification)
-                    ?? DatasetPipelineFactory.DetectProductSpec(absolutePath);
+                    ?? DatasetPipelineFactory.DetectProductSpecFromSource(source, storedPath);
                 if (spec is null)
                 {
-                    skipped.Add(SkippedDataset.Unrecognized(absolutePath, relativePath));
+                    skipped.Add(SkippedDataset.Unrecognized(absolutePath, relativePath, new DatasetSourceFile(source, storedPath)));
                     continue;
                 }
 
                 if (only is { Count: > 0 } && !only.Contains(NormalizeSpec(spec)))
                     continue;
 
-                layers.Add(new ResolvedExchangeSetLayer(absolutePath, spec, relativePath));
+                layers.Add(new ResolvedExchangeSetLayer(absolutePath, spec, new DatasetSourceFile(source, storedPath)));
             }
 
-            var resolution = new ExchangeSetLayerResolution(layers, skipped, tempDirectory);
-            tempDirectory = null; // ownership transferred to the resolution
-            return resolution;
+            return new ExchangeSetLayerResolution(layers, skipped, source);
         }
-        finally
+        catch
         {
-            // If we extracted a ZIP but never handed ownership to a resolution
-            // (an exception above), clean the temp directory up now.
-            if (tempDirectory is not null)
-                TryDeleteDirectory(tempDirectory);
+            source.Dispose();
+            throw;
         }
     }
 
@@ -171,72 +173,24 @@ internal sealed class ExchangeSetLayerResolution : IDisposable
     public static string NormalizeSpec(string spec) =>
         spec.Replace("-", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
 
-    private static (string Root, string CataloguePath) LocateCatalogue(string path, ref string? tempDirectory)
+    /// <summary>
+    /// The path <paramref name="source"/> stores <paramref name="relativePath"/>
+    /// under, or <see langword="null"/> when it has no such file or the path
+    /// leads outside the exchange set.
+    /// </summary>
+    private static string? FindFile(IAssetSource source, string relativePath)
     {
-        if (Directory.Exists(path))
-        {
-            var catalogue = FindCatalogueInDirectory(path)
-                ?? throw new FileNotFoundException($"No CATALOG.XML found in folder: {path}");
-            return (Path.GetFullPath(path), catalogue);
-        }
+        // An archive matches names ignoring case, as extracting it on Windows or macOS would.
+        if (source is not FileSystemAssetSource folder)
+            return source.FindPathIgnoringCase(relativePath);
 
-        if (IsCatalogueFileName(Path.GetFileName(path)) && File.Exists(path))
-        {
-            var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-            return (directory, Path.GetFullPath(path));
-        }
-
-        if (IsZipPath(path) && File.Exists(path))
-        {
-            tempDirectory = Path.Combine(
-                Path.GetTempPath(), "s100-render-es-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempDirectory);
-            ZipFile.ExtractToDirectory(path, tempDirectory);
-
-            var catalogue = FindCatalogueInDirectory(tempDirectory)
-                ?? throw new FileNotFoundException($"No root CATALOG.XML found in archive: {path}");
-            return (tempDirectory, catalogue);
-        }
-
-        throw new FileNotFoundException($"Not an S-100 exchange set: {path}");
-    }
-
-    private static string? FindCatalogueInDirectory(string folderPath)
-    {
-        try
-        {
-            return Directory
-                .EnumerateFiles(folderPath, "*", SearchOption.TopDirectoryOnly)
-                .FirstOrDefault(f => IsCatalogueFileName(Path.GetFileName(f)));
-        }
-        catch (UnauthorizedAccessException) { return null; }
-        catch (IOException) { return null; }
-    }
-
-    private static bool IsCatalogueFileName(string? name) =>
-        string.Equals(name, "CATALOG.XML", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsZipPath(string path) =>
-        string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase);
-
-    private static void TryDeleteDirectory(string directory)
-    {
-        try
-        {
-            if (Directory.Exists(directory))
-                Directory.Delete(directory, recursive: true);
-        }
-        catch (IOException) { /* best-effort cleanup */ }
-        catch (UnauthorizedAccessException) { /* best-effort cleanup */ }
+        var full = Path.GetFullPath(Path.Combine(folder.RootPath, relativePath));
+        return full.StartsWith(Path.TrimEndingDirectorySeparator(folder.RootPath) + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            && File.Exists(full)
+                ? relativePath
+                : null;
     }
 
     /// <inheritdoc />
-    public void Dispose()
-    {
-        if (_disposed)
-            return;
-        _disposed = true;
-        if (_tempDirectory is not null)
-            TryDeleteDirectory(_tempDirectory);
-    }
+    public void Dispose() => _source.Dispose();
 }

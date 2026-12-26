@@ -1,3 +1,5 @@
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+
 namespace EncDotNet.S100.Cli.Infrastructure;
 
 /// <summary>Why a dataset that was found isn't served or rendered.</summary>
@@ -32,11 +34,12 @@ internal sealed record SkippedDataset(string Path, SkippedDatasetKind Kind, stri
     /// <summary>A dataset no product claims.</summary>
     /// <param name="path">The file.</param>
     /// <param name="shown">The path as the warning names it, when not <paramref name="path"/>.</param>
-    public static SkippedDataset Unrecognized(string path, string? shown = null) => new(
+    /// <param name="file">Where to read the file, when it's inside an exchange set.</param>
+    public static SkippedDataset Unrecognized(string path, string? shown = null, DatasetSourceFile? file = null) => new(
         path,
         SkippedDatasetKind.Unsupported,
         "Skipped: not a dataset of a product s100 reads.",
-        UnrecognizedDatasetMessage.Skipped(path, shown));
+        UnrecognizedDatasetMessage.Skipped(path, shown, file));
 
     /// <summary>A protected dataset.</summary>
     /// <param name="path">The file.</param>

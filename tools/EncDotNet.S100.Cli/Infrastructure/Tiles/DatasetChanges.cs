@@ -86,7 +86,7 @@ internal sealed record DatasetChanges(IReadOnlyList<string> Added, IReadOnlyList
     /// Applies the changes to the start-up <paramref name="inputs"/>. On
     /// failure (an added dataset that isn't recognised), prints why.
     /// </summary>
-    internal bool TryApply(ref IReadOnlyList<(string Path, string Spec, bool ApplyUpdates)> inputs, bool applyUpdates)
+    internal bool TryApply(ref IReadOnlyList<TileInput> inputs, bool applyUpdates)
     {
         var changed = inputs
             .Where(i => !Removed.Contains(Path.GetFullPath(i.Path), PathComparer))
@@ -103,7 +103,7 @@ internal sealed record DatasetChanges(IReadOnlyList<string> Added, IReadOnlyList
                 return false;
             }
 
-            changed.Add((path, spec, applyUpdates));
+            changed.Add(new TileInput(path, spec, applyUpdates));
         }
 
         inputs = changed;

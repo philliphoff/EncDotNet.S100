@@ -1,4 +1,5 @@
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -65,6 +66,13 @@ public sealed class HeadlessMutableCatalogParseOnceTests
         {
             Interlocked.Increment(ref _createCount);
             return inner.CreateProcessor(path, declaredProductSpec);
+        }
+
+        public IDatasetProcessor CreateProcessor(
+            IAssetSource source, string relativePath, string? declaredProductSpec, IReadOnlyDictionary<string, string>? supportFiles)
+        {
+            Interlocked.Increment(ref _createCount);
+            return inner.CreateProcessor(source, relativePath, declaredProductSpec, supportFiles);
         }
 
         public IDatasetProcessor CreateProcessorWithFilesystemUpdates(string path)

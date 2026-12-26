@@ -144,8 +144,12 @@ internal sealed class TileRenderSession : IDisposable
     private IDatasetProcessor OpenCell(int index)
     {
         var dataset = _datasets[index];
-        return DatasetProcessorLoader.Create(_factory, dataset.Spec, dataset.Path, noUpdates: !dataset.ApplyUpdates);
+        return Open(_factory, new TileInput(dataset.Path, dataset.Spec, dataset.ApplyUpdates, dataset.SourceFile));
     }
+
+    private static IDatasetProcessor Open(DatasetPipelineFactory factory, TileInput input) => input.SourceFile is { } file
+        ? factory.CreateProcessor(file.Source, file.RelativePath)
+        : DatasetProcessorLoader.Create(factory, input.Spec, input.Path, noUpdates: !input.ApplyUpdates);
 
     /// <summary>
     /// Each dataset's <see cref="DatasetFingerprint"/> as it was opened, in
@@ -205,7 +209,7 @@ internal sealed class TileRenderSession : IDisposable
         bool opened = false;
         try
         {
-            IReadOnlyList<(string Path, string Spec, bool ApplyUpdates)> inputs;
+            IReadOnlyList<TileInput> inputs;
             bool applyUpdates = !settings.NoUpdates;
             string? folder = settings.FolderSource;
             if (folder is not null)
@@ -215,9 +219,7 @@ internal sealed class TileRenderSession : IDisposable
                 var resolved = DatasetInputResolver.Resolve(folder, [], null, settings.Only, skipped, out resolution);
                 foreach (var skip in skipped)
                     CliLog.Warn(LogCategories.Datasets, skip.Warning);
-                inputs = resolved
-                    .Select(i => (i.Path, i.Spec, applyUpdates && !IsInsideExchangeSet(i.Path, folder)))
-                    .ToList();
+                inputs = [.. resolved.Select(i => new TileInput(i.Path, i.Spec, applyUpdates && i.SourceFile is null, i.SourceFile))];
             }
             else if (settings.IsExchangeSet)
             {
@@ -230,12 +232,12 @@ internal sealed class TileRenderSession : IDisposable
                 foreach (var warning in exchangeSet.Warnings)
                     CliLog.Warn(LogCategories.Datasets, warning);
                 skipped.AddRange(exchangeSet.Skipped);
-                inputs = exchangeSet.Layers.Select(l => (l.Path, l.Spec, false)).ToList();
+                inputs = [.. exchangeSet.Layers.Select(l => new TileInput(l.Path, l.Spec, ApplyUpdates: false, l.File))];
             }
             else
             {
                 var paths = settings.IsComposite ? settings.Layers : [settings.Input!];
-                var resolved = new List<(string, string, bool)>();
+                var resolved = new List<TileInput>();
                 foreach (var path in paths)
                 {
                     var spec = DatasetPipelineFactory.DetectProductSpec(path);
@@ -245,7 +247,7 @@ internal sealed class TileRenderSession : IDisposable
                         return 2;
                     }
 
-                    resolved.Add((path, spec, applyUpdates));
+                    resolved.Add(new TileInput(path, spec, applyUpdates));
                 }
 
                 inputs = resolved;
@@ -282,12 +284,13 @@ internal sealed class TileRenderSession : IDisposable
                     ? parsedBox
                     : null;
 
-            foreach (var (path, spec, applyInputUpdates) in inputs)
+            foreach (var input in inputs)
             {
+                var (path, spec) = (input.Path, input.Spec);
                 IDatasetProcessor processor;
                 try
                 {
-                    processor = DatasetProcessorLoader.Create(factory, spec, path, noUpdates: !applyInputUpdates);
+                    processor = Open(factory, input);
                 }
                 catch (Exception e) when (folder is not null && e is not OperationCanceledException)
                 {
@@ -318,7 +321,7 @@ internal sealed class TileRenderSession : IDisposable
                 TileDataset dataset;
                 try
                 {
-                    dataset = TileDataset.Index(processor, Path.GetFullPath(path), spec, applyInputUpdates, crs);
+                    dataset = TileDataset.Index(processor, input, crs);
                 }
                 catch
                 {
@@ -1040,10 +1043,21 @@ internal sealed class TileRenderSession : IDisposable
     /// </summary>
     internal string SettingsFingerprint() => Hash(SettingsText(_settings));
 
-    /// <summary>A fingerprint of one dataset's files: its own and its sibling files' paths, sizes and write times.</summary>
+    /// <summary>
+    /// A fingerprint of one dataset's files: its own and its sibling files'
+    /// paths, sizes and write times, or for a dataset in an archive its path
+    /// and the archive's size and write time.
+    /// </summary>
     internal static string DatasetFingerprint(string path)
     {
         var text = new System.Text.StringBuilder();
+        if (ArchiveOf(path) is { } archive)
+        {
+            text.Append("entry=").Append(path).Append('\n');
+            FileLine(text, archive);
+            return Hash(text);
+        }
+
         foreach (var file in DatasetFiles(path))
             FileLine(text, file);
         return Hash(text);
@@ -1122,6 +1136,20 @@ internal sealed class TileRenderSession : IDisposable
         return files;
     }
 
+    /// <summary>The archive a path such as <c>/data/set.zip/S-101/cell.000</c> leads into, or <see langword="null"/>.</summary>
+    internal static string? ArchiveOf(string path)
+    {
+        for (var parent = Path.GetDirectoryName(Path.GetFullPath(path)); parent is not null; parent = Path.GetDirectoryName(parent))
+        {
+            if (Directory.Exists(parent))
+                return null;
+            if (File.Exists(parent))
+                return parent;
+        }
+
+        return null;
+    }
+
     /// <summary>A dataset file and its sibling files (S-101 and S-57 update files share its name).</summary>
     private static List<string> DatasetFiles(string path)
     {
@@ -1167,24 +1195,6 @@ internal sealed class TileRenderSession : IDisposable
 
         files.Sort(StringComparer.Ordinal);
         return files;
-    }
-
-    /// <summary>
-    /// Whether <paramref name="path"/> lies in an S-100 exchange set nested in
-    /// <paramref name="root"/> (a folder between them holding a <c>CATALOG.XML</c>).
-    /// </summary>
-    private static bool IsInsideExchangeSet(string path, string root)
-    {
-        var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
-        for (var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-             directory is not null && directory.Length > rootFull.Length;
-             directory = Path.GetDirectoryName(directory))
-        {
-            if (ExchangeSetInput.LooksLikeExchangeSet(directory))
-                return true;
-        }
-
-        return false;
     }
 
     public void Dispose()
