@@ -332,6 +332,95 @@ namespace EncDotNet.S100.Tracking
 }
 namespace EncDotNet.S100.Tracking.Fleet
 {
+    public sealed class FleetAlert
+    {
+        public FleetAlert() { }
+        public System.DateTimeOffset? AcknowledgedAt { get; init; }
+        public required string AlertId { get; init; }
+        public EncDotNet.S100.Quantities.Length? CrossTrackError { get; init; }
+        public EncDotNet.S100.Quantities.Depth? DraftDiscrepancy { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.FleetAlertKind Kind { get; init; }
+        public System.DateTimeOffset? MutedUntil { get; init; }
+        public uint? NewMmsi { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? Position { get; init; }
+        public uint? PreviousMmsi { get; init; }
+        public required System.DateTimeOffset RaisedAt { get; init; }
+        public int? RiskFindingCount { get; init; }
+        public string? RouteId { get; init; }
+        public string? RouteName { get; init; }
+        public System.TimeSpan? ScheduleVariance { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.FleetAlertSeverity Severity { get; init; }
+        public System.TimeSpan? SilenceDuration { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.FleetAlertState State { get; init; }
+        public string SubjectKey { get; init; }
+        public required string Summary { get; init; }
+        public required string Title { get; init; }
+        public required System.DateTimeOffset UpdatedAt { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; init; }
+        public string? VesselName { get; init; }
+    }
+    public enum FleetAlertKind
+    {
+        VoyageDiverted = 0,
+        VoyageOffTrack = 1,
+        VoyageSignalLost = 2,
+        VoyageRiskAdded = 3,
+        VoyageRiskWorsened = 4,
+        MmsiRebound = 5,
+        VoyageDelayed = 6,
+        DraftDiscrepancy = 7,
+        VesselSilent = 8,
+        VoyageArrived = 9,
+    }
+    public sealed class FleetAlertMonitor
+    {
+        public FleetAlertMonitor(EncDotNet.S100.Tracking.Fleet.FleetAlertOptions? options = null) { }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot Current { get; }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertOptions Options { get; set; }
+        public event System.EventHandler<EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot>? Changed;
+        public bool Acknowledge(string alertId, System.DateTimeOffset now) { }
+        public int AcknowledgeAll(System.DateTimeOffset now) { }
+        public void Clear() { }
+        public bool Dismiss(string alertId) { }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot Evaluate(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetSnapshot> fleets, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageAssessment>? voyages = null, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetVoyageRiskInput>? risks = null) { }
+        public bool Mute(string alertId, System.DateTimeOffset now, System.TimeSpan? duration = default) { }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot RecordBindingChange(EncDotNet.S100.Tracking.Fleet.VesselBindingChangedEventArgs bindingChange, string? vesselName = null, System.Collections.Generic.IReadOnlyList<string>? fleetIds = null) { }
+        public bool Unmute(string alertId) { }
+    }
+    public sealed class FleetAlertOptions
+    {
+        public FleetAlertOptions() { }
+        public System.TimeSpan DefaultMuteDuration { get; init; }
+        public System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.Fleet.FleetAlertKind> EnabledKinds { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSeverity MinimumRiskSeverity { get; init; }
+        public System.TimeSpan SilenceThreshold { get; init; }
+        public static System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.Fleet.FleetAlertKind> AllKinds { get; }
+        public static EncDotNet.S100.Tracking.Fleet.FleetAlertOptions Default { get; }
+        public static System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.Fleet.FleetAlertKind> DefaultEnabledKinds { get; }
+        public bool IsEnabled(EncDotNet.S100.Tracking.Fleet.FleetAlertKind kind) { }
+    }
+    public enum FleetAlertSeverity
+    {
+        Info = 0,
+        Warning = 1,
+        Critical = 2,
+    }
+    public sealed class FleetAlertSnapshot
+    {
+        public FleetAlertSnapshot(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetAlert> alerts, System.DateTimeOffset generatedAt) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetAlert> Alerts { get; }
+        public System.DateTimeOffset GeneratedAt { get; }
+        public int UnacknowledgedCount { get; }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSeverity? WorstUnacknowledgedSeverity { get; }
+        public static EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot Empty { get; }
+    }
+    public enum FleetAlertState
+    {
+        New = 0,
+        Acknowledged = 1,
+        Muted = 2,
+    }
     public static class FleetCsv
     {
         public static EncDotNet.S100.Tracking.Fleet.FleetDefinition Deserialize(string csv, string fleetId, string fleetName) { }
@@ -402,6 +491,23 @@ namespace EncDotNet.S100.Tracking.Fleet
         Stale = 1,
         Silent = 2,
         Unheard = 3,
+    }
+    public sealed class FleetVoyageRiskInput
+    {
+        public FleetVoyageRiskInput() { }
+        public int AddedCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> AddedFindingKeys { get; init; }
+        public required System.DateTimeOffset EvaluatedAt { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? Position { get; init; }
+        public string? RouteId { get; init; }
+        public string? RouteName { get; init; }
+        public string? Summary { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; init; }
+        public int WorsenedCount { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> WorsenedFindingKeys { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSeverity? WorstAddedSeverity { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSeverity WorstSeverity { get; init; }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSeverity? WorstWorsenedSeverity { get; init; }
     }
     public interface IVesselLastKnownStore
     {
