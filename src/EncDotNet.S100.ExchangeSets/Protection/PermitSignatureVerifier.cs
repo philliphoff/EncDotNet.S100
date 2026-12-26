@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Xml;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.ExchangeSets.Protection;
 
@@ -13,6 +14,35 @@ namespace EncDotNet.S100.ExchangeSets.Protection;
 /// </remarks>
 public static class PermitSignatureVerifier
 {
+    /// <summary>
+    /// Verifies and parses the permit an exchange set carries: the
+    /// <c>PERMIT.XML</c> and <c>PERMIT.SIGN</c> beside its catalogue.
+    /// </summary>
+    /// <param name="exchangeSet">The exchange set's files, rooted where its catalogue is.</param>
+    /// <param name="trustAnchors">The Scheme Administrator trust configuration.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>
+    /// The authentication result, or <see langword="null"/> when the exchange set
+    /// has no permit.
+    /// </returns>
+    public static async Task<PermitAuthenticationResult?> AuthenticateExchangeSetAsync(
+        IAssetSource exchangeSet,
+        TrustAnchorOptions trustAnchors,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(exchangeSet);
+        ArgumentNullException.ThrowIfNull(trustAnchors);
+
+        if (exchangeSet.FindPathIgnoringCase(PermitFileWriter.PermitFileName) is not { } permitPath)
+            return null;
+
+        await using var permit = await exchangeSet.OpenAsync(permitPath, cancellationToken).ConfigureAwait(false);
+        await using var signature = exchangeSet.FindPathIgnoringCase(PermitFileWriter.SignatureFileName) is { } signaturePath
+            ? await exchangeSet.OpenAsync(signaturePath, cancellationToken).ConfigureAwait(false)
+            : null;
+        return await AuthenticateAsync(permit, signature, permitPath, trustAnchors, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Verifies and parses a permit without exposing it when authentication
     /// fails.

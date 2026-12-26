@@ -74,7 +74,16 @@ description: |
   anchoring → `SignatureStatus.VerifiedTest`. The CLI opens
   encrypted datasets through `Infrastructure/ProtectedData.cs`
   (`ProtectedDataKeys`; permits trust the IHO root plus `--trust-root`; secrets
-  come only from files or `S100_HARDWARE_ID`). SoundCharts doesn't yet.
+  come only from files or `S100_HARDWARE_ID`). SoundCharts does
+  too, in `Services/ProtectedData/`: `ProtectedDataKeyring` (hardware IDs from
+  `ISecretStore` or `S100_HARDWARE_ID`, the set's own permit, enabled SA roots)
+  and `ProtectedAssetSource`, wired in `ExchangeSetService.OpenContentAsync`.
+  There's no UI for hardware IDs or separate permits yet (#518).
+- **Off disk:** `IAssetSource.IsDecrypted` marks what a source decrypts;
+  `DatasetPipelineFactory` then drops the shared instruction cache and calls
+  `DatasetPersistence.KeepInMemory`, which makes `MapsuiDatasetRenderer` store no
+  scene, clip or tile. A new disk cache or source wrapper must honour or forward
+  `IsDecrypted`.
 
 ## Review checklist
 1. A signature is `Ok` only if it chains to `TrustedRoots`. Never consult the

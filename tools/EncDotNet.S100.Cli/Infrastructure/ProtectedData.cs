@@ -243,19 +243,13 @@ internal sealed class ProtectedDataKeys : IDisposable
 
         var permits = _permits;
         string? rejected = null;
-        if (source.FindPathIgnoringCase(PermitFileWriter.PermitFileName) is { } stored)
+        if (PermitSignatureVerifier.AuthenticateExchangeSetAsync(source, new TrustAnchorOptions { TrustedRoots = _roots })
+            .GetAwaiter().GetResult() is { } result)
         {
-            var result = Authenticate(
-                () => source.OpenAsync(stored).GetAwaiter().GetResult(),
-                source.FindPathIgnoringCase(PermitFileWriter.SignatureFileName) is { } signature
-                    ? () => source.OpenAsync(signature).GetAwaiter().GetResult()
-                    : null,
-                stored,
-                _roots);
             if (result.PermitFile is { } own)
                 permits = [.. _permits, own];
             else
-                rejected = $"The exchange set's {stored} was rejected: {Reason(result)}";
+                rejected = $"The exchange set's {PermitFileWriter.PermitFileName} was rejected: {Reason(result)}";
         }
 
         return new ExchangeSetKeys(new PermitKeyProvider(new PermitStore(_systems, permits), catalogue), rejected);

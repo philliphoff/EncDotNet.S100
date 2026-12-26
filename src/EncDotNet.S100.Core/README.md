@@ -38,7 +38,10 @@ await using Stream catalogue = await source.OpenAsync("CATALOG.XML");
 archive, and `CachingAssetSource` caches reads from another source.
 `FindPathIgnoringCase` returns the stored spelling of a path that differs only
 in letter case (upstream catalogues often reference files with the wrong
-case), or `null`; the three built-in sources implement it.
+case), or `null`; the three built-in sources implement it. `IsDecrypted` says
+whether the source decrypts a file as it reads it, in which case nothing derived
+from the file may be written to disk. A source that wraps another must forward
+it.
 
 ### HDF5
 

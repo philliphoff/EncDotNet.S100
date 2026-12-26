@@ -27,6 +27,15 @@ public interface IAssetSource : IDisposable, IAsyncDisposable
     string? FindPathIgnoringCase(string relativePath) => null;
 
     /// <summary>
+    /// Whether the asset is stored encrypted and this source decrypts it as it's
+    /// read (S-100 Edition 5.2.1 Part 15). Its content, and anything derived
+    /// from it, must then stay in memory and never be written to disk.
+    /// </summary>
+    /// <param name="relativePath">A forward-slash separated relative path.</param>
+    /// <returns><see langword="false"/> for a source that reads assets as they're stored (the default).</returns>
+    bool IsDecrypted(string relativePath) => false;
+
+    /// <summary>
     /// Reads the asset at <paramref name="relativePath"/> fully into memory and
     /// returns an <see cref="AssetBytes"/> view over its contents.
     /// </summary>

@@ -1785,6 +1785,7 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.DynamicFeatureSourceRegistryAccessor>()));
         services.AddSingleton<IFeatureSearchService, FeatureSearchService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
+        services.AddSingleton<Services.ProtectedData.ProtectedDataKeyring>();
         services.AddSingleton<IExchangeSetService, ExchangeSetService>();
 
         // The map's demand planner (map rendering slice 9): the map session

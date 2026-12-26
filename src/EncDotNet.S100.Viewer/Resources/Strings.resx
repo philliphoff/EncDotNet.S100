@@ -2047,6 +2047,50 @@
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>Skipped {0}: unsupported product specification '{1}'.</value>
   </data>
+  <data name="ProtectedData_NoSystem" xml:space="preserve">
+    <value>SoundCharts has no system ID to open protected data with.</value>
+    <comment>Why data-protected (encrypted) datasets stay closed: no hardware ID is set up.</comment>
+  </data>
+  <data name="ProtectedData_PermitMissing" xml:space="preserve">
+    <value>The exchange set has no permit for this data.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
+    <value>The permit isn't signed, or doesn't match its signature.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
+    <value>The permit's issuer isn't trusted. If you trust its scheme administrator, add it in Settings, Keys and certificates, and open the exchange set again.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_PermitExpired" xml:space="preserve">
+    <value>The permit expired before this data was issued.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
+    <value>The permit is for another edition of this data.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
+    <value>The permit was issued for another system.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_WrongKey" xml:space="preserve">
+    <value>The permit's key doesn't open this data. The system ID is probably wrong.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
+    <value>The protected file is damaged or incomplete.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="Status_ExchangeSetProtectedSkipped" xml:space="preserve">
+    <value>Skipped {0} protected dataset(s) in {1}. {2}</value>
+    <comment>{0} = dataset count, {1} = source path, {2} = the reason, a full sentence (ProtectedData_*).</comment>
+  </data>
+  <data name="Status_ExchangeSetProtectedFailed" xml:space="preserve">
+    <value>Some protected data in {0} couldn't be opened. {1}</value>
+    <comment>{0} = source path, {1} = the reason, a full sentence (ProtectedData_*).</comment>
+  </data>
   <data name="Status_ExchangeSetCancelled" xml:space="preserve">
     <value>Cancelled after loading {0} of {1} datasets from {2}.</value>
   </data>

@@ -15,6 +15,15 @@ month. For package versions and release assets, see
   read. `IDatasetKeyProvider.GetCellKeys` replaces `TryGetCellKey`, and
   `DecryptingAssetSource` takes the exchange catalogue instead of `decompress`.
   See [Reading protected exchange sets](protected-exchange-sets.md#use-several-permit-files).
+- **SoundCharts opens protected exchange sets.** SoundCharts decrypts S-100
+  Part 15 datasets in memory with the exchange set's own permit and the hardware
+  ID in the `S100_HARDWARE_ID` environment variable. A dataset that can't be
+  opened is left out with the reason, and nothing decrypted is written to
+  SoundCharts' disk caches. In the libraries,
+  `PermitSignatureVerifier.AuthenticateExchangeSetAsync` authenticates the permit
+  an exchange set carries, and `IAssetSource.IsDecrypted` says whether a file is
+  decrypted as it's read. See
+  [Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets).
 - **`s100` opens protected exchange sets.** With `--hardware-id-file` and
   `--permit`, `render`, `tiles`, `identify`, `validate`, `route check`,
   `fleet check` and `mcp serve` decrypt S-100 Part 15 datasets in memory. A

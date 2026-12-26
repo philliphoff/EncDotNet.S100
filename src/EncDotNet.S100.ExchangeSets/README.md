@@ -473,7 +473,9 @@ await using Stream plaintext = await source.OpenAsync("S-101/101GB40079ABCDEF.00
 `PermitFile.Read(...)` still reads a permit file for inspecting its metadata,
 but it returns an unauthenticated permit, which `PermitKeyProvider` rejects.
 To use keys, authenticate the permit with
-`PermitSignatureVerifier.AuthenticateAsync(...)`.
+`PermitSignatureVerifier.AuthenticateAsync(...)`. For the permit that an exchange
+set carries, `AuthenticateExchangeSetAsync(source, trustAnchors)` finds
+`PERMIT.XML` and `PERMIT.SIGN` beside the catalogue.
 
 ### Hold permits from several Data Servers
 
@@ -599,7 +601,8 @@ Permit files and standalone signatures are written in the
   ([#843](https://github.com/philliphoff/EncDotNet.S100/issues/843)).
 - Decryption, permit authentication and every catalogue-level signature form
   are implemented in the library. `s100` opens protected datasets with
-  `--hardware-id-file` and `--permit`; SoundCharts doesn't yet.
+  `--hardware-id-file` and `--permit`. SoundCharts opens them with the exchange
+  set's own permit; it can't install other permits yet.
 - S-100 requires no per-resource hash, so `NoChecksum` is the usual result for
   unsigned exchange sets, and it doesn't count as a failure. The reader finds
   hash MRNs on a best-effort basis.

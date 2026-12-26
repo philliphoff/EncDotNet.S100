@@ -101,6 +101,13 @@ public sealed class DecryptingAssetSource : IAssetSource
     /// <inheritdoc />
     public string? FindPathIgnoringCase(string relativePath) => _inner.FindPathIgnoringCase(relativePath);
 
+    /// <inheritdoc />
+    public bool IsDecrypted(string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(relativePath);
+        return _datasets.Find(relativePath) is { DataProtection: true };
+    }
+
     /// <summary>
     /// Whether a permit authorizes decrypting a protected dataset, so
     /// <see cref="OpenAsync"/> doesn't refuse it. The key itself is tested only
