@@ -44,6 +44,9 @@ internal sealed class TideStationPortrayal : IDynamicFeaturePortrayal
     /// <summary>The shared portrayal.</summary>
     public static TideStationPortrayal Instance { get; } = new();
 
+    // Half the gauge's 18 px box, which is 7.94 mm wide in the SVG (S104CoverageStyle.Symbols).
+    private const double GaugeHalfWidth = 3.97;
+
     private static readonly InstructionBuilder Markers = new() { ScaleMinimum = StationMaxScaleDenominator };
     private static readonly InstructionBuilder Heights = Markers with { ScaleMinimum = HeightMaxScaleDenominator, DrawingPriority = 1 };
     private static readonly InstructionBuilder Names = Markers with { ScaleMinimum = NameMaxScaleDenominator, DrawingPriority = 1 };
@@ -94,6 +97,14 @@ internal sealed class TideStationPortrayal : IDynamicFeaturePortrayal
         }
 
         return instructions;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The gauge's square, 17.6 px across with its stroke.</remarks>
+    public DynamicFeaturePickArea? GetPickArea(DynamicFeature feature)
+    {
+        ArgumentNullException.ThrowIfNull(feature);
+        return CanPortray(feature) ? new DynamicFeaturePickArea(GaugeHalfWidth) : null;
     }
 
     /// <summary>The symbol for a trend.</summary>

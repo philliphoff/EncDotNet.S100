@@ -6,6 +6,11 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Predicted tide and current stations are easier to pick.** In SoundCharts, a
+  click anywhere on a station's gauge or current arrow picks it, not only a
+  click close to the station's position. In the libraries,
+  `IDynamicFeaturePortrayal.GetPickArea` gives a live feature's glyph its pick
+  area.
 - **Permits from several data servers.** `PermitStore` merges authenticated
   S-100 Part 15 permit files for one or more systems, and reports permits that
   expire within 30 days. `PermitKeyProvider` uses any permit that allows a

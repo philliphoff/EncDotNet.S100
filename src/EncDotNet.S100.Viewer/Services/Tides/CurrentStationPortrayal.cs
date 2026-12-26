@@ -34,6 +34,10 @@ internal sealed class CurrentStationPortrayal : IDynamicFeaturePortrayal
     /// <summary>The shared portrayal.</summary>
     public static CurrentStationPortrayal Instance { get; } = new();
 
+    // The symbols' extents, in SVG millimetres (ResolveSymbol, Frame).
+    private const double ArrowLength = 10;
+    private const double GlyphHalfWidth = 2;
+
     private static readonly InstructionBuilder Arrows = new() { ScaleMinimum = TideStationPortrayal.StationMaxScaleDenominator };
     private static readonly InstructionBuilder Frames = Arrows with { DrawingPriority = 1 };
     private static readonly InstructionBuilder Labels = Arrows with { DrawingPriority = 2 };
@@ -105,6 +109,23 @@ internal sealed class CurrentStationPortrayal : IDynamicFeaturePortrayal
         }
 
         return instructions;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The frame, and the arrow rising from it: 10 mm long, with a head 4 mm wide.
+    /// </remarks>
+    public DynamicFeaturePickArea? GetPickArea(DynamicFeature feature)
+    {
+        ArgumentNullException.ThrowIfNull(feature);
+        if (!CanPortray(feature) || CurrentStationSource.GetState(feature) is not { } state)
+        {
+            return null;
+        }
+
+        return state.IsSlack
+            ? new DynamicFeaturePickArea(GlyphHalfWidth)
+            : new DynamicFeaturePickArea(GlyphHalfWidth, ArrowLength - GlyphHalfWidth, Normalise(state.DirectionDegrees));
     }
 
     /// <summary>The arrow of a speed band, 1 (slowest) to 9.</summary>

@@ -96,6 +96,31 @@ public sealed class CurrentStationOverlayTests : IDisposable
     }
 
     [Fact]
+    public async Task A_pick_on_the_arrow_hits_the_station()
+    {
+        var source = await Source((_, _) => false);
+        source.UpdateView(View(47.95, -122.58, 200_000));
+        var feature = Assert.Single(source.CurrentFeatures);
+        var state = CurrentStationSource.GetState(feature)! with { IsSlack = false, DirectionDegrees = 305 };
+        var portrayal = CurrentStationPortrayal.Instance;
+
+        var flowing = portrayal.GetPickArea(With(state))!.Value;
+        var (sin, cos) = Math.SinCos(305 * Math.PI / 180);
+        Assert.InRange(flowing.DistanceFromStem(0, 0), 0, flowing.RadiusMillimetres);
+        Assert.InRange(flowing.DistanceFromStem(9.9 * sin, 9.9 * cos), 0, flowing.RadiusMillimetres);
+        Assert.True(flowing.DistanceFromStem(-9.9 * sin, -9.9 * cos) > flowing.RadiusMillimetres);
+
+        // At slack there's no arrow.
+        var slack = portrayal.GetPickArea(With(state with { IsSlack = true }))!.Value;
+        Assert.True(slack.DistanceFromStem(9.9 * sin, 9.9 * cos) > slack.RadiusMillimetres);
+
+        EncDotNet.S100.DynamicSources.DynamicFeature With(CurrentStationState s) => feature with
+        {
+            Attributes = new Dictionary<string, object?> { [CurrentStationSource.StateAttribute] = s },
+        };
+    }
+
+    [Fact]
     public async Task The_legend_lists_the_speed_bands_and_slack_while_on()
     {
         var list = await List();

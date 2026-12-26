@@ -30,7 +30,9 @@ public sealed record GeographicPickQuery
     /// whole-cell scale window (its minimum-display-scale cutoff) hides it at
     /// this zoom is excluded, so picks match what is actually painted. When
     /// <see langword="null"/> (the default) no scale filtering is applied and
-    /// every drawn dataset participates. Non-finite or non-positive values are
+    /// every drawn dataset participates. It also lets a pick hit a live
+    /// feature anywhere on its glyph (<c>IDynamicFeaturePortrayal.GetPickArea</c>),
+    /// not only within <see cref="RadiusMeters"/> of its position. Non-finite or non-positive values are
     /// treated as <see langword="null"/>.
     /// </summary>
     /// <remarks>
