@@ -50,6 +50,7 @@ namespace EncDotNet.S100.Addins.Sdk.Testing
         public System.Threading.Tasks.Task<int?> CloseInputAndWaitForExitAsync(System.TimeSpan timeout) { }
         public EncDotNet.S100.Addins.Sdk.Testing.AisTestClient CreateAisClient() { }
         public EncDotNet.S100.Addins.Sdk.Testing.AlertsTestClient CreateAlertsClient() { }
+        public EncDotNet.S100.Addins.Sdk.Testing.FleetTestClient CreateFleetClient() { }
         public EncDotNet.S100.Addins.Protocol.V1.AddinHost.AddinHostClient CreateHostClient() { }
         public EncDotNet.S100.Addins.Sdk.Testing.PositionTestClient CreatePositionClient() { }
         public EncDotNet.S100.Addins.Sdk.Testing.SonarTestClient CreateSonarClient() { }
@@ -124,6 +125,18 @@ namespace EncDotNet.S100.Addins.Sdk.Testing
         public T Current { get; }
         public int Watchers { get; }
         public void Set(T value) { }
+    }
+    public static class FleetProviderConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class FleetTestClient
+    {
+        public FleetTestClient(Grpc.Core.ChannelBase channel) { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetProviderCapabilities> GetCapabilitiesAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetClientCommand, EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetServerEvent> Open() { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetClientCommand, EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetServerEvent>> SubscribeAsync(System.Collections.Generic.IReadOnlyDictionary<string, string>? config = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Threading.Tasks.Task RefreshAsync(EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetClientCommand, EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetServerEvent> stream, string? reason = null, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public static class PositionProviderConformance
     {

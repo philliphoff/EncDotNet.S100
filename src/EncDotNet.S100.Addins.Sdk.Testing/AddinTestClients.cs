@@ -1,10 +1,12 @@
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
 using EncDotNet.S100.Addins.Protocol.Alerts.V1;
+using EncDotNet.S100.Addins.Protocol.Fleet.V1;
 using EncDotNet.S100.Addins.Protocol.Position.V1;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using Grpc.Core;
 using ProtocolAisProvider = EncDotNet.S100.Addins.Protocol.Ais.V1.AisProvider;
 using ProtocolAlertsProvider = EncDotNet.S100.Addins.Protocol.Alerts.V1.AlertsProvider;
+using ProtocolFleetProvider = EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetProvider;
 using ProtocolPositionProvider = EncDotNet.S100.Addins.Protocol.Position.V1.PositionProvider;
 using ProtocolSonarProvider = EncDotNet.S100.Addins.Protocol.Sonar.V1.SonarProvider;
 
@@ -160,6 +162,58 @@ public sealed class AlertsTestClient(ChannelBase channel)
         ArgumentNullException.ThrowIfNull(alertId);
         return stream.SendAsync(
             new AlertsClientCommand { Acknowledged = new AlertAcknowledgedCommand { AlertId = alertId } },
+            cancellationToken);
+    }
+}
+
+/// <summary>Talks to an add-in's <c>fleet.provider.v1</c> service as the host does.</summary>
+/// <param name="channel">The channel to the add-in.</param>
+public sealed class FleetTestClient(ChannelBase channel)
+{
+    private readonly ProtocolFleetProvider.FleetProviderClient _client = new(channel ?? throw new ArgumentNullException(nameof(channel)));
+
+    /// <summary>Asks the add-in what its fleet provider supports.</summary>
+    /// <param name="cancellationToken">Ends the call.</param>
+    /// <returns>The add-in's answer.</returns>
+    public async Task<FleetProviderCapabilities> GetCapabilitiesAsync(CancellationToken cancellationToken = default) =>
+        await _client.GetCapabilitiesAsync(new GetFleetCapabilitiesRequest(), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Opens a <c>Stream</c> call without sending anything.</summary>
+    /// <returns>The call.</returns>
+    public AddinTestDuplexStream<FleetClientCommand, FleetServerEvent> Open() => new(_client.Stream());
+
+    /// <summary>Opens a <c>Stream</c> call and subscribes.</summary>
+    /// <param name="config">The add-in's options, as the host sends them; none when <c>null</c>.</param>
+    /// <param name="cancellationToken">Stops sending.</param>
+    /// <returns>The call.</returns>
+    public async Task<AddinTestDuplexStream<FleetClientCommand, FleetServerEvent>> SubscribeAsync(
+        IReadOnlyDictionary<string, string>? config = null,
+        CancellationToken cancellationToken = default)
+    {
+        var subscribe = new FleetSubscribeRequest();
+        if (config is not null)
+        {
+            subscribe.Config.Add(config.ToDictionary());
+        }
+
+        var stream = Open();
+        await stream.SendAsync(new FleetClientCommand { Subscribe = subscribe }, cancellationToken).ConfigureAwait(false);
+        return stream;
+    }
+
+    /// <summary>Sends a refresh command to the provider.</summary>
+    /// <param name="stream">The call.</param>
+    /// <param name="reason">Optional refresh reason.</param>
+    /// <param name="cancellationToken">Stops sending.</param>
+    /// <returns>A task that completes when the command is sent.</returns>
+    public static Task RefreshAsync(
+        AddinTestDuplexStream<FleetClientCommand, FleetServerEvent> stream,
+        string? reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        return stream.SendAsync(
+            new FleetClientCommand { Refresh = new FleetRefreshRequest { Reason = reason ?? string.Empty } },
             cancellationToken);
     }
 }

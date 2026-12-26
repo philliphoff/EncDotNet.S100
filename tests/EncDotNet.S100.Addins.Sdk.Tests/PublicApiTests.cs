@@ -17,6 +17,10 @@ public sealed class PublicApiTests
         PublicApiBaseline.Verify(typeof(Alerts.AlertProvider).Assembly);
 
     [Fact]
+    public void Fleet_public_api_matches_baseline() =>
+        PublicApiBaseline.Verify(typeof(Fleet.FleetProvider).Assembly);
+
+    [Fact]
     public void Position_public_api_matches_baseline() =>
         PublicApiBaseline.Verify(typeof(Position.PositionProvider).Assembly);
 

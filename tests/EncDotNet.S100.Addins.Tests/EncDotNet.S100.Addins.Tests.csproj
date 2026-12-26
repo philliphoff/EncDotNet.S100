@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Alerts\EncDotNet.S100.Addins.Alerts.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Fleet\EncDotNet.S100.Addins.Fleet.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Ais\EncDotNet.S100.Addins.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Position\EncDotNet.S100.Addins.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sonar\EncDotNet.S100.Addins.Sonar.csproj" />
@@ -30,6 +31,8 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.DynamicSources.Position\EncDotNet.S100.DynamicSources.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
+    <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Fleet.Sample\EncDotNet.S100.Addins.Fleet.Sample.csproj"
+                      ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Sonar.Sample\EncDotNet.S100.Addins.Sonar.Sample.csproj"
                       ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Ais.Sample\EncDotNet.S100.Addins.Ais.Sample.csproj"

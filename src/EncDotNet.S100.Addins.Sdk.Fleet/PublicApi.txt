@@ -1,0 +1,107 @@
+namespace EncDotNet.S100.Addins.Sdk.Fleet
+{
+    public static class FleetAddinBuilderExtensions
+    {
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddFleetProvider<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TProvider>(this EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder)
+            where TProvider : EncDotNet.S100.Addins.Sdk.Fleet.FleetProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider { }
+    }
+    public sealed class FleetDefinition
+    {
+        public const int MaxIdLength = 128;
+        public const int MaxNameLength = 200;
+        public FleetDefinition() { }
+        public string? ColourKey { get; init; }
+        public required string Id { get; init; }
+        public required string Name { get; init; }
+        public string? ShortLabel { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Fleet.FleetVesselProfile> Vessels { get; init; }
+    }
+    public sealed class FleetDelta
+    {
+        public FleetDelta() { }
+        public System.Collections.Generic.IReadOnlyList<string> RemovedFleetIds { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RemovedVoyageVesselKeys { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Fleet.FleetDefinition> UpsertedFleets { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Fleet.FleetVoyageAssignment> UpsertedVoyages { get; init; }
+    }
+    public abstract class FleetProvider
+    {
+        public virtual bool IsSimulated { get; }
+        public abstract string ProviderName { get; }
+        public virtual System.TimeSpan? RecommendedSyncInterval { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
+        public virtual bool SupportsRefreshCommand { get; }
+        public virtual bool SupportsVoyageRoutes { get; }
+    }
+    public enum FleetProviderState
+    {
+        Connecting = 0,
+        Syncing = 1,
+        Synced = 2,
+        Error = 3,
+    }
+    public abstract class FleetProvider<TOptions> : EncDotNet.S100.Addins.Sdk.Fleet.FleetProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        protected FleetProvider() { }
+        protected virtual void OnRefreshRequested(EncDotNet.S100.Addins.Sdk.Fleet.IFleetSession<TOptions> session, string? reason) { }
+        protected abstract System.Threading.Tasks.Task RunAsync(EncDotNet.S100.Addins.Sdk.Fleet.IFleetSession<TOptions> session, System.Threading.CancellationToken cancellationToken);
+    }
+    public sealed class FleetRefreshRequestedEventArgs : System.EventArgs
+    {
+        public FleetRefreshRequestedEventArgs(string? reason) { }
+        public string? Reason { get; }
+    }
+    public sealed class FleetVesselProfile
+    {
+        public FleetVesselProfile() { }
+        public double? AirDraftMetres { get; init; }
+        public double? BeamMetres { get; init; }
+        public int? BoundMmsi { get; init; }
+        public string? CallSign { get; init; }
+        public double? DesignDraughtMetres { get; init; }
+        public int? Imo { get; init; }
+        public double? LengthOverallMetres { get; init; }
+        public double? MaxWaveMetres { get; init; }
+        public double? MaxWindMetresPerSecond { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Metadata { get; init; }
+        public string? Name { get; init; }
+        public string? Notes { get; init; }
+        public double? RequiredAirGapMetres { get; init; }
+        public double? RequiredUkcMetres { get; init; }
+        public int? ShipType { get; init; }
+        public double? SquatAllowanceMetres { get; init; }
+    }
+    public sealed class FleetVoyageAssignment
+    {
+        public FleetVoyageAssignment() { }
+        public required string RouteId { get; init; }
+        public string? RouteName { get; init; }
+        public string? RtzXml { get; init; }
+        public System.ReadOnlyMemory<byte> S421Payload { get; init; }
+        public required string VesselKey { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Fleet.FleetWaypoint> Waypoints { get; init; }
+    }
+    public sealed class FleetWaypoint : System.IEquatable<EncDotNet.S100.Addins.Sdk.Fleet.FleetWaypoint>
+    {
+        public FleetWaypoint(double Latitude, double Longitude) { }
+        public double Latitude { get; init; }
+        public double Longitude { get; init; }
+        public string? Name { get; init; }
+        public System.DateTimeOffset? PlannedEta { get; init; }
+        public double? PlannedSpeedKnots { get; init; }
+        public double? PortCrossTrackLimitMetres { get; init; }
+        public double? StarboardCrossTrackLimitMetres { get; init; }
+    }
+    public interface IFleetSession<out TOptions>
+        where out TOptions :  class
+    {
+        TOptions Options { get; }
+        EncDotNet.S100.Addins.Protocol.Fleet.V1.FleetSubscribeRequest Raw { get; }
+        event System.EventHandler<EncDotNet.S100.Addins.Sdk.Fleet.FleetRefreshRequestedEventArgs>? RefreshRequested;
+        System.Threading.Tasks.ValueTask PublishSnapshotAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Fleet.FleetDefinition> fleets, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Fleet.FleetVoyageAssignment>? voyages = null, System.DateTimeOffset? syncedAt = default, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.ValueTask PublishUpdateAsync(EncDotNet.S100.Addins.Sdk.Fleet.FleetDelta update, System.DateTimeOffset? syncedAt = default, System.Threading.CancellationToken cancellationToken = default);
+        void SetStatus(EncDotNet.S100.Addins.Sdk.Fleet.FleetProviderState state, string? message = null, System.DateTimeOffset? lastSyncedAt = default);
+        System.Threading.Tasks.Task<string?> WaitForRefreshAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+}
