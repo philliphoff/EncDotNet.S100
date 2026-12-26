@@ -40,4 +40,13 @@ public interface IDynamicFeaturePortrayal
     /// <summary>The drawing instructions of <paramref name="feature"/>; empty when it has nothing to draw.</summary>
     /// <param name="feature">The feature.</param>
     IReadOnlyList<DrawingInstruction> Portray(DynamicFeature feature);
+
+    /// <summary>
+    /// The part of the screen <paramref name="feature"/>'s glyph covers, so a
+    /// click anywhere on it picks the feature. <see langword="null"/>, the
+    /// default, picks it only within the click tolerance of its geometry,
+    /// which is enough for a glyph no bigger than that.
+    /// </summary>
+    /// <param name="feature">The feature.</param>
+    DynamicFeaturePickArea? GetPickArea(DynamicFeature feature) => null;
 }

@@ -159,7 +159,10 @@ catalogue does:
   feature source's features: drawing instructions (feature reference = the
   feature id), with the palette and symbols they resolve against. The NDBC
   station-model glyph (`EncDotNet.S100.DynamicSources.Ndbc`) is one; the
-  Mapsui renderer is `PortrayedDynamicFeatureRenderer`.
+  Mapsui renderer is `PortrayedDynamicFeatureRenderer`. `GetPickArea` says
+  which part of the screen a glyph covers (`DynamicFeaturePickArea`), so a
+  click anywhere on it picks the feature. Without one, only a click close to
+  the feature's position does.
 - `VesselPortrayal` is the vessel symbology, for own-ship
   (`VesselPortrayal.OwnShip`) and AIS targets (`VesselPortrayal.Ais`,
   coloured by ship type class): a course vector with an arrowhead and a tick

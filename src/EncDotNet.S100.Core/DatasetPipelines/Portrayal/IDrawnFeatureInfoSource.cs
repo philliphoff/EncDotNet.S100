@@ -31,6 +31,23 @@ public interface IDrawnFeatureInfoSource
     IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters);
 
     /// <summary>
+    /// Hit-tests the features as <see cref="HitTestFeatures(double, double, double)"/>
+    /// does, and also hits a feature whose symbol covers the pick on screen,
+    /// where the render knows the symbols' extents. By default it doesn't, and
+    /// only the features' geometry is hit.
+    /// </summary>
+    /// <param name="latitude">Pick latitude in WGS-84 degrees.</param>
+    /// <param name="longitude">Pick longitude in WGS-84 degrees.</param>
+    /// <param name="radiusMeters">Search tolerance for point and curve features in metres.</param>
+    /// <param name="metersPerPixel">
+    /// Ground metres per device-independent pixel at the pick, or
+    /// <see langword="null"/> when the zoom isn't known.
+    /// </param>
+    /// <returns>The features hit, or an empty list.</returns>
+    IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters, double? metersPerPixel) =>
+        HitTestFeatures(latitude, longitude, radiusMeters);
+
+    /// <summary>
     /// The feature with the given reference as this render drew it, or
     /// <see langword="null"/> when the dataset has no such feature.
     /// </summary>
@@ -42,7 +59,7 @@ public interface IDrawnFeatureInfoSource
     /// The feature at the given ordinal as this render drew it, or
     /// <see langword="null"/> when the ordinal is out of range.
     /// </summary>
-    /// <param name="ordinal">The ordinal of a hit from <see cref="HitTestFeatures"/>.</param>
+    /// <param name="ordinal">The ordinal of a hit from <see cref="HitTestFeatures(double, double, double)"/>.</param>
     /// <returns>The feature information, or <see langword="null"/>.</returns>
     FeatureInfo? GetFeatureInfoAt(int ordinal);
 
@@ -51,7 +68,7 @@ public interface IDrawnFeatureInfoSource
     /// it, or <see langword="null"/> when the ordinal is out of range or the
     /// product gives no pick geometry.
     /// </summary>
-    /// <param name="ordinal">The ordinal of a hit from <see cref="HitTestFeatures"/>.</param>
+    /// <param name="ordinal">The ordinal of a hit from <see cref="HitTestFeatures(double, double, double)"/>.</param>
     /// <returns>The geometry, or <see langword="null"/>.</returns>
     S100FeatureGeometry? GetFeatureGeometryAt(int ordinal);
 }
