@@ -90,14 +90,20 @@ public sealed class S122MarineProtectedArea : S122FeatureBase
     /// <summary>The category-of-marine-protected-area code (S-122 FC §categoryOfMarineProtectedArea), when present.</summary>
     public int? CategoryOfMarineProtectedArea { get; init; }
 
-    /// <summary>The category-of-restricted-area code (S-122 FC §categoryOfRestrictedArea), when present.</summary>
+    /// <summary>The first category-of-restricted-area code (S-122 FC §categoryOfRestrictedArea), when present.</summary>
     public int? CategoryOfRestrictedArea { get; init; }
+
+    /// <summary>All category-of-restricted-area codes (S-122 FC §categoryOfRestrictedArea), in document order.</summary>
+    public IReadOnlyList<int> CategoriesOfRestrictedArea { get; init; } = [];
 
     /// <summary>The jurisdiction (S-122 FC §jurisdiction), when present.</summary>
     public string? Jurisdiction { get; init; }
 
-    /// <summary>The restriction code (S-122 FC §restriction), when present.</summary>
+    /// <summary>The first restriction code (S-122 FC §restriction), when present.</summary>
     public int? Restriction { get; init; }
+
+    /// <summary>All restriction codes (S-122 FC §restriction), in document order.</summary>
+    public IReadOnlyList<int> Restrictions { get; init; } = [];
 
     /// <summary>The status code (S-122 FC §status), when present.</summary>
     public int? Status { get; init; }
@@ -115,11 +121,17 @@ public sealed class S122RestrictedArea : S122FeatureBase
     /// <inheritdoc/>
     public override string FeatureType => "RestrictedArea";
 
-    /// <summary>The category-of-restricted-area code (S-122 FC §categoryOfRestrictedArea), when present.</summary>
+    /// <summary>The first category-of-restricted-area code (S-122 FC §categoryOfRestrictedArea), when present.</summary>
     public int? CategoryOfRestrictedArea { get; init; }
 
-    /// <summary>The restriction code (S-122 FC §restriction), when present.</summary>
+    /// <summary>All category-of-restricted-area codes (S-122 FC §categoryOfRestrictedArea), in document order.</summary>
+    public IReadOnlyList<int> CategoriesOfRestrictedArea { get; init; } = [];
+
+    /// <summary>The first restriction code (S-122 FC §restriction), when present.</summary>
     public int? Restriction { get; init; }
+
+    /// <summary>All restriction codes (S-122 FC §restriction), in document order.</summary>
+    public IReadOnlyList<int> Restrictions { get; init; } = [];
 
     /// <summary>The status code (S-122 FC §status), when present.</summary>
     public int? Status { get; init; }

@@ -62,6 +62,8 @@ internal static partial class S124WarningInfo
             Series = Trimmed(msi?.NameOfSeries),
             Number = FormatNumber(msi?.WarningNumber, msi?.Year),
             WarningType = part.NavwarnType,
+            NavwarnTypeCode = part.NavwarnTypeCode,
+            Restrictions = part.Restriction is { } restriction ? [restriction] : [],
             GeneralType = preamble?.NavwarnTypeGeneralName,
             Title = Trimmed(preamble?.Title),
             GeneralArea = Trimmed(preamble?.GeneralArea),
@@ -76,7 +78,7 @@ internal static partial class S124WarningInfo
             Cancels = [.. Cancellations(warning)],
             InForceBulletin = Bulletin(warning),
             AffectedAreas = [.. part.AffectedAreas
-                .Select(a => Geometry(a.GeometryKind, a.Coordinates))
+                .Select(a => Geometry(a.GeometryKind, a.Coordinates, a.InteriorRings))
                 .OfType<S100FeatureGeometry>()],
         };
     }
@@ -153,14 +155,22 @@ internal static partial class S124WarningInfo
     }
 
     /// <summary>A part's or an affected area's geometry, or <c>null</c> when it has none.</summary>
-    internal static S100FeatureGeometry? Geometry(S124GeometryKind kind, IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> coordinates) =>
+    internal static S100FeatureGeometry? Geometry(
+        S124GeometryKind kind,
+        IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> coordinates,
+        IReadOnlyList<IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>>? interiorRings = null) =>
         coordinates.Count == 0
             ? null
             : kind switch
             {
                 S124GeometryKind.Point => new S100FeatureGeometry { Primitive = S100GeometryType.Point, Points = coordinates },
                 S124GeometryKind.Curve => new S100FeatureGeometry { Primitive = S100GeometryType.Curve, Curves = [coordinates] },
-                S124GeometryKind.Surface => new S100FeatureGeometry { Primitive = S100GeometryType.Surface, ExteriorRing = coordinates },
+                S124GeometryKind.Surface => new S100FeatureGeometry
+                {
+                    Primitive = S100GeometryType.Surface,
+                    ExteriorRing = coordinates,
+                    InteriorRings = interiorRings ?? [],
+                },
                 _ => null,
             };
 

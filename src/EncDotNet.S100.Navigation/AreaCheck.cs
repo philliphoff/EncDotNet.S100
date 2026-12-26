@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 
@@ -129,56 +128,15 @@ public sealed class AreaCheck : IRouteCheck<AreaCheckResult>
     internal static bool InForceOver(RouteArea area, DateTimeOffset from, DateTimeOffset until)
     {
         ArgumentNullException.ThrowIfNull(area);
-        if (until < from)
-        {
-            (from, until) = (until, from);
-        }
-
-        if (area.FixedDateRange is { } range)
-        {
-            var start = S100DateTimes.Combine(range.DateStart, range.TimeOfDayStart);
-            var end = EndOf(range.DateEnd, range.TimeOfDayEnd);
-            if ((start is { } s && s > until) || (end is { } e && e <= from))
-            {
-                return false;
-            }
-        }
-
-        if (area.PeriodicDateRanges.Count == 0)
-        {
-            return true;
-        }
-
-        var first = DateOnly.FromDateTime(from.UtcDateTime);
-        var last = DateOnly.FromDateTime(until.UtcDateTime);
-        foreach (var season in area.PeriodicDateRanges)
-        {
-            if (DayOfYear(season.DateStart) is not { } start || DayOfYear(season.DateEnd) is not { } end)
-            {
-                // A season that can't be read doesn't rule the area out.
-                return true;
-            }
-
-            // A passage of a year or more meets every season.
-            if (last.DayNumber - first.DayNumber >= 366)
-            {
-                return true;
-            }
-
-            for (var day = first; day <= last; day = day.AddDays(1))
-            {
-                var d = (day.Month, day.Day);
-                var inside = start.CompareTo(end) <= 0
-                    ? d.CompareTo(start) >= 0 && d.CompareTo(end) <= 0
-                    : d.CompareTo(start) >= 0 || d.CompareTo(end) <= 0;
-                if (inside)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        var fixedRange = area.FixedDateRange is { } f
+            ? new S100DateRange(f.DateStart, f.DateEnd, f.TimeOfDayStart, f.TimeOfDayEnd)
+            : null;
+        IReadOnlyList<S100DateRange>? periodicRanges = area.PeriodicDateRanges.Count == 0
+            ? null
+            : area.PeriodicDateRanges
+                .Select(p => new S100DateRange(p.DateStart, p.DateEnd, p.TimeOfDayStart, p.TimeOfDayEnd))
+                .ToArray();
+        return S100TemporalValidity.InForceOver(fixedRange, periodicRanges, from, until);
     }
 
     /// <summary>
@@ -188,39 +146,8 @@ public sealed class AreaCheck : IRouteCheck<AreaCheckResult>
     /// </summary>
     /// <param name="text">The date text.</param>
     /// <returns>The month and day, or <c>null</c>.</returns>
-    internal static (int Month, int Day)? DayOfYear(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        var digits = text.Trim();
-        if (digits.Length >= 10 && digits[4] == '-' && digits[7] == '-')
-        {
-            digits = digits[5..7] + digits[8..10];
-        }
-        else
-        {
-            digits = digits.Replace("-", string.Empty, StringComparison.Ordinal);
-            if (digits.Length == 8)
-            {
-                digits = digits[4..];
-            }
-        }
-
-        if (digits.Length != 4
-            || !int.TryParse(digits[..2], NumberStyles.None, CultureInfo.InvariantCulture, out var month)
-            || !int.TryParse(digits[2..], NumberStyles.None, CultureInfo.InvariantCulture, out var day)
-            || month is < 1 or > 12
-            || day < 1
-            || day > DateTime.DaysInMonth(2000, month))
-        {
-            return null;
-        }
-
-        return (month, day);
-    }
+    internal static (int Month, int Day)? DayOfYear(string? text) =>
+        S100TemporalValidity.ParseDayOfYear(text);
 
     private static (IReadOnlyList<RouteAreaMatch> Matches, IReadOnlyList<RouteFinding> Findings) Check(
         RouteCorridor.Track track,
@@ -516,17 +443,5 @@ public sealed class AreaCheck : IRouteCheck<AreaCheckResult>
         var covering = cells.Where(c => c.Covers(position)).ToList();
         return !covering.Contains(cell, ReferenceEqualityComparer.Instance)
             || CellScaleRanking.FinestBand(covering, c => c.Rank).Contains(cell, ReferenceEqualityComparer.Instance);
-    }
-
-    // The end of a date range: its time of day, or the end of its day.
-    private static DateTimeOffset? EndOf(string? date, string? timeOfDay)
-    {
-        if (!string.IsNullOrWhiteSpace(timeOfDay))
-        {
-            return S100DateTimes.Combine(date, timeOfDay);
-        }
-
-        var day = S100DateTimes.Combine(date, null);
-        return day is { } d && !date!.Contains('T', StringComparison.Ordinal) ? d.AddDays(1) : day;
     }
 }

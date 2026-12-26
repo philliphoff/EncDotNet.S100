@@ -205,7 +205,7 @@ public sealed class S122MarineProtectedAreaDataset
             var scaleMin = AttributeParser.TryParseInt(attrs.GetValueOrDefault("scaleMinimum"), c, feat.Id, "scaleMinimum");
             var graphic = attrs.GetValueOrDefault("graphic");
             var srcInd = attrs.GetValueOrDefault("sourceIndication");
-            var textC = attrs.GetValueOrDefault("textContent");
+            var textC = S122ComplexAttributes.TextContent(attrs);
             var fixedDr = S122ComplexAttributes.DateRange(feat.Attributes, "fixedDateRange");
             var perDr = S122ComplexAttributes.DateRanges(feat.Attributes, "periodicDateRange");
             return (interop, featNames, scaleMin, graphic, srcInd, textC, fixedDr, perDr);
@@ -221,50 +221,8 @@ public sealed class S122MarineProtectedAreaDataset
 
         IS122Feature typed = f.FeatureType switch
         {
-            "MarineProtectedArea" => new S122MarineProtectedArea
-            {
-                Id = f.Id,
-                GeometryKind = kind,
-                Coordinates = coords,
-                InteroperabilityIdentifier = interopId,
-                FeatureNames = featureNames,
-                ScaleMinimum = scaleMinimum,
-                Graphic = graphic,
-                SourceIndication = sourceIndication,
-                TextContent = textContent,
-                FixedDateRange = fixedDr,
-                PeriodicDateRanges = periodicDr,
-                CategoryOfMarineProtectedArea = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("categoryOfMarineProtectedArea"), ctx, f.Id, "categoryOfMarineProtectedArea"),
-                CategoryOfRestrictedArea = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("categoryOfRestrictedArea"), ctx, f.Id, "categoryOfRestrictedArea"),
-                Jurisdiction = f.Attributes.GetValueOrDefault("jurisdiction"),
-                Restriction = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("restriction"), ctx, f.Id, "restriction"),
-                Status = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("status"), ctx, f.Id, "status"),
-                Designation = f.Attributes.GetValueOrDefault("designation"),
-                References = f.References,
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes,
-                    [..baseKeys, "categoryOfMarineProtectedArea", "categoryOfRestrictedArea",
-                     "jurisdiction", "restriction", "status", "designation"]),
-            },
-            "RestrictedArea" => new S122RestrictedArea
-            {
-                Id = f.Id,
-                GeometryKind = kind,
-                Coordinates = coords,
-                InteroperabilityIdentifier = interopId,
-                FeatureNames = featureNames,
-                ScaleMinimum = scaleMinimum,
-                Graphic = graphic,
-                SourceIndication = sourceIndication,
-                TextContent = textContent,
-                FixedDateRange = fixedDr,
-                PeriodicDateRanges = periodicDr,
-                CategoryOfRestrictedArea = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("categoryOfRestrictedArea"), ctx, f.Id, "categoryOfRestrictedArea"),
-                Restriction = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("restriction"), ctx, f.Id, "restriction"),
-                Status = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("status"), ctx, f.Id, "status"),
-                References = f.References,
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes,
-                    [.. baseKeys, "categoryOfRestrictedArea", "restriction", "status"]),
-            },
+            "MarineProtectedArea" => ProjectMarineProtectedArea(f, kind, coords, interopId, featureNames, scaleMinimum, graphic, sourceIndication, textContent, fixedDr, periodicDr, baseKeys, ctx),
+            "RestrictedArea" => ProjectRestrictedArea(f, kind, coords, interopId, featureNames, scaleMinimum, graphic, sourceIndication, textContent, fixedDr, periodicDr, baseKeys, ctx),
             "VesselTrafficServiceArea" => new S122VesselTrafficServiceArea
             {
                 Id = f.Id,
@@ -439,30 +397,7 @@ public sealed class S122MarineProtectedAreaDataset
                     [..baseKeys, "callName", "callSign", "categoryOfCommunicationPreference",
                      "communicationChannel", "contactInstructions", "language", "mMSICode"]),
             },
-            "Applicability" => new S122Applicability
-            {
-                Id = i.Id,
-                FeatureNames = featureNames,
-                FixedDateRange = fixedDr,
-                PeriodicDateRanges = perDr,
-                Graphic = graphic,
-                SourceIndication = srcInd,
-                InBallast = AttributeParser.TryParseBool(i.Attributes.GetValueOrDefault("inBallast"), ctx, i.Id, "inBallast"),
-                CategoryOfCargo = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfCargo"), ctx, i.Id, "categoryOfCargo"),
-                CategoryOfDangerousOrHazardousCargo = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfDangerousOrHazardousCargo"), ctx, i.Id, "categoryOfDangerousOrHazardousCargo"),
-                CategoryOfVessel = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfVessel"), ctx, i.Id, "categoryOfVessel"),
-                CategoryOfVesselRegistry = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfVesselRegistry"), ctx, i.Id, "categoryOfVesselRegistry"),
-                LogicalConnectives = i.Attributes.GetValueOrDefault("logicalConnectives"),
-                ThicknessOfIceCapability = AttributeParser.TryParseDouble(i.Attributes.GetValueOrDefault("thicknessOfIceCapability"), ctx, i.Id, "thicknessOfIceCapability"),
-                VesselPerformance = i.Attributes.GetValueOrDefault("vesselPerformance"),
-                Destination = i.Attributes.GetValueOrDefault("destination"),
-                Information = i.Attributes.GetValueOrDefault("information"),
-                References = i.References,
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
-                    [..baseKeys, "inBallast", "categoryOfCargo", "categoryOfDangerousOrHazardousCargo",
-                     "categoryOfVessel", "categoryOfVesselRegistry", "logicalConnectives",
-                     "thicknessOfIceCapability", "vesselPerformance", "destination", "information"]),
-            },
+            "Applicability" => ProjectApplicability(i, featureNames, fixedDr, perDr, graphic, srcInd, baseKeys, ctx),
             "NauticalInformation" => new S122NauticalInformation
             {
                 Id = i.Id,
@@ -489,9 +424,9 @@ public sealed class S122MarineProtectedAreaDataset
                 ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
                     [.. baseKeys, "dateFixed", "dateVariable", "information"]),
             },
-            "Recommendations" => ProjectRxN(new S122Recommendations { Id = i.Id }, i, ctx, baseKeys),
-            "Regulations" => ProjectRxN(new S122Regulations { Id = i.Id }, i, ctx, baseKeys),
-            "Restrictions" => ProjectRxN(new S122Restrictions { Id = i.Id }, i, ctx, baseKeys),
+            "Recommendations" => ProjectRxN(new S122Recommendations { Id = i.Id }, i, fixedDr, perDr, ctx, baseKeys),
+            "Regulations" => ProjectRxN(new S122Regulations { Id = i.Id }, i, fixedDr, perDr, ctx, baseKeys),
+            "Restrictions" => ProjectRxN(new S122Restrictions { Id = i.Id }, i, fixedDr, perDr, ctx, baseKeys),
             "ServiceHours" => new S122ServiceHours
             {
                 Id = i.Id,
@@ -535,9 +470,174 @@ public sealed class S122MarineProtectedAreaDataset
         return typed;
     }
 
-    private static T ProjectRxN<T>(T seed, S122InformationType i, ProjectionContext ctx, string[] baseKeys)
+    private static S122MarineProtectedArea ProjectMarineProtectedArea(
+        S122Feature f,
+        S122GeometryKind kind,
+        IReadOnlyList<GeoPosition> coords,
+        string? interopId,
+        IReadOnlyList<S122FeatureName> featureNames,
+        int? scaleMinimum,
+        string? graphic,
+        string? sourceIndication,
+        string? textContent,
+        S122DateRange? fixedDr,
+        IReadOnlyList<S122DateRange> periodicDr,
+        string[] baseKeys,
+        ProjectionContext ctx)
+    {
+        var categories = ParseIntList(f.Attributes, "categoryOfRestrictedArea", ctx, f.Id);
+        var restrictions = ParseIntList(f.Attributes, "restriction", ctx, f.Id);
+        return new S122MarineProtectedArea
+        {
+            Id = f.Id,
+            GeometryKind = kind,
+            Coordinates = coords,
+            InteroperabilityIdentifier = interopId,
+            FeatureNames = featureNames,
+            ScaleMinimum = scaleMinimum,
+            Graphic = graphic,
+            SourceIndication = sourceIndication,
+            TextContent = textContent,
+            FixedDateRange = fixedDr,
+            PeriodicDateRanges = periodicDr,
+            CategoryOfMarineProtectedArea = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("categoryOfMarineProtectedArea"), ctx, f.Id, "categoryOfMarineProtectedArea"),
+            CategoryOfRestrictedArea = categories.Count > 0 ? categories[0] : null,
+            CategoriesOfRestrictedArea = categories,
+            Jurisdiction = f.Attributes.GetValueOrDefault("jurisdiction"),
+            Restriction = restrictions.Count > 0 ? restrictions[0] : null,
+            Restrictions = restrictions,
+            Status = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("status"), ctx, f.Id, "status"),
+            Designation = f.Attributes.GetValueOrDefault("designation"),
+            References = f.References,
+            ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes,
+                [..baseKeys, "categoryOfMarineProtectedArea", "categoryOfRestrictedArea",
+                 "jurisdiction", "restriction", "status", "designation"]),
+        };
+    }
+
+    private static S122RestrictedArea ProjectRestrictedArea(
+        S122Feature f,
+        S122GeometryKind kind,
+        IReadOnlyList<GeoPosition> coords,
+        string? interopId,
+        IReadOnlyList<S122FeatureName> featureNames,
+        int? scaleMinimum,
+        string? graphic,
+        string? sourceIndication,
+        string? textContent,
+        S122DateRange? fixedDr,
+        IReadOnlyList<S122DateRange> periodicDr,
+        string[] baseKeys,
+        ProjectionContext ctx)
+    {
+        var categories = ParseIntList(f.Attributes, "categoryOfRestrictedArea", ctx, f.Id);
+        var restrictions = ParseIntList(f.Attributes, "restriction", ctx, f.Id);
+        return new S122RestrictedArea
+        {
+            Id = f.Id,
+            GeometryKind = kind,
+            Coordinates = coords,
+            InteroperabilityIdentifier = interopId,
+            FeatureNames = featureNames,
+            ScaleMinimum = scaleMinimum,
+            Graphic = graphic,
+            SourceIndication = sourceIndication,
+            TextContent = textContent,
+            FixedDateRange = fixedDr,
+            PeriodicDateRanges = periodicDr,
+            CategoryOfRestrictedArea = categories.Count > 0 ? categories[0] : null,
+            CategoriesOfRestrictedArea = categories,
+            Restriction = restrictions.Count > 0 ? restrictions[0] : null,
+            Restrictions = restrictions,
+            Status = AttributeParser.TryParseInt(f.Attributes.GetValueOrDefault("status"), ctx, f.Id, "status"),
+            References = f.References,
+            ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes,
+                [.. baseKeys, "categoryOfRestrictedArea", "restriction", "status"]),
+        };
+    }
+
+    private static S122Applicability ProjectApplicability(
+        S122InformationType i,
+        IReadOnlyList<S122FeatureName> featureNames,
+        S122DateRange? fixedDr,
+        IReadOnlyList<S122DateRange> perDr,
+        string? graphic,
+        string? srcInd,
+        string[] baseKeys,
+        ProjectionContext ctx)
+    {
+        var cargo = ParseIntList(i.Attributes, "categoryOfCargo", ctx, i.Id);
+        var dangerousCargo = ParseIntList(i.Attributes, "categoryOfDangerousOrHazardousCargo", ctx, i.Id);
+        return new S122Applicability
+        {
+            Id = i.Id,
+            FeatureNames = featureNames,
+            FixedDateRange = fixedDr,
+            PeriodicDateRanges = perDr,
+            Graphic = graphic,
+            SourceIndication = srcInd,
+            InBallast = AttributeParser.TryParseBool(i.Attributes.GetValueOrDefault("inBallast"), ctx, i.Id, "inBallast"),
+            CategoryOfCargo = cargo.Count > 0 ? cargo[0] : null,
+            CategoriesOfCargo = cargo,
+            CategoryOfDangerousOrHazardousCargo = dangerousCargo.Count > 0 ? dangerousCargo[0] : null,
+            CategoriesOfDangerousOrHazardousCargo = dangerousCargo,
+            VesselMeasurements = S122ComplexAttributes.VesselMeasurements(i.Attributes, ctx, i.Id),
+            CategoryOfVessel = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfVessel"), ctx, i.Id, "categoryOfVessel"),
+            CategoryOfVesselRegistry = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfVesselRegistry"), ctx, i.Id, "categoryOfVesselRegistry"),
+            LogicalConnectives = i.Attributes.GetValueOrDefault("logicalConnectives"),
+            ThicknessOfIceCapability = AttributeParser.TryParseDouble(i.Attributes.GetValueOrDefault("thicknessOfIceCapability"), ctx, i.Id, "thicknessOfIceCapability"),
+            VesselPerformance = i.Attributes.GetValueOrDefault("vesselPerformance"),
+            Destination = i.Attributes.GetValueOrDefault("destination"),
+            Information = i.Attributes.GetValueOrDefault("information"),
+            References = i.References,
+            ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
+                [..baseKeys, "inBallast", "categoryOfCargo", "categoryOfDangerousOrHazardousCargo",
+                 "vesselMeasurementsSpecification", "categoryOfVessel", "categoryOfVesselRegistry",
+                 "logicalConnectives", "thicknessOfIceCapability", "vesselPerformance",
+                 "destination", "information"]),
+        };
+    }
+
+    private static IReadOnlyList<int> ParseIntList(
+        S100AttributeSet attributes,
+        string code,
+        ProjectionContext ctx,
+        string relatedId)
+    {
+        var rawValues = attributes.GetValues(code);
+        if (rawValues.Count == 0)
+        {
+            return [];
+        }
+
+        var parsed = new List<int>(rawValues.Count);
+        foreach (var raw in rawValues)
+        {
+            if (AttributeParser.TryParseInt(raw, ctx, relatedId, code) is { } value)
+            {
+                parsed.Add(value);
+            }
+        }
+
+        return parsed;
+    }
+
+    private static T ProjectRxN<T>(
+        T seed,
+        S122InformationType i,
+        S122DateRange? fixedDr,
+        IReadOnlyList<S122DateRange> perDr,
+        ProjectionContext ctx,
+        string[] baseKeys)
         where T : S122AbstractRxN
     {
+        var authority = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfAuthority"), ctx, i.Id, "categoryOfAuthority");
+        var rxNCode = i.Attributes.GetValueOrDefault("rxNCode");
+        var rxNCodes = S122ComplexAttributes.RxNCodes(i.Attributes, ctx, i.Id);
+        var textContent = S122ComplexAttributes.TextContent(i.Attributes);
+        var extra = ExtraAttributes.ExcludeKnown(i.Attributes,
+            [.. baseKeys, "categoryOfAuthority", "rxNCode", "textContent"]);
+
         // The RxN concrete types share the same attribute shape; only the
         // TypeCode discriminator differs.
         return (T)(object)(seed switch
@@ -545,32 +645,38 @@ public sealed class S122MarineProtectedAreaDataset
             S122Recommendations => new S122Recommendations
             {
                 Id = i.Id,
-                CategoryOfAuthority = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfAuthority"), ctx, i.Id, "categoryOfAuthority"),
-                RxNCode = i.Attributes.GetValueOrDefault("rxNCode"),
-                TextContent = i.Attributes.GetValueOrDefault("textContent"),
+                FixedDateRange = fixedDr,
+                PeriodicDateRanges = perDr,
+                CategoryOfAuthority = authority,
+                RxNCode = rxNCode,
+                RxNCodes = rxNCodes,
+                TextContent = textContent,
                 References = i.References,
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
-                    [.. baseKeys, "categoryOfAuthority", "rxNCode", "textContent"]),
+                ExtraAttributes = extra,
             },
             S122Regulations => new S122Regulations
             {
                 Id = i.Id,
-                CategoryOfAuthority = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfAuthority"), ctx, i.Id, "categoryOfAuthority"),
-                RxNCode = i.Attributes.GetValueOrDefault("rxNCode"),
-                TextContent = i.Attributes.GetValueOrDefault("textContent"),
+                FixedDateRange = fixedDr,
+                PeriodicDateRanges = perDr,
+                CategoryOfAuthority = authority,
+                RxNCode = rxNCode,
+                RxNCodes = rxNCodes,
+                TextContent = textContent,
                 References = i.References,
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
-                    [.. baseKeys, "categoryOfAuthority", "rxNCode", "textContent"]),
+                ExtraAttributes = extra,
             },
             S122Restrictions => new S122Restrictions
             {
                 Id = i.Id,
-                CategoryOfAuthority = AttributeParser.TryParseInt(i.Attributes.GetValueOrDefault("categoryOfAuthority"), ctx, i.Id, "categoryOfAuthority"),
-                RxNCode = i.Attributes.GetValueOrDefault("rxNCode"),
-                TextContent = i.Attributes.GetValueOrDefault("textContent"),
+                FixedDateRange = fixedDr,
+                PeriodicDateRanges = perDr,
+                CategoryOfAuthority = authority,
+                RxNCode = rxNCode,
+                RxNCodes = rxNCodes,
+                TextContent = textContent,
                 References = i.References,
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(i.Attributes,
-                    [.. baseKeys, "categoryOfAuthority", "rxNCode", "textContent"]),
+                ExtraAttributes = extra,
             },
             _ => throw new InvalidOperationException("Unexpected RxN concrete type."),
         });

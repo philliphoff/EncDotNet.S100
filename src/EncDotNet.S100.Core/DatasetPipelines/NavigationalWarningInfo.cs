@@ -126,6 +126,12 @@ public sealed record NavigationalWarningInfo
     /// <summary>The detailed warning type (S-124 <c>navwarnTypeDetails</c>, e.g. "Cable Operations"), when given.</summary>
     public string? WarningType { get; init; }
 
+    /// <summary>The detailed warning type code (S-124 <c>navwarnTypeDetails</c>), when given.</summary>
+    public int? NavwarnTypeCode { get; init; }
+
+    /// <summary>The restriction codes on the warning part (S-124 <c>restriction</c>), in document order. Empty when none.</summary>
+    public IReadOnlyList<int> Restrictions { get; init; } = [];
+
     /// <summary>The general warning type (S-124 <c>navwarnTypeGeneral</c>), when given.</summary>
     public string? GeneralType { get; init; }
 

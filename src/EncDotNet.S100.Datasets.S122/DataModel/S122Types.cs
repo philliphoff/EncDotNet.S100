@@ -119,11 +119,20 @@ public abstract class S122AbstractRxN : IS122InformationType
     /// <inheritdoc/>
     public abstract string TypeCode { get; }
 
+    /// <summary>The fixed date range (S-122 FC §fixedDateRange), when present.</summary>
+    public S122DateRange? FixedDateRange { get; init; }
+
+    /// <summary>The periodic date ranges (S-122 FC §periodicDateRange), in document order.</summary>
+    public IReadOnlyList<S122DateRange> PeriodicDateRanges { get; init; } = [];
+
     /// <summary>The category-of-authority code (S-122 FC §categoryOfAuthority), when present.</summary>
     public int? CategoryOfAuthority { get; init; }
 
-    /// <summary>The RxN code (S-122 FC §rxNCode), when present.</summary>
+    /// <summary>The plain-text RxN code (S-122 FC §rxNCode), when encoded as a simple attribute.</summary>
     public string? RxNCode { get; init; }
+
+    /// <summary>The structured RxN code entries (S-122 FC §rxNCode), in document order.</summary>
+    public IReadOnlyList<S122RxNCode> RxNCodes { get; init; } = [];
 
     /// <summary>The text content payload (S-122 FC §textContent), when present.</summary>
     public string? TextContent { get; init; }
@@ -230,4 +239,74 @@ internal static class S122ComplexAttributes
             .Select(c => new S122DateRange(c.SubAttributes.GetValueOrDefault("dateStart"), c.SubAttributes.GetValueOrDefault("dateEnd")))
             .Where(r => r.DateStart is not null || r.DateEnd is not null)
             .ToArray();
+
+    /// <summary>Every <c>vesselMeasurementsSpecification</c> complex attribute in document order.</summary>
+    public static IReadOnlyList<S122VesselMeasurement> VesselMeasurements(
+        S100AttributeSet attributes,
+        ProjectionContext ctx,
+        string relatedId)
+    {
+        var result = new List<S122VesselMeasurement>();
+        foreach (var c in attributes.GetComplex("vesselMeasurementsSpecification"))
+        {
+            var sub = c.SubAttributes;
+            var op = AttributeParser.TryParseInt(sub.GetValueOrDefault("comparisonOperator"), ctx, relatedId, "comparisonOperator");
+            var characteristic = AttributeParser.TryParseInt(sub.GetValueOrDefault("vesselsCharacteristics"), ctx, relatedId, "vesselsCharacteristics");
+            var value = AttributeParser.TryParseDouble(sub.GetValueOrDefault("vesselsCharacteristicsValue"), ctx, relatedId, "vesselsCharacteristicsValue");
+            var unit = AttributeParser.TryParseInt(sub.GetValueOrDefault("vesselsCharacteristicsUnit"), ctx, relatedId, "vesselsCharacteristicsUnit");
+            if (op is not null || characteristic is not null || value is not null || unit is not null)
+            {
+                result.Add(new S122VesselMeasurement(op, characteristic, value, unit));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Every <c>rxNCode</c> complex attribute in document order.</summary>
+    public static IReadOnlyList<S122RxNCode> RxNCodes(
+        S100AttributeSet attributes,
+        ProjectionContext ctx,
+        string relatedId)
+    {
+        var result = new List<S122RxNCode>();
+        foreach (var c in attributes.GetComplex("rxNCode"))
+        {
+            var sub = c.SubAttributes;
+            var category = AttributeParser.TryParseInt(sub.GetValueOrDefault("categoryOfRxN"), ctx, relatedId, "categoryOfRxN");
+            var action = AttributeParser.TryParseInt(sub.GetValueOrDefault("actionOrActivity"), ctx, relatedId, "actionOrActivity");
+            var headline = sub.GetValueOrDefault("headline") is { Length: > 0 } h && !string.IsNullOrWhiteSpace(h) ? h.Trim() : null;
+            if (category is not null || action is not null || headline is not null)
+            {
+                result.Add(new S122RxNCode(category, action, headline));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Reads <c>textContent</c> whether encoded as a simple string or as the
+    /// S-122 FC 2.0.0 complex attribute (<c>textContent/information/text</c>).
+    /// </summary>
+    public static string? TextContent(S100AttributeSet attributes)
+    {
+        if (attributes.GetValueOrDefault("textContent") is { Length: > 0 } simple)
+        {
+            return simple;
+        }
+
+        foreach (var tc in attributes.GetComplex("textContent"))
+        {
+            foreach (var info in tc.SubAttributes.GetComplex("information"))
+            {
+                if (info.SubAttributes.GetValueOrDefault("text") is { Length: > 0 } text)
+                {
+                    return text;
+                }
+            }
+        }
+
+        return null;
+    }
 }

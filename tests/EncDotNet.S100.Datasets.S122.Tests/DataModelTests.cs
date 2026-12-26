@@ -386,4 +386,127 @@ public class DataModelTests
         Assert.Equal([new S122FeatureName(null, "MCZ", 3), new S122FeatureName(null, "Offshore Overfalls", 1)], typed.RestrictedAreas[1].FeatureNames);
         Assert.Equal("Offshore Overfalls", typed.RestrictedAreas[1].FeatureName);
     }
+
+    [Fact]
+    public void From_PreservesMultiValuedRestrictionsAndCategories()
+    {
+        const string gml = """
+            <S122:MarineProtectedArea gml:id="MPA_MULTI">
+                <S122:restriction>1</S122:restriction>
+                <S122:restriction>3</S122:restriction>
+                <S122:restriction>27</S122:restriction>
+                <S122:categoryOfRestrictedArea>4</S122:categoryOfRestrictedArea>
+                <S122:categoryOfRestrictedArea>27</S122:categoryOfRestrictedArea>
+            </S122:MarineProtectedArea>
+            <S122:RestrictedArea gml:id="RA_MULTI">
+                <S122:restriction>7</S122:restriction>
+                <S122:restriction>14</S122:restriction>
+                <S122:categoryOfRestrictedArea>9</S122:categoryOfRestrictedArea>
+                <S122:categoryOfRestrictedArea>30</S122:categoryOfRestrictedArea>
+            </S122:RestrictedArea>
+            """;
+        var typed = S122MarineProtectedAreaDataset.From(Parse(Wrap(gml)), out var diags);
+
+        Assert.Empty(diags);
+
+        var mpa = Assert.Single(typed.MarineProtectedAreas);
+        Assert.Equal(1, mpa.Restriction);
+        Assert.Equal([1, 3, 27], mpa.Restrictions);
+        Assert.Equal(4, mpa.CategoryOfRestrictedArea);
+        Assert.Equal([4, 27], mpa.CategoriesOfRestrictedArea);
+
+        var ra = Assert.Single(typed.RestrictedAreas);
+        Assert.Equal(7, ra.Restriction);
+        Assert.Equal([7, 14], ra.Restrictions);
+        Assert.Equal(9, ra.CategoryOfRestrictedArea);
+        Assert.Equal([9, 30], ra.CategoriesOfRestrictedArea);
+    }
+
+    [Fact]
+    public void From_ProjectsApplicabilityCargoListsAndVesselMeasurements()
+    {
+        const string gml = """
+            <S122:Applicability gml:id="APP1">
+                <S122:inBallast>false</S122:inBallast>
+                <S122:categoryOfVessel>3</S122:categoryOfVessel>
+                <S122:categoryOfCargo>4</S122:categoryOfCargo>
+                <S122:categoryOfCargo>7</S122:categoryOfCargo>
+                <S122:categoryOfDangerousOrHazardousCargo>1</S122:categoryOfDangerousOrHazardousCargo>
+                <S122:categoryOfDangerousOrHazardousCargo>3</S122:categoryOfDangerousOrHazardousCargo>
+                <S122:vesselMeasurementsSpecification>
+                    <S122:comparisonOperator>2</S122:comparisonOperator>
+                    <S122:vesselsCharacteristics>1</S122:vesselsCharacteristics>
+                    <S122:vesselsCharacteristicsValue>150</S122:vesselsCharacteristicsValue>
+                    <S122:vesselsCharacteristicsUnit>1</S122:vesselsCharacteristicsUnit>
+                </S122:vesselMeasurementsSpecification>
+                <S122:vesselMeasurementsSpecification>
+                    <S122:comparisonOperator>1</S122:comparisonOperator>
+                    <S122:vesselsCharacteristics>10</S122:vesselsCharacteristics>
+                    <S122:vesselsCharacteristicsValue>5000</S122:vesselsCharacteristicsValue>
+                    <S122:vesselsCharacteristicsUnit>6</S122:vesselsCharacteristicsUnit>
+                </S122:vesselMeasurementsSpecification>
+            </S122:Applicability>
+            """;
+        var typed = S122MarineProtectedAreaDataset.From(Parse(Wrap(gml)), out var diags);
+
+        Assert.Empty(diags);
+        var app = Assert.Single(typed.InformationTypes.OfType<S122Applicability>());
+        Assert.False(app.InBallast);
+        Assert.Equal(3, app.CategoryOfVessel);
+        Assert.Equal(4, app.CategoryOfCargo);
+        Assert.Equal([4, 7], app.CategoriesOfCargo);
+        Assert.Equal(1, app.CategoryOfDangerousOrHazardousCargo);
+        Assert.Equal([1, 3], app.CategoriesOfDangerousOrHazardousCargo);
+        Assert.Equal(
+            [
+                new S122VesselMeasurement(2, 1, 150, 1),
+                new S122VesselMeasurement(1, 10, 5000, 6),
+            ],
+            app.VesselMeasurements);
+    }
+
+    [Fact]
+    public void From_ProjectsRxNDateRangesAndStructuredCodes()
+    {
+        const string gml = """
+            <S122:Regulations gml:id="REG1">
+                <S122:fixedDateRange>
+                    <S122:dateStart>2026-01-01</S122:dateStart>
+                    <S122:dateEnd>2026-12-31</S122:dateEnd>
+                </S122:fixedDateRange>
+                <S122:periodicDateRange>
+                    <S122:dateStart>--04-01</S122:dateStart>
+                    <S122:dateEnd>--09-30</S122:dateEnd>
+                </S122:periodicDateRange>
+                <S122:rxNCode>
+                    <S122:categoryOfRxN>4</S122:categoryOfRxN>
+                    <S122:actionOrActivity>8</S122:actionOrActivity>
+                    <S122:headline>Seasonal whale protection speed limit</S122:headline>
+                </S122:rxNCode>
+                <S122:textContent>
+                    <S122:information>
+                        <S122:text>Vessels must not exceed 10 knots.</S122:text>
+                    </S122:information>
+                </S122:textContent>
+            </S122:Regulations>
+            <S122:Restrictions gml:id="RES1">
+                <S122:rxNCode>LEGACY-CODE</S122:rxNCode>
+                <S122:textContent>No anchoring</S122:textContent>
+            </S122:Restrictions>
+            """;
+        var typed = S122MarineProtectedAreaDataset.From(Parse(Wrap(gml)), out var diags);
+
+        Assert.Empty(diags);
+
+        var reg = Assert.Single(typed.InformationTypes.OfType<S122Regulations>());
+        Assert.Equal(new S122DateRange("2026-01-01", "2026-12-31"), reg.FixedDateRange);
+        Assert.Equal([new S122DateRange("--04-01", "--09-30")], reg.PeriodicDateRanges);
+        Assert.Equal([new S122RxNCode(4, 8, "Seasonal whale protection speed limit")], reg.RxNCodes);
+        Assert.Equal("Vessels must not exceed 10 knots.", reg.TextContent);
+
+        var res = Assert.Single(typed.InformationTypes.OfType<S122Restrictions>());
+        Assert.Equal("LEGACY-CODE", res.RxNCode);
+        Assert.Empty(res.RxNCodes);
+        Assert.Equal("No anchoring", res.TextContent);
+    }
 }

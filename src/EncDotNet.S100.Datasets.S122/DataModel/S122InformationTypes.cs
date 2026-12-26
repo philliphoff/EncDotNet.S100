@@ -111,11 +111,20 @@ public sealed class S122Applicability : S122InformationTypeBase
     /// <summary>The in-ballast flag (S-122 FC §inBallast), when present.</summary>
     public bool? InBallast { get; init; }
 
-    /// <summary>The category-of-cargo code (S-122 FC §categoryOfCargo), when present.</summary>
+    /// <summary>The first category-of-cargo code (S-122 FC §categoryOfCargo), when present.</summary>
     public int? CategoryOfCargo { get; init; }
 
-    /// <summary>The category-of-dangerous-or-hazardous-cargo code (S-122 FC §categoryOfDangerousOrHazardousCargo), when present.</summary>
+    /// <summary>All category-of-cargo codes (S-122 FC §categoryOfCargo), in document order.</summary>
+    public IReadOnlyList<int> CategoriesOfCargo { get; init; } = [];
+
+    /// <summary>The first category-of-dangerous-or-hazardous-cargo code (S-122 FC §categoryOfDangerousOrHazardousCargo), when present.</summary>
     public int? CategoryOfDangerousOrHazardousCargo { get; init; }
+
+    /// <summary>All category-of-dangerous-or-hazardous-cargo codes (S-122 FC §categoryOfDangerousOrHazardousCargo), in document order.</summary>
+    public IReadOnlyList<int> CategoriesOfDangerousOrHazardousCargo { get; init; } = [];
+
+    /// <summary>The vessel measurement constraints (S-122 FC §vesselMeasurementsSpecification), in document order.</summary>
+    public IReadOnlyList<S122VesselMeasurement> VesselMeasurements { get; init; } = [];
 
     /// <summary>The category-of-vessel code (S-122 FC §categoryOfVessel), when present.</summary>
     public int? CategoryOfVessel { get; init; }

@@ -726,6 +726,98 @@ namespace EncDotNet.S100.Tracking.Watch
         ServiceCraft = 1,
         Ignored = 2,
     }
+    public sealed class ComplianceApplicability
+    {
+        public ComplianceApplicability() { }
+        public System.Collections.Generic.IReadOnlyList<int> CargoCategories { get; init; }
+        public System.Collections.Generic.IReadOnlyList<int> DangerousCargoCategories { get; init; }
+        public bool? InBallast { get; init; }
+        public bool IsUnconstrained { get; }
+        public EncDotNet.S100.Quantities.Depth? MaximumDraught { get; init; }
+        public double? MaximumGrossTonnage { get; init; }
+        public EncDotNet.S100.Quantities.Length? MaximumLength { get; init; }
+        public EncDotNet.S100.Quantities.Depth? MinimumDraught { get; init; }
+        public double? MinimumGrossTonnage { get; init; }
+        public EncDotNet.S100.Quantities.Length? MinimumLength { get; init; }
+        public System.Collections.Generic.IReadOnlyList<int> ShipTypes { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.ComplianceApplicability All { get; }
+    }
+    [System.Flags]
+    public enum ComplianceRuleKind
+    {
+        None = 0,
+        TssWrongWay = 1,
+        TssObliqueCrossing = 2,
+        SeparationZoneIncursion = 4,
+        SpeedLimit = 8,
+        EntryProhibited = 16,
+        AnchoringOrStoppingProhibited = 32,
+        FishingProhibited = 64,
+        RestrictedArea = 128,
+        NavigationalWarning = 256,
+    }
+    public sealed class ComplianceSpeedLimit : System.IEquatable<EncDotNet.S100.Tracking.Watch.ComplianceSpeedLimit>
+    {
+        public ComplianceSpeedLimit(EncDotNet.S100.Quantities.Speed maximumSpeed, string? vesselClass = null) { }
+        public EncDotNet.S100.Quantities.Speed MaximumSpeed { get; }
+        public string? VesselClass { get; }
+    }
+    public sealed class ComplianceZone
+    {
+        public ComplianceZone(string id, EncDotNet.S100.Tracking.Watch.ComplianceZoneKind kind, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public EncDotNet.S100.Tracking.Watch.ComplianceApplicability? Applicability { get; init; }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public System.Collections.Generic.IReadOnlyList<int> Categories { get; init; }
+        public EncDotNet.S100.DataModel.S100DateRange? FixedDateRange { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.S100DateRange> FixedDateRanges { get; init; }
+        public string Id { get; }
+        public bool IsClosureWarning { get; init; }
+        public bool IsOmnidirectional { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ComplianceZoneKind Kind { get; }
+        public EncDotNet.S100.Quantities.Depth? MaximumPermittedDraught { get; init; }
+        public EncDotNet.S100.Quantities.Length? MaximumPermittedLength { get; init; }
+        public string? Name { get; init; }
+        public int? NavwarnTypeCode { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Orientation { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.S100DateRange> PeriodicDateRanges { get; init; }
+        public System.Collections.Generic.IReadOnlyList<int> Restrictions { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchFeatureLink? Source { get; init; }
+        public string? SourceProduct { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceSpeedLimit> SpeedLimits { get; init; }
+        public string? Summary { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public EncDotNet.S100.Tracking.Watch.TrafficFlow? TrafficFlow { get; init; }
+        public string? WarningLabel { get; init; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.ComplianceRuleKind InferRules() { }
+        public bool IsInForceAt(System.DateTimeOffset time) { }
+        public bool IsInForceOver(System.DateTimeOffset from, System.DateTimeOffset until) { }
+        public override string ToString() { }
+    }
+    public enum ComplianceZoneKind
+    {
+        TssLane = 0,
+        SeparationZone = 1,
+        TssCrossing = 2,
+        TssRoundabout = 3,
+        PrecautionaryArea = 4,
+        InshoreTrafficZone = 5,
+        RestrictedArea = 6,
+        SpeedZone = 7,
+        MarineProtectedArea = 8,
+        NavigationalWarning = 9,
+    }
+    public sealed class ComplianceZoneSet
+    {
+        public ComplianceZoneSet(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.Watch.ComplianceZone> zones) { }
+        public int Count { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceZone> Zones { get; }
+        public static EncDotNet.S100.Tracking.Watch.ComplianceZoneSet Empty { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceZone> At(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceZone> At(EncDotNet.S100.DataModel.GeoPosition position, System.DateTimeOffset time) { }
+        public EncDotNet.S100.Tracking.Watch.ComplianceZone? Find(string zoneId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceZone> Near(EncDotNet.S100.Pipelines.BoundingBox extent) { }
+    }
     public sealed class IgnoredPair : System.IEquatable<EncDotNet.S100.Tracking.Watch.IgnoredPair>
     {
         public IgnoredPair(EncDotNet.S100.Tracking.TargetPair Pair, string AreaId, System.DateTimeOffset? Until) { }
