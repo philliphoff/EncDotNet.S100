@@ -247,6 +247,59 @@ public sealed class DynamicSourceProcessorTests
         Assert.Single(processor.HitTestFeatures(42, -70, 50));
     }
 
+    [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(20, 0, true)] // On the stem, which points east.
+    [InlineData(20, 4, true)]
+    [InlineData(-14, 0, false)] // Behind it.
+    [InlineData(0, 20, false)]
+    [InlineData(40, 0, false)]
+    public async Task A_session_pick_hits_a_feature_anywhere_on_its_glyph(double pixelsEast, double pixelsNorth, bool hit)
+    {
+        const double latitude = 60;
+        const double resolution = 40; // Web Mercator m/px: 20 m on the ground at 60°N.
+        var source = new TrackerSource();
+        source.Publish(Point("s1", latitude, -70));
+        var processor = new DynamicSourceProcessor(
+            source, new StubPortrayal { PickArea = new DynamicFeaturePickArea(2, 8, StemDirectionDegrees: 90) }, Spec);
+        using var map = new Map();
+        using var owner = new DatasetProcessorOwner();
+        using var session = new MapsuiDatasetLayerSession(
+            new MapsuiLayerBands(map),
+            owner,
+            new MapsuiDatasetRenderer(new IdentityCrsTransformFactory()),
+            new InteroperabilityAuthorityProvider(new InteroperabilityAuthority()));
+        var id = new MapDatasetId("test");
+        Assert.True(owner.TryRegister(id, processor));
+        session.SetDataset(new MapDataset(id, "Test source", new DatasetMetadata { Spec = Spec }, isVisible: true, isActive: true));
+        await session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
+        var (x, y) = Mapsui.Projections.SphericalMercator.FromLonLat(-70, latitude);
+        var (longitude, pickLatitude) = Mapsui.Projections.SphericalMercator.ToLonLat(
+            x + (pixelsEast * resolution), y + (pixelsNorth * resolution));
+        var query = new GeographicPickQuery { Latitude = pickLatitude, Longitude = longitude, RadiusMeters = 6 * 20, Resolution = resolution };
+
+        var picks = await session.PickAsync(query, TestContext.Current.CancellationToken);
+
+        Assert.Equal(hit ? ["s1"] : [], picks.Select(p => p.Info.FeatureRef));
+        // Without a zoom, only the position is hit.
+        var unscaled = await session.PickAsync(query with { Resolution = null }, TestContext.Current.CancellationToken);
+        Assert.Equal(pixelsEast == 0 && pixelsNorth == 0 ? 1 : 0, unscaled.Count);
+    }
+
+    [Fact]
+    public async Task A_glyphs_pick_area_grows_with_the_symbol_scale()
+    {
+        var source = new TrackerSource();
+        source.Publish(Point("s1", 0, 0));
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal { PickArea = new DynamicFeaturePickArea(4) }, Spec);
+        var normal = await processor.BuildVectorPortrayalAsync(new RenderContext(), TestContext.Current.CancellationToken);
+        var doubled = await processor.BuildVectorPortrayalAsync(new RenderContext { SymbolScale = 2 }, TestContext.Current.CancellationToken);
+        var north = 14 / 111_320.0; // 14 px at 1 m/px; the area is 9 px, or 18 px at twice the size.
+
+        Assert.Empty(normal.DrawnFeatures!.HitTestFeatures(north, 0, 0, metersPerPixel: 1));
+        Assert.Single(doubled.DrawnFeatures!.HitTestFeatures(north, 0, 0, metersPerPixel: 1));
+    }
+
     [Fact]
     public async Task Identify_at_a_time_finds_a_vessel_where_the_map_draws_it()
     {
@@ -526,5 +579,9 @@ public sealed class DynamicSourceProcessorTests
 
         public IReadOnlyList<DrawingInstruction> Portray(DynamicFeature feature) =>
             [new InstructionBuilder().Point(feature.Id, "TEST01")];
+
+        public DynamicFeaturePickArea? PickArea { get; init; }
+
+        public DynamicFeaturePickArea? GetPickArea(DynamicFeature feature) => PickArea;
     }
 }

@@ -1638,18 +1638,21 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             : 0.0;
 
         return await Task.Run(
-            () => PickCore(query, radius, currentTime, pickable, cancellationToken),
+            () => PickCore(query, radius, scaleResolution, currentTime, pickable, cancellationToken),
             cancellationToken).ConfigureAwait(true);
     }
 
     private IReadOnlyList<S100Pick> PickCore(
         GeographicPickQuery query,
         double radius,
+        double? resolution,
         DateTime? currentTime,
         List<(MapDatasetId Id, int StackRank, HashSet<string>? Suppressed, IDrawnFeatureInfoSource? Drawn)> pickable,
         CancellationToken cancellationToken)
     {
         var ranked = new List<(int StackRank, int PrimitiveRank, double Distance, S100Pick Pick)>();
+        // Web Mercator metres per pixel, as ground metres at the pick.
+        var metersPerPixel = resolution * Math.Cos(query.Latitude * Math.PI / 180.0);
         foreach (var (id, stackRank, suppressed, drawn) in pickable)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -1666,7 +1669,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                 foreach (var longitude in WorldCopies.CandidateLongitudes(
                     query.Longitude, extent?.WestLongitude, extent?.EastLongitude))
                 {
-                    if (PickDataset(processor, drawn, id, stackRank, query.Latitude, longitude, radius, currentTime, suppressed, ranked))
+                    if (PickDataset(processor, drawn, id, stackRank, query.Latitude, longitude, radius, metersPerPixel, currentTime, suppressed, ranked))
                         break;
                 }
             }
@@ -1702,6 +1705,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         double latitude,
         double longitude,
         double radius,
+        double? metersPerPixel,
         DateTime? currentTime,
         HashSet<string>? suppressed,
         List<(int StackRank, int PrimitiveRank, double Distance, S100Pick Pick)> ranked)
@@ -1709,7 +1713,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         // What this map drew (its time, hidden features and water level), when
         // the render returned it; the processor may have drawn another map since.
         var hits = drawn is not null
-            ? drawn.HitTestFeatures(latitude, longitude, radius)
+            ? drawn.HitTestFeatures(latitude, longitude, radius, metersPerPixel)
             : processor.HitTestFeatures(latitude, longitude, radius);
         if (suppressed is not null)
             hits = [.. hits.Where(hit => !suppressed.Contains(hit.FeatureRef))];

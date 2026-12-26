@@ -277,7 +277,9 @@ this map's, even when another map has rendered the same processor since.
   `Navigator.Viewport.Resolution`, leaves out datasets drawn out of scale at
   that zoom: a cell is dropped once you zoom out past its catalogue scale
   window. Per-feature scale limits within a cell that's still drawn aren't
-  applied. Omit it to skip scale filtering.
+  applied. It also lets a pick hit a live feature anywhere on its glyph, when
+  its portrayal has an `IDynamicFeaturePortrayal.GetPickArea`. Omit it to skip
+  scale filtering and hit live features only near their position.
 
 The query only works in geographic coordinates. Converting a pointer position
 to latitude and longitude is the UI adapter's job; on Avalonia, use

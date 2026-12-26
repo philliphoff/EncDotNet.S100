@@ -8,6 +8,7 @@ using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals.Application;
+using EncDotNet.S100.Rendering.Scene;
 using VectorGeometryType = EncDotNet.S100.Pipelines.Vector.GeometryType;
 
 namespace EncDotNet.S100.Datasets.Pipelines.DynamicSources;
@@ -222,11 +223,72 @@ public sealed class DynamicSourceProcessor :
     }
 
     /// <summary>The picks of one render: the features where it drew them (<see cref="VectorPortrayalResult.DrawnFeatures"/>).</summary>
-    private sealed class DrawnFeatureInfo(DynamicSourceProcessor owner, IReadOnlyList<DynamicFeature> drawn) : IDrawnFeatureInfoSource
+    private sealed class DrawnFeatureInfo(
+        DynamicSourceProcessor owner,
+        IReadOnlyList<DynamicFeature> drawn,
+        IDynamicFeaturePortrayal portrayal,
+        double symbolScale) : IDrawnFeatureInfoSource
     {
         /// <inheritdoc />
         public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
             owner.HitTest(drawn, latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters, double? metersPerPixel)
+        {
+            var hits = HitTestFeatures(latitude, longitude, radiusMeters);
+            if (metersPerPixel is not { } scale || !double.IsFinite(scale) || scale <= 0)
+                return hits;
+
+            // A symbol's SVG millimetre, as ground metres at this zoom.
+            var metersPerMillimetre = scale * symbolScale
+                * SymbolSizeProfile.Screen.PointSymbolScale * SymbolSizeProfile.SvgPixelsPerMillimetre;
+            var tolerance = double.IsFinite(radiusMeters) ? Math.Max(0.0, radiusMeters) / metersPerMillimetre : 0.0;
+            var hitOrdinals = hits.Select(hit => hit.Ordinal).ToHashSet();
+            List<FeatureGeometryHit>? glyphHits = null;
+            for (var i = 0; i < drawn.Count; i++)
+            {
+                var feature = drawn[i];
+                if (hitOrdinals.Contains(i)
+                    || feature.GeometryType != VectorGeometryType.Point
+                    || feature.Coordinates.Count == 0
+                    || !portrayal.CanPortray(feature)
+                    || portrayal.GetPickArea(feature) is not { } area)
+                {
+                    continue;
+                }
+
+                var (east, north) = OffsetMeters(feature.Coordinates[0], latitude, longitude);
+                if (area.DistanceFromStem(east / metersPerMillimetre, north / metersPerMillimetre) > area.RadiusMillimetres + tolerance)
+                    continue;
+
+                (glyphHits ??= [.. hits]).Add(new FeatureGeometryHit
+                {
+                    FeatureRef = feature.Id,
+                    Ordinal = i,
+                    FeatureType = owner.FeatureTypeOf(feature),
+                    Primitive = S100GeometryType.Point,
+                    Inside = false,
+                    DistanceMeters = Math.Sqrt((east * east) + (north * north)),
+                });
+            }
+
+            if (glyphHits is null)
+                return hits;
+            glyphHits.Sort(static (a, b) => a.Ordinal.CompareTo(b.Ordinal));
+            return glyphHits;
+        }
+
+        // The pick's offset from a position. A glyph is a few pixels, so a
+        // local flat-earth approximation is enough.
+        private static (double East, double North) OffsetMeters(GeoPosition from, double latitude, double longitude)
+        {
+            const double metersPerDegree = 6_378_137.0 * Math.PI / 180.0;
+            var degreesEast = Math.IEEERemainder(longitude - from.Longitude, 360.0);
+            return (
+                degreesEast * metersPerDegree * Math.Cos(latitude * Math.PI / 180.0),
+                (latitude - from.Latitude) * metersPerDegree);
+        }
 
         /// <inheritdoc />
         public FeatureInfo? GetFeatureInfo(string featureRef)
@@ -344,7 +406,7 @@ public sealed class DynamicSourceProcessor :
             // Picks hit the features where this render drew them: a source
             // that depends on the time draws each vessel where it is estimated
             // to be at the map's time, not at its last report.
-            DrawnFeatures = new DrawnFeatureInfo(this, features),
+            DrawnFeatures = new DrawnFeatureInfo(this, features, portrayal, context?.SymbolScale ?? 1.0),
             Product = Spec.Name,
             Spec = Spec,
             SourceDatasetId = _source.Id,
