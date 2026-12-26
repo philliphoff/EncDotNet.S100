@@ -155,6 +155,35 @@ before the cells finish loading. It reads each S-101 cell's extent once and
 caches it, so later opens don't read the cells again. S-57 cells have no quick
 way to read their extent, so the map frames them when they load.
 
+### Protected exchange sets
+
+A protected exchange set's datasets are encrypted under S-100 Part 15. To open
+one, SoundCharts needs:
+
+- **The permit**, `PERMIT.XML` and `PERMIT.SIGN`, beside the exchange set's
+  `CATALOG.XML`. SoundCharts can't install a permit that comes separately.
+- **A trusted signer.** The permit must be signed under a scheme administrator
+  that's on in **Settings** > **Keys & certificates** > **Scheme
+  administrators**. The IHO's is on by default.
+- **Your system's hardware ID**, 32 hexadecimal characters, in the
+  `S100_HARDWARE_ID` environment variable. Settings has no field for it yet.
+
+Keep the hardware ID in a file that only you can read, and start SoundCharts
+from a terminal so that the ID doesn't end up in your command history:
+
+```bash
+S100_HARDWARE_ID="$(cat hardware-id.txt)" dotnet run --project src/EncDotNet.S100.Viewer
+```
+
+Then open the exchange set as usual, from the **File** menu or the **Library**.
+A dataset that can't be opened, for example because its permit is for another
+edition, is left out, and a notification says why. The rest of the exchange set
+opens. After you turn on a scheme administrator, open the exchange set again.
+
+SoundCharts decrypts datasets in memory. It doesn't write them, or drawings made
+from them, to its disk caches, so they take as long to draw each time you open
+them. A picture or file that you export still holds what it shows.
+
 ### S-57 cells
 
 SoundCharts detects S-57 base cells from their ISO 8211 header and translates

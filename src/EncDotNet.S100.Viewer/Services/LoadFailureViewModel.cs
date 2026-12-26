@@ -1,5 +1,7 @@
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.ProtectedData;
 
 namespace EncDotNet.S100.Viewer.Services;
 
@@ -54,6 +56,11 @@ internal sealed class LoadFailureViewModel
 
         string primary = unwrapped switch
         {
+            DatasetPermitException { Evaluation.Failure: { } failure } =>
+                ProtectedDataProblems.Describe(ProtectedDataProblems.From(failure)),
+            DatasetDecryptionException decryption =>
+                ProtectedDataProblems.Describe(ProtectedDataProblems.From(decryption.Failure)),
+
             S100DatasetNotSupportedException ns => string.Format(
                 Strings.LoadFailureToast_NotSupportedBody,
                 ns.Product, ns.Feature),

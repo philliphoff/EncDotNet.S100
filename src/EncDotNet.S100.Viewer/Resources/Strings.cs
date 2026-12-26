@@ -624,6 +624,17 @@ internal static partial class Strings
     public static string Status_S57ExchangeSetNoCells => Get(nameof(Status_S57ExchangeSetNoCells));
     public static string Status_LooseCellFolderNoCells => Get(nameof(Status_LooseCellFolderNoCells));
     public static string Status_ExchangeSetUnsupportedSpec => Get(nameof(Status_ExchangeSetUnsupportedSpec));
+    public static string ProtectedData_NoSystem => Get(nameof(ProtectedData_NoSystem));
+    public static string ProtectedData_PermitMissing => Get(nameof(ProtectedData_PermitMissing));
+    public static string ProtectedData_PermitInvalid => Get(nameof(ProtectedData_PermitInvalid));
+    public static string ProtectedData_PermitUntrusted => Get(nameof(ProtectedData_PermitUntrusted));
+    public static string ProtectedData_PermitExpired => Get(nameof(ProtectedData_PermitExpired));
+    public static string ProtectedData_PermitNotApplicable => Get(nameof(ProtectedData_PermitNotApplicable));
+    public static string ProtectedData_PermitForAnotherSystem => Get(nameof(ProtectedData_PermitForAnotherSystem));
+    public static string ProtectedData_WrongKey => Get(nameof(ProtectedData_WrongKey));
+    public static string ProtectedData_DataCorrupt => Get(nameof(ProtectedData_DataCorrupt));
+    public static string Status_ExchangeSetProtectedSkipped => Get(nameof(Status_ExchangeSetProtectedSkipped));
+    public static string Status_ExchangeSetProtectedFailed => Get(nameof(Status_ExchangeSetProtectedFailed));
     public static string Status_ExchangeSetCancelled => Get(nameof(Status_ExchangeSetCancelled));
     public static string Status_ExchangeSetOrphanUpdate => Get(nameof(Status_ExchangeSetOrphanUpdate));
     public static string Status_ExchangeSetUpdatesPartial => Get(nameof(Status_ExchangeSetUpdatesPartial));

@@ -141,7 +141,8 @@ public sealed class CataloguesViewTests : IDisposable
         Assert.False(host.IsShown("Catalogues.Details.Revert"));
     }
 
-    [Fact]
+    // On the UI thread: the view model refreshes there when the registry changes.
+    [AvaloniaFact]
     public void Implements_ISettingsPage_and_surfaces_problem_status_for_settings_nav()
     {
         var registry = Registry();

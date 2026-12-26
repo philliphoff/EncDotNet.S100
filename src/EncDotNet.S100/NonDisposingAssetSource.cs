@@ -17,6 +17,8 @@ internal sealed class NonDisposingAssetSource(IAssetSource inner) : IAssetSource
     public Task<Stream> OpenAsync(string relativePath, CancellationToken cancellationToken = default)
         => _inner.OpenAsync(relativePath, cancellationToken);
 
+    public bool IsDecrypted(string relativePath) => _inner.IsDecrypted(relativePath);
+
     public void Dispose()
     {
         // Intentionally does not dispose the caller-owned inner source.

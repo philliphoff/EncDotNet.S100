@@ -23,6 +23,10 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     private readonly ProductRegistry _registry;
     private readonly DatasetProcessorServices _services;
 
+    // Without the shared portrayal cache, which may be on disk: for datasets
+    // decrypted as they're read (S-100 Part 15).
+    private readonly DatasetProcessorServices _memoryOnlyServices;
+
     /// <summary>
     /// Creates a new factory. The supplied
     /// <paramref name="featureCatalogueManager"/> is shared across every
@@ -82,6 +86,15 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
             FeatureCatalogueManager = featureCatalogueManager,
             AuthorityProvider = authorityProvider,
             SharedInstructionCache = sharedInstructionCache,
+            CatalogueEditions = catalogueEditions,
+        };
+        _memoryOnlyServices = new DatasetProcessorServices
+        {
+            CatalogueManager = catalogueManager,
+            LuaEngine = luaEngine,
+            CrsTransformFactory = crsTransformFactory,
+            FeatureCatalogueManager = featureCatalogueManager,
+            AuthorityProvider = authorityProvider,
             CatalogueEditions = catalogueEditions,
         };
         _registry = productRegistry ?? ProductRegistry.Default;
@@ -722,14 +735,15 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         if (!_registry.TryResolve(spec, out var registration))
             throw new NotSupportedException($"Pipeline not implemented for {spec}.");
 
-        return registration.CreateFromSource(
-            _services,
+        var decrypted = source.IsDecrypted(relativePath);
+        return MemoryOnlyIf(decrypted, registration.CreateFromSource(
+            decrypted ? _memoryOnlyServices : _services,
             new DatasetProcessorSourceRequest
             {
                 Source = source,
                 RelativePath = relativePath,
                 SupportFiles = supportFiles,
-            });
+            }));
     }
 
     /// <summary>
@@ -762,16 +776,27 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         ArgumentException.ThrowIfNullOrEmpty(baseRelativePath);
         ArgumentNullException.ThrowIfNull(updateRelativePaths);
 
-        return new S101DatasetProcessor(
+        var decrypted = IsAnyDecrypted(source, baseRelativePath, updateRelativePaths);
+        return MemoryOnlyIf(decrypted, new S101DatasetProcessor(
             source,
             baseRelativePath,
             updateRelativePaths,
             _services.CatalogueManager,
             _services.LuaEngine,
             _services.FeatureCatalogueManager,
-            _services.SharedInstructionCache,
+            decrypted ? null : _services.SharedInstructionCache,
             supportFiles,
-            spec);
+            spec));
+    }
+
+    private static bool IsAnyDecrypted(IAssetSource source, string basePath, IReadOnlyList<string> updatePaths) =>
+        source.IsDecrypted(basePath) || updatePaths.Any(source.IsDecrypted);
+
+    private static IDatasetProcessor MemoryOnlyIf(bool decrypted, IDatasetProcessor processor)
+    {
+        if (decrypted)
+            DatasetPersistence.KeepInMemory(processor);
+        return processor;
     }
 
     /// <summary>
@@ -843,14 +868,15 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         if (IsAmlCell(source, baseRelativePath))
             return new AmlDatasetProcessor(source, baseRelativePath, updateRelativePaths, S100Products.AmlPortrayal);
 
-        return new S57DatasetProcessor(
+        var decrypted = IsAnyDecrypted(source, baseRelativePath, updateRelativePaths);
+        return MemoryOnlyIf(decrypted, new S57DatasetProcessor(
             source,
             baseRelativePath,
             updateRelativePaths,
             _services.CatalogueManager,
             _services.LuaEngine,
             _services.FeatureCatalogueManager,
-            _services.SharedInstructionCache);
+            decrypted ? null : _services.SharedInstructionCache));
     }
 
     private static bool IsAmlCell(IAssetSource source, string relativePath)

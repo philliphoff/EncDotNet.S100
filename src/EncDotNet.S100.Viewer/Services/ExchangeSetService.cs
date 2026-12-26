@@ -5,9 +5,11 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Services.ProtectedData;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -38,6 +40,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
     private readonly int _maxConcurrentLoads;
     private readonly List<TrackedExchangeSet> _tracked = new();
     private readonly SchemeAdministratorStore? _schemeAdministrators;
+    private readonly ProtectedDataKeyring? _protectedData;
     private CancellationTokenSource? _reverifyDebounce;
     private bool _subscribed;
     private bool _disposed;
@@ -49,7 +52,8 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         IDatasetMetadataReader? metadataReader,
         Caching.IS57CatalogCache? s57CatalogCache,
         int? maxConcurrentLoads = null,
-        SchemeAdministratorStore? schemeAdministrators = null)
+        SchemeAdministratorStore? schemeAdministrators = null,
+        ProtectedDataKeyring? protectedData = null)
     {
         ArgumentNullException.ThrowIfNull(datasets);
         ArgumentNullException.ThrowIfNull(notifications);
@@ -59,6 +63,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         _metadataReader = metadataReader;
         _s57CatalogCache = s57CatalogCache;
         _schemeAdministrators = schemeAdministrators;
+        _protectedData = protectedData;
         if (_schemeAdministrators is not null)
             _schemeAdministrators.Changed += OnSchemeAdministratorsChanged;
         _maxConcurrentLoads = maxConcurrentLoads switch
@@ -241,17 +246,15 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 onFramingReady(framingBox);
             }
 
-            var assetSource = exchangeSet.Source;
             var catalogue = exchangeSet.Catalogue;
+            var (assetSource, keys, verifier) = await OpenContentAsync(
+                exchangeSet.Source, string.Empty, catalogue, folderOrZipPath, cancellationToken).ConfigureAwait(true);
+            var protectedSource = assetSource as ProtectedAssetSource;
             var tracked = new TrackedExchangeSet(
                 folderOrZipPath,
                 assetSource,
                 owner: exchangeSet,
-                verifier: ct => new ExchangeSetVerifier().VerifyAsync(
-                    assetSource,
-                    catalogue,
-                    TrustAnchors(),
-                    ct));
+                verifier);
             _tracked.Add(tracked);
             // From this point on, lifetime ownership transfers to the tracked
             // entry — do not dispose `exchangeSet` / `source` directly below.
@@ -272,6 +275,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
             var skipped = 0;
             var completedLoads = 0;
             var skipMessages = new List<string>();
+            var protectedSkips = new Dictionary<ProtectedDataProblem, int>();
             var cancelled = false;
             var loadTasks = new List<Task>();
             using var loadGate = new SemaphoreSlim(_maxConcurrentLoads);
@@ -304,11 +308,37 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                     continue;
                 }
 
-                var spec = DatasetPipelineFactory.MapProductSpecificationToSpec(
-                    metadata.ProductSpecification)
-                    ?? await DatasetPipelineFactory.DetectProductSpecFromSourceAsync(
-                        tracked.Source, relativePath, cancellationToken)
-                        .ConfigureAwait(true);
+                // A protected dataset no permit opens is left out; one
+                // notification per reason follows the loop.
+                if (metadata.DataProtection && keys?.WhyClosed(relativePath) is { } problem)
+                {
+                    SkipProtected(problem);
+                    continue;
+                }
+
+                string? spec;
+                try
+                {
+                    spec = DatasetPipelineFactory.MapProductSpecificationToSpec(
+                        metadata.ProductSpecification)
+                        ?? await DatasetPipelineFactory.DetectProductSpecFromSourceAsync(
+                            tracked.Source, relativePath, cancellationToken)
+                            .ConfigureAwait(true);
+                }
+                catch (DatasetDecryptionException ex)
+                {
+                    SkipProtected(ProtectedDataProblems.From(ex.Failure));
+                    continue;
+                }
+
+                void SkipProtected(ProtectedDataProblem reason)
+                {
+                    protectedSkips[reason] = protectedSkips.GetValueOrDefault(reason) + 1;
+                    skipped++;
+                    progress?.Report(new ExchangeSetProgress(
+                        folderOrZipPath, plan.Count, completedLoads + skipped, skipped, relativePath));
+                }
+
                 if (spec is null)
                 {
                     var msg = string.Format(
@@ -346,6 +376,18 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 dispatched++;
             }
 
+            foreach (var (reason, count) in protectedSkips)
+            {
+                var protectedMsg = string.Format(
+                    CultureInfo.CurrentCulture, Strings.Status_ExchangeSetProtectedSkipped,
+                    count, NotificationFormat.ShortenPath(folderOrZipPath), ProtectedDataProblems.Describe(reason));
+                _notifications.Create(Strings.Toast_Warning)
+                    .WithSeverity(NotificationSeverity.Warning)
+                    .WithContent(protectedMsg)
+                    .Show();
+                skipMessages.Add(protectedMsg);
+            }
+
             // Report progress on actual load completions rather than dispatch:
             // the loop above queues every cell almost instantly, so advancing the
             // bar there would race it to 100% before any cell had parsed. Each
@@ -371,6 +413,23 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
             // per-cell failure on its own and never throws, so this completes
             // even when an individual cell fails.
             await Task.WhenAll(loadTasks).ConfigureAwait(true);
+
+            // A wrong system ID shows only once a dataset is decrypted. Those
+            // datasets have nothing to show, so they leave the list again.
+            if (protectedSource is { Problems.Count: > 0 })
+            {
+                var failed = tracked.Entries.Where(e =>
+                    (e.RelativePath is { } path && protectedSource.Problems.ContainsKey(path))
+                    || (!e.IsLoaded && e.UpdateRelativePaths.Any(protectedSource.Problems.ContainsKey))).ToArray();
+                dispatched -= failed.Length;
+                skipped += failed.Length;
+                skipMessages.AddRange(protectedSource.Problems.Values.Distinct().Select(p => ProtectedFailedMessage(folderOrZipPath, p)));
+                if (failed.Length == tracked.Entries.Count)
+                    tracked.IsRegistering = true; // the code below releases the set
+                CloseEntries(failed);
+                tracked.Entries.RemoveAll(failed.Contains);
+                tracked.IsRegistering = false;
+            }
 
             ExchangeSetTerminalInfo? pendingTerminal = null;
             var sourceLabel = Notifications.NotificationFormat.ShortenPath(folderOrZipPath);
@@ -1185,6 +1244,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
     {
         var root = request.RootPath;
         var source = OpenSource(root);
+        IAssetSource content = source;
         IDisposable owner = source;
         Func<CancellationToken, Task<ExchangeSetVerificationResult>>? verifier = null;
         string? producer = null;
@@ -1201,12 +1261,8 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 // isn't the source root when the set sits under one, as in an
                 // S-100 Part 17 S100_ROOT layout.
                 var folder = CatalogueFolder(catalogue);
-                IAssetSource assetSource = folder.Length == 0
-                    ? exchangeSet.Source
-                    : new SubfolderAssetSource(exchangeSet.Source, folder);
                 var parsed = exchangeSet.Catalogue;
-                verifier = ct => new ExchangeSetVerifier().VerifyAsync(
-                    assetSource, parsed, TrustAnchors(), ct);
+                (content, _, verifier) = await OpenContentAsync(source, folder, parsed, root, cancellationToken).ConfigureAwait(true);
                 producer = parsed.Contact?.Organization;
                 issueDate = ResolveLatestIssueDate(parsed.DatasetDiscoveryMetadata);
             }
@@ -1223,7 +1279,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
             verifier = ct => S57ExchangeSetVerification.VerifyAsync(s57Root, ct);
         }
 
-        var tracked = new TrackedExchangeSet(root, source, owner, verifier);
+        var tracked = new TrackedExchangeSet(root, content, owner, verifier);
         _tracked.Add(tracked);
         tracked.Header = _datasets.RegisterExchangeSetHeader(
             tracked.Source,
@@ -1236,6 +1292,41 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         _ = VerifySignaturesAsync(tracked);
         return tracked;
     }
+
+    /// <summary>
+    /// The source an S-100 exchange set's datasets are read from, and what
+    /// verifies it. When the catalogue lists protected datasets (S-100 Part 15),
+    /// the source decrypts them, and their signatures are checked over the
+    /// content they were made for (§15-8.11).
+    /// </summary>
+    /// <param name="stored">The files as stored.</param>
+    /// <param name="folder">The catalogue's folder in <paramref name="stored"/>, with a trailing <c>/</c>, or empty.</param>
+    /// <param name="catalogue">The parsed catalogue.</param>
+    /// <param name="path">The exchange set's path, for messages.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    private async Task<(IAssetSource Content, ProtectedDataKeys? Keys, Func<CancellationToken, Task<ExchangeSetVerificationResult>> Verifier)> OpenContentAsync(
+        IAssetSource stored, string folder, ExchangeCatalogue catalogue, string path, CancellationToken cancellationToken)
+    {
+        var exchangeSet = folder.Length == 0 ? stored : new SubfolderAssetSource(stored, folder);
+        if (_protectedData is null || !catalogue.DatasetDiscoveryMetadata.Any(d => d.DataProtection))
+        {
+            return (stored, null, ct => new ExchangeSetVerifier().VerifyAsync(exchangeSet, catalogue, TrustAnchors(), ct));
+        }
+
+        var keys = await _protectedData.ReadKeysAsync(exchangeSet, catalogue, cancellationToken).ConfigureAwait(true);
+        var content = new ProtectedAssetSource(stored, folder, exchangeSet, catalogue, keys, problem =>
+            _notifications.Create(Strings.Toast_Warning)
+                .WithSeverity(NotificationSeverity.Warning)
+                .WithContent(ProtectedFailedMessage(path, problem))
+                .Show());
+        return (content, keys, ct => new ExchangeSetVerifier(new Part15SignatureContentResolver(keys.Provider))
+            .VerifyAsync(exchangeSet, catalogue, TrustAnchors(), ct));
+    }
+
+    private static string ProtectedFailedMessage(string path, ProtectedDataProblem problem) =>
+        string.Format(
+            CultureInfo.CurrentCulture, Strings.Status_ExchangeSetProtectedFailed,
+            NotificationFormat.ShortenPath(path), ProtectedDataProblems.Describe(problem));
 
     /// <summary>The folder part of a catalogue path, with a trailing <c>/</c>, or empty.</summary>
     private static string CatalogueFolder(string cataloguePath)
@@ -1253,6 +1344,11 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
     {
         public Task<Stream> OpenAsync(string relativePath, CancellationToken cancellationToken = default) =>
             inner.OpenAsync(folder + relativePath.Replace('\\', '/').TrimStart('/'), cancellationToken);
+
+        public string? FindPathIgnoringCase(string relativePath) =>
+            inner.FindPathIgnoringCase(folder + relativePath) is { } found ? found.Replace('\\', '/')[folder.Length..] : null;
+
+        public bool IsDecrypted(string relativePath) => inner.IsDecrypted(folder + relativePath);
 
         public void Dispose()
         {

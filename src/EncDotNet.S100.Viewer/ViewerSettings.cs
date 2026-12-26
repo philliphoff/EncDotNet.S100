@@ -857,6 +857,12 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public Dictionary<string, bool> BuiltInSchemeAdministrators { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The systems data-protected datasets are opened as (S-100 Part 15). Their
+    /// hardware IDs are in the secret store, never here.
+    /// </summary>
+    public List<ProtectedSystemReference> ProtectedSystems { get; set; } = new();
+
     /// <summary>Maximum number of dataset paths kept in <see cref="RecentDatasetPaths"/>.</summary>
     public const int MaxRecentDatasets = 10;
 
@@ -1210,6 +1216,22 @@ public sealed class SecomIdentityReference
 
     /// <summary>When its CA reported it revoked, once a revocation check found it so.</summary>
     public DateTimeOffset? RevokedAt { get; set; }
+}
+
+/// <summary>A system that data-protected datasets are opened as (S-100 Part 15 §15-7.3).</summary>
+public sealed class ProtectedSystemReference
+{
+    /// <summary>A stable id, unrelated to the hardware ID.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>What the user calls the system.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>The <c>sc-secret:</c> reference to the hardware ID.</summary>
+    public string HardwareId { get; set; } = "";
+
+    /// <summary>When it was added.</summary>
+    public DateTimeOffset AddedAt { get; set; }
 }
 
 /// <summary>A trust anchor the user added from a PEM file (#845).</summary>

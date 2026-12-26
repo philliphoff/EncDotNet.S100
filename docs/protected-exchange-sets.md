@@ -9,6 +9,9 @@ a protected exchange set with `EncDotNet.S100`: authenticate the permit with
 
 To open one with the `s100` command-line tool instead, see
 [Protected exchange sets](cli.md#protected-exchange-sets) in the CLI reference.
+To open one in SoundCharts, see
+[Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets)
+in the viewer's README.
 
 It builds on [Loading datasets](loading-datasets.md), which covers
 `S100ExchangeSet`.
@@ -118,6 +121,11 @@ if (!authentication.IsAuthenticated)
 - `NotSigned` means there's no `PERMIT.SIGN`: you passed `null` for its
   stream.
 
+When the permit is in the exchange set, beside `CATALOG.XML`,
+`PermitSignatureVerifier.AuthenticateExchangeSetAsync` finds `PERMIT.XML` and
+`PERMIT.SIGN` in an `IAssetSource` for you. It returns `null` when the exchange
+set has no permit.
+
 Permit authentication always requires a trusted root. It rejects
 `AllowUntrustedCertificates = true`, even though exchange-set signature
 verification accepts it, reporting a correct signature from an untrusted
@@ -136,6 +144,15 @@ reads them. Files the catalogue doesn't declare as protected, such as the
 catalogue itself and unencrypted support files, are read unchanged. A decrypted
 dataset is also decompressed when the catalogue sets `compressionFlag` for it. Keep the original
 exchange set open while you use the decrypting one.
+
+### Keep decrypted data off disk
+
+The decrypting source decrypts in memory, and its `IsDecrypted` says which files
+it does that for. A processor that `DatasetPipelineFactory` creates for one of
+them doesn't use the shared portrayal cache, and `MapsuiDatasetRenderer` writes
+no scenes, clipped patterns or tiles for it to a disk cache. If you write your
+own cache, check `IAssetSource.IsDecrypted` or, for a processor,
+`DatasetPersistence.IsMemoryOnly` first.
 
 ### Use several permit files
 

@@ -54,6 +54,9 @@ public sealed class MapsuiDatasetRenderer
     private static readonly ConditionalWeakTable<IDatasetProcessor, SemaphoreSlim> RenderGates = new();
     private static readonly ConditionalWeakTable<IDatasetProcessor, MapsuiRenderAssetCache> AssetCaches = new();
 
+    // The pattern clips of datasets that must stay in memory (DatasetPersistence).
+    private static readonly ConditionalWeakTable<IDatasetProcessor, InMemoryPatternClipCache> MemoryClips = new();
+
     /// <summary>
     /// Creates a new renderer.
     /// </summary>
@@ -249,12 +252,14 @@ public sealed class MapsuiDatasetRenderer
         // shared portrayal, the shared scene and the stored-scene match.
         var diskKeys = new (string? ProductLayerSet, string? StyleStateHash)[result.SubLayers.Count];
         for (var i = 0; i < diskKeys.Length; i++)
-            diskKeys[i] = CreateRenderer(result, result.SubLayers[i], assetCache).DiskCacheKey(result.SubLayers[i].Instructions);
+            diskKeys[i] = CreateRenderer(processor, result, result.SubLayers[i], assetCache).DiskCacheKey(result.SubLayers[i].Instructions);
 
         // Another map may already show an equal portrayal: keep that one, so
         // the maps share its instruction slices, geometry and feature tags
         // instead of each holding a copy.
-        if (SharedPortrayalCache.KeyFor(result, Array.ConvertAll(diskKeys, static k => k.StyleStateHash)) is { } portrayalKey)
+        // A memory-only dataset has no content scope to key a shared portrayal by.
+        if (!DatasetPersistence.IsMemoryOnly(processor)
+            && SharedPortrayalCache.KeyFor(result, Array.ConvertAll(diskKeys, static k => k.StyleStateHash)) is { } portrayalKey)
         {
             if (_sharedPortrayals.TryGet(processor, portrayalKey, result, out var sharedResult))
                 result = sharedResult;
@@ -266,7 +271,7 @@ public sealed class MapsuiDatasetRenderer
         {
             var sub = result.SubLayers[index];
             var diskKey = diskKeys[index];
-            var renderer = CreateRenderer(result, sub, assetCache);
+            var renderer = CreateRenderer(processor, result, sub, assetCache);
 
             ILayer layer;
             if (storedByKey is not null
@@ -385,18 +390,22 @@ public sealed class MapsuiDatasetRenderer
     }
 
     private MapsuiDisplayListRenderer CreateRenderer(
+        IDatasetProcessor processor,
         VectorPortrayalResult result,
         VectorSubLayer sub,
-        MapsuiRenderAssetCache assetCache) =>
-        new()
+        MapsuiRenderAssetCache assetCache)
+    {
+        var memoryOnly = DatasetPersistence.IsMemoryOnly(processor);
+        return new()
         {
             LayerName = sub.LayerName,
             Product = result.Product,
-            ContentScope = result.ContentScope,
+            // Without a scope, neither the scene nor any tile it's drawn into is stored on disk.
+            ContentScope = memoryOnly ? null : result.ContentScope,
             Palette = result.Palette,
             AssetCache = assetCache,
             PatternClipCache = sub.PatternClipCacheKey is not null
-                ? _patternClipCache
+                ? memoryOnly ? MemoryClips.GetValue(processor, static _ => new InMemoryPatternClipCache()) : _patternClipCache
                 : null,
             PatternClipCacheKey = sub.PatternClipCacheKey is not null
                 ? QualifyPatternClipKey(sub.PatternClipCacheKey)
@@ -417,6 +426,7 @@ public sealed class MapsuiDatasetRenderer
                 : null,
             PreferLiveDrawing = result.PreferLiveDrawing,
         };
+    }
 
     // Layers FromStoredScene built, with what they were built from, so a
     // render after the parse can reuse them.
@@ -559,7 +569,7 @@ public sealed class MapsuiDatasetRenderer
                         {
                             LayerName = vector.LayerName,
                             Product = vector.Product,
-                            ContentScope = result.ContentScope,
+                            ContentScope = DatasetPersistence.IsMemoryOnly(processor) ? null : result.ContentScope,
                             Palette = vector.Palette,
                             AssetCache = AssetCaches.GetValue(processor, static _ => new MapsuiRenderAssetCache()),
                             SymbolScale = vector.SymbolScale,
