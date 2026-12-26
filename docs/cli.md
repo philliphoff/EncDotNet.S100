@@ -523,9 +523,8 @@ s100 tiles serve --layers-from charts.txt
   skipped with a warning on standard error. Update files, and updates whose
   base cell isn't in the set, are skipped too. If nothing renderable is left,
   `render` exits with code `2`.
-- **ZIP archives.** A `.zip` exchange set is extracted to a temporary folder,
-  which is deleted afterwards, even if rendering fails. You need temporary disk
-  space about the size of the uncompressed set.
+- **ZIP archives.** A `.zip` exchange set is read in place. Nothing is extracted
+  to disk, but each dataset is unpacked in memory while it's open.
 
 ### S-101 updates
 
@@ -962,7 +961,8 @@ copied isn't read half-written. The new data is opened and portrayed while the
 old keeps serving, then tiles are rendered from it with an empty cache. If it
 can't be opened, the old data keeps serving until the files change again.
 `--refresh 0` turns the checks off. A built tile set needs none: it's read at
-each request.
+each request. A served `.zip` exchange set is read while it's open, so replace it
+by moving the new file over it rather than writing into it.
 
 When rendering datasets, the server publishes the data revision: the
 fingerprint the `--cache-dir` tiles are kept under (see below), 32 hexadecimal
@@ -1398,8 +1398,9 @@ option; see [Dataset metadata](#dataset-metadata).
 
 - `POST datasets` with `{"paths": ["…"]}` (or `{"path": "…"}`) adds
   datasets. The paths are files on the server's computer, relative to the
-  folder it was started in unless absolute. Those already served are left as
-  they are. With `"layer": "…"`, every dataset named, added or already
+  folder it was started in unless absolute. A dataset in a served `.zip` is
+  named by the archive's path followed by the entry's, and can be added only
+  after it was removed. Those already served are left as they are. With `"layer": "…"`, every dataset named, added or already
   served, is put in that [WMTS layer](#wmts-layers), whatever `--layers-by`
   says. A layer is named with 1 to 64 letters, digits, `_`, `-` and `.`,
   starting with a letter or digit, and can't be `s100`.

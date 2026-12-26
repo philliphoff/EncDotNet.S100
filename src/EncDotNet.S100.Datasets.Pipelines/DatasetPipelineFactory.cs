@@ -514,16 +514,45 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(registry);
 
-        if (Directory.Exists(path) || !File.Exists(path))
-            return null;
+        return Directory.Exists(path) || !File.Exists(path)
+            ? null
+            : DescribeUnrecognized(ReadHeader(path), () => File.OpenRead(path), registry);
+    }
 
-        var header = ReadHeader(path);
+    /// <summary>
+    /// <see cref="DescribeUnrecognizedDataset(string)"/> for a dataset stored
+    /// inside <paramref name="source"/>.
+    /// </summary>
+    /// <param name="source">The asset source (folder or ZIP) hosting the dataset.</param>
+    /// <param name="relativePath">Path to the dataset, relative to <paramref name="source"/>.</param>
+    /// <returns>Why it isn't recognised, or <see langword="null"/> when there's nothing to add.</returns>
+    public static string? DescribeUnrecognizedDataset(IAssetSource source, string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrEmpty(relativePath);
+
+        DatasetHeader header;
+        try
+        {
+            using var stream = AssetSourceHelpers.OpenSeekable(source, relativePath);
+            header = new DatasetHeader { LeadingBytes = ReadLeadingBytes(stream), Extension = Path.GetExtension(relativePath) };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        {
+            return null;
+        }
+
+        return DescribeUnrecognized(header, () => AssetSourceHelpers.OpenSeekable(source, relativePath), ProductRegistry.Default);
+    }
+
+    private static string? DescribeUnrecognized(DatasetHeader header, Func<Stream> open, ProductRegistry registry)
+    {
         if (EncodingOf(header, acceptXmlExtension: false) != DatasetEncoding.Hdf5)
             return null;
 
         try
         {
-            using var stream = File.OpenRead(path);
+            using var stream = open();
             using var hdf5 = PureHdfFile.Open(stream);
             if (ClaimHdf5(hdf5, registry) is not null)
                 return null;

@@ -295,9 +295,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
             using var catalog = new HeadlessMutableCatalog(new ProjNetCrsTransformFactory(), processors);
 
-            // Ownership of any exchange-set extraction transfers to the catalog,
-            // which keeps it alive for the whole session (the composite renderer
-            // re-reads dataset paths on each render).
+            // Ownership of any opened exchange set transfers to the catalog, which
+            // keeps it open for the whole session (datasets may re-read from it).
             var toSeed = exchangeSetResolution;
             exchangeSetResolution = null;
             catalog.Seed(inputs, toSeed);
@@ -474,7 +473,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         }
         finally
         {
-            // Keep any extracted exchange-set resources alive for the whole
+            // Keep any opened exchange set open for the whole
             // serving session: S-101/S-57 fileReference text is resolved lazily
             // from the dataset directory on describe_feature calls.
             exchangeSetResolution?.Dispose();

@@ -1036,7 +1036,7 @@ other:
 | Namespace | Contents |
 |---|---|
 | `.Query` | `IdentifyFeaturesService`, `SampleCoverageService`, `DescribeFeatureService` and their request and result records, and the `ToolResult<T>` and `ToolError` types they return. |
-| `.Catalog` | `IDatasetCatalog`, `LoadedDataset`, `LoadedDatasetData` and `DatasetId`; `LoadedDatasetProjector`, which maps a product name to its reader, `LoadedDatasetData` variant and bounds; and `FileDatasetCatalog`, a read-only catalog backed by files. |
+| `.Catalog` | `IDatasetCatalog`, `LoadedDataset`, `LoadedDatasetData` and `DatasetId`; `LoadedDatasetProjector`, which maps a product name to its reader, `LoadedDatasetData` variant and bounds; and `FileDatasetCatalog`, a read-only catalog backed by files, or by files in an `IAssetSource` (`FileDatasetInput.SourceFile`). |
 | `.Geometry` | Point, polyline and bounding box helpers for the pick services. |
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |

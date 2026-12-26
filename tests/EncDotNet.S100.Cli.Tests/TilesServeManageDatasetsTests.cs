@@ -111,6 +111,25 @@ public sealed class TilesServeManageDatasetsTests : IDisposable
     }
 
     [Fact]
+    public async Task A_dataset_in_an_archive_can_be_removed_and_served_again()
+    {
+        var zip = Path.Combine(_root, "set.zip");
+        System.IO.Compression.ZipFile.CreateFromDirectory(Path.Combine(AppContext.BaseDirectory, "TestData", "ExchangeSet"), zip);
+        var (source, datasets) = Managed(SettingsFor(zip));
+        await using var _ = source;
+        var path = datasets.Datasets[0].Path;
+
+        Assert.True((await datasets.RemoveAsync([path])).Succeeded);
+        Assert.DoesNotContain(datasets.Datasets, d => d.Path == path);
+
+        Assert.True((await datasets.AddAsync([path])).Succeeded);
+        Assert.Contains(datasets.Datasets, d => d.Path == path);
+
+        // Only a dataset the server knows: an archive's others can't be named.
+        Assert.False((await datasets.AddAsync([Path.Combine(zip, "S124", "other.gml")])).Succeeded);
+    }
+
+    [Fact]
     public void Changes_add_and_remove_datasets_and_undo_each_other()
     {
         var a = Path.GetFullPath(Path.Combine(_root, "a.000"));

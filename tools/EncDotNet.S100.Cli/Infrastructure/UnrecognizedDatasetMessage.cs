@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Infrastructure;
@@ -33,8 +34,11 @@ internal static class UnrecognizedDatasetMessage
     /// <summary>The warning for a dataset skipped because no product claims it.</summary>
     /// <param name="path">The file to describe.</param>
     /// <param name="shown">The path as the warning names it, when not <paramref name="path"/>.</param>
-    public static string Skipped(string path, string? shown = null) =>
-        DatasetPipelineFactory.DescribeUnrecognizedDataset(path) is { } reason
+    /// <param name="file">Where to read the file, when it's inside an exchange set.</param>
+    public static string Skipped(string path, string? shown = null, DatasetSourceFile? file = null) =>
+        (file is null
+            ? DatasetPipelineFactory.DescribeUnrecognizedDataset(path)
+            : DatasetPipelineFactory.DescribeUnrecognizedDataset(file.Source, file.RelativePath)) is { } reason
             ? $"Skipped unsupported dataset (no known product specification): {shown ?? path}. {reason}"
             : $"Skipped unsupported dataset (no known product specification): {shown ?? path}";
 }

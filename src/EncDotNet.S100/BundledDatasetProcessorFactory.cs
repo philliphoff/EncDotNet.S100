@@ -116,6 +116,17 @@ public sealed class BundledDatasetProcessorFactory : IDatasetProcessorFactory, I
     }
 
     /// <inheritdoc />
+    public IDatasetProcessor CreateProcessor(
+        Core.IAssetSource source,
+        string relativePath,
+        string? declaredProductSpec = null,
+        IReadOnlyDictionary<string, string>? supportFiles = null)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _host.Factory.CreateProcessor(source, relativePath, declaredProductSpec, supportFiles);
+    }
+
+    /// <inheritdoc />
     public IDatasetProcessor CreateProcessorWithFilesystemUpdates(string path)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

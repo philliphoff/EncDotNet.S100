@@ -114,7 +114,9 @@ public sealed class S100Dataset : IDisposable
             }
 
             throw new NotSupportedException(
-                $"Could not detect an S-100 product specification for: {Path.GetFileName(relativePath)}");
+                DatasetPipelineFactory.DescribeUnrecognizedDataset(source, relativePath) is { } reason
+                    ? $"Could not detect an S-100 product specification for: {Path.GetFileName(relativePath)}. {reason}"
+                    : $"Could not detect an S-100 product specification for: {Path.GetFileName(relativePath)}");
         }
 
         return FromSource(source, relativePath, spec, supportFiles: null);

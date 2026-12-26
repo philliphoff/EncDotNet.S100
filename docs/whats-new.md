@@ -15,6 +15,15 @@ month. For package versions and release assets, see
   read. `IDatasetKeyProvider.GetCellKeys` replaces `TryGetCellKey`, and
   `DecryptingAssetSource` takes the exchange catalogue instead of `decompress`.
   See [Reading protected exchange sets](protected-exchange-sets.md#use-several-permit-files).
+- **`s100` reads ZIP exchange sets in place.** `render`, `identify`,
+  `route check`, `fleet check`, `tiles` and `mcp serve` no longer extract a
+  `.zip` exchange set to a temporary folder. `tiles serve` names a dataset in a
+  ZIP by the archive's path followed by the entry's, so with
+  `--manage-datasets` it stays removed, or in its layer, when the archive is
+  reloaded. A catalogue entry that points outside its exchange
+  set is reported as missing. In the libraries, `FileDatasetInput.SourceFile`
+  and `IDatasetProcessorFactory.CreateProcessor` open a dataset from an
+  `IAssetSource`. See [`render`](cli.md#render).
 - **Logging options on every `s100` command.** `--log-level`, `--verbose` and
   `--log-format` work on every command, not only the serve commands. Warnings,
   such as a dataset that's left out, are log entries on standard error: they

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Rendering.Scene;
@@ -28,8 +29,10 @@ internal sealed class TileDataset
         bool isVector,
         int? declaredMinimumScale,
         DatasetTiming? timing,
-        JsonObject description)
+        JsonObject description,
+        DatasetSourceFile? sourceFile)
     {
+        SourceFile = sourceFile;
         Path = path;
         Spec = spec;
         Name = name;
@@ -45,8 +48,11 @@ internal sealed class TileDataset
         WorldExtent = ToWorld(extent);
     }
 
-    /// <summary>The full path of the dataset file.</summary>
+    /// <summary>The full path of the dataset file; in an exchange set's archive, the path that identifies it.</summary>
     public string Path { get; }
+
+    /// <summary>Where to read it when it's in an exchange set; otherwise <see langword="null"/>.</summary>
+    public DatasetSourceFile? SourceFile { get; }
 
     /// <summary>The product specification it was detected as (<c>S-57</c>, <c>S-101</c>, …).</summary>
     public string Spec { get; }
@@ -102,13 +108,13 @@ internal sealed class TileDataset
     /// otherwise it becomes the <see cref="Resident"/>.
     /// </summary>
     /// <param name="processor">The opened dataset.</param>
-    /// <param name="path">Its full path.</param>
-    /// <param name="spec">The product it was detected as.</param>
-    /// <param name="applyUpdates">Whether its updates were applied.</param>
+    /// <param name="input">What was opened.</param>
     /// <param name="crs">Reprojects coverage extents to WGS-84.</param>
-    public static TileDataset Index(IDatasetProcessor processor, string path, string spec, bool applyUpdates, ICrsTransformFactory crs)
+    public static TileDataset Index(IDatasetProcessor processor, TileInput input, ICrsTransformFactory crs)
     {
         ArgumentNullException.ThrowIfNull(processor);
+        ArgumentNullException.ThrowIfNull(input);
+        var path = System.IO.Path.GetFullPath(input.Path);
         var timing = DatasetTiming.Of(processor);
         BoundingBox? extent;
         try
@@ -134,9 +140,9 @@ internal sealed class TileDataset
         var cell = timing is null && processor is IVectorCellSummary summary ? summary.CellSummary : null;
         return new TileDataset(
             path,
-            spec,
+            input.Spec,
             name,
-            applyUpdates,
+            input.ApplyUpdates,
             cell is null ? processor : null,
             cell,
             extent,
@@ -144,7 +150,8 @@ internal sealed class TileDataset
             processor is IVectorPortrayalSource,
             declaredMinimum,
             timing,
-            DatasetsDocument.Describe(processor, name, extent));
+            DatasetsDocument.Describe(processor, name, extent),
+            input.SourceFile);
     }
 
     /// <summary>
