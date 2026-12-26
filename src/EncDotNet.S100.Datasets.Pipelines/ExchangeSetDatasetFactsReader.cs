@@ -38,7 +38,7 @@ public static class ExchangeSetDatasetFactsReader
         var facts = new Dictionary<string, ExchangeSetDatasetFacts>(StringComparer.Ordinal);
         foreach (var dataset in exchangeSet.Catalogue.DatasetDiscoveryMetadata)
         {
-            if (dataset.IsWithdrawal || dataset.DataProtection || dataset.CompressionFlag) continue;
+            if (dataset.IsWithdrawal || !exchangeSet.IsReadable(dataset)) continue;
             cancellationToken.ThrowIfCancellationRequested();
             try
             {

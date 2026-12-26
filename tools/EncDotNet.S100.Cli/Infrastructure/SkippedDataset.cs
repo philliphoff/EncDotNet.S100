@@ -8,7 +8,7 @@ internal enum SkippedDatasetKind
     /// <summary>It was recognised but couldn't be opened, or can't be drawn.</summary>
     Failed,
 
-    /// <summary>It's protected (S-100 Part 15), and there are no keys to open it.</summary>
+    /// <summary>It's protected (S-100 Part 15), and no permit and hardware ID given open it.</summary>
     Protected,
 
     /// <summary>No product claims it, or it's of a kind that's left alone (an archive, an orphan update).</summary>
@@ -24,7 +24,7 @@ internal enum SkippedDatasetKind
 /// </summary>
 /// <param name="Path">The dataset's path, as found.</param>
 /// <param name="Kind">Why it was skipped.</param>
-/// <param name="Reason">Why, in one sentence for a person: "Failed to load: …", "Skipped: protected (S-100 Part 15). Serve it decrypted."</param>
+/// <param name="Reason">Why, in one sentence for a person: "Failed to load: …", "Skipped: protected (S-100 Part 15). Its permit …"</param>
 /// <param name="Warning">The warning printed for it, as before.</param>
 internal sealed record SkippedDataset(string Path, SkippedDatasetKind Kind, string Reason, string Warning)
 {
@@ -44,11 +44,12 @@ internal sealed record SkippedDataset(string Path, SkippedDatasetKind Kind, stri
     /// <summary>A protected dataset.</summary>
     /// <param name="path">The file.</param>
     /// <param name="shown">The path as the warning names it.</param>
-    public static SkippedDataset Protected(string path, string shown) => new(
+    /// <param name="why">Why the permits and hardware ID given don't open it; <see langword="null"/> when none was given.</param>
+    public static SkippedDataset Protected(string path, string shown, string? why = null) => new(
         path,
         SkippedDatasetKind.Protected,
-        "Skipped: protected (S-100 Part 15). Serve it decrypted.",
-        $"Skipped data-protected (encrypted) dataset: {shown}");
+        "Skipped: protected (S-100 Part 15). " + (why is null ? "It opens with its permit and a hardware ID." : Sentence(why)),
+        $"Skipped data-protected (encrypted) dataset: {shown}" + (why is null ? string.Empty : $" ({why})"));
 
     /// <summary>A dataset whose file isn't there.</summary>
     /// <param name="path">The file.</param>

@@ -71,8 +71,10 @@ description: |
   as `SignatureValidUntrusted`, failing only under `--strict`. Viewer
   `SchemeAdministratorStore` = built-in IHO root (on), IHO test root (off),
   plus user PEMs in settings; changes re-verify open sets. Test-only
-  anchoring → `SignatureStatus.VerifiedTest`. SoundCharts and `s100` don't
-  open encrypted datasets yet (library + facade only).
+  anchoring → `SignatureStatus.VerifiedTest`. The CLI opens
+  encrypted datasets through `Infrastructure/ProtectedData.cs`
+  (`ProtectedDataKeys`; permits trust the IHO root plus `--trust-root`; secrets
+  come only from files or `S100_HARDWARE_ID`). SoundCharts doesn't yet.
 
 ## Review checklist
 1. A signature is `Ok` only if it chains to `TrustedRoots`. Never consult the

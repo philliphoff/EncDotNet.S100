@@ -382,6 +382,7 @@ other extension writes PNG, unless you set `--format`.
 | `--layers-from <file>` | none | Adds every dataset listed in a text file, as if each were given with `--layer`. See [Datasets from a list file](#datasets-from-a-list-file). |
 | `--exchange-set`, `--from <path>` | none | Composites an exchange set: a folder with `CATALOG.XML`, the `CATALOG.XML` file, or a `.zip`. Can't be combined with `--layer` or `--layers-from`. |
 | `--only <specs>` | all | Exchange-set form only. Composites only these product specifications, comma-separated, for example `--only S101,S128`. Hyphens and case are ignored. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | Open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
 | `-o`, `--output <path>` | positional | The output path. Use it instead of the positional output argument. |
 | `--source <source>` | none | Composite and exchange-set forms only. Also draws a live data source above the datasets, such as NDBC observations or AIS targets. Repeat it for each source. A source id, optionally followed by `:` and comma-separated `name=value` options. Needs `--bbox` or `--center` and `--scale`: the source is started for that area. See [Live sources in a render](#live-sources-in-a-render). |
 | `--source-timeout <seconds>` | `30` | How long to wait for each `--source`'s first data. |
@@ -519,8 +520,9 @@ s100 tiles serve --layers-from charts.txt
 - **No S-101 updates.** The composite and exchange-set forms don't apply S-101
   update files. To render a cell with its updates, render it on its own.
 - **Skipped datasets.** In an exchange set, datasets with an unsupported
-  product specification, a missing file, or data protection (encryption) are
-  skipped with a warning on standard error. Update files, and updates whose
+  product specification or a missing file are skipped with a warning on standard
+  error. So are data-protected (encrypted) datasets, unless you pass
+  [a permit and hardware ID](#protected-exchange-sets) that open them. Update files, and updates whose
   base cell isn't in the set, are skipped too. If nothing renderable is left,
   `render` exits with code `2`.
 - **ZIP archives.** A `.zip` exchange set is read in place. Nothing is extracted
@@ -783,6 +785,7 @@ the old file is left as it was.
 | `--layers-from <file>` | none | Adds every dataset listed in a text file, as if each were given with `--layer`. See [Datasets from a list file](#datasets-from-a-list-file). |
 | `--exchange-set`, `--from <path>` | none | Tiles an exchange set: a folder with `CATALOG.XML`, the `CATALOG.XML` file, or a `.zip`. Can't be combined with `--layer` or `--layers-from`. |
 | `--only <specs>` | all | Exchange-set and folder forms only. Tiles only these product specifications, comma-separated. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | Open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
 | `-o`, `--output <path>` | required | A folder, a `.pmtiles` file, a `.mbtiles` file, a `.gpkg` file or a `.tif` file. Its parent folder must exist. |
 | `--container <kind>` | from the output | `xyz` (a folder), `pmtiles`, `mbtiles`, `gpkg` or `geotiff`. |
 | `--min-zoom <0-24>` | from the data | Lowest zoom level. See [Zoom levels](#zoom-levels). |
@@ -1772,6 +1775,7 @@ variable, such as `ENCDOTNET_AIS_STREAM_KEY`: a key is never accepted as a
 | `--layers-from <file>` | none | Adds every dataset listed in a text file, as if each were given with `--layer`. See [Datasets from a list file](#datasets-from-a-list-file). |
 | `--from`, `--exchange-set <path>` | none | Picks across every dataset in an exchange set. |
 | `--only <specs>` | all | Exchange-set form only. Loads only these product specifications, comma-separated. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | Open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
 | `--radius <metres>` | `50` | Search distance for point and curve features, from 0 to 100,000. Area features must contain the point, so they ignore it. |
 | `--source <source>` | none | Also picks from a live data source. Repeat it for each source. A source id, optionally followed by `:` and comma-separated `name=value` options, such as `nmea.weather:Input=udp:10110`. |
 | `--source-timeout <seconds>` | `30` | How long to wait for each `--source`'s first data. |
@@ -1888,6 +1892,7 @@ records.
 | `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S158-101-101_1251,S158-100-100_0030` or `--suppress "S158-100-*"`. |
 | `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file` | none | Open data-protected datasets, to verify and check them unencrypted. See [Protected exchange sets](#protected-exchange-sets). |
 | `--no-updates` | off | Validates an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`. |
@@ -1909,7 +1914,7 @@ s100 validate --list-checks
 
 A signature counts as verified only when its signer chains to a root you pass
 with `--trust-root`. `validate` never uses the operating system's certificate
-store, and it trusts no root unless you pass one. Get the root from its Scheme
+store, and it trusts no root for signatures unless you pass one. Get the root from its Scheme
 Administrator, not from the exchange set, and check its SHA-256 fingerprint
 against the one the Scheme Administrator publishes. A file that isn't a
 certificate, or holds a certificate that isn't a certificate authority, stops
@@ -2053,6 +2058,7 @@ Other options:
 | `--window` | off | Also sweeps departures across the S-104 time range to find the departure window (needs a draft), and across the forecast for the weather check (needs a wind or wave limit). |
 | `--tide-predictions <file>` | off | A tide station list (the `tide-stations` file, `.json` or `.json.gz`) to predict water level from where no S-104 covers. A station reaches 10 km through the loaded charts' water. Predictions are the astronomical tide only, not a forecast: the text output names the stations and says so. |
 | `--only <specs>` | all | Exchange set or folder only. Loads only these product specifications, comma-separated. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | Open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
 | `--fail-on <level>` | `must-review` | When to exit with code `7`: `must-review`, `check` or `never`. See [Exit codes for CI](#exit-codes-for-ci). |
 | `--format <format>` | `text` | `text` or `json`. |
 | `--debug` | off | Prints full stack traces on error, and [logs](#logs) at `debug`. |
@@ -2171,6 +2177,7 @@ for navigation.
 | `--routes <folder>` | required | A folder of RTZ and S-421 files, searched with its subfolders. Each is for the vessel it names by IMO number, else by MMSI. |
 | `--charts <path>` | required | The data to check against, repeated for each: dataset files, one exchange set and one folder of datasets. Weather files and warnings count too. |
 | `--only <specs>` | all | Exchange set or folder only. Loads only these product specifications, comma-separated. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | Open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
 | `--source <source>` | none | An AIS source for the vessels' positions, as for [`fleet status`](#fleet-status). |
 | `--wait <seconds>` | `30` | With `--source`, how long to listen. |
 | `--fail-on <level>` | `must-review` | When to exit with code `7`, by the worst verdict. See [Exit codes for CI](#exit-codes-for-ci). |
@@ -3258,6 +3265,7 @@ lists them all.
 | `--layers-from <file>` | none | Adds every dataset listed in a text file, as if each were given with `--layer`. See [Datasets from a list file](#datasets-from-a-list-file). |
 | `--from`, `--exchange-set <path>` | none | Serves every dataset in an exchange set. |
 | `--only <specs>` | all | Exchange-set form only. Loads only these product specifications, comma-separated. |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | Open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
 | `--tide-catalogue <file>` | the offline cache | The tide and current station catalogue `list_stations` and `predict` read. See [`tides update`](#tides-update). |
 | `--tide-predictions` | off | Fills S-104 and S-111 gaps with predictions from that catalogue: `sample` and `check_route` use the nearest tide station within 10 km by water where no S-104 covers a point and time, and `sample` uses the nearest current station within `--current-station-reach` where no S-111 does. See [Predicted values in sampling](mcp-server.md#predicted-values-in-sampling). |
 | `--current-station-reach <metres>` | `2000` | With `--tide-predictions` only. How far, by water, a current station's prediction applies. Much shorter than a tide station's 10 km, because tidal currents change over short distances. |
@@ -3531,6 +3539,51 @@ when `--catalogue-version` isn't `latest`. A version that isn't bundled is an
 invalid argument: the command exits before reading the chart, and the message
 lists the bundled versions, newest first. `tiles serve --cache-dir` keeps the
 tiles of each catalogue version apart, so changing it never serves stale tiles.
+
+## Protected exchange sets
+
+Commercial S-100 data is usually encrypted under the S-100 Part 15 data
+protection scheme. A data server issues a permit that opens it on one system,
+which its hardware ID identifies. `render`, `tiles export`, `tiles serve`,
+`identify`, `validate`, `route check`, `fleet check` and `mcp serve` open a
+protected S-100 exchange set when you give them both:
+
+```bash
+s100 render exchange-set chart.png --hardware-id-file hardware-id.txt --permit permits/PERMIT.XML
+```
+
+| Option | Description |
+|---|---|
+| `--permit <path>` | A `PERMIT.XML` with its `PERMIT.SIGN` beside it, or the folder that holds them. Repeat it for permits from several data servers. A permit at the top of the exchange set is found without it. |
+| `--hardware-id-file <path>` | A text file that holds the system's hardware ID, 32 hexadecimal digits. Repeat it for several systems. |
+| `--user-permit-file <path>`, `--manufacturer-key-file <path>` | Text files that hold the system's user permit and its manufacturer key (`M_KEY`), to recover the hardware ID from. Give both or neither. |
+| `--trust-root <path>` | Trusts a Scheme Administrator root certificate, a DER or PEM file, for permits. Repeat it to trust several. The IHO's root is built in. |
+
+The `S100_HARDWARE_ID` environment variable can hold the hardware ID instead.
+It's read when none of the files is given. No option takes the ID or the key as
+its value, because other users can see a command's arguments. Keep the files
+readable only by the account that runs `s100`.
+
+- A permit is used only when `PERMIT.SIGN` matches it and its signer chains to
+  a trusted root. A `--permit` that fails this, or a file that doesn't hold what
+  it should, stops the command with exit code `1`. A rejected permit inside the
+  exchange set doesn't stop it.
+- A protected dataset that can't be opened is skipped with a warning that says
+  why: it has no permit, the permit is for another edition or expired before the
+  dataset was issued, or the hardware ID is wrong. The rest of the exchange set
+  is still used.
+- Datasets are decrypted in memory and never written to disk. Images and tiles
+  made from them aren't protected, and nor are the tiles in a `--cache-dir`.
+- `validate` verifies a protected dataset's signature over its unencrypted
+  bytes, so without a permit the dataset fails with `Error`.
+- `tiles serve` checks the permit and key files with the datasets, every
+  `--refresh` seconds, so a renewed permit is used without a restart.
+- `mcp serve` uses the same permits for exchange sets that `open_dataset` opens
+  later.
+
+These options don't apply to S-63 protected S-57 exchange sets, which `s100`
+doesn't decrypt. To read protected data in your own code, see
+[Reading protected exchange sets](protected-exchange-sets.md).
 
 ## Lua engine
 

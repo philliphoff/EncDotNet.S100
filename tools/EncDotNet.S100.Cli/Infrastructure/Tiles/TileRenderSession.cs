@@ -4,6 +4,7 @@ using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Renderers.Skia.Scene;
@@ -209,6 +210,8 @@ internal sealed class TileRenderSession : IDisposable
         bool opened = false;
         try
         {
+            // Read again at each reload, so a renewed permit is used.
+            using var keys = ProtectedDataKeys.Load(settings);
             IReadOnlyList<TileInput> inputs;
             bool applyUpdates = !settings.NoUpdates;
             string? folder = settings.FolderSource;
@@ -216,7 +219,7 @@ internal sealed class TileRenderSession : IDisposable
             {
                 // A folder of datasets, as s100 mcp serve reads one: loose cells keep
                 // their sibling S-101 updates; cells in an S-100 exchange set don't.
-                var resolved = DatasetInputResolver.Resolve(folder, [], null, settings.Only, skipped, out resolution);
+                var resolved = DatasetInputResolver.Resolve(folder, [], null, settings.Only, skipped, out resolution, keys: keys);
                 foreach (var skip in skipped)
                     CliLog.Warn(LogCategories.Datasets, skip.Warning);
                 inputs = [.. resolved.Select(i => new TileInput(i.Path, i.Spec, applyUpdates && i.SourceFile is null, i.SourceFile))];
@@ -227,7 +230,7 @@ internal sealed class TileRenderSession : IDisposable
                 if (settings.Only is not null && RenderCommand.TryParseOnlySpecs(settings.Only, out var specs))
                     only = specs;
 
-                var exchangeSet = ExchangeSetLayerResolution.Resolve(settings.ExchangeSetSource!, only);
+                var exchangeSet = ExchangeSetLayerResolution.Resolve(settings.ExchangeSetSource!, only, keys);
                 resolution = exchangeSet;
                 foreach (var warning in exchangeSet.Warnings)
                     CliLog.Warn(LogCategories.Datasets, warning);
@@ -291,6 +294,14 @@ internal sealed class TileRenderSession : IDisposable
                 try
                 {
                     processor = Open(factory, input);
+                }
+                catch (DatasetDecryptionException e)
+                {
+                    // A wrong hardware ID shows only now; it doesn't stop the rest.
+                    var locked = SkippedDataset.Protected(Path.GetFullPath(path), path, e.Message);
+                    CliLog.Warn(LogCategories.Datasets, locked.Warning);
+                    skipped.Add(locked);
+                    continue;
                 }
                 catch (Exception e) when (folder is not null && e is not OperationCanceledException)
                 {
@@ -998,7 +1009,17 @@ internal sealed class TileRenderSession : IDisposable
     /// The palette is not included; it is part of each tile's key.
     /// </summary>
     /// <returns>32 lowercase hexadecimal characters.</returns>
-    public string Fingerprint() => Fingerprint(_settings, _changes);
+    public string Fingerprint()
+    {
+        var fingerprint = Fingerprint(_settings, _changes);
+
+        // Which protected datasets stayed closed changes the tiles, and an
+        // environment variable that unlocks them is no input file.
+        var closed = Skipped.Where(s => s.Kind == SkippedDatasetKind.Protected).Select(s => s.Path).ToList();
+        return closed.Count == 0
+            ? fingerprint
+            : Hash(new System.Text.StringBuilder(fingerprint).Append("\nclosed=").AppendJoin('|', closed));
+    }
 
     /// <summary>
     /// The <see cref="Fingerprint()"/> of the datasets <paramref name="settings"/>
@@ -1014,6 +1035,10 @@ internal sealed class TileRenderSession : IDisposable
             text.Append(name).Append('=').Append(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
 
         foreach (var file in InputFiles(settings))
+            FileLine(text, file);
+
+        // Files, not their contents: a key never goes into a fingerprint.
+        foreach (var file in ProtectedDataOptions.Files(settings))
             FileLine(text, file);
 
         // Only when there are any, so fingerprints without them still match.

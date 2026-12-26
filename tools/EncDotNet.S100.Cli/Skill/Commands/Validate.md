@@ -30,6 +30,9 @@ Exchange-set JSON includes each file's aggregate signature outcome and an
 ordered `signatures` array with the Part 15 signature form, outcome, structured
 failure reason, and detail for every declared signature.
 
+A protected dataset is signed over its unencrypted bytes, so it fails with
+`Error` unless `--hardware-id-file` and a permit open it.
+
 Prefer `--format json` when consuming findings programmatically. Findings have
 four severities: `Critical`, `Error`, `Warning` and `Info` (Critical, Error and
 Warning are the S-58 and S-158 check classes). Exit code `6` means retained

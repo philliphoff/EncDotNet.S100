@@ -17,7 +17,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// an exchange set — plus, as <c>s100 mcp serve</c> takes it, a plain folder of
 /// datasets (searched recursively) or an S-57 exchange set (<c>CATALOG.031</c>).
 /// </summary>
-internal abstract class TilesRenderSettings : CliSettings, IDebugSettings
+internal abstract class TilesRenderSettings : ProtectedDataSettings, IDebugSettings
 {
     [CommandArgument(0, "[input]")]
     [Description("The dataset to tile, an exchange set (a directory containing a CATALOG.XML, a CATALOG.XML, or an exchange-set .zip), or a folder of datasets, searched recursively (an S-57 ENC_ROOT with a CATALOG.031 is read this way). tiles serve also takes a built tile set: a {z}/{x}/{y} directory, a .pmtiles archive, a .mbtiles database or a .gpkg GeoPackage. Omit when using --layer or --exchange-set.")]
@@ -37,7 +37,7 @@ internal abstract class TilesRenderSettings : CliSettings, IDebugSettings
     public string[] LayersFrom { get; init; } = [];
 
     [CommandOption("--exchange-set|--from <PATH>")]
-    [Description("Tile every discoverable dataset in an exchange set: a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one; an S-57 exchange set (a directory containing a CATALOG.031, or the CATALOG.031) is read as a folder of datasets. Applies no S-101 updates from an S-100 exchange set; data-protected and unsupported datasets are skipped with a warning. Mutually exclusive with --layer.")]
+    [Description("Tile every discoverable dataset in an exchange set: a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one; an S-57 exchange set (a directory containing a CATALOG.031, or the CATALOG.031) is read as a folder of datasets. Applies no S-101 updates from an S-100 exchange set; unsupported datasets, and data-protected ones no permit opens (--hardware-id-file), are skipped with a warning. Mutually exclusive with --layer.")]
     public string? ExchangeSet { get; init; }
 
     [CommandOption("--only <SPECS>")]
@@ -295,6 +295,9 @@ internal abstract class TilesRenderSettings : CliSettings, IDebugSettings
     /// <summary>Validates the inputs and the rendering options.</summary>
     protected ValidationResult ValidateRender()
     {
+        if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+            return protectedDataError;
+
         if (IsComposite && IsExplicitExchangeSet)
             return ValidationResult.Error("--layer/--layers-from and --exchange-set/--from cannot be combined. Use one or the other.");
 

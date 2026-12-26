@@ -43,7 +43,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </remarks>
 internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
 {
-    internal sealed class Settings : CliSettings, IDebugSettings
+    internal sealed class Settings : ProtectedDataSettings, IDebugSettings
     {
         [CommandArgument(0, "[input]")]
         [Description("Single-dataset form: the dataset to pick. Exchange-set form: a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one.")]
@@ -127,6 +127,9 @@ internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
                 _layerListsRead = true;
             }
 
+            if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
+
             if (string.IsNullOrWhiteSpace(Latitude) || string.IsNullOrWhiteSpace(Longitude))
                 return ValidationResult.Error("Both --lat and --lon are required.");
 
@@ -202,10 +205,11 @@ internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
         {
             var askedForFiles = !string.IsNullOrWhiteSpace(settings.Input) || settings.Layers.Length > 0
                 || !string.IsNullOrWhiteSpace(settings.ExchangeSet);
+            using var keys = ProtectedDataKeys.Load(settings);
             var inputs = askedForFiles
                 ? DatasetInputResolver.Resolve(
                     settings.Input, settings.Layers, settings.ExchangeSet, settings.Only,
-                    warnings, out exchangeSetResolution)
+                    warnings, out exchangeSetResolution, keys: keys)
                 : [];
             if (askedForFiles && inputs.Count == 0)
             {

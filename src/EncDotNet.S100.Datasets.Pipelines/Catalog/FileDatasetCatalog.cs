@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Scripting;
@@ -142,7 +143,7 @@ public sealed class FileDatasetCatalog : IDatasetCatalog
                     input.Id, input.Spec, stream, input.ExternalTextResolver, transforms, luaEngine: luaEngine);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
-                or FormatException or NotSupportedException or S100DatasetSchemaException)
+                or FormatException or NotSupportedException or S100DatasetSchemaException or CryptographicException)
             {
                 // A non-conforming HDF5 dataset (e.g. a missing required grid
                 // attribute) is skipped like any other unreadable input; the

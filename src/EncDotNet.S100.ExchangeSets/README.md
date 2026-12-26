@@ -598,8 +598,8 @@ Permit files and standalone signatures are written in the
   implemented yet
   ([#843](https://github.com/philliphoff/EncDotNet.S100/issues/843)).
 - Decryption, permit authentication and every catalogue-level signature form
-  are implemented in the library. SoundCharts and `s100` don't open protected
-  datasets yet.
+  are implemented in the library. `s100` opens protected datasets with
+  `--hardware-id-file` and `--permit`; SoundCharts doesn't yet.
 - S-100 requires no per-resource hash, so `NoChecksum` is the usual result for
   unsigned exchange sets, and it doesn't count as a failure. The reader finds
   hash MRNs on a best-effort basis.

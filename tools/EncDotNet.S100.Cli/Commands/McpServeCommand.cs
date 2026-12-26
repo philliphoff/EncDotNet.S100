@@ -80,7 +80,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
     /// <summary>The default port of <c>--transport http</c>.</summary>
     public const int DefaultHttpPort = 8300;
 
-    internal sealed class Settings : CliSettings, IDebugSettings
+    internal sealed class Settings : ProtectedDataSettings, IDebugSettings
     {
         [CommandArgument(0, "[input]")]
         [Description("A dataset to serve; an exchange set (a directory containing a CATALOG.XML, a CATALOG.XML file, or a .zip archive whose root holds one); or a plain folder of datasets, searched recursively.")]
@@ -227,6 +227,9 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 return ValidationResult.Error("--only applies only to exchange sets (--from or positional) and positional folders.");
             }
 
+            if (ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
+
             if (Collections.Any(string.IsNullOrWhiteSpace))
                 return ValidationResult.Error("--collection needs a path, known-source id or URL.");
 
@@ -273,9 +276,11 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             : null;
         try
         {
+            // For the whole session: open_dataset opens protected exchange sets with them too.
+            using var keys = ProtectedDataKeys.Load(settings);
             var inputs = DatasetInputResolver.Resolve(
                 settings.Input, settings.Layers, settings.ExchangeSet, settings.Only,
-                warnings, out exchangeSetResolution);
+                warnings, out exchangeSetResolution, keys: keys);
 
             CliLog.Warn(LogCategories.Datasets, warnings);
 
@@ -293,7 +298,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // open_dataset / close_dataset and the Library's loads mutate.
             using var processors = BundledDatasetProcessorFactory.Create(
                 LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
-            using var catalog = new HeadlessMutableCatalog(new ProjNetCrsTransformFactory(), processors);
+            using var catalog = new HeadlessMutableCatalog(new ProjNetCrsTransformFactory(), processors, keys);
 
             // Ownership of any opened exchange set transfers to the catalog, which
             // keeps it open for the whole session (datasets may re-read from it).

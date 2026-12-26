@@ -7,6 +7,9 @@ a protected exchange set with `EncDotNet.S100`: authenticate the permit with
 `PermitSignatureVerifier`, decrypt the datasets with `PermitKeyProvider` and
 `WithDecryption`, and verify their signatures with `ExchangeSetVerifier`.
 
+To open one with the `s100` command-line tool instead, see
+[Protected exchange sets](cli.md#protected-exchange-sets) in the CLI reference.
+
 It builds on [Loading datasets](loading-datasets.md), which covers
 `S100ExchangeSet`.
 
