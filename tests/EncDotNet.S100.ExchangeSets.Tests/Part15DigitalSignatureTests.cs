@@ -871,10 +871,6 @@ public class Part15DigitalSignatureTests
 
     private sealed class FixedKeyProvider(byte[] key) : IDatasetKeyProvider
     {
-        public bool TryGetCellKey(string datasetFileName, out byte[]? cellKey)
-        {
-            cellKey = key.ToArray();
-            return true;
-        }
+        public IReadOnlyList<byte[]> GetCellKeys(string datasetPath) => [key.ToArray()];
     }
 }

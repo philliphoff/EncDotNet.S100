@@ -1,90 +1,163 @@
 namespace EncDotNet.S100.ExchangeSets.Protection;
 
 /// <summary>
-/// An <see cref="IDatasetKeyProvider"/> backed by a parsed <see cref="PermitFile"/>
-/// and a Data Client hardware id. It locates the permit for a requested dataset
-/// and unwraps its cell key with the hardware id.
+/// An <see cref="IDatasetKeyProvider"/> backed by a <see cref="PermitStore"/>.
+/// It finds the permit that authorizes a requested dataset and unwraps its cell
+/// key with the hardware id of the system the permit is for.
 /// </summary>
 /// <remarks>
 /// S-100 Edition 5.2.1 Part 15 §15-7. The hardware id is the Data Client system
-/// identifier that data permits are bound to; the same key decrypts a base
-/// dataset and all of its incremental updates (§15-6.2).
+/// identifier that data permits are bound to. Permits are issued for base
+/// datasets only, and the same permit decrypts the incremental updates
+/// (§15-7.4.4). When several permits match a dataset, any that authorizes it is
+/// enough; the most recently issued one is tried first.
 /// </remarks>
 public sealed class PermitKeyProvider : IDatasetKeyProvider
 {
-    private readonly PermitFile _permitFile;
-    private readonly HardwareId _hardwareId;
-    private readonly IReadOnlyDictionary<string, DatasetDiscoveryMetadata> _datasets;
-    private readonly string? _productId;
+    private readonly PermitStore _permits;
+    private readonly CatalogueDatasetIndex _datasets;
 
     /// <summary>
-    /// Creates a key provider over a permit file and hardware id.
+    /// Creates a key provider over a permit store.
     /// </summary>
-    /// <param name="permitFile">The parsed permit file.</param>
+    /// <param name="permits">The client's permits and systems.</param>
+    /// <param name="catalogue">
+    /// The exchange catalogue whose edition and issue metadata constrain the
+    /// permits.
+    /// </param>
+    public PermitKeyProvider(PermitStore permits, ExchangeCatalogue catalogue)
+    {
+        ArgumentNullException.ThrowIfNull(permits);
+        _permits = permits;
+        _datasets = new CatalogueDatasetIndex(catalogue);
+    }
+
+    /// <summary>
+    /// Creates a key provider over one permit file for one system.
+    /// </summary>
+    /// <param name="permitFile">The authenticated permit file.</param>
     /// <param name="hardwareId">The Data Client system hardware id.</param>
     /// <param name="catalogue">
     /// The exchange catalogue whose edition and issue metadata constrain the
     /// permits.
     /// </param>
-    /// <param name="productId">
-    /// An optional product specification id (e.g. <c>S-101</c>) to restrict permit
-    /// lookups to a single product section.
-    /// </param>
-    public PermitKeyProvider(
-        PermitFile permitFile,
-        HardwareId hardwareId,
-        ExchangeCatalogue catalogue,
-        string? productId = null)
+    /// <exception cref="ArgumentException"><paramref name="permitFile"/> isn't authenticated.</exception>
+    public PermitKeyProvider(PermitFile permitFile, HardwareId hardwareId, ExchangeCatalogue catalogue)
+        : this(StoreOf(permitFile, hardwareId), catalogue)
     {
-        _permitFile = permitFile ?? throw new ArgumentNullException(nameof(permitFile));
-        if (!_permitFile.IsAuthenticated)
-        {
-            throw new ArgumentException(
-                "The permit must be authenticated with PERMIT.SIGN before its keys can be used.",
-                nameof(permitFile));
-        }
+    }
 
-        _hardwareId = hardwareId ?? throw new ArgumentNullException(nameof(hardwareId));
-        ArgumentNullException.ThrowIfNull(catalogue);
-        _datasets = catalogue.DatasetDiscoveryMetadata
-            .ToDictionary(
-                dataset => GetFileName(dataset.RelativePath),
-                StringComparer.OrdinalIgnoreCase);
-        _productId = productId;
+    private static PermitStore StoreOf(PermitFile permitFile, HardwareId hardwareId)
+    {
+        ArgumentNullException.ThrowIfNull(permitFile);
+        return new PermitStore([new DataClientSystem(hardwareId)], [permitFile]);
     }
 
     /// <summary>
-    /// Evaluates the permit that applies to a catalogue dataset.
+    /// Evaluates the permits that apply to a catalogue dataset.
     /// </summary>
-    /// <param name="datasetFileName">The dataset file name, with or without a path.</param>
-    /// <returns>The structured permit-policy outcome.</returns>
-    public PermitEvaluationResult Evaluate(string datasetFileName)
+    /// <param name="datasetPath">The dataset's path in the exchange set, or its file name.</param>
+    /// <returns>
+    /// The structured permit-policy outcome. When every matching permit refuses
+    /// the dataset, it is the most recently issued one's.
+    /// </returns>
+    public PermitEvaluationResult Evaluate(string datasetPath) => EvaluateAll(datasetPath)[0];
+
+    /// <inheritdoc />
+    public IReadOnlyList<byte[]> GetCellKeys(string datasetPath)
     {
-        ArgumentException.ThrowIfNullOrEmpty(datasetFileName);
-
-        var fileName = GetFileName(datasetFileName);
-        if (!_datasets.TryGetValue(fileName, out var dataset) || !dataset.DataProtection)
+        var evaluations = EvaluateAll(datasetPath);
+        if (evaluations[0].Outcome == PermitEvaluationOutcome.NotProtected)
         {
-            var unprotected = dataset ?? new DatasetDiscoveryMetadata { FileName = fileName };
-            return new PermitEvaluationResult(PermitEvaluationOutcome.NotProtected, unprotected, null);
+            return [];
         }
 
-        if (!_permitFile.TryGetPermit(fileName, out var permit, _productId) || permit is null)
+        if (!evaluations[0].IsAllowed)
         {
-            return new PermitEvaluationResult(
-                PermitEvaluationOutcome.PermitNotFound,
-                dataset,
-                null,
-                $"No dataset permit was found for protected dataset '{fileName}'.");
+            throw new DatasetPermitException(evaluations[0]);
         }
 
-        var identityDataset = ResolveIdentityDataset(permit, dataset);
+        var keys = new List<byte[]>();
+        foreach (var stored in evaluations.Where(e => e.IsAllowed).Select(e => e.StoredPermit).OfType<StoredPermit>())
+        {
+            foreach (var system in stored.Systems)
+            {
+                var key = stored.Permit.DecryptCellKey(system.HardwareId);
+                if (!keys.Exists(k => k.AsSpan().SequenceEqual(key)))
+                {
+                    keys.Add(key);
+                }
+            }
+        }
+
+        return keys;
+    }
+
+    // Every matching permit's outcome, those that authorize the dataset first;
+    // never empty.
+    private IReadOnlyList<PermitEvaluationResult> EvaluateAll(string datasetPath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(datasetPath);
+
+        var fileName = CatalogueDatasetIndex.GetFileName(datasetPath);
+        var dataset = _datasets.Find(datasetPath);
+        if (dataset is not { DataProtection: true })
+        {
+            return
+            [
+                new PermitEvaluationResult(
+                    PermitEvaluationOutcome.NotProtected,
+                    dataset ?? new DatasetDiscoveryMetadata { FileName = fileName },
+                    null),
+            ];
+        }
+
+        var isUpdate = dataset.UpdateNumber is not (null or 0);
+        var baseDataset = isUpdate ? FindBase(dataset) : dataset;
+        PermitEvaluationResult[] results =
+        [
+            .. _permits.Permits
+                .Where(p => p.Permit.AppliesTo(fileName) ||
+                    (baseDataset is not null && p.Permit.AppliesTo(CatalogueDatasetIndex.GetFileName(baseDataset.RelativePath))))
+                .Select(p => Evaluate(p, dataset, baseDataset, fileName))
+                .OrderByDescending(r => r.IsAllowed)
+                .ThenBy(r => r.Outcome == PermitEvaluationOutcome.AddressedToAnotherSystem),
+        ];
+
+        return results.Length > 0
+            ? results
+            :
+            [
+                new PermitEvaluationResult(
+                    PermitEvaluationOutcome.PermitNotFound,
+                    dataset,
+                    null,
+                    $"No dataset permit was found for protected dataset '{fileName}'."),
+            ];
+    }
+
+    private static PermitEvaluationResult Evaluate(
+        StoredPermit stored,
+        DatasetDiscoveryMetadata dataset,
+        DatasetDiscoveryMetadata? identityDataset,
+        string fileName)
+    {
+        var permit = stored.Permit;
+
+        PermitEvaluationResult Reject(PermitEvaluationOutcome outcome, string detail) =>
+            new(outcome, dataset, stored, detail);
+
+        if (!stored.IsForKnownSystem)
+        {
+            return Reject(
+                PermitEvaluationOutcome.AddressedToAnotherSystem,
+                $"The permit for protected dataset '{fileName}' was issued for another system.");
+        }
+
         if (identityDataset is null)
         {
             return Reject(
                 PermitEvaluationOutcome.BaseDatasetMissing,
-                dataset,
-                permit,
                 $"Protected update '{fileName}' cannot be evaluated because its base dataset is absent.");
         }
 
@@ -94,8 +167,6 @@ public sealed class PermitKeyProvider : IDatasetKeyProvider
             {
                 return Reject(
                     PermitEvaluationOutcome.EditionNumberMissing,
-                    dataset,
-                    permit,
                     $"Protected dataset '{fileName}' omits the edition number required by its permit.");
             }
 
@@ -103,101 +174,54 @@ public sealed class PermitKeyProvider : IDatasetKeyProvider
             {
                 return Reject(
                     PermitEvaluationOutcome.EditionMismatch,
-                    dataset,
-                    permit,
                     $"Protected dataset '{fileName}' is edition {datasetEdition}, but its permit is for edition {permittedEdition}.");
             }
         }
 
-        var identityIssueDate = PermitFile.ParseDate(identityDataset.IssueDate);
         if (permit.EditionNumber is null && permit.IssueDate is DateOnly permittedIssueDate)
         {
-            if (identityIssueDate is null)
+            if (PermitFile.ParseDate(identityDataset.IssueDate) is not DateOnly identityIssueDate)
             {
                 return Reject(
                     PermitEvaluationOutcome.IssueDateMissing,
-                    dataset,
-                    permit,
                     $"Protected dataset '{fileName}' omits the issue date required by its permit.");
             }
 
-            if (identityIssueDate.Value != permittedIssueDate)
+            if (identityIssueDate != permittedIssueDate)
             {
                 return Reject(
                     PermitEvaluationOutcome.IssueDateMismatch,
-                    dataset,
-                    permit,
                     $"The base dataset for '{fileName}' was issued on {identityIssueDate:yyyy-MM-dd}, but its permit is for {permittedIssueDate:yyyy-MM-dd}.");
             }
         }
 
-        var issueDate = PermitFile.ParseDate(dataset.IssueDate);
-        if (issueDate is null)
+        if (PermitFile.ParseDate(dataset.IssueDate) is not DateOnly issueDate)
         {
             return Reject(
                 PermitEvaluationOutcome.IssueDateMissing,
-                dataset,
-                permit,
                 $"Protected dataset '{fileName}' omits the issue date needed to enforce permit expiry.");
         }
 
-        if (issueDate.Value > permit.Expiry)
+        if (issueDate > permit.Expiry)
         {
             return Reject(
                 PermitEvaluationOutcome.IssuedAfterExpiry,
-                dataset,
-                permit,
                 $"Protected dataset '{fileName}' was issued on {issueDate:yyyy-MM-dd}, after its permit expired on {permit.Expiry:yyyy-MM-dd}.");
         }
 
-        return new PermitEvaluationResult(PermitEvaluationOutcome.Allowed, dataset, permit);
+        return new PermitEvaluationResult(PermitEvaluationOutcome.Allowed, dataset, stored);
     }
 
-    /// <inheritdoc />
-    public bool TryGetCellKey(string datasetFileName, out byte[]? cellKey)
+    // An update shares its base dataset's name and differs in extension.
+    private DatasetDiscoveryMetadata? FindBase(DatasetDiscoveryMetadata update)
     {
-        ArgumentException.ThrowIfNullOrEmpty(datasetFileName);
-
-        var evaluation = Evaluate(datasetFileName);
-        if (evaluation.Outcome == PermitEvaluationOutcome.NotProtected)
-        {
-            cellKey = null;
-            return false;
-        }
-
-        if (!evaluation.IsAllowed || evaluation.Permit is null)
-        {
-            throw new DatasetPermitException(evaluation);
-        }
-
-        cellKey = evaluation.Permit.DecryptCellKey(_hardwareId);
-        return true;
-    }
-
-    private static PermitEvaluationResult Reject(
-        PermitEvaluationOutcome outcome,
-        DatasetDiscoveryMetadata dataset,
-        DataPermit permit,
-        string detail) =>
-        new(outcome, dataset, permit, detail);
-
-    private DatasetDiscoveryMetadata? ResolveIdentityDataset(
-        DataPermit permit,
-        DatasetDiscoveryMetadata requestedDataset)
-    {
-        if (requestedDataset.UpdateNumber is null or 0)
-        {
-            return requestedDataset;
-        }
-
-        return _datasets.Values.FirstOrDefault(candidate =>
+        var name = BaseName(update);
+        return _datasets.Datasets.FirstOrDefault(candidate =>
             candidate.UpdateNumber is null or 0 &&
-            permit.AppliesTo(GetFileName(candidate.RelativePath)));
+            !candidate.IsWithdrawal &&
+            string.Equals(BaseName(candidate), name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string GetFileName(string path)
-    {
-        var separator = path.LastIndexOfAny(['/', '\\']);
-        return separator >= 0 ? path[(separator + 1)..] : path;
-    }
+    private static string BaseName(DatasetDiscoveryMetadata dataset) =>
+        Path.GetFileNameWithoutExtension(CatalogueDatasetIndex.GetFileName(dataset.RelativePath));
 }

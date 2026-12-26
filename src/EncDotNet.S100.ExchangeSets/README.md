@@ -428,9 +428,12 @@ confidentiality part of Part 15: reading encrypted datasets.
 | `DataPermit` | One `datasetPermit` record: `encryptedKey`, required expiry, and edition and issue identity | §15-7.4.4 |
 | `PermitFile` / `PermitGroup` / `PermitHeader` | The `PERMIT.XML` parser, accepting the 5.0 and 5.1 namespaces, with `TryGetPermit` lookup | §15-7.4 |
 | `StandaloneDigitalSignatureReader` / `PermitSignatureVerifier` | Parse `PERMIT.SIGN`, validate its certificate chain and ECDSA P-384/SHA-384 signature, and expose the permit only after authentication | §15-7.4.5, §15-8.11.2 |
-| `IDatasetKeyProvider` / `PermitKeyProvider` | Get a cell key from an authenticated permit, and enforce the catalogue's edition, issue date and expiry | §15-7.4.4 |
-| `DecryptingAssetSource` | An `IAssetSource` decorator that decrypts, and optionally decompresses, files that have a key | §15-5, §15-6 |
+| `PermitStore` / `StoredPermit` | The client's authenticated permits, merged from several permit files and Data Servers, with each permit's expiry status | §15-7.4, §15-7.4.1 |
+| `DataClientSystem` | A system permits are issued for: its `HardwareId` and, if known, its `UserPermit` | §15-7.3, §15-7.4.2 |
+| `IDatasetKeyProvider` / `PermitKeyProvider` | Get the cell keys to try from a `PermitStore`, and enforce the catalogue's edition, issue date and expiry | §15-7.4.4 |
+| `DecryptingAssetSource` | An `IAssetSource` decorator that decrypts the datasets the catalogue declares protected, and decompresses those it declares compressed | §15-5, §15-6 |
 | `DatasetPermitException` / `DatasetDecryptionException` | A permit refuses a dataset (with a `PermitEvaluationResult`), or a permitted dataset's cell key can't decrypt it | §15-6, §15-7.4.4 |
+| `ProtectionFailure` | One classification of why protected data can't be read, on authentication and evaluation results and on `DatasetDecryptionException` | §15-6, §15-7.4 |
 
 The cryptography follows the §15 worked examples, which the unit tests check:
 
@@ -439,8 +442,9 @@ The cryptography follows the §15 worked examples, which the unit tests check:
   sent.
 - Cell keys and hardware ids are exactly one AES block, wrapped with
   single-block ECB.
-- Compression (§15-5.2) is ZIP/DEFLATE, applied before encryption. With
-  `decompress: true`, `DecryptingAssetSource` unzips the single-entry archive.
+- Compression (§15-5.2) is ZIP/DEFLATE, applied before encryption.
+  `DecryptingAssetSource` unzips the single-entry archive of each dataset whose
+  own metadata sets `compressionFlag`.
 
 ```csharp
 using EncDotNet.S100.Core;
@@ -462,7 +466,7 @@ PermitFile permits = authentication.PermitFile
 var keys = new PermitKeyProvider(permits, hwId, catalogue);
 
 // Wrap any IAssetSource so encrypted datasets read as plaintext.
-using IAssetSource source = new DecryptingAssetSource(fileSystemOrZipSource, keys, decompress: true);
+using IAssetSource source = new DecryptingAssetSource(fileSystemOrZipSource, keys, catalogue);
 await using Stream plaintext = await source.OpenAsync("S-101/101GB40079ABCDEF.000");
 ```
 
@@ -470,6 +474,34 @@ await using Stream plaintext = await source.OpenAsync("S-101/101GB40079ABCDEF.00
 but it returns an unauthenticated permit, which `PermitKeyProvider` rejects.
 To use keys, authenticate the permit with
 `PermitSignatureVerifier.AuthenticateAsync(...)`.
+
+### Hold permits from several Data Servers
+
+A `PermitStore` merges any number of authenticated permit files, for one or
+more systems:
+
+```csharp
+var store = new PermitStore(
+    [new DataClientSystem(hwId, UserPermit.Parse(userPermitText))],
+    [permitsFromServerA, permitsFromServerB]);
+var keys = new PermitKeyProvider(store, catalogue);
+
+var today = DateOnly.FromDateTime(DateTime.UtcNow);
+foreach (StoredPermit stored in store.Permits)
+    Console.WriteLine($"{stored.Header.DataServerName} {stored.Permit.FileName}: {stored.GetExpiryStatus(today)}");
+```
+
+- When several permits match a dataset, any that allows it is enough, and the
+  most recently issued is tried first. If all refuse, the evaluation is the
+  most recently issued one's.
+- A permit covers a base dataset and its updates.
+- A permit whose header names another system's user permit gives
+  `AddressedToAnotherSystem`. This needs the system's `UserPermit`; without it,
+  every hardware id is tried.
+- `GetExpiryStatus` gives `ExpiringSoon` from 30 days before the expiry date.
+
+A store is immutable and in memory only. Saving permits, and keeping hardware
+ids secret, is up to the application.
 
 The facade's `S100ExchangeSet.WithDecryption` wraps `DecryptingAssetSource`
 for you. [Reading protected exchange sets](../../docs/protected-exchange-sets.md)
@@ -490,8 +522,14 @@ exchange set.
     for a different Data Client.
   - It derives from `CryptographicException`, and `InnerException` is the
     original failure.
-  - Detection relies on the PKCS#7 padding check, so about one wrong key in
-    256 decrypts without an error and returns unreadable content.
+  - `Failure` is `WrongKey`, or `DataCorrupt` for a file that is damaged
+    whatever the key, such as a truncated one.
+  - A wrong key is detected by the PKCS#7 padding check and the first bytes of
+    the ISO 8211, GML and HDF5 encodings. For other file extensions there is
+    only the padding check, which about one wrong key in 256 passes.
+- To handle every case in one place, switch on `ProtectionFailure`:
+  `PermitAuthenticationResult.Failure`, `PermitEvaluationResult.Failure` and
+  `DatasetDecryptionException.Failure`.
 
 ### Verify signatures on encrypted datasets
 

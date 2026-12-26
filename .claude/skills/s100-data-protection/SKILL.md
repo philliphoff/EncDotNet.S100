@@ -55,9 +55,12 @@ description: |
   `LoadFile`/`Load` reject non-CA certificates; `Sha256Fingerprint`.
 - **Decrypt:** `Protection/` — `S100Cipher`, `HardwareId`, `UserPermit`,
   `PermitFile`, `PermitSignatureVerifier.AuthenticateAsync`,
-  `PermitKeyProvider` (refuses unauthenticated permits; enforces edition,
-  issue date, expiry → `DatasetPermitException`), `DecryptingAssetSource`
-  (→ `DatasetDecryptionException`), `Part15SignatureContentResolver`
+  `PermitStore` (merges authenticated permit files for several
+  `DataClientSystem`s; refuses unauthenticated ones), `PermitKeyProvider`
+  (enforces edition, issue date, expiry, addressee → `DatasetPermitException`),
+  `DecryptingAssetSource` (follows the catalogue's `dataProtection` and
+  `compressionFlag` per dataset → `DatasetDecryptionException`),
+  `ProtectionFailure` (one reason enum across all three), `Part15SignatureContentResolver`
   (signatures over encrypted/compressed/unencrypted representations).
 - **Produce:** `Part15Signer` (ECDSA P-384/SHA-384),
   `StandaloneDigitalSignatureWriter`, `DataPermit.Create`, `PermitFile.Create`,
@@ -95,8 +98,9 @@ description: |
 
 ## Known pitfalls / security invariants
 - A wrong hardware id isn't detected at key unwrap (bare AES block); it
-  surfaces as a PKCS#7 padding failure, and ~1/256 wrong keys decrypt to
-  garbage silently. Don't treat "no exception" as proof of the right key.
+  surfaces as a PKCS#7 padding failure or, for the ~1/256 that pass it, as
+  content that isn't ISO 8211, GML or HDF5 (`DatasetSignature`). Files with
+  other extensions get the padding check only.
 - Signature ids are catalogue-unique; `signatureRef` resolution rejects
   missing, duplicate, cross-resource and cyclic references. Keep it so.
 - Test crypto material: tests create ephemeral certs (`CertificateRequest`)

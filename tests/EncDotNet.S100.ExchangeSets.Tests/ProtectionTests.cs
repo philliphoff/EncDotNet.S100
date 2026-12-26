@@ -270,7 +270,7 @@ public class ProtectionTests
     {
         byte[] hardwareId = Hex(ExampleHardwareId);
         byte[] cellKey = Hex("000102030405060708090A0B0C0D0E0F");
-        byte[] payload = Encoding.ASCII.GetBytes("This is the decrypted S-101 dataset content.");
+        byte[] payload = Encoding.ASCII.GetBytes("000443LE1 This is the decrypted S-101 dataset content.");
 
         // A permit whose encryptedKey unwraps (with the HW_ID) to our cell key.
         byte[] encryptedKey = S100Cipher.EncryptBlock(cellKey, hardwareId);
@@ -289,7 +289,7 @@ public class ProtectionTests
         inner.AddFile("S-101/101AA00000000001.000", S100Cipher.EncryptDataset(payload, cellKey));
         inner.AddFile("CATALOG.XML", Encoding.UTF8.GetBytes("<catalogue/>"));
 
-        using var decrypting = new DecryptingAssetSource(inner, keyProvider);
+        using var decrypting = new DecryptingAssetSource(inner, keyProvider, catalogue);
 
         Assert.Equal(payload, await ReadAll(decrypting, "S-101/101AA00000000001.000"));
         Assert.Equal("<catalogue/>", Encoding.UTF8.GetString(await ReadAll(decrypting, "CATALOG.XML")));
@@ -311,7 +311,8 @@ public class ProtectionTests
 
         var catalogue = CreateProtectedCatalogue(
             "101AA00000000002.000",
-            issueDate: "2026-01-01");
+            issueDate: "2026-01-01",
+            compressed: true);
         var keyProvider = new PermitKeyProvider(
             permitFile,
             HardwareId.FromBytes(hardwareId),
@@ -319,7 +320,7 @@ public class ProtectionTests
         var inner = new InMemoryAssetSource();
         inner.AddFile("101AA00000000002.000", encrypted);
 
-        using var decrypting = new DecryptingAssetSource(inner, keyProvider, decompress: true);
+        using var decrypting = new DecryptingAssetSource(inner, keyProvider, catalogue);
 
         Assert.Equal(payload, await ReadAll(decrypting, "101AA00000000002.000"));
     }
@@ -330,7 +331,7 @@ public class ProtectionTests
         byte[] cellKey = Hex("000102030405060708090A0B0C0D0E0F");
         byte[] hardwareId = Hex(ExampleHardwareId);
         byte[] wrongHardwareId = Hex("00112233445566778899AABBCCDDEEFF");
-        byte[] payload = Encoding.ASCII.GetBytes("This is the decrypted S-101 dataset content.");
+        byte[] payload = Encoding.ASCII.GetBytes("000443LE1 This is the decrypted S-101 dataset content.");
 
         // The permit wraps the cell key for one Data Client...
         byte[] encryptedKey = S100Cipher.EncryptBlock(cellKey, hardwareId);
@@ -351,18 +352,19 @@ public class ProtectionTests
         var inner = new InMemoryAssetSource();
         inner.AddFile("S-101/101AA00000000003.000", EncryptRejectedBy(payload, cellKey, wrongCellKey));
 
-        using var decrypting = new DecryptingAssetSource(inner, keyProvider);
+        using var decrypting = new DecryptingAssetSource(inner, keyProvider, catalogue);
 
         var exception = await Assert.ThrowsAsync<DatasetDecryptionException>(
             () => decrypting.OpenAsync("S-101/101AA00000000003.000", TestContext.Current.CancellationToken));
         Assert.Equal("S-101/101AA00000000003.000", exception.DatasetPath);
         Assert.Contains("101AA00000000003.000", exception.Message);
         Assert.Contains("hardware id", exception.Message);
+        Assert.Equal(ProtectionFailure.WrongKey, exception.Failure);
         Assert.IsAssignableFrom<CryptographicException>(exception.InnerException);
     }
 
     [Fact]
-    public async Task DecryptingAssetSource_MalformedCiphertext_IsNotReportedAsKeyFailure()
+    public async Task DecryptingAssetSource_MalformedCiphertext_IsReportedAsCorruptData()
     {
         byte[] cellKey = Hex("000102030405060708090A0B0C0D0E0F");
         byte[] hardwareId = Hex(ExampleHardwareId);
@@ -383,16 +385,15 @@ public class ProtectionTests
         var inner = new InMemoryAssetSource();
         inner.AddFile("101AA00000000004.000", new byte[20]);
 
-        using var decrypting = new DecryptingAssetSource(inner, keyProvider);
+        using var decrypting = new DecryptingAssetSource(inner, keyProvider, catalogue);
 
-        var exception = await Assert.ThrowsAsync<CryptographicException>(
+        var exception = await Assert.ThrowsAsync<DatasetDecryptionException>(
             () => decrypting.OpenAsync("101AA00000000004.000", TestContext.Current.CancellationToken));
-        Assert.IsNotType<DatasetDecryptionException>(exception);
+        Assert.Equal(ProtectionFailure.DataCorrupt, exception.Failure);
     }
 
-    // Wrong-key detection relies on the PKCS#7 padding check, which a wrong key
-    // passes about once in 256 encryptions; re-encrypt until it is rejected so
-    // the test is deterministic.
+    // A wrong key passes the PKCS#7 padding check about once in 256 encryptions;
+    // re-encrypt until it is rejected so the inner exception is always there.
     private static byte[] EncryptRejectedBy(byte[] payload, byte[] cellKey, byte[] wrongCellKey)
     {
         while (true)
@@ -431,7 +432,8 @@ public class ProtectionTests
         string fileName,
         int? editionNumber = null,
         string? issueDate = null,
-        bool dataProtection = true) =>
+        bool dataProtection = true,
+        bool compressed = false) =>
         new()
         {
             Identifier = new ExchangeCatalogueIdentifier
@@ -445,6 +447,7 @@ public class ProtectionTests
                 {
                     FileName = fileName,
                     DataProtection = dataProtection,
+                    CompressionFlag = compressed,
                     EditionNumber = editionNumber,
                     IssueDate = issueDate,
                 },
@@ -515,7 +518,7 @@ public class ProtectionTests
             catalogue);
 
         var exception = Assert.Throws<DatasetPermitException>(
-            () => provider.TryGetCellKey("101AA00000000004.001", out _));
+            () => provider.GetCellKeys("101AA00000000004.001"));
 
         Assert.Equal(PermitEvaluationOutcome.IssuedAfterExpiry, exception.Evaluation.Outcome);
     }
@@ -664,10 +667,7 @@ public class ProtectionTests
             HardwareId.Parse(ExampleHardwareId),
             catalogue);
 
-        var found = provider.TryGetCellKey("101AA00000000007.000", out var key);
-
-        Assert.False(found);
-        Assert.Null(key);
+        Assert.Empty(provider.GetCellKeys("101AA00000000007.000"));
     }
 
     private static async Task<PermitFile> ReadPermitAsync(
@@ -744,7 +744,7 @@ public class ProtectionTests
     public async Task DisposeAsync_DisposesInnerWhenOwned()
     {
         var inner = new TrackingAssetSource();
-        var source = new DecryptingAssetSource(inner, new NoKeyProvider(), ownsInner: true);
+        var source = new DecryptingAssetSource(inner, new NoKeyProvider(), CreateProtectedCatalogue("101AA00000000001.000"), ownsInner: true);
 
         await source.DisposeAsync();
 
@@ -755,7 +755,7 @@ public class ProtectionTests
     public async Task DisposeAsync_DoesNotDisposeInnerWhenNotOwned()
     {
         var inner = new TrackingAssetSource();
-        var source = new DecryptingAssetSource(inner, new NoKeyProvider(), ownsInner: false);
+        var source = new DecryptingAssetSource(inner, new NoKeyProvider(), CreateProtectedCatalogue("101AA00000000001.000"), ownsInner: false);
 
         await source.DisposeAsync();
 
@@ -767,7 +767,7 @@ public class ProtectionTests
     public void Dispose_DoesNotDisposeInnerWhenNotOwned()
     {
         var inner = new TrackingAssetSource();
-        var source = new DecryptingAssetSource(inner, new NoKeyProvider(), ownsInner: false);
+        var source = new DecryptingAssetSource(inner, new NoKeyProvider(), CreateProtectedCatalogue("101AA00000000001.000"), ownsInner: false);
 
         source.Dispose();
 
@@ -776,11 +776,7 @@ public class ProtectionTests
 
     private sealed class NoKeyProvider : IDatasetKeyProvider
     {
-        public bool TryGetCellKey(string datasetFileName, out byte[]? cellKey)
-        {
-            cellKey = null;
-            return false;
-        }
+        public IReadOnlyList<byte[]> GetCellKeys(string datasetPath) => [];
     }
 
     private sealed class TrackingAssetSource : EncDotNet.S100.Core.IAssetSource

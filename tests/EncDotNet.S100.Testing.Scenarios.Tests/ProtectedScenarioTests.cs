@@ -63,7 +63,7 @@ public sealed class ProtectedScenarioTests : IDisposable
         var catalogue = ExchangeCatalogueReader.Read(protectedSet.Scenario.CataloguePath);
         var keys = new PermitKeyProvider(permits.PermitFile!, protectedSet.Scheme.HardwareId, catalogue);
 
-        Assert.True(keys.TryGetCellKey("101ZZ00SPIT3.000", out var cellKey));
+        var cellKey = Assert.Single(keys.GetCellKeys("101ZZ00SPIT3.000"));
         var encrypted = File.ReadAllBytes(protectedSet.Scenario.Datasets.Single(d => d.ProductIdentifier == "S-101").FullPath);
         var expected = File.ReadAllBytes(plain.Datasets.Single(d => d.ProductIdentifier == "S-101").FullPath);
         Assert.Equal(expected, S100Cipher.DecryptDataset(encrypted, cellKey));

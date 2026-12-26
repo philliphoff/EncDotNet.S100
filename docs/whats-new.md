@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Permits from several data servers.** `PermitStore` merges authenticated
+  S-100 Part 15 permit files for one or more systems, and reports permits that
+  expire within 30 days. `PermitKeyProvider` uses any permit that allows a
+  dataset instead of only the first that matches, and reads catalogues that list
+  a file name twice. A wrong hardware ID is now detected for every ISO 8211, GML
+  and HDF5 dataset, and `ProtectionFailure` says why protected data can't be
+  read. `IDatasetKeyProvider.GetCellKeys` replaces `TryGetCellKey`, and
+  `DecryptingAssetSource` takes the exchange catalogue instead of `decompress`.
+  See [Reading protected exchange sets](protected-exchange-sets.md#use-several-permit-files).
 - **Logging options on every `s100` command.** `--log-level`, `--verbose` and
   `--log-format` work on every command, not only the serve commands. Warnings,
   such as a dataset that's left out, are log entries on standard error: they
