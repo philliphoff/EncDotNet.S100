@@ -6,7 +6,6 @@ using EncDotNet.S100.Datasets.Pipelines.Watch;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S122;
 using EncDotNet.S100.Datasets.S124;
-using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Testing.Scenarios.Writers;
 using EncDotNet.S100.Tracking.Watch;
