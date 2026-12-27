@@ -1,0 +1,261 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.WatchComplianceView"
+             x:DataType="vm:WatchComplianceViewModel">
+
+    <!--
+      The Watch panel's Compliance tab (#2220): chart-driven TSS, speed limit,
+      restricted area, and navigational warning violations. Double-clicking a
+      row mirrors the Show on chart button (which provides keyboard and
+      automation access).
+    -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="ComplianceRow" x:DataType="vm:WatchComplianceRow">
+            <Grid ColumnDefinitions="11,*,Auto" Background="Transparent">
+                <Border Classes="complianceBar"
+                        Classes.urgent="{Binding IsUrgent}"
+                        Classes.caution="{Binding IsCaution}"
+                        Width="3" Height="34"
+                        CornerRadius="1.5"
+                        HorizontalAlignment="Left" />
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="rowTitle accentListTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                        <views:VesselTagChips Grid.Column="1" Margin="6,0,0,0" Chips="{Binding Chips}" />
+                    </Grid>
+                    <TextBlock Classes="rowDetail" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="8,0,4,0" Spacing="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="3" Height="17" HorizontalAlignment="Right">
+                        <ic:FluentIcon Icon="Warning" IsVisible="{Binding IsNew}" FontSize="14"
+                                       Foreground="{DynamicResource DestructiveColor}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="Checkmark" IsVisible="{Binding IsAcknowledged}" FontSize="14" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="AlertOff" IsVisible="{Binding IsMuted}" FontSize="14" VerticalAlignment="Center" />
+                        <TextBlock Classes="state" Classes.urgent="{Binding IsUrgent}" Classes.caution="{Binding IsCaution}"
+                                   Text="{Binding StateText}" />
+                    </StackPanel>
+                    <TextBlock Classes="rowDetail" Text="{Binding Time}" FontFeatures="+tnum" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.watchHeader">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.watchMuted">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.rowTitle">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.rowDetail">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.state">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.state.urgent">
+            <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <Style Selector="TextBlock.state.caution">
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.complianceBar">
+            <Setter Property="Background" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="Border.complianceBar.urgent">
+            <Setter Property="Background" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <Style Selector="Border.complianceBar.caution">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisCautionBorderBrush}" />
+        </Style>
+        <Style Selector="ListBox.accentList ListBoxItem" x:DataType="vm:WatchComplianceRow">
+            <Setter Property="Height" Value="50" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
+        </Style>
+        <Style Selector="ListBox.accentList ListBoxItem:selected /template/ Border#PART_Bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+
+        <!-- Scope filter: All traffic / Watch areas & My sectors / Managed fleets. -->
+        <Border Classes="segmentTrack"
+                ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ComplianceScope}">
+            <Grid ColumnDefinitions="*,*,*">
+                <RadioButton Grid.Column="0" Classes="segment" GroupName="WatchComplianceScope"
+                             HorizontalAlignment="Stretch"
+                             Content="{x:Static loc:Strings.Watch_Compliance_Scope_All}"
+                             IsChecked="{Binding IsAllScope, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Watch.Compliance.Scope.All"
+                             AutomationProperties.Name="{x:Static loc:Strings.Watch_Compliance_Scope_All}"
+                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ComplianceScope}" />
+                <RadioButton Grid.Column="1" Classes="segment" GroupName="WatchComplianceScope"
+                             HorizontalAlignment="Stretch"
+                             Content="{x:Static loc:Strings.Watch_Compliance_Scope_WatchAreas}"
+                             IsChecked="{Binding IsWatchAreasScope, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Watch.Compliance.Scope.WatchAreas"
+                             AutomationProperties.Name="{x:Static loc:Strings.Watch_Compliance_Scope_WatchAreas}"
+                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ComplianceScope}" />
+                <RadioButton Grid.Column="2" Classes="segment" GroupName="WatchComplianceScope"
+                             HorizontalAlignment="Stretch"
+                             Content="{x:Static loc:Strings.Watch_Compliance_Scope_Fleets}"
+                             IsChecked="{Binding IsFleetsScope, Mode=TwoWay}"
+                             AutomationProperties.AutomationId="Watch.Compliance.Scope.Fleets"
+                             AutomationProperties.Name="{x:Static loc:Strings.Watch_Compliance_Scope_Fleets}"
+                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ComplianceScope}" />
+            </Grid>
+        </Border>
+
+        <!-- Empty state. -->
+        <StackPanel Spacing="4"
+                    IsVisible="{Binding !HasViolations}"
+                    AutomationProperties.AutomationId="Watch.Compliance.Empty">
+            <TextBlock Text="{Binding EmptyTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="watchMuted" Text="{Binding EmptyBody}" />
+        </StackPanel>
+
+        <!-- Active violations. -->
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasViolations}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_Compliance_Header}" />
+            <TextBlock Classes="watchMuted" Text="{Binding CountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Compliance.List"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_ComplianceList}"
+                 ItemsSource="{Binding Violations}"
+                 SelectedItem="{Binding Selected, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource ComplianceRow}"
+                 IsVisible="{Binding HasViolations}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <!-- Selected violation detail. -->
+        <StackPanel Spacing="6"
+                    IsVisible="{Binding HasSelected}"
+                    AutomationProperties.AutomationId="Watch.Compliance.Detail">
+            <Border Height="1" Background="{DynamicResource BorderColor}" />
+            <TextBlock Text="{Binding Selected.Title, FallbackValue={x:Null}}" FontWeight="SemiBold" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="Watch.Compliance.Detail.Title" />
+            <TextBlock Text="{Binding ResponseText}"
+                       IsVisible="{Binding ResponseText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       FontSize="12" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="Watch.Compliance.Detail.Response" />
+            <WrapPanel Orientation="Horizontal">
+                <Button Classes="Primary"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.Vessels_Acknowledge}"
+                        IsVisible="{Binding CanAcknowledge}"
+                        AutomationProperties.AutomationId="Watch.Compliance.Acknowledge"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_AcknowledgeCompliance}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_AcknowledgeCompliance}"
+                        Command="{Binding AcknowledgeCommand}" />
+                <Button Classes="Outline"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.Vessels_Mute}"
+                        IsVisible="{Binding CanMute}"
+                        AutomationProperties.AutomationId="Watch.Compliance.Mute"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_MuteCompliance}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_MuteCompliance}">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_HalfHour}"
+                                      AutomationProperties.AutomationId="Watch.Compliance.Mute.30"
+                                      Command="{Binding MuteCommand}">
+                                <MenuItem.CommandParameter>
+                                    <x:Int32>30</x:Int32>
+                                </MenuItem.CommandParameter>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_Hour}"
+                                      AutomationProperties.AutomationId="Watch.Compliance.Mute.60"
+                                      Command="{Binding MuteCommand}">
+                                <MenuItem.CommandParameter>
+                                    <x:Int32>60</x:Int32>
+                                </MenuItem.CommandParameter>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_TwoHours}"
+                                      AutomationProperties.AutomationId="Watch.Compliance.Mute.120"
+                                      Command="{Binding MuteCommand}">
+                                <MenuItem.CommandParameter>
+                                    <x:Int32>120</x:Int32>
+                                </MenuItem.CommandParameter>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Classes="Outline"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.Vessels_Unmute}"
+                        IsVisible="{Binding CanUnmute}"
+                        AutomationProperties.AutomationId="Watch.Compliance.Unmute"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_UnmuteCompliance}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_UnmuteCompliance}"
+                        Command="{Binding UnmuteCommand}" />
+                <Button Classes="Outline"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.TrafficAlert_ShowOnChart}"
+                        AutomationProperties.AutomationId="Watch.Compliance.ShowOnChart"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ShowCompliance}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ShowCompliance}"
+                        Command="{Binding ShowOnChartCommand}" />
+            </WrapPanel>
+            <Grid ColumnDefinitions="100,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Compliance_Label_Rule}" />
+                <TextBlock Grid.Column="1" Text="{Binding RuleText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Compliance.Detail.Rule" />
+            </Grid>
+            <Grid ColumnDefinitions="100,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Compliance_Label_Severity}" />
+                <TextBlock Grid.Column="1" Text="{Binding SeverityText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Compliance.Detail.Severity" />
+            </Grid>
+            <Grid ColumnDefinitions="100,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Compliance_Label_Zone}" />
+                <TextBlock Grid.Column="1" Text="{Binding ZoneText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Compliance.Detail.Zone" />
+            </Grid>
+            <Grid ColumnDefinitions="100,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Compliance_Label_Detail}" />
+                <TextBlock Grid.Column="1" Text="{Binding DetailText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Compliance.Detail.Observed" />
+            </Grid>
+            <Grid ColumnDefinitions="100,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Compliance_Label_Since}" />
+                <TextBlock Grid.Column="1" Text="{Binding SinceText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Compliance.Detail.Since" />
+            </Grid>
+            <Grid ColumnDefinitions="100,*" IsVisible="{Binding WhereText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Compliance_Label_Where}" />
+                <TextBlock Grid.Column="1" Text="{Binding WhereText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Compliance.Detail.Where" />
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

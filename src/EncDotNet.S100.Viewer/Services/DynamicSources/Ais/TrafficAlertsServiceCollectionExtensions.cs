@@ -29,7 +29,8 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<WatchEncounterService>(),
             sp.GetRequiredService<WatchAnchorService>(),
             sp.GetRequiredService<TimeProvider>(),
-            UiThread.Post));
+            UiThread.Post,
+            sp.GetRequiredService<IWatchCompliance>()));
 
         // The shell needs the status bar, so the panel is opened through the provider, later.
         // With no alert there's nothing to filter for, so the panel keeps its list.
@@ -57,7 +58,13 @@ internal static class TrafficAlertsServiceCollectionExtensions
                 () => OpenVessels(sp),
                 () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
                 () => OpenWatch(sp, WatchPanelViewModel.AnchoredTab),
-                () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
+                () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true,
+                alert =>
+                {
+                    sp.GetRequiredService<SelectedComplianceViolation>().Select(alert.Violation.ViolationKey);
+                    ShowVessel(sp, alert.Violation.VesselId, alert.Violation.Position);
+                },
+                () => OpenWatch(sp, WatchPanelViewModel.ComplianceTab))));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
             sp.GetRequiredService<ITrafficAlertService>(),
@@ -67,7 +74,8 @@ internal static class TrafficAlertsServiceCollectionExtensions
             () => OpenWatch(sp, WatchPanelViewModel.ReportsTab),
             () => OpenWatch(sp, WatchPanelViewModel.AnchoredTab),
             () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
-            () => sp.GetRequiredService<VesselTrafficState>().Update(s => s with { AlertsEnabled = true })));
+            () => sp.GetRequiredService<VesselTrafficState>().Update(s => s with { AlertsEnabled = true }),
+            () => OpenWatch(sp, WatchPanelViewModel.ComplianceTab)));
 
         services.AddSingleton<ISourceHostExtension>(sp =>
         {

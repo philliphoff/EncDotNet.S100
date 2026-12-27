@@ -41,6 +41,9 @@ internal sealed class WatchReportsServices
 
     /// <summary>Where an export is reported.</summary>
     public INotificationService? Notifications { get; init; }
+
+    /// <summary>Runs an action on the UI thread; inline when omitted (tests).</summary>
+    public Action<Action>? Post { get; init; }
 }
 
 /// <summary>
@@ -79,6 +82,7 @@ internal sealed class WatchReportsViewModel : ViewModelBase
         ShowOnChartCommand = new RelayCommand<WatchReportRow>(Show);
         ExportCommand = new AsyncRelayCommand(ExportAsync, () => _loggedCount > 0);
         _reports.Changed += (_, _) => Refresh();
+        _reports.Log.EntryAdded += (_, _) => (_services.Post ?? (static a => a()))(Refresh);
         _services.Areas.Changed += (_, _) => Refresh();
         _services.Vessels.TagsChanged += (_, _) => Refresh();
         _services.Alerts.Changed += (_, _) => RaiseEmpty();
@@ -126,14 +130,18 @@ internal sealed class WatchReportsViewModel : ViewModelBase
     /// <summary>How many are overdue in the operator's sectors.</summary>
     public int OverdueCount => _reports.Current.OverdueCount;
 
-    /// <summary>"Nothing due", or that nothing is being watched.</summary>
-    public string EmptyTitle => IsWatched ? Strings.Watch_Reports_EmptyTitle : Strings.Watch_Encounters_NotWatchingTitle;
+    /// <summary>"Nothing due", "No watch areas", or that nothing is being watched.</summary>
+    public string EmptyTitle => _services.Areas.Current.IsEmpty
+        ? Strings.Watch_NoAreas_Title
+        : IsWatched ? Strings.Watch_Reports_EmptyTitle : Strings.Watch_Encounters_NotWatchingTitle;
 
     /// <summary>"3 reporting lines in Kestrel Sound VTS. A vessel that crosses one appears here until you answer."</summary>
     public string EmptyBody
     {
         get
         {
+            if (_services.Areas.Current.IsEmpty)
+                return Strings.Watch_NoAreas_ReportsBody;
             if (!IsWatched)
                 return Strings.Tooltip_Traffic_NoInput;
             var areas = _services.Areas.Current.Areas.Areas;

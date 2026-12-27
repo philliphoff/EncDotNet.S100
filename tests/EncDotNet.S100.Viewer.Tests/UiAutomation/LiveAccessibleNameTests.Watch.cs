@@ -84,4 +84,62 @@ public sealed partial class LiveAccessibleNameTests
 
         await AssertRealNamesAsync(host, minimumRows: 0);
     }
+
+    [AvaloniaFact]
+    public async Task Watch_compliance_rows_have_real_names()
+    {
+        await using var rig = new WatchRig();
+        var alerts = new EncDotNet.S100.Viewer.Tests.DynamicSources.Ais.FakeTrafficAlerts();
+        var violation = new ComplianceViolation
+        {
+            ViolationKey = new ComplianceViolationKey(EncDotNet.S100.Tracking.TargetId.ForMmsi(WatchRig.Sprite), "zone-1", ComplianceRuleKind.SpeedLimit),
+            VesselId = EncDotNet.S100.Tracking.TargetId.ForMmsi(WatchRig.Sprite),
+            VesselName = "SEA SPRITE",
+            ZoneId = "zone-1",
+            ZoneName = "Harbour Speed Zone",
+            ZoneKind = ComplianceZoneKind.SpeedZone,
+            Rule = ComplianceRuleKind.SpeedLimit,
+            Severity = ComplianceSeverity.Warning,
+            Position = WatchRig.Middle,
+            EnteredAt = rig.Fixture.Clock.GetUtcNow() - TimeSpan.FromMinutes(2),
+            RaisedAt = rig.Fixture.Clock.GetUtcNow() - TimeSpan.FromMinutes(1),
+            UpdatedAt = rig.Fixture.Clock.GetUtcNow(),
+            ObservedSpeed = EncDotNet.S100.Quantities.Speed.FromKnots(14.2),
+            SpeedLimit = EncDotNet.S100.Quantities.Speed.FromKnots(10.0),
+        };
+        alerts.SetCompliance(new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ComplianceAlert
+        {
+            Subject = EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertSubject.ForCompliance(violation.ViolationKey),
+            Violation = violation,
+            Name = "SEA SPRITE",
+            Since = violation.RaisedAt,
+            Response = EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertResponse.New,
+        });
+
+        using var compliance = new WatchComplianceService(
+            rig.Fixture.Session,
+            rig.Areas,
+            static () => EncDotNet.S100.Datasets.Pipelines.Watch.ChartComplianceZoneSource.FromDatasets([]),
+            rig.Fixture.Clock,
+            static a => a(),
+            static a => a());
+        var selected = new SelectedComplianceViolation();
+        selected.Select(violation.ViolationKey);
+        var vm = new WatchComplianceViewModel(
+            alerts,
+            compliance,
+            selected,
+            new WatchComplianceServices
+            {
+                Areas = rig.Areas,
+                Vessels = new WatchVessels(rig.Fixture.Session, rig.Tags),
+                VesselSelection = rig.SelectedVessel,
+                TimeFormat = new EncDotNet.S100.Viewer.Tests.RouteTraffic.RouteTrafficFixture.Utc(),
+                Time = rig.Fixture.Clock,
+                CenterOn = static _ => { },
+            });
+        using var host = ViewHost.Show(new WatchComplianceView { DataContext = vm }, width: 420, height: 900);
+
+        await AssertRealNamesAsync(host, minimumRows: 1);
+    }
 }

@@ -29,12 +29,17 @@ internal enum AnchorAlertKind
 
 /// <summary>
 /// What an alert is about: one vessel close to own ship, two vessels close
-/// to each other in a watch area, or a vessel at anchor in one. Acknowledging and muting go by it.
+/// to each other in a watch area, a vessel at anchor in one, or a chart
+/// compliance violation. Acknowledging and muting go by it.
 /// </summary>
 internal readonly record struct TrafficAlertSubject
 {
-    private TrafficAlertSubject(uint? mmsi, TargetPair? pair, (TargetId Vessel, AnchorAlertKind Kind)? anchor) =>
-        (Mmsi, Pair, Anchor) = (mmsi, pair, anchor);
+    private TrafficAlertSubject(
+        uint? mmsi,
+        TargetPair? pair,
+        (TargetId Vessel, AnchorAlertKind Kind)? anchor,
+        ComplianceViolationKey? compliance) =>
+        (Mmsi, Pair, Anchor, Compliance) = (mmsi, pair, anchor, compliance);
 
     /// <summary>The vessel close to own ship, or <see langword="null"/> for another alert.</summary>
     public uint? Mmsi { get; }
@@ -42,27 +47,35 @@ internal readonly record struct TrafficAlertSubject
     /// <summary>The two vessels close to each other, or <see langword="null"/> for another alert.</summary>
     public TargetPair? Pair { get; }
 
-    /// <summary>The vessel at anchor and what's wrong, or <see langword="null"/> for a close approach.</summary>
+    /// <summary>The vessel at anchor and what's wrong, or <see langword="null"/> for another alert.</summary>
     public (TargetId Vessel, AnchorAlertKind Kind)? Anchor { get; }
+
+    /// <summary>The chart compliance violation key, or <see langword="null"/> for another alert.</summary>
+    public ComplianceViolationKey? Compliance { get; }
 
     /// <summary>A vessel close to own ship.</summary>
     /// <param name="mmsi">The vessel.</param>
-    public static implicit operator TrafficAlertSubject(uint mmsi) => new(mmsi, null, null);
+    public static implicit operator TrafficAlertSubject(uint mmsi) => new(mmsi, null, null, null);
 
     /// <summary>Two vessels close to each other.</summary>
     /// <param name="pair">The vessels.</param>
-    public static implicit operator TrafficAlertSubject(TargetPair pair) => new(null, pair, null);
+    public static implicit operator TrafficAlertSubject(TargetPair pair) => new(null, pair, null, null);
 
     /// <summary>A vessel at anchor.</summary>
     /// <param name="vessel">The vessel.</param>
     /// <param name="kind">What's wrong.</param>
-    public static TrafficAlertSubject AtAnchor(TargetId vessel, AnchorAlertKind kind) => new(null, null, (vessel, kind));
+    public static TrafficAlertSubject AtAnchor(TargetId vessel, AnchorAlertKind kind) => new(null, null, (vessel, kind), null);
+
+    /// <summary>A chart compliance violation.</summary>
+    /// <param name="key">The deterministic violation key.</param>
+    public static TrafficAlertSubject ForCompliance(ComplianceViolationKey key) => new(null, null, null, key);
 
     /// <summary>The AIS targets it's about.</summary>
     public IEnumerable<TargetId> Targets =>
         Pair is { } pair ? [pair.First, pair.Second]
         : Mmsi is { } mmsi ? [TargetId.ForMmsi(mmsi)]
         : Anchor is { } anchor ? [anchor.Vessel]
+        : Compliance is { } compliance ? [compliance.VesselId]
         : [];
 }
 
@@ -137,6 +150,31 @@ internal sealed record AnchorAlert
     public bool IsSignalLost { get; init; }
 }
 
+/// <summary>An alert about a chart-driven compliance violation (#2220).</summary>
+internal sealed record ComplianceAlert
+{
+    /// <summary>What it's about.</summary>
+    public required TrafficAlertSubject Subject { get; init; }
+
+    /// <summary>The underlying violation; as last heard when <see cref="IsSignalLost"/>.</summary>
+    public required ComplianceViolation Violation { get; init; }
+
+    /// <summary>The vessel's name, or its MMSI when it hasn't sent one.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>When the violation was raised.</summary>
+    public required DateTimeOffset Since { get; init; }
+
+    /// <summary>What the user has done about it.</summary>
+    public required TrafficAlertResponse Response { get; init; }
+
+    /// <summary>When the mute ends, if it's muted.</summary>
+    public DateTimeOffset? MutedUntil { get; init; }
+
+    /// <summary>Whether the vessel stopped reporting during the violation, so nothing says it cleared.</summary>
+    public bool IsSignalLost { get; init; }
+}
+
 /// <summary>Whether close approaches are being watched for and, if not, the first reason why.</summary>
 internal enum TrafficWatchState
 {
@@ -197,6 +235,9 @@ internal interface ITrafficAlertService
 
     /// <summary>Those in other operators' sectors. They're never counted or announced.</summary>
     IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; }
+
+    /// <summary>Active chart-driven compliance violation alerts, most severe first.</summary>
+    IReadOnlyList<ComplianceAlert> ComplianceAlerts { get; }
 
     /// <summary>Whether close approaches to own ship are being watched for.</summary>
     TrafficWatchState WatchState { get; }
