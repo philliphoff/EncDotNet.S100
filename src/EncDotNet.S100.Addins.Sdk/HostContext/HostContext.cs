@@ -6,6 +6,7 @@ using EncDotNet.S100.Addins.Protocol.V1;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Options;
+using ProtoHost = EncDotNet.S100.Addins.Protocol.Host.V1;
 
 namespace EncDotNet.S100.Addins.Sdk;
 
@@ -32,6 +33,7 @@ internal sealed class HostContext : IHostContext, IDisposable
         OwnShip = new OwnShipClient(this);
         Environment = new EnvironmentClient(this);
         View = new ViewClient(this);
+        Fleet = new FleetClient(this);
     }
 
     public bool IsConnected => _channel is not null;
@@ -41,6 +43,8 @@ internal sealed class HostContext : IHostContext, IDisposable
     public IHostEnvironmentClient Environment { get; }
 
     public IHostViewClient View { get; }
+
+    public IHostFleetClient Fleet { get; }
 
     public async Task<string?> GetHostNameAsync(CancellationToken cancellationToken = default) =>
         _channel is null ? null : (await GetServicesAsync(cancellationToken).ConfigureAwait(false)).HostName;
@@ -187,5 +191,165 @@ internal sealed class HostContext : IHostContext, IDisposable
                 yield return state;
             }
         }
+    }
+
+    private sealed class FleetClient(HostContext context) : Client(context, AddinHostServices.FleetV1), IHostFleetClient
+    {
+        public async Task<HostFleetState> GetAsync(CancellationToken cancellationToken = default)
+        {
+            var proto = await new ProtoHost.Fleet.FleetClient(Invoker())
+                .GetAsync(new GetFleetRequest(), Context.Options(cancellationToken)).ConfigureAwait(false);
+            return MapState(proto);
+        }
+
+        public async IAsyncEnumerable<HostFleetState> WatchAsync(TimeSpan minimumInterval, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            using var call = new ProtoHost.Fleet.FleetClient(Invoker())
+                .Watch(new WatchFleetRequest { MinIntervalMs = Milliseconds(minimumInterval) }, Context.Options(cancellationToken));
+            await foreach (var state in call.ResponseStream.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                yield return MapState(state);
+            }
+        }
+
+        private static HostFleetState MapState(FleetHostState proto) => new()
+        {
+            UpdatedAt = proto.UpdatedUnixMs == 0 ? default : DateTimeOffset.FromUnixTimeMilliseconds(proto.UpdatedUnixMs),
+            Fleets = [.. proto.Fleets.Select(MapFleet)],
+            Members = [.. proto.Members.Select(MapMember)],
+            Voyages = [.. proto.Voyages.Select(MapVoyage)],
+            Alerts = [.. proto.Alerts.Select(MapAlert)],
+        };
+
+        private static HostFleetInfo MapFleet(HostFleetSummary proto) => new()
+        {
+            Id = proto.Id,
+            Name = proto.Name,
+            ShortLabel = NullIfEmpty(proto.ShortLabel),
+            ColourKey = NullIfEmpty(proto.ColourKey),
+            IsReadOnly = proto.IsReadOnly,
+            VesselCount = proto.VesselCount,
+            LiveCount = proto.LiveCount,
+            StaleCount = proto.StaleCount,
+            SilentCount = proto.SilentCount,
+            UnheardCount = proto.UnheardCount,
+        };
+
+        private static HostFleetMember MapMember(ProtoHost.HostFleetMember proto) => new()
+        {
+            VesselKey = proto.VesselKey,
+            FleetIds = [.. proto.FleetIds],
+            Imo = proto.HasImo ? proto.Imo : null,
+            Mmsi = proto.HasMmsi ? proto.Mmsi : null,
+            Name = NullIfEmpty(proto.Name),
+            CallSign = NullIfEmpty(proto.CallSign),
+            Presence = proto.Presence switch
+            {
+                FleetHostVesselPresence.Live => HostFleetPresence.Live,
+                FleetHostVesselPresence.Stale => HostFleetPresence.Stale,
+                FleetHostVesselPresence.Silent => HostFleetPresence.Silent,
+                FleetHostVesselPresence.Unheard => HostFleetPresence.Unheard,
+                _ => HostFleetPresence.Unknown,
+            },
+            LastSeenAt = proto.HasLastSeenUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.LastSeenUnixMs) : null,
+            SilenceDuration = proto.HasSilenceDurationMs ? TimeSpan.FromMilliseconds(proto.SilenceDurationMs) : null,
+            Latitude = proto.HasLatitude ? proto.Latitude : null,
+            Longitude = proto.HasLongitude ? proto.Longitude : null,
+            CourseOverGroundDegrees = proto.HasCourseOverGroundDeg ? proto.CourseOverGroundDeg : null,
+            SpeedOverGroundKnots = proto.HasSpeedOverGroundKnots ? proto.SpeedOverGroundKnots : null,
+            HeadingDegrees = proto.HasHeadingDeg ? proto.HeadingDeg : null,
+            ProfileDraftMetres = proto.HasProfileDraftMetres ? proto.ProfileDraftMetres : null,
+            ReportedDraughtMetres = proto.HasReportedDraughtMetres ? proto.ReportedDraughtMetres : null,
+            HasDraftDiscrepancy = proto.HasDraftDiscrepancy,
+            DraftDiscrepancyMetres = proto.HasDraftDiscrepancyMetres ? proto.DraftDiscrepancyMetres : null,
+        };
+
+        private static HostFleetVoyage MapVoyage(ProtoHost.HostFleetVoyage proto) => new()
+        {
+            VesselKey = proto.VesselKey,
+            VoyageId = proto.VoyageId,
+            RouteId = proto.RouteId,
+            RouteName = NullIfEmpty(proto.RouteName),
+            Status = proto.Status switch
+            {
+                FleetHostVoyageStatus.BeforeStart => HostFleetVoyageStatus.BeforeStart,
+                FleetHostVoyageStatus.OnTrack => HostFleetVoyageStatus.OnTrack,
+                FleetHostVoyageStatus.OffTrack => HostFleetVoyageStatus.OffTrack,
+                FleetHostVoyageStatus.Diverted => HostFleetVoyageStatus.Diverted,
+                FleetHostVoyageStatus.Arrived => HostFleetVoyageStatus.Arrived,
+                FleetHostVoyageStatus.SignalLost => HostFleetVoyageStatus.SignalLost,
+                _ => HostFleetVoyageStatus.Unknown,
+            },
+            NextWaypointIndex = proto.HasNextWaypointIndex ? proto.NextWaypointIndex : null,
+            CrossTrackMetres = proto.HasCrossTrackMetres ? proto.CrossTrackMetres : null,
+            ActiveCrossTrackLimitMetres = proto.HasActiveCrossTrackLimitMetres ? proto.ActiveCrossTrackLimitMetres : null,
+            DistanceToGoMetres = proto.HasDistanceToGoMetres ? proto.DistanceToGoMetres : null,
+            TotalRouteDistanceMetres = proto.HasTotalRouteDistanceMetres ? proto.TotalRouteDistanceMetres : null,
+            ProgressFraction = proto.HasProgressFraction ? proto.ProgressFraction : null,
+            EstimatedArrival = proto.HasEstimatedArrivalUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.EstimatedArrivalUnixMs) : null,
+            PlannedArrival = proto.HasPlannedArrivalUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.PlannedArrivalUnixMs) : null,
+            ScheduleVariance = proto.HasScheduleVarianceMs ? TimeSpan.FromMilliseconds(proto.ScheduleVarianceMs) : null,
+            IsScheduleDelayed = proto.IsScheduleDelayed,
+            RiskVerdict = proto.RiskVerdict switch
+            {
+                FleetHostRiskVerdict.Clear => HostFleetRiskVerdict.Clear,
+                FleetHostRiskVerdict.Check => HostFleetRiskVerdict.Check,
+                FleetHostRiskVerdict.WaterLevelEndsBeforeArrival => HostFleetRiskVerdict.WaterLevelEndsBeforeArrival,
+                FleetHostRiskVerdict.MustReview => HostFleetRiskVerdict.MustReview,
+                FleetHostRiskVerdict.Failed => HostFleetRiskVerdict.Failed,
+                _ => HostFleetRiskVerdict.Unknown,
+            },
+            NewRiskCount = proto.NewRiskCount,
+            TotalRiskCount = proto.TotalRiskCount,
+            RiskSummary = NullIfEmpty(proto.RiskSummary),
+        };
+
+        private static HostFleetAlert MapAlert(ProtoHost.HostFleetAlert proto) => new()
+        {
+            AlertId = proto.AlertId,
+            VesselKey = proto.VesselKey,
+            VesselName = NullIfEmpty(proto.VesselName),
+            FleetIds = [.. proto.FleetIds],
+            Kind = proto.Kind switch
+            {
+                FleetHostAlertKind.VoyageDiverted => HostFleetAlertKind.VoyageDiverted,
+                FleetHostAlertKind.VoyageOffTrack => HostFleetAlertKind.VoyageOffTrack,
+                FleetHostAlertKind.VoyageSignalLost => HostFleetAlertKind.VoyageSignalLost,
+                FleetHostAlertKind.VoyageRiskAdded => HostFleetAlertKind.VoyageRiskAdded,
+                FleetHostAlertKind.VoyageRiskWorsened => HostFleetAlertKind.VoyageRiskWorsened,
+                FleetHostAlertKind.MmsiRebound => HostFleetAlertKind.MmsiRebound,
+                FleetHostAlertKind.VoyageDelayed => HostFleetAlertKind.VoyageDelayed,
+                FleetHostAlertKind.DraftDiscrepancy => HostFleetAlertKind.DraftDiscrepancy,
+                FleetHostAlertKind.VesselSilent => HostFleetAlertKind.VesselSilent,
+                FleetHostAlertKind.VoyageArrived => HostFleetAlertKind.VoyageArrived,
+                _ => HostFleetAlertKind.Unknown,
+            },
+            Severity = proto.Severity switch
+            {
+                FleetHostAlertSeverity.Info => HostFleetAlertSeverity.Info,
+                FleetHostAlertSeverity.Warning => HostFleetAlertSeverity.Warning,
+                FleetHostAlertSeverity.Critical => HostFleetAlertSeverity.Critical,
+                _ => HostFleetAlertSeverity.Unknown,
+            },
+            State = proto.State switch
+            {
+                FleetHostAlertState.New => HostFleetAlertState.New,
+                FleetHostAlertState.Acknowledged => HostFleetAlertState.Acknowledged,
+                FleetHostAlertState.Muted => HostFleetAlertState.Muted,
+                _ => HostFleetAlertState.Unknown,
+            },
+            Title = proto.Title,
+            Summary = proto.Summary,
+            Latitude = proto.HasLatitude ? proto.Latitude : null,
+            Longitude = proto.HasLongitude ? proto.Longitude : null,
+            RouteId = NullIfEmpty(proto.RouteId),
+            RouteName = NullIfEmpty(proto.RouteName),
+            RaisedAt = proto.RaisedAtUnixMs == 0 ? default : DateTimeOffset.FromUnixTimeMilliseconds(proto.RaisedAtUnixMs),
+            UpdatedAt = proto.UpdatedAtUnixMs == 0 ? default : DateTimeOffset.FromUnixTimeMilliseconds(proto.UpdatedAtUnixMs),
+            AcknowledgedAt = proto.HasAcknowledgedAtUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.AcknowledgedAtUnixMs) : null,
+            MutedUntil = proto.HasMutedUntilUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.MutedUntilUnixMs) : null,
+        };
+
+        private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
     }
 }

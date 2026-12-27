@@ -31,6 +31,9 @@ public interface IHostContext
     /// <summary><c>host.view.v1</c>: the area, scale and time each map shows, and the palette.</summary>
     IHostViewClient View { get; }
 
+    /// <summary><c>host.fleet.v1</c>: managed fleets, vessels, assigned voyages, passage risk and fleet alerts.</summary>
+    IHostFleetClient Fleet { get; }
+
     /// <summary>The host's name, from <c>HostInfo</c>, or <see langword="null"/> without a host.</summary>
     /// <param name="cancellationToken">Cancels the call.</param>
     /// <returns>The name, such as <c>SoundCharts</c>.</returns>
@@ -121,4 +124,19 @@ public interface IHostViewClient : IHostServiceClient
     /// <param name="cancellationToken">Ends the watch.</param>
     /// <returns>The states.</returns>
     IAsyncEnumerable<ViewState> WatchAsync(TimeSpan minimumInterval, CancellationToken cancellationToken = default);
+}
+
+/// <summary>A client of <c>host.fleet.v1</c>.</summary>
+public interface IHostFleetClient : IHostServiceClient
+{
+    /// <summary>The host's managed fleets, vessels, assigned voyages and alerts now.</summary>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The current fleet state.</returns>
+    Task<HostFleetState> GetAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The fleet state now and on each change, at most once per <paramref name="minimumInterval"/>.</summary>
+    /// <param name="minimumInterval">The least time between states; the host raises a shorter one to its own minimum.</param>
+    /// <param name="cancellationToken">Ends the watch.</param>
+    /// <returns>The states.</returns>
+    IAsyncEnumerable<HostFleetState> WatchAsync(TimeSpan minimumInterval, CancellationToken cancellationToken = default);
 }

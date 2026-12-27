@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ProtoHost = EncDotNet.S100.Addins.Protocol.Host.V1;
 
 namespace EncDotNet.S100.Addins.Sdk.Testing;
 
@@ -39,6 +40,7 @@ public sealed class FakeHostServices : IAsyncDisposable
         [AddinHostServices.OwnShipV1] = HostServiceStatus.Available,
         [AddinHostServices.EnvironmentV1] = HostServiceStatus.Available,
         [AddinHostServices.ViewV1] = HostServiceStatus.Available,
+        [AddinHostServices.FleetV1] = HostServiceStatus.Available,
     };
 
     private readonly string _directory;
@@ -69,6 +71,9 @@ public sealed class FakeHostServices : IAsyncDisposable
     /// <summary>The maps, for <c>host.view.v1</c>.</summary>
     public FakeHostView View { get; } = new();
 
+    /// <summary>Managed fleets, vessels, voyages and alerts, for <c>host.fleet.v1</c>.</summary>
+    public FakeHostFleet Fleet { get; } = new();
+
     /// <summary>Starts the services on a new socket.</summary>
     /// <param name="cancellationToken">Cancels the start.</param>
     /// <returns>The running services.</returns>
@@ -86,6 +91,7 @@ public sealed class FakeHostServices : IAsyncDisposable
         app.MapGrpcService<FakeOwnShipService>();
         app.MapGrpcService<FakeEnvironmentService>();
         app.MapGrpcService<FakeViewService>();
+        app.MapGrpcService<FakeFleetService>();
         try
         {
             await app.StartAsync(cancellationToken).ConfigureAwait(false);
@@ -311,6 +317,180 @@ public sealed class FakeHostView : FakeWatchedValue<ViewState>
     }
 }
 
+/// <summary>Managed fleets, voyages and alerts, for <c>host.fleet.v1</c>. It starts empty.</summary>
+public sealed class FakeHostFleet : FakeWatchedValue<FleetHostState>
+{
+    internal FakeHostFleet()
+        : base(new FleetHostState())
+    {
+    }
+
+    /// <summary>Sets the state from an SDK <see cref="HostFleetState"/> and pushes it to every watch call.</summary>
+    /// <param name="state">The fleet state.</param>
+    public void Set(HostFleetState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        Set(ToProto(state));
+    }
+
+    /// <summary>Resets the fleet state to empty and pushes the update to every watch call.</summary>
+    public void Clear() => Set(new FleetHostState());
+
+    private static FleetHostState ToProto(HostFleetState state)
+    {
+        var proto = new FleetHostState
+        {
+            UpdatedUnixMs = state.UpdatedAt == default ? 0 : state.UpdatedAt.ToUnixTimeMilliseconds(),
+        };
+
+        foreach (var fleet in state.Fleets)
+        {
+            proto.Fleets.Add(new HostFleetSummary
+            {
+                Id = fleet.Id,
+                Name = fleet.Name,
+                ShortLabel = fleet.ShortLabel ?? string.Empty,
+                ColourKey = fleet.ColourKey ?? string.Empty,
+                IsReadOnly = fleet.IsReadOnly,
+                VesselCount = fleet.VesselCount,
+                LiveCount = fleet.LiveCount,
+                StaleCount = fleet.StaleCount,
+                SilentCount = fleet.SilentCount,
+                UnheardCount = fleet.UnheardCount,
+            });
+        }
+
+        foreach (var member in state.Members)
+        {
+            var m = new ProtoHost.HostFleetMember
+            {
+                VesselKey = member.VesselKey,
+                Name = member.Name ?? string.Empty,
+                CallSign = member.CallSign ?? string.Empty,
+                Presence = member.Presence switch
+                {
+                    HostFleetPresence.Live => FleetHostVesselPresence.Live,
+                    HostFleetPresence.Stale => FleetHostVesselPresence.Stale,
+                    HostFleetPresence.Silent => FleetHostVesselPresence.Silent,
+                    HostFleetPresence.Unheard => FleetHostVesselPresence.Unheard,
+                    _ => FleetHostVesselPresence.Unspecified,
+                },
+                HasDraftDiscrepancy = member.HasDraftDiscrepancy,
+            };
+            m.FleetIds.AddRange(member.FleetIds);
+            if (member.Imo is { } imo) m.Imo = imo;
+            if (member.Mmsi is { } mmsi) m.Mmsi = mmsi;
+            if (member.LastSeenAt is { } lastSeen) m.LastSeenUnixMs = lastSeen.ToUnixTimeMilliseconds();
+            if (member.SilenceDuration is { } silence) m.SilenceDurationMs = (long)silence.TotalMilliseconds;
+            if (member.Latitude is { } lat) m.Latitude = lat;
+            if (member.Longitude is { } lon) m.Longitude = lon;
+            if (member.CourseOverGroundDegrees is { } cog) m.CourseOverGroundDeg = cog;
+            if (member.SpeedOverGroundKnots is { } sog) m.SpeedOverGroundKnots = sog;
+            if (member.HeadingDegrees is { } heading) m.HeadingDeg = heading;
+            if (member.ProfileDraftMetres is { } profileDraft) m.ProfileDraftMetres = profileDraft;
+            if (member.ReportedDraughtMetres is { } reportedDraught) m.ReportedDraughtMetres = reportedDraught;
+            if (member.DraftDiscrepancyMetres is { } discrepancy) m.DraftDiscrepancyMetres = discrepancy;
+            proto.Members.Add(m);
+        }
+
+        foreach (var voyage in state.Voyages)
+        {
+            var v = new ProtoHost.HostFleetVoyage
+            {
+                VesselKey = voyage.VesselKey,
+                VoyageId = voyage.VoyageId,
+                RouteId = voyage.RouteId,
+                RouteName = voyage.RouteName ?? string.Empty,
+                Status = voyage.Status switch
+                {
+                    HostFleetVoyageStatus.BeforeStart => FleetHostVoyageStatus.BeforeStart,
+                    HostFleetVoyageStatus.OnTrack => FleetHostVoyageStatus.OnTrack,
+                    HostFleetVoyageStatus.OffTrack => FleetHostVoyageStatus.OffTrack,
+                    HostFleetVoyageStatus.Diverted => FleetHostVoyageStatus.Diverted,
+                    HostFleetVoyageStatus.Arrived => FleetHostVoyageStatus.Arrived,
+                    HostFleetVoyageStatus.SignalLost => FleetHostVoyageStatus.SignalLost,
+                    _ => FleetHostVoyageStatus.Unspecified,
+                },
+                IsScheduleDelayed = voyage.IsScheduleDelayed,
+                RiskVerdict = voyage.RiskVerdict switch
+                {
+                    HostFleetRiskVerdict.Clear => FleetHostRiskVerdict.Clear,
+                    HostFleetRiskVerdict.Check => FleetHostRiskVerdict.Check,
+                    HostFleetRiskVerdict.WaterLevelEndsBeforeArrival => FleetHostRiskVerdict.WaterLevelEndsBeforeArrival,
+                    HostFleetRiskVerdict.MustReview => FleetHostRiskVerdict.MustReview,
+                    HostFleetRiskVerdict.Failed => FleetHostRiskVerdict.Failed,
+                    _ => FleetHostRiskVerdict.Unspecified,
+                },
+                NewRiskCount = voyage.NewRiskCount,
+                TotalRiskCount = voyage.TotalRiskCount,
+                RiskSummary = voyage.RiskSummary ?? string.Empty,
+            };
+            if (voyage.NextWaypointIndex is { } nextWp) v.NextWaypointIndex = nextWp;
+            if (voyage.CrossTrackMetres is { } xtd) v.CrossTrackMetres = xtd;
+            if (voyage.ActiveCrossTrackLimitMetres is { } xtdLimit) v.ActiveCrossTrackLimitMetres = xtdLimit;
+            if (voyage.DistanceToGoMetres is { } dtg) v.DistanceToGoMetres = dtg;
+            if (voyage.TotalRouteDistanceMetres is { } total) v.TotalRouteDistanceMetres = total;
+            if (voyage.ProgressFraction is { } progress) v.ProgressFraction = progress;
+            if (voyage.EstimatedArrival is { } eta) v.EstimatedArrivalUnixMs = eta.ToUnixTimeMilliseconds();
+            if (voyage.PlannedArrival is { } planned) v.PlannedArrivalUnixMs = planned.ToUnixTimeMilliseconds();
+            if (voyage.ScheduleVariance is { } variance) v.ScheduleVarianceMs = (long)variance.TotalMilliseconds;
+            proto.Voyages.Add(v);
+        }
+
+        foreach (var alert in state.Alerts)
+        {
+            var a = new ProtoHost.HostFleetAlert
+            {
+                AlertId = alert.AlertId,
+                VesselKey = alert.VesselKey,
+                VesselName = alert.VesselName ?? string.Empty,
+                Kind = alert.Kind switch
+                {
+                    HostFleetAlertKind.VoyageDiverted => FleetHostAlertKind.VoyageDiverted,
+                    HostFleetAlertKind.VoyageOffTrack => FleetHostAlertKind.VoyageOffTrack,
+                    HostFleetAlertKind.VoyageSignalLost => FleetHostAlertKind.VoyageSignalLost,
+                    HostFleetAlertKind.VoyageRiskAdded => FleetHostAlertKind.VoyageRiskAdded,
+                    HostFleetAlertKind.VoyageRiskWorsened => FleetHostAlertKind.VoyageRiskWorsened,
+                    HostFleetAlertKind.MmsiRebound => FleetHostAlertKind.MmsiRebound,
+                    HostFleetAlertKind.VoyageDelayed => FleetHostAlertKind.VoyageDelayed,
+                    HostFleetAlertKind.DraftDiscrepancy => FleetHostAlertKind.DraftDiscrepancy,
+                    HostFleetAlertKind.VesselSilent => FleetHostAlertKind.VesselSilent,
+                    HostFleetAlertKind.VoyageArrived => FleetHostAlertKind.VoyageArrived,
+                    _ => FleetHostAlertKind.Unspecified,
+                },
+                Severity = alert.Severity switch
+                {
+                    HostFleetAlertSeverity.Info => FleetHostAlertSeverity.Info,
+                    HostFleetAlertSeverity.Warning => FleetHostAlertSeverity.Warning,
+                    HostFleetAlertSeverity.Critical => FleetHostAlertSeverity.Critical,
+                    _ => FleetHostAlertSeverity.Unspecified,
+                },
+                State = alert.State switch
+                {
+                    HostFleetAlertState.New => FleetHostAlertState.New,
+                    HostFleetAlertState.Acknowledged => FleetHostAlertState.Acknowledged,
+                    HostFleetAlertState.Muted => FleetHostAlertState.Muted,
+                    _ => FleetHostAlertState.Unspecified,
+                },
+                Title = alert.Title,
+                Summary = alert.Summary,
+                RouteId = alert.RouteId ?? string.Empty,
+                RouteName = alert.RouteName ?? string.Empty,
+                RaisedAtUnixMs = alert.RaisedAt == default ? 0 : alert.RaisedAt.ToUnixTimeMilliseconds(),
+                UpdatedAtUnixMs = alert.UpdatedAt == default ? 0 : alert.UpdatedAt.ToUnixTimeMilliseconds(),
+            };
+            a.FleetIds.AddRange(alert.FleetIds);
+            if (alert.Latitude is { } lat) a.Latitude = lat;
+            if (alert.Longitude is { } lon) a.Longitude = lon;
+            if (alert.AcknowledgedAt is { } ack) a.AcknowledgedAtUnixMs = ack.ToUnixTimeMilliseconds();
+            if (alert.MutedUntil is { } muted) a.MutedUntilUnixMs = muted.ToUnixTimeMilliseconds();
+            proto.Alerts.Add(a);
+        }
+
+        return proto;
+    }
+}
+
 /// <summary>
 /// Depths, for <c>host.environment.v1</c>. It starts with no chart: every
 /// point is <see cref="WaterMask.Uncharted"/>.
@@ -440,5 +620,20 @@ internal sealed class FakeViewService(FakeHostServices services) : Protocol.Host
     {
         services.Check(context, AddinHostServices.ViewV1);
         return services.View.WatchAsync(responseStream, context.CancellationToken);
+    }
+}
+
+internal sealed class FakeFleetService(FakeHostServices services) : ProtoHost.Fleet.FleetBase
+{
+    public override Task<FleetHostState> Get(GetFleetRequest request, ServerCallContext context)
+    {
+        services.Check(context, AddinHostServices.FleetV1);
+        return Task.FromResult(services.Fleet.Current);
+    }
+
+    public override Task Watch(WatchFleetRequest request, IServerStreamWriter<FleetHostState> responseStream, ServerCallContext context)
+    {
+        services.Check(context, AddinHostServices.FleetV1);
+        return services.Fleet.WatchAsync(responseStream, context.CancellationToken);
     }
 }

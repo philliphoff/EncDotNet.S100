@@ -41,6 +41,8 @@
                       ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Fleet.Sample\EncDotNet.S100.Addins.Fleet.Sample.csproj"
                       ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.FleetWatch.Sample\EncDotNet.S100.Addins.FleetWatch.Sample.csproj"
+                      ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
     <!-- Both runs the generator on this project's options records and references it, for the diagnostics tests. -->
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"

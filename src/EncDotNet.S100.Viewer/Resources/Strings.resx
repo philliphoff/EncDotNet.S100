@@ -13002,6 +13002,9 @@
   <data name="Addins_HostService_ViewV1" xml:space="preserve">
     <value>What your maps show: the area, scale, time and colours</value>
   </data>
+  <data name="Addins_HostService_FleetV1" xml:space="preserve">
+    <value>Your managed fleets, vessels, voyages and fleet alerts</value>
+  </data>
   <data name="Addins_HostService_UnknownFormat" xml:space="preserve">
     <value>{0}, which this version of SoundCharts doesn't have</value>
   </data>
