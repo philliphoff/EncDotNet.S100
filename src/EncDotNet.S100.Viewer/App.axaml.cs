@@ -568,7 +568,7 @@ public partial class App : Application
                     () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
                     () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
                     _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
-                    _services.GetService<TimeProvider>())
+                    _services.GetOperationalTime())
                 : null);
 
         // The vessel's engine-order speeds (own-ship UX design Q7) follow Settings › Vessels.
@@ -871,7 +871,7 @@ public partial class App : Application
                 new Services.Secom.SecomIdentityReferences(sp.GetRequiredService<Services.Secom.SecomIdentityStore>())),
             new McpTools.Groups.TidesMcpToolGroup(
                 McpTools.Groups.TidesMcpToolGroup.FileSource(sp.GetRequiredService<ViewerDataPaths>()),
-                sp.GetRequiredService<TimeProvider>()),
+                sp.GetOperationalTime()),
             new McpTools.Groups.TideDisplayMcpToolGroup(
                 sp.GetRequiredService<Services.Tides.TideStationsOverlay>(),
                 sp.GetRequiredService<ViewerSettingsService>(),
@@ -882,7 +882,7 @@ public partial class App : Application
             // Only with --mcp-test-hooks: set_test_clock and the ui_* tools are for scripted testing.
             new McpTools.Groups.TestHooksMcpToolGroup(
                 settings,
-                sp.GetRequiredService<TimeProvider>() as AdjustableTimeProvider,
+                sp.GetRequiredService<EncDotNet.S100.Timing.AdjustableTimeProvider>(),
                 settings.McpTestHooks ? ViewerUiAutomation.ForApplication() : null),
             new McpTools.Groups.NavigationalWarningsMcpToolGroup(
                 sp.GetRequiredService<NavigationalWarningsViewModel>(),
@@ -908,7 +908,7 @@ public partial class App : Application
                         Reports = sp.GetRequiredService<Services.Watch.WatchReportingService>(),
                         Anchors = sp.GetRequiredService<Services.Watch.WatchAnchorService>(),
                         Ais = sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>(),
-                        Time = sp.GetRequiredService<TimeProvider>(),
+                        Time = sp.GetOperationalTime(),
                     },
                     UiThread.InvokeAsync),
                 new McpTools.Groups.ViewerVesselTagging(
@@ -917,7 +917,7 @@ public partial class App : Application
             new McpTools.Groups.SonarMcpToolGroup(
                 new McpTools.Groups.ViewerLiveSonar(
                     sp.GetRequiredService<Services.Sonar.SonarService>(),
-                    sp.GetRequiredService<TimeProvider>(),
+                    sp.GetOperationalTime(),
                     () => sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>().TidePredictions?.Retrieved)),
             new McpTools.Groups.RouteMcpToolGroup(
                 routes,
@@ -928,7 +928,7 @@ public partial class App : Application
                     sp.GetRequiredService<ViewerDatasetCatalog>(),
                     new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory(),
                     sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>(),
-                    sp.GetRequiredService<TimeProvider>()))),
+                    sp.GetOperationalTime()))),
             new McpTools.Groups.PassageCheckMcpToolGroup(
                 routes,
                 passageCheck,
@@ -1511,14 +1511,14 @@ public partial class App : Application
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.MapTimes(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
             sp.GetRequiredService<TimelineRange>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.RunOrPost));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.ActiveViewTime(
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(), sp.GetOperationalTime()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.IViewTime>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>());
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.PickedViewTime(
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(), sp.GetOperationalTime()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.RoutesService>();
         // The measure tool's path and geometry (#1130), shared by the tool, its card and MCP.
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.MeasureSession(sp.GetRequiredService<ViewerSettings>()));
@@ -1625,25 +1625,21 @@ public partial class App : Application
         });
 
         // Phase 3 services: dataset orchestration, pick dispatch, file dialogs
-        services.AddSingleton<TimelineRange>(sp => new TimelineRange { Clock = sp.GetRequiredService<TimeProvider>() });
+        services.AddSingleton<TimelineRange>(sp => new TimelineRange { Clock = sp.GetOperationalTime() });
         services.AddSingleton<TimeRefreshProgress>();
         services.AddSingleton(sp => new LayerTimeCoordinator(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             sp.GetRequiredService<DatasetsViewModel>(),
             sp.GetRequiredService<TimeRefreshProgress>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             sp.GetService<ITimeFormatProvider>(),
             UiThread.RunOrPost,
             () => sp.GetService<ILibraryTimeSource>()));
         services.AddSingleton<EcdisDisplayState>(sp =>
             EcdisDisplayStatePersistence.Create(sp.GetRequiredService<ViewerSettings>()));
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
-        // One clock for every clock-driven view model; with --mcp-test-hooks it
-        // is adjustable so set_test_clock can age forecasts and Live (#715).
-        services.AddSingleton<TimeProvider>(sp =>
-            sp.GetRequiredService<ViewerSettings>().McpTestHooks
-                ? new AdjustableTimeProvider(TimeProvider.System)
-                : TimeProvider.System);
+        // Real time, and the operational time that vessels, alerts and forecasts follow (#2234).
+        services.AddClocks();
         services.AddSingleton<INotificationService, NotificationService>();
 
         // Feedback reporting: diagnostics capture + modal dialog plumbing.
@@ -1700,10 +1696,10 @@ public partial class App : Application
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTagState(
             sp.GetRequiredService<ViewerSettings>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetOperationalTime()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState(
             sp.GetRequiredService<ViewerSettingsService>(),
-            sp.GetService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.Post));
         services.AddSingleton(sp =>
         {
@@ -1716,7 +1712,7 @@ public partial class App : Application
                 () => aisSession.Current?.Tracker,
                 settings.Voyages,
                 settings.SaveVoyages,
-                sp.GetRequiredService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 UiThread.Post,
                 sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>());
         });
@@ -1725,7 +1721,7 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.PassageCheckService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.RouteFindingsService>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.Post));
         EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddFleetAlerts(services);
         EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddFleetSync(services);
@@ -1762,7 +1758,7 @@ public partial class App : Application
             sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
             sp.GetServices<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(),
             // The viewer's one clock, so a source's "now" is the maps' "now".
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             // D8: a source's row status changes off the UI thread.
             UiThread.RunOrPost));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Sources.LiveFeedLibrary(
@@ -1855,8 +1851,8 @@ public partial class App : Application
                     Longitude: -1.3,
                     CourseOverGround: EncDotNet.S100.Quantities.Angle.FromDegrees(90.0),
                     SpeedOverGround: EncDotNet.S100.Quantities.Speed.FromMetresPerSecond(5.0),
-                    Timestamp: DateTimeOffset.UtcNow),
-                time: TimeProvider.System,
+                    Timestamp: sp.GetOperationalTime().GetUtcNow()),
+                time: sp.GetOperationalTime(),
                 cadence: TimeSpan.FromSeconds(1));
             provider.SetEngineOrderSpeeds(sp.GetRequiredService<ViewerSettingsService>().OwnShipHandling.Speeds);
             EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.Restore(
@@ -1996,7 +1992,7 @@ public partial class App : Application
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryProvider>(),
                 ownShipSource is null ? null : () => ownShipSource.IsEnabled,
-                sp.GetService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>());
             if (ownShipSource is not null)
@@ -2060,12 +2056,12 @@ public partial class App : Application
                 exclusion: null, // Attached while an AIS entry is loaded (AisHostExtension).
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryOverride>(),
-                sp.GetRequiredService<TimeProvider>()));
+                sp.GetOperationalTime()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
             sp.GetRequiredService<ViewerSettings>(),
             enabled => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = enabled,
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             onBeforeEngage: () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>()
                 .DetachPositionInputForExternalMode()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(sp =>
@@ -2124,7 +2120,7 @@ public partial class App : Application
             sp.GetRequiredService<TimelineViewModel>(),
             sp.GetRequiredService<DatasetsViewModel>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.ITidePredictionsInView>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.InvokeAsync));
         // Settle harness and render metrics (map rendering slice 1).
         services.AddSingleton(sp => new McpTools.PerfHarnessServices(
@@ -2225,7 +2221,7 @@ public partial class App : Application
                         live, sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Sources.SourceDatasetService>().Find, Environment.GetEnvironmentVariable, sp.GetRequiredService<TimeProvider>()),
                     _ => null,
                 },
-                sp.GetRequiredService<TimeProvider>());
+                sp.GetOperationalTime());
         });
         services.AddSingleton(sp => new LibraryTreeViewModel(
             sp.GetRequiredService<EncDotNet.S100.Collections.Library.CollectionLibrary>(),
@@ -2293,7 +2289,7 @@ public partial class App : Application
             sp.GetRequiredService<Library.ILibraryLoader>(),
             sp.GetRequiredService<Library.ILibraryDownloader>(),
             sp.GetRequiredService<Library.DownloadLibraryItemsWorkflow>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             sp.GetRequiredService<ITimeFormatProvider>()));
         // Weather runs (#1395): Load latest run, pinning, and keeping loaded
         // weather up to date on its own.
@@ -2330,7 +2326,7 @@ public partial class App : Application
             sp.GetRequiredService<Library.OpenLibraryItemsWorkflow>(),
             sp.GetRequiredService<Library.DownloadLibraryItemsWorkflow>(),
             (sourceId, key) => sp.GetRequiredService<LibraryListViewModel>().Reveal(sourceId, key),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             // Always defers, even on the UI thread, so a burst of changes raises Changed once.
             UiThread.Post));
         services.AddSingleton<ILibraryTimeSource>(sp => sp.GetRequiredService<LibraryTimeSource>());
@@ -2744,7 +2740,7 @@ public partial class App : Application
             sp.GetRequiredService<DatasetsViewModel>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.INavigationalWarningSources>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             // The NEW distance filter measures from own ship while it is shown, and the active route (#997).
             ownShip: () =>
             {
@@ -2773,12 +2769,12 @@ public partial class App : Application
             new NavigationalWarningNewOptionsViewModel(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<ViewerSettings>(),
-                sp.GetRequiredService<TimeProvider>()),
+                sp.GetOperationalTime()),
             // #2050: the area filter; the watch areas need only the settings.
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaState>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.IViewTime>(),
             sp.GetService<ITimeFormatProvider>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetOperationalTime()));
         // The docks and activity tabs (#1203: split out of MainViewModel).
         services.AddSingleton(sp => new ShellLayoutViewModel(
             sp.GetRequiredService<ViewerSettings>(),
@@ -2821,7 +2817,7 @@ public partial class App : Application
             sp.GetRequiredService<IDatasetLoaderService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.ITimeFormatProvider>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.Post));
         services.AddSingleton(sp =>
         {
@@ -2830,7 +2826,7 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
                 sp.GetRequiredService<ViewerSettings>(),
                 sp.GetRequiredService<IDatasetLoaderService>(),
-                sp.GetRequiredService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 UiThread.Post,
                 sp.GetRequiredService<EcdisDisplayState>());
             drawing.Follow(sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ObjectInformationSelection>());
@@ -3294,7 +3290,7 @@ public partial class App : Application
                 SourceController = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
                 PositionInputs = sp.GetRequiredService<PositionInputService>(),
                 Notifications = sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
-                Time = sp.GetRequiredService<TimeProvider>(),
+                Time = sp.GetOperationalTime(),
             }));
         services.AddSingleton(sp => new OwnShipStatusViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
@@ -3303,7 +3299,7 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
             () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetOperationalTime()));
 
         static EncDotNet.S100.DataModel.GeoPosition ToGeo((double Latitude, double Longitude) p) => new(p.Latitude, p.Longitude);
     }

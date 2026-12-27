@@ -49,8 +49,7 @@ internal sealed partial class ViewerSettings
 
     /// <summary>
     /// When <see langword="true"/> (set from <c>--mcp-test-hooks</c>), the MCP
-    /// host registers test-only tools such as <c>set_test_clock</c>, and the
-    /// viewer's clock is an <see cref="Services.AdjustableTimeProvider"/>.
+    /// host registers test-only tools such as <c>set_test_clock</c>.
     /// Never persisted.
     /// </summary>
     [JsonIgnore]
