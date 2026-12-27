@@ -2350,6 +2350,7 @@ public partial class App : Application
         services.AddSingleton<EncDotNet.S100.Viewer.Services.PassageCheck.IRouteWeatherLimits>(sp =>
             sp.GetRequiredService<ViewerSettingsService>());
         services.AddSingleton<ResetApplicationDataWorkflow>();
+        services.AddSingleton(UiLanguages.Installed);
         services.AddSettingsPage<GeneralSettingsPageViewModel>();
         services.AddSettingsPage<AppearanceSettingsPageViewModel>();
         services.AddSettingsPage<ChartSettingsPageViewModel>();

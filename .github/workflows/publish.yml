@@ -253,6 +253,16 @@ jobs:
           BUNDLE_VERSION="${VERSION%%[-+]*}"
           plutil -replace CFBundleShortVersionString -string "$BUNDLE_VERSION" "$APP/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "$BUNDLE_VERSION" "$APP/Contents/Info.plist"
+          # Declare each language the UI is translated into, so macOS offers it
+          # for the app in System Settings and reports it as the app's language.
+          # The satellite assembly must be there, or the choice does nothing.
+          for f in src/EncDotNet.S100.Viewer/Resources/Strings.*.resx; do
+            [ -e "$f" ] || continue
+            LANGUAGE="$(basename "$f" .resx)"
+            LANGUAGE="${LANGUAGE#Strings.}"
+            test -f "$PUBLISH_DIR/$LANGUAGE/SoundCharts.resources.dll"
+            plutil -insert CFBundleLocalizations -string "$LANGUAGE" -append "$APP/Contents/Info.plist"
+          done
           # AppIcon.icns is referenced from Info.plist via CFBundleIconFile.
           cp src/EncDotNet.S100.Viewer/Branding/AppIcon.icns "$APP/Contents/Resources/"
           cp -a "$PUBLISH_DIR"/. "$APP/Contents/MacOS/"
