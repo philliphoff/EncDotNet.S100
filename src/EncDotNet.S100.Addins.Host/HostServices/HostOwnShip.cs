@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Addins.Host.HostServices;
@@ -45,8 +46,11 @@ public sealed record HostOwnShipFix
     /// <summary>Horizontal accuracy.</summary>
     public Length? HorizontalAccuracy { get; init; }
 
-    /// <summary>Whether the fix comes from the host's simulator rather than a position input.</summary>
-    public bool IsSimulated { get; init; }
+    /// <summary>
+    /// Whether the fix is real and current, made up (by the host's simulator or
+    /// a simulated input) or played back from a recording.
+    /// </summary>
+    public required DynamicSourceKind Kind { get; init; }
 
     /// <summary>Whether the input stopped sending and the fix is old.</summary>
     public bool IsStale { get; init; }

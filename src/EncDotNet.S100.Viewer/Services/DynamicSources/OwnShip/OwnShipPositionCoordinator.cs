@@ -82,6 +82,24 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     }
 
     /// <inheritdoc />
+    /// <remarks>Until a position input's first fix, <see cref="Current"/> is still the simulator's.</remarks>
+    public DynamicSourceKind Kind
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (!_isPositionInput || _lastPublishedLive is null)
+                {
+                    return DynamicSourceKind.Simulated;
+                }
+            }
+
+            return LiveFixKind ?? DynamicSourceKind.Live;
+        }
+    }
+
+    /// <inheritdoc />
     public bool IsPositionInput
     {
         get

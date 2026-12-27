@@ -17149,6 +17149,69 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_Timeout" xml:space="preserve">
     <value>The endpoint did not answer in time.</value>
   </data>
+  <data name="NotLive_Title" xml:space="preserve">
+    <value>Not happening now</value>
+  </data>
+  <data name="NotLive_NameFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="NotLive_ClockStopped" xml:space="preserve">
+    <value>Clock stopped</value>
+  </data>
+  <data name="NotLive_ClockRateFormat" xml:space="preserve">
+    <value>Clock at {0:0.##}×</value>
+  </data>
+  <data name="NotLive_ClockMoved" xml:space="preserve">
+    <value>Clock moved</value>
+  </data>
+  <data name="NotLive_AisSimulated" xml:space="preserve">
+    <value>AIS simulated</value>
+  </data>
+  <data name="NotLive_AisReplayed" xml:space="preserve">
+    <value>AIS recorded</value>
+  </data>
+  <data name="NotLive_OwnShipSimulated" xml:space="preserve">
+    <value>Own ship simulated</value>
+  </data>
+  <data name="NotLive_OwnShipReplayed" xml:space="preserve">
+    <value>Own ship recorded</value>
+  </data>
+  <data name="NotLive_SonarSimulated" xml:space="preserve">
+    <value>Sonar simulated</value>
+  </data>
+  <data name="NotLive_SonarReplayed" xml:space="preserve">
+    <value>Sonar recorded</value>
+  </data>
+  <data name="NotLive_ClockTitle" xml:space="preserve">
+    <value>Clock</value>
+  </data>
+  <data name="NotLive_ClockStoppedFormat" xml:space="preserve">
+    <value>Stopped at {0}</value>
+  </data>
+  <data name="NotLive_ClockRateDetailFormat" xml:space="preserve">
+    <value>Runs at {0:0.##}× the real speed</value>
+  </data>
+  <data name="NotLive_ClockMovedFormat" xml:space="preserve">
+    <value>Moved from the real time by {0}</value>
+  </data>
+  <data name="NotLive_ClockMovedSlightly" xml:space="preserve">
+    <value>Less than a minute from the real time</value>
+  </data>
+  <data name="NotLive_OwnShipTitle" xml:space="preserve">
+    <value>Own ship</value>
+  </data>
+  <data name="NotLive_AisTitleFormat" xml:space="preserve">
+    <value>AIS: {0}</value>
+  </data>
+  <data name="NotLive_OwnShipTitleFormat" xml:space="preserve">
+    <value>Own ship: {0}</value>
+  </data>
+  <data name="NotLive_SonarTitleFormat" xml:space="preserve">
+    <value>Sonar: {0}</value>
+  </data>
+  <data name="Tooltip_NotLive" xml:space="preserve">
+    <value>Vessels, own ship or depths on the map aren't what is happening now. Click to see why.</value>
+  </data>
   <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
     <value>{0} on the track</value>
     <comment>Title of a hazard finding. {0} is the kind of hazard, e.g. "Fishing facility".</comment>
