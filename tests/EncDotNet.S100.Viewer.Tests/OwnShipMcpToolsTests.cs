@@ -10,6 +10,7 @@ using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Tests.DynamicSources;
+using EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
 using ModelContextProtocol.Protocol;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -490,8 +491,9 @@ public sealed class OwnShipMcpToolsTests : IDisposable
             },
             LastLiveFixReceivedAt = now,
         };
+        var position = new StubOwnShipPositionProvider { Kind = DynamicSourceKind.Replayed };
         var services = new OwnShipMcpServices(
-            _ship, _ship, _ship, _routes, _follower, _vessel,
+            position, _ship, _ship, _routes, _follower, _vessel,
             () => _shown,
             shown => _shown = shown,
             () => _view,
@@ -529,6 +531,11 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         Assert.Equal("rtk_fixed", (string?)json["positionInput"]!["quality"]);
         Assert.Equal("Pi gpsd", (string?)json["positionInput"]!["providerName"]);
         Assert.Equal("slow", (string?)json["order"]);
+
+        // A simulated input is no more real than the helm.
+        position.Kind = DynamicSourceKind.Simulated;
+        Assert.True((await new GetOwnShipTool(services).InvokeAsync(Ct)).TryGetValue(out var made));
+        Assert.True(made!.IsSimulated);
 
         // Steering / moving while live position input is active returns a structured error.
         var setResult = await new SetOwnShipTool(services).InvokeAsync(new SetOwnShipRequest(Cog: 45.0), Ct);

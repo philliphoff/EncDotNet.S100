@@ -16,6 +16,18 @@ month. For package versions and release assets, see
   `PermitSignatureVerificationResult.TrustedRoot` is the root that a permit's
   signer chains to. See
   [Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets).
+- **SoundCharts says when the map isn't showing what happens now.** While the
+  operational clock is moved, paused or at another speed, or an AIS, position or
+  sonar source in use is simulated or a recording, every map shows **Not
+  happening now** and what isn't live. It also shows for own ship steered at the
+  helm. Click it for the reasons; it can't be dismissed. The new MCP tool
+  `get_live_status` returns the same state and lists the sources in use. Close
+  approach alerts, the Vessels panel, Traffic ahead and `get_own_ship` now also
+  treat a simulated position input as simulated. For add-ins, `host.ownship.v1`
+  has a new mode, `OWN_SHIP_FIX_MODE_REPLAYED`, and a simulated position input is
+  `OWN_SHIP_FIX_MODE_SIMULATED`. In the libraries, `HostOwnShipFix.Kind` (required)
+  replaces `IsSimulated`. See
+  [Know when the map isn't live](../src/EncDotNet.S100.Viewer/README.md#know-when-the-map-isnt-live).
 - **AIS and position inputs say when they aren't live.** In SoundCharts, a
   recording (`file://`) and a simulated input are marked in the lists of AIS and
   position inputs, and the MCP tool `get_own_ship` returns the position input's

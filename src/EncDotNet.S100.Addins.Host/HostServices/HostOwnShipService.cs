@@ -1,4 +1,5 @@
 using EncDotNet.S100.Addins.Protocol.Host.V1;
+using EncDotNet.S100.DynamicSources;
 using Grpc.Core;
 
 namespace EncDotNet.S100.Addins.Host.HostServices;
@@ -64,7 +65,12 @@ internal sealed class HostOwnShipService : OwnShip.OwnShipBase
             TimestampUnixMs = fix.Timestamp.ToUnixTimeMilliseconds(),
             Latitude = fix.Latitude,
             Longitude = fix.Longitude,
-            Mode = fix.IsSimulated ? OwnShipFixMode.Simulated : OwnShipFixMode.Live,
+            Mode = fix.Kind switch
+            {
+                DynamicSourceKind.Simulated => OwnShipFixMode.Simulated,
+                DynamicSourceKind.Replayed => OwnShipFixMode.Replayed,
+                _ => OwnShipFixMode.Live,
+            },
             SourceId = fix.SourceId ?? string.Empty,
             SourceName = fix.SourceName ?? string.Empty,
             IsStale = fix.IsStale,

@@ -115,7 +115,7 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Time = sp.GetOperationalTime(),
                     Notifications = sp.GetService<INotificationService>(),
                     Dispatch = UiThread.RunOrPost,
-                    IsOwnShipSimulatedProvider = () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true,
+                    IsOwnShipSimulatedProvider = () => sp.GetService<IOwnShipPositionProvider>()?.Kind is null or DynamicSourceKind.Simulated,
                     ShowOwnShip = () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
                     ShowInputs = () =>
                     {

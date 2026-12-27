@@ -377,6 +377,13 @@
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Top"
                                 Margin="0,4,0,0" />
+            <!-- "Not happening now" (#2236), under the scale bar of every map,
+                 clear of the zoom buttons. What sits below it moves down
+                 while it shows (NotLiveInset). -->
+            <views:NotLiveIndicatorView x:Name="NotLive"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Top"
+                                        Margin="60,40,60,0" />
             <!-- Map stamp (#713 B4): the view time over the map while the
                  Timeline tab is shown in the dock, so the map (and any
                  screenshot of it) says which time it shows; the Time HUD

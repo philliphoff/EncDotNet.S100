@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
@@ -57,7 +58,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
                 () => OpenVessels(sp),
                 () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
                 () => OpenWatch(sp, WatchPanelViewModel.AnchoredTab),
-                () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
+                () => sp.GetService<IOwnShipPositionProvider>()?.Kind is null or DynamicSourceKind.Simulated)));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
             sp.GetRequiredService<ITrafficAlertService>(),

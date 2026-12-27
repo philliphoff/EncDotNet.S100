@@ -230,7 +230,7 @@ internal sealed class RouteTrafficService : IDisposable
         var snapshot = new RouteTrafficSnapshot
         {
             EvaluatedAt = now,
-            IsOwnShipSimulated = subject is null && _ownShip.IsSimulated,
+            IsOwnShipSimulated = subject is null && _ownShip.Kind == DynamicSourceKind.Simulated,
             Departure = route.Departure,
             SubjectName = subject?.Name,
         };

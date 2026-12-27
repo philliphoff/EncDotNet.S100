@@ -27,6 +27,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 [JsonSerializable(typeof(NotificationListDto))]
 [JsonSerializable(typeof(DismissNotificationsDto))]
 [JsonSerializable(typeof(TestClockDto))]
+[JsonSerializable(typeof(LiveStatusDto))]
 [JsonSerializable(typeof(UiTreeSnapshot))]
 [JsonSerializable(typeof(UiElementSnapshot))]
 [JsonSerializable(typeof(RouteDetail))]

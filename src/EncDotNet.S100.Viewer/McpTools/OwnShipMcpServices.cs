@@ -116,7 +116,7 @@ internal sealed class OwnShipMcpServices
     public OwnShipStateDto Snapshot()
     {
         var isPositionInput = SourceController?.IsPositionInput == true;
-        var isSimulated = !isPositionInput && Provider.IsSimulated;
+        var isSimulated = Provider.Kind == DynamicSourceKind.Simulated;
         var fix = Provider.Current;
         var vessel = isPositionInput ? null : VesselLink.Status;
         var track = !isPositionInput && State.SteerBy == OwnShipSteerBy.Track ? State.Track : null;
@@ -304,7 +304,7 @@ internal sealed record OwnShipStateDto(
     [property: Description("Rate of turn now, degrees per minute; positive to starboard.")] double RateOfTurnDegPerMin,
     [property: Description("The route followed by Track, or null when steering by heading.")] OwnShipRouteDto? Route,
     [property: Description("The AIS vessel own ship started from or shadows, or null.")] OwnShipVesselDto? Vessel,
-    [property: Description("Whether own ship is currently simulated (true) rather than fed by a live position input (false).")] bool IsSimulated = true,
+    [property: Description("Whether own ship's position is made up: by the helm, or by a position input that is simulated. False for a live or recorded input; positionInput.kind tells those apart.")] bool IsSimulated = true,
     [property: Description("Live position input metadata when source is 'position_input', else null.")] OwnShipPositionInputDto? PositionInput = null);
 
 /// <summary>Live position input metadata reported on <see cref="OwnShipStateDto"/>.</summary>

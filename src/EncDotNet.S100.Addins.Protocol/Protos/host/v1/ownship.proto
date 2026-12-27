@@ -40,8 +40,11 @@ enum OwnShipFixMode {
   OWN_SHIP_FIX_MODE_UNSPECIFIED = 0;
   // From a position input: a receiver, a network source or an add-in.
   OWN_SHIP_FIX_MODE_LIVE = 1;
-  // From the host's simulator, or a vessel it shadows.
+  // Made up: from the host's simulator (also while it shadows an AIS vessel)
+  // or a position input that says it's simulated.
   OWN_SHIP_FIX_MODE_SIMULATED = 2;
+  // Played back: from a position input that replays a recording.
+  OWN_SHIP_FIX_MODE_REPLAYED = 3;
 }
 
 message OwnShipFix {

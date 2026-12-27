@@ -63,6 +63,9 @@ public sealed class PositionInputsTests
             Assert.True(coordinator.IsPositionInput);
             Assert.True(overlayEnabled);
             Assert.True(aggregate.IsStarted);
+
+            // Until the first fix own ship is still where the helm left it.
+            Assert.Equal(DynamicSourceKind.Simulated, coordinator.Kind);
             Assert.Equal("PositionInput", settings.OwnShipPositionSource);
 
             var liveFix = new PositionFix
@@ -90,6 +93,7 @@ public sealed class PositionInputsTests
             Assert.Equal(11, received.SatellitesInUse);
             Assert.Equal("gps-1", received.ProviderId);
             Assert.False(received.IsStale);
+            Assert.Equal(fakeSource.Metadata.Kind, coordinator.Kind);
 
             coordinator.UseSimulated();
 
