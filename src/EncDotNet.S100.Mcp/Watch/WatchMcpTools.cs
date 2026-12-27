@@ -9,19 +9,21 @@ using ModelContextProtocol.Server;
 namespace EncDotNet.S100.Mcp.Watch;
 
 /// <summary>
-/// The shore watch tools a host registers (#2051, shore watch design note
-/// P8): <c>list_watch_areas</c>, <c>add_watch_area</c>, <c>list_encounters</c>,
-/// <c>list_reports</c>, <c>answer_report</c>, <c>list_anchored</c> and
-/// <c>tag_vessel</c>, the same in every host that runs the
-/// <c>Tracking.Watch</c> monitors.
+/// The shore watch and chart compliance tools a host registers (#2051, #2221):
+/// <c>list_watch_areas</c>, <c>add_watch_area</c>, <c>list_encounters</c>,
+/// <c>list_reports</c>, <c>answer_report</c>, <c>list_anchored</c>,
+/// <c>tag_vessel</c>, <c>get_compliance_violations</c>,
+/// <c>list_compliance_zones</c> and <c>set_compliance_rules</c>, the same in
+/// every host that runs the <c>Tracking.Watch</c> monitors.
 /// </summary>
 public static class WatchMcpTools
 {
-    /// <summary>Creates the watch tools a host supports.</summary>
+    /// <summary>Creates the watch and compliance tools a host supports.</summary>
     /// <param name="watch">The host's shore watch; the area, encounter, report and anchor tools are left out when null.</param>
     /// <param name="tagging">The host's vessel tags; <c>tag_vessel</c> is left out when null.</param>
+    /// <param name="compliance">The host's chart compliance monitor; the compliance tools are left out when null.</param>
     /// <returns>The tools, in the <c>watch</c> toolset.</returns>
-    public static IReadOnlyList<McpServerTool> Create(IShoreWatch? watch, IVesselTagging? tagging)
+    public static IReadOnlyList<McpServerTool> Create(IShoreWatch? watch, IVesselTagging? tagging, IComplianceHost? compliance = null)
     {
         var tools = new List<McpServerTool>();
         if (watch is not null)
@@ -36,6 +38,13 @@ public static class WatchMcpTools
 
         if (tagging is not null)
             tools.Add(Create(new TagVesselTool(tagging)));
+
+        if (compliance is not null)
+        {
+            tools.Add(Create(new GetComplianceViolationsTool(compliance)));
+            tools.Add(Create(new ListComplianceZonesTool(compliance)));
+            tools.Add(Create(new SetComplianceRulesTool(compliance)));
+        }
 
         return McpToolsets.Assign(McpToolsets.Watch, tools);
     }
@@ -164,6 +173,94 @@ public static class WatchMcpTools
             "Sets a vessel's tags and note, as its tag editor does, kept by MMSI until they expire. With no tags and no note the "
             + "vessel is forgotten. Returns its tags, note, expiry and expiresAt, the tags made for this call (created) and every "
             + "tag there is (available). Automatic tags from AIS (dangerous cargo, deep draught, tow) aren't set here.");
+    }
+
+    /// <summary>Creates <c>get_compliance_violations</c>.</summary>
+    /// <param name="inner">The tool.</param>
+    public static McpServerTool Create(GetComplianceViolationsTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("Scope filter: 'all' (default), 'watch_areas' (only violations inside a watch area), or 'fleet' (only fleet vessels).")] string? scope = null,
+            [Description("Filter to violations for vessels belonging to this fleet id.")] string? fleetId = null,
+            [Description("Filter to violations occurring inside this watch area id.")] string? watchAreaId = null,
+            [Description("Filter to a specific rule: 'tss_wrong_way', 'tss_oblique_crossing', 'separation_zone', 'speed_limit', 'entry_prohibited', 'entry_restricted', 'anchoring_prohibited', 'fishing_prohibited', 'restricted_area', 'navigational_warning', or 'dimension_limit'.")] string? ruleKind = null,
+            [Description("Minimum severity: 'caution', 'warning', or 'critical'. Omit for all severities.")] string? minSeverity = null,
+            CancellationToken ct = default) =>
+            McpToolDispatch.DispatchAsync(() => inner.InvokeAsync(scope, fleetId, watchAreaId, ruleKind, minSeverity, ct));
+        return Tool(del, GetComplianceViolationsTool.Name,
+            "Lists active chart-driven compliance violations (COLREGs TSS lanes and separation zones, speed limits, prohibited or "
+            + "restricted areas, anchoring/fishing prohibitions, dimension limits, and active S-124 navigational warnings), worst "
+            + "severity first. Filterable by scope ('all', 'watch_areas', 'fleet'), fleetId, watchAreaId, ruleKind, and minSeverity. "
+            + "Returns the matching violations, counts, and the currently active rule summary. Read-only.");
+    }
+
+    /// <summary>Creates <c>list_compliance_zones</c>.</summary>
+    /// <param name="inner">The tool.</param>
+    public static McpServerTool Create(ListComplianceZonesTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("Optional WGS-84 bounding box formatted as 'south,west,north,east'.")] string? bbox = null,
+            [Description("Optional zone kind filter: 'tss_lane', 'separation_zone', 'tss_crossing', 'tss_roundabout', 'precautionary_area', 'inshore_traffic_zone', 'restricted_area', 'speed_zone', 'mpa', or 'navigational_warning'.")] string? kind = null,
+            [Description("Optional ISO-8601 UTC timestamp to filter zones by temporal validity (fixed/periodic date ranges and S-124 warning withdrawal).")] string? inForceAt = null,
+            [Description("Maximum number of zones to return (default 100, capped at 500).")] int? maxResults = null,
+            CancellationToken ct = default) =>
+            McpToolDispatch.DispatchAsync(() => inner.InvokeAsync(bbox, kind, inForceAt, maxResults, ct));
+        return Tool(del, ListComplianceZonesTool.Name,
+            "Lists chart-driven compliance zones extracted from the loaded S-101, S-122 (MPA), and S-124 (navigational warning) "
+            + "datasets: TSS lanes (with orientation and omnidirectional flag), separation zones, speed zones and charted vessel "
+            + "speed limits, restricted areas, MPAs, and active navigational warnings. Works even when no AIS feeds are active. "
+            + "Filterable by bbox ('south,west,north,east'), kind, inForceAt (ISO-8601), and maxResults. Read-only.");
+    }
+
+    /// <summary>Creates <c>set_compliance_rules</c>.</summary>
+    /// <param name="inner">The tool.</param>
+    public static McpServerTool Create(SetComplianceRulesTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("Master enable/disable switch for compliance monitoring; omit to keep current.")] bool? enabled = null,
+            [Description("Enable or disable TSS wrong-way alerts (COLREGs Rule 10(b)); omit to keep current.")] bool? tssWrongWay = null,
+            [Description("Enable or disable TSS oblique-crossing alerts (COLREGs Rule 10(c)); omit to keep current.")] bool? tssObliqueCrossing = null,
+            [Description("Enable or disable separation zone incursion alerts (COLREGs Rule 10(e)); omit to keep current.")] bool? separationZone = null,
+            [Description("Enable or disable speed limit alerts; omit to keep current.")] bool? speedLimit = null,
+            [Description("Enable or disable entry-prohibited alerts; omit to keep current.")] bool? entryProhibited = null,
+            [Description("Enable or disable entry-restricted (S-100 restriction=8) alerts; omit to keep current.")] bool? entryRestricted = null,
+            [Description("Enable or disable anchoring/stopping prohibited alerts; omit to keep current.")] bool? anchoringProhibited = null,
+            [Description("Enable or disable fishing/trawling prohibited alerts; omit to keep current.")] bool? fishingProhibited = null,
+            [Description("Enable or disable S-124 navigational warning alerts; omit to keep current.")] bool? navigationalWarning = null,
+            [Description("Enable or disable dimension limit (draught/length) alerts; omit to keep current.")] bool? dimensionLimit = null,
+            [Description("Additive speed margin above a zone's limit before alerting, knots (non-negative); omit to keep current.")] double? speedLimitMarginKnots = null,
+            [Description("Optional default speed limit for speed-restricted MPAs without a numeric limit, knots (non-negative); omit to keep current.")] double? defaultMpaSpeedLimitKnots = null,
+            [Description("True to clear defaultMpaSpeedLimitKnots back to null.")] bool? clearDefaultMpaSpeedLimit = null,
+            [Description("True to raise caution alerts for non-closure S-124 warnings; omit to keep current.")] bool? alertCautionWarnings = null,
+            [Description("True to exempt service craft (AIS ship types 50-58) from TSS and separation-zone rules; omit to keep current.")] bool? exemptServiceCraft = null,
+            CancellationToken ct = default) =>
+            McpToolDispatch.DispatchAsync(() => inner.InvokeAsync(
+                new SetComplianceRulesRequest
+                {
+                    Enabled = enabled,
+                    TssWrongWay = tssWrongWay,
+                    TssObliqueCrossing = tssObliqueCrossing,
+                    SeparationZone = separationZone,
+                    SpeedLimit = speedLimit,
+                    EntryProhibited = entryProhibited,
+                    EntryRestricted = entryRestricted,
+                    AnchoringProhibited = anchoringProhibited,
+                    FishingProhibited = fishingProhibited,
+                    NavigationalWarning = navigationalWarning,
+                    DimensionLimit = dimensionLimit,
+                    SpeedLimitMarginKnots = speedLimitMarginKnots,
+                    DefaultMpaSpeedLimitKnots = defaultMpaSpeedLimitKnots,
+                    ClearDefaultMpaSpeedLimit = clearDefaultMpaSpeedLimit,
+                    AlertCautionWarnings = alertCautionWarnings,
+                    ExemptServiceCraft = exemptServiceCraft,
+                },
+                ct));
+        return Tool(del, SetComplianceRulesTool.Name,
+            "Updates chart-driven compliance monitoring rules, tolerances, and exemptions. Only the supplied fields change; "
+            + "omitted fields keep their current values. Returns the resulting compliance rule configuration.");
     }
 
     private static InvalidArgument? ReadRing(JsonElement? polygon, out IReadOnlyList<GeoPosition>? ring)

@@ -1,8 +1,13 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Watch;
+using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Mcp;
 using EncDotNet.S100.Mcp.Tools.Watch;
 using EncDotNet.S100.Mcp.Watch;
+using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Resources;
@@ -12,25 +17,28 @@ using ModelContextProtocol.Server;
 
 namespace EncDotNet.S100.Viewer.McpTools.Groups;
 
-/// <summary>The shore watch tools (#2051): the Watch panel's areas, encounters, reports and anchored vessels, and vessel tags.</summary>
+/// <summary>The shore watch and chart compliance tools (#2051, #2221): the Watch panel's areas, encounters, reports, anchored vessels, vessel tags, compliance zones and violations.</summary>
 internal sealed class WatchMcpToolGroup : IViewerMcpToolGroup
 {
     private readonly IShoreWatch _watch;
     private readonly IVesselTagging _tagging;
+    private readonly IComplianceHost? _compliance;
 
-    public WatchMcpToolGroup(IShoreWatch watch, IVesselTagging tagging)
+    public WatchMcpToolGroup(IShoreWatch watch, IVesselTagging tagging, IComplianceHost? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(watch);
         ArgumentNullException.ThrowIfNull(tagging);
         _watch = watch;
         _tagging = tagging;
+        _compliance = compliance;
     }
 
     /// <inheritdoc />
     public string Toolset => McpToolsets.Watch;
 
     /// <inheritdoc />
-    public IEnumerable<McpServerTool> CreateTools() => McpToolsets.AssignDefault(Toolset, WatchMcpTools.Create(_watch, _tagging));
+    public IEnumerable<McpServerTool> CreateTools() =>
+        McpToolsets.AssignDefault(Toolset, WatchMcpTools.Create(_watch, _tagging, _compliance));
 }
 
 /// <summary>
@@ -249,4 +257,287 @@ internal sealed class ViewerVesselTagging : IVesselTagging
 
     private static VesselTagInfo Info(VesselTagDefinition definition) =>
         new(definition.Id, definition.Name, definition.Id.StartsWith("custom:", StringComparison.Ordinal));
+}
+
+/// <summary>
+/// SoundCharts' chart compliance host for the MCP compliance tools (#2221),
+/// backed by <see cref="IDatasetCatalog"/> (<see cref="ChartComplianceZoneSource"/>),
+/// <see cref="ComplianceMonitor"/>, <see cref="AisLayerSession"/>,
+/// <see cref="FleetState"/>, and <see cref="WatchAreaState"/>.
+/// </summary>
+/// <remarks>
+/// Integration note: when merged with #2220 (Viewer <c>WatchComplianceService</c> /
+/// <c>IWatchCompliance</c>), this host will delegate directly to <c>IWatchCompliance</c>
+/// so MCP rule changes and active violations share the live Watch panel service state.
+/// </remarks>
+internal sealed class ViewerComplianceHost : IComplianceHost
+{
+    private const string AisPrefix = "ais:";
+
+    private readonly IDatasetCatalog _catalog;
+    private readonly AisLayerSession _ais;
+    private readonly FleetState _fleets;
+    private readonly WatchAreaState _areas;
+    private readonly TimeProvider _time;
+    private readonly ComplianceMonitor _monitor = new();
+    private readonly Lock _gate = new();
+
+    private IReadOnlyList<LoadedDataset>? _cachedDatasets;
+    private ChartComplianceZoneSource? _cachedSource;
+    private bool _enabled = true;
+    private ComplianceOptions _options = ComplianceOptions.Default;
+
+    /// <summary>Creates the Viewer compliance host.</summary>
+    /// <param name="catalog">Loaded dataset catalog.</param>
+    /// <param name="ais">Active AIS layer session.</param>
+    /// <param name="fleets">Managed fleet state for vessel profiles and fleet memberships.</param>
+    /// <param name="areas">Watch areas for location enrichment.</param>
+    /// <param name="time">Clock; defaults to <see cref="TimeProvider.System"/>.</param>
+    public ViewerComplianceHost(
+        IDatasetCatalog catalog,
+        AisLayerSession ais,
+        FleetState fleets,
+        WatchAreaState areas,
+        TimeProvider? time = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(ais);
+        ArgumentNullException.ThrowIfNull(fleets);
+        ArgumentNullException.ThrowIfNull(areas);
+        _catalog = catalog;
+        _ais = ais;
+        _fleets = fleets;
+        _areas = areas;
+        _time = time ?? TimeProvider.System;
+    }
+
+    /// <inheritdoc />
+    public Task<ComplianceHostSnapshot> ReadAsync(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var now = _time.GetUtcNow();
+
+        bool enabled;
+        ComplianceOptions options;
+        lock (_gate)
+        {
+            enabled = _enabled;
+            options = _options;
+        }
+
+        if (!enabled)
+        {
+            return Task.FromResult(new ComplianceHostSnapshot
+            {
+                Time = now,
+                Enabled = false,
+                Options = options,
+                Violations = [],
+            });
+        }
+
+        var source = GetZoneSource();
+        var zones = source.GetZones(now);
+        var areas = _areas.Current.Areas;
+        var (vessels, names) = CollectVessels();
+
+        IReadOnlyList<ComplianceViolation> violations;
+        lock (_gate)
+        {
+            if (!_enabled)
+            {
+                return Task.FromResult(new ComplianceHostSnapshot
+                {
+                    Time = now,
+                    Enabled = false,
+                    Options = _options,
+                    Violations = [],
+                });
+            }
+
+            _monitor.Zones = zones;
+            _monitor.Areas = areas;
+            _monitor.Options = _options;
+            violations = _monitor.Update(now, vessels);
+            options = _options;
+        }
+
+        return Task.FromResult(new ComplianceHostSnapshot
+        {
+            Time = now,
+            Enabled = true,
+            Options = options,
+            Violations = violations,
+            VesselNames = names,
+        });
+    }
+
+    /// <inheritdoc />
+    public Task<ComplianceZoneSet> GetZonesAsync(BoundingBox? extent = null, DateTimeOffset? at = null, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        var source = GetZoneSource();
+        var zones = extent is not null ? source.GetZones(extent, at) : source.GetZones(at);
+        return Task.FromResult(zones);
+    }
+
+    /// <inheritdoc />
+    public Task<ComplianceRuleConfig> SetRulesAsync(bool enabled, ComplianceOptions options, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(options);
+        lock (_gate)
+        {
+            _enabled = enabled;
+            _options = options;
+            _monitor.Options = enabled ? options : options with { EnabledRules = ComplianceRuleKind.None };
+            if (!enabled)
+            {
+                _monitor.Clear();
+            }
+
+            return Task.FromResult(new ComplianceRuleConfig(_enabled, _options));
+        }
+    }
+
+    private ChartComplianceZoneSource GetZoneSource()
+    {
+        var current = _catalog.Datasets;
+        lock (_gate)
+        {
+            if (_cachedSource is not null && SameDatasets(_cachedDatasets, current))
+            {
+                return _cachedSource;
+            }
+
+            var snapshot = current.ToArray();
+            var compiled = ChartComplianceZoneSource.FromDatasets(snapshot);
+            _cachedDatasets = snapshot;
+            _cachedSource = compiled;
+            return compiled;
+        }
+    }
+
+    private (IReadOnlyList<ComplianceVessel> Vessels, IReadOnlyDictionary<TargetId, string> Names) CollectVessels()
+    {
+        if (_ais.Current is not { } ais)
+        {
+            return ([], new Dictionary<TargetId, string>());
+        }
+
+        var staticByMmsi = new Dictionary<uint, AisStaticVoyageData>();
+        foreach (var data in ais.GetStaticVoyageData())
+        {
+            staticByMmsi[data.Mmsi] = data;
+        }
+
+        var navStatusById = new Dictionary<TargetId, AisNavigationStatus>();
+        foreach (var reported in ais.GetReportedVessels())
+        {
+            if (reported.NavigationStatus is { } status)
+            {
+                navStatusById[reported.Vessel.Id] = status;
+            }
+        }
+
+        var targets = ais.Tracker.GetSnapshot();
+        var vessels = new List<ComplianceVessel>(targets.Count);
+        var names = new Dictionary<TargetId, string>();
+
+        foreach (var target in targets)
+        {
+            if (target.LifecycleState == TargetLifecycleState.Silent)
+            {
+                continue;
+            }
+
+            AisStaticVoyageData? staticData = null;
+            Tracking.Fleet.VesselProfile? profile = null;
+            IReadOnlyList<string> fleetIds = [];
+            if (TryParseMmsi(target.Id, out var mmsi))
+            {
+                staticByMmsi.TryGetValue(mmsi, out staticData);
+                profile = _fleets.FindProfile(mmsi);
+                var memberships = _fleets.GetFleetMemberships(mmsi);
+                if (memberships.Count > 0)
+                {
+                    fleetIds = [.. memberships.Select(f => f.Id)];
+                }
+            }
+
+            var vesselName = !string.IsNullOrWhiteSpace(staticData?.VesselName)
+                ? staticData.VesselName.Trim()
+                : !string.IsNullOrWhiteSpace(profile?.Name)
+                    ? profile.Name.Trim()
+                    : null;
+            if (!string.IsNullOrWhiteSpace(vesselName))
+            {
+                names[target.Id] = vesselName;
+            }
+
+            int? navStatus = navStatusById.TryGetValue(target.Id, out var status) ? (int)status : null;
+            var draught = staticData?.DraughtMetres is > 0 and var d && double.IsFinite(d)
+                ? Depth.FromMetres(d)
+                : profile?.Draft;
+            var length = staticData?.Dimensions is { LengthMetres: > 0 } dimsLen
+                ? Length.FromMetres(dimsLen.LengthMetres)
+                : profile?.Length;
+            var beam = staticData?.Dimensions is { BeamMetres: > 0 } dimsBeam
+                ? Length.FromMetres(dimsBeam.BeamMetres)
+                : profile?.Beam;
+            int? shipType = staticData is { ShipType: not AisShipType.NotAvailable } ? (int)staticData.ShipType : null;
+
+            vessels.Add(new ComplianceVessel
+            {
+                Id = target.Id,
+                Name = vesselName,
+                Position = target.LastPosition,
+                ReportedAt = target.LastObserved,
+                SpeedOverGround = target.SpeedOverGround,
+                CourseOverGround = target.CourseOverGround,
+                Heading = target.Heading,
+                Draught = draught,
+                Beam = beam,
+                Length = length,
+                ShipType = shipType,
+                NavigationStatus = navStatus,
+                IsAnchored = navStatus == (int)AisNavigationStatus.AtAnchor,
+                IsStopped = target.IsStationary
+                    || navStatus is (int)AisNavigationStatus.Moored or (int)AisNavigationStatus.Aground
+                    || target.SpeedOverGround is { TotalKnots: < 0.3 },
+                FleetIds = fleetIds,
+            });
+        }
+
+        return (vessels, names);
+    }
+
+    private static bool SameDatasets(IReadOnlyList<LoadedDataset>? previous, IReadOnlyList<LoadedDataset> current)
+    {
+        if (previous is null || previous.Count != current.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < current.Count; i++)
+        {
+            if (!ReferenceEquals(previous[i], current[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryParseMmsi(TargetId id, out uint mmsi)
+    {
+        if (id.Value.StartsWith(AisPrefix, StringComparison.Ordinal))
+        {
+            return uint.TryParse(id.Value.AsSpan(AisPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out mmsi);
+        }
+
+        mmsi = 0;
+        return false;
+    }
 }

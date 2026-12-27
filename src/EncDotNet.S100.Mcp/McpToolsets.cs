@@ -47,7 +47,7 @@ public static class McpToolsets
     /// <summary>SoundCharts' navigational warnings panel and display.</summary>
     public const string Warnings = "warnings";
 
-    /// <summary>The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags.</summary>
+    /// <summary>The shore watch and chart compliance: watch areas, encounters, reports, anchored vessels, vessel tags, compliance zones and violations.</summary>
     public const string Watch = "watch";
 
     /// <summary>Fleets of vessels: their AIS status, their voyages and what lies ahead of them.</summary>
@@ -85,7 +85,7 @@ public static class McpToolsets
         new(Tides, "Tide and current stations and their predictions."),
         new(Library, "The Library: sources, items, downloads and SECOM services."),
         new(Warnings, "SoundCharts' navigational warnings panel and display."),
-        new(Watch, "The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags."),
+        new(Watch, "The shore watch and chart compliance: watch areas, encounters, reports, anchored vessels, vessel tags, compliance zones and violations."),
         new(Fleet, "Fleets of vessels: their AIS status, their voyages and what lies ahead of them."),
         new(Display, "SoundCharts' display settings: weather, bathymetry, AML, tides, depth basis, display combinations, legend, chart reference."),
         new(Map, "SoundCharts' map: viewport, pick, timeline, dataset state, notifications, own ship, live sonar, measure, range/bearing."),

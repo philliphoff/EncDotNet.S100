@@ -77,6 +77,9 @@ public class McpToolsetsTests
         ["answer_report"] = McpToolsets.Watch,
         ["list_anchored"] = McpToolsets.Watch,
         ["tag_vessel"] = McpToolsets.Watch,
+        ["get_compliance_violations"] = McpToolsets.Watch,
+        ["list_compliance_zones"] = McpToolsets.Watch,
+        ["set_compliance_rules"] = McpToolsets.Watch,
         ["list_fleets"] = McpToolsets.Fleet,
         ["upsert_fleet"] = McpToolsets.Fleet,
         ["add_fleet_vessel"] = McpToolsets.Fleet,
@@ -217,7 +220,7 @@ public class McpToolsetsTests
                 Null<ISecomIdentityReferences>()))
             .Concat(TideMcpTools.Create(Null<ITideCatalogueSource>(), TimeProvider.System))
             .Concat(FleetMcpTools.Create(Null<IFleetHost>()))
-            .Concat(WatchMcpTools.Create(Null<IShoreWatch>(), Null<IVesselTagging>()))
+            .Concat(WatchMcpTools.Create(Null<IShoreWatch>(), Null<IVesselTagging>(), Null<IComplianceHost>()))
             .Concat(SonarMcpTools.Create(Null<ILiveSonar>()));
     }
 

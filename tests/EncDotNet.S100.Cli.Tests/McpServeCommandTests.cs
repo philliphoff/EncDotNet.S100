@@ -31,12 +31,14 @@ public sealed class McpServeCommandTests
         "describe_feature",
         "describe_feature_type",
         "describe_library_item",
+        "get_compliance_violations",
         "get_fleet_alerts",
         "get_fleet_status",
         "get_navigability_grid",
         "get_voyage_status",
         "identify_features",
         "library_action",
+        "list_compliance_zones",
         "list_data_sources",
         "list_datasets",
         "list_fleets",
@@ -60,6 +62,7 @@ public sealed class McpServeCommandTests
         "sample_cross_section",
         "search_features",
         "set_catalogue_version",
+        "set_compliance_rules",
         "set_display_category",
         "set_display_mode",
         "set_library_source_options",
@@ -110,6 +113,65 @@ public sealed class McpServeCommandTests
         var text = result.Content.OfType<TextContentBlock>().FirstOrDefault()?.Text ?? string.Empty;
         // FileDatasetCatalog derives a positional dataset's id from its file name.
         Assert.Contains("navwarn_surface.gml", text);
+    }
+
+    [Fact]
+    public async Task Serve_exposes_compliance_zones_rules_and_violations_without_ais()
+    {
+        var host = HostPath();
+        var dataset = FixturePath(Path.Combine("S124", "navwarn_drawing_parts.gml"));
+        Assert.SkipUnless(File.Exists(host), $"CLI host not found: {host}");
+        Assert.SkipUnless(File.Exists(dataset), $"Fixture not found: {dataset}");
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var transport = new StdioClientTransport(new StdioClientTransportOptions
+        {
+            Name = "s100-mcp-serve-compliance",
+            Command = host,
+            Arguments = ["mcp", "serve", dataset, "--toolsets", "watch"],
+        });
+
+        await using var client = await McpClient.CreateAsync(transport, cancellationToken: cts.Token);
+
+        var zones = await client.CallToolAsync(
+            "list_compliance_zones",
+            new Dictionary<string, object?>
+            {
+                ["kind"] = "navigational_warning",
+                ["inForceAt"] = "2026-10-27T00:00:00Z",
+            },
+            cancellationToken: cts.Token);
+        Assert.False(zones.IsError ?? false, "list_compliance_zones returned an error.");
+        using (var zonesDoc = System.Text.Json.JsonDocument.Parse(zones.Content.OfType<TextContentBlock>().First().Text))
+        {
+            Assert.Equal(1, zonesDoc.RootElement.GetProperty("count").GetInt32());
+            var firstZone = zonesDoc.RootElement.GetProperty("zones")[0];
+            Assert.Equal("navigational_warning", firstZone.GetProperty("kind").GetString());
+            Assert.Equal("S-124", firstZone.GetProperty("sourceProduct").GetString());
+            Assert.Equal("NAVAREA X 120/26", firstZone.GetProperty("warningLabel").GetString());
+        }
+
+        var rules = await client.CallToolAsync(
+            "set_compliance_rules",
+            new Dictionary<string, object?> { ["entryRestricted"] = true, ["speedLimitMarginKnots"] = 1.0 },
+            cancellationToken: cts.Token);
+        Assert.False(rules.IsError ?? false, "set_compliance_rules returned an error.");
+        using (var rulesDoc = System.Text.Json.JsonDocument.Parse(rules.Content.OfType<TextContentBlock>().First().Text))
+        {
+            Assert.True(rulesDoc.RootElement.GetProperty("entryRestricted").GetBoolean());
+            Assert.Equal(1.0, rulesDoc.RootElement.GetProperty("speedLimitMarginKnots").GetDouble(), 3);
+        }
+
+        var violations = await client.CallToolAsync(
+            "get_compliance_violations",
+            new Dictionary<string, object?>(),
+            cancellationToken: cts.Token);
+        Assert.False(violations.IsError ?? false, "get_compliance_violations returned an error.");
+        using (var violationsDoc = System.Text.Json.JsonDocument.Parse(violations.Content.OfType<TextContentBlock>().First().Text))
+        {
+            Assert.Equal(0, violationsDoc.RootElement.GetProperty("count").GetInt32());
+            Assert.True(violationsDoc.RootElement.GetProperty("rules").GetProperty("entryRestricted").GetBoolean());
+        }
     }
 
     [Fact]
