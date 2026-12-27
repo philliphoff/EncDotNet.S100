@@ -55,6 +55,11 @@ When modifying viewer code:
   fails because you renamed, removed or changed a string, run
   `dotnet run --project tools/EncDotNet.S100.Translations -- prune --language <TAG>`:
   English is shown until it's translated again.
+- **Mark safety-relevant text.** Start the `<comment>` with `Safety:` when a
+  wrong translation could make the water, traffic or data seem safer, newer or
+  more complete than it is, or change the meaning of an alert, a direction, a
+  datum or a safety setting. A person should approve those translations; until
+  then the machine translation is shown.
 - To see what a translation would do to new UI, run the viewer with
   `--pseudo-language`: plain English text isn't localizable, and text without
   its closing bracket is cut off.

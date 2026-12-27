@@ -21,7 +21,7 @@ internal sealed record SourceText(
     private const string OneSuffix = "_one";
     private const string OtherSuffix = "_other";
 
-    /// <summary>Whether a wrong translation could endanger a vessel, so it is shown only once a person approved it.</summary>
+    /// <summary>Whether a wrong translation could endanger a vessel, so a person should approve it. A machine translation is shown until then.</summary>
     public bool IsSafety => Comment?.TrimStart().StartsWith(SafetyMark, StringComparison.Ordinal) == true;
 
     /// <summary>The entries a translation of <paramref name="english"/> has.</summary>
@@ -55,7 +55,7 @@ internal sealed record SourceText(
     private static SourceText Plural(string name, string category, ResourceEntry one, ResourceEntry other, PluralForms forms)
     {
         var source = category == "one" ? one : other;
-        // The note may be on either form, and both forms are as critical.
+        // The note may be on either form, and both forms are as safety-relevant.
         var comment = new[] { source.Comment, one.Comment, other.Comment }
             .OfType<string>()
             .OrderByDescending(c => c.TrimStart().StartsWith(SafetyMark, StringComparison.Ordinal))

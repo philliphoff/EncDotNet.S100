@@ -45,8 +45,8 @@ jobs:
 
       - name: Check translations
         # Fails on translations that would show wrong text or throw: orphaned
-        # keys, placeholders unlike the English, safety wording nobody has
-        # approved. Missing and outdated ones are only counted in the summary.
+        # keys, placeholders unlike the English. Missing and outdated ones, and
+        # safety wording nobody has approved, are only counted in the summary.
         # It never translates, so it needs no secrets and runs on forks.
         run: >
           dotnet run --no-build --configuration Release
