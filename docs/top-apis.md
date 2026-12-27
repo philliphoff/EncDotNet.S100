@@ -57,8 +57,9 @@ or more control over the pipeline.
 - `DatasetPipelineFactory`: detect a file's product specification and create
   its `IDatasetProcessor`, including S-101 and S-57 update application.
 - `ExchangeSetLoader`: load every dataset in an exchange set.
-- `CatalogRouteCheckSources` and `RouteCheckSourceCache`: build and cache the
-  `RouteCheckSources` bundle for route planning and route checks.
+- `CatalogRouteCheckSources`, `RouteCheckSourceCache` and `FleetPassages`:
+  build and cache the `RouteCheckSources` bundle for route planning and route
+  checks, and slice a fleet vessel's remaining passage with its profile limits.
 - `SourceRegistry`, `S100Sources` (`OpenWaters`, `AisStream`,
   `NdbcObservations`, `NmeaWeather`) and `DynamicSourceProcessor`: register live sources and host
   them as dataset processors.
@@ -141,10 +142,12 @@ See [Custom catalogues and validation](catalogues-and-validation.md).
   lanes, and surgically repair existing routes. See
   [Route planning and navigability](route-planning.md).
 - `RouteChecker`, `ChartCheck`, `AreaCheck`, `WarningCheck`, `ClearanceCheck`,
-  `WeatherCheck` and `TimingCheck` (`EncDotNet.S100.Navigation`): check a
-  `PassagePlan` against loaded datasets, tides and weather. See
-  [How a route check works](how-a-route-check-works.md) and
-  [Route checks and under-keel clearance](route-checks.md).
+  `WeatherCheck`, `TimingCheck`, `VoyageRiskEvaluator` and `VoyageRiskDelta`
+  (`EncDotNet.S100.Navigation`): check a `PassagePlan` against loaded datasets,
+  tides and weather, and continuously diff underway passage risks. See
+  [How a route check works](how-a-route-check-works.md),
+  [Route checks and under-keel clearance](route-checks.md) and
+  [Fleet and voyage monitoring](fleet-monitoring.md).
 - `WaterLevelSnapshot`, `WaterLevelPeriodMinimum`, `WaterLevelPeriodMaximum`
   and `ClearanceDatumCheck` (`EncDotNet.S100.Navigation`): instant and period
   water-level fields (`IWaterLevelField`) and vertical-clearance adjustments
@@ -165,6 +168,11 @@ See [Custom catalogues and validation](catalogues-and-validation.md).
   `EncounterThresholds` and `EncounterAlertTracker` (`EncDotNet.S100.Tracking`):
   source-agnostic multi-feed target fusion, past-track history, WGS-84 dead
   reckoning and CPA/TCPA/BCR/COLREGs encounter analysis.
+- `FleetMonitor`, `FleetDefinition`, `VesselProfile`, `ImoNumber`, `VesselKey`,
+  `VoyageMonitor`, `VoyageAssignment`, `FleetAlertMonitor` and
+  `FleetAlertOptions` (`EncDotNet.S100.Tracking`): IMO-primary fleet rosters,
+  MMSI auto-binding and reflagging, voyage adherence with Schmitt-trigger
+  hysteresis, and proactive fleet and voyage alerts.
 - `OpenWatersMessageSource` and `OpenWatersOptions`
   (`EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters`): WebSocket driver
   for the Open Waters AIS stream, which needs no key.
@@ -175,6 +183,9 @@ See [Custom catalogues and validation](catalogues-and-validation.md).
 - `GrpcAisMessageSource` and `AisEndpointProbe` (`EncDotNet.S100.Addins.Ais`),
   with `AddinDiscovery`, `AddinHostManager` and `OutOfProcAddinHost`
   (`EncDotNet.S100.Addins.Host`): out-of-process and remote gRPC AIS add-ins.
+- `AddinFleetFeed` (`EncDotNet.S100.Addins.Fleet`): synchronise read-only
+  fleets, vessel profiles and voyage assignments from `fleet.provider.v1`
+  add-ins or remote HTTPS endpoints.
 - `GrpcSonarSource` and `SonarEndpointProbe` (`EncDotNet.S100.Addins.Sonar`):
   the same for a sonar's pings.
 - `NdbcObservationSource` (`EncDotNet.S100.DynamicSources.Ndbc`),
@@ -182,7 +193,8 @@ See [Custom catalogues and validation](catalogues-and-validation.md).
   (`EncDotNet.S100.Nmea`): live buoy observations and NMEA 0183 instrument
   streams.
 
-See [AIS vessel tracking](ais-tracking.md).
+See [AIS vessel tracking](ais-tracking.md) and
+[Fleet and voyage monitoring](fleet-monitoring.md).
 
 ## Renderers
 
