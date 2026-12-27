@@ -81,6 +81,8 @@ public class McpToolsetsTests
         ["upsert_fleet"] = McpToolsets.Fleet,
         ["add_fleet_vessel"] = McpToolsets.Fleet,
         ["get_fleet_status"] = McpToolsets.Fleet,
+        ["get_fleet_alerts"] = McpToolsets.Fleet,
+        ["acknowledge_fleet_alert"] = McpToolsets.Fleet,
         ["assign_voyage"] = McpToolsets.Fleet,
         ["get_voyage_status"] = McpToolsets.Fleet,
         ["check_fleet_risks"] = McpToolsets.Fleet,
