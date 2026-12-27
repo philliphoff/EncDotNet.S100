@@ -144,6 +144,12 @@ namespace EncDotNet.S100.Addins.Sdk
         public bool IsValid { get; }
         public TOptions Value { get; }
     }
+    public enum AddinSourceKind
+    {
+        Live = 0,
+        Simulated = 1,
+        Replayed = 2,
+    }
     public enum AddinTransport
     {
         UnixSocket = 0,

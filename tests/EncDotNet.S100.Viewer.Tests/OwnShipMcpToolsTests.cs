@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.McpTools;
@@ -470,6 +471,7 @@ public sealed class OwnShipMcpToolsTests : IDisposable
             HasConfiguredProviders = true,
             ActiveProviderId = "gpsd",
             ActiveProviderName = "Pi gpsd",
+            LiveFixKind = DynamicSourceKind.Replayed,
             ConnectionState = PositionConnectionState.Connected,
             IsLiveFixStale = false,
             LastLiveFix = new PositionFix
@@ -509,6 +511,7 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         Assert.NotNull(state.PositionInput);
         Assert.Equal("gpsd", state.PositionInput!.ProviderId);
         Assert.Equal("Pi gpsd", state.PositionInput.ProviderName);
+        Assert.Equal("replayed", state.PositionInput.Kind);
         Assert.Equal("connected", state.PositionInput.ConnectionState);
         Assert.False(state.PositionInput.IsStale);
         Assert.Equal("rtk_fixed", state.PositionInput.Quality);
@@ -546,6 +549,8 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         public PositionConnectionState ConnectionState { get; set; }
         public string? ActiveProviderId { get; set; }
         public string? ActiveProviderName { get; set; }
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix { get; set; }
         public string? LastLiveFixProviderName => ActiveProviderName;
         public DateTimeOffset? LastLiveFixReceivedAt { get; set; }

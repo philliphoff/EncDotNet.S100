@@ -43,7 +43,7 @@ public class PickServiceTests
     /// <summary>A sonar that has seen nothing.</summary>
     private sealed class NoSonar : EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths
     {
-        public EncDotNet.S100.DynamicSources.Sonar.SonarSourceKind SourceKind => EncDotNet.S100.DynamicSources.Sonar.SonarSourceKind.Live;
+        public EncDotNet.S100.DynamicSources.DynamicSourceKind SourceKind => EncDotNet.S100.DynamicSources.DynamicSourceKind.Live;
         public event EventHandler? Changed { add { } remove { } }
         public EncDotNet.S100.Navigation.LiveDepthReading? ReadAt(EncDotNet.S100.DataModel.GeoPosition position) => null;
     }

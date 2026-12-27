@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -27,6 +28,7 @@ public sealed class AisInputTextTests
             ConnectedSince = Now - TimeSpan.FromSeconds(20),
             Status = new AisProviderStatus
             {
+                Kind = DynamicSourceKind.Live,
                 ProviderId = name,
                 DisplayName = name,
                 Priority = 1,

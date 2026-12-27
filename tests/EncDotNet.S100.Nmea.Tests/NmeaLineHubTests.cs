@@ -6,6 +6,19 @@ namespace EncDotNet.S100.Nmea.Tests;
 public sealed class NmeaLineHubTests
 {
     [Theory]
+    [InlineData("udp:10110", true)]
+    [InlineData("tcp://boat:10110", true)]
+    [InlineData("file:///tmp/recorded.nmea", false)]
+    [InlineData("recorded.nmea", false)]
+    public void Only_a_file_isnt_live_through_the_hub_or_without_it(string spec, bool isLive)
+    {
+        using var hub = new NmeaLineHub();
+
+        Assert.Equal(isLive, NmeaInput.Parse(spec)?.IsLive);
+        Assert.Equal(isLive, hub.GetOrCreate(spec)?.IsLive);
+    }
+
+    [Theory]
     [InlineData("udp", "udp://0.0.0.0:10110")]
     [InlineData("udp:10110", "udp://0.0.0.0:10110")]
     [InlineData("udp://0.0.0.0:10110", "udp://0.0.0.0:10110")]
@@ -22,8 +35,8 @@ public sealed class NmeaLineHubTests
     {
         var upstream = new ControlledLineSource("tcp://boat:10110");
         await using var hub = new NmeaLineHub();
-        var handleA = hub.GetOrCreate("tcp://boat:10110", () => upstream);
-        var handleB = hub.GetOrCreate("tcp://boat:10110", () => upstream);
+        var handleA = hub.GetOrCreate("tcp://boat:10110", () => upstream, isLive: true);
+        var handleB = hub.GetOrCreate("tcp://boat:10110", () => upstream, isLive: true);
 
         using var ctsA = new CancellationTokenSource();
         using var ctsB = new CancellationTokenSource();
@@ -116,6 +129,8 @@ public sealed class NmeaLineHubTests
         private readonly SemaphoreSlim _closed = new(0);
 
         public string Description => description;
+
+        public bool IsLive => true;
         public int OpenCount => Volatile.Read(ref _openCount);
 
         public void Push(string line) => _lines.Writer.TryWrite(line);

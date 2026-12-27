@@ -26,6 +26,8 @@ public sealed class TwoVesselsProvider : AisProvider<ProviderTestOptions>
     public const uint North = 111_000_001;
     public const uint South = 111_000_002;
 
+    public override AddinSourceKind SourceKind => AddinSourceKind.Replayed;
+
     public override bool ReportsLostTargets => true;
 
     public override double MaxAreaSpanDegrees => 5;

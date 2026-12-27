@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
@@ -34,7 +35,7 @@ internal sealed record SonarConfiguration
     public IEnumerable<SonarInput> InputsOn => Inputs.Where(static i => i.IsOn);
 
     /// <summary>Whether depths are measured now, made up by the simulator or played back.</summary>
-    public SonarSourceKind SourceKind => InputsOn.FirstOrDefault()?.SourceKind ?? SonarSourceKind.Live;
+    public DynamicSourceKind SourceKind => InputsOn.FirstOrDefault()?.SourceKind ?? DynamicSourceKind.Live;
 
     /// <summary>What the swath shows.</summary>
     public SonarSwathMode Swath { get; init; }
@@ -132,7 +133,7 @@ internal sealed record SonarConfiguration
 
     // Made-up and recorded depths must never be taken for live ones.
     private static bool CanMix(SonarInput one, SonarInput other) =>
-        one.SourceKind == SonarSourceKind.Live && other.SourceKind == SonarSourceKind.Live;
+        one.SourceKind == DynamicSourceKind.Live && other.SourceKind == DynamicSourceKind.Live;
 
     private static IReadOnlyList<SonarInput> Saved(SonarSettings saved)
     {

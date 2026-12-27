@@ -700,6 +700,8 @@ types don't depend on any graphics library.
   `dimA`/`dimB`/`dimC`/`dimD` fields. `Outline` gives the hull ring that
   renderers draw around the antenna at a heading, and `Contains` tests a
   position against it, so a pick inside the drawn hull finds the vessel.
+- `DynamicSourceKind` says whether an AIS, position or sonar source is `Live`,
+  `Simulated` or `Replayed`. Its metadata carries it.
 - `DynamicSourceMetadata` carries `DisplayName` and `RendererKey`.
   `EncDotNet.S100.Renderers.Mapsui` uses the key to find the renderer. Its
   `Plane` (default `DynamicArrows`) and `WithinPlanePriority` say which S-98

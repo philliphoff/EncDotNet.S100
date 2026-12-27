@@ -2,20 +2,6 @@ using EncDotNet.S100.DynamicSources.Sonar.Transport;
 
 namespace EncDotNet.S100.DynamicSources.Sonar;
 
-/// <summary>Whether a sonar source's pings are real and current.</summary>
-/// <remarks>Never put pings of different kinds in one <see cref="ForwardSonarSource"/>.</remarks>
-public enum SonarSourceKind
-{
-    /// <summary>A sonar measuring now.</summary>
-    Live,
-
-    /// <summary>Made-up pings.</summary>
-    Simulated,
-
-    /// <summary>A recording, which is read once and in full.</summary>
-    Replayed,
-}
-
 /// <summary>What a sonar source is.</summary>
 public sealed record SonarSourceMetadata
 {
@@ -25,8 +11,10 @@ public sealed record SonarSourceMetadata
     /// <summary>The name to show.</summary>
     public required string DisplayName { get; init; }
 
-    /// <summary>Whether its pings are real and current.</summary>
-    public required SonarSourceKind Kind { get; init; }
+    /// <summary>
+    /// Whether its pings are real and current. Never put pings of different kinds in one <see cref="ForwardSonarSource"/>.
+    /// </summary>
+    public required DynamicSourceKind Kind { get; init; }
 }
 
 /// <summary>

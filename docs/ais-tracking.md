@@ -621,6 +621,7 @@ To feed AIS from a custom protocol, aggregator or test fixture inside your own
 process, implement `IAisMessageSource` and `IAisSubscription`:
 
 ```csharp
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
@@ -630,6 +631,7 @@ public sealed class ReplayAisMessageSource : IAisMessageSource
     public AisSourceMetadata Metadata { get; } = new()
     {
         DisplayName = "AIS log replay",
+        Kind = DynamicSourceKind.Replayed,
         Description = "Replays recorded AIS position and static records.",
     };
 

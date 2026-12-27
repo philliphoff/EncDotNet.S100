@@ -104,6 +104,8 @@ public sealed class ViewerOwnShipHostSourceTests
         public PositionConnectionState ConnectionState => default;
         public string? ActiveProviderId => null;
         public string? ActiveProviderName => null;
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix => null;
         public string? LastLiveFixProviderName => null;
         public DateTimeOffset? LastLiveFixReceivedAt => null;

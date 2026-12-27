@@ -1740,6 +1740,7 @@ public sealed class AggregatedAisFeatureSource :
             {
                 ProviderId = Entry.ProviderId,
                 DisplayName = Entry.MessageSource.Metadata.DisplayName,
+                Kind = Entry.MessageSource.Metadata.Kind,
                 Priority = Priority,
                 IsSubscribed = Subscription is not null || PinnedSubscription is not null,
                 MessageCount = MessageCount,

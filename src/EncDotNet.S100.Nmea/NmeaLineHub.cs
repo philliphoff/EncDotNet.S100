@@ -158,6 +158,7 @@ public sealed class NmeaLineHub : IAsyncDisposable, IDisposable
             this,
             key,
             probe.Description,
+            probe.IsLive,
             () => _customSourceFactory?.Invoke(trimmed, _timeProvider)
                 ?? NmeaInput.Parse(trimmed, _timeProvider)
                 ?? probe);
@@ -169,8 +170,9 @@ public sealed class NmeaLineHub : IAsyncDisposable, IDisposable
     /// </summary>
     /// <param name="key">Stable bus key (case-insensitive).</param>
     /// <param name="factory">Creates the underlying line source.</param>
+    /// <param name="isLive">Whether the source's lines are sent as they're read; see <see cref="INmeaLineSource.IsLive"/>.</param>
     /// <param name="description">Optional display description; defaults to <paramref name="key"/>.</param>
-    public INmeaConnectionSource GetOrCreate(string key, Func<INmeaLineSource> factory, string? description = null)
+    public INmeaConnectionSource GetOrCreate(string key, Func<INmeaLineSource> factory, bool isLive, string? description = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(factory);
@@ -180,7 +182,7 @@ public sealed class NmeaLineHub : IAsyncDisposable, IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
         }
 
-        return new SharedSourceHandle(this, key, string.IsNullOrWhiteSpace(description) ? key : description, factory);
+        return new SharedSourceHandle(this, key, string.IsNullOrWhiteSpace(description) ? key : description, isLive, factory);
     }
 
     private SharedBus RentBus(string key, Func<INmeaLineSource> factory)
@@ -241,9 +243,12 @@ public sealed class NmeaLineHub : IAsyncDisposable, IDisposable
         NmeaLineHub hub,
         string key,
         string description,
+        bool isLive,
         Func<INmeaLineSource> factory) : INmeaConnectionSource
     {
         public string Description => description;
+
+        public bool IsLive => isLive;
 
         public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) =>
             hub.RentBus(key, factory).ReadLinesAsync(null, cancellationToken);

@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
@@ -397,6 +398,8 @@ public sealed class OwnShipMapViewTests
         public PositionConnectionState ConnectionState { get; set; } = PositionConnectionState.Connected;
         public string? ActiveProviderId { get; set; } = "nmea-pos";
         public string? ActiveProviderName { get; set; }
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix { get; set; }
         public string? LastLiveFixProviderName => ActiveProviderName;
         public DateTimeOffset? LastLiveFixReceivedAt { get; set; }

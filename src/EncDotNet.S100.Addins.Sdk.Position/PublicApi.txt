@@ -69,6 +69,7 @@ namespace EncDotNet.S100.Addins.Sdk.Position
         public virtual bool ProvidesAccuracy { get; }
         public virtual bool ProvidesHeading { get; }
         public virtual bool ProvidesSatellites { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.AddinSourceKind SourceKind { get; }
         public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
         public virtual bool SupportsRateControl { get; }
     }

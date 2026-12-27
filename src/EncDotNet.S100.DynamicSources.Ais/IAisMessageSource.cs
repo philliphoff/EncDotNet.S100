@@ -10,6 +10,9 @@ public sealed record AisSourceMetadata
     /// <summary>Human-readable name (e.g. "aisstream.io", "Local antenna").</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>Whether the traffic it reports is real and current.</summary>
+    public required DynamicSourceKind Kind { get; init; }
+
     /// <summary>Optional longer description (origin, license, etc.).</summary>
     public string? Description { get; init; }
 }
@@ -24,7 +27,12 @@ public sealed record AisSourceMetadata
 /// </summary>
 public interface IAisMessageSource
 {
-    /// <summary>Display metadata for layer-stack labelling.</summary>
+    /// <summary>What the source is.</summary>
+    /// <remarks>
+    /// A source that learns its <see cref="AisSourceMetadata.Kind"/> from another
+    /// program, such as an add-in, can change it when it connects, before it
+    /// reports anything.
+    /// </remarks>
     AisSourceMetadata Metadata { get; }
 
     /// <summary>

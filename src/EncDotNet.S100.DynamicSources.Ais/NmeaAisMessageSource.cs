@@ -42,6 +42,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             DisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? $"NMEA AIS ({lineSource.Description})"
                 : displayName,
+            Kind = lineSource.IsLive ? DynamicSourceKind.Live : DynamicSourceKind.Replayed,
             Description = $"Live or replayed NMEA 0183 !AIVDM/!AIVDO stream from {lineSource.Description}.",
         };
     }

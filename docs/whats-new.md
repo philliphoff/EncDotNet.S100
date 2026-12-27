@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **AIS and position inputs say when they aren't live.** In SoundCharts, a
+  recording (`file://`) and a simulated input are marked in the lists of AIS and
+  position inputs, and the MCP tool `get_own_ship` returns the position input's
+  `kind`. An add-in declares it with `SourceKind`, or `source_kind` in its
+  capabilities. In the libraries, `DynamicSourceKind` (`Live`, `Simulated` or
+  `Replayed`) replaces `SonarSourceKind` and is required on `AisSourceMetadata`
+  and `PositionSourceMetadata`; `INmeaLineSource` has a new `IsLive`. See
+  [Dynamic feature sources](../src/EncDotNet.S100.Core/README.md#dynamic-feature-sources).
 - **A clock that can be moved, paused and sped up.** In the libraries,
   `AdjustableTimeProvider` in `EncDotNet.S100.Timing` is a `TimeProvider` whose
   timers follow it, for replays and tests, and `VesselPortrayalOptions.Time` is

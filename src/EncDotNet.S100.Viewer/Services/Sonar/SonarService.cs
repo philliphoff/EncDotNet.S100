@@ -114,7 +114,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     public SonarSnapshot Current => _current;
 
     /// <inheritdoc />
-    public SonarSourceKind SourceKind => _state.Current.SourceKind;
+    public DynamicSourceKind SourceKind => _state.Current.SourceKind;
 
     /// <inheritdoc cref="ISonarDepths.Changed" />
     public event EventHandler? Changed;
@@ -250,7 +250,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         var status = !configuration.InputsOn.Any() ? SonarStatus.NoInput
 
             // A recording has its own positions.
-            : kind == SonarSourceKind.Replayed ? SonarStatus.Running
+            : kind == DynamicSourceKind.Replayed ? SonarStatus.Running
             : !_environment.IsOwnShipOn() ? SonarStatus.OwnShipOff
             : fix is null ? SonarStatus.NoPosition
             : SonarStatus.Running;
@@ -272,7 +272,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             _source?.ClearFeatures(quiet.Input.Id);
 
         LookAheadReport? report = null;
-        if (status == SonarStatus.Running && kind != SonarSourceKind.Replayed && fix is { } at && _evaluator is { } evaluator)
+        if (status == SonarStatus.Running && kind != DynamicSourceKind.Replayed && fix is { } at && _evaluator is { } evaluator)
         {
             var geometry = _environment.Geometry.Current;
             report = evaluator.Evaluate(
@@ -335,7 +335,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         var simulatorInput = Simulator(configuration);
 
         // Depths are reduced to the datum of the chart the soundings are on; where that isn't known, to the last one.
-        var place = kind == SonarSourceKind.Replayed ? _source?.LastPose?.Position : Fix()?.Position;
+        var place = kind == DynamicSourceKind.Replayed ? _source?.LastPose?.Position : Fix()?.Position;
         var datum = configuration.Vertical == SonarVerticalReductionMode.ReduceToChartDatum
             ? (place is { } at ? charts.Depth?.Sample(at)?.VerticalDatum : null) ?? _appliedDatum
             : null;

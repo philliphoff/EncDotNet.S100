@@ -14063,6 +14063,24 @@ Click to open Own ship.</value>
   <data name="PositionInputs_NoNewAddinsFormat" xml:space="preserve">
     <value>No new position add-ins found in {0}.</value>
   </data>
+  <data name="InputKind_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="InputKind_Replayed" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="AisInputs_SimulatedText" xml:space="preserve">
+    <value>Simulated: its vessels are made up</value>
+  </data>
+  <data name="AisInputs_ReplayedText" xml:space="preserve">
+    <value>Recording: its vessels were there earlier, not now</value>
+  </data>
+  <data name="PositionInputs_SimulatedText" xml:space="preserve">
+    <value>Simulated: its position is made up</value>
+  </data>
+  <data name="PositionInputs_ReplayedText" xml:space="preserve">
+    <value>Recording: its position was measured earlier, not now</value>
+  </data>
   <data name="PositionInputs_ActiveBadge" xml:space="preserve">
     <value>Active</value>
   </data>
