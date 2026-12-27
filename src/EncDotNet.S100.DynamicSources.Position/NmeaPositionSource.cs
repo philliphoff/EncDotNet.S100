@@ -50,6 +50,7 @@ public sealed class NmeaPositionSource : IPositionSource
             DisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? $"NMEA 0183 ({lineSource.Description})"
                 : displayName,
+            Kind = lineSource.IsLive ? DynamicSourceKind.Live : DynamicSourceKind.Replayed,
             Description = $"Live or replayed NMEA 0183 GNSS/heading stream from {lineSource.Description}.",
             ProvidesPosition = true,
             ProvidesHeading = true,

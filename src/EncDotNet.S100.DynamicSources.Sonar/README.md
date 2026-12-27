@@ -95,7 +95,7 @@ and hazard features; `ForwardSonarSource.ClearFeatures` removes those of a
 sonar that has gone quiet. The swath can't take out one sonar's soundings, so
 call `Clear` when you remove a sonar or move its transducer.
 
-Never put live, simulated and recorded pings in one swath. `SonarSourceKind`
+Never put live, simulated and recorded pings in one swath. `DynamicSourceKind`
 says which a source is.
 
 | Type | Purpose |

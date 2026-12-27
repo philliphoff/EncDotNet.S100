@@ -19,6 +19,10 @@ internal static partial class Strings
     public static string AisInput_NoSecretStoreFormat => Get(nameof(AisInput_NoSecretStoreFormat));
     public static string AisInput_NoSecretStore => Get(nameof(AisInput_NoSecretStore));
     public static string AisInputs_Header => Get(nameof(AisInputs_Header));
+    public static string InputKind_Simulated => Get(nameof(InputKind_Simulated));
+    public static string InputKind_Replayed => Get(nameof(InputKind_Replayed));
+    public static string AisInputs_SimulatedText => Get(nameof(AisInputs_SimulatedText));
+    public static string AisInputs_ReplayedText => Get(nameof(AisInputs_ReplayedText));
     public static string AisInputs_ListName => Get(nameof(AisInputs_ListName));
     public static string AisInputs_OnCountFormat => Get(nameof(AisInputs_OnCountFormat));
     public static string AisInputs_Add => Get(nameof(AisInputs_Add));

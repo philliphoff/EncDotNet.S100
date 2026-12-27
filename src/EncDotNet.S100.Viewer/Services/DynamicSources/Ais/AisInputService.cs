@@ -6,6 +6,7 @@ using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
@@ -812,7 +813,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
     private async Task ConnectAsync(AisInputSettings input, int priority, Connection connection, CancellationToken cancellationToken)
     {
-        var metadata = new AisSourceMetadata { DisplayName = NameOf(input, null) };
+        var metadata = new AisSourceMetadata { DisplayName = NameOf(input, null), Kind = DynamicSourceKind.Live };
         IAisMessageSource source;
         var areaUse = AisAreaUse.Filter;
         switch (input.Kind)
@@ -970,7 +971,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
 
         return new GrpcAisMessageSource(
-            lease.Host, config, _loggerFactory, metadata: new AisSourceMetadata { DisplayName = NameOf(input, manifest) });
+            lease.Host, config, _loggerFactory, metadata: new AisSourceMetadata { DisplayName = NameOf(input, manifest), Kind = DynamicSourceKind.Live });
     }
 
     private async Task DisconnectAsync(string id, Connection connection)
@@ -1111,6 +1112,9 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             {
                 ProviderId = input.Id,
                 DisplayName = name,
+                Kind = live?.Kind ?? (input.Kind == AisInputKind.Receiver && NmeaInput.Parse(AddressOf(input), _time) is { IsLive: false }
+                    ? DynamicSourceKind.Replayed
+                    : DynamicSourceKind.Live),
                 Priority = priority,
                 IsSubscribed = live?.IsSubscribed == true,
                 MessageCount = (connection?.EarlierMessages ?? 0) + (live?.MessageCount ?? 0),

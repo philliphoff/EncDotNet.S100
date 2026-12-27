@@ -88,6 +88,7 @@ public sealed class GpsdPositionSource : IPositionSource
         Metadata = new PositionSourceMetadata
         {
             DisplayName = displayName,
+            Kind = DynamicSourceKind.Live,
             Description = description ?? "gpsd JSON stream.",
             ProvidesPosition = true,
             ProvidesHeading = true,

@@ -5,6 +5,7 @@ using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using EncDotNet.S100.Addins.Sonar;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Quantities;
@@ -47,7 +48,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
         var addins = Install();
         addins.Allow(Id);
         SonarProviderCapabilities? capabilities = null;
-        var source = Source(addins, SonarSourceKind.Simulated, c => capabilities = c);
+        var source = Source(addins, DynamicSourceKind.Simulated, c => capabilities = c);
         var poses = new SonarPoseHistory(new SonarPoseHistoryOptions { Retention = null });
         var start = DateTimeOffset.UtcNow;
         for (var second = -2; second < SampleAddinCollection.WaitTimeout.TotalSeconds; second++)
@@ -80,7 +81,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     public async Task Addin_IsNotStartedUntilItIsAllowed()
     {
         var addins = Install();
-        var subscription = Source(addins, SonarSourceKind.Simulated).Subscribe();
+        var subscription = Source(addins, DynamicSourceKind.Simulated).Subscribe();
         var read = FirstPing(subscription);
         await Until(() => subscription.Status.State == SonarConnectionState.Waiting);
         Assert.Contains("has not been reviewed", subscription.Status.Error, StringComparison.Ordinal);
@@ -91,9 +92,9 @@ public sealed class SonarAddinTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(true, SonarSourceKind.Live, "made up")]
-    [InlineData(false, SonarSourceKind.Simulated, "real")]
-    public async Task MadeUpAndRealPings_AreNeverTakenForEachOther(bool isSimulated, SonarSourceKind usedAs, string error)
+    [InlineData(true, DynamicSourceKind.Live, "made up")]
+    [InlineData(false, DynamicSourceKind.Simulated, "real")]
+    public async Task MadeUpAndRealPings_AreNeverTakenForEachOther(bool isSimulated, DynamicSourceKind usedAs, string error)
     {
         var addins = Install(isSimulated ? [] : ["--as-live"]);
         addins.Allow(Id);
@@ -115,7 +116,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     {
         var addins = Install(["--fail"]);
         addins.Allow(Id);
-        var subscription = Source(addins, SonarSourceKind.Simulated).Subscribe();
+        var subscription = Source(addins, DynamicSourceKind.Simulated).Subscribe();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
         var read = FirstPing(subscription, stop.Token);
         await Until(() => subscription.Status.State == SonarConnectionState.Waiting);
@@ -131,7 +132,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     {
         var addins = Install(["--motion"]);
         addins.Allow(Id);
-        var pings = Source(addins, SonarSourceKind.Simulated).Subscribe().ReadPingsAsync(_stop.Token).GetAsyncEnumerator(_stop.Token);
+        var pings = Source(addins, DynamicSourceKind.Simulated).Subscribe().ReadPingsAsync(_stop.Token).GetAsyncEnumerator(_stop.Token);
         await using (pings)
         {
             Assert.True(await pings.MoveNextAsync());
@@ -161,7 +162,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
 
         var source = GrpcSonarSource.ForEndpoint(
             endpoint.Address,
-            new SonarSourceMetadata { Id = "remote", DisplayName = "Remote", Kind = SonarSourceKind.Simulated },
+            new SonarSourceMetadata { Id = "remote", DisplayName = "Remote", Kind = DynamicSourceKind.Simulated },
             new Dictionary<string, string> { ["IntervalMs"] = "20" },
             TimeProvider.System,
             options: Quick);
@@ -185,7 +186,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
     public void Endpoint_OnAnotherComputer_NeedsHttps() =>
         Assert.Throws<ArgumentException>(() => GrpcSonarSource.ForEndpoint(
             new Uri("http://example.com"),
-            new SonarSourceMetadata { Id = "remote", DisplayName = "Remote", Kind = SonarSourceKind.Live },
+            new SonarSourceMetadata { Id = "remote", DisplayName = "Remote", Kind = DynamicSourceKind.Live },
             new Dictionary<string, string>(),
             TimeProvider.System));
 
@@ -243,7 +244,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
         DepthMetres = { 5, 6 },
     };
 
-    private static GrpcSonarSource Source(AddinHostManager addins, SonarSourceKind kind, Action<SonarProviderCapabilities>? onCapabilities = null) =>
+    private static GrpcSonarSource Source(AddinHostManager addins, DynamicSourceKind kind, Action<SonarProviderCapabilities>? onCapabilities = null) =>
         GrpcSonarSource.ForAddin(
             addins,
             Id,

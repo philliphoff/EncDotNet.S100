@@ -9,6 +9,13 @@ public sealed record PositionProviderStatus
     /// <summary>Human-readable display name.</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>
+    /// Whether its fixes are real and current: what the provider says it is, or
+    /// <see cref="DynamicSourceKind.Simulated"/> when a live one's latest fix is
+    /// <see cref="PositionFixQuality.Simulated"/>, as a GNSS simulator reports.
+    /// </summary>
+    public required DynamicSourceKind Kind { get; init; }
+
     /// <summary>Configured arbitration priority (higher wins).</summary>
     public int Priority { get; init; }
 

@@ -1,6 +1,5 @@
 using System.Globalization;
 using EncDotNet.S100.DynamicSources;
-using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
@@ -39,10 +38,10 @@ internal static class SonarText
     };
 
     /// <summary>A line that says soundings aren't live: made up, or played back. <see langword="null"/> when they're live.</summary>
-    public static string? NotLive(SonarSourceKind kind) => kind switch
+    public static string? NotLive(DynamicSourceKind kind) => kind switch
     {
-        SonarSourceKind.Simulated => Strings.Sonar_Status_Simulated,
-        SonarSourceKind.Replayed => Strings.Sonar_Status_Recording,
+        DynamicSourceKind.Simulated => Strings.Sonar_Status_Simulated,
+        DynamicSourceKind.Replayed => Strings.Sonar_Status_Recording,
         _ => null,
     };
 
@@ -130,8 +129,8 @@ internal static class SonarText
         Strings.Status_DepthBasis_SonarFull,
         sonar.SourceKind switch
         {
-            SonarSourceKind.Simulated => Strings.Status_DepthBasis_SonarSimulated,
-            SonarSourceKind.Replayed => Strings.Status_DepthBasis_SonarRecorded,
+            DynamicSourceKind.Simulated => Strings.Status_DepthBasis_SonarSimulated,
+            DynamicSourceKind.Replayed => Strings.Status_DepthBasis_SonarRecorded,
             _ => Strings.Status_DepthBasis_Sonar,
         },
         sonar.Status != SonarStatus.Running
@@ -149,8 +148,8 @@ internal static class SonarText
         Culture,
         sonar.SourceKind switch
         {
-            SonarSourceKind.Simulated => Strings.Status_DepthBasis_SonarCompactSimulated,
-            SonarSourceKind.Replayed => Strings.Status_DepthBasis_SonarCompactRecorded,
+            DynamicSourceKind.Simulated => Strings.Status_DepthBasis_SonarCompactSimulated,
+            DynamicSourceKind.Replayed => Strings.Status_DepthBasis_SonarCompactRecorded,
             _ => Strings.Status_DepthBasis_SonarCompact,
         },
         sonar.Status != SonarStatus.Running

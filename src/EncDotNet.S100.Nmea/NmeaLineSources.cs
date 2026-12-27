@@ -22,6 +22,9 @@ public interface INmeaLineSource
     /// <summary>A short description of the input for logs and status, e.g. <c>udp://0.0.0.0:10110</c>.</summary>
     string Description { get; }
 
+    /// <summary>Whether the lines are sent as they're read, rather than recorded earlier.</summary>
+    bool IsLive { get; }
+
     /// <summary>Opens the input and reads it line by line, without line endings.</summary>
     /// <param name="cancellationToken">Stops the reading and closes the input.</param>
     IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default);
@@ -136,16 +139,21 @@ public sealed class NmeaStreamLineSource : INmeaLineSource
     /// <summary>Creates a source that calls <paramref name="open"/> for each enumeration and disposes the stream after.</summary>
     /// <param name="open">Opens the stream.</param>
     /// <param name="description">The description, e.g. <c>COM3</c>.</param>
-    public NmeaStreamLineSource(Func<CancellationToken, ValueTask<Stream>> open, string description)
+    /// <param name="isLive">Whether the lines are sent as they're read, rather than recorded earlier.</param>
+    public NmeaStreamLineSource(Func<CancellationToken, ValueTask<Stream>> open, string description, bool isLive)
     {
         ArgumentNullException.ThrowIfNull(open);
         ArgumentException.ThrowIfNullOrEmpty(description);
         _open = open;
         Description = description;
+        IsLive = isLive;
     }
 
     /// <inheritdoc />
     public string Description { get; }
+
+    /// <inheritdoc />
+    public bool IsLive { get; }
 
     /// <summary>A source over text already in memory, for tests and samples.</summary>
     /// <param name="text">The NMEA text, lines separated by CR LF or LF.</param>
@@ -153,7 +161,7 @@ public sealed class NmeaStreamLineSource : INmeaLineSource
     {
         ArgumentNullException.ThrowIfNull(text);
         var bytes = Encoding.Latin1.GetBytes(text);
-        return new NmeaStreamLineSource(_ => ValueTask.FromResult<Stream>(new MemoryStream(bytes, writable: false)), "text");
+        return new NmeaStreamLineSource(_ => ValueTask.FromResult<Stream>(new MemoryStream(bytes, writable: false)), "text", isLive: false);
     }
 
     /// <inheritdoc />
@@ -218,6 +226,9 @@ public sealed class NmeaReplayFile : INmeaLineSource
     public string Description => "file://" + Path;
 
     /// <inheritdoc />
+    public bool IsLive => false;
+
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var time = _options.TimeProvider ?? TimeProvider.System;
@@ -270,6 +281,9 @@ public sealed class NmeaUdpLineSource : INmeaConnectionSource
 
     /// <inheritdoc />
     public string Description => $"udp://{_endPoint}";
+
+    /// <inheritdoc />
+    public bool IsLive => true;
 
     /// <summary>The port the current enumeration is bound to, once it has started; useful with port 0.</summary>
     public int? BoundPort { get; private set; }
@@ -356,6 +370,9 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
 
     /// <inheritdoc />
     public string Description => $"tcp://{Host}:{Port}";
+
+    /// <inheritdoc />
+    public bool IsLive => true;
 
     /// <inheritdoc />
     public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) =>

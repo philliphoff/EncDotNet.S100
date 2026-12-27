@@ -200,6 +200,7 @@ internal sealed class VesselsPanelFixture : IDisposable
 
     public static AisProviderStatus Input(string id, string name, AisConnectionStatus? connection = null) => new()
     {
+        Kind = DynamicSourceKind.Live,
         ProviderId = id,
         DisplayName = name,
         Priority = 1,

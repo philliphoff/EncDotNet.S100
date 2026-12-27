@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
@@ -26,6 +27,12 @@ internal interface IOwnShipSourceController
 
     /// <summary>Display name of the currently active position provider, or <see langword="null"/>.</summary>
     string? ActiveProviderName { get; }
+
+    /// <summary>
+    /// Whether the fixes of the active provider, or the last one, are real and
+    /// current; <see langword="null"/> before the first fix.
+    /// </summary>
+    DynamicSourceKind? LiveFixKind { get; }
 
     /// <summary>Most recent live position fix received, or <see langword="null"/>.</summary>
     PositionFix? LastLiveFix { get; }

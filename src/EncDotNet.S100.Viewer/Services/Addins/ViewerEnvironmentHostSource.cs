@@ -3,7 +3,6 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.DynamicSources;
-using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Services.Sonar;
 using Microsoft.Extensions.DependencyInjection;
@@ -135,8 +134,8 @@ internal sealed class ViewerEnvironmentHostSource : IHostEnvironmentSource
             IsBelowWaterline = !onDatum,
             SonarMode = now.SourceKind switch
             {
-                SonarSourceKind.Simulated => HostSonarMode.Simulated,
-                SonarSourceKind.Replayed => HostSonarMode.Recorded,
+                DynamicSourceKind.Simulated => HostSonarMode.Simulated,
+                DynamicSourceKind.Replayed => HostSonarMode.Recorded,
                 _ => HostSonarMode.Live,
             },
             SourceName = used.Length == 0 ? null : string.Join(", ", used.Select(static i => i.DisplayName)),
