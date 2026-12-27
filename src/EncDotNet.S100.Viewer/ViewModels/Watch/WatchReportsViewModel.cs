@@ -140,16 +140,14 @@ internal sealed class WatchReportsViewModel : ViewModelBase
             var lines = areas.Sum(a => a.ReportingLines.Count);
             if (lines == 0)
                 return Strings.Watch_Reports_NoLines;
-            var text = lines == 1 ? Strings.Watch_LineOne : VesselText.Format(Strings.Watch_LinesFormat, lines);
             return areas is [var only]
-                ? VesselText.Format(Strings.Watch_Reports_EmptyBodyFormat, text, only.Name)
-                : VesselText.Format(Strings.Watch_Reports_EmptyBodySeveralFormat, text);
+                ? Strings.Watch_Reports_EmptyBody.Format(lines, only.Name)
+                : Strings.Watch_Reports_EmptyBodySeveral.Format(lines);
         }
     }
 
     /// <summary>"14 entries. Kept until SoundCharts closes."</summary>
-    public string LogNote => VesselText.Format(
-        _loggedCount == 1 ? Strings.Watch_Log_NoteOne : Strings.Watch_Log_NoteFormat, Math.Max(0, _loggedCount));
+    public string LogNote => Strings.Watch_Log_Note.Format(Math.Max(0, _loggedCount));
 
     /// <summary>The selected row of <see cref="Due"/>.</summary>
     public WatchReportRow? SelectedDue

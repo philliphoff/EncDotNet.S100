@@ -74,7 +74,7 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
         using var page = new AddinsSettingsPageViewModel(manager, shell, paths, dispatch: static a => a());
 
         Assert.Equal(3, page.Items.Count);
-        Assert.Equal(string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Addins_NeedsReviewStatusFormat, 2), page.StatusText);
+        Assert.Equal(Strings.Addins_NeedsReviewStatus.Format(2), page.StatusText);
 
         var aisRow = page.Items.Single(i => i.Id == "acme.ais");
         Assert.True(aisRow.CanReview);
@@ -112,7 +112,7 @@ public sealed class AddinsSettingsAndReviewTests : IAsyncDisposable
         }
 
         Assert.Equal(AddinTrustState.Allowed, manager.Get("acme.ais")!.TrustState);
-        Assert.Equal(Strings.Addins_NeedsReviewStatusOne, page.StatusText);
+        Assert.Equal(Strings.Addins_NeedsReviewStatus.Format(1), page.StatusText);
 
         var updatedAisRow = page.Items.Single(i => i.Id == "acme.ais");
         Assert.True(updatedAisRow.CanRevoke);

@@ -199,9 +199,8 @@ internal sealed class FeatureSearchViewModel : ViewModelBase
             // No-results is conveyed by the centered placeholder, so the
             // footer stays empty to avoid duplicating the message.
             0 => null,
-            _ when total > hits.Count => string.Format(
-                Strings.Search_TruncatedFooter, hits.Count, total),
-            _ => string.Format(Strings.Search_ResultsFooter, total),
+            _ when total > hits.Count => Strings.Search_Truncated.Format(total, hits.Count),
+            _ => Strings.Search_Results.Format(total),
         };
 
         OnPropertyChanged(nameof(ShowEmptyPrompt));

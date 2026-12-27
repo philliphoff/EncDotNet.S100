@@ -102,10 +102,10 @@ internal sealed class AddSchemeAdministratorDialogViewModel : ViewModelBase
 
     public bool IsBundle => _roots.Count > 1;
 
-    public string BundleText => string.Format(CultureInfo.CurrentCulture, Strings.Keys_AddSchemeAdmin_BundleFormat, _roots.Count);
+    public string BundleText => Strings.Keys_AddSchemeAdmin_Bundle.Format(_roots.Count);
 
     public string AddLabel => IsBundle
-        ? string.Format(CultureInfo.CurrentCulture, Strings.Keys_AddSchemeAdmin_AddBundleFormat, _roots.Count)
+        ? Strings.Keys_AddSchemeAdmin_AddBundle.Format(_roots.Count)
         : Strings.Keys_AddSchemeAdmin_Add;
 
     public string Name

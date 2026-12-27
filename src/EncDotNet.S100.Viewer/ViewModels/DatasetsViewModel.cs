@@ -929,15 +929,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// Localised tooltip for the count badge, e.g.
     /// <c>"3 validation findings (0 critical, 1 errors, 2 warnings, 0 info, 0 expected)"</c>.
     /// </summary>
-    public string ValidationBadgeTooltip => string.Format(
-        CultureInfo.CurrentCulture,
-        Strings.Tooltip_ValidationBadge,
-        ValidationFindingCount,
-        ValidationCriticalCount,
-        ValidationErrorCount,
-        ValidationWarningCount,
-        ValidationInfoCount,
-        ValidationExpectedCount);
+    public string ValidationBadgeTooltip => Strings.Tooltip_ValidationBadge.Format(ValidationFindingCount, ValidationCriticalCount, ValidationErrorCount, ValidationWarningCount, ValidationInfoCount, ValidationExpectedCount);
 
     /// <summary>
     /// <c>true</c> when the dataset's row shows a findings badge: it has
@@ -961,14 +953,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
         get
         {
             if (!HasRowBadge) return string.Empty;
-            var format = (BadgeIsCritical, RowBadgeCount) switch
-            {
-                (true, 1) => Strings.Tooltip_ValidationRowBadge_Critical_One,
-                (true, _) => Strings.Tooltip_ValidationRowBadge_Critical,
-                (false, 1) => Strings.Tooltip_ValidationRowBadge_Error_One,
-                (false, _) => Strings.Tooltip_ValidationRowBadge_Error,
-            };
-            return string.Format(CultureInfo.CurrentCulture, format, RowBadgeCount);
+            return (BadgeIsCritical ? Strings.Tooltip_ValidationRowBadge_Critical : Strings.Tooltip_ValidationRowBadge_Error).Format(RowBadgeCount);
         }
     }
 
@@ -993,15 +978,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// Localised counts summary shown above the findings list when
     /// findings are present.
     /// </summary>
-    public string ValidationCountsSummary => string.Format(
-        CultureInfo.CurrentCulture,
-        Strings.Pane_Validation_CountsSummaryFormat,
-        ValidationFindingCount,
-        ValidationCriticalCount,
-        ValidationErrorCount,
-        ValidationWarningCount,
-        ValidationInfoCount,
-        ValidationExpectedCount);
+    public string ValidationCountsSummary => Strings.Pane_Validation_CountsSummary.Format(ValidationFindingCount, ValidationCriticalCount, ValidationErrorCount, ValidationWarningCount, ValidationInfoCount, ValidationExpectedCount);
 
     /// <summary>
     /// Localised message shown when there are no findings to list, which says
@@ -1010,10 +987,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// </summary>
     public string ValidationEmptyStateMessage => ValidationState switch
     {
-        DatasetValidationState.Ready => string.Format(
-            CultureInfo.CurrentCulture,
-            Validation?.RulesEvaluated == 1 ? Strings.Pane_Validation_NoFindings_One : Strings.Pane_Validation_NoFindings,
-            Validation?.RulesEvaluated ?? 0),
+        DatasetValidationState.Ready => Strings.Pane_Validation_NoFindings.Format(Validation?.RulesEvaluated ?? 0),
         DatasetValidationState.NoRulePack => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_NoRulePack, ProductSpec),
         DatasetValidationState.Checking => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_Checking, DisplayName),
         DatasetValidationState.Failed => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_Failed, DisplayName),

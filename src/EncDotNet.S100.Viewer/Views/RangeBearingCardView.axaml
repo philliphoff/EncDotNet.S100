@@ -204,7 +204,8 @@
             </Grid>
 
             <Grid ColumnDefinitions="*,Auto" Margin="12,8,10,8" IsVisible="{Binding HasReading}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <!-- The bearing goes under the range when they don't fit beside Details. -->
+                <WrapPanel Grid.Column="0" ItemSpacing="10" LineSpacing="2" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
                         <TextBlock Classes="value"
                                    FontSize="15"
@@ -225,7 +226,7 @@
                                        IsVisible="{Binding IsBearingLocked}"
                                        VerticalAlignment="Center" />
                     </StackPanel>
-                </StackPanel>
+                </WrapPanel>
                 <Button Grid.Column="1"
                         Classes="detailsToggle"
                         AutomationProperties.AutomationId="RangeBearing.ToggleDetails"

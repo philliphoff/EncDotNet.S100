@@ -124,13 +124,10 @@ internal sealed class WatchEncountersViewModel : ViewModelBase
             if (_alerts.AreaWatch != AreaWatchState.Watching)
                 return Strings.Tooltip_Traffic_NoInput;
             var traffic = _watch.Current;
-            var vessels = traffic.MovingInMySectors == 1
-                ? Strings.Watch_Encounters_MovingOne
-                : TrafficAlertText.Format(Strings.Watch_Encounters_MovingFormat, traffic.MovingInMySectors);
+            var vessels = traffic.MovingInMySectors;
             return traffic.Areas.Areas is [var only]
-                ? TrafficAlertText.Format(
-                    Strings.Watch_Encounters_CheckingFormat, vessels, only.Name, WatchLimitsChoice.Describe(only.Limits))
-                : TrafficAlertText.Format(Strings.Watch_Encounters_CheckingSeveralFormat, vessels);
+                ? Strings.Watch_Encounters_Checking.Format(vessels, only.Name, WatchLimitsChoice.Describe(only.Limits))
+                : Strings.Watch_Encounters_CheckingSeveral.Format(vessels);
         }
     }
 
@@ -206,9 +203,7 @@ internal sealed class WatchEncountersViewModel : ViewModelBase
     public bool HasQuiet => Quiet.Count > 0;
 
     /// <summary>"2 quiet pairs".</summary>
-    public string QuietText => Quiet.Count == 1
-        ? Strings.Watch_QuietPairOne
-        : TrafficAlertText.Format(Strings.Watch_QuietPairsFormat, Quiet.Count);
+    public string QuietText => Strings.Watch_QuietPairs.Format(Quiet.Count);
 
     /// <summary>Whether the quiet pairs are listed.</summary>
     public bool ShowsQuiet => _showsQuiet;

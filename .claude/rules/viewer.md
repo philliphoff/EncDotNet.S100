@@ -24,6 +24,16 @@ When modifying viewer code:
   `string.Format(Strings.Status_Foo, arg1, …)` — never an
   interpolated `$"..."` literal for status text, file-picker titles,
   native-menu items, or other shown text.
+- **Text about a number of things is a `PluralText`**, never "(s)" or a
+  `count == 1 ? … : …`: other languages have up to six forms. Add
+  `Foo_one` and `Foo_other` entries with `{0}` as the number in both, a
+  `public static PluralText Foo => Plural(nameof(Foo));` property, and call
+  `Strings.Foo.Format(count, other, args)`. A sentence with two counts agrees
+  with one of them; write the other as a label ("skipped: {3}").
+- **Write whole sentences.** Don't build one from fragments such as "It lists
+  automatically {1}" and "once you …": word order and endings differ between
+  languages. Lists joined with " · " and whole sentences one after another
+  are fine.
 - Group resx keys with stable prefixes (e.g. `Tooltip_*`, `Button_*`,
   `Menu_*`, `Status_*`, `Settings_*`, `Catalog_*`, `Pick_*`,
   `DistanceUnit_*`, `Palette_*`, `FilePicker_*`, `Window_*`,

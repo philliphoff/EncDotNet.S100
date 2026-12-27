@@ -395,7 +395,7 @@ internal static class DepthBasisText
         var names = stations.Count > 2
             ? string.Format(c, Strings.Status_DepthBasisPopup_PredictedMoreFormat, named, stations.Count - 2)
             : named;
-        return string.Format(c, Strings.Status_DepthBasisPopup_PredictedRowFormat, stations.Count, names);
+        return Strings.Status_DepthBasisPopup_PredictedRow.Format(stations.Count, names);
     }
 
     /// <summary>

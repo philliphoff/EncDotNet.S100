@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Traffic ahead in the Routes panel, its marks on the map, and the labels of
@@ -21,8 +23,7 @@ internal static partial class Strings
     public static string RouteTraffic_AssumptionFormat => Get(nameof(RouteTraffic_AssumptionFormat));
     public static string RouteTraffic_Simulated => Get(nameof(RouteTraffic_Simulated));
     public static string RouteTraffic_NoneFormat => Get(nameof(RouteTraffic_NoneFormat));
-    public static string RouteTraffic_CheckedFormat => Get(nameof(RouteTraffic_CheckedFormat));
-    public static string RouteTraffic_CheckedOneFormat => Get(nameof(RouteTraffic_CheckedOneFormat));
+    public static PluralText RouteTraffic_Checked => Plural(nameof(RouteTraffic_Checked));
     public static string RouteTraffic_NotUnderWayText => Get(nameof(RouteTraffic_NotUnderWayText));
     public static string RouteTraffic_DepartureFormat => Get(nameof(RouteTraffic_DepartureFormat));
     public static string RouteTraffic_OwnShipOff => Get(nameof(RouteTraffic_OwnShipOff));

@@ -120,7 +120,7 @@ internal sealed partial class DatasetEntry
             if (_aml is null)
                 return IsLoading ? Strings.Aml_Row_Opening : Strings.Aml_State_RecognisedNotDrawn;
             if (_aml.Drawn)
-                return string.Format(CultureInfo.CurrentCulture, Strings.Aml_Row_DrawnFormat, _aml.FeatureCount);
+                return Strings.Aml_Row_Drawn.Format(_aml.FeatureCount);
             return _isFirstAmlInSet
                 ? string.Format(CultureInfo.CurrentCulture, Strings.Aml_Row_NotDrawnOutlinedFormat, Strings.Aml_State_RecognisedNotDrawn)
                 : Strings.Aml_State_RecognisedNotDrawn;

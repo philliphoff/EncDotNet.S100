@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>Strings for own-ship position inputs (NMEA 0183, gpsd, remote gRPC, local add-ins, and device location).</summary>
@@ -73,7 +75,7 @@ internal static partial class Strings
     public static string OwnShipPanel_FixAgeHoursFormat => Get(nameof(OwnShipPanel_FixAgeHoursFormat));
     public static string OwnShipPanel_AccuracyMetresFormat => Get(nameof(OwnShipPanel_AccuracyMetresFormat));
     public static string OwnShipPanel_AccuracyMetresWholeFormat => Get(nameof(OwnShipPanel_AccuracyMetresWholeFormat));
-    public static string OwnShipPanel_SatellitesFormat => Get(nameof(OwnShipPanel_SatellitesFormat));
+    public static PluralText OwnShipPanel_Satellites => Plural(nameof(OwnShipPanel_Satellites));
     public static string OwnShipPanel_HdopFormat => Get(nameof(OwnShipPanel_HdopFormat));
     public static string OwnShipPanel_MoveTo_MyLocation => Get(nameof(OwnShipPanel_MoveTo_MyLocation));
     public static string OwnShip_Quality_Gps => Get(nameof(OwnShip_Quality_Gps));

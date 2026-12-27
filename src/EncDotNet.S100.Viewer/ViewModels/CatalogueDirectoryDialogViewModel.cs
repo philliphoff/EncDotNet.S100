@@ -272,8 +272,7 @@ internal sealed class CatalogueDirectoryDialogViewModel : ViewModelBase
             _registry = [.. listing.Services.Select(KnownCatalogueSources.FromRegistry)];
             _registryLoaded = true;
             OnPropertyChanged(nameof(IsRegistryLoaded));
-            RegistryText = string.Format(CultureInfo.CurrentCulture,
-                listing.Stale is null ? Strings.Library_RegistrySummaryFormat : Strings.Library_RegistrySummaryStaleFormat,
+            RegistryText = (listing.Stale is null ? Strings.Library_RegistrySummary : Strings.Library_RegistrySummaryStale).Format(
                 listing.Services.Count, listing.Hidden, listing.FetchedAt.ToLocalTime());
             Rebuild(_selected?.Source.Id);
         }

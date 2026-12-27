@@ -94,8 +94,7 @@ internal sealed class RemoveIdentityDialogViewModel : ViewModelBase
             var count = _users.Count switch
             {
                 0 => Strings.Keys_RemoveIdentity_NoSources,
-                1 => Strings.Keys_RemoveIdentity_OneSource,
-                var n => string.Format(CultureInfo.CurrentCulture, Strings.Keys_RemoveIdentity_SourcesFormat, n),
+                var n => Strings.Keys_RemoveIdentity_Sources.Format(n),
             };
             return IsDefault ? count + " " + Strings.Keys_RemoveIdentity_DefaultSuffix : count;
         }

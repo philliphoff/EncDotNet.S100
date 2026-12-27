@@ -49,7 +49,7 @@ internal sealed partial class AddToLibraryDialogViewModel
 
     /// <summary>"NORTHEAST · 9 AREAS", over the area list.</summary>
     public string AreasHeader => _selectedFacetGroup is { } region
-        ? string.Format(CultureInfo.CurrentCulture, Strings.Wizard_AreasHeaderFormat, region.Title, region.AllOptions.Count())
+        ? Strings.Wizard_AreasHeader.Format(region.AllOptions.Count(), region.Title)
             .ToUpper(CultureInfo.CurrentCulture)
         : string.Empty;
 

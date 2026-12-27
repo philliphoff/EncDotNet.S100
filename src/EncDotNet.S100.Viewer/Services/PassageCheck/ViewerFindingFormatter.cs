@@ -67,7 +67,7 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string ClearanceAdjustmentReason(ClearanceAdjustmentStatus status) => Depth.DepthBasisText.ClearanceReason(status);
     protected override string OnTrack => Strings.RouteCheck_OnTrack;
     protected override string LeastDepthFormat => Strings.RouteCheck_LeastDepthFormat;
-    protected override string SoundingCountFormat => Strings.RouteCheck_SoundingCountFormat;
+    protected override string SoundingCount(int count) => Strings.RouteCheck_SoundingCount.Format(count);
     protected override string S102CellWithUncertaintyFormat => Strings.RouteCheck_S102CellWithUncertaintyFormat;
     protected override string S102CellFormat => Strings.RouteCheck_S102CellFormat;
     protected override string DepthUnknown => Strings.RouteCheck_DepthUnknown;

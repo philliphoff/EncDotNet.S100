@@ -17,6 +17,8 @@ namespace EncDotNet.S100.Viewer.Resources;
 ///   <item>Add the <c>&lt;data&gt;</c> entry to <c>Strings.resx</c>.</item>
 ///   <item>Add a matching property below.</item>
 /// </list>
+/// Text about a number of things is a <see cref="PluralText"/> property with
+/// <c>Name_one</c> and <c>Name_other</c> entries.
 /// </remarks>
 internal static partial class Strings
 {
@@ -35,6 +37,9 @@ internal static partial class Strings
         ResourceManager.GetString(name, culture) is { } value
             ? PseudoLanguage.Localize(value, culture)
             : LibraryText.Find(name, culture);
+
+    // Text about a number of things: a form per plural category, with {0} the number.
+    private static PluralText Plural(string name) => new(ResourceManager, name, Culture);
 
     /// <summary>
     /// Returns the curated human-readable product title for a spec code
@@ -87,13 +92,12 @@ internal static partial class Strings
     public static string Pane_ExchangeSetField_Issued => Get(nameof(Pane_ExchangeSetField_Issued));
     public static string Pane_ExchangeSetField_Datasets => Get(nameof(Pane_ExchangeSetField_Datasets));
     public static string Pane_ExchangeSetField_Path => Get(nameof(Pane_ExchangeSetField_Path));
-    public static string Pane_Validation_NoFindings => Get(nameof(Pane_Validation_NoFindings));
-    public static string Pane_Validation_NoFindings_One => Get(nameof(Pane_Validation_NoFindings_One));
+    public static PluralText Pane_Validation_NoFindings => Plural(nameof(Pane_Validation_NoFindings));
     public static string Pane_Validation_NoRulePack => Get(nameof(Pane_Validation_NoRulePack));
     public static string Pane_Validation_NotLoaded => Get(nameof(Pane_Validation_NotLoaded));
     public static string Pane_Validation_Checking => Get(nameof(Pane_Validation_Checking));
     public static string Pane_Validation_Failed => Get(nameof(Pane_Validation_Failed));
-    public static string Pane_Validation_CountsSummaryFormat => Get(nameof(Pane_Validation_CountsSummaryFormat));
+    public static PluralText Pane_Validation_CountsSummary => Plural(nameof(Pane_Validation_CountsSummary));
     public static string Pane_Validation_RelatedFeatureFormat => Get(nameof(Pane_Validation_RelatedFeatureFormat));
     public static string Pane_Validation_Severity_Critical => Get(nameof(Pane_Validation_Severity_Critical));
     public static string Pane_Validation_Severity_ExpectedFormat => Get(nameof(Pane_Validation_Severity_ExpectedFormat));
@@ -101,11 +105,9 @@ internal static partial class Strings
     public static string Pane_Validation_Severity_Error => Get(nameof(Pane_Validation_Severity_Error));
     public static string Pane_Validation_Severity_Warning => Get(nameof(Pane_Validation_Severity_Warning));
     public static string Pane_Validation_Severity_Info => Get(nameof(Pane_Validation_Severity_Info));
-    public static string Tooltip_ValidationBadge => Get(nameof(Tooltip_ValidationBadge));
-    public static string Tooltip_ValidationRowBadge_Critical_One => Get(nameof(Tooltip_ValidationRowBadge_Critical_One));
-    public static string Tooltip_ValidationRowBadge_Critical => Get(nameof(Tooltip_ValidationRowBadge_Critical));
-    public static string Tooltip_ValidationRowBadge_Error_One => Get(nameof(Tooltip_ValidationRowBadge_Error_One));
-    public static string Tooltip_ValidationRowBadge_Error => Get(nameof(Tooltip_ValidationRowBadge_Error));
+    public static PluralText Tooltip_ValidationBadge => Plural(nameof(Tooltip_ValidationBadge));
+    public static PluralText Tooltip_ValidationRowBadge_Critical => Plural(nameof(Tooltip_ValidationRowBadge_Critical));
+    public static PluralText Tooltip_ValidationRowBadge_Error => Plural(nameof(Tooltip_ValidationRowBadge_Error));
     public static string Tooltip_FindingZoomTo => Get(nameof(Tooltip_FindingZoomTo));
     public static string Tooltip_FindingNoSpatialLocation => Get(nameof(Tooltip_FindingNoSpatialLocation));
     public static string Pane_Settings => Get(nameof(Pane_Settings));
@@ -142,8 +144,8 @@ internal static partial class Strings
     public static string Search_EmptyDescription => Get(nameof(Search_EmptyDescription));
     public static string Search_NoResultsTitle => Get(nameof(Search_NoResultsTitle));
     public static string Search_NoResultsDescription => Get(nameof(Search_NoResultsDescription));
-    public static string Search_ResultsFooter => Get(nameof(Search_ResultsFooter));
-    public static string Search_TruncatedFooter => Get(nameof(Search_TruncatedFooter));
+    public static PluralText Search_Results => Plural(nameof(Search_Results));
+    public static PluralText Search_Truncated => Plural(nameof(Search_Truncated));
 
     // Tooltips
     public static string Tooltip_ToggleTheme => Get(nameof(Tooltip_ToggleTheme));
@@ -198,7 +200,7 @@ internal static partial class Strings
     public static string Pane_SubLayers => Get(nameof(Pane_SubLayers));
     public static string Pane_ExchangeSetHeader_Producer => Get(nameof(Pane_ExchangeSetHeader_Producer));
     public static string Pane_ExchangeSetHeader_Issued => Get(nameof(Pane_ExchangeSetHeader_Issued));
-    public static string Pane_ExchangeSetHeader_Count => Get(nameof(Pane_ExchangeSetHeader_Count));
+    public static PluralText Pane_ExchangeSetHeader_Datasets => Plural(nameof(Pane_ExchangeSetHeader_Datasets));
     public static string Pane_ExchangeSetHeader_Unsupported => Get(nameof(Pane_ExchangeSetHeader_Unsupported));
     public static string Tooltip_CloseExchangeSet => Get(nameof(Tooltip_CloseExchangeSet));
     public static string Tooltip_ToggleExchangeSetVisibility => Get(nameof(Tooltip_ToggleExchangeSetVisibility));
@@ -332,9 +334,9 @@ internal static partial class Strings
     public static string About_ThirdPartyNotices => Get(nameof(About_ThirdPartyNotices));
     public static string About_ThirdPartyNoticesTooltip => Get(nameof(About_ThirdPartyNoticesTooltip));
     public static string About_Time_JustNow => Get(nameof(About_Time_JustNow));
-    public static string About_Time_MinutesAgo => Get(nameof(About_Time_MinutesAgo));
+    public static PluralText About_Time_MinutesAgo => Plural(nameof(About_Time_MinutesAgo));
     public static string About_Time_HoursAgo => Get(nameof(About_Time_HoursAgo));
-    public static string About_Time_DaysAgo => Get(nameof(About_Time_DaysAgo));
+    public static PluralText About_Time_DaysAgo => Plural(nameof(About_Time_DaysAgo));
 
     // Feedback dialog
     public static string Feedback_DialogTitle => Get(nameof(Feedback_DialogTitle));
@@ -395,7 +397,7 @@ internal static partial class Strings
     public static string Pick_Warning_ValidUntil => Get(nameof(Pick_Warning_ValidUntil));
     public static string Pick_Warning_ValidUntilCancelled => Get(nameof(Pick_Warning_ValidUntilCancelled));
     public static string Pick_Warning_NoLocation => Get(nameof(Pick_Warning_NoLocation));
-    public static string Pick_Warning_ShowAllLines => Get(nameof(Pick_Warning_ShowAllLines));
+    public static PluralText Pick_Warning_ShowAllLines => Plural(nameof(Pick_Warning_ShowAllLines));
     public static string Pick_Warning_NoText => Get(nameof(Pick_Warning_NoText));
     public static string Pick_Warning_Copy => Get(nameof(Pick_Warning_Copy));
     public static string Tooltip_CopyWarningText => Get(nameof(Tooltip_CopyWarningText));
@@ -404,14 +406,14 @@ internal static partial class Strings
     public static string Label_ZoomToWarning => Get(nameof(Label_ZoomToWarning));
     public static string Tooltip_ZoomToWarning => Get(nameof(Tooltip_ZoomToWarning));
     public static string Tooltip_OpenWarningCard => Get(nameof(Tooltip_OpenWarningCard));
-    public static string Pick_WarningCardsHeader => Get(nameof(Pick_WarningCardsHeader));
+    public static PluralText Pick_WarningCardsHeader => Plural(nameof(Pick_WarningCardsHeader));
     public static string Pick_WarningCards => Get(nameof(Pick_WarningCards));
     public static string Pick_OtherHits => Get(nameof(Pick_OtherHits));
     public static string Pick_Warning_Languages => Get(nameof(Pick_Warning_Languages));
     public static string Pick_Warning_Text => Get(nameof(Pick_Warning_Text));
     public static string Pick_AttributesFold => Get(nameof(Pick_AttributesFold));
     public static string Pick_NoAttributes => Get(nameof(Pick_NoAttributes));
-    public static string Pick_HitListHeader => Get(nameof(Pick_HitListHeader));
+    public static PluralText Pick_HitListHeader => Plural(nameof(Pick_HitListHeader));
     public static string Pick_HitListItemFormat => Get(nameof(Pick_HitListItemFormat));
     public static string Pick_ReferencesHeader => Get(nameof(Pick_ReferencesHeader));
     public static string Pick_ReferenceItemFormat => Get(nameof(Pick_ReferenceItemFormat));
@@ -582,8 +584,8 @@ internal static partial class Strings
     public static string Settings_LuaEngine_RestartHint => Get(nameof(Settings_LuaEngine_RestartHint));
     public static string Library_PrewarmWorkingFormat => Get(nameof(Library_PrewarmWorkingFormat));
     public static string Library_PrewarmPausedFormat => Get(nameof(Library_PrewarmPausedFormat));
-    public static string Library_PrewarmCompleteFormat => Get(nameof(Library_PrewarmCompleteFormat));
-    public static string Library_PrewarmCacheFullFormat => Get(nameof(Library_PrewarmCacheFullFormat));
+    public static PluralText Library_PrewarmComplete => Plural(nameof(Library_PrewarmComplete));
+    public static PluralText Library_PrewarmCacheFull => Plural(nameof(Library_PrewarmCacheFull));
     public static string Tooltip_ClearCaches => Get(nameof(Tooltip_ClearCaches));
     public static string Settings_ClearCaches_ConfirmTitle => Get(nameof(Settings_ClearCaches_ConfirmTitle));
     public static string Settings_ClearCaches_ConfirmMessage => Get(nameof(Settings_ClearCaches_ConfirmMessage));
@@ -624,9 +626,9 @@ internal static partial class Strings
     public static string Status_FeatureNoDetails => Get(nameof(Status_FeatureNoDetails));
     public static string Status_FeatureRefNotFound => Get(nameof(Status_FeatureRefNotFound));
     public static string Status_FileNoLongerExists => Get(nameof(Status_FileNoLongerExists));
-    public static string Status_ExchangeSetLoaded => Get(nameof(Status_ExchangeSetLoaded));
-    public static string Status_ExchangeSetLoadedWithErrors => Get(nameof(Status_ExchangeSetLoadedWithErrors));
-    public static string Status_ExchangeSetRegistered => Get(nameof(Status_ExchangeSetRegistered));
+    public static PluralText Status_ExchangeSetLoaded => Plural(nameof(Status_ExchangeSetLoaded));
+    public static PluralText Status_ExchangeSetLoadedWithErrors => Plural(nameof(Status_ExchangeSetLoadedWithErrors));
+    public static PluralText Status_ExchangeSetRegistered => Plural(nameof(Status_ExchangeSetRegistered));
     public static string Status_ExchangeSetFailed => Get(nameof(Status_ExchangeSetFailed));
     public static string Status_ExchangeSetCatalogNotFound => Get(nameof(Status_ExchangeSetCatalogNotFound));
     public static string Status_ExchangeSetOnlyWithdrawals => Get(nameof(Status_ExchangeSetOnlyWithdrawals));
@@ -642,11 +644,11 @@ internal static partial class Strings
     public static string ProtectedData_PermitForAnotherSystem => Get(nameof(ProtectedData_PermitForAnotherSystem));
     public static string ProtectedData_WrongKey => Get(nameof(ProtectedData_WrongKey));
     public static string ProtectedData_DataCorrupt => Get(nameof(ProtectedData_DataCorrupt));
-    public static string Status_ExchangeSetProtectedSkipped => Get(nameof(Status_ExchangeSetProtectedSkipped));
+    public static PluralText Status_ExchangeSetProtectedSkipped => Plural(nameof(Status_ExchangeSetProtectedSkipped));
     public static string Status_ExchangeSetProtectedFailed => Get(nameof(Status_ExchangeSetProtectedFailed));
-    public static string Status_ExchangeSetCancelled => Get(nameof(Status_ExchangeSetCancelled));
+    public static PluralText Status_ExchangeSetCancelled => Plural(nameof(Status_ExchangeSetCancelled));
     public static string Status_ExchangeSetOrphanUpdate => Get(nameof(Status_ExchangeSetOrphanUpdate));
-    public static string Status_ExchangeSetUpdatesPartial => Get(nameof(Status_ExchangeSetUpdatesPartial));
+    public static PluralText Status_ExchangeSetUpdatesPartial => Plural(nameof(Status_ExchangeSetUpdatesPartial));
     public static string Status_CellCancelled => Get(nameof(Status_CellCancelled));
 
 
@@ -655,7 +657,7 @@ internal static partial class Strings
 
     // Timeline panel
     public static string TimelinePanel_Title => Get(nameof(TimelinePanel_Title));
-    public static string TimelinePanel_Range => Get(nameof(TimelinePanel_Range));
+    public static PluralText TimelinePanel_Steps => Plural(nameof(TimelinePanel_Steps));
     public static string TimelinePanel_NoData => Get(nameof(TimelinePanel_NoData));
     public static string TimelinePanel_EmptyTitle => Get(nameof(TimelinePanel_EmptyTitle));
     public static string TimelinePanel_EmptyDescription => Get(nameof(TimelinePanel_EmptyDescription));
@@ -671,7 +673,7 @@ internal static partial class Strings
     public static string LayerTime_Superseded => Get(nameof(LayerTime_Superseded));
     public static string LayerTime_Stale => Get(nameof(LayerTime_Stale));
     public static string Tooltip_LayerTimeJump => Get(nameof(Tooltip_LayerTimeJump));
-    public static string TimelinePanel_DrawingFormat => Get(nameof(TimelinePanel_DrawingFormat));
+    public static PluralText TimelinePanel_Drawing => Plural(nameof(TimelinePanel_Drawing));
     public static string TimelinePanel_Cancel => Get(nameof(TimelinePanel_Cancel));
     public static string TimelinePanel_StampDrawingFormat => Get(nameof(TimelinePanel_StampDrawingFormat));
     public static string Tooltip_TimelineShowLayers => Get(nameof(Tooltip_TimelineShowLayers));
@@ -717,7 +719,7 @@ internal static partial class Strings
     public static string Tooltip_TimelineShowOnline => Get(nameof(Tooltip_TimelineShowOnline));
     public static string TimelinePanel_LaneOnline => Get(nameof(TimelinePanel_LaneOnline));
     public static string TimelinePanel_LaneOnDisk => Get(nameof(TimelinePanel_LaneOnDisk));
-    public static string TimelinePanel_LaneTilesFormat => Get(nameof(TimelinePanel_LaneTilesFormat));
+    public static PluralText TimelinePanel_LaneTiles => Plural(nameof(TimelinePanel_LaneTiles));
     public static string TimelinePanel_BandRunFormat => Get(nameof(TimelinePanel_BandRunFormat));
     public static string TimelinePanel_BandWindowFormat => Get(nameof(TimelinePanel_BandWindowFormat));
     public static string TimelinePanel_BandGetFormat => Get(nameof(TimelinePanel_BandGetFormat));
@@ -730,7 +732,7 @@ internal static partial class Strings
     public static string TimelinePanel_BandDownloadingFormat => Get(nameof(TimelinePanel_BandDownloadingFormat));
     public static string TimelinePanel_PresetInView => Get(nameof(TimelinePanel_PresetInView));
     public static string TimelinePanel_InMapView => Get(nameof(TimelinePanel_InMapView));
-    public static string TimelinePanel_InMapViewCountFormat => Get(nameof(TimelinePanel_InMapViewCountFormat));
+    public static PluralText TimelinePanel_InMapViewCount => Plural(nameof(TimelinePanel_InMapViewCount));
     public static string TimelinePanel_OutsideMapViewFormat => Get(nameof(TimelinePanel_OutsideMapViewFormat));
     public static string TimelinePanel_CollapseToStrip => Get(nameof(TimelinePanel_CollapseToStrip));
     public static string TimelinePanel_ShowLanes => Get(nameof(TimelinePanel_ShowLanes));
@@ -760,8 +762,8 @@ internal static partial class Strings
     public static string TimelinePanel_HoursMinutesFormat => Get(nameof(TimelinePanel_HoursMinutesFormat));
     public static string TimelinePanel_DaysHoursFormat => Get(nameof(TimelinePanel_DaysHoursFormat));
     public static string TimelinePanel_EveryForecastEndedFormat => Get(nameof(TimelinePanel_EveryForecastEndedFormat));
-    public static string TimelinePanel_NoDataNowFormat => Get(nameof(TimelinePanel_NoDataNowFormat));
-    public static string TimelinePanel_NoDataAtTimeFormat => Get(nameof(TimelinePanel_NoDataAtTimeFormat));
+    public static PluralText TimelinePanel_NoDataNow => Plural(nameof(TimelinePanel_NoDataNow));
+    public static PluralText TimelinePanel_NoDataAtTime => Plural(nameof(TimelinePanel_NoDataAtTime));
     public static string TimelinePanel_CheckForNewRuns => Get(nameof(TimelinePanel_CheckForNewRuns));
     public static string TimelinePanel_NextData => Get(nameof(TimelinePanel_NextData));
     public static string TimelinePanel_PreviousData => Get(nameof(TimelinePanel_PreviousData));
@@ -791,7 +793,7 @@ internal static partial class Strings
     public static string Tooltip_ResetAllOverrides => Get(nameof(Tooltip_ResetAllOverrides));
     public static string EcdisPanel_NoSpecsTitle => Get(nameof(EcdisPanel_NoSpecsTitle));
     public static string EcdisPanel_NoSpecsDescription => Get(nameof(EcdisPanel_NoSpecsDescription));
-    public static string EcdisPanel_OverrideCountFormat => Get(nameof(EcdisPanel_OverrideCountFormat));
+    public static PluralText EcdisPanel_OverrideCount => Plural(nameof(EcdisPanel_OverrideCount));
     public static string EcdisPanel_CategoryHeader => Get(nameof(EcdisPanel_CategoryHeader));
     public static string EcdisPanel_AddedByWorkaroundFormat => Get(nameof(EcdisPanel_AddedByWorkaroundFormat));
     public static string EcdisPanel_SynthesizedLabelFormat => Get(nameof(EcdisPanel_SynthesizedLabelFormat));
@@ -1001,7 +1003,7 @@ internal static partial class Strings
     public static string Toast_SettingsApplied => Get(nameof(Toast_SettingsApplied));
     public static string Toast_PreviousCrashTitle => Get(nameof(Toast_PreviousCrashTitle));
     public static string Toast_PreviousCrashBody => Get(nameof(Toast_PreviousCrashBody));
-    public static string Toast_PreviousCrashBodyMultiple => Get(nameof(Toast_PreviousCrashBodyMultiple));
+    public static PluralText Toast_PreviousCrashBodyMultiple => Plural(nameof(Toast_PreviousCrashBodyMultiple));
     public static string Toast_PreviousCrashAction => Get(nameof(Toast_PreviousCrashAction));
     public static string Toast_UpdateAvailableTitle => Get(nameof(Toast_UpdateAvailableTitle));
     public static string Toast_UpdateAvailableBodyFormat => Get(nameof(Toast_UpdateAvailableBodyFormat));
@@ -1025,7 +1027,7 @@ internal static partial class Strings
     public static string Tooltip_Notifications => Get(nameof(Tooltip_Notifications));
 
     // MCP server
-    public static string Status_McpRunning => Get(nameof(Status_McpRunning));
+    public static PluralText Status_McpRunning => Plural(nameof(Status_McpRunning));
     public static string Tooltip_McpEndpoint => Get(nameof(Tooltip_McpEndpoint));
     public static string Tooltip_McpLoopback => Get(nameof(Tooltip_McpLoopback));
     public static string Settings_McpSection => Get(nameof(Settings_McpSection));
@@ -1344,7 +1346,7 @@ internal static partial class Strings
     public static string Library_EmptyTitle => Get(nameof(Library_EmptyTitle));
     public static string Library_EmptyDescription => Get(nameof(Library_EmptyDescription));
     public static string Library_ExistingCollection => Get(nameof(Library_ExistingCollection));
-    public static string Library_FacetDetailFormat => Get(nameof(Library_FacetDetailFormat));
+    public static PluralText Library_FacetDetail => Plural(nameof(Library_FacetDetail));
     public static string Library_Field_Band => Get(nameof(Library_Field_Band));
     public static string Library_Field_CompilationScale => Get(nameof(Library_Field_CompilationScale));
     public static string Library_Field_DisplayScales => Get(nameof(Library_Field_DisplayScales));
@@ -1363,18 +1365,18 @@ internal static partial class Strings
     public static string Library_Field_Updates => Get(nameof(Library_Field_Updates));
     public static string Library_FilterWatermark => Get(nameof(Library_FilterWatermark));
     public static string Library_FilteredItemCountFormat => Get(nameof(Library_FilteredItemCountFormat));
-    public static string Library_IndexedAtFormat => Get(nameof(Library_IndexedAtFormat));
+    public static PluralText Library_IndexedAt => Plural(nameof(Library_IndexedAt));
     public static string Library_ItemCountFormat => Get(nameof(Library_ItemCountFormat));
     public static string Library_NewCollection => Get(nameof(Library_NewCollection));
     public static string Library_NoaaClearSelection => Get(nameof(Library_NoaaClearSelection));
     public static string Library_NoaaDistricts => Get(nameof(Library_NoaaDistricts));
     public static string Library_NoaaFeed => Get(nameof(Library_NoaaFeed));
     public static string Library_NoaaRegions => Get(nameof(Library_NoaaRegions));
-    public static string Library_NoaaSelectionAllFormat => Get(nameof(Library_NoaaSelectionAllFormat));
-    public static string Library_NoaaSelectionFormat => Get(nameof(Library_NoaaSelectionFormat));
+    public static PluralText Library_NoaaSelectionAll => Plural(nameof(Library_NoaaSelectionAll));
+    public static PluralText Library_NoaaSelection => Plural(nameof(Library_NoaaSelection));
     public static string Library_NoaaStates => Get(nameof(Library_NoaaStates));
     public static string Library_NotForNavigation => Get(nameof(Library_NotForNavigation));
-    public static string Library_ProblemsFormat => Get(nameof(Library_ProblemsFormat));
+    public static PluralText Library_Problems => Plural(nameof(Library_Problems));
     public static string Library_RegionFormat => Get(nameof(Library_RegionFormat));
     public static string Library_SelectItemPlaceholder => Get(nameof(Library_SelectItemPlaceholder));
     public static string Library_SessionCollectionName => Get(nameof(Library_SessionCollectionName));
@@ -1392,8 +1394,8 @@ internal static partial class Strings
     public static string Tooltip_LoadDataset => Get(nameof(Tooltip_LoadDataset));
     public static string Tooltip_LoadAsYouPan => Get(nameof(Tooltip_LoadAsYouPan));
     public static string Toast_LibraryDeferredTitle => Get(nameof(Toast_LibraryDeferredTitle));
-    public static string Toast_LibraryDeferredFormat => Get(nameof(Toast_LibraryDeferredFormat));
-    public static string Toast_LibraryDeferredSkippedFormat => Get(nameof(Toast_LibraryDeferredSkippedFormat));
+    public static PluralText Toast_LibraryDeferred => Plural(nameof(Toast_LibraryDeferred));
+    public static PluralText Toast_LibraryDeferredSkipped => Plural(nameof(Toast_LibraryDeferredSkipped));
     public static string Library_Availability_Outdated => Get(nameof(Library_Availability_Outdated));
     public static string Library_DownloadListedFormat => Get(nameof(Library_DownloadListedFormat));
     public static string Tooltip_DownloadListed => Get(nameof(Tooltip_DownloadListed));
@@ -1410,16 +1412,16 @@ internal static partial class Strings
     public static string Button_Next => Get(nameof(Button_Next));
     public static string Library_CatalogueDatedFormat => Get(nameof(Library_CatalogueDatedFormat));
     public static string Library_CommunityCharts => Get(nameof(Library_CommunityCharts));
-    public static string Library_CommunitySelectionAllFormat => Get(nameof(Library_CommunitySelectionAllFormat));
-    public static string Library_CommunitySelectionFormat => Get(nameof(Library_CommunitySelectionFormat));
+    public static PluralText Library_CommunitySelectionAll => Plural(nameof(Library_CommunitySelectionAll));
+    public static PluralText Library_CommunitySelection => Plural(nameof(Library_CommunitySelection));
     public static string Library_PublishedFormat => Get(nameof(Library_PublishedFormat));
     public static string Library_DirectoryUrlInvalid => Get(nameof(Library_DirectoryUrlInvalid));
     public static string Library_DirectoryUrlUnsupportedFormat => Get(nameof(Library_DirectoryUrlUnsupportedFormat));
     public static string Library_DirectoryUrlNotXml => Get(nameof(Library_DirectoryUrlNotXml));
     public static string Library_FeedProducts => Get(nameof(Library_FeedProducts));
-    public static string Library_FeedSelectionAllFormat => Get(nameof(Library_FeedSelectionAllFormat));
-    public static string Library_FeedSelectionFormat => Get(nameof(Library_FeedSelectionFormat));
-    public static string Library_FeedFacetDetailFormat => Get(nameof(Library_FeedFacetDetailFormat));
+    public static PluralText Library_FeedSelectionAll => Plural(nameof(Library_FeedSelectionAll));
+    public static PluralText Library_FeedSelection => Plural(nameof(Library_FeedSelection));
+    public static PluralText Library_FeedFacetDetail => Plural(nameof(Library_FeedFacetDetail));
     public static string Library_DirectoryUrlJson => Get(nameof(Library_DirectoryUrlJson));
     public static string Library_Tag_EditionAvailableFormat => Get(nameof(Library_Tag_EditionAvailableFormat));
     public static string Library_Tag_EditionUpdateAvailableFormat => Get(nameof(Library_Tag_EditionUpdateAvailableFormat));
@@ -1485,7 +1487,7 @@ internal static partial class Strings
     public static string Library_Property_distributionStatus => Get(nameof(Library_Property_distributionStatus));
     public static string Library_Property_serviceStatus => Get(nameof(Library_Property_serviceStatus));
     public static string Library_StatusLine_FailedFormat => Get(nameof(Library_StatusLine_FailedFormat));
-    public static string Library_StatusLine_ProblemsFormat => Get(nameof(Library_StatusLine_ProblemsFormat));
+    public static PluralText Library_StatusLine_Problems => Plural(nameof(Library_StatusLine_Problems));
     public static string Library_StatusLine_Session => Get(nameof(Library_StatusLine_Session));
     public static string Library_StatusLine_ReachableFormat => Get(nameof(Library_StatusLine_ReachableFormat));
     public static string Library_StatusLine_UnreachableFormat => Get(nameof(Library_StatusLine_UnreachableFormat));
@@ -1494,16 +1496,13 @@ internal static partial class Strings
     public static string Library_StatusLine_DownloadingFormat => Get(nameof(Library_StatusLine_DownloadingFormat));
     public static string Library_AgeMinutesFormat => Get(nameof(Library_AgeMinutesFormat));
     public static string Library_AgeHoursFormat => Get(nameof(Library_AgeHoursFormat));
-    public static string Library_AgeDaysFormat => Get(nameof(Library_AgeDaysFormat));
-    public static string Library_LocationHitsFormat => Get(nameof(Library_LocationHitsFormat));
-    public static string Library_LocationHitsOne => Get(nameof(Library_LocationHitsOne));
-    public static string Library_LocationCover => Get(nameof(Library_LocationCover));
-    public static string Library_LocationCovers => Get(nameof(Library_LocationCovers));
+    public static PluralText Library_AgeDays => Plural(nameof(Library_AgeDays));
+    public static PluralText Library_LocationHits => Plural(nameof(Library_LocationHits));
     public static string Library_LocationIndexFormat => Get(nameof(Library_LocationIndexFormat));
     public static string Library_LocationNext => Get(nameof(Library_LocationNext));
     public static string Library_BulkToDownloadFormat => Get(nameof(Library_BulkToDownloadFormat));
     public static string Library_BulkNothing => Get(nameof(Library_BulkNothing));
-    public static string Library_BulkListedFormat => Get(nameof(Library_BulkListedFormat));
+    public static PluralText Library_BulkListed => Plural(nameof(Library_BulkListed));
     public static string Library_BulkScopeFiltered => Get(nameof(Library_BulkScopeFiltered));
     public static string Library_BulkScopeAll => Get(nameof(Library_BulkScopeAll));
     public static string Library_BulkAlreadyLocalFormat => Get(nameof(Library_BulkAlreadyLocalFormat));
@@ -1515,10 +1514,10 @@ internal static partial class Strings
     public static string Library_PackageHint => Get(nameof(Library_PackageHint));
     public static string Library_PackageEmptyHint => Get(nameof(Library_PackageEmptyHint));
     public static string Library_PackagePublishedFormat => Get(nameof(Library_PackagePublishedFormat));
-    public static string Library_PackageGroupFormat => Get(nameof(Library_PackageGroupFormat));
+    public static PluralText Library_PackageGroup => Plural(nameof(Library_PackageGroup));
     public static string Toast_LibraryUnpackedTitle => Get(nameof(Toast_LibraryUnpackedTitle));
-    public static string Toast_LibraryUnpackedFormat => Get(nameof(Toast_LibraryUnpackedFormat));
-    public static string Toast_LibraryUnpackedManyFormat => Get(nameof(Toast_LibraryUnpackedManyFormat));
+    public static PluralText Toast_LibraryUnpacked => Plural(nameof(Toast_LibraryUnpacked));
+    public static PluralText Toast_LibraryUnpackedMany => Plural(nameof(Toast_LibraryUnpackedMany));
     public static string Library_Field_Datasets => Get(nameof(Library_Field_Datasets));
     public static string Menu_LibraryCopyUrl => Get(nameof(Menu_LibraryCopyUrl));
     public static string Library_RenameBox => Get(nameof(Library_RenameBox));
@@ -1576,7 +1575,7 @@ internal static partial class Strings
     public static string Library_DropHint => Get(nameof(Library_DropHint));
     public static string Library_Field_LastDownload => Get(nameof(Library_Field_LastDownload));
     public static string Library_LastDownloadFailedFormat => Get(nameof(Library_LastDownloadFailedFormat));
-    public static string Library_PackageGroupNoDateFormat => Get(nameof(Library_PackageGroupNoDateFormat));
+    public static PluralText Library_PackageGroupNoDate => Plural(nameof(Library_PackageGroupNoDate));
     public static string Tooltip_DownloadSizeFormat => Get(nameof(Tooltip_DownloadSizeFormat));
     public static string Wizard_Title => Get(nameof(Wizard_Title));
     public static string Wizard_StepCatalogue => Get(nameof(Wizard_StepCatalogue));
@@ -1589,9 +1588,9 @@ internal static partial class Strings
     public static string Wizard_NothingSelected => Get(nameof(Wizard_NothingSelected));
     public static string Wizard_SelectAtLeastOne => Get(nameof(Wizard_SelectAtLeastOne));
     public static string Wizard_TickAtLeastOne => Get(nameof(Wizard_TickAtLeastOne));
-    public static string Wizard_KeptPicksFormat => Get(nameof(Wizard_KeptPicksFormat));
-    public static string Wizard_EverythingCellsFormat => Get(nameof(Wizard_EverythingCellsFormat));
-    public static string Wizard_EverythingDownloadsFormat => Get(nameof(Wizard_EverythingDownloadsFormat));
+    public static PluralText Wizard_KeptPicks => Plural(nameof(Wizard_KeptPicks));
+    public static PluralText Wizard_EverythingCells => Plural(nameof(Wizard_EverythingCells));
+    public static PluralText Wizard_EverythingDownloads => Plural(nameof(Wizard_EverythingDownloads));
     public static string Wizard_SingleEntryTitle => Get(nameof(Wizard_SingleEntryTitle));
     public static string Wizard_SingleEntryNote => Get(nameof(Wizard_SingleEntryNote));
     public static string Wizard_SingleEntryValue => Get(nameof(Wizard_SingleEntryValue));
@@ -1621,16 +1620,16 @@ internal static partial class Strings
     public static string Wizard_Review_UpdatesNotDetected => Get(nameof(Wizard_Review_UpdatesNotDetected));
     public static string Wizard_OnlineNote => Get(nameof(Wizard_OnlineNote));
     public static string Wizard_RegionsHeaderFormat => Get(nameof(Wizard_RegionsHeaderFormat));
-    public static string Wizard_AreasHeaderFormat => Get(nameof(Wizard_AreasHeaderFormat));
+    public static PluralText Wizard_AreasHeader => Plural(nameof(Wizard_AreasHeader));
     public static string Wizard_ResolutionTitle => Get(nameof(Wizard_ResolutionTitle));
     public static string Wizard_ResolutionAll => Get(nameof(Wizard_ResolutionAll));
     public static string Wizard_JoinAndFormat => Get(nameof(Wizard_JoinAndFormat));
     public static string Wizard_PurposeResolutionFormat => Get(nameof(Wizard_PurposeResolutionFormat));
-    public static string Wizard_TilesFormat => Get(nameof(Wizard_TilesFormat));
-    public static string Wizard_TilesSizeFormat => Get(nameof(Wizard_TilesSizeFormat));
-    public static string Wizard_TilesSizingFormat => Get(nameof(Wizard_TilesSizingFormat));
-    public static string Wizard_TilesOnlineFormat => Get(nameof(Wizard_TilesOnlineFormat));
-    public static string Wizard_AreasTilesFormat => Get(nameof(Wizard_AreasTilesFormat));
+    public static PluralText Wizard_Tiles => Plural(nameof(Wizard_Tiles));
+    public static PluralText Wizard_TilesSize => Plural(nameof(Wizard_TilesSize));
+    public static PluralText Wizard_TilesSizing => Plural(nameof(Wizard_TilesSizing));
+    public static PluralText Wizard_TilesOnline => Plural(nameof(Wizard_TilesOnline));
+    public static PluralText Wizard_AreasTiles => Plural(nameof(Wizard_AreasTiles));
     public static string Wizard_NothingDownloadsFormat => Get(nameof(Wizard_NothingDownloadsFormat));
     public static string Wizard_Review_Use => Get(nameof(Wizard_Review_Use));
     public static string Wizard_Review_NotForNavigation => Get(nameof(Wizard_Review_NotForNavigation));
@@ -1645,8 +1644,8 @@ internal static partial class Strings
     public static string Wizard_CadenceDaily => Get(nameof(Wizard_CadenceDaily));
     public static string Wizard_CadenceHoursFormat => Get(nameof(Wizard_CadenceHoursFormat));
     public static string Wizard_OneFile => Get(nameof(Wizard_OneFile));
-    public static string Wizard_ModelsPerRunFormat => Get(nameof(Wizard_ModelsPerRunFormat));
-    public static string Wizard_ModelsPerRoundFormat => Get(nameof(Wizard_ModelsPerRoundFormat));
+    public static PluralText Wizard_ModelsPerRun => Plural(nameof(Wizard_ModelsPerRun));
+    public static PluralText Wizard_ModelsPerRound => Plural(nameof(Wizard_ModelsPerRound));
     public static string Wizard_Review_UpdatesForecast => Get(nameof(Wizard_Review_UpdatesForecast));
     public static string Wizard_ForecastEndedFormat => Get(nameof(Wizard_ForecastEndedFormat));
     public static string Library_DirectorySearchWatermark => Get(nameof(Library_DirectorySearchWatermark));
@@ -1666,8 +1665,8 @@ internal static partial class Strings
     public static string Library_RegistryShow => Get(nameof(Library_RegistryShow));
     public static string Library_RegistryLoading => Get(nameof(Library_RegistryLoading));
     public static string Library_RegistryRegion => Get(nameof(Library_RegistryRegion));
-    public static string Library_RegistrySummaryFormat => Get(nameof(Library_RegistrySummaryFormat));
-    public static string Library_RegistrySummaryStaleFormat => Get(nameof(Library_RegistrySummaryStaleFormat));
+    public static PluralText Library_RegistrySummary => Plural(nameof(Library_RegistrySummary));
+    public static PluralText Library_RegistrySummaryStale => Plural(nameof(Library_RegistrySummaryStale));
     public static string Library_RegistryErrorFormat => Get(nameof(Library_RegistryErrorFormat));
     public static string Library_Reachability_Checking => Get(nameof(Library_Reachability_Checking));
     public static string Library_Reachability_Open => Get(nameof(Library_Reachability_Open));
@@ -1707,10 +1706,10 @@ internal static partial class Strings
     public static string Library_StatusLine_SyncedFormat => Get(nameof(Library_StatusLine_SyncedFormat));
     public static string Library_StatusLine_SyncFailedFormat => Get(nameof(Library_StatusLine_SyncFailedFormat));
     public static string Library_StatusLine_SyncTooLargeFormat => Get(nameof(Library_StatusLine_SyncTooLargeFormat));
-    public static string Library_SecomFacetDetailFormat => Get(nameof(Library_SecomFacetDetailFormat));
-    public static string Library_SecomSelectionAllFormat => Get(nameof(Library_SecomSelectionAllFormat));
-    public static string Library_SecomSelectionFormat => Get(nameof(Library_SecomSelectionFormat));
-    public static string Library_SecomSelectionTruncatedFormat => Get(nameof(Library_SecomSelectionTruncatedFormat));
+    public static PluralText Library_SecomFacetDetail => Plural(nameof(Library_SecomFacetDetail));
+    public static PluralText Library_SecomSelectionAll => Plural(nameof(Library_SecomSelectionAll));
+    public static PluralText Library_SecomSelection => Plural(nameof(Library_SecomSelection));
+    public static PluralText Library_SecomSelectionTruncated => Plural(nameof(Library_SecomSelectionTruncated));
     public static string Button_Back => Get(nameof(Button_Back));
     public static string Button_Close => Get(nameof(Button_Close));
     public static string Button_CheckAndAdd => Get(nameof(Button_CheckAndAdd));
@@ -1731,15 +1730,12 @@ internal static partial class Strings
     public static string Manifest_FilterPlaceholder => Get(nameof(Manifest_FilterPlaceholder));
     public static string Manifest_NotFound => Get(nameof(Manifest_NotFound));
     public static string Manifest_MorePathsFormat => Get(nameof(Manifest_MorePathsFormat));
-    public static string Manifest_EverythingOne => Get(nameof(Manifest_EverythingOne));
-    public static string Manifest_EverythingFormat => Get(nameof(Manifest_EverythingFormat));
-    public static string Manifest_SelectionOfFormat => Get(nameof(Manifest_SelectionOfFormat));
+    public static PluralText Manifest_Everything => Plural(nameof(Manifest_Everything));
+    public static PluralText Manifest_SelectionOf => Plural(nameof(Manifest_SelectionOf));
     public static string Manifest_SummaryEverything => Get(nameof(Manifest_SummaryEverything));
     public static string Manifest_SummaryNothing => Get(nameof(Manifest_SummaryNothing));
-    public static string Manifest_SummaryMissingOneFormat => Get(nameof(Manifest_SummaryMissingOneFormat));
-    public static string Manifest_SummaryMissingManyFormat => Get(nameof(Manifest_SummaryMissingManyFormat));
-    public static string Manifest_SummaryOneFormat => Get(nameof(Manifest_SummaryOneFormat));
-    public static string Manifest_SummaryManyFormat => Get(nameof(Manifest_SummaryManyFormat));
+    public static PluralText Manifest_SummaryMissing => Plural(nameof(Manifest_SummaryMissing));
+    public static PluralText Manifest_Summary => Plural(nameof(Manifest_Summary));
     public static string Manifest_NameFollows => Get(nameof(Manifest_NameFollows));
     public static string Manifest_NameKept => Get(nameof(Manifest_NameKept));
     public static string Manifest_ExistingHintFormat => Get(nameof(Manifest_ExistingHintFormat));
@@ -1772,13 +1768,13 @@ internal static partial class Strings
     public static string Library_Format_S100Catalogue => Get(nameof(Library_Format_S100Catalogue));
     public static string Library_EditionNewerOnlineFormat => Get(nameof(Library_EditionNewerOnlineFormat));
     public static string Library_EditionOnlineFormat => Get(nameof(Library_EditionOnlineFormat));
-    public static string Library_BulkUpdatesFormat => Get(nameof(Library_BulkUpdatesFormat));
+    public static PluralText Library_BulkUpdates => Plural(nameof(Library_BulkUpdates));
     public static string Library_BulkUpdatesScopeFormat => Get(nameof(Library_BulkUpdatesScopeFormat));
     public static string Library_UpdateDownloadedFormat => Get(nameof(Library_UpdateDownloadedFormat));
     public static string Library_BulkOfflineFormat => Get(nameof(Library_BulkOfflineFormat));
     public static string Library_BulkOfflineScope => Get(nameof(Library_BulkOfflineScope));
     public static string Library_BulkUpdate => Get(nameof(Library_BulkUpdate));
-    public static string Library_StatusLine_UpdatesFormat => Get(nameof(Library_StatusLine_UpdatesFormat));
+    public static PluralText Library_StatusLine_Updates => Plural(nameof(Library_StatusLine_Updates));
     public static string Library_StatusLine_NothingLocal => Get(nameof(Library_StatusLine_NothingLocal));
     public static string Library_StatusLine_SomeLocalFormat => Get(nameof(Library_StatusLine_SomeLocalFormat));
     public static string Library_StatusLine_AllLocalFormat => Get(nameof(Library_StatusLine_AllLocalFormat));
@@ -1789,7 +1785,7 @@ internal static partial class Strings
     public static string Library_Forecast_EndedFormat => Get(nameof(Library_Forecast_EndedFormat));
     public static string Library_Forecast_RunFormat => Get(nameof(Library_Forecast_RunFormat));
     public static string Library_Forecast_ToFormat => Get(nameof(Library_Forecast_ToFormat));
-    public static string Library_Forecast_TilesFormat => Get(nameof(Library_Forecast_TilesFormat));
+    public static PluralText Library_Forecast_Tiles => Plural(nameof(Library_Forecast_Tiles));
     public static string Library_Tag_NewRun => Get(nameof(Library_Tag_NewRun));
     public static string Library_Tag_Expired => Get(nameof(Library_Tag_Expired));
     public static string Library_Field_Run => Get(nameof(Library_Field_Run));
@@ -1799,18 +1795,15 @@ internal static partial class Strings
     public static string Library_NewerRunNoneFormat => Get(nameof(Library_NewerRunNoneFormat));
     public static string Library_Group_Forecast => Get(nameof(Library_Group_Forecast));
     public static string Library_StatusLine_ForecastOfflineFormat => Get(nameof(Library_StatusLine_ForecastOfflineFormat));
-    public static string Library_StatusLine_RunsOnDiskFormat => Get(nameof(Library_StatusLine_RunsOnDiskFormat));
+    public static PluralText Library_StatusLine_RunsOnDisk => Plural(nameof(Library_StatusLine_RunsOnDisk));
     public static string Library_StatusLine_CheckedFormat => Get(nameof(Library_StatusLine_CheckedFormat));
-    public static string Library_StatusLine_NewerRunOne => Get(nameof(Library_StatusLine_NewerRunOne));
-    public static string Library_StatusLine_NewerRunFormat => Get(nameof(Library_StatusLine_NewerRunFormat));
-    public static string Library_StatusLine_RunsExpiredFormat => Get(nameof(Library_StatusLine_RunsExpiredFormat));
+    public static PluralText Library_StatusLine_NewerRun => Plural(nameof(Library_StatusLine_NewerRun));
+    public static PluralText Library_StatusLine_RunsExpired => Plural(nameof(Library_StatusLine_RunsExpired));
     public static string Library_StatusLine_RefreshForRuns => Get(nameof(Library_StatusLine_RefreshForRuns));
-    public static string Library_StatusLine_RunsLocalFormat => Get(nameof(Library_StatusLine_RunsLocalFormat));
+    public static PluralText Library_StatusLine_RunsLocal => Plural(nameof(Library_StatusLine_RunsLocal));
     public static string Library_StatusLine_LatestRunsFormat => Get(nameof(Library_StatusLine_LatestRunsFormat));
-    public static string Library_BulkNewRunFormat => Get(nameof(Library_BulkNewRunFormat));
-    public static string Library_BulkNewRunsFormat => Get(nameof(Library_BulkNewRunsFormat));
-    public static string Library_BulkRunExpired => Get(nameof(Library_BulkRunExpired));
-    public static string Library_BulkRunsExpiredFormat => Get(nameof(Library_BulkRunsExpiredFormat));
+    public static PluralText Library_BulkNewRuns => Plural(nameof(Library_BulkNewRuns));
+    public static PluralText Library_BulkRunsExpired => Plural(nameof(Library_BulkRunsExpired));
     public static string Library_BulkRunReplacesFormat => Get(nameof(Library_BulkRunReplacesFormat));
     public static string Library_BulkLastCheckedFormat => Get(nameof(Library_BulkLastCheckedFormat));
     public static string Library_BulkCheckForRuns => Get(nameof(Library_BulkCheckForRuns));
@@ -1855,8 +1848,7 @@ internal static partial class Strings
     public static string Keys_StatusLine_EndsFormat => Get(nameof(Keys_StatusLine_EndsFormat));
     public static string Keys_StatusLine_EndedFormat => Get(nameof(Keys_StatusLine_EndedFormat));
     public static string Keys_Status_EndsToday => Get(nameof(Keys_Status_EndsToday));
-    public static string Keys_Status_EndsInOneDay => Get(nameof(Keys_Status_EndsInOneDay));
-    public static string Keys_Status_EndsInDaysFormat => Get(nameof(Keys_Status_EndsInDaysFormat));
+    public static PluralText Keys_Status_EndsInDays => Plural(nameof(Keys_Status_EndsInDays));
     public static string Keys_Status_Ended => Get(nameof(Keys_Status_Ended));
     public static string Keys_Status_Revoked => Get(nameof(Keys_Status_Revoked));
     public static string Keys_Status_NotYetValid => Get(nameof(Keys_Status_NotYetValid));
@@ -1906,10 +1898,10 @@ internal static partial class Strings
     public static string Keys_SchemeAdmin_Expired_BodyFormat => Get(nameof(Keys_SchemeAdmin_Expired_BodyFormat));
     public static string Keys_AddSchemeAdmin_Title => Get(nameof(Keys_AddSchemeAdmin_Title));
     public static string Keys_AddSchemeAdmin_Intro => Get(nameof(Keys_AddSchemeAdmin_Intro));
-    public static string Keys_AddSchemeAdmin_BundleFormat => Get(nameof(Keys_AddSchemeAdmin_BundleFormat));
+    public static PluralText Keys_AddSchemeAdmin_Bundle => Plural(nameof(Keys_AddSchemeAdmin_Bundle));
     public static string Keys_AddSchemeAdmin_Name_Help => Get(nameof(Keys_AddSchemeAdmin_Name_Help));
     public static string Keys_AddSchemeAdmin_Add => Get(nameof(Keys_AddSchemeAdmin_Add));
-    public static string Keys_AddSchemeAdmin_AddBundleFormat => Get(nameof(Keys_AddSchemeAdmin_AddBundleFormat));
+    public static PluralText Keys_AddSchemeAdmin_AddBundle => Plural(nameof(Keys_AddSchemeAdmin_AddBundle));
     public static string Keys_Copy => Get(nameof(Keys_Copy));
     public static string Keys_Copied => Get(nameof(Keys_Copied));
     public static string Keys_Copy_Help => Get(nameof(Keys_Copy_Help));
@@ -2046,7 +2038,7 @@ internal static partial class Strings
     public static string Secom_Block_Presented => Get(nameof(Secom_Block_Presented));
     public static string Secom_Block_SignedBy => Get(nameof(Secom_Block_SignedBy));
     public static string Secom_Block_Reason => Get(nameof(Secom_Block_Reason));
-    public static string Secom_Block_NeedsCertificateBodyFormat => Get(nameof(Secom_Block_NeedsCertificateBodyFormat));
+    public static PluralText Secom_Block_NeedsCertificateBody => Plural(nameof(Secom_Block_NeedsCertificateBody));
     public static string Secom_Block_NeedsCertificateNoIdentitiesBodyFormat => Get(nameof(Secom_Block_NeedsCertificateNoIdentitiesBodyFormat));
     public static string Secom_Block_NeedsSignedRequestBodyFormat => Get(nameof(Secom_Block_NeedsSignedRequestBodyFormat));
     public static string Secom_Block_NeedsSignedRequestNoIdentitiesBodyFormat => Get(nameof(Secom_Block_NeedsSignedRequestNoIdentitiesBodyFormat));
@@ -2054,22 +2046,19 @@ internal static partial class Strings
     public static string Secom_Block_SignedRequestRefusedBodyFormat => Get(nameof(Secom_Block_SignedRequestRefusedBodyFormat));
     public static string Secom_Block_ServerUntrustedBody => Get(nameof(Secom_Block_ServerUntrustedBody));
     public static string Secom_Block_NotReachableBodyFormat => Get(nameof(Secom_Block_NotReachableBodyFormat));
-    public static string Secom_Wait_NoteFormat => Get(nameof(Secom_Wait_NoteFormat));
-    public static string Secom_Wait_ChooseIdentity => Get(nameof(Secom_Wait_ChooseIdentity));
-    public static string Secom_Wait_ImportIdentity => Get(nameof(Secom_Wait_ImportIdentity));
+    public static string Secom_Wait_ChooseIdentityFormat => Get(nameof(Secom_Wait_ChooseIdentityFormat));
+    public static string Secom_Wait_ImportIdentityFormat => Get(nameof(Secom_Wait_ImportIdentityFormat));
     public static string Secom_Wait_AcceptedIdentityFormat => Get(nameof(Secom_Wait_AcceptedIdentityFormat));
-    public static string Secom_Wait_TrustServer => Get(nameof(Secom_Wait_TrustServer));
-    public static string Secom_Wait_Reachable => Get(nameof(Secom_Wait_Reachable));
+    public static string Secom_Wait_TrustServerFormat => Get(nameof(Secom_Wait_TrustServerFormat));
+    public static string Secom_Wait_ReachableFormat => Get(nameof(Secom_Wait_ReachableFormat));
     public static string Secom_Action_ChooseIdentity => Get(nameof(Secom_Action_ChooseIdentity));
     public static string Secom_Action_ChooseAnotherIdentity => Get(nameof(Secom_Action_ChooseAnotherIdentity));
     public static string Secom_Action_UseFormat => Get(nameof(Secom_Action_UseFormat));
     public static string Secom_Action_ImportIdentity => Get(nameof(Secom_Action_ImportIdentity));
     public static string Secom_Row_SubFormat => Get(nameof(Secom_Row_SubFormat));
-    public static string Secom_Row_DatasetsFormat => Get(nameof(Secom_Row_DatasetsFormat));
-    public static string Secom_Row_OneDataset => Get(nameof(Secom_Row_OneDataset));
+    public static PluralText Secom_Row_Datasets => Plural(nameof(Secom_Row_Datasets));
     public static string Secom_Row_NoDatasetsYet => Get(nameof(Secom_Row_NoDatasetsYet));
-    public static string Secom_Status_EndsInDaysFormat => Get(nameof(Secom_Status_EndsInDaysFormat));
-    public static string Secom_Status_EndsInOneDay => Get(nameof(Secom_Status_EndsInOneDay));
+    public static PluralText Secom_Status_EndsInDays => Plural(nameof(Secom_Status_EndsInDays));
     public static string Secom_Status_EndsToday => Get(nameof(Secom_Status_EndsToday));
     public static string Secom_Details_Connection => Get(nameof(Secom_Details_Connection));
     public static string Secom_Details_ReadsAs => Get(nameof(Secom_Details_ReadsAs));
@@ -2087,29 +2076,25 @@ internal static partial class Strings
     public static string Secom_Details_Help => Get(nameof(Secom_Details_Help));
     public static string Keys_Badge_Default => Get(nameof(Keys_Badge_Default));
     public static string Keys_Identity_IssuedByFormat => Get(nameof(Keys_Identity_IssuedByFormat));
-    public static string Keys_UsedBy_Format => Get(nameof(Keys_UsedBy_Format));
-    public static string Keys_UsedBy_One => Get(nameof(Keys_UsedBy_One));
+    public static PluralText Keys_UsedBy => Plural(nameof(Keys_UsedBy));
     public static string Keys_UsedBy_None => Get(nameof(Keys_UsedBy_None));
     public static string Keys_UsedBy_ViaDefault => Get(nameof(Keys_UsedBy_ViaDefault));
     public static string Keys_UsedBy_Chosen => Get(nameof(Keys_UsedBy_Chosen));
     public static string Keys_Action_MakeDefault => Get(nameof(Keys_Action_MakeDefault));
     public static string Keys_RemoveIdentity_TitleFormat => Get(nameof(Keys_RemoveIdentity_TitleFormat));
-    public static string Keys_RemoveIdentity_SourcesFormat => Get(nameof(Keys_RemoveIdentity_SourcesFormat));
-    public static string Keys_RemoveIdentity_OneSource => Get(nameof(Keys_RemoveIdentity_OneSource));
+    public static PluralText Keys_RemoveIdentity_Sources => Plural(nameof(Keys_RemoveIdentity_Sources));
     public static string Keys_RemoveIdentity_NoSources => Get(nameof(Keys_RemoveIdentity_NoSources));
     public static string Keys_RemoveIdentity_DefaultSuffix => Get(nameof(Keys_RemoveIdentity_DefaultSuffix));
     public static string Keys_RemoveIdentity_NewDefault => Get(nameof(Keys_RemoveIdentity_NewDefault));
     public static string Keys_RemoveIdentity_SwitchesToNone => Get(nameof(Keys_RemoveIdentity_SwitchesToNone));
     public static string Keys_RemoveIdentity_ViaDefaultFormat => Get(nameof(Keys_RemoveIdentity_ViaDefaultFormat));
     public static string Keys_RemoveIdentity_Confirm => Get(nameof(Keys_RemoveIdentity_Confirm));
-    public static string Keys_Import_SourcesFormat => Get(nameof(Keys_Import_SourcesFormat));
-    public static string Keys_Import_OneSourceFormat => Get(nameof(Keys_Import_OneSourceFormat));
+    public static PluralText Keys_Import_Sources => Plural(nameof(Keys_Import_Sources));
     public static string Keys_Import_NoSources => Get(nameof(Keys_Import_NoSources));
 
     // Check passage (#901).
     public static string Check_VerdictWaterLevelEnds => Get(nameof(Check_VerdictWaterLevelEnds));
-    public static string Check_VerdictBelowOne => Get(nameof(Check_VerdictBelowOne));
-    public static string Check_VerdictBelowFormat => Get(nameof(Check_VerdictBelowFormat));
+    public static PluralText Check_VerdictBelow => Plural(nameof(Check_VerdictBelow));
     public static string Check_VerdictIncomplete => Get(nameof(Check_VerdictIncomplete));
     public static string Check_VerdictTight => Get(nameof(Check_VerdictTight));
     public static string Check_VerdictMeets => Get(nameof(Check_VerdictMeets));
@@ -2187,7 +2172,7 @@ internal static partial class Strings
     public static string RouteCheck_ToStarboardFormat => Get(nameof(RouteCheck_ToStarboardFormat));
     public static string RouteCheck_OnTrack => Get(nameof(RouteCheck_OnTrack));
     public static string RouteCheck_LeastDepthFormat => Get(nameof(RouteCheck_LeastDepthFormat));
-    public static string RouteCheck_SoundingCountFormat => Get(nameof(RouteCheck_SoundingCountFormat));
+    public static PluralText RouteCheck_SoundingCount => Plural(nameof(RouteCheck_SoundingCount));
     public static string RouteCheck_S102CellWithUncertaintyFormat => Get(nameof(RouteCheck_S102CellWithUncertaintyFormat));
     public static string RouteCheck_S102CellFormat => Get(nameof(RouteCheck_S102CellFormat));
     public static string RouteCheck_DepthUnknown => Get(nameof(RouteCheck_DepthUnknown));
@@ -2420,7 +2405,7 @@ internal static partial class Strings
     public static string DisplayCombination_NotInFormat => Get(nameof(DisplayCombination_NotInFormat));
     public static string DisplayCombination_NotLoaded => Get(nameof(DisplayCombination_NotLoaded));
     public static string DisplayCombination_NotLoadedChipFormat => Get(nameof(DisplayCombination_NotLoadedChipFormat));
-    public static string DisplayCombination_NotLoadedCountFormat => Get(nameof(DisplayCombination_NotLoadedCountFormat));
+    public static PluralText DisplayCombination_NotLoadedCount => Plural(nameof(DisplayCombination_NotLoadedCount));
     public static string DisplayCombination_ChangedFormat => Get(nameof(DisplayCombination_ChangedFormat));
     public static string DisplayCombination_ChangeSeparator => Get(nameof(DisplayCombination_ChangeSeparator));
     public static string DisplayCombination_Change_CategoryFormat => Get(nameof(DisplayCombination_Change_CategoryFormat));
@@ -2483,7 +2468,7 @@ internal static partial class Strings
     public static string Validation_NoMatches => Get(nameof(Validation_NoMatches));
     public static string Validation_SearchWatermark => Get(nameof(Validation_SearchWatermark));
     public static string Label_ValidationSearch => Get(nameof(Label_ValidationSearch));
-    public static string Validation_ShowingFormat => Get(nameof(Validation_ShowingFormat));
+    public static PluralText Validation_Showing => Plural(nameof(Validation_Showing));
     public static string Validation_ClearFilters => Get(nameof(Validation_ClearFilters));
     public static string Tooltip_ValidationClearFilters => Get(nameof(Tooltip_ValidationClearFilters));
     public static string Validation_GroupPartialFormat => Get(nameof(Validation_GroupPartialFormat));
@@ -2514,28 +2499,23 @@ internal static partial class Strings
     public static string Validation_Field_ExpectedBy => Get(nameof(Validation_Field_ExpectedBy));
     public static string Validation_CheckWithClauseFormat => Get(nameof(Validation_CheckWithClauseFormat));
     public static string Validation_DetailsHeaderFormat => Get(nameof(Validation_DetailsHeaderFormat));
-    public static string Validation_FindingCountFormat => Get(nameof(Validation_FindingCountFormat));
+    public static PluralText Validation_FindingCount => Plural(nameof(Validation_FindingCount));
     public static string Validation_Severity_Expected => Get(nameof(Validation_Severity_Expected));
     public static string Validation_SeverityWord_Critical => Get(nameof(Validation_SeverityWord_Critical));
     public static string Validation_SeverityWord_Error => Get(nameof(Validation_SeverityWord_Error));
     public static string Validation_SeverityWord_Warning => Get(nameof(Validation_SeverityWord_Warning));
     public static string Validation_SeverityWord_Info => Get(nameof(Validation_SeverityWord_Info));
     public static string Validation_SeverityWord_Expected => Get(nameof(Validation_SeverityWord_Expected));
-    public static string Validation_Count_Critical_One => Get(nameof(Validation_Count_Critical_One));
-    public static string Validation_Count_CriticalFormat => Get(nameof(Validation_Count_CriticalFormat));
-    public static string Validation_Count_Error_One => Get(nameof(Validation_Count_Error_One));
-    public static string Validation_Count_ErrorFormat => Get(nameof(Validation_Count_ErrorFormat));
-    public static string Validation_Count_Warning_One => Get(nameof(Validation_Count_Warning_One));
-    public static string Validation_Count_WarningFormat => Get(nameof(Validation_Count_WarningFormat));
-    public static string Validation_Count_Info_One => Get(nameof(Validation_Count_Info_One));
-    public static string Validation_Count_InfoFormat => Get(nameof(Validation_Count_InfoFormat));
-    public static string Validation_Count_Expected_One => Get(nameof(Validation_Count_Expected_One));
-    public static string Validation_Count_ExpectedFormat => Get(nameof(Validation_Count_ExpectedFormat));
+    public static PluralText Validation_Count_Critical => Plural(nameof(Validation_Count_Critical));
+    public static PluralText Validation_Count_Error => Plural(nameof(Validation_Count_Error));
+    public static PluralText Validation_Count_Warning => Plural(nameof(Validation_Count_Warning));
+    public static PluralText Validation_Count_Info => Plural(nameof(Validation_Count_Info));
+    public static PluralText Validation_Count_Expected => Plural(nameof(Validation_Count_Expected));
     public static string Validation_ListSeparator => Get(nameof(Validation_ListSeparator));
     public static string Tooltip_ValidationSeverityToggleFormat => Get(nameof(Tooltip_ValidationSeverityToggleFormat));
     public static string Label_ValidationSeverityToggleFormat => Get(nameof(Label_ValidationSeverityToggleFormat));
-    public static string Label_ValidationGroupFormat => Get(nameof(Label_ValidationGroupFormat));
-    public static string Label_ValidationGroupNoClassFormat => Get(nameof(Label_ValidationGroupNoClassFormat));
+    public static PluralText Label_ValidationGroup => Plural(nameof(Label_ValidationGroup));
+    public static PluralText Label_ValidationGroupNoClass => Plural(nameof(Label_ValidationGroupNoClass));
     public static string Label_ValidationFindingFormat => Get(nameof(Label_ValidationFindingFormat));
     public static string Label_ValidationList => Get(nameof(Label_ValidationList));
     public static string Label_ValidationDetailsSplitter => Get(nameof(Label_ValidationDetailsSplitter));
@@ -2585,8 +2565,7 @@ internal static partial class Strings
     public static string RouteTraffic_VesselNotUnderWayFormat => Get(nameof(RouteTraffic_VesselNotUnderWayFormat));
     public static string Voyage_Risk_None => Get(nameof(Voyage_Risk_None));
     public static string Voyage_Risk_Failed => Get(nameof(Voyage_Risk_Failed));
-    public static string Voyage_Risk_NewWarning => Get(nameof(Voyage_Risk_NewWarning));
-    public static string Voyage_Risk_NewWarningsFormat => Get(nameof(Voyage_Risk_NewWarningsFormat));
+    public static PluralText Voyage_Risk_NewWarnings => Plural(nameof(Voyage_Risk_NewWarnings));
     public static string Voyage_Risk_NewFormat => Get(nameof(Voyage_Risk_NewFormat));
     public static string Voyage_Risk_OnLegFormat => Get(nameof(Voyage_Risk_OnLegFormat));
     public static string Voyage_Risk_MoreFormat => Get(nameof(Voyage_Risk_MoreFormat));

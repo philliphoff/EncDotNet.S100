@@ -434,21 +434,20 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
             if (NewRunModels() is { Count: > 0 } newRuns)
             {
                 var bytes = LibraryItemViewModel.FormatBytes(Downloadable().Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0));
-                return string.Format(c, newRuns.Count == 1 ? Strings.Library_BulkNewRunFormat : Strings.Library_BulkNewRunsFormat, newRuns.Count, bytes);
+                return Strings.Library_BulkNewRuns.Format(newRuns.Count, bytes);
             }
 
             if (ExpiredModels() is { Count: > 0 } expired)
-                return string.Format(c, expired.Count == 1 ? Strings.Library_BulkRunExpired : Strings.Library_BulkRunsExpiredFormat, expired.Count);
+                return Strings.Library_BulkRunsExpired.Format(expired.Count);
 
             var downloadable = Downloadable().ToArray();
             if (IsUpdateMode)
             {
-                return string.Format(CultureInfo.CurrentCulture, Strings.Library_BulkUpdatesFormat, downloadable.Length,
-                    LibraryItemViewModel.FormatBytes(downloadable.Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
+                return Strings.Library_BulkUpdates.Format(downloadable.Length, LibraryItemViewModel.FormatBytes(downloadable.Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
             }
 
             return downloadable.Length == 0
-                ? string.Format(CultureInfo.CurrentCulture, Strings.Library_BulkListedFormat, ListedCount)
+                ? Strings.Library_BulkListed.Format(ListedCount)
                 : string.Format(CultureInfo.CurrentCulture, Strings.Library_BulkToDownloadFormat, downloadable.Length,
                     LibraryItemViewModel.FormatBytes(downloadable.Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
         }

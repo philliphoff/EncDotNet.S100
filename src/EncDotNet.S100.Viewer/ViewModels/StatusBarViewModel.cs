@@ -258,11 +258,7 @@ internal sealed class StatusBarViewModel : ViewModelBase
             var server = _mcpServerHost?.Server;
             if (server is { IsRunning: true, Port: not null })
             {
-                return string.Format(
-                    System.Globalization.CultureInfo.CurrentCulture,
-                    Strings.Status_McpRunning,
-                    server.Port,
-                    server.ConnectionCount);
+                return Strings.Status_McpRunning.Format(server.ConnectionCount, server.Port);
             }
 
             return _hasMcpPortConflict ? Strings.Toast_McpPortConflictTitle : string.Empty;

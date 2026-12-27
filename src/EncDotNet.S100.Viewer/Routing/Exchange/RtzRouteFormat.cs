@@ -73,7 +73,7 @@ public sealed class RtzRouteFormat : IRouteFormat
         var notKept = new List<string>();
         var culture = CultureInfo.CurrentCulture;
 
-        keeps.Add(string.Format(culture, Strings.Copy_KeepsWaypointsFormat, received.Waypoints.Count));
+        keeps.Add(Strings.Copy_KeepsWaypoints.Format(received.Waypoints.Count));
         keeps.Add(Strings.Copy_KeepsGeometry);
         if (received.Legs.Any(HasEnvelope))
             keeps.Add(Strings.Copy_RtzKeepsLegEnvelope);
@@ -101,10 +101,10 @@ public sealed class RtzRouteFormat : IRouteFormat
             var legs = Enumerable.Range(1, rtz.Waypoints.Count - 1).Select(rtz.GetEffectiveLeg).ToList();
             var trimmed = legs.Count(l => l is { DraughtForward: { } f, DraughtAft: { } a } && f != a);
             if (trimmed > 0)
-                notKept.Add(trimmed == 1 ? Strings.Copy_RtzNotKeptTrim : string.Format(culture, Strings.Copy_RtzNotKeptTrimFormat, trimmed));
+                notKept.Add(Strings.Copy_RtzNotKeptTrim.Format(trimmed));
             var detailed = legs.Count(l => l is not null && (l.Masthead is not null || l.LegReport is not null || l.LegInfo is not null || l.LegNote1 is not null));
             if (detailed > 0)
-                notKept.Add(detailed == 1 ? Strings.Copy_RtzNotKeptLegDetails : string.Format(culture, Strings.Copy_RtzNotKeptLegDetailsFormat, detailed));
+                notKept.Add(Strings.Copy_RtzNotKeptLegDetails.Format(detailed));
 
             var info = rtz.Info;
             if (info.RouteStatus is not null || info.VesselVoyage is not null || info.VesselDisplacement is not null
@@ -118,7 +118,7 @@ public sealed class RtzRouteFormat : IRouteFormat
 
             var extended = ExtendedElementCount(rtz);
             if (extended > 0)
-                notKept.Add(string.Format(culture, Strings.Copy_RtzNotKeptExtensionsFormat, extended));
+                notKept.Add(Strings.Copy_RtzNotKeptExtensions.Format(extended));
         }
 
         return new RouteCopyDescription(keeps, notKept);
@@ -164,9 +164,7 @@ public sealed class RtzRouteFormat : IRouteFormat
         }
         if (route.Preserved?.Model is RtzRoute && route.HasStalePreservedSchedules && !route.KeepStalePreservedSchedules)
         {
-            notes.Add(route.Preserved.ScheduleCount == 1
-                ? Strings.Export_StaleScheduleDropped
-                : string.Format(CultureInfo.CurrentCulture, Strings.Export_StaleSchedulesDroppedFormat, route.Preserved.ScheduleCount));
+            notes.Add(Strings.Export_StaleSchedulesDropped.Format(route.Preserved.ScheduleCount));
         }
         return notes;
     }

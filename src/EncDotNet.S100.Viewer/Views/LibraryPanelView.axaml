@@ -604,10 +604,8 @@
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6" Margin="8,2,2,2">
                             <ic:FluentIcon Grid.Column="0" Icon="Location" FontSize="14"
                                            Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="{StaticResource SecondaryFontSize}" TextTrimming="CharacterEllipsis">
-                                <Run Text="{Binding Tap.LocationHitsText}" FontWeight="SemiBold" />
-                                <Run Text="{Binding Tap.LocationCoverText}" />
-                            </TextBlock>
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="{StaticResource SecondaryFontSize}" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Tap.LocationHitsText}" />
                             <TextBlock Grid.Column="2" Text="{Binding Tap.LocationPositionText}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6"
                                        FontFamily="{StaticResource MonoFontFamily}" VerticalAlignment="Center" />
                             <Button Grid.Column="3" Classes="Ghost" Padding="6,0" FontSize="{StaticResource SecondaryFontSize}"

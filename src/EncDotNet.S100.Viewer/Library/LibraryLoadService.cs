@@ -1,6 +1,5 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Globalization;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Resources;
@@ -108,9 +107,8 @@ internal sealed class LibraryLoadService : ILibraryLoader, IDisposable
         {
             _notifications.Create(Strings.Toast_LibraryDeferredTitle)
                 .WithSeverity(NotificationSeverity.Info)
-                .WithContent(string.Format(CultureInfo.CurrentCulture,
-                    result.Skipped > 0 ? Strings.Toast_LibraryDeferredSkippedFormat : Strings.Toast_LibraryDeferredFormat,
-                    result.Opened, result.Skipped))
+                .WithContent((result.Skipped > 0 ? Strings.Toast_LibraryDeferredSkipped : Strings.Toast_LibraryDeferred)
+                .Format(result.Opened, result.Skipped))
                 .Show();
         }
 

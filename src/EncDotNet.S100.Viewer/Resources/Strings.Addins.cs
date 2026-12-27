@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>Strings for generic local add-in discovery, review/consent, and Settings → Add-ins (#1999).</summary>
@@ -11,8 +13,7 @@ internal static partial class Strings
     public static string Addins_OpenFolderTooltip => Get(nameof(Addins_OpenFolderTooltip));
     public static string Addins_EmptyTitle => Get(nameof(Addins_EmptyTitle));
     public static string Addins_EmptyTextFormat => Get(nameof(Addins_EmptyTextFormat));
-    public static string Addins_NeedsReviewStatusOne => Get(nameof(Addins_NeedsReviewStatusOne));
-    public static string Addins_NeedsReviewStatusFormat => Get(nameof(Addins_NeedsReviewStatusFormat));
+    public static PluralText Addins_NeedsReviewStatus => Plural(nameof(Addins_NeedsReviewStatus));
     public static string Addins_Capability_AisProviderV1 => Get(nameof(Addins_Capability_AisProviderV1));
     public static string Addins_Capability_PositionProviderV1 => Get(nameof(Addins_Capability_PositionProviderV1));
     public static string Addins_Capability_AlertsProviderV1 => Get(nameof(Addins_Capability_AlertsProviderV1));

@@ -116,13 +116,7 @@ internal sealed class AmlSessionService : IDisposable
             .Select(c => c.Info.ProductCode ?? c.Info.TagText)
             .Distinct(StringComparer.Ordinal));
         var drawn = cells.Count > 0 && cells.All(c => c.Drawn);
-        var body = (cells.Count, drawn) switch
-        {
-            (1, false) => string.Format(CultureInfo.CurrentCulture, Strings.Aml_Notice_NotDrawnOneFormat, codes),
-            (1, true) => string.Format(CultureInfo.CurrentCulture, Strings.Aml_Notice_DrawnOneFormat, codes),
-            (_, false) => string.Format(CultureInfo.CurrentCulture, Strings.Aml_Notice_NotDrawnFormat, cells.Count, codes),
-            (_, true) => string.Format(CultureInfo.CurrentCulture, Strings.Aml_Notice_DrawnFormat, cells.Count, codes),
-        };
+        var body = (drawn ? Strings.Aml_Notice_Drawn : Strings.Aml_Notice_NotDrawn).Format(cells.Count, codes);
 
         var highest = AmlProtectiveMarking.Highest(cells.Select(c => c.Info.ProtectiveMarking));
         if (highest is { IsAboveUnclassified: true })
