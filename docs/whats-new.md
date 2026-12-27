@@ -35,6 +35,9 @@ month. For package versions and release assets, see
   test-only MCP tool `set_test_clock` can now set the clock's speed, and own
   ship follows it. See
   [Adjustable clock](../src/EncDotNet.S100.Core/README.md#adjustable-clock).
+- **Route findings use SoundCharts' own wording throughout.** Some route-check
+  text, such as hazards in the corridor and areas whose indication is off, came
+  from the library and couldn't be translated.
 - **Predicted tide and current stations are easier to pick.** In SoundCharts, a
   click anywhere on a station's gauge or current arrow picks it, not only a
   click close to the station's position. In the libraries,

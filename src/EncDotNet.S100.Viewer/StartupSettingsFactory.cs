@@ -69,6 +69,8 @@ internal static class StartupSettingsFactory
                 settings.McpToolsetsOverride = selected;
         }
 
+        settings.UiLanguageFromCommandLine = options.Language is not null || options.UsePseudoLanguage;
+
         // ── Render state ─────────────────────────────────────────────
         if (options.Palette is { } palette && !string.IsNullOrWhiteSpace(palette))
             settings.ColorProfile = NormalizeEnum<EncDotNet.S100.Pipelines.PaletteType>(palette, settings.ColorProfile);

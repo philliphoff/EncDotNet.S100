@@ -24,7 +24,7 @@ internal static class TestSettings
     public static IEnumerable<ISettingsPage> Pages(ViewerSettingsService settings, KeysAndCertificatesViewModel? keys = null)
     {
         yield return new AdvancedSettingsPageViewModel(settings, Reset(settings: null).Workflow, new ShadUI.DialogManager());
-        yield return new GeneralSettingsPageViewModel(settings);
+        yield return General(settings, UiLanguages.Installed);
         yield return new AppearanceSettingsPageViewModel(settings);
         yield return new ChartSettingsPageViewModel(settings, new TideStationListViewModel(TideTestLists.Missing()));
         yield return new VesselsSettingsPageViewModel(settings, Traffic());
@@ -38,6 +38,10 @@ internal static class TestSettings
         if (keys is not null)
             yield return keys;
     }
+
+    /// <summary>Settings → General over <paramref name="languages"/>; restarts are added to <paramref name="calls"/>.</summary>
+    public static GeneralSettingsPageViewModel General(ViewerSettingsService settings, UiLanguages languages, List<string>? calls = null) =>
+        new(settings, languages, new FakeApplicationControl(calls ?? []));
 
     private sealed class NoopAddinReviewShell : IAddinReviewShell
     {
