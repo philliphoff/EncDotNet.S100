@@ -37,4 +37,14 @@ public enum ComplianceRuleKind
 
     /// <summary>Entering an active navigational warning area.</summary>
     NavigationalWarning = 1 << 8,
+
+    /// <summary>
+    /// Entering an entry-restricted area (S-100 <c>restriction=8</c>, such as a
+    /// Regulated Navigation Area). Off by default in <see cref="ComplianceOptions"/>
+    /// to avoid high-volume advisory noise unless explicitly enabled.
+    /// </summary>
+    EntryRestricted = 1 << 9,
+
+    /// <summary>Exceeding a zone's charted maximum permitted vessel draught or length.</summary>
+    DimensionLimit = 1 << 10,
 }

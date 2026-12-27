@@ -250,11 +250,11 @@ public sealed class ReportingMonitorTests
         });
 
         Assert.Equal(
-            "time,event,vessel_id,vessel_name,area_id,area,sector,line_id,line,latitude,longitude,course,report_required,answer,report_item_id\r\n"
-            + "2026-12-14T10:04:00.000Z,entry,ais:235000001,SYNTH TANKER,approach,Approach,North,,,49.99,0,,,,\r\n"
-            + "2026-12-14T10:05:00.000Z,crossing,ais:235000001,SYNTH TANKER,approach,Approach,North,alpha,Alpha,50,0,0,true,,report-1\r\n"
-            + "2026-12-14T10:07:00.000Z,answer,ais:235000001,SYNTH TANKER,approach,Approach,North,alpha,Alpha,,,,,reported,report-1\r\n"
-            + "2026-12-14T10:08:00.000Z,exit,ais:9,\"'=HYPERLINK(\"\"x\"\"), \"\"Q\"\"\",approach,Approach,,,,,,,,,\r\n",
+            "time,event,vessel_id,vessel_name,area_id,area,sector,line_id,line,latitude,longitude,course,report_required,answer,report_item_id,zone_id,zone,compliance_rule,compliance_severity,summary\r\n"
+            + "2026-12-14T10:04:00.000Z,entry,ais:235000001,SYNTH TANKER,approach,Approach,North,,,49.99,0,,,,,,,,,\r\n"
+            + "2026-12-14T10:05:00.000Z,crossing,ais:235000001,SYNTH TANKER,approach,Approach,North,alpha,Alpha,50,0,0,true,,report-1,,,,,\r\n"
+            + "2026-12-14T10:07:00.000Z,answer,ais:235000001,SYNTH TANKER,approach,Approach,North,alpha,Alpha,,,,,reported,report-1,,,,,\r\n"
+            + "2026-12-14T10:08:00.000Z,exit,ais:9,\"'=HYPERLINK(\"\"x\"\"), \"\"Q\"\"\",approach,Approach,,,,,,,,,,,,,,\r\n",
             monitor.Log.ToCsv());
 
         monitor.Log.Clear();
