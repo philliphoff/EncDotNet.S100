@@ -6420,7 +6420,7 @@
     <value>General</value>
   </data>
   <data name="Settings_Category_General_Help" xml:space="preserve">
-    <value>Units and how times are shown.</value>
+    <value>How text, distances and times are shown.</value>
   </data>
   <data name="Settings_Category_Appearance" xml:space="preserve">
     <value>Appearance</value>
@@ -17148,5 +17148,107 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="FleetSources_Error_Timeout" xml:space="preserve">
     <value>The endpoint did not answer in time.</value>
+  </data>
+  <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
+    <value>{0} on the track</value>
+    <comment>Title of a hazard finding. {0} is the kind of hazard, e.g. "Fishing facility".</comment>
+  </data>
+  <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
+    <value>{0} in the corridor</value>
+    <comment>Title of a hazard finding. {0} is the kind of hazard. The corridor is the area inside the cross-track limits.</comment>
+  </data>
+  <data name="RouteCheck_HazardNearRouteFormat" xml:space="preserve">
+    <value>{0} near the route</value>
+    <comment>Title of a hazard finding. {0} is the kind of hazard.</comment>
+  </data>
+  <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
+    <value>{0} over the track</value>
+    <comment>Title of a finding about a bridge or cable above the route. {0} is its kind.</comment>
+  </data>
+  <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">
+    <value>no deeper than safety contour {0}</value>
+    <comment>Why a danger is reported. {0} is a depth with its unit.</comment>
+  </data>
+  <data name="RouteArea_IucnCategoryFormat" xml:space="preserve">
+    <value>IUCN {0}</value>
+    <comment>Protected-area category of the International Union for Conservation of Nature. {0} is the category, e.g. "IV".</comment>
+  </data>
+  <data name="RouteArea_UnknownCodeFormat" xml:space="preserve">
+    <value>code {0}</value>
+    <comment>A restriction or category with no known name. {0} is its number.</comment>
+  </data>
+  <data name="RouteArea_KindOff" xml:space="preserve">
+    <value>Indication of some prohibited areas or areas with special conditions is Off</value>
+    <comment>Alert title from the S-101 alert catalogue: the mariner has turned off some kinds of area.</comment>
+  </data>
+  <data name="RouteArea_KindOffFormat" xml:space="preserve">
+    <value>{0} · {1} on the route</value>
+    <comment>{0} is the kind of area, {1} how many of them the route meets.</comment>
+  </data>
+  <data name="RouteCheck_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between several restrictions or categories in one line.</comment>
+  </data>
+  <data name="Findings_NoCurrentCoverage" xml:space="preserve">
+    <value>No current at the ETA</value>
+    <comment>Current is the movement of water. ETA is the estimated time of arrival.</comment>
+  </data>
+  <data name="Findings_SpeedOverGround" xml:space="preserve">
+    <value>speed taken as over the ground</value>
+    <comment>Why no current is applied: the planned speed is used as the speed over the ground.</comment>
+  </data>
+  <data name="RouteArea_AreaToBeAvoided" xml:space="preserve">
+    <value>area to be avoided</value>
+    <comment>An IMO routeing measure (ATBA). Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_ParticularlySensitiveSeaArea" xml:space="preserve">
+    <value>particularly sensitive sea area</value>
+    <comment>An IMO designation (PSSA). Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_OffshoreProductionArea" xml:space="preserve">
+    <value>offshore production area</value>
+    <comment>Oil, gas or wind farm area. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_UserAreaToBeAvoided" xml:space="preserve">
+    <value>user area to be avoided</value>
+    <comment>An area the mariner drew to stay out of. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_SeaplaneLandingArea" xml:space="preserve">
+    <value>seaplane landing area</value>
+    <comment>Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_MarineFarm" xml:space="preserve">
+    <value>marine farm</value>
+    <comment>Fish or shellfish farm at sea. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_SpecialConditions" xml:space="preserve">
+    <value>area with special conditions</value>
+    <comment>An area of no more specific kind. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>Settings label: the language of the app's own text.</comment>
+  </data>
+  <data name="Settings_Language_Help" xml:space="preserve">
+    <value>The language of SoundCharts' own text. Chart text has its own list under Chart display, and numbers and dates follow your system.</value>
+    <comment>"Chart display" is the name of a settings page.</comment>
+  </data>
+  <data name="Settings_Language_SystemFormat" xml:space="preserve">
+    <value>Same as the system ({0})</value>
+    <comment>First choice in the language list: follow the operating system. {0} is the language that gives, in its own name.</comment>
+  </data>
+  <data name="Settings_Language_CommandLine" xml:space="preserve">
+    <value>Set on the command line for this session. Restart without --language or --pseudo-language to choose here.</value>
+    <comment>Keep --language and --pseudo-language as they are.</comment>
+  </data>
+  <data name="Settings_Language_RestartHint" xml:space="preserve">
+    <value>The language changes when SoundCharts restarts.</value>
+  </data>
+  <data name="Settings_Language_Restart" xml:space="preserve">
+    <value>Restart now</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Tooltip_LanguageRestart" xml:space="preserve">
+    <value>Close SoundCharts and open it again in the new language</value>
   </data>
 </root>

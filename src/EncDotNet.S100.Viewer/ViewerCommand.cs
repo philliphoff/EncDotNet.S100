@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
-using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Rendering.Engine;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using Spectre.Console.Cli;
 
@@ -157,6 +157,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [Description("Seed a set of sample notification cards on launch to visually exercise the notification overlay (developer aid).")]
     public bool DemoNotifications { get; set; }
 
+    [CommandOption("--language <TAG>")]
+    [Description("Show the UI in this language for this run only, such as en, overriding Settings > General > Language. It must be one SoundCharts is translated into.")]
+    public string? Language { get; set; }
+
     [CommandOption("--pseudo-language")]
     [Description("Show the UI in a made-up language for this run: accented, about 40% longer and in brackets. Text that stays plain English isn't localizable; text without its closing bracket is cut off (developer aid).")]
     public bool UsePseudoLanguage { get; set; }
@@ -285,6 +289,15 @@ internal sealed class ViewerCommandSettings : CommandSettings
         if (SonarInput is not null && Services.Sonar.SonarInput.FromStartupValue(SonarInput, out var sonarError) is null)
             return Spectre.Console.ValidationResult.Error($"--sonar-input: {sonarError}");
 
+        if (Language is not null)
+        {
+            if (UsePseudoLanguage)
+                return Spectre.Console.ValidationResult.Error("--language and --pseudo-language are mutually exclusive.");
+            if (UiLanguages.Installed.Find(Language) is null)
+                return Spectre.Console.ValidationResult.Error(
+                    $"--language must be one of {string.Join(", ", UiLanguages.Installed.Shipped.Select(l => l.Name))} (got '{Language}').");
+        }
+
         if (CatalogueVersion is not null && CatalogueVersionError(CatalogueVersion) is { } versionError)
             return Spectre.Console.ValidationResult.Error(versionError);
 
@@ -347,8 +360,7 @@ internal sealed class ViewerCommand : Command<ViewerCommandSettings>
         App.StartupOptions = settings;
 
         // Before anything reads a string: a {x:Static} value is read once.
-        if (settings.UsePseudoLanguage)
-            UseUiCulture(CultureInfo.GetCultureInfo(PseudoLanguage.CultureName));
+        UiLanguages.UseFor(settings);
 
         // Route crash logging to the user-chosen path (or temp default)
         // before any startup code can fault.
@@ -372,17 +384,6 @@ internal sealed class ViewerCommand : Command<ViewerCommandSettings>
         }
 
         return 0;
-    }
-
-    /// <summary>
-    /// Shows the UI's strings in <paramref name="culture"/>. Numbers and dates
-    /// keep the user's own culture.
-    /// </summary>
-    private static void UseUiCulture(CultureInfo culture)
-    {
-        CultureInfo.DefaultThreadCurrentUICulture = culture;
-        CultureInfo.CurrentUICulture = culture;
-        Resources.Strings.Culture = culture;
     }
 
     /// <summary>

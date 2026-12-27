@@ -43,6 +43,10 @@ When modifying viewer code:
   `IValueConverter` that maps enum values to localized labels (see
   `PaletteTypeNameConverter`, `DistanceUnitNameConverter`).
 
+- The UI language is set once, before any string is read
+  (`UiLanguages.UseFor`), and a change needs a restart. For the operating
+  system's language, such as for chart text, use `UiLanguages.SystemCulture`,
+  not `CultureInfo.CurrentUICulture`.
 - `LocalizationGuardTests` fails on literal text in XAML and on literals
   assigned to text properties in code. Codes that are the same in every
   language ("JSON") go in its short list, with the reason.
