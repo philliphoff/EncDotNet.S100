@@ -23,8 +23,10 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
 
     private readonly FleetMonitor _monitor = new(new InMemoryVesselLastKnownStore());
     private readonly VoyageMonitor _voyages = new();
+    private readonly FleetAlertMonitor _alerts = new();
     private readonly Dictionary<VesselKey, Voyage> _routes = [];
     private readonly Dictionary<VesselKey, RouteCheckReport> _previous = [];
+    private readonly Dictionary<VesselKey, FleetVoyageRiskInput> _lastRisks = [];
     private readonly TargetTracker _noTargets = new();
     private readonly AggregatedAisFeatureSource? _ais;
     private readonly Func<RouteCheckSources>? _sources;
@@ -46,6 +48,7 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
         _ais = ais;
         _sources = sources;
         _time = time ?? TimeProvider.System;
+        _monitor.VesselBindingChanged += OnVesselBindingChanged;
         if (ais is null)
             return;
         ais.Start();
@@ -79,6 +82,7 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
         {
             _routes[vessel] = new Voyage(route, assignment);
             _previous.Remove(vessel);
+            _lastRisks.Remove(vessel);
             _voyages.SetAssignment(assignment);
         }
 
@@ -141,23 +145,32 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
         }
 
         KeyValuePair<VesselKey, Voyage>[] routes;
+        FleetVoyageRiskInput[] risks;
         lock (_gate)
+        {
             routes = [.. _routes];
+            risks = [.. _lastRisks.Values];
+        }
+
         var members = fleets.SelectMany(f => f.Members).DistinctBy(m => m.Profile.Key).ToDictionary(m => m.Profile.Key);
+        FleetVoyage[] voyages =
+        [
+            .. routes.Where(r => members.ContainsKey(r.Key)).Select(r => new FleetVoyage(
+                r.Key,
+                r.Value.Route.Path,
+                r.Value.Route.Name,
+                _voyages.Evaluate(r.Value.Assignment, members[r.Key].TrackedTarget, now))),
+        ];
+        VoyageAssessment[] assessments = [.. voyages.Where(v => v.Assessment is not null).Select(v => v.Assessment!)];
+        var alerts = _alerts.Evaluate(now, fleets, assessments, risks);
         return new FleetHostSnapshot
         {
             Time = now,
             Sources = [.. Providers.Select(p => p.ProviderId)],
             Fleets = fleets,
             ReportedNames = names,
-            Voyages =
-            [
-                .. routes.Where(r => members.ContainsKey(r.Key)).Select(r => new FleetVoyage(
-                    r.Key,
-                    r.Value.Route.Path,
-                    r.Value.Route.Name,
-                    _voyages.Evaluate(r.Value.Assignment, members[r.Key].TrackedTarget, now))),
-            ],
+            Voyages = voyages,
+            Alerts = alerts,
         };
     }
 
@@ -245,8 +258,30 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
     }
 
     /// <inheritdoc/>
+    public Task<FleetAlertSnapshot> GetFleetAlertsAsync(CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(Read().Alerts);
+    }
+
+    /// <inheritdoc/>
+    public Task<ToolResult<FleetAlertAcknowledgeOutcome>> AcknowledgeFleetAlertAsync(string alertId, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        ArgumentException.ThrowIfNullOrWhiteSpace(alertId);
+        _ = Read();
+        var now = _time.GetUtcNow();
+        var changed = _alerts.Acknowledge(alertId, now);
+        var alert = _alerts.Current.Alerts.FirstOrDefault(a => string.Equals(a.AlertId, alertId, StringComparison.Ordinal));
+        return Task.FromResult(alert is null
+            ? ToolResult<FleetAlertAcknowledgeOutcome>.Err(new FleetAlertNotFound(alertId))
+            : ToolResult<FleetAlertAcknowledgeOutcome>.Ok(new FleetAlertAcknowledgeOutcome(alert, changed)));
+    }
+
+    /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        _monitor.VesselBindingChanged -= OnVesselBindingChanged;
         if (_timer is not null)
             await _timer.DisposeAsync().ConfigureAwait(false);
         if (_ais is not null)
@@ -285,7 +320,17 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
             {
                 // The vessel may have been put on another route meanwhile.
                 if (ReferenceEquals(_routes.GetValueOrDefault(vessel), voyage))
+                {
                     _previous[vessel] = delta.CurrentReport;
+                    if (delta.PreviousReport is not null)
+                    {
+                        _lastRisks[vessel] = ToRiskInput(vessel, voyage, delta, now.Time, member.LastKnown?.Position);
+                    }
+                    else
+                    {
+                        _lastRisks.Remove(vessel);
+                    }
+                }
             }
 
             return new FleetVesselRisk(vessel, FleetRiskState.Checked)
@@ -326,8 +371,97 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
     {
         _routes.Remove(vessel);
         _previous.Remove(vessel);
+        _lastRisks.Remove(vessel);
         _voyages.RemoveAssignment(vessel);
     }
+
+    private void OnVesselBindingChanged(object? sender, VesselBindingChangedEventArgs e)
+    {
+        var fleets = _monitor.GetFleets();
+        string? name = null;
+        var fleetIds = new List<string>();
+        foreach (var fleet in fleets)
+        {
+            foreach (var v in fleet.Vessels)
+            {
+                if (v.Key == e.VesselKey)
+                {
+                    name ??= v.Name;
+                    fleetIds.Add(fleet.Id);
+                    break;
+                }
+            }
+        }
+
+        _alerts.RecordBindingChange(e, name, fleetIds);
+    }
+
+    private static FleetVoyageRiskInput ToRiskInput(
+        VesselKey vessel,
+        Voyage voyage,
+        VoyageRiskDelta delta,
+        DateTimeOffset evaluatedAt,
+        DataModel.GeoPosition? position)
+    {
+        var minSeverity = FleetAlertOptions.Default.MinimumRiskSeverity;
+        var addedKeys = new List<string>();
+        FleetAlertSeverity? worstAdded = null;
+        foreach (var finding in delta.Added)
+        {
+            var severity = MapSeverity(finding.Group);
+            if (severity < minSeverity)
+                continue;
+            addedKeys.Add(FindingKey(finding));
+            if (worstAdded is null || severity > worstAdded.Value)
+                worstAdded = severity;
+        }
+
+        var worsenedKeys = new List<string>();
+        FleetAlertSeverity? worstWorsened = null;
+        foreach (var change in delta.Worsened)
+        {
+            var severity = MapSeverity(change.Current.Group);
+            if (severity < minSeverity)
+                continue;
+            worsenedKeys.Add(FindingKey(change.Current));
+            if (worstWorsened is null || severity > worstWorsened.Value)
+                worstWorsened = severity;
+        }
+
+        var worst = worstAdded is { } wa && worstWorsened is { } ww
+            ? (wa > ww ? wa : ww)
+            : worstAdded ?? worstWorsened ?? FleetAlertSeverity.Info;
+
+        return new FleetVoyageRiskInput
+        {
+            VesselKey = vessel,
+            EvaluatedAt = evaluatedAt,
+            RouteId = voyage.Route.Path,
+            RouteName = voyage.Route.Name,
+            AddedFindingKeys = addedKeys,
+            WorsenedFindingKeys = worsenedKeys,
+            AddedCount = addedKeys.Count,
+            WorsenedCount = worsenedKeys.Count,
+            WorstSeverity = worst,
+            WorstAddedSeverity = worstAdded,
+            WorstWorsenedSeverity = worstWorsened,
+            Position = position,
+        };
+    }
+
+    private static FleetAlertSeverity MapSeverity(RouteFindingGroup group) => group switch
+    {
+        RouteFindingGroup.MustReview => FleetAlertSeverity.Critical,
+        RouteFindingGroup.Check => FleetAlertSeverity.Warning,
+        _ => FleetAlertSeverity.Info,
+    };
+
+    private static string FindingKey(RouteFinding finding) =>
+        finding.Feature is { } feature
+            ? $"{finding.Code.Value}:{feature.DatasetId}:{feature.FeatureId}"
+            : !string.IsNullOrWhiteSpace(finding.Id)
+                ? $"{finding.Code.Value}:{finding.Id}"
+                : $"{finding.Code.Value}:{finding.Title}";
 
     // Takes in what the vessels say about themselves, so an IMO number finds
     // its MMSI, then asks the feeds for the MMSIs known now.

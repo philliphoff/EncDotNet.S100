@@ -6,16 +6,60 @@ using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Services.Voyages;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
-/// <summary>Registers the Vessels panel and the detail of a picked AIS target, which share their view models.</summary>
+/// <summary>Registers the Vessels panel, proactive fleet alerts, and the detail of a picked AIS target.</summary>
 internal static class VesselsPanelServiceCollectionExtensions
 {
     /// <summary>The Vessels activity tab's id.</summary>
     public const string PanelId = "Vessels";
+
+    /// <summary>
+    /// Registers <see cref="IFleetAlertService"/> and <see cref="FleetAlertToast"/> (#2223).
+    /// <see cref="FleetAlertToast"/> must be resolved at startup so proactive alerts appear
+    /// even while the Vessels panel is closed.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddFleetAlerts(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IFleetAlertService>(sp =>
+        {
+            var aisSession = sp.GetRequiredService<AisLayerSession>();
+            return new FleetAlertService(
+                sp.GetRequiredService<FleetState>(),
+                sp.GetRequiredService<VoyageBindingService>(),
+                sp.GetRequiredService<VoyageRiskService>(),
+                sp.GetRequiredService<ViewerSettingsService>(),
+                () => aisSession.Current?.Tracker,
+                sp.GetRequiredService<TimeProvider>(),
+                UiThread.Post);
+        });
+
+        services.AddSingleton(sp => new FleetAlertToast(
+            sp.GetRequiredService<IFleetAlertService>(),
+            sp.GetRequiredService<INotificationService>(),
+            new FleetAlertToastActions(
+                alert =>
+                {
+                    if (sp.GetRequiredService<FleetState>().BoundMmsiOf(alert.VesselKey) is { } mmsi)
+                        sp.GetRequiredService<SelectedVessel>().Select(mmsi);
+                    if (alert.Position is { } position)
+                    {
+                        sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
+                            ?.CenterOn(position.Latitude, position.Longitude);
+                    }
+                },
+                alert => sp.GetRequiredService<VoyageRiskService>().Review(alert.VesselKey),
+                () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(PanelId))));
+
+        return services;
+    }
 
     /// <summary>Registers the Vessels panel.</summary>
     /// <param name="services">The services.</param>

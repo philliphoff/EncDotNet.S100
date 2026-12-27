@@ -16360,4 +16360,124 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_CheckWholeRoute" xml:space="preserve">
     <value>Check the route from its start, with its own departure and vessel values</value>
   </data>
+  <data name="FleetAlert_AnnounceSeveralFormat" xml:space="preserve">
+    <value>{0} new fleet alerts. Most urgent: {1}. {2}</value>
+  </data>
+  <data name="FleetAlert_AnnounceSingleFormat" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
+  <data name="FleetAlert_BadgeFormat" xml:space="preserve">
+    <value>{0} new fleet alerts</value>
+  </data>
+  <data name="FleetAlert_BadgeOne" xml:space="preserve">
+    <value>1 new fleet alert</value>
+  </data>
+  <data name="FleetAlert_Kind_DraftDiscrepancy" xml:space="preserve">
+    <value>Draft discrepancy</value>
+  </data>
+  <data name="FleetAlert_Kind_MmsiRebound" xml:space="preserve">
+    <value>MMSI rebound</value>
+  </data>
+  <data name="FleetAlert_Kind_VesselSilent" xml:space="preserve">
+    <value>Vessel silent</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageArrived" xml:space="preserve">
+    <value>Voyage arrived</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageDelayed" xml:space="preserve">
+    <value>Voyage delayed</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageDiverted" xml:space="preserve">
+    <value>Voyage diverted</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageOffTrack" xml:space="preserve">
+    <value>Voyage off track</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageRiskAdded" xml:space="preserve">
+    <value>New voyage risk</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageRiskWorsened" xml:space="preserve">
+    <value>Voyage risk worsened</value>
+  </data>
+  <data name="FleetAlert_Kind_VoyageSignalLost" xml:space="preserve">
+    <value>Voyage signal lost</value>
+  </data>
+  <data name="FleetAlert_MoreFormat" xml:space="preserve">
+    <value>+{0} more in Vessels</value>
+  </data>
+  <data name="FleetAlert_SeveralTitleFormat" xml:space="preserve">
+    <value>{0} fleet alerts</value>
+  </data>
+  <data name="FleetAlert_SingleTitleFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="FleetAlert_WorstFirst" xml:space="preserve">
+    <value>Most urgent first.</value>
+  </data>
+  <data name="Settings_FleetAlerts_DraftDiscrepancy" xml:space="preserve">
+    <value>Draft discrepancy</value>
+  </data>
+  <data name="Settings_FleetAlerts_DraftDiscrepancy_Help" xml:space="preserve">
+    <value>Alert when AIS-reported draught differs from the vessel's saved profile.</value>
+  </data>
+  <data name="Settings_FleetAlerts_Help" xml:space="preserve">
+    <value>Proactive alerts for managed fleet vessels, assigned voyages, and passage risk changes.</value>
+  </data>
+  <data name="Settings_FleetAlerts_MmsiRebound" xml:space="preserve">
+    <value>MMSI rebound</value>
+  </data>
+  <data name="Settings_FleetAlerts_MmsiRebound_Help" xml:space="preserve">
+    <value>Alert when an IMO-matched vessel is heard under a different MMSI.</value>
+  </data>
+  <data name="Settings_FleetAlerts_Section" xml:space="preserve">
+    <value>Fleet alerts</value>
+  </data>
+  <data name="Settings_FleetAlerts_VesselSilent" xml:space="preserve">
+    <value>Vessel silent</value>
+  </data>
+  <data name="Settings_FleetAlerts_VesselSilent_Help" xml:space="preserve">
+    <value>Alert when an active fleet vessel stops reporting.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageArrived" xml:space="preserve">
+    <value>Voyage arrived</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageArrived_Help" xml:space="preserve">
+    <value>Alert when a fleet vessel reaches the end of its assigned route.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageDelayed" xml:space="preserve">
+    <value>Voyage delayed</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageDelayed_Help" xml:space="preserve">
+    <value>Alert when a vessel's ETA slips behind its planned schedule.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageDiverted" xml:space="preserve">
+    <value>Voyage diverted</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageDiverted_Help" xml:space="preserve">
+    <value>Alert when a fleet vessel diverts far from its assigned route.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageOffTrack" xml:space="preserve">
+    <value>Voyage off track</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageOffTrack_Help" xml:space="preserve">
+    <value>Alert when a fleet vessel leaves its cross-track corridor.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageRiskAdded" xml:space="preserve">
+    <value>New voyage risks</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
+    <value>Alert when new warnings or hazards appear ahead on an assigned route.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">
+    <value>Worsened voyage risks</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageRiskWorsened_Help" xml:space="preserve">
+    <value>Alert when an existing passage finding becomes more severe.</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageSignalLost" xml:space="preserve">
+    <value>Voyage signal lost</value>
+  </data>
+  <data name="Settings_FleetAlerts_VoyageSignalLost_Help" xml:space="preserve">
+    <value>Alert when AIS reports stop for a vessel on an active voyage.</value>
+  </data>
 </root>

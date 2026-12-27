@@ -120,4 +120,46 @@ internal static partial class Strings
     public static string Tooltip_FleetScope => Get(nameof(Tooltip_FleetScope));
     public static string Tooltip_FleetZoom => Get(nameof(Tooltip_FleetZoom));
     public static string Vessels_PositionFormat => Get(nameof(Vessels_PositionFormat));
+
+    // Proactive fleet and voyage alerts (#2223).
+    public static string FleetAlert_AnnounceSeveralFormat => Get(nameof(FleetAlert_AnnounceSeveralFormat));
+    public static string FleetAlert_AnnounceSingleFormat => Get(nameof(FleetAlert_AnnounceSingleFormat));
+    public static string FleetAlert_BadgeFormat => Get(nameof(FleetAlert_BadgeFormat));
+    public static string FleetAlert_BadgeOne => Get(nameof(FleetAlert_BadgeOne));
+    public static string FleetAlert_Kind_DraftDiscrepancy => Get(nameof(FleetAlert_Kind_DraftDiscrepancy));
+    public static string FleetAlert_Kind_MmsiRebound => Get(nameof(FleetAlert_Kind_MmsiRebound));
+    public static string FleetAlert_Kind_VesselSilent => Get(nameof(FleetAlert_Kind_VesselSilent));
+    public static string FleetAlert_Kind_VoyageArrived => Get(nameof(FleetAlert_Kind_VoyageArrived));
+    public static string FleetAlert_Kind_VoyageDelayed => Get(nameof(FleetAlert_Kind_VoyageDelayed));
+    public static string FleetAlert_Kind_VoyageDiverted => Get(nameof(FleetAlert_Kind_VoyageDiverted));
+    public static string FleetAlert_Kind_VoyageOffTrack => Get(nameof(FleetAlert_Kind_VoyageOffTrack));
+    public static string FleetAlert_Kind_VoyageRiskAdded => Get(nameof(FleetAlert_Kind_VoyageRiskAdded));
+    public static string FleetAlert_Kind_VoyageRiskWorsened => Get(nameof(FleetAlert_Kind_VoyageRiskWorsened));
+    public static string FleetAlert_Kind_VoyageSignalLost => Get(nameof(FleetAlert_Kind_VoyageSignalLost));
+    public static string FleetAlert_MoreFormat => Get(nameof(FleetAlert_MoreFormat));
+    public static string FleetAlert_SeveralTitleFormat => Get(nameof(FleetAlert_SeveralTitleFormat));
+    public static string FleetAlert_SingleTitleFormat => Get(nameof(FleetAlert_SingleTitleFormat));
+    public static string FleetAlert_WorstFirst => Get(nameof(FleetAlert_WorstFirst));
+    public static string Settings_FleetAlerts_DraftDiscrepancy => Get(nameof(Settings_FleetAlerts_DraftDiscrepancy));
+    public static string Settings_FleetAlerts_DraftDiscrepancy_Help => Get(nameof(Settings_FleetAlerts_DraftDiscrepancy_Help));
+    public static string Settings_FleetAlerts_Help => Get(nameof(Settings_FleetAlerts_Help));
+    public static string Settings_FleetAlerts_MmsiRebound => Get(nameof(Settings_FleetAlerts_MmsiRebound));
+    public static string Settings_FleetAlerts_MmsiRebound_Help => Get(nameof(Settings_FleetAlerts_MmsiRebound_Help));
+    public static string Settings_FleetAlerts_Section => Get(nameof(Settings_FleetAlerts_Section));
+    public static string Settings_FleetAlerts_VesselSilent => Get(nameof(Settings_FleetAlerts_VesselSilent));
+    public static string Settings_FleetAlerts_VesselSilent_Help => Get(nameof(Settings_FleetAlerts_VesselSilent_Help));
+    public static string Settings_FleetAlerts_VoyageArrived => Get(nameof(Settings_FleetAlerts_VoyageArrived));
+    public static string Settings_FleetAlerts_VoyageArrived_Help => Get(nameof(Settings_FleetAlerts_VoyageArrived_Help));
+    public static string Settings_FleetAlerts_VoyageDelayed => Get(nameof(Settings_FleetAlerts_VoyageDelayed));
+    public static string Settings_FleetAlerts_VoyageDelayed_Help => Get(nameof(Settings_FleetAlerts_VoyageDelayed_Help));
+    public static string Settings_FleetAlerts_VoyageDiverted => Get(nameof(Settings_FleetAlerts_VoyageDiverted));
+    public static string Settings_FleetAlerts_VoyageDiverted_Help => Get(nameof(Settings_FleetAlerts_VoyageDiverted_Help));
+    public static string Settings_FleetAlerts_VoyageOffTrack => Get(nameof(Settings_FleetAlerts_VoyageOffTrack));
+    public static string Settings_FleetAlerts_VoyageOffTrack_Help => Get(nameof(Settings_FleetAlerts_VoyageOffTrack_Help));
+    public static string Settings_FleetAlerts_VoyageRiskAdded => Get(nameof(Settings_FleetAlerts_VoyageRiskAdded));
+    public static string Settings_FleetAlerts_VoyageRiskAdded_Help => Get(nameof(Settings_FleetAlerts_VoyageRiskAdded_Help));
+    public static string Settings_FleetAlerts_VoyageRiskWorsened => Get(nameof(Settings_FleetAlerts_VoyageRiskWorsened));
+    public static string Settings_FleetAlerts_VoyageRiskWorsened_Help => Get(nameof(Settings_FleetAlerts_VoyageRiskWorsened_Help));
+    public static string Settings_FleetAlerts_VoyageSignalLost => Get(nameof(Settings_FleetAlerts_VoyageSignalLost));
+    public static string Settings_FleetAlerts_VoyageSignalLost_Help => Get(nameof(Settings_FleetAlerts_VoyageSignalLost_Help));
 }

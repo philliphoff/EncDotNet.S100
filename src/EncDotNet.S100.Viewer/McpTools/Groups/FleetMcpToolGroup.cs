@@ -42,17 +42,20 @@ internal sealed class ViewerFleetHost : IFleetHost
     private readonly VoyageRiskService _risks;
     private readonly Func<AggregatedAisFeatureSource?> _ais;
     private readonly Func<Action, Task> _invoke;
+    private readonly IFleetAlertService? _alerts;
 
     /// <summary>Creates the adapter.</summary>
     /// <param name="voyages">The fleet vessels' voyages.</param>
     /// <param name="risks">What lies ahead of them.</param>
     /// <param name="ais">The AIS source on the map, or <see langword="null"/> when AIS is off.</param>
     /// <param name="invoke">Runs an action on the UI thread.</param>
+    /// <param name="alerts">Optional proactive fleet alert service.</param>
     public ViewerFleetHost(
         VoyageBindingService voyages,
         VoyageRiskService risks,
         Func<AggregatedAisFeatureSource?> ais,
-        Func<Action, Task> invoke)
+        Func<Action, Task> invoke,
+        IFleetAlertService? alerts = null)
     {
         ArgumentNullException.ThrowIfNull(voyages);
         ArgumentNullException.ThrowIfNull(risks);
@@ -62,6 +65,7 @@ internal sealed class ViewerFleetHost : IFleetHost
         _risks = risks;
         _ais = ais;
         _invoke = invoke;
+        _alerts = alerts;
     }
 
     private FleetState Fleets => _voyages.Fleets;
@@ -124,6 +128,28 @@ internal sealed class ViewerFleetHost : IFleetHost
         return OnUiThread<IReadOnlyList<FleetVesselRisk>>(() => [.. vessels.Select(Risk)], ct);
     }
 
+    /// <inheritdoc />
+    public Task<FleetAlertSnapshot> GetFleetAlertsAsync(CancellationToken ct = default) =>
+        OnUiThread(() => _alerts?.Current ?? FleetAlertSnapshot.Empty, ct);
+
+    /// <inheritdoc />
+    public Task<ToolResult<FleetAlertAcknowledgeOutcome>> AcknowledgeFleetAlertAsync(string alertId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alertId);
+        return OnUiThread(
+            () =>
+            {
+                if (_alerts is null)
+                    return ToolResult<FleetAlertAcknowledgeOutcome>.Err(new FleetAlertNotFound(alertId));
+                var changed = _alerts.Acknowledge(alertId);
+                var alert = _alerts.Current.Alerts.FirstOrDefault(a => string.Equals(a.AlertId, alertId, StringComparison.Ordinal));
+                return alert is null
+                    ? ToolResult<FleetAlertAcknowledgeOutcome>.Err(new FleetAlertNotFound(alertId))
+                    : ToolResult<FleetAlertAcknowledgeOutcome>.Ok(new FleetAlertAcknowledgeOutcome(alert, changed));
+            },
+            ct);
+    }
+
     private FleetHostSnapshot Read()
     {
         var ais = _ais();
@@ -142,6 +168,7 @@ internal sealed class ViewerFleetHost : IFleetHost
             Fleets = Fleets.GetSnapshots(ais?.Tracker, now),
             ReportedNames = names,
             Voyages = [.. _voyages.Bindings.Select(Voyage)],
+            Alerts = _alerts?.Current ?? FleetAlertSnapshot.Empty,
         };
     }
 

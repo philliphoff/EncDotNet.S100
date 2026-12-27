@@ -43,6 +43,7 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         _traffic.Changed += (_, _) => OnCloseApproachChanged();
         if (_alerts is not null)
             _alerts.Changed += (_, _) => OnPropertyChanged(nameof(CloseApproachSummary));
+        Settings.FleetAlertsChanged += (_, _) => OnFleetAlertsChanged();
     }
 
     /// <inheritdoc />
@@ -394,6 +395,83 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         OnPropertyChanged(nameof(CloseApproachSummary));
     }
 
+    /// <inheritdoc cref="FleetAlertSettings.Enabled" />
+    public bool FleetAlertsEnabled
+    {
+        get => Settings.FleetAlerts.Enabled;
+        set => Settings.UpdateFleetAlerts(s => s with { Enabled = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageDiverted" />
+    public bool FleetAlertVoyageDiverted
+    {
+        get => Settings.FleetAlerts.VoyageDiverted;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageDiverted = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageOffTrack" />
+    public bool FleetAlertVoyageOffTrack
+    {
+        get => Settings.FleetAlerts.VoyageOffTrack;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageOffTrack = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageSignalLost" />
+    public bool FleetAlertVoyageSignalLost
+    {
+        get => Settings.FleetAlerts.VoyageSignalLost;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageSignalLost = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageRiskAdded" />
+    public bool FleetAlertVoyageRiskAdded
+    {
+        get => Settings.FleetAlerts.VoyageRiskAdded;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageRiskAdded = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageRiskWorsened" />
+    public bool FleetAlertVoyageRiskWorsened
+    {
+        get => Settings.FleetAlerts.VoyageRiskWorsened;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageRiskWorsened = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.MmsiRebound" />
+    public bool FleetAlertMmsiRebound
+    {
+        get => Settings.FleetAlerts.MmsiRebound;
+        set => Settings.UpdateFleetAlerts(s => s with { MmsiRebound = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageDelayed" />
+    public bool FleetAlertVoyageDelayed
+    {
+        get => Settings.FleetAlerts.VoyageDelayed;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageDelayed = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.DraftDiscrepancy" />
+    public bool FleetAlertDraftDiscrepancy
+    {
+        get => Settings.FleetAlerts.DraftDiscrepancy;
+        set => Settings.UpdateFleetAlerts(s => s with { DraftDiscrepancy = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VesselSilent" />
+    public bool FleetAlertVesselSilent
+    {
+        get => Settings.FleetAlerts.VesselSilent;
+        set => Settings.UpdateFleetAlerts(s => s with { VesselSilent = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.VoyageArrived" />
+    public bool FleetAlertVoyageArrived
+    {
+        get => Settings.FleetAlerts.VoyageArrived;
+        set => Settings.UpdateFleetAlerts(s => s with { VoyageArrived = value });
+    }
+
     private void OnTagsChanged()
     {
         OnPropertyChanged(nameof(AutomaticDangerousCargo));
@@ -401,5 +479,20 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         OnPropertyChanged(nameof(AutomaticTow));
         OnPropertyChanged(nameof(DeepDraughtMetres));
         OnPropertyChanged(nameof(ShiftChangeHour));
+    }
+
+    private void OnFleetAlertsChanged()
+    {
+        OnPropertyChanged(nameof(FleetAlertsEnabled));
+        OnPropertyChanged(nameof(FleetAlertVoyageDiverted));
+        OnPropertyChanged(nameof(FleetAlertVoyageOffTrack));
+        OnPropertyChanged(nameof(FleetAlertVoyageSignalLost));
+        OnPropertyChanged(nameof(FleetAlertVoyageRiskAdded));
+        OnPropertyChanged(nameof(FleetAlertVoyageRiskWorsened));
+        OnPropertyChanged(nameof(FleetAlertMmsiRebound));
+        OnPropertyChanged(nameof(FleetAlertVoyageDelayed));
+        OnPropertyChanged(nameof(FleetAlertDraftDiscrepancy));
+        OnPropertyChanged(nameof(FleetAlertVesselSilent));
+        OnPropertyChanged(nameof(FleetAlertVoyageArrived));
     }
 }

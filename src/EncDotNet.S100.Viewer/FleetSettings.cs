@@ -1,7 +1,69 @@
 using System.Text.Json.Serialization;
 using EncDotNet.S100.Portrayals.Application;
+using EncDotNet.S100.Tracking.Fleet;
 
 namespace EncDotNet.S100.Viewer;
+
+/// <summary>
+/// Persisted proactive fleet and voyage alert preferences (#2223), stored under
+/// <see cref="ViewerSettings.FleetAlerts"/>.
+/// </summary>
+/// <remarks>The properties have setters, not <c>init</c>: source-generated JSON would otherwise drop their defaults.</remarks>
+internal sealed record FleetAlertSettings
+{
+    /// <summary>Master switch for proactive fleet and voyage alerts. Default <see langword="true"/>.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Alert when a fleet vessel diverts from its assigned voyage. Default <see langword="true"/>.</summary>
+    public bool VoyageDiverted { get; set; } = true;
+
+    /// <summary>Alert when a fleet vessel goes off track on its assigned voyage. Default <see langword="true"/>.</summary>
+    public bool VoyageOffTrack { get; set; } = true;
+
+    /// <summary>Alert when signal is lost for a fleet vessel on an active voyage. Default <see langword="true"/>.</summary>
+    public bool VoyageSignalLost { get; set; } = true;
+
+    /// <summary>Alert when new passage risk findings appear ahead of a fleet vessel. Default <see langword="true"/>.</summary>
+    public bool VoyageRiskAdded { get; set; } = true;
+
+    /// <summary>Alert when existing passage risk findings worsen ahead of a fleet vessel. Default <see langword="true"/>.</summary>
+    public bool VoyageRiskWorsened { get; set; } = true;
+
+    /// <summary>Alert when an IMO-matched fleet vessel is rebound to a different MMSI. Default <see langword="true"/>.</summary>
+    public bool MmsiRebound { get; set; } = true;
+
+    /// <summary>Alert when a fleet vessel's ETA slips behind its planned schedule. Default <see langword="false"/>.</summary>
+    public bool VoyageDelayed { get; set; }
+
+    /// <summary>Alert when a fleet vessel's AIS draught differs from its profile draft. Default <see langword="false"/>.</summary>
+    public bool DraftDiscrepancy { get; set; }
+
+    /// <summary>Alert when a previously active fleet vessel transitions to silent. Default <see langword="false"/>.</summary>
+    public bool VesselSilent { get; set; }
+
+    /// <summary>Alert when a fleet vessel arrives at its voyage destination. Default <see langword="false"/>.</summary>
+    public bool VoyageArrived { get; set; }
+
+    /// <summary>Builds <see cref="FleetAlertOptions"/> matching these settings.</summary>
+    public FleetAlertOptions ToOptions()
+    {
+        if (!Enabled)
+            return new FleetAlertOptions { EnabledKinds = new HashSet<FleetAlertKind>() };
+
+        var kinds = new HashSet<FleetAlertKind>();
+        if (VoyageDiverted) kinds.Add(FleetAlertKind.VoyageDiverted);
+        if (VoyageOffTrack) kinds.Add(FleetAlertKind.VoyageOffTrack);
+        if (VoyageSignalLost) kinds.Add(FleetAlertKind.VoyageSignalLost);
+        if (VoyageRiskAdded) kinds.Add(FleetAlertKind.VoyageRiskAdded);
+        if (VoyageRiskWorsened) kinds.Add(FleetAlertKind.VoyageRiskWorsened);
+        if (MmsiRebound) kinds.Add(FleetAlertKind.MmsiRebound);
+        if (VoyageDelayed) kinds.Add(FleetAlertKind.VoyageDelayed);
+        if (DraftDiscrepancy) kinds.Add(FleetAlertKind.DraftDiscrepancy);
+        if (VesselSilent) kinds.Add(FleetAlertKind.VesselSilent);
+        if (VoyageArrived) kinds.Add(FleetAlertKind.VoyageArrived);
+        return new FleetAlertOptions { EnabledKinds = kinds };
+    }
+}
 
 /// <summary>
 /// Persisted managed fleets and last-known vessel fixes, stored under

@@ -217,6 +217,119 @@ public sealed class CheckFleetRisksTool(IFleetHost host)
     }
 }
 
+/// <summary>Reports active proactive fleet and voyage alerts (MCP <c>get_fleet_alerts</c>).</summary>
+/// <param name="host">The host's fleets.</param>
+public sealed class GetFleetAlertsTool(IFleetHost host)
+{
+    /// <summary>The MCP tool name.</summary>
+    public const string Name = "get_fleet_alerts";
+
+    private readonly IFleetHost _host = host ?? throw new ArgumentNullException(nameof(host));
+
+    /// <summary>Lists active fleet alerts, optionally filtered by fleet, vessel, acknowledgement state, or severity.</summary>
+    /// <param name="fleetId">One fleet, or <see langword="null"/> for all of them.</param>
+    /// <param name="vessel">One vessel (key, IMO number, MMSI, or name), or <see langword="null"/> for all of them.</param>
+    /// <param name="unacknowledgedOnly">True to return only unacknowledged (<c>new</c>) alerts; default false.</param>
+    /// <param name="minSeverity">Minimum severity: <c>info</c>, <c>warning</c>, or <c>critical</c>.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    public async Task<ToolResult<GetFleetAlertsResult>> InvokeAsync(
+        string? fleetId,
+        string? vessel,
+        bool? unacknowledgedOnly,
+        string? minSeverity,
+        CancellationToken ct = default)
+    {
+        FleetAlertSeverity? minimum = null;
+        if (!string.IsNullOrWhiteSpace(minSeverity))
+        {
+            if (!TryParseSeverity(minSeverity, out var parsed))
+                return ToolResult<GetFleetAlertsResult>.Err(new InvalidArgument("minSeverity", "must be 'info', 'warning' or 'critical'"));
+            minimum = parsed;
+        }
+
+        var now = await _host.ReadAsync(ct).ConfigureAwait(false);
+        var snapshot = await _host.GetFleetAlertsAsync(ct).ConfigureAwait(false);
+
+        HashSet<VesselKey>? allowedVessels = null;
+        string? normalizedFleetId = null;
+        if (!string.IsNullOrWhiteSpace(fleetId) || !string.IsNullOrWhiteSpace(vessel))
+        {
+            if (FleetVessels.Select(now, fleetId, vessel, out var members) is { } missing)
+                return ToolResult<GetFleetAlertsResult>.Err(missing);
+            allowedVessels = [.. members.Select(m => m.Profile.Key)];
+            normalizedFleetId = string.IsNullOrWhiteSpace(fleetId) ? null : fleetId.Trim();
+        }
+
+        var filtered = new List<FleetAlert>(snapshot.Alerts.Count);
+        foreach (var alert in snapshot.Alerts)
+        {
+            if (allowedVessels is not null
+                && !allowedVessels.Contains(alert.VesselKey)
+                && (normalizedFleetId is null || !alert.FleetIds.Contains(normalizedFleetId, StringComparer.Ordinal)))
+            {
+                continue;
+            }
+
+            if (unacknowledgedOnly == true && alert.State != FleetAlertState.New)
+                continue;
+
+            if (minimum is { } min && alert.Severity < min)
+                continue;
+
+            filtered.Add(alert);
+        }
+
+        var generatedAt = snapshot.GeneratedAt > DateTimeOffset.MinValue ? snapshot.GeneratedAt : now.Time;
+        return ToolResult<GetFleetAlertsResult>.Ok(FleetDtos.Alerts(filtered, generatedAt, now));
+    }
+
+    private static bool TryParseSeverity(string value, out FleetAlertSeverity severity)
+    {
+        switch (value.Trim().ToLowerInvariant())
+        {
+            case "info":
+                severity = FleetAlertSeverity.Info;
+                return true;
+            case "warning":
+                severity = FleetAlertSeverity.Warning;
+                return true;
+            case "critical":
+                severity = FleetAlertSeverity.Critical;
+                return true;
+            default:
+                severity = default;
+                return false;
+        }
+    }
+}
+
+/// <summary>Acknowledges an active fleet or voyage alert (MCP <c>acknowledge_fleet_alert</c>).</summary>
+/// <param name="host">The host's fleets.</param>
+public sealed class AcknowledgeFleetAlertTool(IFleetHost host)
+{
+    /// <summary>The MCP tool name.</summary>
+    public const string Name = "acknowledge_fleet_alert";
+
+    private readonly IFleetHost _host = host ?? throw new ArgumentNullException(nameof(host));
+
+    /// <summary>Acknowledges the alert with <paramref name="alertId"/>.</summary>
+    /// <param name="alertId">The alert id from <c>get_fleet_alerts</c>.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    public async Task<ToolResult<AcknowledgeFleetAlertResult>> InvokeAsync(string alertId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(alertId))
+            return ToolResult<AcknowledgeFleetAlertResult>.Err(new InvalidArgument("alertId", "give an alert id from get_fleet_alerts"));
+
+        var outcome = await _host.AcknowledgeFleetAlertAsync(alertId.Trim(), ct).ConfigureAwait(false);
+        if (outcome.TryGetError(out var error))
+            return ToolResult<AcknowledgeFleetAlertResult>.Err(error!);
+        outcome.TryGetValue(out var value);
+        var now = await _host.ReadAsync(ct).ConfigureAwait(false);
+        return ToolResult<AcknowledgeFleetAlertResult>.Ok(
+            new AcknowledgeFleetAlertResult(value!.Acknowledged, FleetDtos.Alert(value.Alert, now)));
+    }
+}
+
 /// <summary>Reads the tools' vessel arguments, and finds the vessels they name.</summary>
 internal static class FleetVessels
 {
