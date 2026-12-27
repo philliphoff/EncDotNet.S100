@@ -28,7 +28,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<IAisInputMonitor>(),
             sp.GetRequiredService<WatchEncounterService>(),
             sp.GetRequiredService<WatchAnchorService>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.Post));
 
         // The shell needs the status bar, so the panel is opened through the provider, later.
@@ -50,7 +50,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
         services.AddSingleton(sp => new TrafficAlertToast(
             sp.GetRequiredService<ITrafficAlertService>(),
             sp.GetRequiredService<INotificationService>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             new TrafficAlertToastActions(
                 alert => ShowOnChart(sp, alert),
                 alert => ShowVessel(sp, alert.Anchor.Vessel.Id, alert.Anchor.Vessel.Report.Position),

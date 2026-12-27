@@ -51,7 +51,7 @@ internal sealed class ViewerCommandSettings : CommandSettings
     public string? McpToolsets { get; set; }
 
     [CommandOption("--mcp-test-hooks")]
-    [Description("Register test-only MCP tools such as set_test_clock, which moves or freezes the viewer's notion of now. For scripted testing only. Implies --mcp.")]
+    [Description("Register test-only MCP tools such as set_test_clock, which moves, freezes or speeds up the viewer's notion of now. For scripted testing only. Implies --mcp.")]
     public bool McpTestHooks { get; set; }
 
     // ── Settings isolation ───────────────────────────────────────────

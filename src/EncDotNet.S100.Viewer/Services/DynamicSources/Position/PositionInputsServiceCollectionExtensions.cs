@@ -18,14 +18,14 @@ internal static class PositionInputsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddSingleton(sp => new NmeaLineHub(sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new NmeaLineHub(sp.GetOperationalTime()));
         services.AddSingleton<PositionProviderRegistry>();
         services.TryAddSingleton<Func<IPositionSource?>>(sp => () =>
             PlatformLocationBackendFactory.CreatePositionSource(
-                sp.GetRequiredService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 sp.GetService<ILoggerFactory>()));
         services.AddSingleton(sp => new AggregatedPositionProvider(
-            timeProvider: sp.GetRequiredService<TimeProvider>(),
+            timeProvider: sp.GetOperationalTime(),
             deferStart: true));
         services.AddSingleton(sp => new PositionInputService(
             sp.GetRequiredService<ViewerSettings>(),
@@ -35,7 +35,7 @@ internal static class PositionInputsServiceCollectionExtensions
             sp.GetRequiredService<AddinHostManager>(),
             sp.GetService<ISecretStore>(),
             deviceLocationFactory: sp.GetService<Func<IPositionSource?>>(),
-            timeProvider: sp.GetRequiredService<TimeProvider>(),
+            timeProvider: sp.GetOperationalTime(),
             loggerFactory: sp.GetService<ILoggerFactory>(),
             post: UiThread.RunOrPost,
             addinsDirectory: sp.GetService<ViewerDataPaths>()?.AddinsDirectory));

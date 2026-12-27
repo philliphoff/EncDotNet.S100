@@ -659,6 +659,30 @@ and S-57 processors build it from `DataCoverage` surfaces with
 `categoryOfCoverage = 1`. A host uses it to hide a coarser cell where a finer,
 overlapping cell in the display band has coverage.
 
+### Adjustable clock
+
+`EncDotNet.S100.Timing.AdjustableTimeProvider` is a `TimeProvider` that can be
+moved, paused and run at another speed. Give it to anything that takes a
+`TimeProvider`, for example to replay a recording at four times its speed:
+
+```csharp
+using EncDotNet.S100.Timing;
+
+var clock = new AdjustableTimeProvider(TimeProvider.System);
+clock.SetNow(new DateTimeOffset(2026, 6, 1, 8, 0, 0, TimeSpan.Zero));
+clock.SetRate(4);
+```
+
+- `SetNow` and `Reset` jump: now changes, and no time passes. `Advance` lets
+  time pass at once. `GetTimestamp` counts only time that passed.
+- `Pause`, `Resume` and `SetRate` change how the clock runs. `IsRealTime` says
+  whether it still tells the real time, and `Changed` when it was adjusted.
+- Timers and `Task.Delay` follow the clock. Periodic timers never wait longer
+  than their period in real time, so services that poll keep working while the
+  clock is paused.
+
+Keep the real clock for certificate checks, network timeouts and logs.
+
 ### Dynamic feature sources
 
 The `EncDotNet.S100.DynamicSources` namespace describes features that change

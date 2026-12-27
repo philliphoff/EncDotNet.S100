@@ -629,7 +629,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         }
     }
 
-    private static string? FormatSilentAge(DynamicFeature feature)
+    private string? FormatSilentAge(DynamicFeature feature)
     {
         if (feature.Attributes.TryGetValue("silentAge", out var ageObj)
             && ageObj is string ageText
@@ -653,7 +653,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         if (observed is not { } then)
             return null;
 
-        var age = DateTimeOffset.UtcNow - then;
+        var age = Options.Time.GetUtcNow() - then;
         if (age < TimeSpan.Zero || age >= TimeSpan.FromDays(365))
             return then.UtcDateTime.ToString("HH:mm'Z'", CultureInfo.InvariantCulture);
         if (age.TotalMinutes < 1)

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Mcp;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Viewer.Services;
 using ModelContextProtocol.Server;
 
@@ -10,18 +11,19 @@ namespace EncDotNet.S100.Viewer.McpTools.Groups;
 internal sealed class TestHooksMcpToolGroup : IViewerMcpToolGroup
 {
     private readonly ViewerSettings _settings;
-    private readonly AdjustableTimeProvider? _testClock;
+    private readonly AdjustableTimeProvider _clock;
     private readonly IViewerUiAutomation? _uiAutomation;
 
     public TestHooksMcpToolGroup(
         ViewerSettings settings,
-        AdjustableTimeProvider? testClock,
+        AdjustableTimeProvider clock,
         IViewerUiAutomation? uiAutomation)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(clock);
 
         _settings = settings;
-        _testClock = testClock;
+        _clock = clock;
         _uiAutomation = uiAutomation;
     }
 
@@ -36,10 +38,7 @@ internal sealed class TestHooksMcpToolGroup : IViewerMcpToolGroup
         if (!_settings.McpTestHooks)
             yield break;
 
-        // set_test_clock needs the app's clock to be adjustable, which it is
-        // only when started with --mcp-test-hooks.
-        if (_testClock is not null)
-            yield return ViewerStateMcpAdapters.Create(new SetTestClockTool(_testClock));
+        yield return ViewerStateMcpAdapters.Create(new SetTestClockTool(_clock));
 
         if (_uiAutomation is not null)
         {
