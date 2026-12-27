@@ -40,6 +40,7 @@ namespace EncDotNet.S100.Addins.Sdk
     {
         public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Add(string serviceId) { }
         public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Environment() { }
+        public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder Fleet() { }
         public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder OwnShip() { }
         public EncDotNet.S100.Addins.Sdk.AddinHostServicesBuilder View() { }
     }
@@ -161,6 +162,151 @@ namespace EncDotNet.S100.Addins.Sdk
         public static EncDotNet.S100.Addins.Sdk.HostDepthChoice Of(EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue value) { }
         public static EncDotNet.S100.Addins.Protocol.Host.V1.DepthValue? Sonar(EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample sample) { }
     }
+    public sealed class HostFleetAlert : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetAlert>
+    {
+        public HostFleetAlert() { }
+        public System.DateTimeOffset? AcknowledgedAt { get; init; }
+        public required string AlertId { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetAlertKind Kind { get; init; }
+        public double? Latitude { get; init; }
+        public double? Longitude { get; init; }
+        public System.DateTimeOffset? MutedUntil { get; init; }
+        public System.DateTimeOffset RaisedAt { get; init; }
+        public string? RouteId { get; init; }
+        public string? RouteName { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetAlertSeverity Severity { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetAlertState State { get; init; }
+        public required string Summary { get; init; }
+        public required string Title { get; init; }
+        public System.DateTimeOffset UpdatedAt { get; init; }
+        public required string VesselKey { get; init; }
+        public string? VesselName { get; init; }
+    }
+    public enum HostFleetAlertKind
+    {
+        Unknown = 0,
+        VoyageDiverted = 1,
+        VoyageOffTrack = 2,
+        VoyageSignalLost = 3,
+        VoyageRiskAdded = 4,
+        VoyageRiskWorsened = 5,
+        MmsiRebound = 6,
+        VoyageDelayed = 7,
+        DraftDiscrepancy = 8,
+        VesselSilent = 9,
+        VoyageArrived = 10,
+    }
+    public enum HostFleetAlertSeverity
+    {
+        Unknown = 0,
+        Info = 1,
+        Warning = 2,
+        Critical = 3,
+    }
+    public enum HostFleetAlertState
+    {
+        Unknown = 0,
+        New = 1,
+        Acknowledged = 2,
+        Muted = 3,
+    }
+    public sealed class HostFleetInfo : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetInfo>
+    {
+        public HostFleetInfo() { }
+        public string? ColourKey { get; init; }
+        public required string Id { get; init; }
+        public bool IsReadOnly { get; init; }
+        public int LiveCount { get; init; }
+        public required string Name { get; init; }
+        public string? ShortLabel { get; init; }
+        public int SilentCount { get; init; }
+        public int StaleCount { get; init; }
+        public int UnheardCount { get; init; }
+        public int VesselCount { get; init; }
+    }
+    public sealed class HostFleetMember : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetMember>
+    {
+        public HostFleetMember() { }
+        public string? CallSign { get; init; }
+        public double? CourseOverGroundDegrees { get; init; }
+        public double? DraftDiscrepancyMetres { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
+        public bool HasDraftDiscrepancy { get; init; }
+        public double? HeadingDegrees { get; init; }
+        public int? Imo { get; init; }
+        public System.DateTimeOffset? LastSeenAt { get; init; }
+        public double? Latitude { get; init; }
+        public double? Longitude { get; init; }
+        public uint? Mmsi { get; init; }
+        public string? Name { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetPresence Presence { get; init; }
+        public double? ProfileDraftMetres { get; init; }
+        public double? ReportedDraughtMetres { get; init; }
+        public System.TimeSpan? SilenceDuration { get; init; }
+        public double? SpeedOverGroundKnots { get; init; }
+        public required string VesselKey { get; init; }
+    }
+    public enum HostFleetPresence
+    {
+        Unknown = 0,
+        Live = 1,
+        Stale = 2,
+        Silent = 3,
+        Unheard = 4,
+    }
+    public enum HostFleetRiskVerdict
+    {
+        Unknown = 0,
+        Clear = 1,
+        Check = 2,
+        WaterLevelEndsBeforeArrival = 3,
+        MustReview = 4,
+        Failed = 5,
+    }
+    public sealed class HostFleetState : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetState>
+    {
+        public HostFleetState() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.HostFleetAlert> Alerts { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.HostFleetInfo> Fleets { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.HostFleetMember> Members { get; init; }
+        public System.DateTimeOffset UpdatedAt { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.HostFleetVoyage> Voyages { get; init; }
+        public static EncDotNet.S100.Addins.Sdk.HostFleetState Empty { get; }
+    }
+    public sealed class HostFleetVoyage : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetVoyage>
+    {
+        public HostFleetVoyage() { }
+        public double? ActiveCrossTrackLimitMetres { get; init; }
+        public double? CrossTrackMetres { get; init; }
+        public double? DistanceToGoMetres { get; init; }
+        public System.DateTimeOffset? EstimatedArrival { get; init; }
+        public bool IsScheduleDelayed { get; init; }
+        public int NewRiskCount { get; init; }
+        public int? NextWaypointIndex { get; init; }
+        public System.DateTimeOffset? PlannedArrival { get; init; }
+        public double? ProgressFraction { get; init; }
+        public string? RiskSummary { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetRiskVerdict RiskVerdict { get; init; }
+        public required string RouteId { get; init; }
+        public string? RouteName { get; init; }
+        public System.TimeSpan? ScheduleVariance { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetVoyageStatus Status { get; init; }
+        public int TotalRiskCount { get; init; }
+        public double? TotalRouteDistanceMetres { get; init; }
+        public required string VesselKey { get; init; }
+        public required string VoyageId { get; init; }
+    }
+    public enum HostFleetVoyageStatus
+    {
+        Unknown = 0,
+        BeforeStart = 1,
+        OnTrack = 2,
+        OffTrack = 3,
+        Diverted = 4,
+        Arrived = 5,
+        SignalLost = 6,
+    }
     public enum HostServiceAvailability
     {
         Available = 0,
@@ -188,6 +334,7 @@ namespace EncDotNet.S100.Addins.Sdk
     public interface IHostContext
     {
         EncDotNet.S100.Addins.Sdk.IHostEnvironmentClient Environment { get; }
+        EncDotNet.S100.Addins.Sdk.IHostFleetClient Fleet { get; }
         bool IsConnected { get; }
         EncDotNet.S100.Addins.Sdk.IHostOwnShipClient OwnShip { get; }
         EncDotNet.S100.Addins.Sdk.IHostViewClient View { get; }
@@ -197,6 +344,11 @@ namespace EncDotNet.S100.Addins.Sdk
     {
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample>> SampleDepthAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint> points, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample> SampleDepthAsync(double latitude, double longitude, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface IHostFleetClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
+    {
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.HostFleetState> GetAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Collections.Generic.IAsyncEnumerable<EncDotNet.S100.Addins.Sdk.HostFleetState> WatchAsync(System.TimeSpan minimumInterval, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IHostOwnShipClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
     {

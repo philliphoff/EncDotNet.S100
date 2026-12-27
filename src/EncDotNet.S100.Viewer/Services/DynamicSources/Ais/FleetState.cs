@@ -9,6 +9,17 @@ using EncDotNet.S100.Tracking.Fleet;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
+/// <summary>Sync ownership and freshness metadata for a provider-owned read-only fleet (#2226).</summary>
+/// <param name="ProviderId">Stable identifier of the owning fleet provider source.</param>
+/// <param name="ProviderName">Human-readable name of the owning fleet provider, when known.</param>
+/// <param name="LastSyncedAt">UTC timestamp when the fleet was last synced, when known.</param>
+/// <param name="IsStale">Whether the fleet is currently displaying cached offline data.</param>
+internal sealed record FleetSyncMetadata(
+    string ProviderId,
+    string? ProviderName,
+    DateTimeOffset? LastSyncedAt,
+    bool IsStale);
+
 /// <summary>
 /// Singleton state for managed vessel fleets (#2149): owns <see cref="FleetMonitor"/>,
 /// persists fleets and last-known fixes in <see cref="ViewerSettings.Fleets"/>,
@@ -40,6 +51,8 @@ internal sealed class FleetState : IDisposable
     private readonly Lock _gate = new();
     private readonly Dictionary<VesselKey, uint> _boundMmsiByKey = [];
     private readonly Dictionary<uint, StaticSignature> _staticSignatures = [];
+    private readonly Dictionary<string, FleetSyncMetadata> _providerMetadata = new(StringComparer.Ordinal);
+    private List<SavedFleetSource> _savedSources = [];
     private string? _activeScopeFleetId;
     private bool _dimOtherTraffic;
     private bool _disposed;
@@ -202,9 +215,26 @@ internal sealed class FleetState : IDisposable
     public static VesselMarkColour ColourOf(FleetDefinition fleet)
     {
         ArgumentNullException.ThrowIfNull(fleet);
-        return Enum.TryParse<VesselMarkColour>(fleet.ColourKey, ignoreCase: true, out var colour)
+        var key = fleet.ColourKey?.Trim();
+        if (string.IsNullOrEmpty(key))
+            return VesselMarkColour.Blue;
+        if (key.StartsWith("fleet-", StringComparison.OrdinalIgnoreCase))
+            key = key["fleet-".Length..];
+        return Enum.TryParse<VesselMarkColour>(key, ignoreCase: true, out var colour)
             ? colour
             : VesselMarkColour.Blue;
+    }
+
+    /// <summary>Scopes a provider-supplied fleet identifier so it can never collide with user fleets or another provider's fleets.</summary>
+    /// <param name="providerId">Stable identifier of the owning fleet provider source.</param>
+    /// <param name="rawFleetId">The fleet id reported by the provider.</param>
+    public static string ScopeProviderFleetId(string providerId, string rawFleetId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rawFleetId);
+        var prefix = $"provider:{providerId.Trim()}:";
+        var trimmed = rawFleetId.Trim();
+        return trimmed.StartsWith(prefix, StringComparison.Ordinal) ? trimmed : prefix + trimmed;
     }
 
     /// <summary>Returns the compact badge/map label for <paramref name="fleet"/>.</summary>
@@ -314,6 +344,7 @@ internal sealed class FleetState : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         var existing = Monitor.GetFleet(fleetId)
             ?? throw new KeyNotFoundException($"Fleet '{fleetId}' does not exist.");
+        EnsureEditable(existing);
 
         var updated = new FleetDefinition
         {
@@ -336,6 +367,8 @@ internal sealed class FleetState : IDisposable
     public bool DeleteFleet(string fleetId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fleetId);
+        if (Monitor.GetFleet(fleetId) is { IsReadOnly: true } readOnly)
+            EnsureEditable(readOnly);
         if (!Monitor.RemoveFleet(fleetId))
             return false;
 
@@ -363,6 +396,7 @@ internal sealed class FleetState : IDisposable
         ArgumentNullException.ThrowIfNull(vessels);
         var existing = Monitor.GetFleet(fleetId)
             ?? throw new KeyNotFoundException($"Fleet '{fleetId}' does not exist.");
+        EnsureEditable(existing);
         var updated = new FleetDefinition
         {
             Id = existing.Id,
@@ -389,6 +423,7 @@ internal sealed class FleetState : IDisposable
         ArgumentNullException.ThrowIfNull(vessel);
         var existing = Monitor.GetFleet(fleetId)
             ?? throw new KeyNotFoundException($"Fleet '{fleetId}' does not exist.");
+        EnsureEditable(existing);
 
         var vessels = new List<VesselProfile>(existing.Vessels.Count + 1);
         var replaced = false;
@@ -437,6 +472,7 @@ internal sealed class FleetState : IDisposable
         var existing = Monitor.GetFleet(fleetId);
         if (existing is null)
             return false;
+        EnsureEditable(existing);
 
         var remaining = existing.Vessels.Where(v => v.Key != key).ToList();
         if (remaining.Count == existing.Vessels.Count)
@@ -470,17 +506,23 @@ internal sealed class FleetState : IDisposable
 
         foreach (var fleet in parsed)
         {
-            var normalized = string.IsNullOrWhiteSpace(fleet.ColourKey)
-                ? new FleetDefinition
-                {
-                    Id = fleet.Id,
-                    Name = fleet.Name,
-                    ShortLabel = fleet.ShortLabel,
-                    ColourKey = FleetColourCycle[(existingCount + imported.Count) % FleetColourCycle.Length].ToString(),
-                    IsReadOnly = fleet.IsReadOnly,
-                    Vessels = fleet.Vessels,
-                }
-                : fleet;
+            var id = fleet.Id;
+            if (Monitor.GetFleet(id) is { IsReadOnly: true })
+                id = "fleet:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8];
+
+            var colourKey = string.IsNullOrWhiteSpace(fleet.ColourKey)
+                ? FleetColourCycle[(existingCount + imported.Count) % FleetColourCycle.Length].ToString()
+                : fleet.ColourKey;
+
+            var normalized = new FleetDefinition
+            {
+                Id = id,
+                Name = fleet.Name,
+                ShortLabel = fleet.ShortLabel,
+                ColourKey = colourKey,
+                IsReadOnly = false,
+                Vessels = fleet.Vessels,
+            };
             Monitor.AddOrUpdateFleet(normalized);
             imported.Add(normalized);
         }
@@ -519,6 +561,8 @@ internal sealed class FleetState : IDisposable
             ? "fleet:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8]
             : fleetId.Trim();
         var existing = Monitor.GetFleet(id);
+        if (existing is { IsReadOnly: true })
+            EnsureEditable(existing);
         var parsed = FleetCsv.Deserialize(csv, id, fleetName.Trim());
         var chosenColour = colour
             ?? (existing is not null ? ColourOf(existing) : FleetColourCycle[Monitor.GetFleets().Count % FleetColourCycle.Length]);
@@ -548,6 +592,216 @@ internal sealed class FleetState : IDisposable
         var fleet = Monitor.GetFleet(fleetId)
             ?? throw new KeyNotFoundException($"Fleet '{fleetId}' does not exist.");
         return FleetCsv.Serialize(fleet);
+    }
+
+    /// <summary>Returns sync ownership and staleness metadata for <paramref name="fleetId"/>, or <see langword="null"/> for user-created fleets.</summary>
+    /// <param name="fleetId">The fleet identifier.</param>
+    public FleetSyncMetadata? GetProviderInfo(string fleetId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fleetId);
+        lock (_gate)
+            return _providerMetadata.GetValueOrDefault(fleetId);
+    }
+
+    /// <summary>Returns all fleets currently owned by <paramref name="providerId"/>.</summary>
+    /// <param name="providerId">The fleet provider source identifier.</param>
+    public IReadOnlyList<FleetDefinition> GetProviderFleets(string providerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        HashSet<string> ownedIds;
+        lock (_gate)
+        {
+            ownedIds = _providerMetadata
+                .Where(p => string.Equals(p.Value.ProviderId, providerId, StringComparison.Ordinal))
+                .Select(p => p.Key)
+                .ToHashSet(StringComparer.Ordinal);
+        }
+
+        if (ownedIds.Count == 0)
+            return [];
+
+        return [.. Monitor.GetFleets().Where(f => ownedIds.Contains(f.Id))];
+    }
+
+    /// <summary>Returns a defensive copy of the persisted fleet provider source configurations.</summary>
+    public IReadOnlyList<SavedFleetSource> GetSavedSources()
+    {
+        lock (_gate)
+            return [.. _savedSources.Select(CloneSource)];
+    }
+
+    /// <summary>Persists the configured fleet provider sources alongside fleets and last-known fixes.</summary>
+    /// <param name="sources">The fleet provider sources to save.</param>
+    public void SaveSources(IReadOnlyList<SavedFleetSource> sources)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        lock (_gate)
+            _savedSources = [.. sources.Select(CloneSource)];
+
+        SaveSettingsNow();
+    }
+
+    /// <summary>
+    /// Atomically adds, updates, and removes read-only fleets belonging exclusively to
+    /// <paramref name="providerId"/>. User-created fleets and fleets owned by other
+    /// providers are never modified.
+    /// </summary>
+    /// <param name="providerId">Stable identifier of the owning fleet provider source.</param>
+    /// <param name="providerName">Human-readable name of the provider, if known.</param>
+    /// <param name="fleets">The authoritative list of fleets currently published by the provider.</param>
+    /// <param name="syncedAt">UTC timestamp when this snapshot was synced.</param>
+    /// <returns>The normalized read-only fleets stored for this provider.</returns>
+    public IReadOnlyList<FleetDefinition> SyncProviderFleets(
+        string providerId,
+        string? providerName,
+        IReadOnlyList<FleetDefinition> fleets,
+        DateTimeOffset syncedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        ArgumentNullException.ThrowIfNull(fleets);
+
+        var normalizedProviderId = providerId.Trim();
+        var normalizedProviderName = string.IsNullOrWhiteSpace(providerName) ? null : providerName.Trim();
+        var incomingIds = new HashSet<string>(StringComparer.Ordinal);
+        var synced = new List<FleetDefinition>(fleets.Count);
+
+        lock (_gate)
+        {
+            var previousOwned = _providerMetadata
+                .Where(p => string.Equals(p.Value.ProviderId, normalizedProviderId, StringComparison.Ordinal))
+                .Select(p => p.Key)
+                .ToList();
+
+            var colourBase = Monitor.GetFleets().Count;
+            foreach (var rawFleet in fleets)
+            {
+                if (rawFleet is null || string.IsNullOrWhiteSpace(rawFleet.Id) || string.IsNullOrWhiteSpace(rawFleet.Name))
+                    continue;
+
+                var scopedId = ScopeProviderFleetId(normalizedProviderId, rawFleet.Id);
+                if (!incomingIds.Add(scopedId))
+                    continue;
+
+                var existing = Monitor.GetFleet(scopedId);
+                var colourKey = !string.IsNullOrWhiteSpace(rawFleet.ColourKey)
+                    ? rawFleet.ColourKey
+                    : existing is not null
+                        ? existing.ColourKey
+                        : FleetColourCycle[(colourBase + synced.Count) % FleetColourCycle.Length].ToString();
+
+                var normalized = new FleetDefinition
+                {
+                    Id = scopedId,
+                    Name = rawFleet.Name.Trim(),
+                    ShortLabel = string.IsNullOrWhiteSpace(rawFleet.ShortLabel) ? null : rawFleet.ShortLabel.Trim(),
+                    ColourKey = colourKey,
+                    IsReadOnly = true,
+                    Vessels = rawFleet.Vessels,
+                };
+
+                Monitor.AddOrUpdateFleet(normalized);
+                _providerMetadata[scopedId] = new FleetSyncMetadata(
+                    normalizedProviderId,
+                    normalizedProviderName,
+                    syncedAt,
+                    IsStale: false);
+                synced.Add(normalized);
+            }
+
+            foreach (var oldId in previousOwned)
+            {
+                if (incomingIds.Contains(oldId))
+                    continue;
+
+                Monitor.RemoveFleet(oldId);
+                _providerMetadata.Remove(oldId);
+
+                if (string.Equals(_activeScopeFleetId, oldId, StringComparison.Ordinal))
+                    _activeScopeFleetId = null;
+            }
+
+            if (string.Equals(_activeScopeFleetId, AllFleetsScopeId, StringComparison.Ordinal) && !HasFleets)
+                _activeScopeFleetId = null;
+        }
+
+        SyncBindingsFromFleets();
+        SaveSettingsNow();
+        Changed?.Invoke(this, EventArgs.Empty);
+        return synced;
+    }
+
+    /// <summary>
+    /// Marks all cached fleets owned by <paramref name="providerId"/> as stale while keeping
+    /// them (and their last-known positions and voyages) intact for offline continuity.
+    /// </summary>
+    /// <param name="providerId">The fleet provider source identifier.</param>
+    /// <returns><see langword="true"/> if at least one fleet transitioned from fresh to stale.</returns>
+    public bool MarkProviderStale(string providerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        var normalizedProviderId = providerId.Trim();
+        var changed = false;
+
+        lock (_gate)
+        {
+            foreach (var (fleetId, meta) in _providerMetadata.ToArray())
+            {
+                if (string.Equals(meta.ProviderId, normalizedProviderId, StringComparison.Ordinal) && !meta.IsStale)
+                {
+                    _providerMetadata[fleetId] = meta with { IsStale = true };
+                    changed = true;
+                }
+            }
+        }
+
+        if (!changed)
+            return false;
+
+        SaveSettingsNow();
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
+    /// Permanently removes all fleets owned by <paramref name="providerId"/>. Called only when
+    /// the user explicitly deletes a configured fleet source.
+    /// </summary>
+    /// <param name="providerId">The fleet provider source identifier.</param>
+    /// <returns>The number of fleets removed.</returns>
+    public int RemoveProviderFleets(string providerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        var normalizedProviderId = providerId.Trim();
+        var removed = 0;
+
+        lock (_gate)
+        {
+            var ownedIds = _providerMetadata
+                .Where(p => string.Equals(p.Value.ProviderId, normalizedProviderId, StringComparison.Ordinal))
+                .Select(p => p.Key)
+                .ToArray();
+
+            foreach (var fleetId in ownedIds)
+            {
+                if (Monitor.RemoveFleet(fleetId))
+                    removed++;
+                _providerMetadata.Remove(fleetId);
+
+                if (string.Equals(_activeScopeFleetId, fleetId, StringComparison.Ordinal))
+                    _activeScopeFleetId = null;
+            }
+
+            if (string.Equals(_activeScopeFleetId, AllFleetsScopeId, StringComparison.Ordinal) && !HasFleets)
+                _activeScopeFleetId = null;
+        }
+
+        if (removed == 0)
+            return 0;
+
+        SyncBindingsFromFleets();
+        SaveSettingsNow();
+        Changed?.Invoke(this, EventArgs.Empty);
+        return removed;
     }
 
     /// <summary>Returns every fleet containing the vessel currently bound to <paramref name="mmsi"/>.</summary>
@@ -857,6 +1111,9 @@ internal sealed class FleetState : IDisposable
             });
         }
 
+        lock (_gate)
+            _savedSources = [.. (saved.Sources ?? []).Select(CloneSource)];
+
         foreach (var dto in saved.Fleets)
         {
             if (string.IsNullOrWhiteSpace(dto.Id) || string.IsNullOrWhiteSpace(dto.Name))
@@ -869,15 +1126,29 @@ internal sealed class FleetState : IDisposable
                     vessels.Add(profile);
             }
 
+            var isProviderOwned = !string.IsNullOrWhiteSpace(dto.ProviderId);
             Monitor.AddOrUpdateFleet(new FleetDefinition
             {
                 Id = dto.Id,
                 Name = dto.Name,
                 ShortLabel = dto.ShortLabel,
                 ColourKey = dto.Colour.ToString(),
-                IsReadOnly = dto.IsReadOnly,
+                IsReadOnly = isProviderOwned || dto.IsReadOnly,
                 Vessels = vessels,
             });
+
+            if (isProviderOwned)
+            {
+                // Restored provider-owned fleets begin stale until their provider reconnects and syncs.
+                lock (_gate)
+                {
+                    _providerMetadata[dto.Id] = new FleetSyncMetadata(
+                        dto.ProviderId!.Trim(),
+                        string.IsNullOrWhiteSpace(dto.ProviderName) ? null : dto.ProviderName.Trim(),
+                        dto.LastSyncedAt,
+                        IsStale: true);
+                }
+            }
         }
 
         SyncBindingsFromFleets();
@@ -921,8 +1192,10 @@ internal sealed class FleetState : IDisposable
     {
         var fleets = Monitor.GetFleets();
         var savedFleets = new List<SavedFleet>(fleets.Count);
+        List<SavedFleetSource> savedSources;
         lock (_gate)
         {
+            savedSources = [.. _savedSources.Select(CloneSource)];
             foreach (var fleet in fleets)
             {
                 var vessels = new List<SavedFleetVessel>(fleet.Vessels.Count);
@@ -951,6 +1224,7 @@ internal sealed class FleetState : IDisposable
                     });
                 }
 
+                _providerMetadata.TryGetValue(fleet.Id, out var meta);
                 savedFleets.Add(new SavedFleet
                 {
                     Id = fleet.Id,
@@ -958,6 +1232,10 @@ internal sealed class FleetState : IDisposable
                     ShortLabel = fleet.ShortLabel,
                     Colour = ColourOf(fleet),
                     IsReadOnly = fleet.IsReadOnly,
+                    ProviderId = meta?.ProviderId,
+                    ProviderName = meta?.ProviderName,
+                    LastSyncedAt = meta?.LastSyncedAt,
+                    IsStale = meta?.IsStale ?? false,
                     Vessels = vessels,
                 });
             }
@@ -982,6 +1260,7 @@ internal sealed class FleetState : IDisposable
         {
             Fleets = savedFleets,
             LastKnown = savedLastKnown,
+            Sources = savedSources,
         });
     }
 
@@ -1030,6 +1309,24 @@ internal sealed class FleetState : IDisposable
                 : new Dictionary<string, string>(StringComparer.Ordinal),
         };
     }
+
+    private static void EnsureEditable(FleetDefinition fleet)
+    {
+        if (fleet.IsReadOnly)
+            throw new InvalidOperationException($"Fleet '{fleet.Id}' is read-only and managed by an external provider.");
+    }
+
+    private static SavedFleetSource CloneSource(SavedFleetSource source) => new()
+    {
+        Id = source.Id,
+        DisplayName = source.DisplayName,
+        Enabled = source.Enabled,
+        Kind = source.Kind,
+        AddinId = source.AddinId,
+        EndpointUrl = source.EndpointUrl,
+        Options = source.Options is not null ? new Dictionary<string, string>(source.Options, StringComparer.Ordinal) : null,
+        SecretOptionKeys = source.SecretOptionKeys is not null ? [.. source.SecretOptionKeys] : null,
+    };
 
     private static bool IsSameVessel(VesselProfile a, VesselProfile b) =>
         a.Key == b.Key

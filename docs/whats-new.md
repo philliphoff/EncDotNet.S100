@@ -16,6 +16,15 @@ month. For package versions and release assets, see
   `PermitSignatureVerificationResult.TrustedRoot` is the root that a permit's
   signer chains to. See
   [Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets).
+- **A clock that can be moved, paused and sped up.** In the libraries,
+  `AdjustableTimeProvider` in `EncDotNet.S100.Timing` is a `TimeProvider` whose
+  timers follow it, for replays and tests, and `VesselPortrayalOptions.Time` is
+  the clock a silent vessel's age is taken at. In SoundCharts, vessels, alerts,
+  own ship, routes and forecasts follow one operational clock, and
+  certificates, downloads and notifications always keep real time. The
+  test-only MCP tool `set_test_clock` can now set the clock's speed, and own
+  ship follows it. See
+  [Adjustable clock](../src/EncDotNet.S100.Core/README.md#adjustable-clock).
 - **Predicted tide and current stations are easier to pick.** In SoundCharts, a
   click anywhere on a station's gauge or current arrow picks it, not only a
   click close to the station's position. In the libraries,

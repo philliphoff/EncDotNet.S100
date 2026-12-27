@@ -5,16 +5,17 @@ using ModelContextProtocol.Server;
 namespace EncDotNet.S100.Mcp.Fleet;
 
 /// <summary>
-/// The fleet and voyage tools a host registers (#2153): <c>list_fleets</c>,
+/// The fleet and voyage tools a host registers (#2153, #2223): <c>list_fleets</c>,
 /// <c>upsert_fleet</c>, <c>add_fleet_vessel</c>, <c>get_fleet_status</c>,
-/// <c>assign_voyage</c>, <c>get_voyage_status</c> and
-/// <c>check_fleet_risks</c>, the same in SoundCharts and <c>s100 mcp serve</c>.
+/// <c>assign_voyage</c>, <c>get_voyage_status</c>, <c>check_fleet_risks</c>,
+/// <c>get_fleet_alerts</c> and <c>acknowledge_fleet_alert</c>, the same in
+/// SoundCharts and <c>s100 mcp serve</c>.
 /// </summary>
 public static class FleetMcpTools
 {
     /// <summary>Creates the fleet tools.</summary>
     /// <param name="host">The host's fleets.</param>
-    /// <param name="allowChanges">Whether to include the tools that change fleets and read route files.</param>
+    /// <param name="allowChanges">Whether to include the tools that change fleets, acknowledge alerts, and read route files.</param>
     /// <returns>The tools, in the <c>fleet</c> toolset.</returns>
     public static IReadOnlyList<McpServerTool> Create(IFleetHost host, bool allowChanges = true)
     {
@@ -25,12 +26,14 @@ public static class FleetMcpTools
             Create(new GetFleetStatusTool(host)),
             Create(new GetVoyageStatusTool(host)),
             Create(new CheckFleetRisksTool(host)),
+            Create(new GetFleetAlertsTool(host)),
         };
         if (allowChanges)
         {
             tools.Add(Create(new UpsertFleetTool(host)));
             tools.Add(Create(new AddFleetVesselTool(host)));
             tools.Add(Create(new AssignVoyageTool(host)));
+            tools.Add(Create(new AcknowledgeFleetAlertTool(host)));
         }
 
         return McpToolsets.Assign(McpToolsets.Fleet, tools);
@@ -146,6 +149,38 @@ public static class FleetMcpTools
             + "called and compares with the call before. SoundCharts checks by itself every 10 minutes and when data changes, so "
             + "this returns its last result, compared with when the findings were last reviewed. Land and charted dangers aren't "
             + "checked: use check_route for those. Not for navigation.");
+    }
+
+    /// <summary>Creates <c>get_fleet_alerts</c>.</summary>
+    /// <param name="inner">The tool.</param>
+    public static McpServerTool Create(GetFleetAlertsTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("One fleet's id; omit for every fleet.")] string? fleetId = null,
+            [Description("One vessel: its key, IMO number, MMSI or name; omit for all of them.")] string? vessel = null,
+            [Description("True to return only unacknowledged ('new') alerts; default false.")] bool? unacknowledgedOnly = null,
+            [Description("Minimum severity: 'info', 'warning' or 'critical'. Omit for all severities.")] string? minSeverity = null,
+            CancellationToken ct = default) =>
+            McpToolDispatch.DispatchAsync(() => inner.InvokeAsync(fleetId, vessel, unacknowledgedOnly, minSeverity, ct));
+        return Tool(del, GetFleetAlertsTool.Name,
+            "Lists active proactive fleet and voyage alerts, worst severity first then newest first: voyage diversions, off-track "
+            + "deviations, signal loss, new or worsened passage risks, MMSI re-bindings, and any enabled opt-in triggers. Each "
+            + "alert carries an alertId for acknowledge_fleet_alert. Read-only.");
+    }
+
+    /// <summary>Creates <c>acknowledge_fleet_alert</c>.</summary>
+    /// <param name="inner">The tool.</param>
+    public static McpServerTool Create(AcknowledgeFleetAlertTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("The alert's id, from get_fleet_alerts.")] string alertId,
+            CancellationToken ct = default) =>
+            McpToolDispatch.DispatchAsync(() => inner.InvokeAsync(alertId, ct));
+        return Tool(del, AcknowledgeFleetAlertTool.Name,
+            "Acknowledges an active fleet or voyage alert so it stops appearing as unacknowledged unless the underlying condition "
+            + "escalates. Returns the alert and whether its state changed.");
     }
 
     private static McpServerTool Tool(Delegate del, string name, string description) =>

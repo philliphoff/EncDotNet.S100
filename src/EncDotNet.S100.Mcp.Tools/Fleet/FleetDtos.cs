@@ -24,14 +24,30 @@ public static class FleetDtos
     {
         ArgumentNullException.ThrowIfNull(fleet);
         ArgumentNullException.ThrowIfNull(now);
+        var fleetId = fleet.Fleet.Id;
+        var memberKeys = fleet.Members.Select(m => m.Profile.Key).ToHashSet();
+        var activeCount = 0;
+        var unacknowledgedCount = 0;
+        foreach (var alert in now.Alerts.Alerts)
+        {
+            if (alert.FleetIds.Contains(fleetId, StringComparer.Ordinal) || memberKeys.Contains(alert.VesselKey))
+            {
+                activeCount++;
+                if (alert.State == FleetAlertState.New)
+                    unacknowledgedCount++;
+            }
+        }
+
         return new FleetStatusDto(
-            fleet.Fleet.Id,
+            fleetId,
             fleet.Fleet.Name,
             fleet.LiveCount,
             fleet.StaleCount,
             fleet.SilentCount,
             fleet.UnheardCount,
-            [.. fleet.Members.Select(m => Member(m, now))]);
+            [.. fleet.Members.Select(m => Member(m, now))],
+            activeCount,
+            unacknowledgedCount);
     }
 
     /// <summary>A voyage and where its vessel is on it.</summary>
@@ -92,6 +108,70 @@ public static class FleetDtos
             CheckRouteResult.DisclaimerText);
     }
 
+    /// <summary>Converts an active <see cref="FleetAlert"/> to its DTO.</summary>
+    /// <param name="alert">The alert.</param>
+    /// <param name="now">The host snapshot used to resolve fallback vessel names.</param>
+    public static FleetAlertDto Alert(FleetAlert alert, FleetHostSnapshot now)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        ArgumentNullException.ThrowIfNull(now);
+        var vesselName = !string.IsNullOrWhiteSpace(alert.VesselName)
+            ? alert.VesselName.Trim()
+            : NameOf(alert.VesselKey, now);
+        return new FleetAlertDto(
+            alert.AlertId,
+            alert.VesselKey.Value,
+            vesselName,
+            alert.FleetIds,
+            KindCode(alert.Kind),
+            SeverityCode(alert.Severity),
+            StateCode(alert.State),
+            alert.Title,
+            alert.Summary,
+            alert.Position is { } pos ? new FleetPositionDto(Math.Round(pos.Latitude, 6), Math.Round(pos.Longitude, 6)) : null,
+            alert.CrossTrackError is { } xte ? Math.Round(xte.TotalMetres, 1) : null,
+            alert.ScheduleVariance is { } delay ? Math.Round(delay.TotalMinutes, 1) : null,
+            alert.SilenceDuration is { } silence ? Math.Round(silence.TotalMinutes, 1) : null,
+            alert.PreviousMmsi,
+            alert.NewMmsi,
+            alert.DraftDiscrepancy is { } draft ? Math.Round(draft.TotalMetres, 2) : null,
+            alert.RouteId,
+            alert.RouteName,
+            alert.RiskFindingCount,
+            alert.RaisedAt,
+            alert.UpdatedAt,
+            alert.AcknowledgedAt,
+            alert.MutedUntil);
+    }
+
+    /// <summary>Builds a <see cref="GetFleetAlertsResult"/> from filtered active alerts.</summary>
+    /// <param name="alerts">The filtered alerts in display order.</param>
+    /// <param name="generatedAt">When the underlying snapshot was generated.</param>
+    /// <param name="now">The host snapshot used to resolve fallback vessel names.</param>
+    public static GetFleetAlertsResult Alerts(IReadOnlyList<FleetAlert> alerts, DateTimeOffset generatedAt, FleetHostSnapshot now)
+    {
+        ArgumentNullException.ThrowIfNull(alerts);
+        ArgumentNullException.ThrowIfNull(now);
+        var unacknowledged = 0;
+        FleetAlertSeverity? worst = null;
+        foreach (var alert in alerts)
+        {
+            if (alert.State == FleetAlertState.New)
+            {
+                unacknowledged++;
+                if (worst is null || alert.Severity > worst.Value)
+                    worst = alert.Severity;
+            }
+        }
+
+        return new GetFleetAlertsResult(
+            generatedAt,
+            alerts.Count,
+            unacknowledged,
+            worst is { } severity ? SeverityCode(severity) : null,
+            [.. alerts.Select(a => Alert(a, now))]);
+    }
+
     /// <summary>A fleet as it was just saved.</summary>
     internal static FleetDto Saved(FleetDefinition fleet, FleetHostSnapshot now) => Fleet(fleet, now);
 
@@ -134,6 +214,18 @@ public static class FleetDtos
         if (m.Presence == FleetVesselPresence.Unheard)
             flags.Add("unheard");
 
+        var activeAlertCount = 0;
+        var unacknowledgedAlertCount = 0;
+        foreach (var alert in now.Alerts.Alerts)
+        {
+            if (alert.VesselKey == m.Profile.Key)
+            {
+                activeAlertCount++;
+                if (alert.State == FleetAlertState.New)
+                    unacknowledgedAlertCount++;
+            }
+        }
+
         var last = m.LastKnown;
         return new FleetMemberDto(
             m.Profile.Key.Value,
@@ -165,7 +257,9 @@ public static class FleetDtos
             last?.SourceId,
             m.Profile.Draft?.TotalMetres,
             m.ReportedDraught?.TotalMetres,
-            flags);
+            flags,
+            activeAlertCount,
+            unacknowledgedAlertCount);
     }
 
     private static FleetVesselRiskDto Risk(FleetVesselRisk risk, FleetVoyage? voyage, FleetHostSnapshot now, bool includeInfo)
@@ -225,4 +319,33 @@ public static class FleetDtos
         !string.IsNullOrWhiteSpace(profile.Name) ? profile.Name.Trim()
         : member is not null ? now.NameOf(member)
         : profile.Key.Value;
+
+    private static string KindCode(FleetAlertKind kind) => kind switch
+    {
+        FleetAlertKind.VoyageDiverted => "voyage_diverted",
+        FleetAlertKind.VoyageOffTrack => "voyage_off_track",
+        FleetAlertKind.VoyageSignalLost => "voyage_signal_lost",
+        FleetAlertKind.VoyageRiskAdded => "voyage_risk_added",
+        FleetAlertKind.VoyageRiskWorsened => "voyage_risk_worsened",
+        FleetAlertKind.MmsiRebound => "mmsi_rebound",
+        FleetAlertKind.VoyageDelayed => "voyage_delayed",
+        FleetAlertKind.DraftDiscrepancy => "draft_discrepancy",
+        FleetAlertKind.VesselSilent => "vessel_silent",
+        FleetAlertKind.VoyageArrived => "voyage_arrived",
+        _ => kind.ToString().ToLowerInvariant(),
+    };
+
+    private static string SeverityCode(FleetAlertSeverity severity) => severity switch
+    {
+        FleetAlertSeverity.Critical => "critical",
+        FleetAlertSeverity.Warning => "warning",
+        _ => "info",
+    };
+
+    private static string StateCode(FleetAlertState state) => state switch
+    {
+        FleetAlertState.Acknowledged => "acknowledged",
+        FleetAlertState.Muted => "muted",
+        _ => "new",
+    };
 }

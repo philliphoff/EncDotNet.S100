@@ -40,7 +40,7 @@ internal static class TideStationsServiceCollectionExtensions
             sp.GetService<ISettledMapViewportNotifier>(),
             sp.GetRequiredService<IViewTime>(),
             sp.GetRequiredService<ViewerWaterLevelCatalog>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             () => sp.GetRequiredService<ITimeFormatProvider>().Current,
             () => sp.GetRequiredService<ViewerDatasetCatalog>().Datasets,
             sp.GetService<ISettledMapViewportSet>()));
@@ -64,7 +64,7 @@ internal static class TideStationsServiceCollectionExtensions
                 return new TideCardContext(
                     sp.GetRequiredService<StationChartContext>(),
                     sp.GetRequiredService<PickedViewTime>(),
-                    sp.GetRequiredService<TimeProvider>(),
+                    sp.GetOperationalTime(),
                     sp.GetRequiredService<ViewerWaterLevelCatalog>(),
                     () => settings.UseTidePredictions,
                     () => settings.UseTidePredictions = true,
@@ -77,7 +77,7 @@ internal static class TideStationsServiceCollectionExtensions
             () => new CurrentCardContext(
                 sp.GetRequiredService<StationChartContext>(),
                 sp.GetRequiredService<PickedViewTime>(),
-                sp.GetRequiredService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 UiThread.RunOrPost)));
 
         services.AddSingleton(sp => new TidePredictionTimeService(

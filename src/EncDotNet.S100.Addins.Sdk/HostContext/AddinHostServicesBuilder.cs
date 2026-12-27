@@ -21,6 +21,10 @@ public sealed class AddinHostServicesBuilder
     /// <returns>This builder.</returns>
     public AddinHostServicesBuilder View() => Add(AddinHostServices.ViewV1);
 
+    /// <summary>Reads managed fleets, vessels, voyages and fleet alerts: <see cref="AddinHostServices.FleetV1"/>.</summary>
+    /// <returns>This builder.</returns>
+    public AddinHostServicesBuilder Fleet() => Add(AddinHostServices.FleetV1);
+
     /// <summary>Reads another host service by its identifier.</summary>
     /// <param name="serviceId">The identifier, such as <c>host.ownship.v1</c>.</param>
     /// <returns>This builder.</returns>

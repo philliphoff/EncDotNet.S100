@@ -16,7 +16,7 @@ public sealed class VesselPortrayalLinkTests
         await using var f = new RouteTrafficFixture();
         var own = new PortrayedDynamicFeatureRenderer(VesselPortrayal.OwnShip);
         f.Traffic.Update(s => s with { CourseVectorMinutes = 12 });
-        using var link = new VesselPortrayalLink(f.Traffic, new(), own, f.OwnShipLayer);
+        using var link = new VesselPortrayalLink(f.Traffic, new(), f.Clock, own, f.OwnShipLayer);
         using var layer = Layer(f);
         link.Attach(layer);
         Assert.Equal(12, OptionsOf(own.Portrayal).CourseVectorLength.TotalMinutes);
@@ -38,7 +38,7 @@ public sealed class VesselPortrayalLinkTests
     {
         await using var f = new RouteTrafficFixture();
         var selected = new Services.DynamicSources.Ais.SelectedVessel();
-        using var link = new VesselPortrayalLink(f.Traffic, selected);
+        using var link = new VesselPortrayalLink(f.Traffic, selected, f.Clock);
         using var layer = Layer(f);
         link.Attach(layer);
         var redraws = 0;
@@ -62,7 +62,7 @@ public sealed class VesselPortrayalLinkTests
     {
         await using var f = new RouteTrafficFixture();
         var tags = new Services.DynamicSources.Ais.VesselTagState(new ViewerSettings { IsReadOnly = true }, f.Clock, TimeZoneInfo.Utc);
-        using var link = new VesselPortrayalLink(f.Traffic, new(), tags: tags);
+        using var link = new VesselPortrayalLink(f.Traffic, new(), f.Clock, tags: tags);
         using var layer = Layer(f);
         link.Attach(layer);
         var before = OptionsOf(layer.Portrayal).Marks;
@@ -92,7 +92,7 @@ public sealed class VesselPortrayalLinkTests
     public async Task A_removed_layer_is_let_go()
     {
         await using var f = new RouteTrafficFixture();
-        using var link = new VesselPortrayalLink(f.Traffic, new());
+        using var link = new VesselPortrayalLink(f.Traffic, new(), f.Clock);
         using var layer = Layer(f);
         link.Attach(layer).Dispose();
         var portrayal = layer.Portrayal;

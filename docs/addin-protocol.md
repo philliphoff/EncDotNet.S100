@@ -328,6 +328,27 @@ A .NET add-in built with the SDK declares and calls the services through
   under 250 ms to 250 ms: the view changes on every frame of a pan. The clock
   moving on doesn't change a map that follows it.
 
+### host.fleet.v1
+
+`encdotnet.s100.host.v1.Fleet`, in `host/v1/fleet.proto`.
+
+- `Get` answers with SoundCharts' managed fleets (`fleets`), deduplicated fleet
+  vessels (`members`), assigned voyages with adherence and underway passage-risk
+  summaries (`voyages`), and active proactive fleet alerts (`alerts`), stamped
+  with `updated_unix_ms`.
+- `Watch` sends the current state now, then again when it changes, no more often
+  than `min_interval_ms`. `0` means once a second, and SoundCharts raises
+  anything under 500 ms to 500 ms.
+- Each member reports its durable `vessel_key` (`imo:<7 digits>` or
+  `mmsi:<digits>`), fleet memberships, IMO/MMSI, presence (`LIVE`, `STALE`,
+  `SILENT`, `UNHEARD`), silence duration, latest known position and kinematics,
+  and profile vs. AIS-reported draught discrepancy.
+- Each voyage reports its adherence `status`, next waypoint index, cross-track
+  error and limit, distance to go, progress fraction, estimated and planned
+  arrival times, schedule variance, and underway passage-risk verdict and counts.
+- Each alert reports its `alert_id`, `kind`, `severity`, operator `state`,
+  headline, summary, optional position and route, and lifecycle timestamps.
+
 ## Remote endpoints
 
 A user can add a provider by its address instead of having SoundCharts start

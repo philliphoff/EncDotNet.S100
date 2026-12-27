@@ -139,6 +139,13 @@ internal sealed class VesselListViewModel : ViewModelBase
         ImportFleetCommand = new AsyncRelayCommand(ImportFleetAsync, () => _services.Fleets is not null && _services.PickFleetImportFile is not null);
         ExportFleetJsonCommand = new AsyncRelayCommand(ExportFleetJsonAsync, () => _services.Fleets is not null && _services.PickFleetExportJsonFile is not null && HasFleets);
         ExportFleetCsvCommand = new AsyncRelayCommand(ExportFleetCsvAsync, () => _services.Fleets is not null && _services.PickFleetExportCsvFile is not null && IsSingleFleetSelected);
+        ManageFleetSourcesCommand = new RelayCommand(
+            () =>
+            {
+                ScopeFlyoutCloseRequested?.Invoke(this, EventArgs.Empty);
+                _services.ManageFleetSources?.Invoke();
+            },
+            () => _services.ManageFleetSources is not null);
 
         // All last as long as the panel and raise on the UI thread.
         if (_services.Alerts is { } alerts)
@@ -421,6 +428,55 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     /// <summary>Whether vessels can be added to or settings edited on the active fleet.</summary>
     public bool CanManageActiveFleet => ActiveFleet is { IsReadOnly: false };
+
+    /// <summary>Whether external fleet provider sources can be configured from this panel (#2226).</summary>
+    public bool CanManageFleetSources => _services.ManageFleetSources is not null;
+
+    /// <summary>Opens the Fleet Sources configuration dialog (#2226).</summary>
+    public IRelayCommand ManageFleetSourcesCommand { get; }
+
+    /// <summary>Whether the active single fleet is synced from an external provider (#2226).</summary>
+    public bool HasActiveFleetSyncBadge => ActiveFleetSyncMetadata is not null;
+
+    /// <summary>Whether the active synced fleet is showing cached offline data (#2226).</summary>
+    public bool IsActiveFleetStale => ActiveFleetSyncMetadata?.IsStale == true;
+
+    /// <summary>Short badge label ("Synced" or "Stale") for a provider-owned active fleet (#2226).</summary>
+    public string ActiveFleetSyncBadgeText => ActiveFleetSyncMetadata switch
+    {
+        null => string.Empty,
+        { IsStale: true } => Strings.Fleet_Badge_Stale,
+        _ => Strings.Fleet_Badge_Synced,
+    };
+
+    /// <summary>Tooltip describing the external provider and freshness of the active synced fleet (#2226).</summary>
+    public string ActiveFleetSyncTooltip
+    {
+        get
+        {
+            if (ActiveFleetSyncMetadata is not { } meta)
+                return string.Empty;
+
+            var provider = string.IsNullOrWhiteSpace(meta.ProviderName) ? Strings.Fleet_Badge_DefaultProvider : meta.ProviderName;
+            if (meta.LastSyncedAt is { } syncedAt)
+            {
+                var when = syncedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.CurrentCulture);
+                return VesselText.Format(
+                    meta.IsStale ? Strings.Fleet_Badge_StaleAtTooltipFormat : Strings.Fleet_Badge_SyncedAtTooltipFormat,
+                    provider,
+                    when);
+            }
+
+            return VesselText.Format(
+                meta.IsStale ? Strings.Fleet_Badge_StaleTooltipFormat : Strings.Fleet_Badge_SyncedTooltipFormat,
+                provider);
+        }
+    }
+
+    private FleetSyncMetadata? ActiveFleetSyncMetadata =>
+        ActiveFleet is { } fleet && _services.Fleets is { } fleets
+            ? fleets.GetProviderInfo(fleet.Id)
+            : null;
 
     /// <summary>Current scope button label: "All traffic", "All fleets (5)", or "Pacific Tankers (3)".</summary>
     public string ScopeText
@@ -725,6 +781,10 @@ internal sealed class VesselListViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActiveFleet));
         OnPropertyChanged(nameof(IsSingleFleetSelected));
         OnPropertyChanged(nameof(CanManageActiveFleet));
+        OnPropertyChanged(nameof(HasActiveFleetSyncBadge));
+        OnPropertyChanged(nameof(IsActiveFleetStale));
+        OnPropertyChanged(nameof(ActiveFleetSyncBadgeText));
+        OnPropertyChanged(nameof(ActiveFleetSyncTooltip));
         OnPropertyChanged(nameof(DimOtherTraffic));
         OnPropertyChanged(nameof(ShowsInputs));
         OnPropertyChanged(nameof(ShowsOwnShipOff));

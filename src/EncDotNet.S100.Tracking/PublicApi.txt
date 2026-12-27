@@ -848,6 +848,40 @@ namespace EncDotNet.S100.Tracking.Watch
         public System.Collections.Generic.IReadOnlyList<int> ShipTypes { get; init; }
         public static EncDotNet.S100.Tracking.Watch.ComplianceApplicability All { get; }
     }
+    public sealed class ComplianceMonitor
+    {
+        public ComplianceMonitor(EncDotNet.S100.Tracking.Watch.ComplianceZoneSet? zones = null, EncDotNet.S100.Tracking.Watch.WatchAreaSet? areas = null, EncDotNet.S100.Tracking.Watch.ComplianceOptions? options = null, EncDotNet.S100.Tracking.Watch.TrafficLog? log = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceViolation> Current { get; }
+        public EncDotNet.S100.Tracking.Watch.TrafficLog? Log { get; set; }
+        public EncDotNet.S100.Tracking.Watch.ComplianceOptions Options { get; set; }
+        public EncDotNet.S100.Tracking.Watch.ComplianceZoneSet Zones { get; set; }
+        public event System.EventHandler? Changed;
+        public bool Acknowledge(EncDotNet.S100.Tracking.Watch.ComplianceViolationKey key, System.DateTimeOffset now) { }
+        public void Clear() { }
+        public void Remove(EncDotNet.S100.Tracking.TargetId vesselId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceViolation> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ComplianceVessel> vessels) { }
+    }
+    public sealed class ComplianceOptions : System.IEquatable<EncDotNet.S100.Tracking.Watch.ComplianceOptions>
+    {
+        public const EncDotNet.S100.Tracking.Watch.ComplianceRuleKind DefaultEnabledRules = 1407;
+        public ComplianceOptions() { }
+        public bool AlertCautionWarnings { get; init; }
+        public EncDotNet.S100.Quantities.Speed? DefaultMpaSpeedLimit { get; init; }
+        public System.TimeSpan DwellToClear { get; init; }
+        public System.TimeSpan DwellToRaise { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ComplianceRuleKind EnabledRules { get; init; }
+        public bool ExemptColregsRule10Statuses { get; init; }
+        public bool ExemptServiceCraft { get; init; }
+        public System.TimeSpan MaximumGap { get; init; }
+        public System.TimeSpan RememberFor { get; init; }
+        public EncDotNet.S100.Quantities.Speed SpeedLimitMargin { get; init; }
+        public double TssCrossingToleranceDegrees { get; init; }
+        public double TssLaneFollowToleranceDegrees { get; init; }
+        public EncDotNet.S100.Quantities.Speed TssMinimumSpeed { get; init; }
+        public double TssWrongWayMinDegrees { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.ComplianceOptions Default { get; }
+    }
     [System.Flags]
     public enum ComplianceRuleKind
     {
@@ -861,12 +895,81 @@ namespace EncDotNet.S100.Tracking.Watch
         FishingProhibited = 64,
         RestrictedArea = 128,
         NavigationalWarning = 256,
+        EntryRestricted = 512,
+        DimensionLimit = 1024,
+    }
+    public enum ComplianceSeverity
+    {
+        Caution = 0,
+        Warning = 1,
+        Critical = 2,
     }
     public sealed class ComplianceSpeedLimit : System.IEquatable<EncDotNet.S100.Tracking.Watch.ComplianceSpeedLimit>
     {
         public ComplianceSpeedLimit(EncDotNet.S100.Quantities.Speed maximumSpeed, string? vesselClass = null) { }
         public EncDotNet.S100.Quantities.Speed MaximumSpeed { get; }
         public string? VesselClass { get; }
+    }
+    public sealed class ComplianceVessel
+    {
+        public ComplianceVessel() { }
+        public EncDotNet.S100.Quantities.Length? Beam { get; init; }
+        public System.Collections.Generic.IReadOnlyList<int> CargoCategories { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public System.Collections.Generic.IReadOnlyList<int> DangerousCargoCategories { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Draught { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
+        public double? GrossTonnage { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public bool IsAnchored { get; init; }
+        public bool IsInBallast { get; init; }
+        public bool IsStopped { get; init; }
+        public EncDotNet.S100.Quantities.Length? Length { get; init; }
+        public string? Name { get; init; }
+        public int? NavigationStatus { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public required System.DateTimeOffset ReportedAt { get; init; }
+        public int? ShipType { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+    }
+    public sealed class ComplianceViolation
+    {
+        public ComplianceViolation() { }
+        public System.DateTimeOffset? AcknowledgedAt { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseDeviation { get; init; }
+        public required System.DateTimeOffset EnteredAt { get; init; }
+        public EncDotNet.S100.Quantities.Angle? ExpectedOrientation { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
+        public bool IsAcknowledged { get; }
+        public EncDotNet.S100.Tracking.Watch.WatchLocation? Location { get; init; }
+        public EncDotNet.S100.Quantities.Depth? MaximumPermittedDraught { get; init; }
+        public EncDotNet.S100.Quantities.Length? MaximumPermittedLength { get; init; }
+        public EncDotNet.S100.Quantities.Angle? ObservedCourse { get; init; }
+        public EncDotNet.S100.Quantities.Depth? ObservedDraught { get; init; }
+        public EncDotNet.S100.Quantities.Length? ObservedLength { get; init; }
+        public EncDotNet.S100.Quantities.Speed? ObservedSpeed { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public required System.DateTimeOffset RaisedAt { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ComplianceRuleKind Rule { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ComplianceSeverity Severity { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedLimit { get; init; }
+        public string? Summary { get; init; }
+        public required System.DateTimeOffset UpdatedAt { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId VesselId { get; init; }
+        public string? VesselName { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ComplianceViolationKey ViolationKey { get; init; }
+        public required string ZoneId { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ComplianceZoneKind ZoneKind { get; init; }
+        public string? ZoneName { get; init; }
+    }
+    public readonly struct ComplianceViolationKey : System.IEquatable<EncDotNet.S100.Tracking.Watch.ComplianceViolationKey>
+    {
+        public ComplianceViolationKey(EncDotNet.S100.Tracking.TargetId VesselId, string ZoneId, EncDotNet.S100.Tracking.Watch.ComplianceRuleKind Rule) { }
+        public EncDotNet.S100.Tracking.Watch.ComplianceRuleKind Rule { get; init; }
+        public EncDotNet.S100.Tracking.TargetId VesselId { get; init; }
+        public string ZoneId { get; init; }
+        public override string ToString() { }
     }
     public sealed class ComplianceZone
     {
@@ -1050,6 +1153,7 @@ namespace EncDotNet.S100.Tracking.Watch
         public event System.EventHandler<EncDotNet.S100.Tracking.Watch.TrafficLogEntry>? EntryAdded;
         public void Add(EncDotNet.S100.Tracking.Watch.TrafficLogEntry entry) { }
         public void Clear() { }
+        public EncDotNet.S100.Tracking.Watch.TrafficLogEntry RecordCompliance(EncDotNet.S100.Tracking.Watch.TrafficLogEntryKind kind, EncDotNet.S100.Tracking.Watch.ComplianceViolation violation, System.DateTimeOffset time) { }
         public string ToCsv() { }
         public void WriteCsv(System.IO.TextWriter writer) { }
     }
@@ -1059,6 +1163,8 @@ namespace EncDotNet.S100.Tracking.Watch
         public EncDotNet.S100.Tracking.Watch.ReportAnswer? Answer { get; init; }
         public required string AreaId { get; init; }
         public required string AreaName { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ComplianceRuleKind? ComplianceRule { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ComplianceSeverity? ComplianceSeverity { get; init; }
         public EncDotNet.S100.Quantities.Angle? Course { get; init; }
         public required EncDotNet.S100.Tracking.Watch.TrafficLogEntryKind Kind { get; init; }
         public string? LineId { get; init; }
@@ -1067,9 +1173,13 @@ namespace EncDotNet.S100.Tracking.Watch
         public string? ReportItemId { get; init; }
         public bool? ReportRequired { get; init; }
         public string? SectorName { get; init; }
+        public string? Summary { get; init; }
         public required System.DateTimeOffset Time { get; init; }
         public required EncDotNet.S100.Tracking.TargetId VesselId { get; init; }
         public string? VesselName { get; init; }
+        public string? ZoneId { get; init; }
+        public string? ZoneName { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.TrafficLogEntry ForCompliance(EncDotNet.S100.Tracking.Watch.TrafficLogEntryKind kind, EncDotNet.S100.Tracking.Watch.ComplianceViolation violation, System.DateTimeOffset time) { }
     }
     public enum TrafficLogEntryKind
     {
@@ -1077,6 +1187,9 @@ namespace EncDotNet.S100.Tracking.Watch
         AreaEntered = 1,
         AreaExited = 2,
         ReportAnswered = 3,
+        ComplianceEntered = 4,
+        ComplianceCleared = 5,
+        ComplianceAcknowledged = 6,
     }
     public sealed class WatchArea
     {

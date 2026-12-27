@@ -1,0 +1,207 @@
+syntax = "proto3";
+
+package encdotnet.s100.host.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Host.V1";
+
+// Managed fleets ("host.fleet.v1"): fleet definitions, vessel presence and
+// kinematics, assigned voyage adherence and passage risk, and active fleet
+// alerts. Reading it needs the user's grant: the add-in lists "host.fleet.v1"
+// in hostServices in addin.json.
+service Fleet {
+  // The host's current fleet, voyage and alert state.
+  rpc Get(GetFleetRequest) returns (FleetHostState);
+
+  // The current fleet state, then again each time it changes, no more often
+  // than min_interval_ms. The host raises a shorter interval to its own lower
+  // limit.
+  rpc Watch(WatchFleetRequest) returns (stream FleetHostState);
+}
+
+message GetFleetRequest {}
+
+message WatchFleetRequest {
+  // Shortest time between two states, in milliseconds. 0 means the host's
+  // default, one second.
+  uint32 min_interval_ms = 1;
+}
+
+// Point-in-time snapshot of all managed fleets, their vessels, assigned
+// voyages and active fleet alerts.
+message FleetHostState {
+  // UTC timestamp when this state last changed, in Unix milliseconds.
+  int64 updated_unix_ms = 1;
+  // Summary of each managed fleet, in display order.
+  repeated HostFleetSummary fleets = 2;
+  // Deduplicated managed fleet vessels across all fleets.
+  repeated HostFleetMember members = 3;
+  // Assigned voyages and their latest adherence and passage-risk summaries.
+  repeated HostFleetVoyage voyages = 4;
+  // Active proactive fleet and voyage alerts.
+  repeated HostFleetAlert alerts = 5;
+}
+
+enum FleetHostVesselPresence {
+  FLEET_HOST_VESSEL_PRESENCE_UNSPECIFIED = 0;
+  // Vessel is actively reporting.
+  FLEET_HOST_VESSEL_PRESENCE_LIVE = 1;
+  // Vessel reports are overdue (coasting or lost).
+  FLEET_HOST_VESSEL_PRESENCE_STALE = 2;
+  // Vessel is silent (retained silent or restored from last-known store).
+  FLEET_HOST_VESSEL_PRESENCE_SILENT = 3;
+  // Vessel has never been observed and has no stored last-known fix.
+  FLEET_HOST_VESSEL_PRESENCE_UNHEARD = 4;
+}
+
+enum FleetHostVoyageStatus {
+  FLEET_HOST_VOYAGE_STATUS_UNSPECIFIED = 0;
+  FLEET_HOST_VOYAGE_STATUS_BEFORE_START = 1;
+  FLEET_HOST_VOYAGE_STATUS_ON_TRACK = 2;
+  FLEET_HOST_VOYAGE_STATUS_OFF_TRACK = 3;
+  FLEET_HOST_VOYAGE_STATUS_DIVERTED = 4;
+  FLEET_HOST_VOYAGE_STATUS_ARRIVED = 5;
+  FLEET_HOST_VOYAGE_STATUS_SIGNAL_LOST = 6;
+}
+
+enum FleetHostRiskVerdict {
+  FLEET_HOST_RISK_VERDICT_UNSPECIFIED = 0;
+  FLEET_HOST_RISK_VERDICT_CLEAR = 1;
+  FLEET_HOST_RISK_VERDICT_CHECK = 2;
+  FLEET_HOST_RISK_VERDICT_WATER_LEVEL_ENDS_BEFORE_ARRIVAL = 3;
+  FLEET_HOST_RISK_VERDICT_MUST_REVIEW = 4;
+  FLEET_HOST_RISK_VERDICT_FAILED = 5;
+}
+
+enum FleetHostAlertKind {
+  FLEET_HOST_ALERT_KIND_UNSPECIFIED = 0;
+  FLEET_HOST_ALERT_KIND_VOYAGE_DIVERTED = 1;
+  FLEET_HOST_ALERT_KIND_VOYAGE_OFF_TRACK = 2;
+  FLEET_HOST_ALERT_KIND_VOYAGE_SIGNAL_LOST = 3;
+  FLEET_HOST_ALERT_KIND_VOYAGE_RISK_ADDED = 4;
+  FLEET_HOST_ALERT_KIND_VOYAGE_RISK_WORSENED = 5;
+  FLEET_HOST_ALERT_KIND_MMSI_REBOUND = 6;
+  FLEET_HOST_ALERT_KIND_VOYAGE_DELAYED = 7;
+  FLEET_HOST_ALERT_KIND_DRAFT_DISCREPANCY = 8;
+  FLEET_HOST_ALERT_KIND_VESSEL_SILENT = 9;
+  FLEET_HOST_ALERT_KIND_VOYAGE_ARRIVED = 10;
+}
+
+enum FleetHostAlertSeverity {
+  FLEET_HOST_ALERT_SEVERITY_UNSPECIFIED = 0;
+  FLEET_HOST_ALERT_SEVERITY_INFO = 1;
+  FLEET_HOST_ALERT_SEVERITY_WARNING = 2;
+  FLEET_HOST_ALERT_SEVERITY_CRITICAL = 3;
+}
+
+enum FleetHostAlertState {
+  FLEET_HOST_ALERT_STATE_UNSPECIFIED = 0;
+  FLEET_HOST_ALERT_STATE_NEW = 1;
+  FLEET_HOST_ALERT_STATE_ACKNOWLEDGED = 2;
+  FLEET_HOST_ALERT_STATE_MUTED = 3;
+}
+
+message HostFleetSummary {
+  string id = 1;
+  string name = 2;
+  string short_label = 3;
+  string colour_key = 4;
+  bool is_read_only = 5;
+  int32 vessel_count = 6;
+  int32 live_count = 7;
+  int32 stale_count = 8;
+  int32 silent_count = 9;
+  int32 unheard_count = 10;
+}
+
+message HostFleetMember {
+  // Durable vessel identity key (for example "imo:9074729" or "mmsi:366999111").
+  string vessel_key = 1;
+  // Identifiers of every fleet this vessel belongs to.
+  repeated string fleet_ids = 2;
+  // Validated 7-digit IMO number, when known.
+  optional int32 imo = 3;
+  // Currently bound AIS MMSI, when known.
+  optional uint32 mmsi = 4;
+  string name = 5;
+  string call_sign = 6;
+  FleetHostVesselPresence presence = 7;
+  // UTC timestamp of the vessel's latest observation, in Unix milliseconds.
+  optional int64 last_seen_unix_ms = 8;
+  // Elapsed time since last_seen_unix_ms, in milliseconds.
+  optional int64 silence_duration_ms = 9;
+  // Latest known WGS 84 latitude and longitude, in degrees.
+  optional double latitude = 10;
+  optional double longitude = 11;
+  // Course over ground, degrees true.
+  optional double course_over_ground_deg = 12;
+  // Speed over ground, knots.
+  optional double speed_over_ground_knots = 13;
+  // Heading, degrees true.
+  optional double heading_deg = 14;
+  // Configured vessel profile draught, metres.
+  optional double profile_draft_metres = 15;
+  // Latest AIS-reported static draught, metres.
+  optional double reported_draught_metres = 16;
+  // Whether reported_draught_metres differs from profile_draft_metres beyond tolerance.
+  bool has_draft_discrepancy = 17;
+  // Signed difference (reported_draught_metres - profile_draft_metres), metres.
+  optional double draft_discrepancy_metres = 18;
+}
+
+message HostFleetVoyage {
+  // Durable vessel identity key.
+  string vessel_key = 1;
+  // Identifier of the evaluated voyage.
+  string voyage_id = 2;
+  // Identifier of the assigned route.
+  string route_id = 3;
+  string route_name = 4;
+  FleetHostVoyageStatus status = 5;
+  // One-based index of the next waypoint along the assigned route.
+  optional int32 next_waypoint_index = 6;
+  // Signed cross-track distance from the active leg, metres (positive starboard).
+  optional double cross_track_metres = 7;
+  // Active cross-track limit on the current leg, metres.
+  optional double active_cross_track_limit_metres = 8;
+  // Remaining distance along the route to destination, metres.
+  optional double distance_to_go_metres = 9;
+  // Total planned route distance, metres.
+  optional double total_route_distance_metres = 10;
+  // Completed fraction of the voyage, 0.0 to 1.0.
+  optional double progress_fraction = 11;
+  // Estimated UTC arrival time at destination, in Unix milliseconds.
+  optional int64 estimated_arrival_unix_ms = 12;
+  // Planned UTC arrival time at destination, in Unix milliseconds.
+  optional int64 planned_arrival_unix_ms = 13;
+  // Signed schedule variance (estimated - planned) in milliseconds; positive is delayed.
+  optional int64 schedule_variance_ms = 14;
+  bool is_schedule_delayed = 15;
+  // Latest underway passage-risk verdict for the remaining route.
+  FleetHostRiskVerdict risk_verdict = 16;
+  // Count of newly added or worsened non-info risk findings.
+  int32 new_risk_count = 17;
+  // Total count of non-info risk findings ahead.
+  int32 total_risk_count = 18;
+  // One-line human-readable risk summary, when available.
+  string risk_summary = 19;
+}
+
+message HostFleetAlert {
+  string alert_id = 1;
+  string vessel_key = 2;
+  string vessel_name = 3;
+  repeated string fleet_ids = 4;
+  FleetHostAlertKind kind = 5;
+  FleetHostAlertSeverity severity = 6;
+  FleetHostAlertState state = 7;
+  string title = 8;
+  string summary = 9;
+  optional double latitude = 10;
+  optional double longitude = 11;
+  string route_id = 12;
+  string route_name = 13;
+  int64 raised_at_unix_ms = 14;
+  int64 updated_at_unix_ms = 15;
+  optional int64 acknowledged_at_unix_ms = 16;
+  optional int64 muted_until_unix_ms = 17;
+}

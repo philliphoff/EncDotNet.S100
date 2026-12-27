@@ -219,6 +219,38 @@
                                                            Foreground="{DynamicResource MutedColor}" />
                                             </StackPanel>
                                         </DataTemplate>
+                                        <!-- Several proactive fleet alerts, worst severity first (#2223). -->
+                                        <DataTemplate x:DataType="vm:FleetAlertListViewModel">
+                                            <StackPanel Margin="0,0,4,0" AutomationProperties.AutomationId="Notification.FleetAlerts">
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:FleetAlertRow">
+                                                            <StackPanel Margin="0,4" Spacing="1">
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                    <TextBlock Text="{Binding VesselName}" FontSize="13"
+                                                                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource NotificationWarningBrush}"
+                                                                               IsVisible="{Binding !IsCritical}" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12"
+                                                                               FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource NotificationErrorBrush}"
+                                                                               IsVisible="{Binding IsCritical}" />
+                                                                </Grid>
+                                                                <TextBlock Text="{Binding Summary}" FontSize="12"
+                                                                           TextWrapping="Wrap" MaxLines="2"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource MutedColor}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Text="{Binding MoreText}" IsVisible="{Binding HasMore}"
+                                                           FontSize="13" Margin="0,4,0,0"
+                                                           Foreground="{DynamicResource MutedColor}" />
+                                            </StackPanel>
+                                        </DataTemplate>
                                     </ContentControl.DataTemplates>
                                 </ContentControl>
 

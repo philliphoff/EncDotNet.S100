@@ -114,6 +114,19 @@ public sealed class AddinHostServiceDefinition
             new HostViewService(source, timeProvider));
     }
 
+    /// <summary>Defines <see cref="AddinHostServices.FleetV1"/>, reading managed fleets, voyages and alerts from <paramref name="source"/>.</summary>
+    /// <param name="source">The host's managed fleets, voyages and alerts.</param>
+    /// <param name="timeProvider">Optional clock that spaces the states <c>Watch</c> sends.</param>
+    /// <returns>The definition.</returns>
+    public static AddinHostServiceDefinition Fleet(IHostFleetSource source, TimeProvider? timeProvider = null)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return Create(
+            AddinHostServices.FleetV1,
+            Protocol.Host.V1.Fleet.Descriptor.FullName,
+            new FleetHostService(source, timeProvider));
+    }
+
     internal void Register(IServiceCollection services) => _register(services);
 
     internal void Map(IEndpointRouteBuilder endpoints) => _map(endpoints);

@@ -17,6 +17,25 @@ public sealed class VesselPortrayalFleetTests
     private static readonly GeoPosition Position = new(47.61, -122.34);
 
     [Fact]
+    public void A_silent_vessels_age_is_taken_at_the_given_clock()
+    {
+        var reported = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var feature = Vessel(
+            attributes: new() { ["vesselName"] = "MV AURORA", ["lifecycleState"] = "Silent" },
+            lastUpdated: reported);
+
+        var portrayal = VesselPortrayal.Ais.With(new() { Time = new FixedTime(reported.AddHours(3)) });
+
+        var label = Assert.Single(portrayal.Portray(feature).OfType<TextInstruction>());
+        Assert.Equal("MV AURORA (3h)", label.Text);
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    [Fact]
     public void A_silent_vessel_draws_dashed_outline_and_disc_with_no_course_vector_and_muted_label()
     {
         var feature = Vessel(

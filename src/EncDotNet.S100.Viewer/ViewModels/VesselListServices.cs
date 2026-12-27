@@ -80,4 +80,7 @@ internal sealed record VesselListServices
 
     /// <summary>Prompts for a CSV file path to export a fleet table.</summary>
     public Func<string, Task<string?>>? PickFleetExportCsvFile { get; init; }
+
+    /// <summary>Opens the Fleet Sources configuration dialog (#2226).</summary>
+    public Action? ManageFleetSources { get; init; }
 }

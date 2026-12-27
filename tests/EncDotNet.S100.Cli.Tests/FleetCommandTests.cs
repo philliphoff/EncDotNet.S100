@@ -187,6 +187,17 @@ public sealed class FleetCommandTests : IDisposable
         var assigned = await Call("assign_voyage", new() { ["vessel"] = "MV AURORA", ["route"] = route.Path });
         Assert.Equal("signal_lost", Text(assigned["voyage"]!, "status"));
 
+        var alerts = await Call("get_fleet_alerts", new() { ["unacknowledgedOnly"] = true });
+        var alert = Assert.Single(alerts["alerts"]!.AsArray())!;
+        Assert.Equal("voyage_signal_lost", Text(alert, "kind"));
+        var statusWithAlert = await Call("get_fleet_status", []);
+        Assert.Equal(1, statusWithAlert["fleets"]![0]!["activeAlertCount"]!.GetValue<int>());
+        Assert.Equal(1, statusWithAlert["fleets"]![0]!["unacknowledgedAlertCount"]!.GetValue<int>());
+
+        var ack = await Call("acknowledge_fleet_alert", new() { ["alertId"] = Text(alert, "alertId") });
+        Assert.True(ack["acknowledged"]!.GetValue<bool>());
+        Assert.Empty((await Call("get_fleet_alerts", new() { ["unacknowledgedOnly"] = true }))["alerts"]!.AsArray());
+
         var first = await Call("check_fleet_risks", new() { ["vessel"] = "9074729" });
         Assert.Null(first["vessels"]![0]!["changes"]);
         Assert.Contains(first["vessels"]![0]!["findings"]!.AsArray(), f => Text(f!, "code") == "s124.on_route");

@@ -83,7 +83,56 @@ public class FleetMcpToolsTests
     {
         var names = FleetMcpTools.Create(new Host(), allowChanges: false).Select(t => t.ProtocolTool.Name);
 
-        Assert.Equal(["list_fleets", "get_fleet_status", "get_voyage_status", "check_fleet_risks"], names);
+        Assert.Equal(["list_fleets", "get_fleet_status", "get_voyage_status", "check_fleet_risks", "get_fleet_alerts"], names);
+    }
+
+    [Fact]
+    public async Task Fleet_alerts_round_trip_and_acknowledge_over_mcp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var host = new Host();
+        await using var server = await StartAsync(FleetMcpTools.Create(host));
+        await using var client = await McpTestClient.ConnectAsync(server, ct);
+
+        await client.CallToolAsync("upsert_fleet", new Dictionary<string, object?>
+        {
+            ["name"] = "Pacific",
+            ["vessels"] = new object[] { new { imo = 9074729, name = "MV AURORA" } },
+        }, cancellationToken: ct);
+        host.SetAlert(new FleetAlert
+        {
+            AlertId = "imo:9074729:VoyageDiverted:r1",
+            VesselKey = VesselKey.ForImo(new ImoNumber(9074729)),
+            VesselName = "MV AURORA",
+            FleetIds = ["fleet-1"],
+            Kind = FleetAlertKind.VoyageDiverted,
+            Severity = FleetAlertSeverity.Critical,
+            State = FleetAlertState.New,
+            Title = "Voyage diverted",
+            Summary = "MV AURORA diverted",
+            RaisedAt = DateTimeOffset.UnixEpoch,
+            UpdatedAt = DateTimeOffset.UnixEpoch,
+        });
+
+        var alerts = await client.CallToolAsync("get_fleet_alerts", new Dictionary<string, object?> { ["unacknowledgedOnly"] = true }, cancellationToken: ct);
+        Assert.False(alerts.IsError, Text(alerts));
+        using (var json = JsonDocument.Parse(Text(alerts)))
+        {
+            Assert.Equal(1, json.RootElement.GetProperty("unacknowledgedCount").GetInt32());
+            Assert.Equal("voyage_diverted", json.RootElement.GetProperty("alerts")[0].GetProperty("kind").GetString());
+        }
+
+        var ack = await client.CallToolAsync("acknowledge_fleet_alert", new Dictionary<string, object?> { ["alertId"] = "imo:9074729:VoyageDiverted:r1" }, cancellationToken: ct);
+        Assert.False(ack.IsError, Text(ack));
+        using (var json = JsonDocument.Parse(Text(ack)))
+        {
+            Assert.True(json.RootElement.GetProperty("acknowledged").GetBoolean());
+            Assert.Equal("acknowledged", json.RootElement.GetProperty("alert").GetProperty("state").GetString());
+        }
+
+        var missing = await client.CallToolAsync("acknowledge_fleet_alert", new Dictionary<string, object?> { ["alertId"] = "nope" }, cancellationToken: ct);
+        Assert.True(missing.IsError);
+        Assert.Contains("fleet_alert_not_found", Text(missing), StringComparison.Ordinal);
     }
 
     private static async Task<S100McpServer> StartAsync(IReadOnlyList<ModelContextProtocol.Server.McpServerTool> tools)
@@ -104,11 +153,15 @@ public class FleetMcpToolsTests
     {
         private readonly FleetMonitor _monitor = new(new InMemoryVesselLastKnownStore());
         private readonly TargetTracker _tracker = new();
+        private FleetAlertSnapshot _alerts = FleetAlertSnapshot.Empty;
+
+        public void SetAlert(FleetAlert alert) => _alerts = new FleetAlertSnapshot([alert], DateTimeOffset.UnixEpoch);
 
         public Task<FleetHostSnapshot> ReadAsync(CancellationToken ct = default) => Task.FromResult(new FleetHostSnapshot
         {
             Time = DateTimeOffset.UnixEpoch,
             Fleets = _monitor.Evaluate(_tracker, DateTimeOffset.UnixEpoch),
+            Alerts = _alerts,
         });
 
         public Task<FleetDefinition> SaveFleetAsync(FleetChange change, CancellationToken ct = default)
@@ -126,5 +179,33 @@ public class FleetMcpToolsTests
 
         public Task<IReadOnlyList<FleetVesselRisk>> CheckRisksAsync(IReadOnlyList<VesselKey> vessels, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<FleetVesselRisk>>([.. vessels.Select(v => new FleetVesselRisk(v, FleetRiskState.NoVoyage))]);
+
+        public Task<FleetAlertSnapshot> GetFleetAlertsAsync(CancellationToken ct = default) =>
+            Task.FromResult(_alerts);
+
+        public Task<ToolResult<FleetAlertAcknowledgeOutcome>> AcknowledgeFleetAlertAsync(string alertId, CancellationToken ct = default)
+        {
+            var existing = _alerts.Alerts.FirstOrDefault(a => a.AlertId == alertId);
+            if (existing is null)
+                return Task.FromResult(ToolResult<FleetAlertAcknowledgeOutcome>.Err(new FleetAlertNotFound(alertId)));
+            var updated = new FleetAlert
+            {
+                AlertId = existing.AlertId,
+                VesselKey = existing.VesselKey,
+                VesselName = existing.VesselName,
+                FleetIds = existing.FleetIds,
+                Kind = existing.Kind,
+                SubjectKey = existing.SubjectKey,
+                Severity = existing.Severity,
+                State = FleetAlertState.Acknowledged,
+                Title = existing.Title,
+                Summary = existing.Summary,
+                RaisedAt = existing.RaisedAt,
+                UpdatedAt = DateTimeOffset.UnixEpoch,
+                AcknowledgedAt = DateTimeOffset.UnixEpoch,
+            };
+            _alerts = new FleetAlertSnapshot([.. _alerts.Alerts.Select(a => a.AlertId == alertId ? updated : a)], DateTimeOffset.UnixEpoch);
+            return Task.FromResult(ToolResult<FleetAlertAcknowledgeOutcome>.Ok(new FleetAlertAcknowledgeOutcome(updated, existing.State != FleetAlertState.Acknowledged)));
+        }
     }
 }

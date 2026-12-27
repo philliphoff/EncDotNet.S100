@@ -1,7 +1,69 @@
 using System.Text.Json.Serialization;
 using EncDotNet.S100.Portrayals.Application;
+using EncDotNet.S100.Tracking.Fleet;
 
 namespace EncDotNet.S100.Viewer;
+
+/// <summary>
+/// Persisted proactive fleet and voyage alert preferences (#2223), stored under
+/// <see cref="ViewerSettings.FleetAlerts"/>.
+/// </summary>
+/// <remarks>The properties have setters, not <c>init</c>: source-generated JSON would otherwise drop their defaults.</remarks>
+internal sealed record FleetAlertSettings
+{
+    /// <summary>Master switch for proactive fleet and voyage alerts. Default <see langword="true"/>.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Alert when a fleet vessel diverts from its assigned voyage. Default <see langword="true"/>.</summary>
+    public bool VoyageDiverted { get; set; } = true;
+
+    /// <summary>Alert when a fleet vessel goes off track on its assigned voyage. Default <see langword="true"/>.</summary>
+    public bool VoyageOffTrack { get; set; } = true;
+
+    /// <summary>Alert when signal is lost for a fleet vessel on an active voyage. Default <see langword="true"/>.</summary>
+    public bool VoyageSignalLost { get; set; } = true;
+
+    /// <summary>Alert when new passage risk findings appear ahead of a fleet vessel. Default <see langword="true"/>.</summary>
+    public bool VoyageRiskAdded { get; set; } = true;
+
+    /// <summary>Alert when existing passage risk findings worsen ahead of a fleet vessel. Default <see langword="true"/>.</summary>
+    public bool VoyageRiskWorsened { get; set; } = true;
+
+    /// <summary>Alert when an IMO-matched fleet vessel is rebound to a different MMSI. Default <see langword="true"/>.</summary>
+    public bool MmsiRebound { get; set; } = true;
+
+    /// <summary>Alert when a fleet vessel's ETA slips behind its planned schedule. Default <see langword="false"/>.</summary>
+    public bool VoyageDelayed { get; set; }
+
+    /// <summary>Alert when a fleet vessel's AIS draught differs from its profile draft. Default <see langword="false"/>.</summary>
+    public bool DraftDiscrepancy { get; set; }
+
+    /// <summary>Alert when a previously active fleet vessel transitions to silent. Default <see langword="false"/>.</summary>
+    public bool VesselSilent { get; set; }
+
+    /// <summary>Alert when a fleet vessel arrives at its voyage destination. Default <see langword="false"/>.</summary>
+    public bool VoyageArrived { get; set; }
+
+    /// <summary>Builds <see cref="FleetAlertOptions"/> matching these settings.</summary>
+    public FleetAlertOptions ToOptions()
+    {
+        if (!Enabled)
+            return new FleetAlertOptions { EnabledKinds = new HashSet<FleetAlertKind>() };
+
+        var kinds = new HashSet<FleetAlertKind>();
+        if (VoyageDiverted) kinds.Add(FleetAlertKind.VoyageDiverted);
+        if (VoyageOffTrack) kinds.Add(FleetAlertKind.VoyageOffTrack);
+        if (VoyageSignalLost) kinds.Add(FleetAlertKind.VoyageSignalLost);
+        if (VoyageRiskAdded) kinds.Add(FleetAlertKind.VoyageRiskAdded);
+        if (VoyageRiskWorsened) kinds.Add(FleetAlertKind.VoyageRiskWorsened);
+        if (MmsiRebound) kinds.Add(FleetAlertKind.MmsiRebound);
+        if (VoyageDelayed) kinds.Add(FleetAlertKind.VoyageDelayed);
+        if (DraftDiscrepancy) kinds.Add(FleetAlertKind.DraftDiscrepancy);
+        if (VesselSilent) kinds.Add(FleetAlertKind.VesselSilent);
+        if (VoyageArrived) kinds.Add(FleetAlertKind.VoyageArrived);
+        return new FleetAlertOptions { EnabledKinds = kinds };
+    }
+}
 
 /// <summary>
 /// Persisted managed fleets and last-known vessel fixes, stored under
@@ -16,6 +78,52 @@ internal sealed record FleetSettings
 
     /// <summary>Last-known kinematic fixes for managed fleet vessels, restored as silent across restarts.</summary>
     public List<SavedVesselLastKnown> LastKnown { get; set; } = [];
+
+    /// <summary>Configured external fleet provider sources (local add-ins and remote HTTPS endpoints).</summary>
+    public List<SavedFleetSource> Sources { get; set; } = [];
+}
+
+/// <summary>Where a configured fleet provider source comes from.</summary>
+internal enum FleetSourceKind
+{
+    /// <summary>A local out-of-process gRPC add-in offering <c>fleet.provider.v1</c>.</summary>
+    LocalAddin,
+
+    /// <summary>A remote HTTPS gRPC endpoint offering <c>fleet.provider.v1</c>.</summary>
+    RemoteEndpoint,
+}
+
+/// <summary>One configured fleet provider source persisted in <see cref="FleetSettings.Sources"/>.</summary>
+internal sealed record SavedFleetSource
+{
+    /// <summary>Stable unique source identifier (used as <see cref="SavedFleet.ProviderId"/>).</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Display name shown in the Fleet Sources dialog and sync badges.</summary>
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Whether this source is enabled and actively synced.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Whether the source is a local add-in or remote HTTPS endpoint.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<FleetSourceKind>))]
+    public FleetSourceKind Kind { get; set; } = FleetSourceKind.LocalAddin;
+
+    /// <summary>Add-in manifest id when <see cref="Kind"/> is <see cref="FleetSourceKind.LocalAddin"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AddinId { get; set; }
+
+    /// <summary>Remote HTTPS endpoint URL when <see cref="Kind"/> is <see cref="FleetSourceKind.RemoteEndpoint"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EndpointUrl { get; set; }
+
+    /// <summary>Configured option values by name; secrets are stored as <c>sc-secret:</c> references.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Options { get; set; }
+
+    /// <summary>Option names whose values are stored in <see cref="Services.Secrets.ISecretStore"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? SecretOptionKeys { get; set; }
 }
 
 /// <summary>One persisted managed fleet.</summary>
@@ -36,6 +144,21 @@ internal sealed record SavedFleet
 
     /// <summary>Whether the fleet definition is externally managed and read-only.</summary>
     public bool IsReadOnly { get; set; }
+
+    /// <summary>Stable identifier of the fleet provider source that owns this fleet, or <see langword="null"/> for user-created fleets.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderId { get; set; }
+
+    /// <summary>Human-readable name of the owning fleet provider, when known.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderName { get; set; }
+
+    /// <summary>UTC timestamp when this provider-owned fleet was last synced, when known.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? LastSyncedAt { get; set; }
+
+    /// <summary>Whether this provider-owned fleet is currently showing cached offline data.</summary>
+    public bool IsStale { get; set; }
 
     /// <summary>Managed vessel profiles belonging to this fleet.</summary>
     public List<SavedFleetVessel> Vessels { get; set; } = [];

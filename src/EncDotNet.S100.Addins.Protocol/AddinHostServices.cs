@@ -26,6 +26,9 @@ public static class AddinHostServices
     /// <summary>Service identifier of the view: the areas, scales and times the host's maps show, and the display palette.</summary>
     public const string ViewV1 = "host.view.v1";
 
+    /// <summary>Service identifier of managed fleets: fleet definitions, vessels, assigned voyages, passage risk and active fleet alerts.</summary>
+    public const string FleetV1 = "host.fleet.v1";
+
     /// <summary>
     /// Environment variable that gives a local add-in the path of the Unix
     /// domain socket on which the host serves the host-context services. Unset

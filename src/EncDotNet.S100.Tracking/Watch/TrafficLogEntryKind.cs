@@ -14,4 +14,13 @@ public enum TrafficLogEntryKind
 
     /// <summary>The operator answered a report item.</summary>
     ReportAnswered,
+
+    /// <summary>A vessel triggered a compliance violation in a compliance zone.</summary>
+    ComplianceEntered,
+
+    /// <summary>An active compliance violation cleared.</summary>
+    ComplianceCleared,
+
+    /// <summary>The operator acknowledged a compliance violation.</summary>
+    ComplianceAcknowledged,
 }
