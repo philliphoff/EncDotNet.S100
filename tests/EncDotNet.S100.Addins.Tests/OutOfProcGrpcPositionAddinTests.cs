@@ -2,6 +2,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Position;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 
 namespace EncDotNet.S100.Addins.Tests;
@@ -61,6 +62,9 @@ public sealed class OutOfProcGrpcPositionAddinTests
 
             var streamed = await gotFix.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             Assert.Equal(discovered.Id, streamed.ProviderId);
+
+            // Its fixes are Differential; the add-in says that they're made up.
+            Assert.Equal(DynamicSourceKind.Simulated, Assert.Single(aggregate.ProviderStatuses).Kind);
             Assert.Equal(90.0, streamed.CourseOverGround!.Value.TotalDegrees, 4);
             Assert.Equal(10.2, streamed.SpeedOverGround!.Value.TotalKnots, 4);
             Assert.Equal(91.5, streamed.Heading!.Value.TotalDegrees, 4);

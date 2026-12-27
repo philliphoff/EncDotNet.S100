@@ -22,9 +22,7 @@ internal static partial class WatchReportText
 
     /// <summary>"1 report overdue".</summary>
     /// <param name="count">How many.</param>
-    public static string Overdue(int count) => count == 1
-        ? Strings.Watch_ReportOverdueOne
-        : Format(Strings.Watch_ReportsOverdueFormat, count);
+    public static string Overdue(int count) => Strings.Watch_ReportsOverdue.Format(count);
 
     /// <summary>How long a report has waited, in whole minutes: "8 min", or "just now".</summary>
     /// <param name="item">The item.</param>

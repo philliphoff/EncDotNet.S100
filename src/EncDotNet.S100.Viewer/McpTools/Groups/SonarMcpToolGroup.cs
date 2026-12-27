@@ -1,5 +1,4 @@
 using EncDotNet.S100.DataModel;
-using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Mcp;
 using EncDotNet.S100.Mcp.Sonar;
 using EncDotNet.S100.Mcp.Tools.Sonar;
@@ -72,11 +71,11 @@ internal sealed class ViewerLiveSonar : ILiveSonar
                 SonarStatus.Running => LiveSonarStatus.Running,
                 _ => LiveSonarStatus.Failed,
             },
-            SourceKind = Kind(now.SourceKind),
+            SourceKind = now.SourceKind,
             Inputs =
             [
                 .. now.Inputs.Select(static i => new LiveSonarInput(
-                    i.Input.Id, i.Input.DisplayName, Kind(i.Input.SourceKind), State(i.State), i.Error, i.LastPing)),
+                    i.Input.Id, i.Input.DisplayName, i.Input.SourceKind, State(i.State), i.Error, i.LastPing)),
             ],
             RecordingTimeOffset = now.TimeOffset,
             Coverage = now.IsOn ? _sonar.Coverage.Metadata : null,
@@ -92,13 +91,6 @@ internal sealed class ViewerLiveSonar : ILiveSonar
 
     /// <inheritdoc />
     public LiveDepthReading? ReadAt(GeoPosition position) => _sonar.ReadAt(position);
-
-    private static LiveSonarSourceKind Kind(SonarSourceKind kind) => kind switch
-    {
-        SonarSourceKind.Simulated => LiveSonarSourceKind.Simulated,
-        SonarSourceKind.Replayed => LiveSonarSourceKind.Replayed,
-        _ => LiveSonarSourceKind.Live,
-    };
 
     private static LiveSonarInputState State(SonarInputState state) => state switch
     {

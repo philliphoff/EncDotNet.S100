@@ -75,9 +75,7 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
     /// <summary>"2 schedules no longer match the route" (F6), else <c>null</c>.</summary>
     public string? StaleSchedulesText
         => _routes.Routes.ActiveRoute is { HasStalePreservedSchedules: true, Preserved: { } preserved }
-            ? preserved.ScheduleCount == 1
-                ? Strings.Routes_StaleSchedule
-                : string.Format(CultureInfo.CurrentCulture, Strings.Routes_StaleSchedulesFormat, preserved.ScheduleCount)
+            ? Strings.Routes_StaleSchedules.Format(preserved.ScheduleCount)
             : null;
 
     /// <summary>Whether the stale-schedules notice shows.</summary>

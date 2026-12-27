@@ -312,7 +312,7 @@ public sealed class RtzRouteExchangeTests : IDisposable
             "Draught forward and aft on 1 leg: the copy's draft is the deeper one (written back while it's unchanged)",
             "Masthead height, reporting information and ETA notes on 2 legs (kept and written back on export)",
             "Route status and vessel details such as voyage and displacement (kept and written back on export)",
-            "Extensions or unknown attributes on 1 elements (kept and written back on export)",
+            "Extensions or unknown attributes on 1 element (kept and written back on export)",
         ], preview.Description.NotKept);
         Assert.Null(preview.Identity.PreviousRouteId);
     }

@@ -11,6 +11,12 @@ public abstract class PositionProvider
     {
     }
 
+    /// <summary>
+    /// Whether the position is real and current; <see cref="AddinSourceKind.Live"/>
+    /// by default. The host tells its user when it isn't.
+    /// </summary>
+    public virtual AddinSourceKind SourceKind => AddinSourceKind.Live;
+
     /// <summary>Whether the provider reports headings, in fixes or apart. <c>true</c> by default.</summary>
     public virtual bool ProvidesHeading => true;
 

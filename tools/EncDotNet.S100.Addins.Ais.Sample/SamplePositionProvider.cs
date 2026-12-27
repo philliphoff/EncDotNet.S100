@@ -1,8 +1,11 @@
+using EncDotNet.S100.Addins.Sdk;
 using EncDotNet.S100.Addins.Sdk.Position;
 
 /// <summary>Made-up own-ship fixes off Seattle, heading east.</summary>
 internal sealed class SamplePositionProvider(SampleCapabilitiesOptions capabilities) : PositionProvider<SampleOptions>
 {
+    public override AddinSourceKind SourceKind => AddinSourceKind.Simulated;
+
     public override bool ProvidesAccuracy => true;
 
     public override bool ProvidesSatellites => true;

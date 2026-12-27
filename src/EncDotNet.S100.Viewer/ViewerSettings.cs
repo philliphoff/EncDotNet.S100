@@ -381,6 +381,22 @@ internal sealed partial class ViewerSettings
     public string? PerformanceProfile { get; set; }
 
     /// <summary>
+    /// The language the UI is shown in, as a language tag such as <c>fr</c>;
+    /// <see langword="null"/> follows the system. Read when the viewer starts
+    /// (<see cref="Services.UiLanguages"/>), so a change applies after a
+    /// restart. Chart text has its own <see cref="PreferredLanguages"/>.
+    /// </summary>
+    public string? UiLanguage { get; set; }
+
+    /// <summary>
+    /// The UI language is set for this run only (from <c>--language</c> or
+    /// <c>--pseudo-language</c>), so <see cref="UiLanguage"/> doesn't apply.
+    /// Never persisted.
+    /// </summary>
+    [JsonIgnore]
+    public bool UiLanguageFromCommandLine { get; set; }
+
+    /// <summary>
     /// The languages for chart text, most preferred first: ISO 639-2/T codes,
     /// or an empty string for the system language (design note
     /// catalogue-versions-ux.md D12). Null until the list is first edited,

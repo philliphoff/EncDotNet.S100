@@ -8,6 +8,11 @@ namespace EncDotNet.S100.DynamicSources.Position;
 public interface IPositionSource
 {
     /// <summary>Display and capability metadata for this position source.</summary>
+    /// <remarks>
+    /// A source that learns its <see cref="PositionSourceMetadata.Kind"/> from
+    /// another program, such as an add-in, can change it when it connects,
+    /// before it reports anything.
+    /// </remarks>
     PositionSourceMetadata Metadata { get; }
 
     /// <summary>Creates a streaming subscription to this position source.</summary>

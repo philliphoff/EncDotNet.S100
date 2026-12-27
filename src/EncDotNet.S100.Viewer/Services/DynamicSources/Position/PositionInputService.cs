@@ -5,6 +5,7 @@ using EncDotNet.S100.Addins.Position;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
@@ -692,7 +693,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
                 connection.Channel = AddinChannelFactory.CreateRemoteChannel(address);
                 source = new GrpcPositionSource(
                     connection.Channel,
-                    new PositionSourceMetadata { DisplayName = displayName, ProvidesPosition = true, ProvidesHeading = true, SupportsOneShotQuery = true },
+                    new PositionSourceMetadata { DisplayName = displayName, Kind = DynamicSourceKind.Live, ProvidesPosition = true, ProvidesHeading = true, SupportsOneShotQuery = true },
                     ResolveSecrets(input.Options),
                     _loggerFactory,
                     _time);
@@ -768,6 +769,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         var metadata = new PositionSourceMetadata
         {
             DisplayName = NameOfLocked(input, connection.Manifest),
+            Kind = DynamicSourceKind.Live,
             Description = discovered.Manifest.Description,
             ProvidesPosition = true,
             ProvidesHeading = true,
@@ -809,6 +811,9 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         {
             ProviderId = input.Id,
             DisplayName = name,
+            Kind = input.Kind == PositionInputKind.NmeaReceiver && NmeaInput.Parse(input.Address, _time) is { IsLive: false }
+                ? DynamicSourceKind.Replayed
+                : DynamicSourceKind.Live,
             Priority = priority,
             StandbyMode = input.Kind is PositionInputKind.Addin or PositionInputKind.DeviceLocation
                 ? PositionStandbyMode.WakeOnFailover

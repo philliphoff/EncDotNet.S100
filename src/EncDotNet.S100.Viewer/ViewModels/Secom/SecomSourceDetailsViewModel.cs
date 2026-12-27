@@ -142,8 +142,7 @@ internal sealed class SecomSourceDetailsViewModel : ViewModelBase
         var datasets = count switch
         {
             0 => Strings.Secom_Row_NoDatasetsYet,
-            1 => Strings.Secom_Row_OneDataset,
-            _ => string.Format(CultureInfo.CurrentCulture, Strings.Secom_Row_DatasetsFormat, count),
+            _ => Strings.Secom_Row_Datasets.Format(count),
         };
 
         var fields = new List<SecomDetailField>();

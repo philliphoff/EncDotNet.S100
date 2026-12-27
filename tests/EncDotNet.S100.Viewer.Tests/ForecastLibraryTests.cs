@@ -165,7 +165,7 @@ public sealed class ForecastLibraryTests : IDisposable
         Assert.True(panel.List.IsCheckForRuns);
         Assert.Equal("1 run expired", panel.List.BulkSummary);
         Assert.False(panel.List.HasDownloadable);
-        Assert.Contains("1 runs expired · Refresh to look for new runs", Source(panel).StatusLine, StringComparison.Ordinal);
+        Assert.Contains("1 run expired · Refresh to look for new runs", Source(panel).StatusLine, StringComparison.Ordinal);
         Assert.Equal(LibraryNodeStatusKind.Error, Source(panel).StatusKind);
     }
 
@@ -227,7 +227,7 @@ public sealed class ForecastLibraryTests : IDisposable
         Assert.Equal("cbofs · every 6 h · one file · " + LibraryItemViewModel.FormatBytes(12_000_000), cbofs.Detail);
 
         cbofs.IsSelected = true;
-        Assert.Equal("1 models · " + LibraryItemViewModel.FormatBytes(12_000_000) + " per run", vm.SelectionSummary);
+        Assert.Equal("1 model · " + LibraryItemViewModel.FormatBytes(12_000_000) + " per run", vm.SelectionSummary);
         Assert.Equal("NOAA S-111 Surface currents — Chesapeake Bay", vm.NewCollectionName);
 
         vm.ConfirmCommand.Execute(null);

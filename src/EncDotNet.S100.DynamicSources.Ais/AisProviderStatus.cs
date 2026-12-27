@@ -12,6 +12,9 @@ public sealed record AisProviderStatus
     /// <summary>Human-readable display name reported by the provider.</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>Whether the traffic it reports is real and current, as the provider says.</summary>
+    public required DynamicSourceKind Kind { get; init; }
+
     /// <summary>Configured priority rank of the provider.</summary>
     public required int Priority { get; init; }
 

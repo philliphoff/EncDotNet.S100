@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
@@ -125,7 +124,7 @@ internal abstract class LongTextCardViewModel : ViewModelBase
     }
 
     /// <summary>The "Show all N lines" button's text.</summary>
-    public string ShowAllText => string.Format(CultureInfo.CurrentCulture, Strings.Pick_Warning_ShowAllLines, LineCount);
+    public string ShowAllText => Strings.Pick_Warning_ShowAllLines.Format(LineCount);
 
     /// <summary>Whether the whole text is shown. Holds until the pick changes.</summary>
     public bool ShowAll

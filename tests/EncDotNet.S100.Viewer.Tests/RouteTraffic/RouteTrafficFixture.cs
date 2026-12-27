@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
@@ -265,6 +266,7 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
             [
                 new AisProviderStatus
                 {
+                    Kind = DynamicSourceKind.Live,
                     ProviderId = "input",
                     DisplayName = "Input",
                     Priority = 1,
@@ -282,7 +284,7 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
     {
         private InputSubscription? _subscription;
 
-        public AisSourceMetadata Metadata { get; } = new() { DisplayName = "Input" };
+        public AisSourceMetadata Metadata { get; } = new() { DisplayName = "Input", Kind = DynamicSourceKind.Live };
 
         public InputSubscription Subscription => _subscription ?? throw new InvalidOperationException("Not subscribed.");
 

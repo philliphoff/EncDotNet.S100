@@ -246,8 +246,7 @@ internal sealed class AddinsSettingsPageViewModel : ViewModelBase, ISettingsPage
         StatusText = needsReview switch
         {
             0 => null,
-            1 => Strings.Addins_NeedsReviewStatusOne,
-            _ => string.Format(CultureInfo.CurrentCulture, Strings.Addins_NeedsReviewStatusFormat, needsReview),
+            _ => Strings.Addins_NeedsReviewStatus.Format(needsReview),
         };
     }
 

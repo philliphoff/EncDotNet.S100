@@ -129,11 +129,17 @@
   <data name="Search_NoResultsDescription" xml:space="preserve">
     <value>Try a different ID, feature type, or dataset name.</value>
   </data>
-  <data name="Search_ResultsFooter" xml:space="preserve">
+  <data name="Search_Results_one" xml:space="preserve">
+    <value>{0} matching feature.</value>
+  </data>
+  <data name="Search_Results_other" xml:space="preserve">
     <value>{0} matching features.</value>
   </data>
-  <data name="Search_TruncatedFooter" xml:space="preserve">
-    <value>Showing {0} of {1} matching features.</value>
+  <data name="Search_Truncated_one" xml:space="preserve">
+    <value>Showing {1} of {0} matching feature.</value>
+  </data>
+  <data name="Search_Truncated_other" xml:space="preserve">
+    <value>Showing {1} of {0} matching features.</value>
   </data>
 
   <!-- Tooltips -->
@@ -284,7 +290,10 @@
   <data name="Pane_ExchangeSetHeader_Issued" xml:space="preserve">
     <value>Issued: {0}</value>
   </data>
-  <data name="Pane_ExchangeSetHeader_Count" xml:space="preserve">
+  <data name="Pane_ExchangeSetHeader_Datasets_one" xml:space="preserve">
+    <value>{0} dataset</value>
+  </data>
+  <data name="Pane_ExchangeSetHeader_Datasets_other" xml:space="preserve">
     <value>{0} datasets</value>
   </data>
   <data name="Pane_ExchangeSetHeader_Unsupported" xml:space="preserve">
@@ -415,11 +424,11 @@
   <data name="Pane_DatasetTab_Validation" xml:space="preserve">
     <value>Validation</value>
   </data>
-  <data name="Pane_Validation_NoFindings" xml:space="preserve">
-    <value>No findings. {0} rules checked.</value>
+  <data name="Pane_Validation_NoFindings_one" xml:space="preserve">
+    <value>No findings. {0} rule checked.</value>
   </data>
-  <data name="Pane_Validation_NoFindings_One" xml:space="preserve">
-    <value>No findings. 1 rule checked.</value>
+  <data name="Pane_Validation_NoFindings_other" xml:space="preserve">
+    <value>No findings. {0} rules checked.</value>
   </data>
   <data name="Pane_Validation_NoRulePack" xml:space="preserve">
     <value>SoundCharts has no validation rules for {0}.</value>
@@ -433,8 +442,11 @@
   <data name="Pane_Validation_Failed" xml:space="preserve">
     <value>{0} couldn't be checked. See Logs for details.</value>
   </data>
-  <data name="Pane_Validation_CountsSummaryFormat" xml:space="preserve">
-    <value>{0} findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
+  <data name="Pane_Validation_CountsSummary_one" xml:space="preserve">
+    <value>{0} finding (critical: {1}, errors: {2}, warnings: {3}, info: {4}, expected: {5})</value>
+  </data>
+  <data name="Pane_Validation_CountsSummary_other" xml:space="preserve">
+    <value>{0} findings (critical: {1}, errors: {2}, warnings: {3}, info: {4}, expected: {5})</value>
   </data>
   <data name="Pane_Validation_RelatedFeatureFormat" xml:space="preserve">
     <value>Feature: {0}</value>
@@ -457,19 +469,22 @@
   <data name="Pane_Validation_Severity_Info" xml:space="preserve">
     <value>Info</value>
   </data>
-  <data name="Tooltip_ValidationBadge" xml:space="preserve">
-    <value>{0} validation findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
+  <data name="Tooltip_ValidationBadge_one" xml:space="preserve">
+    <value>{0} validation finding (critical: {1}, errors: {2}, warnings: {3}, info: {4}, expected: {5})</value>
   </data>
-  <data name="Tooltip_ValidationRowBadge_Critical_One" xml:space="preserve">
-    <value>1 critical finding</value>
+  <data name="Tooltip_ValidationBadge_other" xml:space="preserve">
+    <value>{0} validation findings (critical: {1}, errors: {2}, warnings: {3}, info: {4}, expected: {5})</value>
   </data>
-  <data name="Tooltip_ValidationRowBadge_Critical" xml:space="preserve">
+  <data name="Tooltip_ValidationRowBadge_Critical_one" xml:space="preserve">
+    <value>{0} critical finding</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Critical_other" xml:space="preserve">
     <value>{0} critical findings</value>
   </data>
-  <data name="Tooltip_ValidationRowBadge_Error_One" xml:space="preserve">
-    <value>1 error finding</value>
+  <data name="Tooltip_ValidationRowBadge_Error_one" xml:space="preserve">
+    <value>{0} error finding</value>
   </data>
-  <data name="Tooltip_ValidationRowBadge_Error" xml:space="preserve">
+  <data name="Tooltip_ValidationRowBadge_Error_other" xml:space="preserve">
     <value>{0} error findings</value>
   </data>
   <data name="Tooltip_FindingZoomTo" xml:space="preserve">
@@ -749,7 +764,11 @@
     <value>↓ {0} new</value>
     <comment>Logs panel pill at the list's bottom edge while it isn't following new entries; {0} is how many shown entries arrived below (#1173).</comment>
   </data>
-  <data name="Label_LogsNewEntriesFormat" xml:space="preserve">
+  <data name="Label_LogsNewEntries_one" xml:space="preserve">
+    <value>{0} new entry, show the newest</value>
+    <comment>Accessible name of the Logs panel's new-entries pill; {0} is how many shown entries arrived below (#1173).</comment>
+  </data>
+  <data name="Label_LogsNewEntries_other" xml:space="preserve">
     <value>{0} new entries, show the newest</value>
     <comment>Accessible name of the Logs panel's new-entries pill; {0} is how many shown entries arrived below (#1173).</comment>
   </data>
@@ -761,7 +780,11 @@
     <value>×{0}</value>
     <comment>Logs panel badge on a row standing for {0} identical consecutive messages (#1080).</comment>
   </data>
-  <data name="Logs_BadgeName" xml:space="preserve">
+  <data name="Logs_BadgeName_one" xml:space="preserve">
+    <value>{0} new warning</value>
+    <comment>Accessible name of the Logs tab's badge: {0} warnings or errors arrived while the tab was hidden (#1080).</comment>
+  </data>
+  <data name="Logs_BadgeName_other" xml:space="preserve">
     <value>{0} new warnings</value>
     <comment>Accessible name of the Logs tab's badge: {0} warnings or errors arrived while the tab was hidden (#1080).</comment>
   </data>
@@ -777,7 +800,11 @@
     <value>Exception</value>
     <comment>Logs panel details pane label (#1080).</comment>
   </data>
-  <data name="Logs_Details_Repeated" xml:space="preserve">
+  <data name="Logs_Details_Repeated_one" xml:space="preserve">
+    <value>Repeated {0} time, last at {1}</value>
+    <comment>Logs panel details pane: {0} count, {1} time of the latest repeat (#1080).</comment>
+  </data>
+  <data name="Logs_Details_Repeated_other" xml:space="preserve">
     <value>Repeated {0} times, last at {1}</value>
     <comment>Logs panel details pane: {0} count, {1} time of the latest repeat (#1080).</comment>
   </data>
@@ -1045,7 +1072,11 @@
     <value>no location</value>
     <comment>Warning card area suffix for a warning without geometry, so nothing is drawn for it.</comment>
   </data>
-  <data name="Pick_Warning_ShowAllLines" xml:space="preserve">
+  <data name="Pick_Warning_ShowAllLines_one" xml:space="preserve">
+    <value>Show {0} line</value>
+    <comment>Warning card button that shows a clipped message in full. {0} is the line count.</comment>
+  </data>
+  <data name="Pick_Warning_ShowAllLines_other" xml:space="preserve">
     <value>Show all {0} lines</value>
     <comment>Warning card button that shows a clipped message in full. {0} is the line count.</comment>
   </data>
@@ -1108,7 +1139,11 @@
     <value>Open this warning</value>
     <comment>Tooltip of a collapsed Warning card's header, which opens it.</comment>
   </data>
-  <data name="Pick_WarningCardsHeader" xml:space="preserve">
+  <data name="Pick_WarningCardsHeader_one" xml:space="preserve">
+    <value>{0} WARNING AT THIS POINT</value>
+    <comment>Header above the Warning cards when a pick hits several navigational warnings; {0} is the count.</comment>
+  </data>
+  <data name="Pick_WarningCardsHeader_other" xml:space="preserve">
     <value>{0} WARNINGS AT THIS POINT</value>
     <comment>Header above the Warning cards when a pick hits several navigational warnings; {0} is the count.</comment>
   </data>
@@ -1120,7 +1155,11 @@
     <value>Other features</value>
     <comment>Accessible name of the rows below the Warning cards for the other features in the pick.</comment>
   </data>
-  <data name="Pick_HitListHeader" xml:space="preserve">
+  <data name="Pick_HitListHeader_one" xml:space="preserve">
+    <value>{0} FEATURE AT THIS POINT</value>
+    <comment>Header above the multi-hit list in the Object Information panel; {0} is the hit count.</comment>
+  </data>
+  <data name="Pick_HitListHeader_other" xml:space="preserve">
     <value>{0} FEATURES AT THIS POINT</value>
     <comment>Header above the multi-hit list in the Object Information panel; {0} is the hit count.</comment>
   </data>
@@ -1155,11 +1194,11 @@
     <value>{0} +{1}</value>
     <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has a main symbol id and additional drawn parts: {0} main symbol id, {1} remaining part count.</comment>
   </data>
-  <data name="Pick_Portrayal_OnePart" xml:space="preserve">
-    <value>1 part</value>
-    <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has one drawn part without a symbol id.</comment>
+  <data name="Pick_Portrayal_Parts_one" xml:space="preserve">
+    <value>{0} part</value>
+    <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has multiple drawn parts without a main symbol id: {0} part count.</comment>
   </data>
-  <data name="Pick_Portrayal_ManyPartsFormat" xml:space="preserve">
+  <data name="Pick_Portrayal_Parts_other" xml:space="preserve">
     <value>{0} parts</value>
     <comment>Compact summary on the collapsed Portrayal &amp; legend header when a feature has multiple drawn parts without a main symbol id: {0} part count.</comment>
   </data>
@@ -1787,6 +1826,22 @@
   <data name="Settings_PerformanceProfile" xml:space="preserve">
     <value>Performance profile</value>
   </data>
+  <data name="Settings_PerformanceProfile_Auto" xml:space="preserve">
+    <value>Auto</value>
+    <comment>Performance profile: chosen from this computer's cores and memory</comment>
+  </data>
+  <data name="Settings_PerformanceProfile_High" xml:space="preserve">
+    <value>High</value>
+    <comment>Performance profile: the largest tile caches</comment>
+  </data>
+  <data name="Settings_PerformanceProfile_Balanced" xml:space="preserve">
+    <value>Balanced</value>
+    <comment>Performance profile: mid-sized tile caches</comment>
+  </data>
+  <data name="Settings_PerformanceProfile_Low" xml:space="preserve">
+    <value>Low</value>
+    <comment>Performance profile: the smallest tile caches</comment>
+  </data>
   <data name="Tooltip_PerformanceProfile" xml:space="preserve">
     <value>Sizes the tile caches. Auto picks a tier from this machine's cores and RAM; Low/Balanced/High pin smaller-to-larger budgets. The detected tier is shown below. Applies on the next dataset reload.</value>
   </data>
@@ -1817,11 +1872,17 @@
   <data name="Library_PrewarmPausedFormat" xml:space="preserve">
     <value>Preparing charts for panning: {0:N0} of {1:N0} (paused while the map draws)</value>
   </data>
-  <data name="Library_PrewarmCompleteFormat" xml:space="preserve">
+  <data name="Library_PrewarmComplete_one" xml:space="preserve">
+    <value>{0:N0} chart ready for panning</value>
+  </data>
+  <data name="Library_PrewarmComplete_other" xml:space="preserve">
     <value>{0:N0} charts ready for panning</value>
   </data>
-  <data name="Library_PrewarmCacheFullFormat" xml:space="preserve">
-    <value>Chart cache full: {0:N0} of {1:N0} charts prepared</value>
+  <data name="Library_PrewarmCacheFull_one" xml:space="preserve">
+    <value>Chart cache full: {1:N0} of {0:N0} chart prepared</value>
+  </data>
+  <data name="Library_PrewarmCacheFull_other" xml:space="preserve">
+    <value>Chart cache full: {1:N0} of {0:N0} charts prepared</value>
   </data>
   <data name="Settings_MaintenanceSubsection" xml:space="preserve">
     <value>Maintenance</value>
@@ -2016,16 +2077,28 @@
   <data name="Status_FileNoLongerExists" xml:space="preserve">
     <value>File no longer exists: {0}</value>
   </data>
-  <data name="Status_ExchangeSetLoaded" xml:space="preserve">
-    <value>Loaded {0} dataset(s) from {1}.</value>
+  <data name="Status_ExchangeSetLoaded_one" xml:space="preserve">
+    <value>Loaded {0} dataset from {1}.</value>
     <comment>{0} = dataset count, {1} = source path.</comment>
   </data>
-  <data name="Status_ExchangeSetLoadedWithErrors" xml:space="preserve">
-    <value>Loaded {0} of {1} dataset(s) from {2} ({3} skipped).</value>
-    <comment>{0} = dispatched, {1} = total, {2} = source path, {3} = skipped count.</comment>
+  <data name="Status_ExchangeSetLoaded_other" xml:space="preserve">
+    <value>Loaded {0} datasets from {1}.</value>
+    <comment>{0} = dataset count, {1} = source path.</comment>
   </data>
-  <data name="Status_ExchangeSetRegistered" xml:space="preserve">
-    <value>Registered {0} cell(s) from {1}; loading on demand as you navigate.</value>
+  <data name="Status_ExchangeSetLoadedWithErrors_one" xml:space="preserve">
+    <value>Loaded {1} of {0} dataset from {2} (skipped: {3}).</value>
+    <comment>{1} = dispatched, {0} = total, {2} = source path, {3} = skipped count.</comment>
+  </data>
+  <data name="Status_ExchangeSetLoadedWithErrors_other" xml:space="preserve">
+    <value>Loaded {1} of {0} datasets from {2} (skipped: {3}).</value>
+    <comment>{1} = dispatched, {0} = total, {2} = source path, {3} = skipped count.</comment>
+  </data>
+  <data name="Status_ExchangeSetRegistered_one" xml:space="preserve">
+    <value>Registered {0} cell from {1}; loading on demand as you navigate.</value>
+    <comment>{0} = registered (deferred) cell count, {1} = source path. Used for large exchange sets whose cells load lazily.</comment>
+  </data>
+  <data name="Status_ExchangeSetRegistered_other" xml:space="preserve">
+    <value>Registered {0} cells from {1}; loading on demand as you navigate.</value>
     <comment>{0} = registered (deferred) cell count, {1} = source path. Used for large exchange sets whose cells load lazily.</comment>
   </data>
   <data name="Status_ExchangeSetFailed" xml:space="preserve">
@@ -2083,23 +2156,34 @@
     <value>The protected file is damaged or incomplete.</value>
     <comment>Why data-protected datasets stay closed.</comment>
   </data>
-  <data name="Status_ExchangeSetProtectedSkipped" xml:space="preserve">
-    <value>Skipped {0} protected dataset(s) in {1}. {2}</value>
+  <data name="Status_ExchangeSetProtectedSkipped_one" xml:space="preserve">
+    <value>Skipped {0} protected dataset in {1}. {2}</value>
+    <comment>{0} = dataset count, {1} = source path, {2} = the reason, a full sentence (ProtectedData_*).</comment>
+  </data>
+  <data name="Status_ExchangeSetProtectedSkipped_other" xml:space="preserve">
+    <value>Skipped {0} protected datasets in {1}. {2}</value>
     <comment>{0} = dataset count, {1} = source path, {2} = the reason, a full sentence (ProtectedData_*).</comment>
   </data>
   <data name="Status_ExchangeSetProtectedFailed" xml:space="preserve">
     <value>Some protected data in {0} couldn't be opened. {1}</value>
     <comment>{0} = source path, {1} = the reason, a full sentence (ProtectedData_*).</comment>
   </data>
-  <data name="Status_ExchangeSetCancelled" xml:space="preserve">
-    <value>Cancelled after loading {0} of {1} datasets from {2}.</value>
+  <data name="Status_ExchangeSetCancelled_one" xml:space="preserve">
+    <value>Cancelled after loading {1} of {0} dataset from {2}.</value>
+  </data>
+  <data name="Status_ExchangeSetCancelled_other" xml:space="preserve">
+    <value>Cancelled after loading {1} of {0} datasets from {2}.</value>
   </data>
   <data name="Status_ExchangeSetOrphanUpdate" xml:space="preserve">
     <value>Skipped update {0}: no matching base cell in this exchange set.</value>
     <comment>{0} = update file relative path. Shown when an S-101 update (.001/.002/…) has no base (.000) in the same exchange set.</comment>
   </data>
-  <data name="Status_ExchangeSetUpdatesPartial" xml:space="preserve">
-    <value>Applied {0} update(s) to {1} with warnings: {2}</value>
+  <data name="Status_ExchangeSetUpdatesPartial_one" xml:space="preserve">
+    <value>Applied {0} update to {1} with warnings: {2}</value>
+    <comment>{0} = updates applied, {1} = cell display name, {2} = first warning/error message from the update report.</comment>
+  </data>
+  <data name="Status_ExchangeSetUpdatesPartial_other" xml:space="preserve">
+    <value>Applied {0} updates to {1} with warnings: {2}</value>
     <comment>{0} = updates applied, {1} = cell display name, {2} = first warning/error message from the update report.</comment>
   </data>
   <data name="Status_CellCancelled" xml:space="preserve">
@@ -2116,7 +2200,10 @@
   <data name="TimelinePanel_Title" xml:space="preserve">
     <value>TIMELINE</value>
   </data>
-  <data name="TimelinePanel_Range" xml:space="preserve">
+  <data name="TimelinePanel_Steps_one" xml:space="preserve">
+    <value>{0} step from {1} to {2}</value>
+  </data>
+  <data name="TimelinePanel_Steps_other" xml:space="preserve">
     <value>{0} steps from {1} to {2}</value>
   </data>
   <data name="TimelinePanel_NoData" xml:space="preserve">
@@ -2383,7 +2470,11 @@
   <data name="EcdisPanel_NoSpecsDescription" xml:space="preserve">
     <value>Open an S-101, S-124, S-125, S-201, or S-421 dataset to see display controls here.</value>
   </data>
-  <data name="EcdisPanel_OverrideCountFormat" xml:space="preserve">
+  <data name="EcdisPanel_OverrideCount_one" xml:space="preserve">
+    <value>{0} override</value>
+    <comment>{0} is the count of user-hidden viewing groups for a spec.</comment>
+  </data>
+  <data name="EcdisPanel_OverrideCount_other" xml:space="preserve">
     <value>{0} overrides</value>
     <comment>{0} is the count of user-hidden viewing groups for a spec.</comment>
   </data>
@@ -2459,6 +2550,7 @@
   </data>
   <data name="Measure_TrueBearing" xml:space="preserve">
     <value>{0}T</value>
+    <comment>{0} is a bearing such as 295.7°; T marks it as true, not magnetic</comment>
   </data>
   <data name="Measure_TotalValue" xml:space="preserve">
     <value>{0} · {1}</value>
@@ -2514,20 +2606,74 @@
   <data name="Measure_CopyModel" xml:space="preserve">
     <value>Earth model  {0}</value>
   </data>
-  <data name="Measure_UnitNauticalMiles" xml:space="preserve">
-    <value>nautical miles</value>
+  <data name="Measure_SpokenNauticalMilesFormat" xml:space="preserve">
+    <value>{0} nautical miles</value>
+    <comment>Read by a screen reader. {0}: a number with decimals, e.g. 17.92</comment>
   </data>
-  <data name="Measure_UnitKilometres" xml:space="preserve">
-    <value>kilometres</value>
+  <data name="Measure_SpokenKilometresFormat" xml:space="preserve">
+    <value>{0} kilometres</value>
+    <comment>Read by a screen reader. {0}: a number with decimals, e.g. 17.92</comment>
   </data>
-  <data name="Measure_UnitMetres" xml:space="preserve">
-    <value>metres</value>
+  <data name="Measure_SpokenMetres_one" xml:space="preserve">
+    <value>{0} metre</value>
+    <comment>Read by a screen reader. {0}: whole metres</comment>
   </data>
-  <data name="Measure_UnitStatuteMiles" xml:space="preserve">
-    <value>statute miles</value>
+  <data name="Measure_SpokenMetres_other" xml:space="preserve">
+    <value>{0} metres</value>
+    <comment>Read by a screen reader. {0}: whole metres</comment>
   </data>
-  <data name="Measure_UnitDegreesTrue" xml:space="preserve">
-    <value>degrees true</value>
+  <data name="Measure_SpokenStatuteMilesFormat" xml:space="preserve">
+    <value>{0} statute miles</value>
+    <comment>Read by a screen reader. {0}: a number with decimals, e.g. 17.92</comment>
+  </data>
+  <data name="Measure_SpokenDegreesTrueFormat" xml:space="preserve">
+    <value>{0} degrees true</value>
+    <comment>Read by a screen reader. {0}: a number with decimals, e.g. 17.92</comment>
+  </data>
+  <data name="MapCard_ShowDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>Button on a map card (measure, range and bearing) that opens the rest of the card. Short: it sits beside the reading.</comment>
+  </data>
+  <data name="MapCard_HideDetails" xml:space="preserve">
+    <value>Less</value>
+    <comment>The same button once the card is open: show less.</comment>
+  </data>
+  <data name="Label_MeasureToggleDetails" xml:space="preserve">
+    <value>Toggle measurement details</value>
+  </data>
+  <data name="Tooltip_MeasureToggleDetails" xml:space="preserve">
+    <value>Show or hide coordinates, geometry, and secondary units</value>
+  </data>
+  <data name="Measure_TotalFormat" xml:space="preserve">
+    <value>Total {0}</value>
+    <comment>{0} is the length of every leg together, with its unit: Total 12.4 NM</comment>
+  </data>
+  <data name="Label_RangeBearingToggleDetails" xml:space="preserve">
+    <value>Toggle range and bearing details</value>
+  </data>
+  <data name="Tooltip_RangeBearingToggleDetails" xml:space="preserve">
+    <value>Show or hide coordinates, locks, rings, and geometry</value>
+    <comment>Locks hold the range or bearing fixed; rings are range rings.</comment>
+  </data>
+  <data name="Library_KindTag_Folder" xml:space="preserve">
+    <value>DIR</value>
+    <comment>Tag of at most four letters in a small box: add a folder (directory).</comment>
+  </data>
+  <data name="Library_KindTag_Online" xml:space="preserve">
+    <value>WEB</value>
+    <comment>Tag of at most four letters in a small box: add an online catalogue.</comment>
+  </data>
+  <data name="Library_KindTag_Feed" xml:space="preserve">
+    <value>FEED</value>
+    <comment>Tag of at most four letters in a small box: add a shared feed.</comment>
+  </data>
+  <data name="Library_KindTag_LiveFeed" xml:space="preserve">
+    <value>LIVE</value>
+    <comment>Tag of at most four letters in a small box: add a live feed, such as AIS.</comment>
+  </data>
+  <data name="Library_DirectoryUrlPlaceholder" xml:space="preserve">
+    <value>https://…/catalog.xml or feed.json</value>
+    <comment>Placeholder of an address box. Translate only "or"; the file names stay.</comment>
   </data>
   <!-- Routing -->
   <data name="Route_LegLabel" xml:space="preserve">
@@ -3030,7 +3176,11 @@
     <value>The previous session (started {0:g}) closed unexpectedly. Send a feedback report to help diagnose it.</value>
     <comment>Crash-recovery toast body. {0} = local start time of the previous (crashed) session.</comment>
   </data>
-  <data name="Toast_PreviousCrashBodyMultiple" xml:space="preserve">
+  <data name="Toast_PreviousCrashBodyMultiple_one" xml:space="preserve">
+    <value>{0} previous session closed unexpectedly. Send a feedback report to help diagnose it.</value>
+    <comment>Crash-recovery toast body when multiple instances crashed. {0} = count of crashed sessions.</comment>
+  </data>
+  <data name="Toast_PreviousCrashBodyMultiple_other" xml:space="preserve">
     <value>{0} previous sessions closed unexpectedly. Send a feedback report to help diagnose them.</value>
     <comment>Crash-recovery toast body when multiple instances crashed. {0} = count of crashed sessions.</comment>
   </data>
@@ -3057,9 +3207,13 @@
   </data>
 
   <!-- MCP server -->
-  <data name="Status_McpRunning" xml:space="preserve">
-    <value>MCP :{0} · {1} clients</value>
-    <comment>Status-bar indicator. {0} = port number, {1} = active client count.</comment>
+  <data name="Status_McpRunning_one" xml:space="preserve">
+    <value>MCP :{1} · {0} client</value>
+    <comment>Status-bar indicator. {1} = port number, {0} = active client count.</comment>
+  </data>
+  <data name="Status_McpRunning_other" xml:space="preserve">
+    <value>MCP :{1} · {0} clients</value>
+    <comment>Status-bar indicator. {1} = port number, {0} = active client count.</comment>
   </data>
   <data name="Tooltip_McpEndpoint" xml:space="preserve">
     <value>MCP server listening on {0}</value>
@@ -3266,9 +3420,13 @@
     <value>{0} stopped reporting</value>
     <comment>{0} = vessel name. It had a close approach alert.</comment>
   </data>
-  <data name="TrafficAlert_SeveralTitleFormat" xml:space="preserve">
+  <data name="TrafficAlert_SeveralTitle_one" xml:space="preserve">
+    <value>{0} possible close approach</value>
+    <comment>{0} = how many.</comment>
+  </data>
+  <data name="TrafficAlert_SeveralTitle_other" xml:space="preserve">
     <value>{0} possible close approaches</value>
-    <comment>{0} = how many, 2 or more.</comment>
+    <comment>{0} = how many.</comment>
   </data>
   <data name="TrafficAlert_PredictedFormat" xml:space="preserve">
     <value>Predicted {0} {1}.</value>
@@ -3363,7 +3521,11 @@
   <data name="TrafficAlert_OpenVessels" xml:space="preserve">
     <value>Open Vessels</value>
   </data>
-  <data name="TrafficAlert_AnnounceSeveralFormat" xml:space="preserve">
+  <data name="TrafficAlert_AnnounceSeveral_one" xml:space="preserve">
+    <value>{0} new possible close approach. Soonest: {1}, {2} {3}.</value>
+    <comment>Read by a screen reader. {0} = how many; {1} = vessel name; {2} = "0.20 NM"; {3} = "in 8 min".</comment>
+  </data>
+  <data name="TrafficAlert_AnnounceSeveral_other" xml:space="preserve">
     <value>{0} new possible close approaches. Soonest: {1}, {2} {3}.</value>
     <comment>Read by a screen reader. {0} = how many; {1} = vessel name; {2} = "0.20 NM"; {3} = "in 8 min".</comment>
   </data>
@@ -3375,12 +3537,13 @@
     <value>Traffic: {0}</value>
     <comment>{0} = what the status bar cell says.</comment>
   </data>
-  <data name="Traffic_CloseApproachOne" xml:space="preserve">
-    <value>1 close approach</value>
+  <data name="Traffic_CloseApproaches_one" xml:space="preserve">
+    <value>{0} close approach</value>
+    <comment>{0} = how many.</comment>
   </data>
-  <data name="Traffic_CloseApproachesFormat" xml:space="preserve">
+  <data name="Traffic_CloseApproaches_other" xml:space="preserve">
     <value>{0} close approaches</value>
-    <comment>{0} = how many, 2 or more.</comment>
+    <comment>{0} = how many.</comment>
   </data>
   <data name="Traffic_WithNewFormat" xml:space="preserve">
     <value>{0} · {1} new</value>
@@ -3430,12 +3593,13 @@
   <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
     <value>Turn on own ship</value>
   </data>
-  <data name="Traffic_BadgeOne" xml:space="preserve">
-    <value>1 new close approach</value>
+  <data name="Traffic_Badge_one" xml:space="preserve">
+    <value>{0} new close approach</value>
+    <comment>{0} = how many.</comment>
   </data>
-  <data name="Traffic_BadgeFormat" xml:space="preserve">
+  <data name="Traffic_Badge_other" xml:space="preserve">
     <value>{0} new close approaches</value>
-    <comment>{0} = how many, 2 or more.</comment>
+    <comment>{0} = how many.</comment>
   </data>
   <data name="ActivityBar_NameWithBadgeFormat" xml:space="preserve">
     <value>{0}, {1}</value>
@@ -3513,12 +3677,13 @@
   <data name="Settings_CloseApproach_CurrentNone" xml:space="preserve">
     <value>Current traffic gives no alerts.</value>
   </data>
-  <data name="Settings_CloseApproach_CurrentOne" xml:space="preserve">
-    <value>Current traffic gives 1 alert.</value>
+  <data name="Settings_CloseApproach_Current_one" xml:space="preserve">
+    <value>Current traffic gives {0} alert.</value>
+    <comment>{0} = how many.</comment>
   </data>
-  <data name="Settings_CloseApproach_CurrentFormat" xml:space="preserve">
+  <data name="Settings_CloseApproach_Current_other" xml:space="preserve">
     <value>Current traffic gives {0} alerts.</value>
-    <comment>{0} = how many, 2 or more.</comment>
+    <comment>{0} = how many.</comment>
   </data>
   <data name="Settings_CloseApproach_Disclaimer" xml:space="preserve">
     <value>A planning aid, not a collision-avoidance system. Only vessels that send AIS are included.</value>
@@ -4001,10 +4166,11 @@
   <data name="Vessels_OrderHeld" xml:space="preserve">
     <value>Order held</value>
   </data>
-  <data name="Vessels_WouldMoveOne" xml:space="preserve">
-    <value>1 vessel would move</value>
+  <data name="Vessels_WouldMove_one" xml:space="preserve">
+    <value>{0} vessel would move</value>
+    <comment>{0} = how many.</comment>
   </data>
-  <data name="Vessels_WouldMoveFormat" xml:space="preserve">
+  <data name="Vessels_WouldMove_other" xml:space="preserve">
     <value>{0} vessels would move</value>
     <comment>{0} = how many.</comment>
   </data>
@@ -4052,16 +4218,24 @@
   <data name="Vessels_Empty_NothingCloseTitle" xml:space="preserve">
     <value>No close approaches predicted</value>
   </data>
-  <data name="Vessels_Empty_NothingCloseFormat" xml:space="preserve">
+  <data name="Vessels_Empty_NothingClose_one" xml:space="preserve">
+    <value>No vessel is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Empty_NothingClose_other" xml:space="preserve">
     <value>None of the {0} vessels under way is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
     <comment>{0} = how many vessels.</comment>
   </data>
-  <data name="Vessels_Empty_NothingCloseAllFormat" xml:space="preserve">
+  <data name="Vessels_Empty_NothingCloseAll_one" xml:space="preserve">
+    <value>No vessel is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Empty_NothingCloseAll_other" xml:space="preserve">
     <value>None of the {0} vessels is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
     <comment>{0} = how many vessels.</comment>
   </data>
-  <data name="Vessels_Empty_NothingCloseFewFormat" xml:space="preserve">
-    <value>No vessel is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+  <data name="Vessels_Empty_NothingCloseNoneFormat" xml:space="preserve">
+    <value>No vessel is predicted within {0:0.##} NM in the next {1:0.#} min. Only vessels that send AIS are checked.</value>
     <comment>When fewer than two vessels are checked. {0} isn't used.</comment>
   </data>
   <data name="Vessels_Empty_NotWatchedTitle" xml:space="preserve">
@@ -4079,10 +4253,11 @@
   <data name="Vessels_NotWatched_OutsideArea" xml:space="preserve">
     <value>The AIS inputs don't cover the water around own ship.</value>
   </data>
-  <data name="Vessels_Inputs_OneReceiving" xml:space="preserve">
-    <value>1 input receiving</value>
+  <data name="Vessels_Inputs_Receiving_one" xml:space="preserve">
+    <value>{0} input receiving</value>
+    <comment>{0} = how many AIS inputs.</comment>
   </data>
-  <data name="Vessels_Inputs_ReceivingFormat" xml:space="preserve">
+  <data name="Vessels_Inputs_Receiving_other" xml:space="preserve">
     <value>{0} inputs receiving</value>
     <comment>{0} = how many AIS inputs.</comment>
   </data>
@@ -4092,9 +4267,13 @@
   <data name="Vessels_Inputs_NoneOn" xml:space="preserve">
     <value>No AIS input is on</value>
   </data>
-  <data name="Vessels_Inputs_FailingFormat" xml:space="preserve">
-    <value>{0} isn't connecting. {1} of {2} inputs receiving</value>
-    <comment>{0} = the input's name.</comment>
+  <data name="Vessels_Inputs_Failing_one" xml:space="preserve">
+    <value>{1} isn't connecting. {2} of {0} input receiving</value>
+    <comment>{1} = the input's name.</comment>
+  </data>
+  <data name="Vessels_Inputs_Failing_other" xml:space="preserve">
+    <value>{1} isn't connecting. {2} of {0} inputs receiving</value>
+    <comment>{1} = the input's name.</comment>
   </data>
   <data name="Vessels_Inputs" xml:space="preserve">
     <value>Inputs</value>
@@ -4480,13 +4659,19 @@
   <data name="About_Time_JustNow" xml:space="preserve">
     <value>just now</value>
   </data>
-  <data name="About_Time_MinutesAgo" xml:space="preserve">
+  <data name="About_Time_MinutesAgo_one" xml:space="preserve">
+    <value>{0} minute ago</value>
+  </data>
+  <data name="About_Time_MinutesAgo_other" xml:space="preserve">
     <value>{0} minutes ago</value>
   </data>
   <data name="About_Time_HoursAgo" xml:space="preserve">
     <value>{0} h</value>
   </data>
-  <data name="About_Time_DaysAgo" xml:space="preserve">
+  <data name="About_Time_DaysAgo_one" xml:space="preserve">
+    <value>{0} day ago</value>
+  </data>
+  <data name="About_Time_DaysAgo_other" xml:space="preserve">
     <value>{0} days ago</value>
   </data>
   <data name="Pane_Library" xml:space="preserve">
@@ -4591,7 +4776,10 @@
   <data name="Library_FilteredItemCountFormat" xml:space="preserve">
     <value>{0:N0} of {1:N0}</value>
   </data>
-  <data name="Library_IndexedAtFormat" xml:space="preserve">
+  <data name="Library_IndexedAt_one" xml:space="preserve">
+    <value>{0:N0} dataset, indexed {1:g}</value>
+  </data>
+  <data name="Library_IndexedAt_other" xml:space="preserve">
     <value>{0:N0} datasets, indexed {1:g}</value>
   </data>
   <data name="Library_ItemCountFormat" xml:space="preserve">
@@ -4606,7 +4794,10 @@
   <data name="Library_NotForNavigation" xml:space="preserve">
     <value>Not for navigation</value>
   </data>
-  <data name="Library_ProblemsFormat" xml:space="preserve">
+  <data name="Library_Problems_one" xml:space="preserve">
+    <value>{0:N0} problem while indexing</value>
+  </data>
+  <data name="Library_Problems_other" xml:space="preserve">
     <value>{0:N0} problems while indexing</value>
   </data>
   <data name="Library_SelectItemPlaceholder" xml:space="preserve">
@@ -4648,10 +4839,16 @@
   <data name="Toast_LibraryDeferredTitle" xml:space="preserve">
     <value>Loading as you pan</value>
   </data>
-  <data name="Toast_LibraryDeferredFormat" xml:space="preserve">
+  <data name="Toast_LibraryDeferred_one" xml:space="preserve">
+    <value>{0:N0} dataset will load as it comes into view.</value>
+  </data>
+  <data name="Toast_LibraryDeferred_other" xml:space="preserve">
     <value>{0:N0} datasets will load as they come into view.</value>
   </data>
-  <data name="Toast_LibraryDeferredSkippedFormat" xml:space="preserve">
+  <data name="Toast_LibraryDeferredSkipped_one" xml:space="preserve">
+    <value>{0:N0} dataset will load as it comes into view; {1:N0} could not be opened (online, missing or catalogue-only).</value>
+  </data>
+  <data name="Toast_LibraryDeferredSkipped_other" xml:space="preserve">
     <value>{0:N0} datasets will load as they come into view; {1:N0} could not be opened (online, missing or catalogue-only).</value>
   </data>
   <data name="Library_DownloadListedFormat" xml:space="preserve">
@@ -4801,17 +4998,11 @@
   <data name="Tooltip_CopyValue" xml:space="preserve">
     <value>Click to copy</value>
   </data>
-  <data name="Library_LocationHitsFormat" xml:space="preserve">
-    <value>{0:N0} datasets</value>
+  <data name="Library_LocationHits_one" xml:space="preserve">
+    <value>{0:N0} dataset covers this point</value>
   </data>
-  <data name="Library_LocationHitsOne" xml:space="preserve">
-    <value>1 dataset</value>
-  </data>
-  <data name="Library_LocationCover" xml:space="preserve">
-    <value>cover this point</value>
-  </data>
-  <data name="Library_LocationCovers" xml:space="preserve">
-    <value>covers this point</value>
+  <data name="Library_LocationHits_other" xml:space="preserve">
+    <value>{0:N0} datasets cover this point</value>
   </data>
   <data name="Library_LocationIndexFormat" xml:space="preserve">
     <value>{0:N0} / {1:N0}</value>
@@ -4825,7 +5016,10 @@
   <data name="Library_BulkNothing" xml:space="preserve">
     <value>Nothing to download</value>
   </data>
-  <data name="Library_BulkListedFormat" xml:space="preserve">
+  <data name="Library_BulkListed_one" xml:space="preserve">
+    <value>{0:N0} dataset listed</value>
+  </data>
+  <data name="Library_BulkListed_other" xml:space="preserve">
     <value>{0:N0} datasets listed</value>
   </data>
   <data name="Library_BulkScopeFiltered" xml:space="preserve">
@@ -4861,17 +5055,26 @@
   <data name="Library_PackagePublishedFormat" xml:space="preserve">
     <value>{0} · published {1}</value>
   </data>
-  <data name="Library_PackageGroupFormat" xml:space="preserve">
+  <data name="Library_PackageGroup_one" xml:space="preserve">
+    <value>{0:N0} dataset · published {1}</value>
+  </data>
+  <data name="Library_PackageGroup_other" xml:space="preserve">
     <value>{0:N0} datasets · published {1}</value>
   </data>
   <data name="Toast_LibraryUnpackedTitle" xml:space="preserve">
     <value>Package unpacked</value>
   </data>
-  <data name="Toast_LibraryUnpackedFormat" xml:space="preserve">
+  <data name="Toast_LibraryUnpacked_one" xml:space="preserve">
+    <value>Package unpacked into {0:N0} dataset.</value>
+  </data>
+  <data name="Toast_LibraryUnpacked_other" xml:space="preserve">
     <value>Package unpacked into {0:N0} datasets.</value>
   </data>
-  <data name="Toast_LibraryUnpackedManyFormat" xml:space="preserve">
-    <value>{0:N0} packages unpacked into {1:N0} datasets.</value>
+  <data name="Toast_LibraryUnpackedMany_one" xml:space="preserve">
+    <value>Packages unpacked: {1:N0}, into {0:N0} dataset.</value>
+  </data>
+  <data name="Toast_LibraryUnpackedMany_other" xml:space="preserve">
+    <value>Packages unpacked: {1:N0}, into {0:N0} datasets.</value>
   </data>
   <data name="Library_Field_Datasets" xml:space="preserve">
     <value>Datasets</value>
@@ -5038,7 +5241,10 @@
   <data name="Library_DropHint" xml:space="preserve">
     <value>Or drop a folder, .zip, CATALOG or collection manifest file here</value>
   </data>
-  <data name="Library_PackageGroupNoDateFormat" xml:space="preserve">
+  <data name="Library_PackageGroupNoDate_one" xml:space="preserve">
+    <value>{0:N0} dataset</value>
+  </data>
+  <data name="Library_PackageGroupNoDate_other" xml:space="preserve">
     <value>{0:N0} datasets</value>
   </data>
   <data name="Tooltip_DownloadSizeFormat" xml:space="preserve">
@@ -5199,8 +5405,13 @@
     <value>{0:N0}+</value>
     <comment>A category's count when more sources can be listed (SECOM services before the registry is read).</comment>
   </data>
-  <data name="Library_CategoryAccessibleFormat" xml:space="preserve">
-    <value>{0}, {1} sources</value>
+  <data name="Library_CategoryAccessible_one" xml:space="preserve">
+    <value>{1}, {2} source</value>
+    <comment>{1}: a category of online sources; {2}: how many sources, written as shown, e.g. 17 or 1+. {0} is the same number, for choosing the form.</comment>
+  </data>
+  <data name="Library_CategoryAccessible_other" xml:space="preserve">
+    <value>{1}, {2} sources</value>
+    <comment>{1}: a category of online sources; {2}: how many sources, written as shown, e.g. 17 or 1+. {0} is the same number, for choosing the form.</comment>
   </data>
   <data name="Label_SourceCategories" xml:space="preserve">
     <value>Source categories</value>
@@ -5310,11 +5521,17 @@
   <data name="Library_RegistryRegion" xml:space="preserve">
     <value>SECOM service registry</value>
   </data>
-  <data name="Library_RegistrySummaryFormat" xml:space="preserve">
-    <value>{0:N0} SECOM data services from the MCP registry · {1:N0} other or unusable entries hidden · read {2:t}</value>
+  <data name="Library_RegistrySummary_one" xml:space="preserve">
+    <value>{0:N0} SECOM data service from the MCP registry · other or unusable, hidden: {1:N0} · read {2:t}</value>
   </data>
-  <data name="Library_RegistrySummaryStaleFormat" xml:space="preserve">
-    <value>{0:N0} SECOM data services from the MCP registry (registry unreachable; copy from {2:g}) · {1:N0} other or unusable entries hidden</value>
+  <data name="Library_RegistrySummary_other" xml:space="preserve">
+    <value>{0:N0} SECOM data services from the MCP registry · other or unusable, hidden: {1:N0} · read {2:t}</value>
+  </data>
+  <data name="Library_RegistrySummaryStale_one" xml:space="preserve">
+    <value>{0:N0} SECOM data service from the MCP registry (registry unreachable; copy from {2:g}) · other or unusable, hidden: {1:N0}</value>
+  </data>
+  <data name="Library_RegistrySummaryStale_other" xml:space="preserve">
+    <value>{0:N0} SECOM data services from the MCP registry (registry unreachable; copy from {2:g}) · other or unusable, hidden: {1:N0}</value>
   </data>
   <data name="Library_RegistryErrorFormat" xml:space="preserve">
     <value>The service registry could not be read: {0}</value>
@@ -5507,9 +5724,13 @@
   <data name="Wizard_RegionsHeaderFormat" xml:space="preserve">
     <value>Regions · {0:N0}</value>
   </data>
-  <data name="Wizard_AreasHeaderFormat" xml:space="preserve">
-    <value>{0} · {1:N0} areas</value>
-    <comment>{0}: region name; {1}: number of areas</comment>
+  <data name="Wizard_AreasHeader_one" xml:space="preserve">
+    <value>{1} · {0:N0} area</value>
+    <comment>{1}: region name; {0}: number of areas</comment>
+  </data>
+  <data name="Wizard_AreasHeader_other" xml:space="preserve">
+    <value>{1} · {0:N0} areas</value>
+    <comment>{1}: region name; {0}: number of areas</comment>
   </data>
   <data name="Wizard_ResolutionTitle" xml:space="preserve">
     <value>Resolution</value>
@@ -5528,7 +5749,11 @@
     <value>Ed {0} online</value>
     <comment>A newer edition {0} is online (the downloaded edition is unknown)</comment>
   </data>
-  <data name="Library_BulkUpdatesFormat" xml:space="preserve">
+  <data name="Library_BulkUpdates_one" xml:space="preserve">
+    <value>{0:N0} update · {1}</value>
+    <comment>{0}: downloaded datasets with a newer edition online; {1}: their download size</comment>
+  </data>
+  <data name="Library_BulkUpdates_other" xml:space="preserve">
     <value>{0:N0} updates · {1}</value>
     <comment>{0}: downloaded datasets with a newer edition online; {1}: their download size</comment>
   </data>
@@ -5558,21 +5783,24 @@
     <value>to {0}</value>
     <comment>{0}: the end of a forecast run's valid window</comment>
   </data>
-  <data name="Library_Forecast_TilesFormat" xml:space="preserve">
+  <data name="Library_Forecast_Tiles_one" xml:space="preserve">
+    <value>{0:N0} tile</value>
+  </data>
+  <data name="Library_Forecast_Tiles_other" xml:space="preserve">
     <value>{0:N0} tiles</value>
   </data>
-  <data name="Library_BulkNewRunFormat" xml:space="preserve">
+  <data name="Library_BulkNewRuns_one" xml:space="preserve">
     <value>{0:N0} new run · {1}</value>
-    <comment>{1}: its download size</comment>
+    <comment>{1}: their download size</comment>
   </data>
-  <data name="Library_BulkNewRunsFormat" xml:space="preserve">
+  <data name="Library_BulkNewRuns_other" xml:space="preserve">
     <value>{0:N0} new runs · {1}</value>
     <comment>{1}: their download size</comment>
   </data>
-  <data name="Library_BulkRunExpired" xml:space="preserve">
-    <value>1 run expired</value>
+  <data name="Library_BulkRunsExpired_one" xml:space="preserve">
+    <value>{0:N0} run expired</value>
   </data>
-  <data name="Library_BulkRunsExpiredFormat" xml:space="preserve">
+  <data name="Library_BulkRunsExpired_other" xml:space="preserve">
     <value>{0:N0} runs expired</value>
   </data>
   <data name="Library_BulkRunReplacesFormat" xml:space="preserve">
@@ -5664,13 +5892,21 @@
     <value>Every forecast ended {0} ago</value>
     <comment>{0}: a duration, e.g. "10 h 30".</comment>
   </data>
-  <data name="TimelinePanel_NoDataNowFormat" xml:space="preserve">
-    <value>No data now for {0} of {1} layers</value>
-    <comment>{0}: layers without data, {1}: time-aware layers.</comment>
+  <data name="TimelinePanel_NoDataNow_one" xml:space="preserve">
+    <value>No data now for {1} of {0} layer</value>
+    <comment>{1}: layers without data, {0}: time-aware layers.</comment>
   </data>
-  <data name="TimelinePanel_NoDataAtTimeFormat" xml:space="preserve">
-    <value>No data at this time for {0} of {1} layers</value>
-    <comment>{0}: layers without data, {1}: time-aware layers.</comment>
+  <data name="TimelinePanel_NoDataNow_other" xml:space="preserve">
+    <value>No data now for {1} of {0} layers</value>
+    <comment>{1}: layers without data, {0}: time-aware layers.</comment>
+  </data>
+  <data name="TimelinePanel_NoDataAtTime_one" xml:space="preserve">
+    <value>No data at this time for {1} of {0} layer</value>
+    <comment>{1}: layers without data, {0}: time-aware layers.</comment>
+  </data>
+  <data name="TimelinePanel_NoDataAtTime_other" xml:space="preserve">
+    <value>No data at this time for {1} of {0} layers</value>
+    <comment>{1}: layers without data, {0}: time-aware layers.</comment>
   </data>
   <data name="TimelinePanel_CheckForNewRuns" xml:space="preserve">
     <value>Check for new runs</value>
@@ -5822,7 +6058,10 @@
   <data name="TimelinePanel_LaneOnDisk" xml:space="preserve">
     <value>on disk</value>
   </data>
-  <data name="TimelinePanel_LaneTilesFormat" xml:space="preserve">
+  <data name="TimelinePanel_LaneTiles_one" xml:space="preserve">
+    <value>{0} tile</value>
+  </data>
+  <data name="TimelinePanel_LaneTiles_other" xml:space="preserve">
     <value>{0} tiles</value>
   </data>
   <data name="TimelinePanel_BandRunFormat" xml:space="preserve">
@@ -5925,8 +6164,11 @@
   <data name="TimelinePanel_InMapView" xml:space="preserve">
     <value>In map view</value>
   </data>
-  <data name="TimelinePanel_InMapViewCountFormat" xml:space="preserve">
-    <value>{0} of {1} layers in map view</value>
+  <data name="TimelinePanel_InMapViewCount_one" xml:space="preserve">
+    <value>{1} of {0} layer in map view</value>
+  </data>
+  <data name="TimelinePanel_InMapViewCount_other" xml:space="preserve">
+    <value>{1} of {0} layers in map view</value>
   </data>
   <data name="TimelinePanel_OutsideMapViewFormat" xml:space="preserve">
     <value>{0} more outside the map view</value>
@@ -6043,10 +6285,15 @@
     <value>Tropical cyclones</value>
     <comment>Timeline lane group of NHC tropical cyclone advisories</comment>
   </data>
-  <data name="TimelinePanel_LaneCycloneTooltipFormat" xml:space="preserve">
-    <value>{0}: {1} forecast points from {2} to {3}
+  <data name="TimelinePanel_LaneCycloneTooltip_one" xml:space="preserve">
+    <value>{1}: {0} forecast point from {2} to {3}
 ◆ issued {4} · ◇ next advisory due {5}</value>
-    <comment>Tooltip of a tropical cyclone's Timeline lane; {0} storm, {1} count, {2}/{3} first and last forecast times, {4} issue time, {5} next advisory time</comment>
+    <comment>Tooltip of a tropical cyclone's Timeline lane; {1} storm, {0} count, {2}/{3} first and last forecast times, {4} issue time, {5} next advisory time</comment>
+  </data>
+  <data name="TimelinePanel_LaneCycloneTooltip_other" xml:space="preserve">
+    <value>{1}: {0} forecast points from {2} to {3}
+◆ issued {4} · ◇ next advisory due {5}</value>
+    <comment>Tooltip of a tropical cyclone's Timeline lane; {1} storm, {0} count, {2}/{3} first and last forecast times, {4} issue time, {5} next advisory time</comment>
   </data>
   <data name="Tooltip_TimelineLaneMarks" xml:space="preserve">
     <value>Forecast points (ticks), the advisory's issue time (◆) and the next advisory due (◇)</value>
@@ -6075,9 +6322,13 @@
   <data name="Tooltip_LayerTimeJump" xml:space="preserve">
     <value>Go to this layer’s nearest data</value>
   </data>
-  <data name="TimelinePanel_DrawingFormat" xml:space="preserve">
-    <value>Drawing {0} · {1} of {2} layers ready</value>
-    <comment>{0}: the time being drawn; {1}: layers done; {2}: layers being drawn.</comment>
+  <data name="TimelinePanel_Drawing_one" xml:space="preserve">
+    <value>Drawing {1} · {2} of {0} layer ready</value>
+    <comment>{1}: the time being drawn; {2}: layers done; {0}: layers being drawn.</comment>
+  </data>
+  <data name="TimelinePanel_Drawing_other" xml:space="preserve">
+    <value>Drawing {1} · {2} of {0} layers ready</value>
+    <comment>{1}: the time being drawn; {2}: layers done; {0}: layers being drawn.</comment>
   </data>
   <data name="TimelinePanel_Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -6169,7 +6420,7 @@
     <value>General</value>
   </data>
   <data name="Settings_Category_General_Help" xml:space="preserve">
-    <value>Units and how times are shown.</value>
+    <value>How text, distances and times are shown.</value>
   </data>
   <data name="Settings_Category_Appearance" xml:space="preserve">
     <value>Appearance</value>
@@ -6272,10 +6523,10 @@
   <data name="Keys_Status_EndsToday" xml:space="preserve">
     <value>Ends today</value>
   </data>
-  <data name="Keys_Status_EndsInOneDay" xml:space="preserve">
-    <value>Ends in 1 day</value>
+  <data name="Keys_Status_EndsInDays_one" xml:space="preserve">
+    <value>Ends in {0} day</value>
   </data>
-  <data name="Keys_Status_EndsInDaysFormat" xml:space="preserve">
+  <data name="Keys_Status_EndsInDays_other" xml:space="preserve">
     <value>Ends in {0} days</value>
   </data>
   <data name="Keys_Status_Ended" xml:space="preserve">
@@ -6721,9 +6972,13 @@
   <data name="Secom_Block_Reason" xml:space="preserve">
     <value>Reason:</value>
   </data>
-  <data name="Secom_Block_NeedsCertificateBodyFormat" xml:space="preserve">
-    <value>{0} only shares data with a client certificate. {1} of your identities have an issuer {2} accepts. Choose one; SoundCharts won't try them for you.</value>
-    <comment>{0}: service; {1}: count; {2}: provider</comment>
+  <data name="Secom_Block_NeedsCertificateBody_one" xml:space="preserve">
+    <value>{1} only shares data with a client certificate. {0} of your identities has an issuer {2} accepts. Choose it; SoundCharts won't try it for you.</value>
+    <comment>{1}: service; {0}: count; {2}: provider</comment>
+  </data>
+  <data name="Secom_Block_NeedsCertificateBody_other" xml:space="preserve">
+    <value>{1} only shares data with a client certificate. {0} of your identities have an issuer {2} accepts. Choose one; SoundCharts won't try them for you.</value>
+    <comment>{1}: service; {0}: count; {2}: provider</comment>
   </data>
   <data name="Secom_Block_NeedsCertificateNoIdentitiesBodyFormat" xml:space="preserve">
     <value>{0} only shares data with a client certificate, and you haven't imported one. You can add it now and choose an identity later.</value>
@@ -6752,25 +7007,25 @@
     <value>SoundCharts couldn't connect to {0}. Check the network, or add it and SoundCharts will try again later.</value>
     <comment>{0}: host</comment>
   </data>
-  <data name="Secom_Wait_NoteFormat" xml:space="preserve">
-    <value>Add and wait adds {0} with no datasets. It lists automatically {1}.</value>
-    <comment>{0}: service; {1}: what it waits for</comment>
+  <data name="Secom_Wait_ChooseIdentityFormat" xml:space="preserve">
+    <value>Add and wait adds {0} with no datasets. It lists automatically once you choose an identity for it.</value>
+    <comment>{0}: the service</comment>
   </data>
-  <data name="Secom_Wait_ChooseIdentity" xml:space="preserve">
-    <value>once you choose an identity for it</value>
-  </data>
-  <data name="Secom_Wait_ImportIdentity" xml:space="preserve">
-    <value>once you import an identity and choose it</value>
+  <data name="Secom_Wait_ImportIdentityFormat" xml:space="preserve">
+    <value>Add and wait adds {0} with no datasets. It lists automatically once you import an identity and choose it.</value>
+    <comment>{0}: the service</comment>
   </data>
   <data name="Secom_Wait_AcceptedIdentityFormat" xml:space="preserve">
-    <value>once you choose an identity {0} accepts</value>
-    <comment>{0}: provider</comment>
+    <value>Add and wait adds {0} with no datasets. It lists automatically once you choose an identity {1} accepts.</value>
+    <comment>{0}: the service; {1}: its provider</comment>
   </data>
-  <data name="Secom_Wait_TrustServer" xml:space="preserve">
-    <value>once you trust its server's authority</value>
+  <data name="Secom_Wait_TrustServerFormat" xml:space="preserve">
+    <value>Add and wait adds {0} with no datasets. It lists automatically once you trust its server's authority.</value>
+    <comment>{0}: the service</comment>
   </data>
-  <data name="Secom_Wait_Reachable" xml:space="preserve">
-    <value>when it can be reached</value>
+  <data name="Secom_Wait_ReachableFormat" xml:space="preserve">
+    <value>Add and wait adds {0} with no datasets. It lists automatically when it can be reached.</value>
+    <comment>{0}: the service</comment>
   </data>
   <data name="Secom_Action_ChooseIdentity" xml:space="preserve">
     <value>Choose identity…</value>
@@ -6789,20 +7044,20 @@
     <value>SECOM · {0} · {1}</value>
     <comment>{0}: identity label; {1}: dataset count</comment>
   </data>
-  <data name="Secom_Row_DatasetsFormat" xml:space="preserve">
-    <value>{0:N0} datasets</value>
+  <data name="Secom_Row_Datasets_one" xml:space="preserve">
+    <value>{0:N0} dataset</value>
   </data>
-  <data name="Secom_Row_OneDataset" xml:space="preserve">
-    <value>1 dataset</value>
+  <data name="Secom_Row_Datasets_other" xml:space="preserve">
+    <value>{0:N0} datasets</value>
   </data>
   <data name="Secom_Row_NoDatasetsYet" xml:space="preserve">
     <value>no datasets yet</value>
   </data>
-  <data name="Secom_Status_EndsInDaysFormat" xml:space="preserve">
-    <value>Certificate ends in {0} days</value>
+  <data name="Secom_Status_EndsInDays_one" xml:space="preserve">
+    <value>Certificate ends in {0} day</value>
   </data>
-  <data name="Secom_Status_EndsInOneDay" xml:space="preserve">
-    <value>Certificate ends in 1 day</value>
+  <data name="Secom_Status_EndsInDays_other" xml:space="preserve">
+    <value>Certificate ends in {0} days</value>
   </data>
   <data name="Secom_Status_EndsToday" xml:space="preserve">
     <value>Certificate ends today</value>
@@ -6860,11 +7115,11 @@
     <value>Issued by {0} · ends {1}</value>
     <comment>{0}: issuer; {1}: end date</comment>
   </data>
-  <data name="Keys_UsedBy_Format" xml:space="preserve">
-    <value>Used by {0} sources</value>
+  <data name="Keys_UsedBy_one" xml:space="preserve">
+    <value>Used by {0} source</value>
   </data>
-  <data name="Keys_UsedBy_One" xml:space="preserve">
-    <value>Used by 1 source</value>
+  <data name="Keys_UsedBy_other" xml:space="preserve">
+    <value>Used by {0} sources</value>
   </data>
   <data name="Keys_UsedBy_None" xml:space="preserve">
     <value>Not used by any source</value>
@@ -6882,11 +7137,11 @@
     <value>Remove {0}?</value>
     <comment>{0}: identity name</comment>
   </data>
-  <data name="Keys_RemoveIdentity_SourcesFormat" xml:space="preserve">
-    <value>{0} sources use this identity, directly or as the default. Each switches as listed.</value>
+  <data name="Keys_RemoveIdentity_Sources_one" xml:space="preserve">
+    <value>{0} source uses this identity, directly or as the default. It switches as listed.</value>
   </data>
-  <data name="Keys_RemoveIdentity_OneSource" xml:space="preserve">
-    <value>1 source uses this identity, directly or as the default. It switches as listed.</value>
+  <data name="Keys_RemoveIdentity_Sources_other" xml:space="preserve">
+    <value>{0} sources use this identity, directly or as the default. Each switches as listed.</value>
   </data>
   <data name="Keys_RemoveIdentity_NoSources" xml:space="preserve">
     <value>No sources use this identity.</value>
@@ -6907,13 +7162,13 @@
   <data name="Keys_RemoveIdentity_Confirm" xml:space="preserve">
     <value>Remove identity</value>
   </data>
-  <data name="Keys_Import_SourcesFormat" xml:space="preserve">
-    <value>{0} sources need a certificate from an issuer {1} chains to. Set them to {1}? Other sources keep their setting.</value>
+  <data name="Keys_Import_Sources_one" xml:space="preserve">
+    <value>{0} source needs a certificate from an issuer {1} chains to. Set it to {1}? Other sources keep their setting.</value>
     <comment>{0}: count; {1}: the identity's name</comment>
   </data>
-  <data name="Keys_Import_OneSourceFormat" xml:space="preserve">
-    <value>1 source needs a certificate from an issuer {0} chains to. Set it to {0}? Other sources keep their setting.</value>
-    <comment>{0}: the identity's name</comment>
+  <data name="Keys_Import_Sources_other" xml:space="preserve">
+    <value>{0} sources need a certificate from an issuer {1} chains to. Set them to {1}? Other sources keep their setting.</value>
+    <comment>{0}: count; {1}: the identity's name</comment>
   </data>
   <data name="Keys_Import_NoSources" xml:space="preserve">
     <value>No source is waiting for a certificate.</value>
@@ -7077,10 +7332,10 @@
   <data name="Check_VerdictWaterLevelEnds" xml:space="preserve">
     <value>Arrival is after the water-level data ends</value>
   </data>
-  <data name="Check_VerdictBelowOne" xml:space="preserve">
-    <value>Below your UKC setting in 1 place</value>
+  <data name="Check_VerdictBelow_one" xml:space="preserve">
+    <value>Below your UKC setting in {0} place</value>
   </data>
-  <data name="Check_VerdictBelowFormat" xml:space="preserve">
+  <data name="Check_VerdictBelow_other" xml:space="preserve">
     <value>Below your UKC setting in {0} places</value>
   </data>
   <data name="Check_VerdictIncomplete" xml:space="preserve">
@@ -7248,7 +7503,10 @@
   <data name="RouteCheck_LeastDepthFormat" xml:space="preserve">
     <value>least {0}</value>
   </data>
-  <data name="RouteCheck_SoundingCountFormat" xml:space="preserve">
+  <data name="RouteCheck_SoundingCount_one" xml:space="preserve">
+    <value>{0} sounding</value>
+  </data>
+  <data name="RouteCheck_SoundingCount_other" xml:space="preserve">
     <value>{0} soundings</value>
   </data>
   <data name="RouteCheck_S102CellWithUncertaintyFormat" xml:space="preserve">
@@ -7861,10 +8119,16 @@
   <data name="Findings_MergedCountFormat" xml:space="preserve">
     <value>×{0}</value>
   </data>
-  <data name="Findings_MergedStretchesFormat" xml:space="preserve">
+  <data name="Findings_MergedStretches_one" xml:space="preserve">
+    <value>{0} stretch</value>
+  </data>
+  <data name="Findings_MergedStretches_other" xml:space="preserve">
     <value>{0} stretches</value>
   </data>
-  <data name="Findings_MergedPlacesFormat" xml:space="preserve">
+  <data name="Findings_MergedPlaces_one" xml:space="preserve">
+    <value>{0} place</value>
+  </data>
+  <data name="Findings_MergedPlaces_other" xml:space="preserve">
     <value>{0} places</value>
   </data>
   <data name="Tooltip_FindingMerged" xml:space="preserve">
@@ -8198,7 +8462,10 @@
   <data name="Routes_PassageRouteValuesFromFile" xml:space="preserve">
     <value>Route · from file</value>
   </data>
-  <data name="Copy_KeepsWaypointsFormat" xml:space="preserve">
+  <data name="Copy_KeepsWaypoints_one" xml:space="preserve">
+    <value>{0} waypoint with name and turn radius</value>
+  </data>
+  <data name="Copy_KeepsWaypoints_other" xml:space="preserve">
     <value>{0} waypoints with names and turn radii</value>
   </data>
   <data name="Copy_KeepsGeometry" xml:space="preserve">
@@ -8210,11 +8477,17 @@
   <data name="Copy_KeepsPassageFormat" xml:space="preserve">
     <value>{0} → Passage {1}</value>
   </data>
-  <data name="Copy_KeepsPassageOverridesFormat" xml:space="preserve">
-    <value>{0} → Passage {1}, {2} leg overrides</value>
+  <data name="Copy_KeepsPassageOverrides_one" xml:space="preserve">
+    <value>{1} → Passage {2}, {0} leg override</value>
   </data>
-  <data name="Copy_KeepsOverridesFormat" xml:space="preserve">
-    <value>{0} → {1} leg overrides</value>
+  <data name="Copy_KeepsPassageOverrides_other" xml:space="preserve">
+    <value>{1} → Passage {2}, {0} leg overrides</value>
+  </data>
+  <data name="Copy_KeepsOverrides_one" xml:space="preserve">
+    <value>{1} → {0} leg override</value>
+  </data>
+  <data name="Copy_KeepsOverrides_other" xml:space="preserve">
+    <value>{1} → {0} leg overrides</value>
   </data>
   <data name="Copy_FieldCrossTrack" xml:space="preserve">
     <value>Cross-track limits</value>
@@ -8237,7 +8510,10 @@
   <data name="Copy_KeepsInfo" xml:space="preserve">
     <value>Name, author, description, ports and validity → route info</value>
   </data>
-  <data name="Copy_NotKeptActionPointsFormat" xml:space="preserve">
+  <data name="Copy_NotKeptActionPoints_one" xml:space="preserve">
+    <value>{0} action point (kept and written back on export)</value>
+  </data>
+  <data name="Copy_NotKeptActionPoints_other" xml:space="preserve">
     <value>{0} action points (kept and written back on export)</value>
   </data>
   <data name="Copy_NotKeptScheduleFormat" xml:space="preserve">
@@ -8252,7 +8528,10 @@
   <data name="Copy_NotKeptVesselExtras" xml:space="preserve">
     <value>Vessel type, height and voyage (kept and written back on export)</value>
   </data>
-  <data name="Copy_NotKeptExtensionsFormat" xml:space="preserve">
+  <data name="Copy_NotKeptExtensions_one" xml:space="preserve">
+    <value>Extension attributes on {0} object (kept and written back on export)</value>
+  </data>
+  <data name="Copy_NotKeptExtensions_other" xml:space="preserve">
     <value>Extension attributes on {0} objects (kept and written back on export)</value>
   </data>
   <data name="Copy_NotKeptNextRoute" xml:space="preserve">
@@ -8270,7 +8549,10 @@
   <data name="Export_S421NoSquat" xml:space="preserve">
     <value>S-421 has no field for squat. It stays in SoundCharts.</value>
   </data>
-  <data name="Export_StaleSchedulesDroppedFormat" xml:space="preserve">
+  <data name="Export_StaleSchedulesDropped_one" xml:space="preserve">
+    <value>{0} schedule no longer matches the route and is left out.</value>
+  </data>
+  <data name="Export_StaleSchedulesDropped_other" xml:space="preserve">
     <value>{0} schedules no longer match the route and are left out.</value>
   </data>
   <data name="Import_NotARoute" xml:space="preserve">
@@ -8284,18 +8566,6 @@
   </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (copy)</value>
-  </data>
-  <data name="Copy_KeepsPassageOverrideFormat" xml:space="preserve">
-    <value>{0} → Passage {1}, 1 leg override</value>
-  </data>
-  <data name="Copy_KeepsOverrideFormat" xml:space="preserve">
-    <value>{0} → 1 leg override</value>
-  </data>
-  <data name="Copy_NotKeptActionPoint" xml:space="preserve">
-    <value>1 action point (kept and written back on export)</value>
-  </data>
-  <data name="Export_StaleScheduleDropped" xml:space="preserve">
-    <value>1 schedule no longer matches the route and is left out.</value>
   </data>
   <data name="FilePicker_RouteTitle" xml:space="preserve">
     <value>Import route</value>
@@ -8393,11 +8663,11 @@
   <data name="Routes_NewerEditionFormat" xml:space="preserve">
     <value>Source has a newer edition (ed. {0})</value>
   </data>
-  <data name="Routes_StaleSchedulesFormat" xml:space="preserve">
-    <value>{0} schedules no longer match the route</value>
+  <data name="Routes_StaleSchedules_one" xml:space="preserve">
+    <value>{0} schedule no longer matches the route</value>
   </data>
-  <data name="Routes_StaleSchedule" xml:space="preserve">
-    <value>1 schedule no longer matches the route</value>
+  <data name="Routes_StaleSchedules_other" xml:space="preserve">
+    <value>{0} schedules no longer match the route</value>
   </data>
   <data name="Routes_StaleSchedulesDrop" xml:space="preserve">
     <value>Drop them</value>
@@ -8459,11 +8729,11 @@
   <data name="RouteTraffic_NoneFormat" xml:space="preserve">
     <value>No vessel predicted within {0:0.##} NM</value>
   </data>
-  <data name="RouteTraffic_CheckedFormat" xml:space="preserve">
-    <value>{0} vessels checked along the next {1:0.0} NM. Only vessels that send AIS are included.</value>
+  <data name="RouteTraffic_Checked_one" xml:space="preserve">
+    <value>{0} vessel checked along the next {1:0.0} NM. Only vessels that send AIS are included.</value>
   </data>
-  <data name="RouteTraffic_CheckedOneFormat" xml:space="preserve">
-    <value>1 vessel checked along the next {0:0.0} NM. Only vessels that send AIS are included.</value>
+  <data name="RouteTraffic_Checked_other" xml:space="preserve">
+    <value>{0} vessels checked along the next {1:0.0} NM. Only vessels that send AIS are included.</value>
   </data>
   <data name="RouteTraffic_NotUnderWayText" xml:space="preserve">
     <value>Shown once own ship is on this route and moving.</value>
@@ -8570,16 +8840,16 @@
   <data name="Copy_RtzKeepsLegEnvelope" xml:space="preserve">
     <value>Safety contour and depth, speed limits and notes on legs</value>
   </data>
-  <data name="Copy_RtzNotKeptTrim" xml:space="preserve">
-    <value>Draught forward and aft on 1 leg: the copy's draft is the deeper one (written back while it's unchanged)</value>
+  <data name="Copy_RtzNotKeptTrim_one" xml:space="preserve">
+    <value>Draught forward and aft on {0} leg: the copy's draft is the deeper one (written back while it's unchanged)</value>
   </data>
-  <data name="Copy_RtzNotKeptTrimFormat" xml:space="preserve">
+  <data name="Copy_RtzNotKeptTrim_other" xml:space="preserve">
     <value>Draught forward and aft on {0} legs: the copy's draft is the deeper one (written back while it's unchanged)</value>
   </data>
-  <data name="Copy_RtzNotKeptLegDetails" xml:space="preserve">
-    <value>Masthead height, reporting information and ETA notes on 1 leg (kept and written back on export)</value>
+  <data name="Copy_RtzNotKeptLegDetails_one" xml:space="preserve">
+    <value>Masthead height, reporting information and ETA notes on {0} leg (kept and written back on export)</value>
   </data>
-  <data name="Copy_RtzNotKeptLegDetailsFormat" xml:space="preserve">
+  <data name="Copy_RtzNotKeptLegDetails_other" xml:space="preserve">
     <value>Masthead height, reporting information and ETA notes on {0} legs (kept and written back on export)</value>
   </data>
   <data name="Copy_RtzNotKeptScheduleDetails" xml:space="preserve">
@@ -8588,7 +8858,10 @@
   <data name="Copy_RtzNotKeptVesselDetails" xml:space="preserve">
     <value>Route status and vessel details such as voyage and displacement (kept and written back on export)</value>
   </data>
-  <data name="Copy_RtzNotKeptExtensionsFormat" xml:space="preserve">
+  <data name="Copy_RtzNotKeptExtensions_one" xml:space="preserve">
+    <value>Extensions or unknown attributes on {0} element (kept and written back on export)</value>
+  </data>
+  <data name="Copy_RtzNotKeptExtensions_other" xml:space="preserve">
     <value>Extensions or unknown attributes on {0} elements (kept and written back on export)</value>
   </data>
   <data name="CopyDialog_IdentityFromFileFormat" xml:space="preserve">
@@ -8804,11 +9077,19 @@
     <value>Near route · leg {0} → {1}</value>
     <comment>Warning card row while checking a route (#959): the warning lies near the checked route; {0} → {1} are the leg's waypoint numbers. Opens the finding.</comment>
   </data>
-  <data name="Pick_Warning_CrossesRouteLegsFormat" xml:space="preserve">
+  <data name="Pick_Warning_CrossesRouteLegs_one" xml:space="preserve">
+    <value>Crosses route on {0} leg</value>
+    <comment>Warning card row while checking a route (#959): the route meets the warning on {0} legs. Opens the finding at the first.</comment>
+  </data>
+  <data name="Pick_Warning_CrossesRouteLegs_other" xml:space="preserve">
     <value>Crosses route on {0} legs</value>
     <comment>Warning card row while checking a route (#959): the route meets the warning on {0} legs. Opens the finding at the first.</comment>
   </data>
-  <data name="Pick_Warning_NearRouteLegsFormat" xml:space="preserve">
+  <data name="Pick_Warning_NearRouteLegs_one" xml:space="preserve">
+    <value>Near route on {0} leg</value>
+    <comment>Warning card row while checking a route (#959): the warning is near {0} legs. Opens the finding at the first.</comment>
+  </data>
+  <data name="Pick_Warning_NearRouteLegs_other" xml:space="preserve">
     <value>Near route on {0} legs</value>
     <comment>Warning card row while checking a route (#959): the warning is near {0} legs. Opens the finding at the first.</comment>
   </data>
@@ -8824,13 +9105,21 @@
     <value>Show this warning's finding in the checked route's Findings list</value>
     <comment>Tooltip on the Warning card's route row (#959).</comment>
   </data>
-  <data name="Library_StaleRunFormat" xml:space="preserve">
-    <value>Run {0} is over {1} hours old</value>
-    <comment>{0}: a weather model run, e.g. 2026-10-25 00Z; {1}: hours after which a run is stale, e.g. 12</comment>
+  <data name="Library_StaleRun_one" xml:space="preserve">
+    <value>Run {1} is over {0} hour old</value>
+    <comment>{1}: a weather model run, e.g. 2026-10-25 00Z; {0}: hours after which a run is stale, e.g. 12</comment>
   </data>
-  <data name="Library_StaleAdvisoryFormat" xml:space="preserve">
-    <value>Advisory {0} is over {1} hours old</value>
-    <comment>{0}: a tropical cyclone advisory number, e.g. 17; {1}: hours after which it is stale, e.g. 7</comment>
+  <data name="Library_StaleRun_other" xml:space="preserve">
+    <value>Run {1} is over {0} hours old</value>
+    <comment>{1}: a weather model run, e.g. 2026-10-25 00Z; {0}: hours after which a run is stale, e.g. 12</comment>
+  </data>
+  <data name="Library_StaleAdvisory_one" xml:space="preserve">
+    <value>Advisory {1} is over {0} hour old</value>
+    <comment>{1}: a tropical cyclone advisory number, e.g. 17; {0}: hours after which it is stale, e.g. 7</comment>
+  </data>
+  <data name="Library_StaleAdvisory_other" xml:space="preserve">
+    <value>Advisory {1} is over {0} hours old</value>
+    <comment>{1}: a tropical cyclone advisory number, e.g. 17; {0}: hours after which it is stale, e.g. 7</comment>
   </data>
   <data name="Library_StormNameFormat" xml:space="preserve">
     <value>{0} · {1}</value>
@@ -8864,9 +9153,13 @@
     <value>The storm on the chart is from an older advisory. Not for navigation.</value>
     <comment>Body of the new-advisory notification.</comment>
   </data>
-  <data name="Library_StaleAnalysisFormat" xml:space="preserve">
-    <value>Analysis {0} is over {1} hours old</value>
-    <comment>{0}: a surface analysis's time, e.g. 2026-11-04 12Z; {1}: hours after which it is stale, e.g. 6</comment>
+  <data name="Library_StaleAnalysis_one" xml:space="preserve">
+    <value>Analysis {1} is over {0} hour old</value>
+    <comment>{1}: a surface analysis's time, e.g. 2026-11-04 12Z; {0}: hours after which it is stale, e.g. 6</comment>
+  </data>
+  <data name="Library_StaleAnalysis_other" xml:space="preserve">
+    <value>Analysis {1} is over {0} hours old</value>
+    <comment>{1}: a surface analysis's time, e.g. 2026-11-04 12Z; {0}: hours after which it is stale, e.g. 6</comment>
   </data>
   <data name="Library_LoadLatestRun" xml:space="preserve">
     <value>Load latest run</value>
@@ -8984,9 +9277,13 @@
     <value>{0} not loaded</value>
     <comment>Accessible name of a product chip; {0} is the product, e.g. S-111</comment>
   </data>
-  <data name="DisplayCombination_NotLoadedCountFormat" xml:space="preserve">
-    <value>{0} of {1} products not loaded</value>
-    <comment>{0}: products not loaded; {1}: products the combination names</comment>
+  <data name="DisplayCombination_NotLoadedCount_one" xml:space="preserve">
+    <value>{1} of {0} product not loaded</value>
+    <comment>{1}: products not loaded; {0}: products the combination names</comment>
+  </data>
+  <data name="DisplayCombination_NotLoadedCount_other" xml:space="preserve">
+    <value>{1} of {0} products not loaded</value>
+    <comment>{1}: products not loaded; {0}: products the combination names</comment>
   </data>
   <data name="DisplayCombination_ChangedFormat" xml:space="preserve">
     <value>Changed: {0}.</value>
@@ -9544,17 +9841,21 @@
     <value>Not loaded</value>
     <comment>An AML product row with no cell loaded</comment>
   </data>
-  <data name="AmlDisplay_CellCountOne" xml:space="preserve">
+  <data name="AmlDisplay_CellCount_one" xml:space="preserve">
     <value>{0} cell</value>
-    <comment>An AML product row's cell count, one cell. {0}: the count</comment>
+    <comment>An AML product row's cell count. {0}: the count</comment>
   </data>
-  <data name="AmlDisplay_CellCountFormat" xml:space="preserve">
+  <data name="AmlDisplay_CellCount_other" xml:space="preserve">
     <value>{0} cells</value>
     <comment>An AML product row's cell count. {0}: the count</comment>
   </data>
-  <data name="AmlDisplay_ProductToolTipFormat" xml:space="preserve">
-    <value>{0} · {1}: {2} of {3} cells shown at this scale</value>
-    <comment>Tooltip of an AML product row. {0}: code; {1}: product name; {2}: cells shown; {3}: cells loaded</comment>
+  <data name="AmlDisplay_ProductToolTip_one" xml:space="preserve">
+    <value>{1} · {2}: {3} of {0} cell shown at this scale</value>
+    <comment>Tooltip of an AML product row. {1}: code; {2}: product name; {3}: cells shown; {0}: cells loaded</comment>
+  </data>
+  <data name="AmlDisplay_ProductToolTip_other" xml:space="preserve">
+    <value>{1} · {2}: {3} of {0} cells shown at this scale</value>
+    <comment>Tooltip of an AML product row. {1}: code; {2}: product name; {3}: cells shown; {0}: cells loaded</comment>
   </data>
   <data name="AmlDisplay_ClbChip" xml:space="preserve">
     <value>AML · CLB not used for depth checks</value>
@@ -9572,7 +9873,11 @@
     <value>Opening…</value>
     <comment>Third line of an AML dataset row while the cell opens</comment>
   </data>
-  <data name="Aml_Row_DrawnFormat" xml:space="preserve">
+  <data name="Aml_Row_Drawn_one" xml:space="preserve">
+    <value>Drawn · {0:N0} feature</value>
+    <comment>Third line of an AML dataset row the AML portrayal draws. {0}: feature count</comment>
+  </data>
+  <data name="Aml_Row_Drawn_other" xml:space="preserve">
     <value>Drawn · {0:N0} features</value>
     <comment>Third line of an AML dataset row the AML portrayal draws. {0}: feature count</comment>
   </data>
@@ -9616,31 +9921,31 @@
     <value>{0} · {1}</value>
     <comment>A set line in the MARKING flyout. {0}: set name; {1}: its cell count text</comment>
   </data>
-  <data name="Aml_CellCountOne" xml:space="preserve">
-    <value>1 cell</value>
-    <comment>AML cell count, singular</comment>
+  <data name="Aml_CellCount_one" xml:space="preserve">
+    <value>{0} cell</value>
+    <comment>AML cell count. {0}: count</comment>
   </data>
-  <data name="Aml_CellCountFormat" xml:space="preserve">
+  <data name="Aml_CellCount_other" xml:space="preserve">
     <value>{0} cells</value>
-    <comment>AML cell count, plural. {0}: count</comment>
+    <comment>AML cell count. {0}: count</comment>
   </data>
   <data name="Aml_Notice_TitleFormat" xml:space="preserve">
     <value>{0} is military data</value>
     <comment>First-open notification title. {0}: exchange set name</comment>
   </data>
-  <data name="Aml_Notice_NotDrawnOneFormat" xml:space="preserve">
-    <value>1 Additional Military Layers cell ({0}). SoundCharts shows where it is but doesn't draw it.</value>
-    <comment>First-open notification body, one cell not drawn. {0}: product codes</comment>
+  <data name="Aml_Notice_NotDrawn_one" xml:space="preserve">
+    <value>{0} Additional Military Layers cell ({1}). SoundCharts shows where it is but doesn't draw it.</value>
+    <comment>First-open notification body. {0}: count; {1}: product codes</comment>
   </data>
-  <data name="Aml_Notice_NotDrawnFormat" xml:space="preserve">
+  <data name="Aml_Notice_NotDrawn_other" xml:space="preserve">
     <value>{0} Additional Military Layers cells ({1}). SoundCharts shows where they are but doesn't draw them.</value>
     <comment>First-open notification body. {0}: count; {1}: product codes</comment>
   </data>
-  <data name="Aml_Notice_DrawnOneFormat" xml:space="preserve">
-    <value>1 Additional Military Layers cell ({0}). SoundCharts draws it as an overlay, not a chart.</value>
-    <comment>First-open notification body, one cell drawn. {0}: product codes</comment>
+  <data name="Aml_Notice_Drawn_one" xml:space="preserve">
+    <value>{0} Additional Military Layers cell ({1}). SoundCharts draws it as an overlay, not a chart.</value>
+    <comment>First-open notification body, cells drawn. {0}: count; {1}: product codes</comment>
   </data>
-  <data name="Aml_Notice_DrawnFormat" xml:space="preserve">
+  <data name="Aml_Notice_Drawn_other" xml:space="preserve">
     <value>{0} Additional Military Layers cells ({1}). SoundCharts draws them as an overlay, not a chart.</value>
     <comment>First-open notification body, cells drawn. {0}: count; {1}: product codes</comment>
   </data>
@@ -9682,11 +9987,11 @@
   <data name="Legend_LibraryTitle" xml:space="preserve">
     <value>Coverage outlines</value>
   </data>
-  <data name="Legend_LibraryOutlinedFormat" xml:space="preserve">
+  <data name="Legend_LibraryOutlined_one" xml:space="preserve">
     <value>{0} outlined</value>
   </data>
-  <data name="Legend_LibraryOutlinedOneFormat" xml:space="preserve">
-    <value>1 outlined</value>
+  <data name="Legend_LibraryOutlined_other" xml:space="preserve">
+    <value>{0} outlined</value>
   </data>
   <data name="Legend_LibrarySelected" xml:space="preserve">
     <value>Selected</value>
@@ -9694,8 +9999,11 @@
   <data name="Legend_ProductS101" xml:space="preserve">
     <value>Electronic navigational chart</value>
   </data>
-  <data name="Legend_CatalogueSomeFormat" xml:space="preserve">
-    <value>{0} of {1} symbols drawn in view</value>
+  <data name="Legend_CatalogueSome_one" xml:space="preserve">
+    <value>{1} of {0} symbol drawn in view</value>
+  </data>
+  <data name="Legend_CatalogueSome_other" xml:space="preserve">
+    <value>{1} of {0} symbols drawn in view</value>
   </data>
   <data name="Legend_CatalogueAll" xml:space="preserve">
     <value>Symbols drawn in view</value>
@@ -9717,7 +10025,11 @@
   <data name="ChartReference_NoneInView" xml:space="preserve">
     <value>Nothing in this list is drawn in the map view. Turn off In view to list everything.</value>
   </data>
-  <data name="Legend_SourceCountFormat" xml:space="preserve">
+  <data name="Legend_SourceCount_one" xml:space="preserve">
+    <value>{0} dataset</value>
+    <comment>Legend section source summary when several datasets make the section; {0} is the count</comment>
+  </data>
+  <data name="Legend_SourceCount_other" xml:space="preserve">
     <value>{0} datasets</value>
     <comment>Legend section source summary when several datasets make the section; {0} is the count</comment>
   </data>
@@ -9790,13 +10102,13 @@
   <data name="Tooltip_LegendCollapseAll" xml:space="preserve">
     <value>Collapse every section</value>
   </data>
-  <data name="Legend_SectionNameFormat" xml:space="preserve">
-    <value>{0} {1}, {2} entries</value>
-    <comment>Accessible name of a Legend section (legends D11); {0} product chip, {1} product name, {2} row count</comment>
+  <data name="Legend_SectionName_one" xml:space="preserve">
+    <value>{1} {2}, {0} entry</value>
+    <comment>Accessible name of a Legend section (legends D11); {1} product chip, {2} product name, {0} row count</comment>
   </data>
-  <data name="Legend_SectionNameOneFormat" xml:space="preserve">
-    <value>{0} {1}, 1 entry</value>
-    <comment>Accessible name of a Legend section with one row; {0} product chip, {1} product name</comment>
+  <data name="Legend_SectionName_other" xml:space="preserve">
+    <value>{1} {2}, {0} entries</value>
+    <comment>Accessible name of a Legend section (legends D11); {1} product chip, {2} product name, {0} row count</comment>
   </data>
   <data name="Legend_SectionTooltipFormat" xml:space="preserve">
     <value>{0} {1}
@@ -9835,13 +10147,13 @@
     <value>No data at {0}</value>
     <comment>Legend section header when the product has no data at the view time (legends D5); {0} is the view time of day</comment>
   </data>
-  <data name="Legend_NotInViewFormat" xml:space="preserve">
+  <data name="Legend_NotInView_one" xml:space="preserve">
     <value>{0} more loaded, not in view</value>
     <comment>Muted line under the In view sections; {0} is how many loaded products are not in view. Clicking it shows All loaded</comment>
   </data>
-  <data name="Legend_NotInViewOneFormat" xml:space="preserve">
-    <value>1 more loaded, not in view</value>
-    <comment>As Legend_NotInViewFormat, for one product</comment>
+  <data name="Legend_NotInView_other" xml:space="preserve">
+    <value>{0} more loaded, not in view</value>
+    <comment>Muted line under the In view sections; {0} is how many loaded products are not in view. Clicking it shows All loaded</comment>
   </data>
   <data name="Legend_EmptyTitle" xml:space="preserve">
     <value>No legends yet</value>
@@ -10181,7 +10493,7 @@
     <value>Predicted from NOAA harmonic constants: the astronomical tide only. Wind, pressure and river flow can move the real water level 0.5 m or more. Not for navigation.</value>
   </data>
   <data name="Tides_List_Format" xml:space="preserve">
-    <value>{0} station list · {1} · {2:N0} tide and {3:N0} current stations</value>
+    <value>{0} station list · {1} · tide stations: {2:N0}, current stations: {3:N0}</value>
   </data>
   <data name="Tides_List_None" xml:space="preserve">
     <value>No station list yet. It's downloaded the first time predictions or a station overlay are turned on.</value>
@@ -10189,8 +10501,11 @@
   <data name="Tides_List_Downloading" xml:space="preserve">
     <value>Downloading the station list…</value>
   </data>
-  <data name="Tides_List_DownloadingProgressFormat" xml:space="preserve">
-    <value>Downloading NOAA's station list · {0:N0} of {1:N0} stations</value>
+  <data name="Tides_List_DownloadingProgress_one" xml:space="preserve">
+    <value>Downloading NOAA's station list · {1:N0} of {0:N0} station</value>
+  </data>
+  <data name="Tides_List_DownloadingProgress_other" xml:space="preserve">
+    <value>Downloading NOAA's station list · {1:N0} of {0:N0} stations</value>
   </data>
   <data name="Tides_List_DateUnknown" xml:space="preserve">
     <value>date unknown</value>
@@ -10255,7 +10570,10 @@
   <data name="Status_DepthBasis_PartlyPredictedPartialFormat" xml:space="preserve">
     <value>+ water level {0} · partly predicted · part of view</value>
   </data>
-  <data name="Status_DepthBasisPopup_PredictedRowFormat" xml:space="preserve">
+  <data name="Status_DepthBasisPopup_PredictedRow_one" xml:space="preserve">
+    <value>Predicted · {0} NOAA station · {1}</value>
+  </data>
+  <data name="Status_DepthBasisPopup_PredictedRow_other" xml:space="preserve">
     <value>Predicted · {0} NOAA stations · {1}</value>
   </data>
   <data name="Status_DepthBasisPopup_PredictedMoreFormat" xml:space="preserve">
@@ -10706,9 +11024,13 @@
   <data name="AisInputs_Summary_NoneOn" xml:space="preserve">
     <value>No inputs on</value>
   </data>
-  <data name="AisInputs_Summary_ReceivingFormat" xml:space="preserve">
-    <value>{0} of {1} inputs receiving</value>
-    <comment>{0} = inputs receiving, {1} = inputs switched on.</comment>
+  <data name="AisInputs_Summary_Receiving_one" xml:space="preserve">
+    <value>{1} of {0} input receiving</value>
+    <comment>{1} = inputs receiving, {0} = inputs switched on.</comment>
+  </data>
+  <data name="AisInputs_Summary_Receiving_other" xml:space="preserve">
+    <value>{1} of {0} inputs receiving</value>
+    <comment>{1} = inputs receiving, {0} = inputs switched on.</comment>
   </data>
   <data name="AisInputs_Summary_FailingFormat" xml:space="preserve">
     <value>{0} · {1} not connecting</value>
@@ -10734,12 +11056,13 @@
   <data name="AisInputs_State_WaitingForZoom" xml:space="preserve">
     <value>Waiting for zoom</value>
   </data>
-  <data name="AisInputs_State_ReceivingFormat" xml:space="preserve">
-    <value>Receiving · {0:N0} messages/min</value>
+  <data name="AisInputs_State_ReceivingRate_one" xml:space="preserve">
+    <value>Receiving · {0:N0} message/min</value>
     <comment>{0} = number of messages in the last minute.</comment>
   </data>
-  <data name="AisInputs_State_ReceivingOne" xml:space="preserve">
-    <value>Receiving · 1 message/min</value>
+  <data name="AisInputs_State_ReceivingRate_other" xml:space="preserve">
+    <value>Receiving · {0:N0} messages/min</value>
+    <comment>{0} = number of messages in the last minute.</comment>
   </data>
   <data name="AisInputs_State_Receiving" xml:space="preserve">
     <value>Receiving</value>
@@ -10768,7 +11091,11 @@
   <data name="AisInputs_State_Restarting" xml:space="preserve">
     <value>Restarting</value>
   </data>
-  <data name="AisInputs_State_StoppedFormat" xml:space="preserve">
+  <data name="AisInputs_State_StoppedAfterRestarts_one" xml:space="preserve">
+    <value>Stopped after {0} restart</value>
+    <comment>{0} = number of restarts.</comment>
+  </data>
+  <data name="AisInputs_State_StoppedAfterRestarts_other" xml:space="preserve">
     <value>Stopped after {0} restarts</value>
     <comment>{0} = number of restarts.</comment>
   </data>
@@ -11013,29 +11340,29 @@
   <data name="ChartReference_NoMatchesSymbols" xml:space="preserve">
     <value>Try a symbol code such as BCNLAT21, or search Features.</value>
   </data>
-  <data name="ChartReference_FeatureCount" xml:space="preserve">
+  <data name="ChartReference_FeatureCount_one" xml:space="preserve">
+    <value>{0} feature type</value>
+    <comment>Footer of the Chart reference list; {0} is a count</comment>
+  </data>
+  <data name="ChartReference_FeatureCount_other" xml:space="preserve">
     <value>{0} feature types</value>
     <comment>Footer of the Chart reference list; {0} is a count</comment>
   </data>
-  <data name="ChartReference_SymbolCount" xml:space="preserve">
+  <data name="ChartReference_SymbolCount_one" xml:space="preserve">
+    <value>{0} symbol, line style or fill</value>
+    <comment>Footer of the Chart reference list; {0} is a count</comment>
+  </data>
+  <data name="ChartReference_SymbolCount_other" xml:space="preserve">
     <value>{0} symbols, line styles and fills</value>
     <comment>Footer of the Chart reference list; {0} is a count</comment>
   </data>
-  <data name="ChartReference_MatchCount" xml:space="preserve">
-    <value>{0} matches</value>
+  <data name="ChartReference_MatchCount_one" xml:space="preserve">
+    <value>{0} match</value>
     <comment>Footer of the Chart reference list while searching; {0} is a count</comment>
   </data>
-  <data name="ChartReference_MatchCountOne" xml:space="preserve">
-    <value>{0} match</value>
-    <comment>Footer of the Chart reference list while searching, when one entry matches; {0} is the count, 1</comment>
-  </data>
-  <data name="ChartReference_FeatureCountOne" xml:space="preserve">
-    <value>{0} feature type</value>
-    <comment>Footer of the Chart reference list when it shows one feature type; {0} is the count, 1</comment>
-  </data>
-  <data name="ChartReference_SymbolCountOne" xml:space="preserve">
-    <value>{0} symbol, line style or fill</value>
-    <comment>Footer of the Chart reference list when it shows one portrayal item; {0} is the count, 1</comment>
+  <data name="ChartReference_MatchCount_other" xml:space="preserve">
+    <value>{0} matches</value>
+    <comment>Footer of the Chart reference list while searching; {0} is a count</comment>
   </data>
   <data name="ChartReference_NoSection" xml:space="preserve">
     <value>No Chart 1 section</value>
@@ -11129,7 +11456,10 @@
     <value>Always</value>
     <comment>A symbol drawn without conditions</comment>
   </data>
-  <data name="ChartReference_MoreCases" xml:space="preserve">
+  <data name="ChartReference_MoreCases_one" xml:space="preserve">
+    <value>and {0} more case</value>
+  </data>
+  <data name="ChartReference_MoreCases_other" xml:space="preserve">
     <value>and {0} more cases</value>
   </data>
   <data name="ChartReference_ViaRule" xml:space="preserve">
@@ -11137,9 +11467,6 @@
   </data>
   <data name="ChartReference_DefaultSymbolNote" xml:space="preserve">
     <value>The catalogue's fallback symbol, drawn when nothing else fits</value>
-  </data>
-  <data name="ChartReference_FamilyNote" xml:space="preserve">
-    <value>A family of {0} symbols the rule assembles from numbers</value>
   </data>
   <data name="ChartReference_UnreachedNote" xml:space="preserve">
     <value>No portrayal rule draws this symbol.</value>
@@ -11333,13 +11660,13 @@
     <value>In view</value>
     <comment>Heading of the count drawn in the map view</comment>
   </data>
-  <data name="Reference_InViewCount" xml:space="preserve">
+  <data name="Reference_InViewCount_one" xml:space="preserve">
     <value>{0} in view</value>
     <comment>{0} is how many features are drawn in the map view</comment>
   </data>
-  <data name="Reference_InViewOne" xml:space="preserve">
-    <value>1 in view</value>
-    <comment>One feature drawn in the map view</comment>
+  <data name="Reference_InViewCount_other" xml:space="preserve">
+    <value>{0} in view</value>
+    <comment>{0} is how many features are drawn in the map view</comment>
   </data>
   <data name="Reference_NoneInView" xml:space="preserve">
     <value>None in view</value>
@@ -11365,7 +11692,11 @@
     <value>Working out variants…</value>
     <comment>Quiet note while the feature type's rule is probed in the background</comment>
   </data>
-  <data name="Reference_Variants_Partial" xml:space="preserve">
+  <data name="Reference_Variants_Partial_one" xml:space="preserve">
+    <value>Partial: the first {0} combination</value>
+    <comment>Note under a variant table whose probe hit its cap; {0} is the cap, such as 512</comment>
+  </data>
+  <data name="Reference_Variants_Partial_other" xml:space="preserve">
     <value>Partial: the first {0} combinations</value>
     <comment>Note under a variant table whose probe hit its cap; {0} is the cap, such as 512</comment>
   </data>
@@ -11573,7 +11904,11 @@
     <value>Show all ({0})</value>
     <comment>Shows every before/after pair of a feature type; {0} is how many</comment>
   </data>
-  <data name="Reference_ShowAllPairsName" xml:space="preserve">
+  <data name="Reference_ShowAllPairsName_one" xml:space="preserve">
+    <value>Show {0} pair for {1}</value>
+    <comment>Accessible name of Show all; {0} how many, {1} the feature type</comment>
+  </data>
+  <data name="Reference_ShowAllPairsName_other" xml:space="preserve">
     <value>Show all {0} pairs for {1}</value>
     <comment>Accessible name of Show all; {0} how many, {1} the feature type</comment>
   </data>
@@ -11738,10 +12073,10 @@
   <data name="Catalogues_Tag_Missing" xml:space="preserve">
     <value>Missing</value>
   </data>
-  <data name="Catalogues_Tag_ProblemOne" xml:space="preserve">
-    <value>1 problem</value>
+  <data name="Catalogues_Tag_Problems_one" xml:space="preserve">
+    <value>{0} problem</value>
   </data>
-  <data name="Catalogues_Tag_ProblemMany" xml:space="preserve">
+  <data name="Catalogues_Tag_Problems_other" xml:space="preserve">
     <value>{0} problems</value>
   </data>
   <data name="Catalogues_Row_FeatureFormat" xml:space="preserve">
@@ -11782,10 +12117,10 @@
   <data name="Catalogues_Details_LoadedNone" xml:space="preserve">
     <value>No datasets loaded</value>
   </data>
-  <data name="Catalogues_Details_LoadedOne" xml:space="preserve">
-    <value>1 dataset loaded</value>
+  <data name="Catalogues_Details_Loaded_one" xml:space="preserve">
+    <value>{0} dataset loaded</value>
   </data>
-  <data name="Catalogues_Details_LoadedMany" xml:space="preserve">
+  <data name="Catalogues_Details_Loaded_other" xml:space="preserve">
     <value>{0} datasets loaded</value>
   </data>
   <data name="Catalogues_Details_DrawnWithCustom" xml:space="preserve">
@@ -11908,10 +12243,10 @@
   <data name="Catalogues_Toast_FailedFormat" xml:space="preserve">
     <value>{0}'s {1} catalogue didn't load: {2}</value>
   </data>
-  <data name="Catalogues_Toast_RedrawnOne" xml:space="preserve">
-    <value>1 dataset redrawn.</value>
+  <data name="Catalogues_Toast_Redrawn_one" xml:space="preserve">
+    <value>{0} dataset redrawn.</value>
   </data>
-  <data name="Catalogues_Toast_RedrawnMany" xml:space="preserve">
+  <data name="Catalogues_Toast_Redrawn_other" xml:space="preserve">
     <value>{0} datasets redrawn.</value>
   </data>
   <data name="Catalogues_Undo" xml:space="preserve">
@@ -11945,10 +12280,10 @@
   <data name="Catalogues_Sheet_RedrawsNone" xml:space="preserve">
     <value>No loaded datasets</value>
   </data>
-  <data name="Catalogues_Sheet_RedrawsOne" xml:space="preserve">
-    <value>1 loaded {0} dataset</value>
+  <data name="Catalogues_Sheet_Redraws_one" xml:space="preserve">
+    <value>{0} loaded {1} dataset</value>
   </data>
-  <data name="Catalogues_Sheet_RedrawsMany" xml:space="preserve">
+  <data name="Catalogues_Sheet_Redraws_other" xml:space="preserve">
     <value>{0} loaded {1} datasets</value>
   </data>
   <data name="Catalogues_Sheet_CommandLineWins" xml:space="preserve">
@@ -11978,10 +12313,10 @@
   <data name="FilePicker_CatalogueType" xml:space="preserve">
     <value>Catalogues (XML, ZIP)</value>
   </data>
-  <data name="Catalogues_BadgeOne" xml:space="preserve">
-    <value>1 catalogue problem</value>
+  <data name="Catalogues_Badge_one" xml:space="preserve">
+    <value>{0} catalogue problem</value>
   </data>
-  <data name="Catalogues_BadgeMany" xml:space="preserve">
+  <data name="Catalogues_Badge_other" xml:space="preserve">
     <value>{0} catalogue problems</value>
   </data>
   <data name="Catalogues_Toast_FeatureFormat" xml:space="preserve">
@@ -12121,7 +12456,10 @@
   <data name="Keys_AddSchemeAdmin_Intro" xml:space="preserve">
     <value>Exchange sets signed under this root will show as verified. Before you add it, check its SHA-256 against the one the scheme administrator publishes.</value>
   </data>
-  <data name="Keys_AddSchemeAdmin_BundleFormat" xml:space="preserve">
+  <data name="Keys_AddSchemeAdmin_Bundle_one" xml:space="preserve">
+    <value>This file holds {0} root.</value>
+  </data>
+  <data name="Keys_AddSchemeAdmin_Bundle_other" xml:space="preserve">
     <value>This file holds {0} roots. Each is added separately.</value>
   </data>
   <data name="Keys_AddSchemeAdmin_Name_Help" xml:space="preserve">
@@ -12130,7 +12468,10 @@
   <data name="Keys_AddSchemeAdmin_Add" xml:space="preserve">
     <value>Add scheme administrator</value>
   </data>
-  <data name="Keys_AddSchemeAdmin_AddBundleFormat" xml:space="preserve">
+  <data name="Keys_AddSchemeAdmin_AddBundle_one" xml:space="preserve">
+    <value>Add {0} root</value>
+  </data>
+  <data name="Keys_AddSchemeAdmin_AddBundle_other" xml:space="preserve">
     <value>Add {0} roots</value>
   </data>
   <data name="Keys_Copy" xml:space="preserve">
@@ -12266,8 +12607,12 @@
     <value>Rename {0}</value>
     <comment>Pane header: the name editor's accessible name and the title's tooltip; {0} is "Map 2" (D19)</comment>
   </data>
-  <data name="SplitMap_DatasetCountFormat" xml:space="preserve">
-    <value>{0} of {1} datasets</value>
+  <data name="SplitMap_DatasetCount_one" xml:space="preserve">
+    <value>{1} of {0} dataset</value>
+    <comment>Pane header: how many loaded datasets this pane's map shows; opens the pane's checklist (split map step 2 §2.6, D18)</comment>
+  </data>
+  <data name="SplitMap_DatasetCount_other" xml:space="preserve">
+    <value>{1} of {0} datasets</value>
     <comment>Pane header: how many loaded datasets this pane's map shows; opens the pane's checklist (split map step 2 §2.6, D18)</comment>
   </data>
   <data name="SplitMap_DatasetChecklistToolTipFormat" xml:space="preserve">
@@ -12530,13 +12875,13 @@
     <value>In use</value>
     <comment>Edition group field: which editions draw the loaded datasets</comment>
   </data>
-  <data name="Catalogues_InUse_OneFormat" xml:space="preserve">
-    <value>{0} for 1 dataset</value>
-    <comment>In use field; {0} = version</comment>
+  <data name="Catalogues_InUse_one" xml:space="preserve">
+    <value>{1} for {0} dataset</value>
+    <comment>In use field; {1} = version, {0} = count</comment>
   </data>
-  <data name="Catalogues_InUse_ManyFormat" xml:space="preserve">
-    <value>{0} for {1} datasets</value>
-    <comment>In use field; {0} = version, {1} = count</comment>
+  <data name="Catalogues_InUse_other" xml:space="preserve">
+    <value>{1} for {0} datasets</value>
+    <comment>In use field; {1} = version, {0} = count</comment>
   </data>
   <data name="Catalogues_InUse_ConvertedFormat" xml:space="preserve">
     <value>{0} converted from {1}</value>
@@ -12622,13 +12967,13 @@
     <value>Translated to {1} when it loaded and drawn with {1} {2}, the latest edition. The Edition setting in Catalogues doesn't change {0} charts.</value>
     <comment>Dataset subtitle tooltip for an S-57 cell; {0} = S-57, {1} = S-101, {2} = edition</comment>
   </data>
-  <data name="Tooltip_Edition_DroppedOne" xml:space="preserve">
-    <value>1 value that {0} no longer has is left out.</value>
-    <comment>After the converted-chart tooltip and the inspector's Converted from line; {0} = edition that draws</comment>
+  <data name="Tooltip_Edition_Dropped_one" xml:space="preserve">
+    <value>{0} value that {1} no longer has is left out.</value>
+    <comment>After the converted-chart tooltip and the inspector's Converted from line; {1} = edition that draws, {0} = count</comment>
   </data>
-  <data name="Tooltip_Edition_DroppedManyFormat" xml:space="preserve">
-    <value>{1} values that {0} no longer has are left out.</value>
-    <comment>After the converted-chart tooltip and the inspector's Converted from line; {0} = edition that draws, {1} = count</comment>
+  <data name="Tooltip_Edition_Dropped_other" xml:space="preserve">
+    <value>{0} values that {1} no longer has are left out.</value>
+    <comment>After the converted-chart tooltip and the inspector's Converted from line; {1} = edition that draws, {0} = count</comment>
   </data>
   <data name="Tooltip_Edition_OlderFormat" xml:space="preserve">
     <value>Made for {0} {1} but drawn with {2}, as set in Catalogues. Features new in {1} are drawn with the default symbol, and values new in {1} aren't shown.</value>
@@ -12690,9 +13035,13 @@
   <data name="Label_ValidationSearch" xml:space="preserve">
     <value>Filter findings</value>
   </data>
-  <data name="Validation_ShowingFormat" xml:space="preserve">
-    <value>Showing {0} of {1} kinds, {2} of {3} findings</value>
-    <comment>{0} and {1} count kinds of finding (groups), {2} and {3} findings.</comment>
+  <data name="Validation_Showing_one" xml:space="preserve">
+    <value>Showing kinds: {1} of {2} · {3} of {0} finding</value>
+    <comment>{1} and {2} count kinds of finding (groups), {3} and {0} findings.</comment>
+  </data>
+  <data name="Validation_Showing_other" xml:space="preserve">
+    <value>Showing kinds: {1} of {2} · {3} of {0} findings</value>
+    <comment>{1} and {2} count kinds of finding (groups), {3} and {0} findings.</comment>
   </data>
   <data name="Validation_ClearFilters" xml:space="preserve">
     <value>Clear filters</value>
@@ -12791,7 +13140,10 @@
     <value>{0} · {1}</value>
     <comment>{0} is a severity, {1} a rule id.</comment>
   </data>
-  <data name="Validation_FindingCountFormat" xml:space="preserve">
+  <data name="Validation_FindingCount_one" xml:space="preserve">
+    <value>{0} finding</value>
+  </data>
+  <data name="Validation_FindingCount_other" xml:space="preserve">
     <value>{0} findings</value>
   </data>
   <data name="Validation_Severity_Expected" xml:space="preserve">
@@ -12812,34 +13164,34 @@
   <data name="Validation_SeverityWord_Expected" xml:space="preserve">
     <value>expected</value>
   </data>
-  <data name="Validation_Count_Critical_One" xml:space="preserve">
-    <value>1 critical</value>
-  </data>
-  <data name="Validation_Count_CriticalFormat" xml:space="preserve">
+  <data name="Validation_Count_Critical_one" xml:space="preserve">
     <value>{0} critical</value>
   </data>
-  <data name="Validation_Count_Error_One" xml:space="preserve">
-    <value>1 error</value>
+  <data name="Validation_Count_Critical_other" xml:space="preserve">
+    <value>{0} critical</value>
   </data>
-  <data name="Validation_Count_ErrorFormat" xml:space="preserve">
+  <data name="Validation_Count_Error_one" xml:space="preserve">
+    <value>{0} error</value>
+  </data>
+  <data name="Validation_Count_Error_other" xml:space="preserve">
     <value>{0} errors</value>
   </data>
-  <data name="Validation_Count_Warning_One" xml:space="preserve">
-    <value>1 warning</value>
+  <data name="Validation_Count_Warning_one" xml:space="preserve">
+    <value>{0} warning</value>
   </data>
-  <data name="Validation_Count_WarningFormat" xml:space="preserve">
+  <data name="Validation_Count_Warning_other" xml:space="preserve">
     <value>{0} warnings</value>
   </data>
-  <data name="Validation_Count_Info_One" xml:space="preserve">
-    <value>1 info</value>
-  </data>
-  <data name="Validation_Count_InfoFormat" xml:space="preserve">
+  <data name="Validation_Count_Info_one" xml:space="preserve">
     <value>{0} info</value>
   </data>
-  <data name="Validation_Count_Expected_One" xml:space="preserve">
-    <value>1 expected</value>
+  <data name="Validation_Count_Info_other" xml:space="preserve">
+    <value>{0} info</value>
   </data>
-  <data name="Validation_Count_ExpectedFormat" xml:space="preserve">
+  <data name="Validation_Count_Expected_one" xml:space="preserve">
+    <value>{0} expected</value>
+  </data>
+  <data name="Validation_Count_Expected_other" xml:space="preserve">
     <value>{0} expected</value>
   </data>
   <data name="Validation_ListSeparator" xml:space="preserve">
@@ -12854,13 +13206,21 @@
     <value>{0}, {1}</value>
     <comment>{0} is a severity, {1} its count.</comment>
   </data>
-  <data name="Label_ValidationGroupFormat" xml:space="preserve">
-    <value>{0}, {1}, {2}, {3} findings</value>
-    <comment>{0} severity, {1} title, {2} class and attribute, {3} count.</comment>
+  <data name="Label_ValidationGroup_one" xml:space="preserve">
+    <value>{1}, {2}, {3}, {0} finding</value>
+    <comment>{1} severity, {2} title, {3} class and attribute, {0} count.</comment>
   </data>
-  <data name="Label_ValidationGroupNoClassFormat" xml:space="preserve">
-    <value>{0}, {1}, {2} findings</value>
-    <comment>{0} severity, {1} title, {2} count.</comment>
+  <data name="Label_ValidationGroup_other" xml:space="preserve">
+    <value>{1}, {2}, {3}, {0} findings</value>
+    <comment>{1} severity, {2} title, {3} class and attribute, {0} count.</comment>
+  </data>
+  <data name="Label_ValidationGroupNoClass_one" xml:space="preserve">
+    <value>{1}, {2}, {0} finding</value>
+    <comment>{1} severity, {2} title, {0} count.</comment>
+  </data>
+  <data name="Label_ValidationGroupNoClass_other" xml:space="preserve">
+    <value>{1}, {2}, {0} findings</value>
+    <comment>{1} severity, {2} title, {0} count.</comment>
   </data>
   <data name="Label_ValidationFindingFormat" xml:space="preserve">
     <value>{0}, {1}</value>
@@ -12914,10 +13274,10 @@
   <data name="Addins_EmptyTextFormat" xml:space="preserve">
     <value>Place each add-in in its own subfolder with an addin.json manifest under {0}, then click Refresh.</value>
   </data>
-  <data name="Addins_NeedsReviewStatusOne" xml:space="preserve">
-    <value>1 needs review</value>
+  <data name="Addins_NeedsReviewStatus_one" xml:space="preserve">
+    <value>{0} needs review</value>
   </data>
-  <data name="Addins_NeedsReviewStatusFormat" xml:space="preserve">
+  <data name="Addins_NeedsReviewStatus_other" xml:space="preserve">
     <value>{0} need review</value>
   </data>
   <data name="Addins_Capability_AisProviderV1" xml:space="preserve">
@@ -14045,6 +14405,24 @@ Click to open Own ship.</value>
   <data name="PositionInputs_NoNewAddinsFormat" xml:space="preserve">
     <value>No new position add-ins found in {0}.</value>
   </data>
+  <data name="InputKind_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="InputKind_Replayed" xml:space="preserve">
+    <value>Recording</value>
+  </data>
+  <data name="AisInputs_SimulatedText" xml:space="preserve">
+    <value>Simulated: its vessels are made up</value>
+  </data>
+  <data name="AisInputs_ReplayedText" xml:space="preserve">
+    <value>Recording: its vessels were there earlier, not now</value>
+  </data>
+  <data name="PositionInputs_SimulatedText" xml:space="preserve">
+    <value>Simulated: its position is made up</value>
+  </data>
+  <data name="PositionInputs_ReplayedText" xml:space="preserve">
+    <value>Recording: its position was measured earlier, not now</value>
+  </data>
   <data name="PositionInputs_ActiveBadge" xml:space="preserve">
     <value>Active</value>
   </data>
@@ -14153,7 +14531,10 @@ Click to open Own ship.</value>
   <data name="OwnShipPanel_AccuracyMetresWholeFormat" xml:space="preserve">
     <value>±{0:0} m</value>
   </data>
-  <data name="OwnShipPanel_SatellitesFormat" xml:space="preserve">
+  <data name="OwnShipPanel_Satellites_one" xml:space="preserve">
+    <value>{0} sat</value>
+  </data>
+  <data name="OwnShipPanel_Satellites_other" xml:space="preserve">
     <value>{0} sats</value>
   </data>
   <data name="OwnShipPanel_HdopFormat" xml:space="preserve">
@@ -14311,10 +14692,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Traffic_NewFirstFormat" xml:space="preserve">
     <value>{0} new · {1}</value>
   </data>
-  <data name="Traffic_EncounterOne" xml:space="preserve">
-    <value>1 encounter</value>
+  <data name="Traffic_Encounters_one" xml:space="preserve">
+    <value>{0} encounter</value>
   </data>
-  <data name="Traffic_EncountersFormat" xml:space="preserve">
+  <data name="Traffic_Encounters_other" xml:space="preserve">
     <value>{0} encounters</value>
   </data>
   <data name="Traffic_OwnShipCountFormat" xml:space="preserve">
@@ -14347,10 +14728,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Watch_PairSpokenFormat" xml:space="preserve">
     <value>{0} and {1}</value>
   </data>
-  <data name="Watch_BadgeOne" xml:space="preserve">
-    <value>1 new encounter</value>
+  <data name="Watch_Badge_one" xml:space="preserve">
+    <value>{0} new encounter</value>
   </data>
-  <data name="Watch_BadgeFormat" xml:space="preserve">
+  <data name="Watch_Badge_other" xml:space="preserve">
     <value>{0} new encounters</value>
   </data>
   <data name="Watch_Geometry_HeadOn" xml:space="preserve">
@@ -14386,17 +14767,17 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Watch_Encounters_NotWatchingTitle" xml:space="preserve">
     <value>Not watching</value>
   </data>
-  <data name="Watch_Encounters_MovingOne" xml:space="preserve">
-    <value>1 moving vessel</value>
+  <data name="Watch_Encounters_Checking_one" xml:space="preserve">
+    <value>Checking {0} moving vessel in {1} against {2}.</value>
   </data>
-  <data name="Watch_Encounters_MovingFormat" xml:space="preserve">
-    <value>{0} moving vessels</value>
+  <data name="Watch_Encounters_Checking_other" xml:space="preserve">
+    <value>Checking {0} moving vessels in {1} against {2}.</value>
   </data>
-  <data name="Watch_Encounters_CheckingFormat" xml:space="preserve">
-    <value>Checking {0} in {1} against {2}.</value>
+  <data name="Watch_Encounters_CheckingSeveral_one" xml:space="preserve">
+    <value>Checking {0} moving vessel in your sectors against each area’s limits.</value>
   </data>
-  <data name="Watch_Encounters_CheckingSeveralFormat" xml:space="preserve">
-    <value>Checking {0} in your sectors against each area’s limits.</value>
+  <data name="Watch_Encounters_CheckingSeveral_other" xml:space="preserve">
+    <value>Checking {0} moving vessels in your sectors against each area’s limits.</value>
   </data>
   <data name="Watch_Encounters_OthersCountFormat" xml:space="preserve">
     <value>{0} · not counted</value>
@@ -14437,10 +14818,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_Watch_ShowEncounter" xml:space="preserve">
     <value>Centre the map on the predicted closest approach.</value>
   </data>
-  <data name="Watch_QuietPairOne" xml:space="preserve">
-    <value>1 quiet pair</value>
+  <data name="Watch_QuietPairs_one" xml:space="preserve">
+    <value>{0} quiet pair</value>
   </data>
-  <data name="Watch_QuietPairsFormat" xml:space="preserve">
+  <data name="Watch_QuietPairs_other" xml:space="preserve">
     <value>{0} quiet pairs</value>
   </data>
   <data name="Watch_QuietPairs_Show" xml:space="preserve">
@@ -14479,20 +14860,20 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_Watch_QuietServicePairs" xml:space="preserve">
     <value>Don’t alert when one is close to a vessel of another type (AIS ship types 31, 32, 50, 52 and 53). Two of them close to each other still alert.</value>
   </data>
-  <data name="Watch_Reports_EmptyBodyFormat" xml:space="preserve">
-    <value>{0} in {1}. A vessel that crosses one appears here until you answer.</value>
+  <data name="Watch_Reports_EmptyBody_one" xml:space="preserve">
+    <value>{0} reporting line in {1}. A vessel that crosses it appears here until you answer.</value>
   </data>
-  <data name="Watch_Reports_EmptyBodySeveralFormat" xml:space="preserve">
-    <value>{0} in your areas. A vessel that crosses one appears here until you answer.</value>
+  <data name="Watch_Reports_EmptyBody_other" xml:space="preserve">
+    <value>{0} reporting lines in {1}. A vessel that crosses one appears here until you answer.</value>
+  </data>
+  <data name="Watch_Reports_EmptyBodySeveral_one" xml:space="preserve">
+    <value>{0} reporting line in your areas. A vessel that crosses it appears here until you answer.</value>
+  </data>
+  <data name="Watch_Reports_EmptyBodySeveral_other" xml:space="preserve">
+    <value>{0} reporting lines in your areas. A vessel that crosses one appears here until you answer.</value>
   </data>
   <data name="Watch_Reports_NoLines" xml:space="preserve">
     <value>Your areas have no reporting lines. Add them in the Areas tab.</value>
-  </data>
-  <data name="Watch_LineOne" xml:space="preserve">
-    <value>1 reporting line</value>
-  </data>
-  <data name="Watch_LinesFormat" xml:space="preserve">
-    <value>{0} reporting lines</value>
   </data>
   <data name="Watch_DueHeader" xml:space="preserve">
     <value>DUE</value>
@@ -14509,10 +14890,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_Watch_ExportLog" xml:space="preserve">
     <value>Save the whole traffic log as a CSV file</value>
   </data>
-  <data name="Watch_Log_NoteOne" xml:space="preserve">
-    <value>1 entry. Kept until SoundCharts closes.</value>
+  <data name="Watch_Log_Note_one" xml:space="preserve">
+    <value>{0} entry. Kept until SoundCharts closes.</value>
   </data>
-  <data name="Watch_Log_NoteFormat" xml:space="preserve">
+  <data name="Watch_Log_Note_other" xml:space="preserve">
     <value>{0} entries. Kept until SoundCharts closes.</value>
   </data>
   <data name="Watch_Log_ExportedTitle" xml:space="preserve">
@@ -14581,10 +14962,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Label_Watch_OtherReports" xml:space="preserve">
     <value>Reports in other sectors</value>
   </data>
-  <data name="Watch_ReportOverdueOne" xml:space="preserve">
-    <value>1 report overdue</value>
+  <data name="Watch_ReportsOverdue_one" xml:space="preserve">
+    <value>{0} report overdue</value>
   </data>
-  <data name="Watch_ReportsOverdueFormat" xml:space="preserve">
+  <data name="Watch_ReportsOverdue_other" xml:space="preserve">
     <value>{0} reports overdue</value>
   </data>
   <data name="Watch_Map_OverdueFormat" xml:space="preserve">
@@ -14671,10 +15052,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Watch_FindLines_None" xml:space="preserve">
     <value>No other calling-in points in the loaded charts.</value>
   </data>
-  <data name="Watch_FindLines_One" xml:space="preserve">
-    <value>1 reporting line added.</value>
+  <data name="Watch_FindLines_Added_one" xml:space="preserve">
+    <value>{0} reporting line added.</value>
   </data>
-  <data name="Watch_FindLines_AddedFormat" xml:space="preserve">
+  <data name="Watch_FindLines_Added_other" xml:space="preserve">
     <value>{0} reporting lines added.</value>
   </data>
   <data name="Label_Watch_LineName" xml:space="preserve">
@@ -14896,10 +15277,16 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="AnchorAlert_LostDetailFormat" xml:space="preserve">
     <value>Last seen {0} outside its swing circle, in {1}.</value>
   </data>
-  <data name="AnchorAlert_SeveralTitleFormat" xml:space="preserve">
+  <data name="AnchorAlert_SeveralTitle_one" xml:space="preserve">
+    <value>{0} anchor alert</value>
+  </data>
+  <data name="AnchorAlert_SeveralTitle_other" xml:space="preserve">
     <value>{0} anchor alerts</value>
   </data>
-  <data name="AnchorAlert_MixedTitleFormat" xml:space="preserve">
+  <data name="AnchorAlert_MixedTitle_one" xml:space="preserve">
+    <value>{0} traffic alert</value>
+  </data>
+  <data name="AnchorAlert_MixedTitle_other" xml:space="preserve">
     <value>{0} traffic alerts</value>
   </data>
   <data name="AnchorAlert_DraggingFirst" xml:space="preserve">
@@ -14908,7 +15295,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="AnchorAlert_CloseApproachesFirst" xml:space="preserve">
     <value>Close approaches first.</value>
   </data>
-  <data name="AnchorAlert_AnnounceSeveralFormat" xml:space="preserve">
+  <data name="AnchorAlert_AnnounceSeveral_one" xml:space="preserve">
+    <value>{0} new traffic alert. {1}</value>
+  </data>
+  <data name="AnchorAlert_AnnounceSeveral_other" xml:space="preserve">
     <value>{0} new traffic alerts. {1}</value>
   </data>
   <data name="Traffic_DraggingFormat" xml:space="preserve">
@@ -14920,10 +15310,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Watch_NoWarningsInArea" xml:space="preserve">
     <value>No navigational warnings in force here</value>
   </data>
-  <data name="Watch_OneWarningInArea" xml:space="preserve">
-    <value>1 navigational warning in force here</value>
+  <data name="Watch_WarningsInArea_one" xml:space="preserve">
+    <value>{0} navigational warning in force here</value>
   </data>
-  <data name="Watch_WarningsInAreaFormat" xml:space="preserve">
+  <data name="Watch_WarningsInArea_other" xml:space="preserve">
     <value>{0} navigational warnings in force here</value>
   </data>
   <data name="Label_Watch_ShowWarningsFormat" xml:space="preserve">
@@ -15008,7 +15398,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>unknown</value>
   </data>
   <data name="CrossSection_NeedMetFormat" xml:space="preserve">
-    <value>of the line is {0} deep or more</value>
+    <value>Width that is {0} deep or more</value>
   </data>
   <data name="CrossSection_NeedNotMetFormat" xml:space="preserve">
     <value>No part of the line is {0} deep. The deepest point is {1} short.</value>
@@ -16167,8 +16557,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Fleet_Toast_ExportedTitle" xml:space="preserve">
     <value>Fleet exported</value>
   </data>
-  <data name="Fleet_Toast_ImportedFormat" xml:space="preserve">
-    <value>Imported {0} fleet(s).</value>
+  <data name="Fleet_Toast_Imported_one" xml:space="preserve">
+    <value>Imported {0} fleet.</value>
+  </data>
+  <data name="Fleet_Toast_Imported_other" xml:space="preserve">
+    <value>Imported {0} fleets.</value>
   </data>
   <data name="Fleet_Toast_ImportedTitle" xml:space="preserve">
     <value>Fleet imported</value>
@@ -16362,10 +16755,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Voyage_Risk_Failed" xml:space="preserve">
     <value>Couldn't check the route ahead</value>
   </data>
-  <data name="Voyage_Risk_NewWarning" xml:space="preserve">
-    <value>1 new S-124 warning</value>
+  <data name="Voyage_Risk_NewWarnings_one" xml:space="preserve">
+    <value>{0} new S-124 warning</value>
   </data>
-  <data name="Voyage_Risk_NewWarningsFormat" xml:space="preserve">
+  <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
     <value>{0} new S-124 warnings</value>
   </data>
   <data name="Voyage_Risk_NewFormat" xml:space="preserve">
@@ -16458,11 +16851,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Keys_System_NotValid" xml:space="preserve">
     <value>Not valid</value>
   </data>
-  <data name="Keys_Permit_ProductFormat" xml:space="preserve">
-    <value>{0}: {1} datasets</value>
+  <data name="Keys_Permit_Product_one" xml:space="preserve">
+    <value>{1}: {0} dataset</value>
   </data>
-  <data name="Keys_Permit_ProductOneFormat" xml:space="preserve">
-    <value>{0}: {1} dataset</value>
+  <data name="Keys_Permit_Product_other" xml:space="preserve">
+    <value>{1}: {0} datasets</value>
   </data>
   <data name="Keys_Permit_IssuedFormat" xml:space="preserve">
     <value>issued {0}</value>
@@ -16497,10 +16890,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Keys_Permit_ExpiresToday" xml:space="preserve">
     <value>Expires today</value>
   </data>
-  <data name="Keys_Permit_ExpiresInOneDay" xml:space="preserve">
-    <value>Expires in 1 day</value>
+  <data name="Keys_Permit_ExpiresInDays_one" xml:space="preserve">
+    <value>Expires in {0} day</value>
   </data>
-  <data name="Keys_Permit_ExpiresInDaysFormat" xml:space="preserve">
+  <data name="Keys_Permit_ExpiresInDays_other" xml:space="preserve">
     <value>Expires in {0} days</value>
   </data>
   <data name="Keys_Permit_ExpiresSoonFormat" xml:space="preserve">
@@ -16674,17 +17067,20 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FilePicker_PermitType" xml:space="preserve">
     <value>S-100 permits</value>
   </data>
-  <data name="FleetAlert_AnnounceSeveralFormat" xml:space="preserve">
+  <data name="FleetAlert_AnnounceSeveral_one" xml:space="preserve">
+    <value>{0} new fleet alert. Most urgent: {1}. {2}</value>
+  </data>
+  <data name="FleetAlert_AnnounceSeveral_other" xml:space="preserve">
     <value>{0} new fleet alerts. Most urgent: {1}. {2}</value>
   </data>
   <data name="FleetAlert_AnnounceSingleFormat" xml:space="preserve">
     <value>{0}. {1}</value>
   </data>
-  <data name="FleetAlert_BadgeFormat" xml:space="preserve">
-    <value>{0} new fleet alerts</value>
+  <data name="FleetAlert_Badge_one" xml:space="preserve">
+    <value>{0} new fleet alert</value>
   </data>
-  <data name="FleetAlert_BadgeOne" xml:space="preserve">
-    <value>1 new fleet alert</value>
+  <data name="FleetAlert_Badge_other" xml:space="preserve">
+    <value>{0} new fleet alerts</value>
   </data>
   <data name="FleetAlert_Kind_DraftDiscrepancy" xml:space="preserve">
     <value>Draft discrepancy</value>
@@ -16719,7 +17115,10 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetAlert_MoreFormat" xml:space="preserve">
     <value>+{0} more in Vessels</value>
   </data>
-  <data name="FleetAlert_SeveralTitleFormat" xml:space="preserve">
+  <data name="FleetAlert_SeveralTitle_one" xml:space="preserve">
+    <value>{0} fleet alert</value>
+  </data>
+  <data name="FleetAlert_SeveralTitle_other" xml:space="preserve">
     <value>{0} fleet alerts</value>
   </data>
   <data name="FleetAlert_SingleTitleFormat" xml:space="preserve">
@@ -16972,16 +17371,16 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_State_Synced" xml:space="preserve">
     <value>Synced</value>
   </data>
-  <data name="FleetSources_CountOneFleet" xml:space="preserve">
-    <value>1 fleet</value>
+  <data name="FleetSources_CountFleets_one" xml:space="preserve">
+    <value>{0} fleet</value>
   </data>
-  <data name="FleetSources_CountFleetsFormat" xml:space="preserve">
+  <data name="FleetSources_CountFleets_other" xml:space="preserve">
     <value>{0} fleets</value>
   </data>
-  <data name="FleetSources_CountOneVessel" xml:space="preserve">
-    <value>1 vessel</value>
+  <data name="FleetSources_CountVessels_one" xml:space="preserve">
+    <value>{0} vessel</value>
   </data>
-  <data name="FleetSources_CountVesselsFormat" xml:space="preserve">
+  <data name="FleetSources_CountVessels_other" xml:space="preserve">
     <value>{0} vessels</value>
   </data>
   <data name="FleetSources_State_Error" xml:space="preserve">
@@ -17013,5 +17412,107 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="FleetSources_Error_Timeout" xml:space="preserve">
     <value>The endpoint did not answer in time.</value>
+  </data>
+  <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
+    <value>{0} on the track</value>
+    <comment>Title of a hazard finding. {0} is the kind of hazard, e.g. "Fishing facility".</comment>
+  </data>
+  <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
+    <value>{0} in the corridor</value>
+    <comment>Title of a hazard finding. {0} is the kind of hazard. The corridor is the area inside the cross-track limits.</comment>
+  </data>
+  <data name="RouteCheck_HazardNearRouteFormat" xml:space="preserve">
+    <value>{0} near the route</value>
+    <comment>Title of a hazard finding. {0} is the kind of hazard.</comment>
+  </data>
+  <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
+    <value>{0} over the track</value>
+    <comment>Title of a finding about a bridge or cable above the route. {0} is its kind.</comment>
+  </data>
+  <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">
+    <value>no deeper than safety contour {0}</value>
+    <comment>Why a danger is reported. {0} is a depth with its unit.</comment>
+  </data>
+  <data name="RouteArea_IucnCategoryFormat" xml:space="preserve">
+    <value>IUCN {0}</value>
+    <comment>Protected-area category of the International Union for Conservation of Nature. {0} is the category, e.g. "IV".</comment>
+  </data>
+  <data name="RouteArea_UnknownCodeFormat" xml:space="preserve">
+    <value>code {0}</value>
+    <comment>A restriction or category with no known name. {0} is its number.</comment>
+  </data>
+  <data name="RouteArea_KindOff" xml:space="preserve">
+    <value>Indication of some prohibited areas or areas with special conditions is Off</value>
+    <comment>Alert title from the S-101 alert catalogue: the mariner has turned off some kinds of area.</comment>
+  </data>
+  <data name="RouteArea_KindOffFormat" xml:space="preserve">
+    <value>{0} · {1} on the route</value>
+    <comment>{0} is the kind of area, {1} how many of them the route meets.</comment>
+  </data>
+  <data name="RouteCheck_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between several restrictions or categories in one line.</comment>
+  </data>
+  <data name="Findings_NoCurrentCoverage" xml:space="preserve">
+    <value>No current at the ETA</value>
+    <comment>Current is the movement of water. ETA is the estimated time of arrival.</comment>
+  </data>
+  <data name="Findings_SpeedOverGround" xml:space="preserve">
+    <value>speed taken as over the ground</value>
+    <comment>Why no current is applied: the planned speed is used as the speed over the ground.</comment>
+  </data>
+  <data name="RouteArea_AreaToBeAvoided" xml:space="preserve">
+    <value>area to be avoided</value>
+    <comment>An IMO routeing measure (ATBA). Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_ParticularlySensitiveSeaArea" xml:space="preserve">
+    <value>particularly sensitive sea area</value>
+    <comment>An IMO designation (PSSA). Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_OffshoreProductionArea" xml:space="preserve">
+    <value>offshore production area</value>
+    <comment>Oil, gas or wind farm area. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_UserAreaToBeAvoided" xml:space="preserve">
+    <value>user area to be avoided</value>
+    <comment>An area the mariner drew to stay out of. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_SeaplaneLandingArea" xml:space="preserve">
+    <value>seaplane landing area</value>
+    <comment>Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_MarineFarm" xml:space="preserve">
+    <value>marine farm</value>
+    <comment>Fish or shellfish farm at sea. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="RouteArea_SpecialConditions" xml:space="preserve">
+    <value>area with special conditions</value>
+    <comment>An area of no more specific kind. Lower case: used inside a sentence.</comment>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>Settings label: the language of the app's own text.</comment>
+  </data>
+  <data name="Settings_Language_Help" xml:space="preserve">
+    <value>The language of SoundCharts' own text. Chart text has its own list under Chart display, and numbers and dates follow your system.</value>
+    <comment>"Chart display" is the name of a settings page.</comment>
+  </data>
+  <data name="Settings_Language_SystemFormat" xml:space="preserve">
+    <value>Same as the system ({0})</value>
+    <comment>First choice in the language list: follow the operating system. {0} is the language that gives, in its own name.</comment>
+  </data>
+  <data name="Settings_Language_CommandLine" xml:space="preserve">
+    <value>Set on the command line for this session. Restart without --language or --pseudo-language to choose here.</value>
+    <comment>Keep --language and --pseudo-language as they are.</comment>
+  </data>
+  <data name="Settings_Language_RestartHint" xml:space="preserve">
+    <value>The language changes when SoundCharts restarts.</value>
+  </data>
+  <data name="Settings_Language_Restart" xml:space="preserve">
+    <value>Restart now</value>
+    <comment>Button.</comment>
+  </data>
+  <data name="Tooltip_LanguageRestart" xml:space="preserve">
+    <value>Close SoundCharts and open it again in the new language</value>
   </data>
 </root>

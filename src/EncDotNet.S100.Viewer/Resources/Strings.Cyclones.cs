@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The tropical cyclone strings in the Datasets panel and the Timeline (#1297).</summary>
@@ -10,6 +12,6 @@ internal static partial class Strings
     public static string LayerTime_BeyondForecast => Get(nameof(LayerTime_BeyondForecast));
     public static string LayerTime_BeforeTrack => Get(nameof(LayerTime_BeforeTrack));
     public static string TimelinePanel_GroupTropicalCyclones => Get(nameof(TimelinePanel_GroupTropicalCyclones));
-    public static string TimelinePanel_LaneCycloneTooltipFormat => Get(nameof(TimelinePanel_LaneCycloneTooltipFormat));
+    public static PluralText TimelinePanel_LaneCycloneTooltip => Plural(nameof(TimelinePanel_LaneCycloneTooltip));
     public static string Tooltip_TimelineLaneMarks => Get(nameof(Tooltip_TimelineLaneMarks));
 }

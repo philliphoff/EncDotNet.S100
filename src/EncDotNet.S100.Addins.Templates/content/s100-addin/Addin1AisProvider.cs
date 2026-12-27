@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Sdk;
 using EncDotNet.S100.Addins.Sdk.Ais;
 
 namespace Addin1;
@@ -9,6 +10,9 @@ namespace Addin1;
 /// </summary>
 public sealed class Addin1AisProvider : AisProvider<Addin1Options>
 {
+    // Remove this when the reports are real.
+    public override AddinSourceKind SourceKind => AddinSourceKind.Simulated;
+
     private const uint Mmsi = 366999001;
 
     protected override async Task RunAsync(IAisSession<Addin1Options> session, CancellationToken cancellationToken)

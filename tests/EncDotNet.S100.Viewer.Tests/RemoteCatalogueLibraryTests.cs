@@ -90,7 +90,7 @@ public sealed class RemoteCatalogueLibraryTests : IDisposable
 
         _downloader.Have("102US005MA1AB", 2);
         _downloader.RaiseChanged();
-        Assert.Contains("1 updates", source.StatusLine, StringComparison.Ordinal);
+        Assert.Contains("1 update", source.StatusLine, StringComparison.Ordinal);
         Assert.Equal(LibraryNodeStatusKind.Warning, source.StatusKind);
 
         // A one-source collection shows its source's line.
@@ -121,7 +121,7 @@ public sealed class RemoteCatalogueLibraryTests : IDisposable
         using var panel = await PanelAsync();
 
         Assert.True(panel.List.IsUpdateMode);
-        Assert.Equal("1 updates · " + LibraryItemViewModel.FormatBytes(3_000_000), panel.List.BulkSummary);
+        Assert.Equal("1 update · " + LibraryItemViewModel.FormatBytes(3_000_000), panel.List.BulkSummary);
         Assert.Equal("2 of 4 local · newer editions online", panel.List.BulkScope);
         Assert.Equal("Update 1", panel.List.DownloadListedText);
 

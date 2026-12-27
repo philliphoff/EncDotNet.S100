@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Viewer.Views;
 /// <remarks>
 /// The labelled width is measured while the labels show and kept until the
 /// tabs change, so the switch back is decided without showing the labels
-/// first. While compact the panel carries the <c>compact</c> class, which the
+/// first. While compact the tabs' <see cref="ItemsControl"/> has the <c>compact</c> class, which the
 /// <see cref="DockTabStrip"/> styles use to swap each label for its icon, and
 /// gives each tab its accessible name as tooltip.
 /// </remarks>
@@ -63,7 +63,9 @@ public sealed class DockTabStripPanel : Panel
             if (_isCompact == value)
                 return;
             SetAndRaise(IsCompactProperty, ref _isCompact, value);
-            Classes.Set("compact", value);
+            // On the list, not the panel: styles match a tab's logical
+            // ancestors, and its panel isn't one.
+            this.FindAncestorOfType<ItemsControl>()?.Classes.Set("compact", value);
             UpdateTooltips();
         }
     }
@@ -98,7 +100,16 @@ public sealed class DockTabStripPanel : Panel
             UpdateTooltips(); // tabs added while compact
         var size = MeasureRow(compact ? CompactSpacing : Spacing);
         if (!compact)
+        {
+            // The labels may have grown since: a tab was selected, or its
+            // text arrived after the first measure.
             _labelledWidth = size.Width;
+            if (_labelledWidth > availableSize.Width)
+            {
+                IsCompact = true;
+                size = MeasureRow(CompactSpacing);
+            }
+        }
         return size;
     }
 

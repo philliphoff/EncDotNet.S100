@@ -478,9 +478,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
     internal static string VerdictTitle(PassageCheckResult result) => result.Verdict switch
     {
         PassageVerdict.WaterLevelEndsBeforeArrival => Strings.Check_VerdictWaterLevelEnds,
-        PassageVerdict.BelowSetting => result.PlacesBelow == 1
-            ? Strings.Check_VerdictBelowOne
-            : string.Format(CultureInfo.CurrentCulture, Strings.Check_VerdictBelowFormat, result.PlacesBelow),
+        PassageVerdict.BelowSetting => Strings.Check_VerdictBelow.Format(result.PlacesBelow),
         PassageVerdict.IncompleteData => Strings.Check_VerdictIncomplete,
         PassageVerdict.MeetsSettingsTight => Strings.Check_VerdictTight,
         _ => Strings.Check_VerdictMeets,

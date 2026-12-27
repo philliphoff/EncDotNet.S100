@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using EncDotNet.S100.Viewer.Resources;
@@ -129,13 +128,10 @@ internal sealed class AmlProductRowViewModel : ViewModelBase
     /// <summary>"1 cell", "2 cells", or "Not loaded".</summary>
     public string CountText => !_state.IsLoaded
         ? Strings.AmlDisplay_NotLoaded
-        : string.Format(CultureInfo.CurrentCulture,
-            _state.CellCount == 1 ? Strings.AmlDisplay_CellCountOne : Strings.AmlDisplay_CellCountFormat,
-            _state.CellCount);
+        : Strings.AmlDisplay_CellCount.Format(_state.CellCount);
 
     /// <summary>The tooltip: what the switch does and how many cells the map shows now.</summary>
-    public string ToolTip => string.Format(CultureInfo.CurrentCulture, Strings.AmlDisplay_ProductToolTipFormat,
-        _state.Code, _state.Name, _state.ShownCount, _state.CellCount);
+    public string ToolTip => Strings.AmlDisplay_ProductToolTip.Format(_state.CellCount, _state.Code, _state.Name, _state.ShownCount);
 
     /// <summary>The product's switch.</summary>
     public bool IsVisible

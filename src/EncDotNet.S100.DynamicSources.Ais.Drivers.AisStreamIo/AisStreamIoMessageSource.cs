@@ -72,6 +72,7 @@ public sealed class AisStreamIoMessageSource : IAisMessageSource
         Metadata = new AisSourceMetadata
         {
             DisplayName = name,
+            Kind = DynamicSourceKind.Live,
             Description = $"AIS targets streamed live from {name}.",
         };
     }

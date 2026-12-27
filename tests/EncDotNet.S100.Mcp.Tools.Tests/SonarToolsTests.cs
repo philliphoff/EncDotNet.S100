@@ -239,7 +239,7 @@ public class SonarToolsTests
     public void A_recording_says_so_and_gives_the_water_level_time_it_was_recorded_at()
     {
         var sonar = Sonar(Catalog());
-        sonar.SourceKind = LiveSonarSourceKind.Replayed;
+        sonar.SourceKind = DynamicSourceKind.Replayed;
         sonar.RecordingTimeOffset = TimeSpan.FromDays(3);
 
         var sample = Sample(sonar, Shoal);

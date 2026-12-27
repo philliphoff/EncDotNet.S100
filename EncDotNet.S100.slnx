@@ -138,6 +138,7 @@
     <Project Path="tests/EncDotNet.S100.Tides.Tests/EncDotNet.S100.Tides.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Tides.Stations.Tests/EncDotNet.S100.Tides.Stations.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Tracking.Tests/EncDotNet.S100.Tracking.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.Translations.Tests/EncDotNet.S100.Translations.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Viewer.Tests/EncDotNet.S100.Viewer.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -149,6 +150,7 @@
     <Project Path="tools/EncDotNet.S100.PerfRunner/EncDotNet.S100.PerfRunner.csproj" />
     <Project Path="tools/EncDotNet.S100.Cli/EncDotNet.S100.Cli.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfReport/EncDotNet.S100.PerfReport.csproj" />
+    <Project Path="tools/EncDotNet.S100.Translations/EncDotNet.S100.Translations.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/EncDotNet.S100.Samples.Ais/EncDotNet.S100.Samples.Ais.csproj" />

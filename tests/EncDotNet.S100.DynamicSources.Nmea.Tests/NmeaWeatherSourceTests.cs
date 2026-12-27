@@ -398,6 +398,8 @@ public sealed class NmeaWeatherSourceTests : IAsyncLifetime
 
         public string Description => "flaky";
 
+        public bool IsLive => true;
+
         public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             if (Interlocked.Increment(ref _attempts) <= failures)

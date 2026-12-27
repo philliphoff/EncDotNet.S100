@@ -43,7 +43,7 @@ public sealed class NmeaLineSourceTests
     {
         // A stream that returns one byte per read, like a slow serial port.
         var bytes = Encoding.ASCII.GetBytes("$IIMTW,12.4,C*14\r\n$HEHDT,90.0,T*16\r\n");
-        var source = new NmeaStreamLineSource(_ => ValueTask.FromResult<Stream>(new TrickleStream(bytes)), "trickle");
+        var source = new NmeaStreamLineSource(_ => ValueTask.FromResult<Stream>(new TrickleStream(bytes)), "trickle", isLive: true);
 
         Assert.Equal(["$IIMTW,12.4,C*14", "$HEHDT,90.0,T*16"], await ReadAll(source));
     }

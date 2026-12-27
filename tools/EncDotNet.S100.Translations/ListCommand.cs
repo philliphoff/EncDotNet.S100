@@ -1,0 +1,87 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Spectre.Console.Cli;
+
+namespace EncDotNet.S100.Translations;
+
+/// <summary>An entry as the <c>list</c> command gives it.</summary>
+/// <param name="Table">The table, such as <c>Strings</c>.</param>
+/// <param name="Key">The resource name in the translated file.</param>
+/// <param name="State">How far it is.</param>
+/// <param name="Safety">Whether it must be approved before it is added.</param>
+/// <param name="English">The text to translate.</param>
+/// <param name="Comment">The note to translators, if there is one.</param>
+/// <param name="Translation">The translation there is, if there is one.</param>
+internal sealed record ListedEntry(
+    string Table, string Key, EntryState State, bool Safety, string English, string? Comment, string? Translation);
+
+/// <summary>The JSON of the <c>list</c> command.</summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    UseStringEnumConverter = true,
+    WriteIndented = true)]
+[JsonSerializable(typeof(IReadOnlyList<ListedEntry>))]
+internal sealed partial class ListJson : JsonSerializerContext
+{
+    private static ListJson? _readable;
+
+    /// <summary>JSON that keeps accents and arrows readable. It is written to files and terminals, never into HTML.</summary>
+    public static ListJson Readable
+        => _readable ??= new(new JsonSerializerOptions(Default.Options) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+}
+
+/// <summary>The <c>list</c> command: the entries of a language that need work.</summary>
+internal sealed class ListCommand : Command<ListCommand.Settings>
+{
+    /// <summary>The options.</summary>
+    internal sealed class Settings : LanguageSettings
+    {
+        [CommandOption("-s|--state <STATE>")]
+        [Description("Which entries: missing, outdated, machine or reviewed. Repeat it for more. Default: missing and outdated.")]
+        public EntryState[] States { get; set; } = [];
+
+        [CommandOption("--json")]
+        [Description("Write JSON, with the English text, the note to translators and the translation there is.")]
+        public bool Json { get; set; }
+    }
+
+    /// <inheritdoc />
+    public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    {
+        var states = settings.States is { Length: > 0 } chosen ? chosen : [EntryState.Missing, EntryState.Outdated];
+        var entries = Find(settings.Tables(), settings.Language, states);
+        if (settings.Json)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(entries, ListJson.Readable.IReadOnlyListListedEntry));
+            return 0;
+        }
+
+        foreach (var entry in entries)
+            Console.WriteLine($"{entry.State}\t{entry.Table}\t{entry.Key}\t{(entry.Safety ? "[safety] " : "")}{entry.English.ReplaceLineEndings(" ")}");
+        return 0;
+    }
+
+    /// <summary>Finds the entries of a language in some states.</summary>
+    /// <param name="tables">The tables.</param>
+    /// <param name="language">The language tag.</param>
+    /// <param name="states">The states.</param>
+    internal static IReadOnlyList<ListedEntry> Find(IReadOnlyList<ResourceTable> tables, string language, IReadOnlyCollection<EntryState> states)
+        =>
+        [
+            .. from table in tables
+               let file = table.Translations.GetValueOrDefault(language)
+               let check = TranslationCheck.Run(
+                   ResourceFile.Load(table.Path).Entries,
+                   file is null ? [] : ResourceFile.Load(file).Entries,
+                   CultureInfo.GetCultureInfo(language))
+               from entry in check.Entries
+               where states.Contains(entry.State)
+               select new ListedEntry(
+                   table.Name, entry.Source.Key, entry.State, entry.Source.IsSafety,
+                   entry.Source.English, entry.Source.Comment, entry.Translation?.Value),
+        ];
+}

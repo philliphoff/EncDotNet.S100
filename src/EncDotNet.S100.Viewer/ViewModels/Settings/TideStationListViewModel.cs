@@ -34,7 +34,7 @@ internal sealed class TideStationListViewModel : ViewModelBase
             if (_list.Activity == TideStationListActivity.Downloading)
             {
                 return _list.DownloadProgress is { TotalStations: > 0 } p
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.Tides_List_DownloadingProgressFormat, p.CompletedStations, p.TotalStations)
+                    ? Strings.Tides_List_DownloadingProgress.Format(p.TotalStations, p.CompletedStations)
                     : Strings.Tides_List_Downloading;
             }
 

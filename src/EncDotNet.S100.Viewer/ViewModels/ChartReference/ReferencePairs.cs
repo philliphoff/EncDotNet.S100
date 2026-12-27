@@ -104,7 +104,7 @@ internal sealed class ReferencePairGroup : ViewModelBase
     public string ShowAllLabel => string.Format(CultureInfo.CurrentCulture, Strings.Reference_ShowAll, Pairs.Count);
 
     /// <summary>"Show all 35 pairs for Lateral Beacon", the button's accessible name.</summary>
-    public string ShowAllName => string.Format(CultureInfo.CurrentCulture, Strings.Reference_ShowAllPairsName, Pairs.Count, Feature.Name);
+    public string ShowAllName => Strings.Reference_ShowAllPairsName.Format(Pairs.Count, Feature.Name);
 
     /// <summary>Shows every pair.</summary>
     public ICommand ShowAllCommand { get; }

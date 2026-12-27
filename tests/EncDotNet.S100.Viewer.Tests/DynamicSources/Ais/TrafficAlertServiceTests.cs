@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
@@ -422,7 +423,7 @@ public sealed class TrafficAlertServiceTests : IAsyncDisposable
 
     private sealed class FakeSource : IAisMessageSource, IAisSubscription
     {
-        public AisSourceMetadata Metadata { get; } = new() { DisplayName = "VHF" };
+        public AisSourceMetadata Metadata { get; } = new() { DisplayName = "VHF", Kind = DynamicSourceKind.Live };
 
         public AisSubscriptionRequest ActiveRequest { get; private set; } = new();
 

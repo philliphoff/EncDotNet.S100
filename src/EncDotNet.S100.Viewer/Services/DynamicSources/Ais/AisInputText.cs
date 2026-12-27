@@ -21,9 +21,7 @@ internal static class AisInputText
             case AisInputState.WaitingForZoom when AisInputService.SpanOf(input.Settings) is > 0 and var span:
                 return Format(Strings.AisInputs_State_WaitingForZoomFormat, span);
             case AisInputState.Receiving:
-                return input.Status.MessagesInLastMinute == 1
-                    ? Strings.AisInputs_State_ReceivingOne
-                    : Format(Strings.AisInputs_State_ReceivingFormat, input.Status.MessagesInLastMinute);
+                return Strings.AisInputs_State_ReceivingRate.Format(input.Status.MessagesInLastMinute);
             case AisInputState.Quiet when (input.Status.LastReceivedAt ?? input.ConnectedSince) is { } since:
                 return Format(Strings.AisInputs_State_QuietFormat, Duration(now - since));
             case AisInputState.Retrying:
@@ -33,7 +31,7 @@ internal static class AisInputText
             case AisInputState.Restarting when link.MaxRestartAttempts > 0:
                 return Format(Strings.AisInputs_State_RestartingFormat, link.RestartAttempt, link.MaxRestartAttempts);
             case AisInputState.Stopped when link.RestartAttempt > 1:
-                return Format(Strings.AisInputs_State_StoppedFormat, link.RestartAttempt);
+                return Strings.AisInputs_State_StoppedAfterRestarts.Format(link.RestartAttempt);
             default:
                 return Name(input.State);
         }
@@ -137,7 +135,7 @@ internal static class AisInputText
             return (Name(only.State), kind);
         }
 
-        var text = Format(Strings.AisInputs_Summary_ReceivingFormat, receiving, on.Length);
+        var text = Strings.AisInputs_Summary_Receiving.Format(on.Length, receiving);
         if (failing > 0)
         {
             text = Format(Strings.AisInputs_Summary_FailingFormat, text, failing);

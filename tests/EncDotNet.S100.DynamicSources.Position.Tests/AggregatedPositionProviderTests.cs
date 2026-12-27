@@ -5,6 +5,28 @@ namespace EncDotNet.S100.DynamicSources.Position.Tests;
 
 public sealed class AggregatedPositionProviderTests
 {
+    [Theory]
+    [InlineData(DynamicSourceKind.Live, PositionFixQuality.Autonomous, DynamicSourceKind.Live)]
+    [InlineData(DynamicSourceKind.Live, PositionFixQuality.Simulated, DynamicSourceKind.Simulated)]
+    [InlineData(DynamicSourceKind.Replayed, PositionFixQuality.Autonomous, DynamicSourceKind.Replayed)]
+    [InlineData(DynamicSourceKind.Replayed, PositionFixQuality.Simulated, DynamicSourceKind.Replayed)]
+    [InlineData(DynamicSourceKind.Simulated, PositionFixQuality.Autonomous, DynamicSourceKind.Simulated)]
+    public async Task Status_SaysWhetherTheFixesAreReal(DynamicSourceKind declared, PositionFixQuality quality, DynamicSourceKind expected)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero));
+        var source = new FakePositionSource("Input")
+        {
+            Metadata = new PositionSourceMetadata { DisplayName = "Input", Kind = declared },
+        };
+        await using var aggregate = new AggregatedPositionProvider(
+            [new PositionProviderEntry { ProviderId = "input", Source = source, Priority = 1 }], timeProvider: clock);
+        Assert.Equal(declared, Assert.Single(aggregate.ProviderStatuses).Kind);
+
+        source.EmitFix(MakeFix(50.8, -1.3, clock.GetUtcNow(), quality));
+
+        Assert.Equal(expected, Assert.Single(aggregate.ProviderStatuses).Kind);
+    }
+
     [Fact]
     public async Task HybridStandby_KeepsWakeOnFailoverDormantUntilPrimaryFailsThenReleasesAfterCooldown()
     {
@@ -214,6 +236,7 @@ public sealed class AggregatedPositionProviderTests
             Metadata = new PositionSourceMetadata
             {
                 DisplayName = displayName,
+                Kind = DynamicSourceKind.Live,
                 ProvidesPosition = providesPosition,
                 ProvidesHeading = providesHeading,
             };
@@ -226,7 +249,7 @@ public sealed class AggregatedPositionProviderTests
             _hasOneShotOverride = true;
         }
 
-        public PositionSourceMetadata Metadata { get; }
+        public PositionSourceMetadata Metadata { get; init; }
         public int SubscribeCount => Volatile.Read(ref _subscribeCount);
         public int DisposeCount => Volatile.Read(ref _disposeCount);
 

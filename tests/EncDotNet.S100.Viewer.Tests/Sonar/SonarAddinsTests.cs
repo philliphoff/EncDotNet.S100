@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.DynamicSources.Sonar;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Sonar;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -108,15 +108,15 @@ public sealed class SonarAddinsTests
 
         addins.SetSimulated(rig.State.Current.Inputs[1], true);
         Assert.Equal("1", Assert.Single(rig.State.Current.InputsOn).Id);
-        Assert.Equal(SonarSourceKind.Simulated, rig.State.Current.Inputs[1].SourceKind);
+        Assert.Equal(DynamicSourceKind.Simulated, rig.State.Current.Inputs[1].SourceKind);
         Assert.True(SonarConfiguration.From(rig.Settings.Sonar).Inputs[1].IsSimulated);
 
         // On its own it's used, and labelled.
         rig.State.Update(static c => c.WithInputOn(Id, true));
-        Assert.Equal((Id, SonarSourceKind.Simulated), (Assert.Single(rig.State.Current.InputsOn).Id, rig.State.Current.SourceKind));
+        Assert.Equal((Id, DynamicSourceKind.Simulated), (Assert.Single(rig.State.Current.InputsOn).Id, rig.State.Current.SourceKind));
 
         addins.SetSimulated(rig.State.Current.Inputs[1], false);
-        Assert.Equal((Id, SonarSourceKind.Live), (Assert.Single(rig.State.Current.InputsOn).Id, rig.State.Current.SourceKind));
+        Assert.Equal((Id, DynamicSourceKind.Live), (Assert.Single(rig.State.Current.InputsOn).Id, rig.State.Current.SourceKind));
     }
 
     [AvaloniaFact]

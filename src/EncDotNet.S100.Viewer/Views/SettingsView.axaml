@@ -57,8 +57,10 @@
             </Setter>
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Grid ColumnDefinitions="200,*">
+                    <Grid ColumnDefinitions="Auto,*">
                         <Border Grid.Column="0"
+                                MinWidth="200"
+                                MaxWidth="300"
                                 BorderBrush="{DynamicResource BorderColor}"
                                 BorderThickness="0,0,1,0"
                                 Padding="8,12">

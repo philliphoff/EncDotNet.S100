@@ -169,8 +169,8 @@ public class DatasetEntryValidationTests
         Assert.Equal(1, entry.ValidationExpectedCount);
         Assert.True(entry.BadgeIsCritical);
         Assert.False(entry.BadgeIsError);
-        Assert.Contains("1 critical", entry.ValidationCountsSummary);
-        Assert.Contains("1 expected", entry.ValidationCountsSummary);
+        Assert.Contains("critical: 1", entry.ValidationCountsSummary);
+        Assert.Contains("expected: 1", entry.ValidationCountsSummary);
     }
 
     [Fact]

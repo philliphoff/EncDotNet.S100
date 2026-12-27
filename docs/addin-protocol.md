@@ -142,6 +142,9 @@ call open; SoundCharts shows the status.
 - No positions are sent when `include_positions` is false, and no static data
   when `include_static` is false.
 - A heartbeat doesn't end the call.
+- `GetCapabilities` answers without options. `source_kind` says whether the
+  traffic is live, simulated or replayed, and SoundCharts asks before every
+  `Stream`. An add-in that doesn't set it is taken for live.
 
 ### position.provider.v1
 
@@ -156,6 +159,9 @@ call open; SoundCharts shows the status.
 - `update_request` and heartbeats don't end the call.
 - `GetCurrentPosition` answers with a fix, or ends with `UNIMPLEMENTED`; then
   SoundCharts subscribes and waits for the first fix instead.
+- `source_kind` in `GetCapabilities` works as in
+  [`ais.provider.v1`](#aisproviderv1). A fix with the quality
+  `POSITION_FIX_QUALITY_SIMULATED` also marks a live provider as simulated.
 
 ### sonar.provider.v1
 

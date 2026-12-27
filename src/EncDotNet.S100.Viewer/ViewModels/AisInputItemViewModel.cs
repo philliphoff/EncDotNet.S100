@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Sources;
 
@@ -47,8 +48,24 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     /// <summary>The input's name.</summary>
     public string Name => _input.Name;
 
-    /// <summary>Its name and state, for a screen reader; it changes only with the state.</summary>
-    public string AccessibleName => Format(Strings.AisInputs_RowNameFormat, Name, AisInputText.Name(_input.State));
+    /// <summary>Its name and state, and whether it isn't live, for a screen reader; it changes only with them.</summary>
+    public string AccessibleName
+    {
+        get
+        {
+            var name = Format(Strings.AisInputs_RowNameFormat, Name, AisInputText.Name(_input.State));
+            return InputKindText.Badge(_input.Status.Kind) is { } badge ? Format(Strings.AisInputs_RowNameFormat, name, badge) : name;
+        }
+    }
+
+    /// <summary>That its traffic is made up or recorded, in a word, or <see langword="null"/> when it's live.</summary>
+    public string? NotLiveBadge => InputKindText.Badge(_input.Status.Kind);
+
+    /// <summary>What <see cref="NotLiveBadge"/> means.</summary>
+    public string? NotLiveText => InputKindText.AisDescription(_input.Status.Kind);
+
+    /// <summary>Whether its traffic isn't live.</summary>
+    public bool IsNotLive => NotLiveBadge is not null;
 
     /// <summary>What its switch is called.</summary>
     public string SwitchName => Format(Strings.AisInputs_SwitchFormat, Name);

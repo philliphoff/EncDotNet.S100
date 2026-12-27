@@ -158,9 +158,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
                     : TrafficAlertText.Format(Strings.Traffic_NotWatchingFormat, Reason);
             }
 
-            var text = _ownShip.Total == 1
-                ? Strings.Traffic_CloseApproachOne
-                : TrafficAlertText.Format(Strings.Traffic_CloseApproachesFormat, _ownShip.Total);
+            var text = Strings.Traffic_CloseApproaches.Format(_ownShip.Total);
             if (_ownShip.New > 0)
                 text = TrafficAlertText.Format(Strings.Traffic_WithNewFormat, text, _ownShip.New);
             return _watch == TrafficWatchState.Watching
@@ -223,9 +221,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
         return counts.New > 0 ? TrafficAlertText.Format(Strings.Traffic_CountWithNewFormat, text, counts.New) : text;
     }
 
-    private static string Encounters(int count) => count == 1
-        ? Strings.Traffic_EncounterOne
-        : TrafficAlertText.Format(Strings.Traffic_EncountersFormat, count);
+    private static string Encounters(int count) => Strings.Traffic_Encounters.Format(count);
 
     private void Open()
     {

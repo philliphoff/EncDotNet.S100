@@ -101,7 +101,7 @@ internal sealed class MapPaneDatasetsViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>The header's count, and its accessible name: "2 of 4 datasets".</summary>
-    public string CountText => string.Format(CultureInfo.CurrentCulture, Strings.SplitMap_DatasetCountFormat, _shown, _total);
+    public string CountText => Strings.SplitMap_DatasetCount.Format(_total, _shown);
 
     /// <summary>The count's tooltip and help text: "Choose the datasets Map 2 shows".</summary>
     public string CountToolTip => string.Format(CultureInfo.CurrentCulture, Strings.SplitMap_DatasetChecklistToolTipFormat, _pane.Title);

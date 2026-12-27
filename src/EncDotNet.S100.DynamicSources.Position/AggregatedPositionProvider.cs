@@ -152,6 +152,9 @@ public sealed class AggregatedPositionProvider : IAsyncDisposable, IDisposable
                 {
                     ProviderId = slot.Entry.ProviderId,
                     DisplayName = slot.Entry.Source.Metadata.DisplayName,
+                    Kind = (slot.Entry.Source.Metadata.Kind, slot.LastFix?.Quality) is (DynamicSourceKind.Live, PositionFixQuality.Simulated)
+                        ? DynamicSourceKind.Simulated
+                        : slot.Entry.Source.Metadata.Kind,
                     Priority = slot.Entry.Priority,
                     StandbyMode = slot.Entry.StandbyMode,
                     IsActive = string.Equals(_activeProviderId, slot.Entry.ProviderId, StringComparison.Ordinal),

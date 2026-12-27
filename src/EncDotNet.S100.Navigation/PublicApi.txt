@@ -1661,7 +1661,6 @@ namespace EncDotNet.S100.Navigation
         protected virtual string SafetyContourAlert { get; }
         protected virtual string SafetyContourInCorridor { get; }
         protected virtual string Separator { get; }
-        protected virtual string SoundingCountFormat { get; }
         protected virtual string SoundingsBelowSafetyContour { get; }
         protected virtual string SpeedOverGround { get; }
         protected virtual string StretchFromFormat { get; }
@@ -1740,6 +1739,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Navigation.RouteFinding Render(EncDotNet.S100.Navigation.RouteFinding finding) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteFinding> Render(System.Collections.Generic.IEnumerable<EncDotNet.S100.Navigation.RouteFinding> findings) { }
         protected virtual string RestrictionLabel(int code) { }
+        protected virtual string SoundingCount(int count) { }
         public virtual string Title(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string WarningMeta(EncDotNet.S100.Navigation.WarningDetails warning) { }
         protected virtual string WarningTitle(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.WarningDetails warning) { }

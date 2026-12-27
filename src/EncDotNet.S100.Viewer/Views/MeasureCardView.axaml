@@ -80,6 +80,7 @@
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter Content="{TemplateBinding Content}"
+                                          TextTrimming="CharacterEllipsis"
                                           VerticalAlignment="Center"
                                           HorizontalAlignment="Center" />
                     </Border>
@@ -150,15 +151,18 @@
                                VerticalAlignment="Center" />
                     <Border Classes="segments"
                             IsVisible="{Binding CanSwitchMode}">
-                        <StackPanel Orientation="Horizontal">
+                        <!-- The second mode gives way to the header's buttons in a longer language. -->
+                        <Grid ColumnDefinitions="Auto,*">
                             <Button Classes="segment selected"
                                     AutomationProperties.AutomationId="Measure.Mode.Measure"
                                     Content="{x:Static loc:Strings.Measure_CardTitle}" />
-                            <Button Classes="segment"
+                            <Button Grid.Column="1"
+                                    ToolTip.Tip="{x:Static loc:Strings.RangeBearing_Title}"
+                                    Classes="segment"
                                     AutomationProperties.AutomationId="Measure.Mode.RangeBearing"
                                     Command="{Binding SwitchToRangeBearingCommand}"
                                     Content="{x:Static loc:Strings.RangeBearing_Title}" />
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Panel>
                 <Button Grid.Column="1"
@@ -194,12 +198,12 @@
                     <Button Grid.Column="1"
                             Classes="detailsToggle"
                             AutomationProperties.AutomationId="Measure.ToggleDetails"
-                            AutomationProperties.Name="Toggle measurement details"
-                            ToolTip.Tip="Show or hide coordinates, geometry, and secondary units"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_MeasureToggleDetails}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureToggleDetails}"
                             Command="{Binding ToggleDetailsCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="3">
-                            <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
-                            <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.MapCard_ShowDetails}" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.MapCard_HideDetails}" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                             <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
                             <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                         </StackPanel>
@@ -225,12 +229,12 @@
                     <Button Grid.Column="1"
                             Classes="detailsToggle"
                             AutomationProperties.AutomationId="Measure.ToggleDetails"
-                            AutomationProperties.Name="Toggle measurement details"
-                            ToolTip.Tip="Show or hide coordinates, geometry, and secondary units"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_MeasureToggleDetails}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_MeasureToggleDetails}"
                             Command="{Binding ToggleDetailsCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="3">
-                            <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
-                            <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.MapCard_ShowDetails}" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.MapCard_HideDetails}" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                             <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
                             <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                         </StackPanel>
@@ -266,7 +270,7 @@
                                FontSize="11.5"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center"
-                               Text="{Binding TotalPrimaryText, StringFormat=Total {0}}" />
+                               Text="{Binding TotalPrimaryText, StringFormat={x:Static loc:Strings.Measure_TotalFormat}}" />
                 </Grid>
             </StackPanel>
 

@@ -84,12 +84,12 @@ internal sealed record SonarInput
     public bool IsSimulated { get; init; }
 
     /// <summary>Whether its soundings are taken now, made up or played back.</summary>
-    public SonarSourceKind SourceKind => Kind switch
+    public DynamicSourceKind SourceKind => Kind switch
     {
-        SonarInputKind.Simulator => SonarSourceKind.Simulated,
-        SonarInputKind.Addin or SonarInputKind.Remote when IsSimulated => SonarSourceKind.Simulated,
-        SonarInputKind.Recording => SonarSourceKind.Replayed,
-        _ => SonarSourceKind.Live,
+        SonarInputKind.Simulator => DynamicSourceKind.Simulated,
+        SonarInputKind.Addin or SonarInputKind.Remote when IsSimulated => DynamicSourceKind.Simulated,
+        SonarInputKind.Recording => DynamicSourceKind.Replayed,
+        _ => DynamicSourceKind.Live,
     };
 
     /// <summary>The name to show.</summary>

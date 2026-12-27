@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The Reference tab's strings (symbol dictionary design note §4.4, R7, #1650).</summary>
@@ -59,9 +61,8 @@ internal static partial class Strings
 
     public static string Reference_InView => Get(nameof(Reference_InView));
 
-    public static string Reference_InViewCount => Get(nameof(Reference_InViewCount));
+    public static PluralText Reference_InViewCount => Plural(nameof(Reference_InViewCount));
 
-    public static string Reference_InViewOne => Get(nameof(Reference_InViewOne));
 
     public static string Reference_NoneInView => Get(nameof(Reference_NoneInView));
 
@@ -155,5 +156,5 @@ internal static partial class Strings
 
     public static string Reference_ShowAll => Get(nameof(Reference_ShowAll));
 
-    public static string Reference_ShowAllPairsName => Get(nameof(Reference_ShowAllPairsName));
+    public static PluralText Reference_ShowAllPairsName => Plural(nameof(Reference_ShowAllPairsName));
 }

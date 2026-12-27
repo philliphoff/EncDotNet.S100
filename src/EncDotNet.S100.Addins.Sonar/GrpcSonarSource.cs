@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Quantities;
@@ -18,8 +19,8 @@ namespace EncDotNet.S100.Addins.Sonar;
 /// </summary>
 /// <remarks>
 /// A service that says its pings are made up is read only when
-/// <see cref="Metadata"/> has <see cref="SonarSourceKind.Simulated"/>, and one
-/// that says they're real only when it has <see cref="SonarSourceKind.Live"/>.
+/// <see cref="Metadata"/> has <see cref="DynamicSourceKind.Simulated"/>, and one
+/// that says they're real only when it has <see cref="DynamicSourceKind.Live"/>.
 /// Otherwise the reading fails before its first ping, so made-up depths can't
 /// be taken for real ones.
 /// </remarks>
@@ -41,7 +42,7 @@ public sealed class GrpcSonarSource : ISonarSource
     {
         ArgumentNullException.ThrowIfNull(metadata);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        if (metadata.Kind == SonarSourceKind.Replayed)
+        if (metadata.Kind == DynamicSourceKind.Replayed)
         {
             throw new ArgumentException("A service's pings can't be a recording.", nameof(metadata));
         }
@@ -202,7 +203,7 @@ public sealed class GrpcSonarSource : ISonarSource
             var capabilities = await client.GetCapabilitiesAsync(
                 new GetSonarCapabilitiesRequest(), deadline: DateTime.UtcNow + SonarEndpointProbe.DefaultTimeout, cancellationToken: cancellationToken).ConfigureAwait(false);
             source._onCapabilities?.Invoke(capabilities);
-            if (capabilities.IsSimulated != (source.Metadata.Kind == SonarSourceKind.Simulated))
+            if (capabilities.IsSimulated != (source.Metadata.Kind == DynamicSourceKind.Simulated))
             {
                 throw new InvalidOperationException(capabilities.IsSimulated
                     ? "Its soundings are made up, so they can't be used as a live sonar's."
