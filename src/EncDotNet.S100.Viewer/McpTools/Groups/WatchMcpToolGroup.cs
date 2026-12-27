@@ -11,6 +11,7 @@ using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Watch;
 using ModelContextProtocol.Server;
@@ -260,16 +261,11 @@ internal sealed class ViewerVesselTagging : IVesselTagging
 }
 
 /// <summary>
-/// SoundCharts' chart compliance host for the MCP compliance tools (#2221),
-/// backed by <see cref="IDatasetCatalog"/> (<see cref="ChartComplianceZoneSource"/>),
-/// <see cref="ComplianceMonitor"/>, <see cref="AisLayerSession"/>,
-/// <see cref="FleetState"/>, and <see cref="WatchAreaState"/>.
+/// SoundCharts' chart compliance host for the MCP compliance tools (#2220, #2221),
+/// delegating live violations and rule updates to <see cref="IWatchCompliance"/>
+/// (and persisted <see cref="ViewerSettingsService"/>) when supplied, with a
+/// standalone fallback for headless unit tests.
 /// </summary>
-/// <remarks>
-/// Integration note: when merged with #2220 (Viewer <c>WatchComplianceService</c> /
-/// <c>IWatchCompliance</c>), this host will delegate directly to <c>IWatchCompliance</c>
-/// so MCP rule changes and active violations share the live Watch panel service state.
-/// </remarks>
 internal sealed class ViewerComplianceHost : IComplianceHost
 {
     private const string AisPrefix = "ais:";
@@ -279,6 +275,9 @@ internal sealed class ViewerComplianceHost : IComplianceHost
     private readonly FleetState _fleets;
     private readonly WatchAreaState _areas;
     private readonly TimeProvider _time;
+    private readonly IWatchCompliance? _compliance;
+    private readonly ViewerSettingsService? _settings;
+    private readonly Func<Action, Task>? _invoke;
     private readonly ComplianceMonitor _monitor = new();
     private readonly Lock _gate = new();
 
@@ -293,12 +292,18 @@ internal sealed class ViewerComplianceHost : IComplianceHost
     /// <param name="fleets">Managed fleet state for vessel profiles and fleet memberships.</param>
     /// <param name="areas">Watch areas for location enrichment.</param>
     /// <param name="time">Clock; defaults to <see cref="TimeProvider.System"/>.</param>
+    /// <param name="compliance">Optional live Watch compliance service to share state with the Watch panel.</param>
+    /// <param name="settings">Optional viewer settings service to persist rule changes from MCP.</param>
+    /// <param name="invoke">Optional UI-thread dispatcher for settings and service updates.</param>
     public ViewerComplianceHost(
         IDatasetCatalog catalog,
         AisLayerSession ais,
         FleetState fleets,
         WatchAreaState areas,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        IWatchCompliance? compliance = null,
+        ViewerSettingsService? settings = null,
+        Func<Action, Task>? invoke = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(ais);
@@ -309,6 +314,9 @@ internal sealed class ViewerComplianceHost : IComplianceHost
         _fleets = fleets;
         _areas = areas;
         _time = time ?? TimeProvider.System;
+        _compliance = compliance;
+        _settings = settings;
+        _invoke = invoke;
     }
 
     /// <inheritdoc />
@@ -316,6 +324,19 @@ internal sealed class ViewerComplianceHost : IComplianceHost
     {
         ct.ThrowIfCancellationRequested();
         var now = _time.GetUtcNow();
+
+        if (_compliance is not null)
+        {
+            var (_, liveNames) = CollectVessels();
+            return Task.FromResult(new ComplianceHostSnapshot
+            {
+                Time = now,
+                Enabled = _compliance.IsEnabled,
+                Options = _compliance.Options,
+                Violations = _compliance.IsEnabled ? _compliance.Current : [],
+                VesselNames = liveNames,
+            });
+        }
 
         bool enabled;
         ComplianceOptions options;
@@ -382,10 +403,38 @@ internal sealed class ViewerComplianceHost : IComplianceHost
     }
 
     /// <inheritdoc />
-    public Task<ComplianceRuleConfig> SetRulesAsync(bool enabled, ComplianceOptions options, CancellationToken ct = default)
+    public async Task<ComplianceRuleConfig> SetRulesAsync(bool enabled, ComplianceOptions options, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(options);
+
+        if (_compliance is not null)
+        {
+            var nextSettings = ToSettings(enabled, options);
+            void Apply()
+            {
+                if (_settings is not null)
+                {
+                    _settings.UpdateWatchCompliance(_ => nextSettings);
+                }
+                else
+                {
+                    _compliance.UpdateSettings(nextSettings);
+                }
+            }
+
+            if (_invoke is not null)
+            {
+                await _invoke(Apply).ConfigureAwait(false);
+            }
+            else
+            {
+                Apply();
+            }
+
+            return new ComplianceRuleConfig(_compliance.IsEnabled, _compliance.Options);
+        }
+
         lock (_gate)
         {
             _enabled = enabled;
@@ -396,9 +445,28 @@ internal sealed class ViewerComplianceHost : IComplianceHost
                 _monitor.Clear();
             }
 
-            return Task.FromResult(new ComplianceRuleConfig(_enabled, _options));
+            return new ComplianceRuleConfig(_enabled, _options);
         }
     }
+
+    private static ComplianceSettings ToSettings(bool enabled, ComplianceOptions options) => new()
+    {
+        Enabled = enabled,
+        TssWrongWay = (options.EnabledRules & ComplianceRuleKind.TssWrongWay) != 0,
+        TssObliqueCrossing = (options.EnabledRules & ComplianceRuleKind.TssObliqueCrossing) != 0,
+        SeparationZoneIncursion = (options.EnabledRules & ComplianceRuleKind.SeparationZoneIncursion) != 0,
+        SpeedLimit = (options.EnabledRules & ComplianceRuleKind.SpeedLimit) != 0,
+        EntryProhibited = (options.EnabledRules & ComplianceRuleKind.EntryProhibited) != 0,
+        AnchoringOrStoppingProhibited = (options.EnabledRules & ComplianceRuleKind.AnchoringOrStoppingProhibited) != 0,
+        FishingProhibited = (options.EnabledRules & ComplianceRuleKind.FishingProhibited) != 0,
+        NavigationalWarning = (options.EnabledRules & ComplianceRuleKind.NavigationalWarning) != 0,
+        DimensionLimit = (options.EnabledRules & ComplianceRuleKind.DimensionLimit) != 0,
+        EntryRestricted = (options.EnabledRules & ComplianceRuleKind.EntryRestricted) != 0,
+        SpeedLimitMarginKnots = options.SpeedLimitMargin.TotalKnots,
+        DefaultMpaSpeedLimitKnots = options.DefaultMpaSpeedLimit?.TotalKnots,
+        AlertCautionWarnings = options.AlertCautionWarnings,
+        ExemptServiceCraft = options.ExemptServiceCraft,
+    };
 
     private ChartComplianceZoneSource GetZoneSource()
     {

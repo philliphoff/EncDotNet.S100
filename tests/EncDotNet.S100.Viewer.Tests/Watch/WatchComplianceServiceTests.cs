@@ -13,6 +13,7 @@ using EncDotNet.S100.Testing.Scenarios.Writers;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Tracking.Watch;
+using EncDotNet.S100.Viewer.McpTools.Groups;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Watch;
@@ -508,6 +509,87 @@ public sealed class WatchComplianceServiceTests : IAsyncDisposable
         page.ComplianceEnabled = false;
         Assert.False(compliance.IsEnabled);
         Assert.Equal(ComplianceRuleKind.None, compliance.Options.EnabledRules);
+    }
+
+    [Fact]
+    public async Task ViewerComplianceHost_shares_live_service_and_persists_rule_updates()
+    {
+        var s101 = BuildS101SpeedAndTssDataset();
+        _zoneSource = ChartComplianceZoneSource.FromDatasets([s101]);
+        var (compliance, _) = BuildServices();
+
+        var host = new ViewerComplianceHost(
+            new TestCatalog([s101]),
+            _fixture.Session,
+            _fleets,
+            _areas,
+            _fixture.Clock,
+            compliance,
+            _settingsService,
+            invoke: static action =>
+            {
+                action();
+                return Task.CompletedTask;
+            });
+
+        // Feed a speeding vessel, start the dwell timer, and advance past the default dwell.
+        var spot = new GeoPosition(47.62, -122.42);
+        _fixture.Report(VesselAlpha, spot, 0, 15, "NORTH STAR");
+        compliance.EvaluateNow();
+        Advance(35);
+        _fixture.Report(VesselAlpha, spot, 0, 15, "NORTH STAR");
+        compliance.EvaluateNow();
+
+        var ct = TestContext.Current.CancellationToken;
+        var snapshot = await host.ReadAsync(ct);
+        Assert.True(snapshot.Enabled);
+        Assert.Contains(snapshot.Violations, v => v.VesselId == TargetId.ForMmsi(VesselAlpha) && v.Rule == ComplianceRuleKind.SpeedLimit);
+        Assert.Equal("NORTH STAR", snapshot.VesselNames[TargetId.ForMmsi(VesselAlpha)]);
+
+        // Updating rules via MCP persists to ViewerSettingsService and updates the live service.
+        var updatedOptions = compliance.Options with
+        {
+            EnabledRules = compliance.Options.EnabledRules & ~ComplianceRuleKind.SpeedLimit,
+            SpeedLimitMargin = Speed.FromKnots(2.0),
+            DefaultMpaSpeedLimit = Speed.FromKnots(8.5),
+        };
+        var updated = await host.SetRulesAsync(enabled: true, updatedOptions, ct);
+        Assert.True(updated.Enabled);
+        Assert.False(updated.Options.EnabledRules.HasFlag(ComplianceRuleKind.SpeedLimit));
+        Assert.False(compliance.Options.EnabledRules.HasFlag(ComplianceRuleKind.SpeedLimit));
+        Assert.Equal(2.0, compliance.Options.SpeedLimitMargin.TotalKnots, 3);
+        Assert.Equal(8.5, compliance.Options.DefaultMpaSpeedLimit!.Value.TotalKnots, 3);
+
+        var reloaded = ViewerSettings.Load(_settingsPath);
+        Assert.NotNull(reloaded.WatchCompliance);
+        Assert.False(reloaded.WatchCompliance.SpeedLimit);
+        Assert.Equal(2.0, reloaded.WatchCompliance.SpeedLimitMarginKnots, 3);
+        Assert.Equal(8.5, reloaded.WatchCompliance.DefaultMpaSpeedLimitKnots!.Value, 3);
+
+        // After DwellToClear elapses, the disabled SpeedLimit violation clears from the live service.
+        Advance(20);
+        _fixture.Report(VesselAlpha, spot, 0, 15, "NORTH STAR");
+        compliance.EvaluateNow();
+
+        var afterUpdate = await host.ReadAsync(ct);
+        Assert.DoesNotContain(afterUpdate.Violations, v => v.Rule == ComplianceRuleKind.SpeedLimit);
+
+        // Disabling compliance altogether persists and immediately reports Enabled = false.
+        var disabled = await host.SetRulesAsync(enabled: false, updatedOptions, ct);
+        Assert.False(disabled.Enabled);
+        Assert.False(compliance.IsEnabled);
+        Assert.Empty((await host.ReadAsync(ct)).Violations);
+    }
+
+    private sealed class TestCatalog(IReadOnlyList<LoadedDataset> datasets) : IDatasetCatalog
+    {
+        public IReadOnlyList<LoadedDataset> Datasets => datasets;
+
+        public event EventHandler<DatasetCatalogChangedEventArgs>? Changed
+        {
+            add { }
+            remove { }
+        }
     }
 
     private WatchComplianceViewModel BuildComplianceViewModel(

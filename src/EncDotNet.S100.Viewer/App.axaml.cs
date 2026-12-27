@@ -919,7 +919,10 @@ public partial class App : Application
                     sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>(),
                     sp.GetRequiredService<Services.DynamicSources.Ais.FleetState>(),
                     sp.GetRequiredService<Services.Watch.WatchAreaState>(),
-                    sp.GetRequiredService<TimeProvider>())),
+                    sp.GetRequiredService<TimeProvider>(),
+                    sp.GetRequiredService<Services.Watch.IWatchCompliance>(),
+                    sp.GetRequiredService<Services.ViewerSettingsService>(),
+                    UiThread.InvokeAsync)),
             new McpTools.Groups.SonarMcpToolGroup(
                 new McpTools.Groups.ViewerLiveSonar(
                     sp.GetRequiredService<Services.Sonar.SonarService>(),

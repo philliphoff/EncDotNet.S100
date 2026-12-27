@@ -305,6 +305,12 @@ internal sealed class WatchComplianceService : IWatchCompliance, IDisposable
         if (!ReferenceEquals(_monitor.Areas, areas))
             _monitor.Areas = areas;
 
+        if (!_isEnabled)
+        {
+            _monitor.Clear();
+            return [];
+        }
+
         if (source is null)
             return [];
 
