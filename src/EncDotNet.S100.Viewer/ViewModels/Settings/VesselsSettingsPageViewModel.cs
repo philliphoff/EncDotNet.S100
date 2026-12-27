@@ -344,8 +344,7 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
             var current = _alerts.Alerts.Count(a => a.Watch is null) switch
             {
                 0 => Strings.Settings_CloseApproach_CurrentNone,
-                1 => Strings.Settings_CloseApproach_CurrentOne,
-                var count => TrafficAlertText.Format(Strings.Settings_CloseApproach_CurrentFormat, count),
+                var count => Strings.Settings_CloseApproach_Current.Format(count),
             };
             return $"{clears} {current}";
         }

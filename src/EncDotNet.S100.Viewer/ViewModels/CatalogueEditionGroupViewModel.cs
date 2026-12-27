@@ -192,9 +192,7 @@ internal sealed class CatalogueEditionGroupViewModel : ViewModelBase
     {
         var parts = new List<string>
         {
-            charts.Count == 1
-                ? Format(Strings.Catalogues_InUse_OneFormat, edition)
-                : Format(Strings.Catalogues_InUse_ManyFormat, edition, charts.Count),
+            Strings.Catalogues_InUse.Format(charts.Count, edition),
         };
         foreach (var from in charts.Where(c => c.IsConverted).GroupBy(c => c.Declared).OrderByDescending(g => g.Key))
             parts.Add(Format(Strings.Catalogues_InUse_ConvertedFormat, from.Count(), from.Key));

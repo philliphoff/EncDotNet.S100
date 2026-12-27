@@ -59,13 +59,15 @@
                            AutomationProperties.AutomationId="NavigationalWarnings.NewCount"
                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_NavWarnings_New}" />
             </StackPanel>
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+            <!-- The sort order has its own row, so the search hint isn't cut off. -->
+            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="6">
                 <TextBox Grid.Column="0"
                          AutomationProperties.AutomationId="NavigationalWarnings.Search"
                          AutomationProperties.Name="{x:Static loc:Strings.Label_NavWarnings_Search}"
                          AutomationProperties.HelpText="{x:Static loc:Strings.NavWarnings_SearchPlaceholder}"
                          Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          PlaceholderText="{x:Static loc:Strings.NavWarnings_SearchPlaceholder}"
+                         ToolTip.Tip="{x:Static loc:Strings.NavWarnings_SearchPlaceholder}"
                          VerticalContentAlignment="Center"
                          Padding="8,4">
                     <TextBox.InnerLeftContent>
@@ -84,7 +86,8 @@
                         </Button>
                     </TextBox.InnerRightContent>
                 </TextBox>
-                <ComboBox Grid.Column="1"
+                <ComboBox Grid.Row="1"
+                          Grid.ColumnSpan="3"
                           AutomationProperties.AutomationId="NavigationalWarnings.Sort"
                           AutomationProperties.Name="{x:Static loc:Strings.Label_NavWarnings_Sort}"
                           ToolTip.Tip="{x:Static loc:Strings.Label_NavWarnings_Sort}"
@@ -96,7 +99,7 @@
                     <ComboBoxItem Content="{x:Static loc:Strings.NavWarnings_SortClassification}" />
                 </ComboBox>
                 <!-- Reads the SECOM services and feeds that supplied the warnings again (#932). -->
-                <Button Grid.Column="2"
+                <Button Grid.Column="1"
                         Classes="Icon"
                         Padding="6"
                         VerticalAlignment="Center"
@@ -109,7 +112,7 @@
                     <ic:FluentIcon Icon="ArrowClockwise" FontSize="14" />
                 </Button>
                 <!-- When NEW shows (S-98 §12.12.1 item 4) and the watch-handover reset (#997). -->
-                <Button Grid.Column="3"
+                <Button Grid.Column="2"
                         Classes="Icon"
                         Padding="6"
                         VerticalAlignment="Center"

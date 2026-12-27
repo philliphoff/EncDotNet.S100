@@ -152,10 +152,10 @@ public sealed class CataloguesViewModelTests : IDisposable
         Assert.Equal(1, vm.ProblemsCount);
         Assert.True(vm.HasProblems);
         Assert.Equal(1, vm.BadgeCount);
-        Assert.Equal(Strings.Catalogues_BadgeOne, vm.BadgeName);
+        Assert.Equal(Strings.Catalogues_Badge.Format(1), vm.BadgeName);
         var row = Row(vm, "S-102");
         Assert.True(row.IsError);
-        Assert.Contains(row.Tags, t => t.IsError && t.Text == Strings.Catalogues_Tag_ProblemOne);
+        Assert.Contains(row.Tags, t => t.IsError && t.Text == Strings.Catalogues_Tag_Problems.Format(1));
         Assert.Contains($"built-in {CatalogueFixtures.BuiltInVersion}", row.Portrayal.ErrorText, StringComparison.Ordinal);
 
         vm.IsProblemsPill = true;

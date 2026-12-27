@@ -38,6 +38,20 @@ public sealed partial class LocalizationGuardTests
         "CLB", "ESB", "LBO", "SBO", "MFF", "RAL",
     ];
 
+    /// <summary>Text whose item before a counted word isn't its number.</summary>
+    private static readonly HashSet<string> NotACount =
+    [
+        // {0} is a product.
+        nameof(Strings.Catalogues_Toast_MatchFormat),
+        nameof(Strings.DisplayCombination_Change_SubLayerFormat),
+        nameof(Strings.DisplayCombination_Change_ViewingGroupsFormat),
+        nameof(Strings.Tooltip_Edition_TranslatedFormat),
+        // {0} is a severity.
+        nameof(Strings.Tooltip_ValidationSeverityToggleFormat),
+        // "(s)" is the unit, seconds.
+        nameof(Strings.SonarInputs_Label_Clock),
+    ];
+
     [Fact]
     public void Views_have_no_literal_text()
     {
@@ -96,6 +110,57 @@ public sealed partial class LocalizationGuardTests
             .ToList();
 
         Assert.True(missing.Count == 0, "These Strings properties show their key; add them to Strings.resx:\n" + string.Join('\n', missing));
+    }
+
+    [Fact]
+    public void Every_plural_text_has_its_English_forms()
+    {
+        // Some of them are the Library's, which it shares with the s100 tool.
+        var resources = Resources().Concat(LibraryResources()).ToDictionary(r => r.Key, r => r.Value);
+        var bad = typeof(Strings).GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Where(p => p.PropertyType == typeof(PluralText))
+            .Select(p => p.Name)
+            .Where(name => !resources.TryGetValue(name + "_one", out var one)
+                || !resources.TryGetValue(name + "_other", out var other)
+                || CompositeFormat.Parse(one).MinimumArgumentCount > CompositeFormat.Parse(other).MinimumArgumentCount)
+            .ToList();
+
+        Assert.True(bad.Count == 0, "These need matching _one and _other entries in Strings.resx or LibraryText.resx:\n" + string.Join('\n', bad));
+    }
+
+    [Fact]
+    public void Counted_things_are_plural_texts()
+    {
+        // The nouns that change with the number in the plural texts there are:
+        // "{0} datasets" anywhere else has no singular, and no other forms.
+        var all = Resources().Concat(LibraryResources()).ToList();
+        var forms = all.ToDictionary(r => r.Key, r => r.Value);
+        var counted = all.Where(r => r.Key.EndsWith("_other", StringComparison.Ordinal))
+            .Select(r => (Other: r.Value, One: forms.GetValueOrDefault(r.Key[..^"other".Length] + "one")))
+            .Where(f => f.One is not null)
+            .SelectMany(f => Words(f.Other).Where(w => Words(f.One!).Any(one => IsPluralOf(w, one))))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var bad = all
+            .Where(r => !r.Key.EndsWith("_one", StringComparison.Ordinal) && !r.Key.EndsWith("_other", StringComparison.Ordinal))
+            .Where(r => r.Value.Contains("(s)", StringComparison.Ordinal)
+                || CountedThing().Matches(r.Value).Any(m => Words(m.Groups["thing"].Value).Any(counted.Contains)))
+            .Where(r => !NotACount.Contains(r.Key))
+            .Select(r => $"{r.Key}: {r.Value}")
+            .ToList();
+
+        Assert.NotEmpty(counted);
+        Assert.True(bad.Count == 0, "Make these a PluralText, with _one and _other entries:\n" + string.Join('\n', bad));
+    }
+
+    [Fact]
+    public void Code_does_not_choose_the_singular_itself()
+    {
+        var bad = ViewerFiles("*.cs")
+            .SelectMany(f => OwnSingular().Matches(File.ReadAllText(f)).Select(m => $"{Relative(f)}: {m.Value}"))
+            .ToList();
+
+        Assert.True(bad.Count == 0, "Other languages have more forms than two; use a PluralText:\n" + string.Join('\n', bad));
     }
 
     [Fact]
@@ -165,8 +230,21 @@ public sealed partial class LocalizationGuardTests
         return !SameInEveryLanguage.Contains(value) && Word().IsMatch(FormatItem().Replace(value, " "));
     }
 
+    private static bool IsPluralOf(string word, string one)
+        => word.Equals(one + "s", StringComparison.OrdinalIgnoreCase)
+            || word.Equals(one + "es", StringComparison.OrdinalIgnoreCase)
+            || (one.EndsWith('y') && word.Equals(one[..^1] + "ies", StringComparison.OrdinalIgnoreCase));
+
+    private static IEnumerable<string> Words(string text) => Word().Matches(text).Select(m => m.Value);
+
     private static IEnumerable<(string Key, string Value)> Resources()
-        => XDocument.Load(LibraryTestContext.RepoFile("src", "EncDotNet.S100.Viewer", "Resources", "Strings.resx"))
+        => ResourcesOf(LibraryTestContext.RepoFile("src", "EncDotNet.S100.Viewer", "Resources", "Strings.resx"));
+
+    private static IEnumerable<(string Key, string Value)> LibraryResources()
+        => ResourcesOf(LibraryTestContext.RepoFile("src", "EncDotNet.S100.Collections", "Library", "LibraryText.resx"));
+
+    private static IEnumerable<(string Key, string Value)> ResourcesOf(string file)
+        => XDocument.Load(file)
             .Root!.Elements("data")
             .Select(d => ((string)d.Attribute("name")!, (string?)d.Element("value") ?? ""));
 
@@ -184,6 +262,13 @@ public sealed partial class LocalizationGuardTests
 
     [GeneratedRegex(@"\{[^{}]*\}", RegexOptions.CultureInvariant)]
     private static partial Regex FormatItem();
+
+    // The number, then at most one more word before the thing: "{0} new runs".
+    [GeneratedRegex(@"\{\d+[^{}]*\}(?<thing>( [\p{L}-]+){1,2})", RegexOptions.CultureInvariant)]
+    private static partial Regex CountedThing();
+
+    [GeneratedRegex(@"==\s*1\s*\?\s*(string\.Format\([^,]*,\s*)?Strings\.\w+", RegexOptions.CultureInvariant)]
+    private static partial Regex OwnSingular();
 
     [GeneratedRegex(@"\p{L}{2,}", RegexOptions.CultureInvariant)]
     private static partial Regex Word();

@@ -135,8 +135,7 @@ internal sealed class ImportIdentityDialogViewModel : ViewModelBase
         : WaitingSources.Count switch
         {
             0 => Strings.Keys_Import_NoSources,
-            1 => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Import_OneSourceFormat, _imported.DisplayName),
-            var n => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Import_SourcesFormat, n, _imported.DisplayName),
+            var n => Strings.Keys_Import_Sources.Format(n, _imported.DisplayName),
         };
 
     public bool CanPrimary => _step switch

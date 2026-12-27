@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // S-124 warnings in place while checking a route (#959 E1–E4). Kept in their
@@ -19,8 +21,8 @@ internal static partial class Strings
     // The Warning card's "Crosses route · leg 3 → 4" row (#959).
     public static string Pick_Warning_CrossesRouteLegFormat => Get(nameof(Pick_Warning_CrossesRouteLegFormat));
     public static string Pick_Warning_NearRouteLegFormat => Get(nameof(Pick_Warning_NearRouteLegFormat));
-    public static string Pick_Warning_CrossesRouteLegsFormat => Get(nameof(Pick_Warning_CrossesRouteLegsFormat));
-    public static string Pick_Warning_NearRouteLegsFormat => Get(nameof(Pick_Warning_NearRouteLegsFormat));
+    public static PluralText Pick_Warning_CrossesRouteLegs => Plural(nameof(Pick_Warning_CrossesRouteLegs));
+    public static PluralText Pick_Warning_NearRouteLegs => Plural(nameof(Pick_Warning_NearRouteLegs));
     public static string Pick_Warning_CrossesRoute => Get(nameof(Pick_Warning_CrossesRoute));
     public static string Pick_Warning_NearRoute => Get(nameof(Pick_Warning_NearRoute));
     public static string Tooltip_WarningRouteFinding => Get(nameof(Tooltip_WarningRouteFinding));

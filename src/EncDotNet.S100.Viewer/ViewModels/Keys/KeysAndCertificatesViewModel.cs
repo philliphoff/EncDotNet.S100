@@ -353,8 +353,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         var usedByLabel = usedBy.Length switch
         {
             0 => Strings.Keys_UsedBy_None,
-            1 => Strings.Keys_UsedBy_One,
-            var n => string.Format(CultureInfo.CurrentCulture, Strings.Keys_UsedBy_Format, n),
+            var n => Strings.Keys_UsedBy.Format(n),
         };
 
         // E4: Details · Make default (another, usable identity) · Replace… · Remove.

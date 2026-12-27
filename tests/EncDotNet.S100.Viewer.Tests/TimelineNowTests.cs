@@ -217,7 +217,7 @@ public sealed class TimelineNowTests
 
         Assert.Equal(TimeMode.Pinned, service.Mode);
         Assert.Equal(Run.AddHours(1), service.CurrentTime);
-        Assert.Equal("No data at this time for 1 of 1 layers", timeline.StatusMessage);
+        Assert.Equal("No data at this time for 1 of 1 layer", timeline.StatusMessage);
         Assert.True(timeline.IsStatusWarning);
         Assert.Equal("Next data ›", timeline.StatusActionText);
 

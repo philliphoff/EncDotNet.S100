@@ -14,18 +14,13 @@ internal static class RouteCopyLists
         var culture = CultureInfo.CurrentCulture;
         if (route.Passage.Get(field) is { } value)
         {
-            keeps.Add(overrides switch
-            {
-                0 => string.Format(culture, Strings.Copy_KeepsPassageFormat, label, format(value)),
-                1 => string.Format(culture, Strings.Copy_KeepsPassageOverrideFormat, label, format(value)),
-                _ => string.Format(culture, Strings.Copy_KeepsPassageOverridesFormat, label, format(value), overrides),
-            });
+            keeps.Add(overrides == 0
+                ? string.Format(culture, Strings.Copy_KeepsPassageFormat, label, format(value))
+                : Strings.Copy_KeepsPassageOverrides.Format(overrides, label, format(value)));
         }
         else if (overrides > 0)
         {
-            keeps.Add(overrides == 1
-                ? string.Format(culture, Strings.Copy_KeepsOverrideFormat, label)
-                : string.Format(culture, Strings.Copy_KeepsOverridesFormat, label, overrides));
+            keeps.Add(Strings.Copy_KeepsOverrides.Format(overrides, label));
         }
     }
 }

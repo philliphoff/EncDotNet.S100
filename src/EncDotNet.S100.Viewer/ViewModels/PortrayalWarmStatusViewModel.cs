@@ -38,8 +38,8 @@ internal sealed class PortrayalWarmStatusViewModel : ViewModelBase
         {
             PortrayalWarmState.Working => string.Format(c, Strings.Library_PrewarmWorkingFormat, status.Warm, status.Total),
             PortrayalWarmState.Paused => string.Format(c, Strings.Library_PrewarmPausedFormat, status.Warm, status.Total),
-            PortrayalWarmState.CacheFull => string.Format(c, Strings.Library_PrewarmCacheFullFormat, status.Warm, status.Total),
-            PortrayalWarmState.Complete => string.Format(c, Strings.Library_PrewarmCompleteFormat, status.Total),
+            PortrayalWarmState.CacheFull => Strings.Library_PrewarmCacheFull.Format(status.Total, status.Warm),
+            PortrayalWarmState.Complete => Strings.Library_PrewarmComplete.Format(status.Total),
             _ => string.Empty,
         };
     }

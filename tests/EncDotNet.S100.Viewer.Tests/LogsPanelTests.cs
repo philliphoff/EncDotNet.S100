@@ -510,7 +510,7 @@ public sealed class LogsPanelTests
         buffer.Add(LogLevel.Error, Category, "failed");
         buffer.Flush();
         Assert.Equal(4, panel.BadgeCount);
-        Assert.Equal(string.Format(Resources.Strings.Logs_BadgeName, 4), panel.BadgeName);
+        Assert.Equal(Strings.Logs_BadgeName.Format(4), panel.BadgeName);
 
         panel.IsTabShown = true;
         Assert.Equal(0, panel.BadgeCount);

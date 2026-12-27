@@ -128,8 +128,7 @@ internal sealed class AddCatalogueSheetViewModel : ViewModelBase
     public string RedrawsText => RedrawCount switch
     {
         0 => Strings.Catalogues_Sheet_RedrawsNone,
-        1 => string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Sheet_RedrawsOne, SpecText),
-        var n => string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Sheet_RedrawsMany, n, SpecText),
+        var n => Strings.Catalogues_Sheet_Redraws.Format(n, SpecText),
     };
 
     /// <summary>A note when a command-line catalogue still wins for this session; null otherwise.</summary>

@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Resources;
@@ -160,9 +159,9 @@ internal sealed class DownloadLibraryItemsWorkflow
         {
             _notifications.Create(Strings.Toast_LibraryUnpackedTitle)
                 .WithSeverity(NotificationSeverity.Success)
-                .WithContent(packages.Length == 1
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.Toast_LibraryUnpackedFormat, datasets)
-                    : string.Format(CultureInfo.CurrentCulture, Strings.Toast_LibraryUnpackedManyFormat, packages.Length, datasets))
+                .WithContent(packages is [_]
+                    ? Strings.Toast_LibraryUnpacked.Format(datasets)
+                    : Strings.Toast_LibraryUnpackedMany.Format(datasets, packages.Length))
                 .Show();
         }
 

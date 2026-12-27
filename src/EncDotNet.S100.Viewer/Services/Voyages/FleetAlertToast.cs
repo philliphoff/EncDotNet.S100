@@ -183,14 +183,14 @@ internal sealed class FleetAlertToast : IDisposable
 
     private static string Title(FleetAlert[] alerts) => alerts is [var only]
         ? SingleTitle(only)
-        : Format(Strings.FleetAlert_SeveralTitleFormat, alerts.Length);
+        : Strings.FleetAlert_SeveralTitle.Format(alerts.Length);
 
     private static string SingleTitle(FleetAlert alert) =>
         Format(Strings.FleetAlert_SingleTitleFormat, KindTitle(alert.Kind), VesselLabel(alert));
 
     private static string Announcement(FleetAlert[] added) => added is [var only]
         ? Format(Strings.FleetAlert_AnnounceSingleFormat, SingleTitle(only), only.Summary)
-        : Format(Strings.FleetAlert_AnnounceSeveralFormat, added.Length, SingleTitle(added[0]), added[0].Summary);
+        : Strings.FleetAlert_AnnounceSeveral.Format(added.Length, SingleTitle(added[0]), added[0].Summary);
 
     private static FleetAlertRow ToRow(FleetAlert alert) => new(
         VesselLabel(alert),

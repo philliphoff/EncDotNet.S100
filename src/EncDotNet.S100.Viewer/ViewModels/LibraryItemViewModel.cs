@@ -401,13 +401,10 @@ internal sealed class LibraryItemViewModel : ViewModelBase
     public string? StaleRunText => IsStaleRun && ShownRun is { } run
         ? IsStorm && StormItemText.ShownAdvisory(Item, EffectiveItem) is { } advisory
             ? StormItemText.StaleText(advisory, EncDotNet.S100.Collections.Weather.WeatherRuns.StaleAfterOf(Item))
-            : string.Format(
-            CultureInfo.CurrentCulture,
-            Item.Properties.GetValueOrDefault(EncDotNet.S100.Collections.Weather.WeatherFeedIndexer.BulletinKindProperty) == "analysis"
-                ? Strings.Library_StaleAnalysisFormat
-                : Strings.Library_StaleRunFormat,
-            FormatRun(run),
-            (int)Math.Round(EncDotNet.S100.Collections.Weather.WeatherRuns.StaleAfterOf(Item).TotalHours))
+            : (Item.Properties.GetValueOrDefault(EncDotNet.S100.Collections.Weather.WeatherFeedIndexer.BulletinKindProperty) == "analysis"
+                ? Strings.Library_StaleAnalysis
+                : Strings.Library_StaleRun)
+                .Format((int)Math.Round(EncDotNet.S100.Collections.Weather.WeatherRuns.StaleAfterOf(Item).TotalHours), FormatRun(run))
         : null;
 
     /// <summary>
@@ -530,7 +527,7 @@ internal sealed class LibraryItemViewModel : ViewModelBase
             if (ShownValidTo is { } end)
                 parts.Add(string.Format(c, Strings.Library_Forecast_ToFormat, FormatRun(end)));
             if (IsModelHeader)
-                parts.Add(string.Format(c, Strings.Library_Forecast_TilesFormat, _members.Count));
+                parts.Add(Strings.Library_Forecast_Tiles.Format(_members.Count));
         }
 
         // Where the data covers, when narrower than its area (WPC's domain, V36).
@@ -579,9 +576,8 @@ internal sealed class LibraryItemViewModel : ViewModelBase
             {
                 // "116 datasets · published 23.10.2025 15:17" — the package number is already in its name.
                 return _publishedAt is { } published
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.Library_PackageGroupFormat, GroupCount,
-                        published.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
-                    : string.Format(CultureInfo.CurrentCulture, Strings.Library_PackageGroupNoDateFormat, GroupCount);
+                    ? Strings.Library_PackageGroup.Format(GroupCount, published.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
+                    : Strings.Library_PackageGroupNoDate.Format(GroupCount);
             }
             if (IsPackageEntry)
             {

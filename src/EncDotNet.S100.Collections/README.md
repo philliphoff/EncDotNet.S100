@@ -448,6 +448,11 @@ SoundCharts Library panel is built on it, and a headless host such as the
 - `LibraryText` looks up the shared text in a UI culture. `PseudoLanguage` is a
   made-up culture (`qps-ploc`) that shows which text isn't localizable or
   doesn't fit; it is made from the English text on lookup.
+- `PluralText` is text about a number of things. Its resource entries are named
+  for the CLDR plural categories (`Foo_one`, `Foo_other`, and `_few`, `_many`,
+  `_zero` or `_two` where a language needs them), and `{0}` is the number.
+  `PluralRules` gives a number's category in a language. A language without its
+  own entries uses the English text and the English rule.
 - `LibraryItemState` is one item as a host sees it.
   - `Availability` is one of listed, online, local, missing, on-pan, loaded,
     update or expired. `LibraryAvailabilityNames` gives each state's wire name.

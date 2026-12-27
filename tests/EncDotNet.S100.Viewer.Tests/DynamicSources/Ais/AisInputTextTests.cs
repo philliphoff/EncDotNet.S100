@@ -43,8 +43,8 @@ public sealed class AisInputTextTests
     [Fact]
     public void States_say_their_rate_age_countdown_and_attempts()
     {
-        Assert.Equal(Format(Strings.AisInputs_State_ReceivingFormat, 1840), AisInputText.State(Input(AisInputState.Receiving, rate: 1840), Now));
-        Assert.Equal(Strings.AisInputs_State_ReceivingOne, AisInputText.State(Input(AisInputState.Receiving, rate: 1), Now));
+        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1840), AisInputText.State(Input(AisInputState.Receiving, rate: 1840), Now));
+        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1), AisInputText.State(Input(AisInputState.Receiving, rate: 1), Now));
         Assert.Equal(
             Format(Strings.AisInputs_State_QuietFormat, SourceStatus.Age(TimeSpan.FromMinutes(6))),
             AisInputText.State(Input(AisInputState.Quiet, lastMessageAgo: TimeSpan.FromMinutes(6)), Now));
@@ -61,7 +61,7 @@ public sealed class AisInputTextTests
         var restarts = new AisConnectionStatus { State = AisConnectionState.Restarting, RestartAttempt = 2, MaxRestartAttempts = 5 };
         Assert.Equal(Format(Strings.AisInputs_State_RestartingFormat, 2, 5), AisInputText.State(Input(AisInputState.Restarting, link: restarts), Now));
         Assert.Equal(
-            Format(Strings.AisInputs_State_StoppedFormat, 5),
+            Strings.AisInputs_State_StoppedAfterRestarts.Format(5),
             AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 5 }), Now));
         Assert.Equal(
             Strings.AisInputs_State_Stopped,
@@ -100,7 +100,7 @@ public sealed class AisInputTextTests
             AisInputText.Summary([Input(AisInputState.Receiving), Input(AisInputState.Off)]));
 
         AisInput[] mixed = [Input(AisInputState.Receiving), Input(AisInputState.Quiet), Input(AisInputState.Retrying), Input(AisInputState.Off)];
-        var receiving = Format(Strings.AisInputs_Summary_ReceivingFormat, 1, 3);
+        var receiving = Strings.AisInputs_Summary_Receiving.Format(3, 1);
         Assert.Equal((Format(Strings.AisInputs_Summary_FailingFormat, receiving, 1), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed));
         Assert.Equal(SourceStatusKind.Live, AisInputText.RowStatus(mixed).Kind);
         Assert.Equal(SourceStatusKind.Failed, AisInputText.RowStatus([Input(AisInputState.Stopped)]).Kind);

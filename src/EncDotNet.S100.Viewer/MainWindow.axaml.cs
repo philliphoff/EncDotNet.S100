@@ -587,7 +587,7 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
 
         var mostRecent = crashed[^1];
         var body = crashed.Count > 1
-            ? string.Format(Strings.Toast_PreviousCrashBodyMultiple, crashed.Count)
+            ? Strings.Toast_PreviousCrashBodyMultiple.Format(crashed.Count)
             : string.Format(Strings.Toast_PreviousCrashBody, mostRecent.StartedUtc.ToLocalTime());
 
         App.Services.GetRequiredService<INotificationService>()

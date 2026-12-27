@@ -220,7 +220,10 @@
   <data name="Library_StatusLine_FailedFormat" xml:space="preserve">
     <value>Failed · {0}</value>
   </data>
-  <data name="Library_StatusLine_ProblemsFormat" xml:space="preserve">
+  <data name="Library_StatusLine_Problems_one" xml:space="preserve">
+    <value>{0:N0} problem</value>
+  </data>
+  <data name="Library_StatusLine_Problems_other" xml:space="preserve">
     <value>{0:N0} problems</value>
   </data>
   <data name="Library_StatusLine_SecomNeedsCertificate" xml:space="preserve">
@@ -263,7 +266,10 @@
   <data name="Library_AgeHoursFormat" xml:space="preserve">
     <value>{0} h</value>
   </data>
-  <data name="Library_AgeDaysFormat" xml:space="preserve">
+  <data name="Library_AgeDays_one" xml:space="preserve">
+    <value>{0} day</value>
+  </data>
+  <data name="Library_AgeDays_other" xml:space="preserve">
     <value>{0} days</value>
   </data>
   <data name="Library_Field_LastDownload" xml:space="preserve">
@@ -301,7 +307,10 @@
   <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
     <value>not for navigation</value>
   </data>
-  <data name="Library_StatusLine_UpdatesFormat" xml:space="preserve">
+  <data name="Library_StatusLine_Updates_one" xml:space="preserve">
+    <value>{0:N0} update</value>
+  </data>
+  <data name="Library_StatusLine_Updates_other" xml:space="preserve">
     <value>{0:N0} updates</value>
   </data>
   <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
@@ -362,33 +371,45 @@
     <value>Offline · cached {0}</value>
     <comment>{0}: time (today) or date the catalogues were cached</comment>
   </data>
-  <data name="Library_StatusLine_RunsOnDiskFormat" xml:space="preserve">
+  <data name="Library_StatusLine_RunsOnDisk_one" xml:space="preserve">
+    <value>{0:N0} run on disk</value>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
     <value>{0:N0} runs on disk</value>
   </data>
   <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
     <value>Checked {0}</value>
     <comment>{0}: time (today) or date the catalogues were last checked</comment>
   </data>
-  <data name="Library_StatusLine_NewerRunOne" xml:space="preserve">
-    <value>newer run for 1 model</value>
+  <data name="Library_StatusLine_NewerRun_one" xml:space="preserve">
+    <value>newer run for {0:N0} model</value>
   </data>
-  <data name="Library_StatusLine_NewerRunFormat" xml:space="preserve">
+  <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
     <value>newer runs for {0:N0} models</value>
   </data>
-  <data name="Library_StatusLine_RunsExpiredFormat" xml:space="preserve">
+  <data name="Library_StatusLine_RunsExpired_one" xml:space="preserve">
+    <value>{0:N0} run expired</value>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
     <value>{0:N0} runs expired</value>
   </data>
   <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
     <value>Refresh to look for new runs</value>
   </data>
-  <data name="Library_StatusLine_RunsLocalFormat" xml:space="preserve">
-    <value>{0:N0} of {1:N0} runs local</value>
+  <data name="Library_StatusLine_RunsLocal_one" xml:space="preserve">
+    <value>{1:N0} of {0:N0} run local</value>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
+    <value>{1:N0} of {0:N0} runs local</value>
   </data>
   <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
     <value>Latest runs {0}</value>
     <comment>{0}: the latest run time</comment>
   </data>
-  <data name="Library_FacetDetailFormat" xml:space="preserve">
+  <data name="Library_FacetDetail_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+  </data>
+  <data name="Library_FacetDetail_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
   </data>
   <data name="Library_AddTitle" xml:space="preserve">
@@ -409,10 +430,16 @@
   <data name="Library_NoaaRegions" xml:space="preserve">
     <value>Regions</value>
   </data>
-  <data name="Library_NoaaSelectionAllFormat" xml:space="preserve">
+  <data name="Library_NoaaSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+  </data>
+  <data name="Library_NoaaSelectionAll_other" xml:space="preserve">
     <value>All {0:N0} datasets · {1}</value>
   </data>
-  <data name="Library_NoaaSelectionFormat" xml:space="preserve">
+  <data name="Library_NoaaSelection_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+  </data>
+  <data name="Library_NoaaSelection_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
   </data>
   <data name="Library_NoaaStates" xml:space="preserve">
@@ -430,10 +457,16 @@
   <data name="Wizard_TickAtLeastOne" xml:space="preserve">
     <value>Tick at least one item, or choose Everything.</value>
   </data>
-  <data name="Wizard_KeptPicksFormat" xml:space="preserve">
+  <data name="Wizard_KeptPicks_one" xml:space="preserve">
+    <value>Everything is included; your {0:N0} pick is kept if you switch back</value>
+  </data>
+  <data name="Wizard_KeptPicks_other" xml:space="preserve">
     <value>Everything is included; your {0:N0} picks are kept if you switch back</value>
   </data>
-  <data name="Wizard_EverythingCellsFormat" xml:space="preserve">
+  <data name="Wizard_EverythingCells_one" xml:space="preserve">
+    <value>{0:N0} cell · {1}</value>
+  </data>
+  <data name="Wizard_EverythingCells_other" xml:space="preserve">
     <value>{0:N0} cells · {1}</value>
   </data>
   <data name="Wizard_DatedFormat" xml:space="preserve">
@@ -451,10 +484,16 @@
   <data name="Library_CommunityCharts" xml:space="preserve">
     <value>Packages</value>
   </data>
-  <data name="Library_CommunitySelectionAllFormat" xml:space="preserve">
+  <data name="Library_CommunitySelectionAll_one" xml:space="preserve">
+    <value>{0:N0} package · size unknown</value>
+  </data>
+  <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
     <value>All {0:N0} packages · sizes unknown</value>
   </data>
-  <data name="Library_CommunitySelectionFormat" xml:space="preserve">
+  <data name="Library_CommunitySelection_one" xml:space="preserve">
+    <value>{0:N0} package · size unknown</value>
+  </data>
+  <data name="Library_CommunitySelection_other" xml:space="preserve">
     <value>{0:N0} packages · sizes unknown</value>
   </data>
   <data name="Library_PublishedFormat" xml:space="preserve">
@@ -463,16 +502,28 @@
   <data name="Library_FeedProducts" xml:space="preserve">
     <value>Products</value>
   </data>
-  <data name="Library_FeedSelectionAllFormat" xml:space="preserve">
+  <data name="Library_FeedSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+  </data>
+  <data name="Library_FeedSelectionAll_other" xml:space="preserve">
     <value>All {0:N0} datasets · {1}</value>
   </data>
-  <data name="Library_FeedSelectionFormat" xml:space="preserve">
+  <data name="Library_FeedSelection_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+  </data>
+  <data name="Library_FeedSelection_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
   </data>
-  <data name="Library_FeedFacetDetailFormat" xml:space="preserve">
+  <data name="Library_FeedFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+  </data>
+  <data name="Library_FeedFacetDetail_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
   </data>
-  <data name="Wizard_EverythingDownloadsFormat" xml:space="preserve">
+  <data name="Wizard_EverythingDownloads_one" xml:space="preserve">
+    <value>{0:N0} download · size unknown</value>
+  </data>
+  <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
     <value>{0:N0} downloads · sizes unknown</value>
   </data>
   <data name="Manifest_GroupsTitle" xml:space="preserve">
@@ -481,14 +532,17 @@
   <data name="Manifest_MorePathsFormat" xml:space="preserve">
     <value>+{0}</value>
   </data>
-  <data name="Manifest_EverythingOne" xml:space="preserve">
-    <value>1 group · follows the file</value>
+  <data name="Manifest_Everything_one" xml:space="preserve">
+    <value>{0} group · follows the file</value>
   </data>
-  <data name="Manifest_EverythingFormat" xml:space="preserve">
+  <data name="Manifest_Everything_other" xml:space="preserve">
     <value>{0} groups · follows the file</value>
   </data>
-  <data name="Manifest_SelectionOfFormat" xml:space="preserve">
-    <value>{0} of {1} groups</value>
+  <data name="Manifest_SelectionOf_one" xml:space="preserve">
+    <value>{1} of {0} group</value>
+  </data>
+  <data name="Manifest_SelectionOf_other" xml:space="preserve">
+    <value>{1} of {0} groups</value>
   </data>
   <data name="Manifest_SummaryEverything" xml:space="preserve">
     <value>Everything is included, and groups added to the file later are too.</value>
@@ -496,16 +550,16 @@
   <data name="Manifest_SummaryNothing" xml:space="preserve">
     <value>Nothing selected. Tick at least one group.</value>
   </data>
-  <data name="Manifest_SummaryMissingOneFormat" xml:space="preserve">
-    <value>{0} not found on disk. It shows up once the path exists.</value>
+  <data name="Manifest_SummaryMissing_one" xml:space="preserve">
+    <value>{1} not found on disk. It shows up once the path exists.</value>
   </data>
-  <data name="Manifest_SummaryMissingManyFormat" xml:space="preserve">
-    <value>{0} not found on disk. They show up once the path exists.</value>
+  <data name="Manifest_SummaryMissing_other" xml:space="preserve">
+    <value>{1} not found on disk. They show up once the path exists.</value>
   </data>
-  <data name="Manifest_SummaryOneFormat" xml:space="preserve">
-    <value>1 group · {0}</value>
+  <data name="Manifest_Summary_one" xml:space="preserve">
+    <value>{0} group · {1}</value>
   </data>
-  <data name="Manifest_SummaryManyFormat" xml:space="preserve">
+  <data name="Manifest_Summary_other" xml:space="preserve">
     <value>{0} groups · {1}</value>
   </data>
   <data name="Manifest_ErrorLineFormat" xml:space="preserve">
@@ -528,24 +582,43 @@
     <value>{0} {1:0.##} m</value>
     <comment>{0}: navigation purpose (Port); {1}: grid resolution in metres</comment>
   </data>
-  <data name="Wizard_TilesFormat" xml:space="preserve">
+  <data name="Wizard_Tiles_one" xml:space="preserve">
+    <value>{0:N0} tile</value>
+  </data>
+  <data name="Wizard_Tiles_other" xml:space="preserve">
     <value>{0:N0} tiles</value>
   </data>
-  <data name="Wizard_TilesSizeFormat" xml:space="preserve">
+  <data name="Wizard_TilesSize_one" xml:space="preserve">
+    <value>{0:N0} tile · {1}</value>
+    <comment>{1}: download size</comment>
+  </data>
+  <data name="Wizard_TilesSize_other" xml:space="preserve">
     <value>{0:N0} tiles · {1}</value>
     <comment>{1}: download size</comment>
   </data>
-  <data name="Wizard_TilesSizingFormat" xml:space="preserve">
+  <data name="Wizard_TilesSizing_one" xml:space="preserve">
+    <value>{0:N0} tile · sizing…</value>
+    <comment>Shown while the download size is being looked up</comment>
+  </data>
+  <data name="Wizard_TilesSizing_other" xml:space="preserve">
     <value>{0:N0} tiles · sizing…</value>
     <comment>Shown while the download size is being looked up</comment>
   </data>
-  <data name="Wizard_TilesOnlineFormat" xml:space="preserve">
+  <data name="Wizard_TilesOnline_one" xml:space="preserve">
+    <value>{0:N0} tile · {1} online</value>
+    <comment>{1}: total download size</comment>
+  </data>
+  <data name="Wizard_TilesOnline_other" xml:space="preserve">
     <value>{0:N0} tiles · {1} online</value>
     <comment>{1}: total download size</comment>
   </data>
-  <data name="Wizard_AreasTilesFormat" xml:space="preserve">
+  <data name="Wizard_AreasTiles_one" xml:space="preserve">
+    <value>{0:N0} area · {1}</value>
+    <comment>{1}: Wizard_TilesSize or similar</comment>
+  </data>
+  <data name="Wizard_AreasTiles_other" xml:space="preserve">
     <value>{0:N0} areas · {1}</value>
-    <comment>{1}: Wizard_TilesSizeFormat or similar</comment>
+    <comment>{1}: Wizard_TilesSize or similar</comment>
   </data>
   <data name="Library_SecomSyncSizeFormat" xml:space="preserve">
     <value>Downloads {0} now</value>
@@ -562,17 +635,29 @@
   <data name="Library_SecomMapArea" xml:space="preserve">
     <value>map area</value>
   </data>
-  <data name="Library_SecomFacetDetailFormat" xml:space="preserve">
+  <data name="Library_SecomFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} object · {1}</value>
+  </data>
+  <data name="Library_SecomFacetDetail_other" xml:space="preserve">
     <value>{0:N0} objects · {1}</value>
   </data>
-  <data name="Library_SecomSelectionAllFormat" xml:space="preserve">
+  <data name="Library_SecomSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} object · {1}</value>
+  </data>
+  <data name="Library_SecomSelectionAll_other" xml:space="preserve">
     <value>All {0:N0} objects · {1}</value>
   </data>
-  <data name="Library_SecomSelectionFormat" xml:space="preserve">
+  <data name="Library_SecomSelection_one" xml:space="preserve">
+    <value>{0:N0} object · {1}</value>
+  </data>
+  <data name="Library_SecomSelection_other" xml:space="preserve">
     <value>{0:N0} objects · {1}</value>
   </data>
-  <data name="Library_SecomSelectionTruncatedFormat" xml:space="preserve">
-    <value>First {0:N0} of {1:N0} objects · {2} — narrow to an area to see the rest</value>
+  <data name="Library_SecomSelectionTruncated_one" xml:space="preserve">
+    <value>First {1:N0} of {0:N0} object · {2} — narrow to an area to see the rest</value>
+  </data>
+  <data name="Library_SecomSelectionTruncated_other" xml:space="preserve">
+    <value>First {1:N0} of {0:N0} objects · {2} — narrow to an area to see the rest</value>
   </data>
   <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
     <value>Models</value>
@@ -606,11 +691,19 @@
   <data name="Wizard_OneFile" xml:space="preserve">
     <value>one file</value>
   </data>
-  <data name="Wizard_ModelsPerRunFormat" xml:space="preserve">
+  <data name="Wizard_ModelsPerRun_one" xml:space="preserve">
+    <value>{0:N0} model · {1} per run</value>
+    <comment>{1}: the size of one run of the chosen models</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
     <value>{0:N0} models · {1} per run</value>
     <comment>{1}: the size of one run of the chosen models</comment>
   </data>
-  <data name="Wizard_ModelsPerRoundFormat" xml:space="preserve">
+  <data name="Wizard_ModelsPerRound_one" xml:space="preserve">
+    <value>{0:N0} model · {1} per round of runs</value>
+    <comment>{1}: the size of one run of every model</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
     <value>{0:N0} models · {1} per round of runs</value>
     <comment>{1}: the size of one run of every model</comment>
   </data>
@@ -641,7 +734,11 @@
   <data name="Weather_AllMarineZones" xml:space="preserve">
     <value>Every marine zone</value>
   </data>
-  <data name="Weather_ZonesFormat" xml:space="preserve">
+  <data name="Weather_Zones_one" xml:space="preserve">
+    <value>{0} marine zone in view</value>
+    <comment>{0}: a count of NWS marine zones</comment>
+  </data>
+  <data name="Weather_Zones_other" xml:space="preserve">
     <value>{0} marine zones in view</value>
     <comment>{0}: a count of NWS marine zones</comment>
   </data>
@@ -662,19 +759,35 @@
     <value>{0}–{1} h</value>
     <comment>{0}, {1}: the first and last forecast hour of the day</comment>
   </data>
-  <data name="Weather_ParametersFormat" xml:space="preserve">
+  <data name="Weather_Parameters_one" xml:space="preserve">
+    <value>{0} parameter</value>
+    <comment>{0}: a count</comment>
+  </data>
+  <data name="Weather_Parameters_other" xml:space="preserve">
     <value>{0} parameters</value>
     <comment>{0}: a count</comment>
   </data>
-  <data name="Weather_DatasetsFormat" xml:space="preserve">
+  <data name="Weather_Datasets_one" xml:space="preserve">
+    <value>{0} dataset</value>
+    <comment>{0}: a count</comment>
+  </data>
+  <data name="Weather_Datasets_other" xml:space="preserve">
     <value>{0} datasets</value>
     <comment>{0}: a count</comment>
   </data>
-  <data name="Weather_HoursFormat" xml:space="preserve">
+  <data name="Weather_Hours_one" xml:space="preserve">
+    <value>{0} forecast hour to +{1} h</value>
+    <comment>{0}: how many forecast hours; {1}: the last one</comment>
+  </data>
+  <data name="Weather_Hours_other" xml:space="preserve">
     <value>{0} forecast hours to +{1} h</value>
     <comment>{0}: how many forecast hours; {1}: the last one</comment>
   </data>
-  <data name="Weather_AlertsInForceFormat" xml:space="preserve">
+  <data name="Weather_AlertsInForce_one" xml:space="preserve">
+    <value>{0} alert in force</value>
+    <comment>{0}: a count</comment>
+  </data>
+  <data name="Weather_AlertsInForce_other" xml:space="preserve">
     <value>{0} alerts in force</value>
     <comment>{0}: a count</comment>
   </data>

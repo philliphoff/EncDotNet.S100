@@ -381,17 +381,13 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
         get
         {
             if (IsDrawing && _progress?.Target is { } target)
-                return string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_DrawingFormat, TimeFormatting.Format(target, ActiveFormat), _progress.Ready, _progress.Total);
+                return Strings.TimelinePanel_Drawing.Format(_progress.Total, TimeFormatting.Format(target, ActiveFormat), _progress.Ready);
             if (IsLive && IsForecastEnded && _service.MaxTime is { } max)
                 return string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_EveryForecastEndedFormat, Duration(Now - max));
             var (empty, total) = EmptyLayerCount();
             if (empty == 0)
                 return string.Empty;
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                IsLive ? Strings.TimelinePanel_NoDataNowFormat : Strings.TimelinePanel_NoDataAtTimeFormat,
-                empty,
-                total);
+            return (IsLive ? Strings.TimelinePanel_NoDataNow : Strings.TimelinePanel_NoDataAtTime).Format(total, empty);
         }
     }
 
@@ -754,12 +750,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
                 return string.Join(" · ", parts);
             }
 
-            var range = string.Format(
-                CultureInfo.CurrentCulture,
-                Strings.TimelinePanel_Range,
-                samples.Count,
-                TimeFormatting.Format(_service.MinTime.Value, fmt),
-                TimeFormatting.Format(_service.MaxTime.Value, fmt));
+            var range = Strings.TimelinePanel_Steps.Format(samples.Count, TimeFormatting.Format(_service.MinTime.Value, fmt), TimeFormatting.Format(_service.MaxTime.Value, fmt));
             return InMapViewCount is { } count ? $"{count} · {range}" : range;
         }
     }

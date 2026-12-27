@@ -70,8 +70,7 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
     public string WarningsText => _warnings switch
     {
         null or 0 => Strings.Watch_NoWarningsInArea,
-        1 => Strings.Watch_OneWarningInArea,
-        { } count => string.Format(CultureInfo.CurrentCulture, Strings.Watch_WarningsInAreaFormat, count),
+        { } count => Strings.Watch_WarningsInArea.Format(count),
     };
 
     /// <summary>The link's accessible name: "Show the navigational warnings in force in Kestrel Sound VTS".</summary>
@@ -216,8 +215,7 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
         var area = _actions.AddChartLines(_entry.Area);
         var added = area.ReportingLines.Count - before;
         FindLinesResult = added == 0 ? Strings.Watch_FindLines_None
-            : added == 1 ? Strings.Watch_FindLines_One
-            : string.Format(CultureInfo.CurrentCulture, Strings.Watch_FindLines_AddedFormat, added);
+            : Strings.Watch_FindLines_Added.Format(added);
         OnPropertyChanged(nameof(FindLinesResult));
         if (added > 0)
             _state.Put(area, _entry.Colour);

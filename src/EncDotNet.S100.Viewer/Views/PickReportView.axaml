@@ -1131,7 +1131,7 @@
                                        FontWeight="Normal"
                                        LetterSpacing="1"
                                        Opacity="0.7"
-                                       Text="{Binding Hits.Count, StringFormat={x:Static loc:Strings.Pick_HitListHeader}}" />
+                                       Text="{Binding HitListHeader}" />
                             <ListBox ItemsSource="{Binding Hits}"
                                      AutomationProperties.AutomationId="PickReport.Hits"
                                      ItemTemplate="{StaticResource HitRowTemplate}"
@@ -1448,7 +1448,7 @@
                                FontWeight="Normal"
                                LetterSpacing="1"
                                Opacity="0.7"
-                               Text="{Binding Warnings.Cards.Count, StringFormat={x:Static loc:Strings.Pick_WarningCardsHeader}}" />
+                               Text="{Binding Warnings.ListHeader}" />
                     <ItemsControl ItemsSource="{Binding Warnings.Cards}"
                                   AutomationProperties.AutomationId="PickReport.WarningCards"
                                   AutomationProperties.Name="{x:Static loc:Strings.Pick_WarningCards}"

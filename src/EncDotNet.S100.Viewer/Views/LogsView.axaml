@@ -46,6 +46,9 @@
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Opacity" Value="0.7" />
             <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip.Tip" Value="{Binding $self.Text}" />
         </Style>
         <!--
             Rows read as a log (#1171): every cell in the shared monospace

@@ -197,20 +197,24 @@ internal sealed class MeasureCardViewModel : ViewModelBase
     }
 
     /// <summary>Accessible name of the Distance value: "Distance 17.90 nautical miles".</summary>
-    public string DistanceName => ValueName(Strings.Measure_Distance, DistanceText);
+    public string DistanceName => ValueName(Strings.Measure_Distance,
+        State.CurrentLeg is { } leg ? MeasureFormat.SpokenDistance(leg.DistanceMetres, _session.Unit) : string.Empty);
 
     /// <summary>Accessible name of the other-unit distance.</summary>
-    public string DistanceOtherName => ValueName(Strings.Measure_Distance, DistanceOtherText);
+    public string DistanceOtherName => ValueName(Strings.Measure_Distance,
+        State.CurrentLeg is { } leg ? MeasureFormat.SpokenOtherDistance(leg.DistanceMetres, _session.Unit) : string.Empty);
 
     /// <summary>Accessible name of the Bearing value.</summary>
-    public string BearingName => ValueName(Strings.Measure_Bearing, BearingText);
+    public string BearingName => ValueName(Strings.Measure_Bearing,
+        State.CurrentLeg is { } leg ? MeasureFormat.SpokenTrueBearing(leg.BearingDeg) : string.Empty);
 
     /// <summary>Accessible name of the Reverse value.</summary>
-    public string ReverseName => ValueName(Strings.Measure_Reverse, ReverseText);
+    public string ReverseName => ValueName(Strings.Measure_Reverse,
+        State.CurrentLeg is { } leg ? MeasureFormat.SpokenTrueBearing(leg.ReverseBearingDeg) : string.Empty);
 
     /// <summary>Accessible name of the Total value.</summary>
     public string TotalName => ValueName(Strings.Measure_Total,
-        MeasureFormat.Distance(State.TotalDistanceMetres(), _session.Unit));
+        MeasureFormat.SpokenDistance(State.TotalDistanceMetres(), _session.Unit));
 
     /// <summary>The earth model in the footer (D17).</summary>
     public static string ModelText => MeasureSession.EarthModelText;
@@ -344,30 +348,6 @@ internal sealed class MeasureCardViewModel : ViewModelBase
             LatLonFormatter.FormatDecimal(position.Latitude, position.Longitude));
     }
 
-    /// <summary>
-    /// Speaks a formatted value with its unit in words, for accessible names:
-    /// <c>17.90 NM</c> reads "17.90 nautical miles", <c>295.7°T</c> "295.7
-    /// degrees true".
-    /// </summary>
-    internal static string Spoken(string value)
-    {
-        (string Suffix, string Words)[] units =
-        [
-            (" NM", Strings.Measure_UnitNauticalMiles),
-            (" km", Strings.Measure_UnitKilometres),
-            (" mi", Strings.Measure_UnitStatuteMiles),
-            (" m", Strings.Measure_UnitMetres),
-            ("°" + Strings.Measure_TrueBearing.Replace("{0}", string.Empty, StringComparison.Ordinal), Strings.Measure_UnitDegreesTrue),
-        ];
-        foreach (var (suffix, words) in units)
-        {
-            if (value.EndsWith(suffix, StringComparison.Ordinal))
-                return value[..^suffix.Length] + " " + words;
-        }
-
-        return value;
-    }
-
     /// <summary>Zero-based waypoint index of the From field.</summary>
     private int FromIndex => State.CurrentLeg is { } leg ? leg.Index - 1 : 0;
 
@@ -384,7 +364,7 @@ internal sealed class MeasureCardViewModel : ViewModelBase
     }
 
     private static string ValueName(string label, string value) => string.Format(
-        CultureInfo.CurrentCulture, Strings.Measure_ValueName, label, Spoken(value));
+        CultureInfo.CurrentCulture, Strings.Measure_ValueName, label, value);
 
     private void Refresh()
     {
