@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Viewer.Resources;
@@ -893,7 +894,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     public bool PerformanceProfileEditable => !ChartEngine.Options.ProfileEnvExplicit;
 
     /// <summary>The concrete tier Auto resolves to on this host, for display.</summary>
-    public string ResolvedProfileLabel => ChartEngine.Options.ResolvedProfile.ToString();
+    public string ResolvedProfileLabel => PerformanceProfileNameConverter.Name(ChartEngine.Options.ResolvedProfile);
 
 
 
@@ -1055,7 +1056,10 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     {
         get
         {
-            // The invariant culture's "ivl" isn't a language: the catalogue default applies.
+            // The invariant culture's "ivl" isn't a language, and nor is the
+            // pseudo-language: the catalogue default applies.
+            if (PseudoLanguage.Is(CultureInfo.CurrentUICulture))
+                return null;
             var code = CultureInfo.CurrentUICulture.ThreeLetterISOLanguageName;
             return LanguageCodes.TryNormalize(code, out var normalized) && normalized != "ivl" ? normalized : null;
         }

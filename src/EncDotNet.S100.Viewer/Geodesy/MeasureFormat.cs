@@ -62,6 +62,10 @@ internal static class MeasureFormat
     public static string OtherDistance(double metres, DistanceUnit unit, IFormatProvider? provider = null) =>
         unit == DistanceUnit.Metric ? NauticalMiles(metres, provider) : Metric(metres, provider);
 
+    /// <summary>Formats a true bearing marked as such, e.g. <c>295.7°T</c>.</summary>
+    public static string TrueBearing(double degrees) =>
+        string.Format(CultureInfo.CurrentCulture, Resources.Strings.Measure_TrueBearing, Bearing(degrees));
+
     /// <summary>
     /// A true bearing to 0.1°, zero-padded and wrapped so it never reads
     /// 360: <c>295.7°</c>, <c>005.0°</c>.
