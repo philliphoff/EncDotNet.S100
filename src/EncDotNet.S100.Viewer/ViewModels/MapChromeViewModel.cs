@@ -6,7 +6,8 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// The controls over and around the map that change what it draws: the
 /// display category and text group toolbars, the display mode selector, the
 /// display combinations behind the <b>View ▾</b> pill, and the navigational
-/// warnings' in-map note and "Show warnings not yet in force" switch.
+/// warnings' in-map note and "Show warnings not yet in force" switch, and the
+/// "Not happening now" label.
 /// </summary>
 internal sealed class MapChromeViewModel
 {
@@ -16,7 +17,8 @@ internal sealed class MapChromeViewModel
         DisplayModeToolbarViewModel displayModeToolbar,
         DisplayCombinationsViewModel displayCombinations,
         NavigationalWarningsViewModel navigationalWarnings,
-        NavigationalWarningDrawingService navigationalWarningDrawing)
+        NavigationalWarningDrawingService navigationalWarningDrawing,
+        NotLiveIndicatorViewModel notLive)
     {
         ArgumentNullException.ThrowIfNull(displayToolbar);
         ArgumentNullException.ThrowIfNull(textToolbar);
@@ -24,6 +26,7 @@ internal sealed class MapChromeViewModel
         ArgumentNullException.ThrowIfNull(displayCombinations);
         ArgumentNullException.ThrowIfNull(navigationalWarnings);
         ArgumentNullException.ThrowIfNull(navigationalWarningDrawing);
+        ArgumentNullException.ThrowIfNull(notLive);
 
         DisplayToolbar = displayToolbar;
         TextToolbar = textToolbar;
@@ -31,6 +34,7 @@ internal sealed class MapChromeViewModel
         DisplayCombinations = displayCombinations;
         NavigationalWarnings = navigationalWarnings;
         NavigationalWarningDrawing = navigationalWarningDrawing;
+        NotLive = notLive;
     }
 
     /// <summary>The display category buttons: Display base, Standard, Other and All.</summary>
@@ -50,4 +54,7 @@ internal sealed class MapChromeViewModel
 
     /// <summary>Which S-124 warnings the map draws, and the "Show warnings not yet in force" setting (#993).</summary>
     public NavigationalWarningDrawingService NavigationalWarningDrawing { get; }
+
+    /// <summary>The "Not happening now" label on each map (#2236).</summary>
+    public NotLiveIndicatorViewModel NotLive { get; }
 }

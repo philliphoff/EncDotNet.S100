@@ -846,7 +846,8 @@ public partial class App : Application
                     () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
                     () => sp.GetRequiredService<ViewerSettingsService>().OwnShipHandling,
                     UiThread.InvokeAsync,
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>())),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>()),
+                sp.GetRequiredService<Services.Liveness.LiveStatusService>()),
             new McpTools.Groups.LibraryMcpToolGroup(
                 sp.GetRequiredService<ViewerLibraryController>(),
                 new ViewerLibraryEditor(
@@ -2811,7 +2812,13 @@ public partial class App : Application
             sp.GetRequiredService<DisplayModeToolbarViewModel>(),
             sp.GetRequiredService<DisplayCombinationsViewModel>(),
             sp.GetRequiredService<NavigationalWarningsViewModel>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningDrawingService>()));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningDrawingService>(),
+            sp.GetRequiredService<NotLiveIndicatorViewModel>()));
+        services.AddSingleton<Services.Liveness.LiveStatusService>();
+        services.AddSingleton(sp => new NotLiveIndicatorViewModel(
+            sp.GetRequiredService<Services.Liveness.LiveStatusService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ITimeFormatProvider>(),
+            UiThread.Post));
         services.AddSingleton<MainViewModel>();
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DateDependentDrawingService(
             sp.GetRequiredService<IDatasetLoaderService>(),

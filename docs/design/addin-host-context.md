@@ -248,8 +248,8 @@ differs from the proposal in these ways:
   host doesn't send it and sets `fix_withheld`, rather than looking for
   another input's fix. SoundCharts takes own ship from one input at a time.
 - **No fix while own ship is off** in SoundCharts.
-- **No replayed mode.** `OwnShipFixMode` has live and simulated only;
-  SoundCharts has no replay. A value can be added later.
+- **The mode follows the input's kind.** A position input that is simulated or
+  plays back a recording is `SIMULATED` or `REPLAYED`, not `LIVE` (#2236).
 - **Draught and air draft** are in the protocol but SoundCharts leaves them
   unset; it doesn't record them yet.
 - **SDK.** Step 1 adds only `AddinApplicationBuilder.AddHostService(id)`,

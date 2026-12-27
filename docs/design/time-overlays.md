@@ -167,6 +167,15 @@ centre). The stamp drops the `LIVE ·` prefix and uses the green dot plus a
 muted `now`, exactly as the HUD does (D5). Then the user reads one format
 everywhere, including the dock's readout.
 
+**Not happening now is a different statement (#2236).** *Display Not Real
+Time* is about the view time: the user chose to look at another time. The
+**Not happening now** label under the scale bar is about the data: the
+operational clock isn't the real time, or an AIS, position or sonar source isn't
+live. Neither implies the other, and both can show at once. The Time HUD's
+**Live** still means that the view follows the operational clock, which is why
+the label doesn't say "Not live". It's on every map, never on the HUD or stamp,
+because it has no time to show and must stay when no time-aware data is loaded.
+
 ### A bar whose controls never move
 
 **D4. The HUD has a fixed geometry.** The bar is a `Grid` with fixed column

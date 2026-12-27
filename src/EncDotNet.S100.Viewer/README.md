@@ -1907,6 +1907,22 @@ Not for navigation. See the
 
 ## Own ship and AIS vessels
 
+### Know when the map isn't live
+
+Every map shows **Not happening now** under its scale bar while something on it
+isn't real or current, followed by what that is:
+
+| Label | Why |
+|---|---|
+| **Clock stopped**, **Clock at 4×**, **Clock moved** | The clock that vessels, alerts, own ship, routes, forecasts and warnings follow isn't the real time. |
+| **AIS simulated**, **AIS recorded** | An AIS input in use is simulated or plays back a recording, even if another is live. |
+| **Own ship simulated**, **Own ship recorded** | Own ship is steered at the helm, or its position input isn't live. Until a position input's first fix, own ship is still where the helm left it. |
+| **Sonar simulated**, **Sonar recorded** | The sonar's depths are made up or recorded. |
+
+Click the label to see each input by name. It goes when the cause goes, and
+can't be dismissed before that. "Display Not Real Time" is separate: it says
+that you chose to view another time.
+
 ### Show the simulated own ship
 
 SoundCharts can show an own-ship position. It's simulated: a dead-reckoning
