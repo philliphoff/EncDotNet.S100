@@ -5,7 +5,7 @@ namespace EncDotNet.S100.Tracking.Watch;
 
 /// <summary>
 /// The session's traffic log: every reporting-line crossing, area entry and
-/// area exit, and the operator's answers, with their times.
+/// area exit, operator answer, and compliance event, with their times.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,7 +24,8 @@ public sealed class TrafficLog
     [
         "time", "event", "vessel_id", "vessel_name", "area_id", "area", "sector",
         "line_id", "line", "latitude", "longitude", "course", "report_required",
-        "answer", "report_item_id",
+        "answer", "report_item_id", "zone_id", "zone", "compliance_rule",
+        "compliance_severity", "summary",
     ];
 
     private readonly List<TrafficLogEntry> _entries = [];
@@ -68,6 +69,27 @@ public sealed class TrafficLog
         }
 
         EntryAdded?.Invoke(this, entry);
+    }
+
+    /// <summary>Records a compliance lifecycle event and returns the created entry.</summary>
+    /// <param name="kind">
+    /// The compliance event kind: <see cref="TrafficLogEntryKind.ComplianceEntered"/>,
+    /// <see cref="TrafficLogEntryKind.ComplianceCleared"/>, or
+    /// <see cref="TrafficLogEntryKind.ComplianceAcknowledged"/>.
+    /// </param>
+    /// <param name="violation">The compliance violation.</param>
+    /// <param name="time">When the event occurred.</param>
+    /// <returns>The recorded <see cref="TrafficLogEntry"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="violation"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is not a compliance event kind.</exception>
+    public TrafficLogEntry RecordCompliance(
+        TrafficLogEntryKind kind,
+        ComplianceViolation violation,
+        DateTimeOffset time)
+    {
+        var entry = TrafficLogEntry.ForCompliance(kind, violation, time);
+        Add(entry);
+        return entry;
     }
 
     /// <summary>Empties the log.</summary>
@@ -131,6 +153,11 @@ public sealed class TrafficLog
             entry.ReportRequired switch { true => "true", false => "false", null => null },
             entry.Answer switch { ReportAnswer.Reported => "reported", ReportAnswer.NotRequired => "not_required", _ => null },
             Text(entry.ReportItemId),
+            Text(entry.ZoneId),
+            Text(entry.ZoneName),
+            entry.ComplianceRule is { } rule ? FormatRule(rule) : null,
+            entry.ComplianceSeverity is { } severity ? FormatSeverity(severity) : null,
+            Text(entry.Summary),
         ];
 
         var row = new StringBuilder();
@@ -154,7 +181,34 @@ public sealed class TrafficLog
         TrafficLogEntryKind.AreaEntered => "entry",
         TrafficLogEntryKind.AreaExited => "exit",
         TrafficLogEntryKind.ReportAnswered => "answer",
+        TrafficLogEntryKind.ComplianceEntered => "compliance_entered",
+        TrafficLogEntryKind.ComplianceCleared => "compliance_cleared",
+        TrafficLogEntryKind.ComplianceAcknowledged => "compliance_acknowledged",
         _ => kind.ToString(),
+    };
+
+    private static string FormatRule(ComplianceRuleKind rule) => rule switch
+    {
+        ComplianceRuleKind.TssWrongWay => "tss_wrong_way",
+        ComplianceRuleKind.TssObliqueCrossing => "tss_oblique_crossing",
+        ComplianceRuleKind.SeparationZoneIncursion => "separation_zone_incursion",
+        ComplianceRuleKind.SpeedLimit => "speed_limit",
+        ComplianceRuleKind.EntryProhibited => "entry_prohibited",
+        ComplianceRuleKind.AnchoringOrStoppingProhibited => "anchoring_or_stopping_prohibited",
+        ComplianceRuleKind.FishingProhibited => "fishing_prohibited",
+        ComplianceRuleKind.RestrictedArea => "restricted_area",
+        ComplianceRuleKind.NavigationalWarning => "navigational_warning",
+        ComplianceRuleKind.EntryRestricted => "entry_restricted",
+        ComplianceRuleKind.DimensionLimit => "dimension_limit",
+        _ => rule.ToString(),
+    };
+
+    private static string FormatSeverity(ComplianceSeverity severity) => severity switch
+    {
+        ComplianceSeverity.Caution => "caution",
+        ComplianceSeverity.Warning => "warning",
+        ComplianceSeverity.Critical => "critical",
+        _ => severity.ToString(),
     };
 
     // Free text: neutralise a leading formula character.

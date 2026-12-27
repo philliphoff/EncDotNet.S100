@@ -249,6 +249,11 @@ public sealed class ComplianceZone
             rules |= ComplianceRuleKind.SpeedLimit;
         }
 
+        if (MaximumPermittedDraught is not null || MaximumPermittedLength is not null)
+        {
+            rules |= ComplianceRuleKind.DimensionLimit;
+        }
+
         foreach (var restriction in _restrictions)
         {
             switch (restriction)
@@ -261,6 +266,9 @@ public sealed class ComplianceZone
                     break;
                 case 7 or 14:
                     rules |= ComplianceRuleKind.EntryProhibited;
+                    break;
+                case 8:
+                    rules |= ComplianceRuleKind.EntryRestricted;
                     break;
                 case 27:
                     rules |= ComplianceRuleKind.SpeedLimit;
