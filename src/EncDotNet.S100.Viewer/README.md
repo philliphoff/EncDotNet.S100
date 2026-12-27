@@ -3057,6 +3057,7 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--crash-log <PATH>` | Write the crash log here instead of `viewer-crash.log` in the system temp folder. |
 | `--no-crash-notice` | Turn off crash detection for this run: no **Viewer recovered from an unexpected shutdown** notification, and no crash marker left behind. `--ephemeral` and every `--mcp` option already do this, so you only need it for other scripted runs. See [Crash recovery](#crash-recovery). |
 | `-v`, `--verbose` | Log at Debug level. |
+| `--pseudo-language` | Show the UI in a made-up language: accented, about 40% longer and in brackets. Text that stays plain English isn't localizable, and text without its closing bracket is cut off. For development. |
 | `--demo-notifications` | Show sample notifications at start-up, to check how they look. For development. |
 
 ### MCP

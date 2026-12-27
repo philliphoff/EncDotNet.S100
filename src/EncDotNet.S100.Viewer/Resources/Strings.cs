@@ -28,8 +28,13 @@ internal static partial class Strings
 
     // The Library's shared text (item tags and details, status lines) lives in
     // EncDotNet.S100.Collections (#792); keys not found here are looked up there.
-    private static string Get(string name) =>
-        ResourceManager.GetString(name, Culture) ?? LibraryText.Find(name, Culture) ?? name;
+    private static string Get(string name) => Find(name, Culture) ?? name;
+
+    /// <summary>The string named <paramref name="name"/> in <paramref name="culture"/>, or null when neither table has it.</summary>
+    internal static string? Find(string name, CultureInfo culture) =>
+        ResourceManager.GetString(name, culture) is { } value
+            ? PseudoLanguage.Localize(value, culture)
+            : LibraryText.Find(name, culture);
 
     /// <summary>
     /// Returns the curated human-readable product title for a spec code
@@ -538,6 +543,10 @@ internal static partial class Strings
     public static string Settings_RenderSubsystemSubsection_Help => Get(nameof(Settings_RenderSubsystemSubsection_Help));
     public static string Settings_SceneMode => Get(nameof(Settings_SceneMode));
     public static string Tooltip_SceneMode => Get(nameof(Tooltip_SceneMode));
+    public static string Settings_PerformanceProfile_Auto => Get(nameof(Settings_PerformanceProfile_Auto));
+    public static string Settings_PerformanceProfile_High => Get(nameof(Settings_PerformanceProfile_High));
+    public static string Settings_PerformanceProfile_Balanced => Get(nameof(Settings_PerformanceProfile_Balanced));
+    public static string Settings_PerformanceProfile_Low => Get(nameof(Settings_PerformanceProfile_Low));
     public static string Settings_SceneMode_Tiled => Get(nameof(Settings_SceneMode_Tiled));
     public static string Settings_SceneMode_Single => Get(nameof(Settings_SceneMode_Single));
     public static string Settings_TileGutterDip => Get(nameof(Settings_TileGutterDip));

@@ -33,6 +33,13 @@ When modifying viewer code:
   `IValueConverter` that maps enum values to localized labels (see
   `PaletteTypeNameConverter`, `DistanceUnitNameConverter`).
 
+- `LocalizationGuardTests` fails on literal text in XAML and on literals
+  assigned to text properties in code. Codes that are the same in every
+  language ("JSON") go in its short list, with the reason.
+- To see what a translation would do to new UI, run the viewer with
+  `--pseudo-language`: plain English text isn't localizable, and text without
+  its closing bracket is cut off.
+
 ## Tooltips
 
 - **Every `Button` and `ToggleButton` in the viewer must have a

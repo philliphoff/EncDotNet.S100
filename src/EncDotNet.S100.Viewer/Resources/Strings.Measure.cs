@@ -27,6 +27,9 @@ internal static partial class Strings
     public static string Measure_Close => Get(nameof(Measure_Close));
     public static string Measure_Model => Get(nameof(Measure_Model));
     public static string Tooltip_MeasureModel => Get(nameof(Tooltip_MeasureModel));
+    public static string Label_MeasureToggleDetails => Get(nameof(Label_MeasureToggleDetails));
+    public static string Tooltip_MeasureToggleDetails => Get(nameof(Tooltip_MeasureToggleDetails));
+    public static string Measure_TotalFormat => Get(nameof(Measure_TotalFormat));
     public static string Measure_ValueName => Get(nameof(Measure_ValueName));
     public static string Measure_CopyLeg => Get(nameof(Measure_CopyLeg));
     public static string Measure_CopyPosition => Get(nameof(Measure_CopyPosition));

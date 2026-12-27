@@ -24,7 +24,8 @@ public static class LibraryText
     public static string? Find(string name, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return Resources.GetString(name, culture ?? CultureInfo.CurrentUICulture);
+        culture ??= CultureInfo.CurrentUICulture;
+        return Resources.GetString(name, culture) is { } value ? PseudoLanguage.Localize(value, culture) : null;
     }
 
     /// <summary>The string named <paramref name="name"/>, or the name itself when there is none.</summary>

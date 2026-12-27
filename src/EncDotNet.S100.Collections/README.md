@@ -445,6 +445,9 @@ SoundCharts Library panel is built on it, and a headless host such as the
     and a coarse `Changed` event.
   - Loaded S-128 catalogues can appear in a temporary session collection until
     the user keeps them.
+- `LibraryText` looks up the shared text in a UI culture. `PseudoLanguage` is a
+  made-up culture (`qps-ploc`) that shows which text isn't localizable or
+  doesn't fit; it is made from the English text on lookup.
 - `LibraryItemState` is one item as a host sees it.
   - `Availability` is one of listed, online, local, missing, on-pan, loaded,
     update or expired. `LibraryAvailabilityNames` gives each state's wire name.

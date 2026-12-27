@@ -10,6 +10,12 @@ public class MeasureFormatTests
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
+    [Fact]
+    public void A_true_bearing_is_marked_by_the_resource()
+        => Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Resources.Strings.Measure_TrueBearing, MeasureFormat.Bearing(295.614)),
+            MeasureFormat.TrueBearing(295.614));
+
     [Theory]
     [InlineData(33193.554, nameof(DistanceUnit.NauticalMiles), "17.92 NM", "33.194 km")]
     [InlineData(33193.554, nameof(DistanceUnit.Metric), "33.194 km", "17.92 NM")]

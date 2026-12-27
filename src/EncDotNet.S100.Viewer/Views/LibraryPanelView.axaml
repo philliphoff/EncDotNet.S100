@@ -349,7 +349,7 @@
                     AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_FolderSub}"
                     AutomationProperties.AutomationId="Library.Quick.Folder">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="DIR" /></Border>
+                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="{x:Static loc:Strings.Library_KindTag_Folder}" /></Border>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_Folder}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_FolderSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
@@ -361,7 +361,7 @@
                     AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_OnlineSub}"
                     AutomationProperties.AutomationId="Library.Quick.Online">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="WEB" /></Border>
+                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="{x:Static loc:Strings.Library_KindTag_Online}" /></Border>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_Online}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_OnlineSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
@@ -373,7 +373,7 @@
                     AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_FeedSub}"
                     AutomationProperties.AutomationId="Library.Quick.Feed">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="FEED" /></Border>
+                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="{x:Static loc:Strings.Library_KindTag_Feed}" /></Border>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_Feed}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_FeedSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
@@ -403,7 +403,7 @@
                     </MenuFlyout>
                 </Button.Flyout>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="LIVE" /></Border>
+                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="{x:Static loc:Strings.Library_KindTag_LiveFeed}" /></Border>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Button_AddLiveFeed}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.LiveFeed_QuickSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />

@@ -1787,6 +1787,22 @@
   <data name="Settings_PerformanceProfile" xml:space="preserve">
     <value>Performance profile</value>
   </data>
+  <data name="Settings_PerformanceProfile_Auto" xml:space="preserve">
+    <value>Auto</value>
+    <comment>Performance profile: chosen from this computer's cores and memory</comment>
+  </data>
+  <data name="Settings_PerformanceProfile_High" xml:space="preserve">
+    <value>High</value>
+    <comment>Performance profile: the largest tile caches</comment>
+  </data>
+  <data name="Settings_PerformanceProfile_Balanced" xml:space="preserve">
+    <value>Balanced</value>
+    <comment>Performance profile: mid-sized tile caches</comment>
+  </data>
+  <data name="Settings_PerformanceProfile_Low" xml:space="preserve">
+    <value>Low</value>
+    <comment>Performance profile: the smallest tile caches</comment>
+  </data>
   <data name="Tooltip_PerformanceProfile" xml:space="preserve">
     <value>Sizes the tile caches. Auto picks a tier from this machine's cores and RAM; Low/Balanced/High pin smaller-to-larger budgets. The detected tier is shown below. Applies on the next dataset reload.</value>
   </data>
@@ -2459,6 +2475,7 @@
   </data>
   <data name="Measure_TrueBearing" xml:space="preserve">
     <value>{0}T</value>
+    <comment>{0} is a bearing such as 295.7°; T marks it as true, not magnetic</comment>
   </data>
   <data name="Measure_TotalValue" xml:space="preserve">
     <value>{0} · {1}</value>
@@ -2528,6 +2545,51 @@
   </data>
   <data name="Measure_UnitDegreesTrue" xml:space="preserve">
     <value>degrees true</value>
+  </data>
+  <data name="MapCard_ShowDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>Button on a map card (measure, range and bearing) that opens the rest of the card. Short: it sits beside the reading.</comment>
+  </data>
+  <data name="MapCard_HideDetails" xml:space="preserve">
+    <value>Less</value>
+    <comment>The same button once the card is open: show less.</comment>
+  </data>
+  <data name="Label_MeasureToggleDetails" xml:space="preserve">
+    <value>Toggle measurement details</value>
+  </data>
+  <data name="Tooltip_MeasureToggleDetails" xml:space="preserve">
+    <value>Show or hide coordinates, geometry, and secondary units</value>
+  </data>
+  <data name="Measure_TotalFormat" xml:space="preserve">
+    <value>Total {0}</value>
+    <comment>{0} is the length of every leg together, with its unit: Total 12.4 NM</comment>
+  </data>
+  <data name="Label_RangeBearingToggleDetails" xml:space="preserve">
+    <value>Toggle range and bearing details</value>
+  </data>
+  <data name="Tooltip_RangeBearingToggleDetails" xml:space="preserve">
+    <value>Show or hide coordinates, locks, rings, and geometry</value>
+    <comment>Locks hold the range or bearing fixed; rings are range rings.</comment>
+  </data>
+  <data name="Library_KindTag_Folder" xml:space="preserve">
+    <value>DIR</value>
+    <comment>Tag of at most four letters in a small box: add a folder (directory).</comment>
+  </data>
+  <data name="Library_KindTag_Online" xml:space="preserve">
+    <value>WEB</value>
+    <comment>Tag of at most four letters in a small box: add an online catalogue.</comment>
+  </data>
+  <data name="Library_KindTag_Feed" xml:space="preserve">
+    <value>FEED</value>
+    <comment>Tag of at most four letters in a small box: add a shared feed.</comment>
+  </data>
+  <data name="Library_KindTag_LiveFeed" xml:space="preserve">
+    <value>LIVE</value>
+    <comment>Tag of at most four letters in a small box: add a live feed, such as AIS.</comment>
+  </data>
+  <data name="Library_DirectoryUrlPlaceholder" xml:space="preserve">
+    <value>https://…/catalog.xml or feed.json</value>
+    <comment>Placeholder of an address box. Translate only "or"; the file names stay.</comment>
   </data>
   <!-- Routing -->
   <data name="Route_LegLabel" xml:space="preserve">

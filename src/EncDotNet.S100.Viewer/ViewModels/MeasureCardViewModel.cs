@@ -177,10 +177,10 @@ internal sealed class MeasureCardViewModel : ViewModelBase
     public string DistanceOtherText => State.CurrentLeg is { } leg ? MeasureFormat.OtherDistance(leg.DistanceMetres, _session.Unit) : string.Empty;
 
     /// <summary>The shown leg's forward true bearing, e.g. <c>295.7°T</c>.</summary>
-    public string BearingText => State.CurrentLeg is { } leg ? TrueBearing(leg.BearingDeg) : string.Empty;
+    public string BearingText => State.CurrentLeg is { } leg ? MeasureFormat.TrueBearing(leg.BearingDeg) : string.Empty;
 
     /// <summary>The shown leg's reverse true bearing (D4).</summary>
-    public string ReverseText => State.CurrentLeg is { } leg ? TrueBearing(leg.ReverseBearingDeg) : string.Empty;
+    public string ReverseText => State.CurrentLeg is { } leg ? MeasureFormat.TrueBearing(leg.ReverseBearingDeg) : string.Empty;
 
     /// <summary>The whole path's length in the primary unit (compact summary strip): <c>37.16 NM</c>.</summary>
     public string TotalPrimaryText => MeasureFormat.Distance(State.TotalDistanceMetres(), _session.Unit);
@@ -357,7 +357,7 @@ internal sealed class MeasureCardViewModel : ViewModelBase
             (" km", Strings.Measure_UnitKilometres),
             (" mi", Strings.Measure_UnitStatuteMiles),
             (" m", Strings.Measure_UnitMetres),
-            ("°T", Strings.Measure_UnitDegreesTrue),
+            ("°" + Strings.Measure_TrueBearing.Replace("{0}", string.Empty, StringComparison.Ordinal), Strings.Measure_UnitDegreesTrue),
         ];
         foreach (var (suffix, words) in units)
         {
@@ -382,9 +382,6 @@ internal sealed class MeasureCardViewModel : ViewModelBase
         if (CanCopy)
             CopyRequested?.Invoke(this, BuildClipboardText(State, _session.Unit));
     }
-
-    private static string TrueBearing(double degrees) => string.Format(
-        CultureInfo.CurrentCulture, Strings.Measure_TrueBearing, MeasureFormat.Bearing(degrees));
 
     private static string ValueName(string label, string value) => string.Format(
         CultureInfo.CurrentCulture, Strings.Measure_ValueName, label, Spoken(value));
