@@ -78,6 +78,52 @@ internal sealed record FleetSettings
 
     /// <summary>Last-known kinematic fixes for managed fleet vessels, restored as silent across restarts.</summary>
     public List<SavedVesselLastKnown> LastKnown { get; set; } = [];
+
+    /// <summary>Configured external fleet provider sources (local add-ins and remote HTTPS endpoints).</summary>
+    public List<SavedFleetSource> Sources { get; set; } = [];
+}
+
+/// <summary>Where a configured fleet provider source comes from.</summary>
+internal enum FleetSourceKind
+{
+    /// <summary>A local out-of-process gRPC add-in offering <c>fleet.provider.v1</c>.</summary>
+    LocalAddin,
+
+    /// <summary>A remote HTTPS gRPC endpoint offering <c>fleet.provider.v1</c>.</summary>
+    RemoteEndpoint,
+}
+
+/// <summary>One configured fleet provider source persisted in <see cref="FleetSettings.Sources"/>.</summary>
+internal sealed record SavedFleetSource
+{
+    /// <summary>Stable unique source identifier (used as <see cref="SavedFleet.ProviderId"/>).</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Display name shown in the Fleet Sources dialog and sync badges.</summary>
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Whether this source is enabled and actively synced.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Whether the source is a local add-in or remote HTTPS endpoint.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<FleetSourceKind>))]
+    public FleetSourceKind Kind { get; set; } = FleetSourceKind.LocalAddin;
+
+    /// <summary>Add-in manifest id when <see cref="Kind"/> is <see cref="FleetSourceKind.LocalAddin"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AddinId { get; set; }
+
+    /// <summary>Remote HTTPS endpoint URL when <see cref="Kind"/> is <see cref="FleetSourceKind.RemoteEndpoint"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EndpointUrl { get; set; }
+
+    /// <summary>Configured option values by name; secrets are stored as <c>sc-secret:</c> references.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Options { get; set; }
+
+    /// <summary>Option names whose values are stored in <see cref="Services.Secrets.ISecretStore"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? SecretOptionKeys { get; set; }
 }
 
 /// <summary>One persisted managed fleet.</summary>
@@ -98,6 +144,21 @@ internal sealed record SavedFleet
 
     /// <summary>Whether the fleet definition is externally managed and read-only.</summary>
     public bool IsReadOnly { get; set; }
+
+    /// <summary>Stable identifier of the fleet provider source that owns this fleet, or <see langword="null"/> for user-created fleets.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderId { get; set; }
+
+    /// <summary>Human-readable name of the owning fleet provider, when known.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderName { get; set; }
+
+    /// <summary>UTC timestamp when this provider-owned fleet was last synced, when known.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? LastSyncedAt { get; set; }
+
+    /// <summary>Whether this provider-owned fleet is currently showing cached offline data.</summary>
+    public bool IsStale { get; set; }
 
     /// <summary>Managed vessel profiles belonging to this fleet.</summary>
     public List<SavedFleetVessel> Vessels { get; set; } = [];

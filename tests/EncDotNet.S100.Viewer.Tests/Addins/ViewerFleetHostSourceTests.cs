@@ -5,7 +5,6 @@ using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
-using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;

@@ -2,13 +2,18 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Voyages;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using ShadUI;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
@@ -61,6 +66,28 @@ internal static class VesselsPanelServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>
+    /// Registers <see cref="FleetSyncService"/> for external <c>fleet.provider.v1</c> add-in
+    /// and remote HTTPS fleet synchronization (#2226).
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddFleetSync(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton(sp => new FleetSyncService(
+            sp.GetRequiredService<FleetState>(),
+            sp.GetService<VoyageBindingService>(),
+            sp.GetRequiredService<AddinHostManager>(),
+            sp.GetService<ISecretStore>(),
+            sp.GetRequiredService<TimeProvider>(),
+            UiThread.Post,
+            sp.GetService<ViewerDataPaths>()?.AddinsDirectory,
+            loggerFactory: sp.GetService<ILoggerFactory>()));
+
+        return services;
+    }
+
     /// <summary>Registers the Vessels panel.</summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddVesselsPanel(this IServiceCollection services)
@@ -104,6 +131,23 @@ internal static class VesselsPanelServiceCollectionExtensions
                     PickFleetImportFile = () => sp.GetRequiredService<IFileDialogService>().OpenFleetFileAsync(MainTopLevel()),
                     PickFleetExportJsonFile = name => sp.GetRequiredService<IFileDialogService>().SaveFleetJsonAsync(MainTopLevel(), name),
                     PickFleetExportCsvFile = name => sp.GetRequiredService<IFileDialogService>().SaveFleetCsvAsync(MainTopLevel(), name),
+                    ManageFleetSources = sp.GetService<FleetSyncService>() is { } fleetSync
+                        ? () =>
+                        {
+                            var dialogs = sp.GetRequiredService<DialogManager>();
+                            var dialog = new FleetSourcesDialogViewModel(
+                                fleetSync,
+                                sp.GetService<IAddinReviewShell>(),
+                                time: sp.GetRequiredService<TimeProvider>(),
+                                post: UiThread.Post);
+                            dialog.Closed += (_, _) =>
+                            {
+                                dialogs.Close(dialog);
+                                dialog.Dispose();
+                            };
+                            dialogs.CreateDialog(dialog).Dismissible().WithMaxWidth(560).Show();
+                        }
+                    : null,
                 });
             panel.StartUpdating();
             return panel;

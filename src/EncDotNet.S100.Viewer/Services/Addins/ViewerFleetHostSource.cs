@@ -42,15 +42,26 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
             var voyages = services.GetService<VoyageBindingService>();
             var risks = services.GetService<VoyageRiskService>();
             var aisSession = services.GetService<AisLayerSession>();
-            var alertMonitor = services.GetService<FleetAlertMonitor>();
+            var alertService = services.GetService<IFleetAlertService>();
+            var alertMonitor = alertService is null ? services.GetService<FleetAlertMonitor>() : null;
+            Func<IReadOnlyList<FleetAlert>>? alerts = alertService is not null
+                ? () => alertService.Current.Alerts
+                : alertMonitor is not null
+                    ? () => alertMonitor.Current.Alerts
+                    : null;
+            Action<EventHandler>? subscribeAlerts = alertService is not null
+                ? handler => alertService.Changed += (_, _) => handler(alertService, EventArgs.Empty)
+                : alertMonitor is not null
+                    ? handler => alertMonitor.Changed += (_, _) => handler(alertMonitor, EventArgs.Empty)
+                    : null;
             return new Parts(
                 fleets,
                 voyages,
                 risks,
                 aisSession,
                 () => aisSession?.Current?.Tracker,
-                alertMonitor is null ? null : () => alertMonitor.Current.Alerts,
-                alertMonitor is null ? null : handler => alertMonitor.Changed += (_, _) => handler(alertMonitor, EventArgs.Empty));
+                alerts,
+                subscribeAlerts);
         });
         _invoke = static action =>
         {

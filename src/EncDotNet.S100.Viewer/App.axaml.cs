@@ -277,6 +277,7 @@ public partial class App : Application
             .Register<Views.AddOnlineCatalogueWizardView, ViewModels.AddOnlineCatalogueWizardViewModel>()
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
             .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
+            .Register<Views.FleetSourcesDialogView, ViewModels.FleetSourcesDialogViewModel>()
             .Register<Views.AddinReviewDialogView, ViewModels.Addins.AddinReviewDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
@@ -345,6 +346,8 @@ public partial class App : Application
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertToast>();
         // Proactive fleet and voyage alerts (#2223).
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.FleetAlertToast>();
+        // External fleet.provider.v1 add-in and remote HTTPS sync (#2226).
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetSyncService>().Start();
         // S-101 features with date ranges count too (S-98 §12.8.2): their
         // drawing follows the view time as well.
         {
@@ -1725,6 +1728,7 @@ public partial class App : Application
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post));
         EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddFleetAlerts(services);
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddFleetSync(services);
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
             new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetWatchTargetsExtension(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()));

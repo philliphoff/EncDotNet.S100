@@ -12924,6 +12924,9 @@
   <data name="Addins_Capability_SonarProviderV1" xml:space="preserve">
     <value>Sonar provider</value>
   </data>
+  <data name="Addins_Capability_FleetProviderV1" xml:space="preserve">
+    <value>Fleet provider</value>
+  </data>
   <data name="Addins_PublisherNotVerified" xml:space="preserve">
     <value>Not verified</value>
   </data>
@@ -16482,5 +16485,225 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="Settings_FleetAlerts_VoyageSignalLost_Help" xml:space="preserve">
     <value>Alert when AIS reports stop for a vessel on an active voyage.</value>
+  </data>
+  <!-- Provider-owned fleet sync & Fleet sources dialog (#2226) -->
+  <data name="Fleet_Sources" xml:space="preserve">
+    <value>Fleet sources…</value>
+  </data>
+  <data name="Tooltip_FleetSources" xml:space="preserve">
+    <value>Configure external fleet add-ins and remote fleet provider endpoints</value>
+  </data>
+  <data name="Fleet_Badge_Synced" xml:space="preserve">
+    <value>Synced</value>
+  </data>
+  <data name="Fleet_Badge_Stale" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Fleet_Badge_DefaultProvider" xml:space="preserve">
+    <value>external provider</value>
+  </data>
+  <data name="Fleet_Badge_SyncedTooltipFormat" xml:space="preserve">
+    <value>Read-only fleet synced from {0}</value>
+  </data>
+  <data name="Fleet_Badge_SyncedAtTooltipFormat" xml:space="preserve">
+    <value>Read-only fleet synced from {0} ({1})</value>
+  </data>
+  <data name="Fleet_Badge_StaleTooltipFormat" xml:space="preserve">
+    <value>Cached offline fleet from {0}; waiting to reconnect</value>
+  </data>
+  <data name="Fleet_Badge_StaleAtTooltipFormat" xml:space="preserve">
+    <value>Cached offline fleet from {0}; last synced {1}</value>
+  </data>
+  <data name="FleetSources_Title" xml:space="preserve">
+    <value>Fleet sources</value>
+  </data>
+  <data name="FleetSources_Subtitle" xml:space="preserve">
+    <value>Connect local fleet add-ins or remote HTTPS fleet providers to sync read-only fleets and voyage routes.</value>
+  </data>
+  <data name="FleetSources_AddAddin" xml:space="preserve">
+    <value>Add add-in</value>
+  </data>
+  <data name="Tooltip_FleetSources_AddAddin" xml:space="preserve">
+    <value>Connect a local fleet provider add-in</value>
+  </data>
+  <data name="FleetSources_AddRemote" xml:space="preserve">
+    <value>Add remote endpoint</value>
+  </data>
+  <data name="Tooltip_FleetSources_AddRemote" xml:space="preserve">
+    <value>Connect a remote HTTPS fleet provider endpoint</value>
+  </data>
+  <data name="FleetSources_FindAddins" xml:space="preserve">
+    <value>Find add-ins</value>
+  </data>
+  <data name="Tooltip_FleetSources_FindAddins" xml:space="preserve">
+    <value>Scan the add-ins folder for fleet providers</value>
+  </data>
+  <data name="FleetSources_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Tooltip_FleetSources_OpenFolder" xml:space="preserve">
+    <value>Open the add-ins folder</value>
+  </data>
+  <data name="FleetSources_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Tooltip_FleetSources_Close" xml:space="preserve">
+    <value>Close the Fleet sources dialog</value>
+  </data>
+  <data name="FleetSources_Empty" xml:space="preserve">
+    <value>No fleet sources configured yet. Add a local fleet add-in or remote HTTPS endpoint to sync fleets automatically.</value>
+  </data>
+  <data name="FleetSources_NoAddinsFoundFormat" xml:space="preserve">
+    <value>No fleet provider add-ins found in {0}.</value>
+  </data>
+  <data name="FleetSources_NoAddinsAvailable" xml:space="preserve">
+    <value>No fleet provider add-ins are installed. Place a fleet.provider.v1 add-in in the add-ins folder and select Find add-ins.</value>
+  </data>
+  <data name="FleetSources_Editor_AddAddinTitle" xml:space="preserve">
+    <value>Add fleet add-in</value>
+  </data>
+  <data name="FleetSources_Editor_AddRemoteTitle" xml:space="preserve">
+    <value>Add remote fleet endpoint</value>
+  </data>
+  <data name="FleetSources_Editor_EditTitleFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="FleetSources_Label_Addin" xml:space="preserve">
+    <value>Add-in</value>
+  </data>
+  <data name="FleetSources_Label_Name" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="FleetSources_Placeholder_Name" xml:space="preserve">
+    <value>Optional display name</value>
+  </data>
+  <data name="FleetSources_Label_Endpoint" xml:space="preserve">
+    <value>Endpoint URL</value>
+  </data>
+  <data name="FleetSources_Placeholder_Endpoint" xml:space="preserve">
+    <value>https://fleet.example.com:7443</value>
+  </data>
+  <data name="FleetSources_Label_Enabled" xml:space="preserve">
+    <value>Enable this fleet source</value>
+  </data>
+  <data name="FleetSources_Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Tooltip_FleetSources_Test" xml:space="preserve">
+    <value>Connect once and inspect the remote fleet provider's options</value>
+  </data>
+  <data name="FleetSources_Testing" xml:space="preserve">
+    <value>Testing endpoint…</value>
+  </data>
+  <data name="FleetSources_TestedFormat" xml:space="preserve">
+    <value>Connected to {0}.</value>
+  </data>
+  <data name="FleetSources_TestedSimulatedFormat" xml:space="preserve">
+    <value>Connected to {0} (simulated).</value>
+  </data>
+  <data name="FleetSources_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Tooltip_FleetSources_Save" xml:space="preserve">
+    <value>Save this fleet source configuration</value>
+  </data>
+  <data name="FleetSources_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Tooltip_FleetSources_Cancel" xml:space="preserve">
+    <value>Discard changes to this fleet source</value>
+  </data>
+  <data name="FleetSources_SyncNow" xml:space="preserve">
+    <value>Sync now</value>
+  </data>
+  <data name="FleetSources_SyncNowNameFormat" xml:space="preserve">
+    <value>Sync {0} now</value>
+  </data>
+  <data name="Tooltip_FleetSources_SyncNow" xml:space="preserve">
+    <value>Request an immediate fleet sync from this provider</value>
+  </data>
+  <data name="FleetSources_Review" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="FleetSources_ReviewNameFormat" xml:space="preserve">
+    <value>Review {0}</value>
+  </data>
+  <data name="Tooltip_FleetSources_Review" xml:space="preserve">
+    <value>Review and allow or deny this local add-in</value>
+  </data>
+  <data name="FleetSources_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="FleetSources_EditNameFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="Tooltip_FleetSources_Edit" xml:space="preserve">
+    <value>Edit this fleet source's settings and options</value>
+  </data>
+  <data name="FleetSources_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="FleetSources_RemoveNameFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Tooltip_FleetSources_Remove" xml:space="preserve">
+    <value>Remove this fleet source and its synced fleets</value>
+  </data>
+  <data name="Tooltip_FleetSources_Toggle" xml:space="preserve">
+    <value>Enable or disable syncing from this fleet source</value>
+  </data>
+  <data name="FleetSources_State_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="FleetSources_State_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="FleetSources_State_Syncing" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="FleetSources_State_Synced" xml:space="preserve">
+    <value>Synced</value>
+  </data>
+  <data name="FleetSources_CountOneFleet" xml:space="preserve">
+    <value>1 fleet</value>
+  </data>
+  <data name="FleetSources_CountFleetsFormat" xml:space="preserve">
+    <value>{0} fleets</value>
+  </data>
+  <data name="FleetSources_CountOneVessel" xml:space="preserve">
+    <value>1 vessel</value>
+  </data>
+  <data name="FleetSources_CountVesselsFormat" xml:space="preserve">
+    <value>{0} vessels</value>
+  </data>
+  <data name="FleetSources_State_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="FleetSources_State_ErrorFormat" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="FleetSources_LastSyncedFormat" xml:space="preserve">
+    <value>Last synced {0}</value>
+  </data>
+  <data name="FleetSources_Simulated" xml:space="preserve">
+    <value>Simulated provider</value>
+  </data>
+  <data name="FleetSources_Error_AddinRequired" xml:space="preserve">
+    <value>Choose a fleet add-in.</value>
+  </data>
+  <data name="FleetSources_Error_EndpointInvalid" xml:space="preserve">
+    <value>Enter a valid https:// endpoint URL (or http://localhost for local testing).</value>
+  </data>
+  <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
+    <value>The endpoint URL must not include credentials, a path, or a query.</value>
+  </data>
+  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
+    <value>This secret could not be saved because no secret store is available.</value>
+  </data>
+  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
+    <value>The endpoint does not offer {0}.</value>
+  </data>
+  <data name="FleetSources_Error_Timeout" xml:space="preserve">
+    <value>The endpoint did not answer in time.</value>
   </data>
 </root>
