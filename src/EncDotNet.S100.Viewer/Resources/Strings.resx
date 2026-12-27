@@ -5037,6 +5037,22 @@
   <data name="Library_BulkOnPan" xml:space="preserve">
     <value>On pan</value>
   </data>
+  <data name="Library_MoreSources" xml:space="preserve">
+    <value>More sources…</value>
+    <comment>Collapsed expander header on the Library empty state holding advanced source types (shared feed, collection manifest).</comment>
+  </data>
+  <data name="Library_DownloadAndLoad" xml:space="preserve">
+    <value>Download &amp; load</value>
+    <comment>Primary action button label in the Library details pane for an online dataset.</comment>
+  </data>
+  <data name="Label_CloseDetails" xml:space="preserve">
+    <value>Close details</value>
+    <comment>Accessible name and tooltip for the dismiss button in the Library details pane header.</comment>
+  </data>
+  <data name="Menu_LibraryLoadAsYouPan" xml:space="preserve">
+    <value>Load listed as you pan</value>
+    <comment>Overflow menu item in the Library toolbar to register all listed local datasets for load-as-you-pan.</comment>
+  </data>
   <data name="Library_DownloadProgressFormat" xml:space="preserve">
     <value>{0} / {1}</value>
   </data>
