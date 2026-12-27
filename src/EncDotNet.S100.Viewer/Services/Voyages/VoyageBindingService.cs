@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Text;
+using EncDotNet.S100.Addins.Fleet;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Routes.Rtz;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Tracking.Voyage;
@@ -17,18 +20,25 @@ namespace EncDotNet.S100.Viewer.Services.Voyages;
 /// <param name="RouteFilePath">The file a received route was opened from, which finds it after a restart.</param>
 /// <param name="RouteName">The route's name when it was assigned.</param>
 /// <param name="AssignedAt">When it was assigned.</param>
+/// <param name="ProviderId">Owning fleet provider source id for provider-pushed voyages, or <see langword="null"/> for manual assignments.</param>
 internal sealed record VoyageBinding(
     VesselKey Vessel,
     string RouteId,
     string? RouteFilePath,
     string? RouteName,
-    DateTimeOffset AssignedAt)
+    DateTimeOffset AssignedAt,
+    string? ProviderId = null)
 {
+    /// <summary>Whether this binding was pushed by an external fleet provider.</summary>
+    public bool IsProviderManaged => !string.IsNullOrWhiteSpace(ProviderId);
+
     /// <summary>Whether <paramref name="route"/> is the route this binding names.</summary>
     /// <param name="route">An open route.</param>
     public bool Names(Route route)
     {
         ArgumentNullException.ThrowIfNull(route);
+        if (IsProviderManaged)
+            return false;
         if (RouteFilePath is { } path)
             return route.Source is { } source && SamePath(source.FilePath, path);
         return route.Source is null && string.Equals(route.Id, RouteId, StringComparison.Ordinal);
@@ -85,6 +95,7 @@ internal sealed class VoyageBindingService : IDisposable
     private readonly INotificationService? _notifications;
     private readonly VoyageMonitor _monitor = new();
     private readonly Dictionary<VesselKey, VoyageBinding> _bindings = [];
+    private readonly Dictionary<VesselKey, ProviderVoyageRoute> _providerRoutes = [];
     private readonly Dictionary<VesselKey, Resolved> _resolved = [];
     private readonly HashSet<Route> _knownRoutes = [];
     private readonly HashSet<Route> _offered = [];
@@ -133,7 +144,15 @@ internal sealed class VoyageBindingService : IDisposable
         foreach (var voyage in saved?.Voyages ?? [])
         {
             if (VesselKey.TryParse(voyage.VesselKey, out var key) && !string.IsNullOrWhiteSpace(voyage.RouteId))
-                _bindings[key] = new VoyageBinding(key, voyage.RouteId, voyage.RouteFilePath, voyage.RouteName, voyage.AssignedAt);
+            {
+                var providerId = string.IsNullOrWhiteSpace(voyage.ProviderId) ? null : voyage.ProviderId.Trim();
+                _bindings[key] = new VoyageBinding(key, voyage.RouteId, voyage.RouteFilePath, voyage.RouteName, voyage.AssignedAt, providerId);
+                if (providerId is not null && voyage.Waypoints is { Count: >= 2 } waypoints)
+                {
+                    if (BuildProviderRouteFromSaved(providerId, key, voyage.RouteId, voyage.RouteName, waypoints) is { } restored)
+                        _providerRoutes[key] = restored;
+                }
+            }
         }
 
         // Routes open before this service don't prompt: they aren't newly opened.
@@ -207,6 +226,7 @@ internal sealed class VoyageBindingService : IDisposable
 
         if (_bindings.TryGetValue(vessel, out var existing) && existing.Names(route))
             return;
+        _providerRoutes.Remove(vessel);
         _bindings[vessel] = new VoyageBinding(vessel, route.Id, route.Source?.FilePath, route.Name, _time.GetUtcNow());
         Save();
         Resolve();
@@ -221,10 +241,120 @@ internal sealed class VoyageBindingService : IDisposable
     {
         if (!_bindings.Remove(vessel))
             return false;
+        _providerRoutes.Remove(vessel);
         Save();
         Resolve();
         RaiseBindingsChanged();
         return true;
+    }
+
+    /// <summary>
+    /// Atomically applies optional voyage route assignments pushed by a <c>fleet.provider.v1</c>
+    /// provider without overwriting manual user voyage assignments or another provider's bindings (#2226).
+    /// </summary>
+    /// <param name="providerId">Stable identifier of the owning fleet provider source.</param>
+    /// <param name="voyages">The provider's current voyage assignments.</param>
+    public void SyncProviderVoyages(string providerId, IReadOnlyList<AddinFleetVoyage> voyages)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        ArgumentNullException.ThrowIfNull(voyages);
+        if (_disposed)
+            return;
+
+        var normalizedProviderId = providerId.Trim();
+        var seenVessels = new HashSet<VesselKey>();
+        var changed = false;
+        var now = _time.GetUtcNow();
+
+        foreach (var voyage in voyages)
+        {
+            if (voyage is null || _fleets.FindProfile(voyage.VesselKey) is null)
+                continue;
+
+            // Never overwrite a manual user assignment or a different provider's voyage binding.
+            if (_bindings.TryGetValue(voyage.VesselKey, out var existing)
+                && !string.Equals(existing.ProviderId, normalizedProviderId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (BuildProviderRoute(normalizedProviderId, voyage) is not { } built)
+                continue;
+
+            seenVessels.Add(voyage.VesselKey);
+
+            if (existing is not null
+                && string.Equals(existing.RouteId, voyage.RouteId, StringComparison.Ordinal)
+                && string.Equals(existing.RouteName, voyage.RouteName, StringComparison.Ordinal)
+                && _providerRoutes.TryGetValue(voyage.VesselKey, out var existingRoute)
+                && existingRoute.Shape.IsSameAs(built.Shape))
+            {
+                continue;
+            }
+
+            _providerRoutes[voyage.VesselKey] = built;
+            _bindings[voyage.VesselKey] = new VoyageBinding(
+                voyage.VesselKey,
+                voyage.RouteId,
+                RouteFilePath: null,
+                voyage.RouteName,
+                now,
+                normalizedProviderId);
+            changed = true;
+        }
+
+        // Remove stale bindings belonging ONLY to this provider that were dropped from the snapshot.
+        foreach (var (vessel, binding) in _bindings.ToArray())
+        {
+            if (string.Equals(binding.ProviderId, normalizedProviderId, StringComparison.Ordinal)
+                && !seenVessels.Contains(vessel))
+            {
+                _bindings.Remove(vessel);
+                _providerRoutes.Remove(vessel);
+                changed = true;
+            }
+        }
+
+        if (!changed)
+            return;
+
+        Save();
+        Resolve();
+        EvaluateSoon();
+        RaiseBindingsChanged();
+    }
+
+    /// <summary>
+    /// Removes all provider-managed voyage bindings belonging to <paramref name="providerId"/>.
+    /// Called only when the user explicitly removes a configured fleet source.
+    /// </summary>
+    /// <param name="providerId">Stable identifier of the owning fleet provider source.</param>
+    /// <returns>The number of voyage bindings removed.</returns>
+    public int RemoveProviderVoyages(string providerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        if (_disposed)
+            return 0;
+
+        var normalizedProviderId = providerId.Trim();
+        var removed = 0;
+        foreach (var (vessel, binding) in _bindings.ToArray())
+        {
+            if (string.Equals(binding.ProviderId, normalizedProviderId, StringComparison.Ordinal))
+            {
+                _bindings.Remove(vessel);
+                _providerRoutes.Remove(vessel);
+                removed++;
+            }
+        }
+
+        if (removed == 0)
+            return 0;
+
+        Save();
+        Resolve();
+        RaiseBindingsChanged();
+        return removed;
     }
 
     /// <summary>
@@ -320,7 +450,10 @@ internal sealed class VoyageBindingService : IDisposable
         // A vessel that leaves every fleet loses its route.
         var gone = _bindings.Keys.Where(k => _fleets.FindProfile(k) is null).ToArray();
         foreach (var vessel in gone)
+        {
             _bindings.Remove(vessel);
+            _providerRoutes.Remove(vessel);
+        }
         if (gone.Length > 0)
             Save();
         if (Resolve() || gone.Length > 0)
@@ -381,6 +514,32 @@ internal sealed class VoyageBindingService : IDisposable
 
         foreach (var (vessel, binding) in _bindings)
         {
+            if (binding.IsProviderManaged)
+            {
+                if (!_providerRoutes.TryGetValue(vessel, out var providerRoute))
+                {
+                    if (_resolved.Remove(vessel))
+                    {
+                        _monitor.RemoveAssignment(vessel);
+                        changed = true;
+                    }
+
+                    continue;
+                }
+
+                if (_resolved.TryGetValue(vessel, out var currentProvider)
+                    && ReferenceEquals(currentProvider.Route, providerRoute.Route)
+                    && currentProvider.Shape.IsSameAs(providerRoute.Shape))
+                {
+                    continue;
+                }
+
+                _monitor.SetAssignment(providerRoute.Assignment);
+                _resolved[vessel] = new Resolved(providerRoute.Route, providerRoute.Shape, providerRoute.Assignment);
+                changed = true;
+                continue;
+            }
+
             var route = open.FirstOrDefault(binding.Names);
             var shape = route is null ? null : RouteShape.Of(route);
             if (route is null || shape is null)
@@ -480,9 +639,144 @@ internal sealed class VoyageBindingService : IDisposable
                 RouteFilePath = b.RouteFilePath,
                 RouteName = b.RouteName,
                 AssignedAt = b.AssignedAt,
+                ProviderId = b.ProviderId,
+                Waypoints = b.IsProviderManaged && _providerRoutes.TryGetValue(b.Vessel, out var pr)
+                    ? [.. pr.SavedWaypoints]
+                    : null,
             }),
         ],
     });
+
+    private static ProviderVoyageRoute? BuildProviderRoute(string providerId, AddinFleetVoyage voyage)
+    {
+        if (voyage.Waypoints.Count >= 2 && voyage.TryToVoyageAssignment() is { } assignment)
+        {
+            var route = BuildInMemoryRoute(providerId, voyage.RouteId, voyage.RouteName, voyage.Waypoints);
+            var shape = RouteShape.Of(route);
+            if (shape is null)
+                return null;
+            var saved = voyage.Waypoints
+                .Select(wp => new SavedVoyageWaypoint
+                {
+                    Latitude = wp.Position.Latitude,
+                    Longitude = wp.Position.Longitude,
+                    Name = wp.Name,
+                    PlannedSpeedKnots = wp.PlannedSpeed?.TotalKnots,
+                    PlannedEta = wp.PlannedEta,
+                    PortCrossTrackMetres = wp.PortCrossTrackLimit?.TotalMetres,
+                    StarboardCrossTrackMetres = wp.StarboardCrossTrackLimit?.TotalMetres,
+                })
+                .ToArray();
+            return new ProviderVoyageRoute(providerId, route, shape, assignment, saved);
+        }
+
+        if (!string.IsNullOrWhiteSpace(voyage.RtzXml))
+        {
+            try
+            {
+                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(voyage.RtzXml));
+                var rtz = RtzReader.Read(stream);
+                var route = RouteRtzMapping.FromRtz(rtz, $"provider:{providerId}:{voyage.RouteId}");
+                if (!string.IsNullOrWhiteSpace(voyage.RouteName) && string.IsNullOrWhiteSpace(route.Name))
+                    route.Name = voyage.RouteName;
+                if (RouteShape.Of(route) is { } shape && RouteVoyages.ToAssignment(route, voyage.VesselKey) is { } rtzAssignment)
+                {
+                    var saved = ExtractSavedWaypoints(route);
+                    return new ProviderVoyageRoute(providerId, route, shape, rtzAssignment, saved);
+                }
+            }
+            catch (Exception ex) when (ex is FormatException or InvalidDataException or System.Xml.XmlException)
+            {
+                // Ignore malformed RTZ payloads from external providers.
+            }
+        }
+
+        return null;
+    }
+
+    private static ProviderVoyageRoute? BuildProviderRouteFromSaved(
+        string providerId,
+        VesselKey vessel,
+        string routeId,
+        string? routeName,
+        IReadOnlyList<SavedVoyageWaypoint> savedWaypoints)
+    {
+        var waypoints = new List<AddinFleetWaypoint>(savedWaypoints.Count);
+        foreach (var wp in savedWaypoints)
+        {
+            if (!double.IsFinite(wp.Latitude) || wp.Latitude is < -90 or > 90
+                || !double.IsFinite(wp.Longitude) || wp.Longitude is < -180 or > 180)
+            {
+                return null;
+            }
+
+            waypoints.Add(new AddinFleetWaypoint(
+                new GeoPosition(wp.Latitude, wp.Longitude),
+                wp.Name,
+                wp.PlannedSpeedKnots is { } kn && double.IsFinite(kn) && kn > 0 ? Speed.FromKnots(kn) : null,
+                wp.PlannedEta,
+                wp.PortCrossTrackMetres is { } port && double.IsFinite(port) && port >= 0 ? Length.FromMetres(port) : null,
+                wp.StarboardCrossTrackMetres is { } stbd && double.IsFinite(stbd) && stbd >= 0 ? Length.FromMetres(stbd) : null));
+        }
+
+        var synthetic = new AddinFleetVoyage(vessel, routeId, routeName, waypoints);
+        return BuildProviderRoute(providerId, synthetic);
+    }
+
+    private static Route BuildInMemoryRoute(
+        string providerId,
+        string routeId,
+        string? routeName,
+        IReadOnlyList<AddinFleetWaypoint> waypoints)
+    {
+        var route = new Route($"provider:{providerId}:{routeId}", routeName);
+        for (var i = 0; i < waypoints.Count; i++)
+        {
+            var wp = waypoints[i];
+            var added = route.AppendWaypoint(wp.Position);
+            added.Name = wp.Name;
+            if (i > 0)
+            {
+                var leg = route.Legs[i - 1];
+                leg.PlannedSpeedKnots = wp.PlannedSpeed?.TotalKnots;
+                leg.PortCrossTrackDistanceLimitMeters = wp.PortCrossTrackLimit?.TotalMetres;
+                leg.StarboardCrossTrackDistanceLimitMeters = wp.StarboardCrossTrackLimit?.TotalMetres;
+            }
+        }
+
+        if (waypoints.Count > 0)
+            route.Passage.Departure = waypoints[0].PlannedEta;
+        return route;
+    }
+
+    private static SavedVoyageWaypoint[] ExtractSavedWaypoints(Route route)
+    {
+        var list = new SavedVoyageWaypoint[route.Waypoints.Count];
+        for (var i = 0; i < route.Waypoints.Count; i++)
+        {
+            var wp = route.Waypoints[i];
+            var leg = i > 0 ? route.Legs[i - 1] : null;
+            list[i] = new SavedVoyageWaypoint
+            {
+                Latitude = wp.Position.Latitude,
+                Longitude = wp.Position.Longitude,
+                Name = wp.Name,
+                PlannedSpeedKnots = leg?.PlannedSpeedKnots,
+                PlannedEta = i == 0 ? route.Passage.Departure : null,
+                PortCrossTrackMetres = leg?.PortCrossTrackDistanceLimitMeters,
+                StarboardCrossTrackMetres = leg?.StarboardCrossTrackDistanceLimitMeters,
+            };
+        }
+
+        return list;
+    }
+
+    private sealed record ProviderVoyageRoute(
+        string ProviderId,
+        Route Route,
+        RouteShape Shape,
+        VoyageAssignment Assignment,
+        IReadOnlyList<SavedVoyageWaypoint> SavedWaypoints);
 
     private sealed record Resolved(Route Route, RouteShape Shape, VoyageAssignment Assignment);
 

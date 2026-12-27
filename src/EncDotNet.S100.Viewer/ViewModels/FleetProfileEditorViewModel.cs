@@ -82,14 +82,16 @@ internal sealed class FleetProfileEditorViewModel : ViewModelBase
         _existingKey = existingProfile?.Key;
         Title = VesselText.Format(Strings.Fleet_Profile_TitleFormat, displayName);
 
-        var memberships = existingProfile is not null
+        var memberships = (existingProfile is not null
             ? fleets.GetFleetMemberships(existingProfile.Key)
             : mmsi is { } m
                 ? fleets.GetFleetMemberships(m)
-                : [];
+                : [])
+            .Where(f => !f.IsReadOnly)
+            .ToList();
         _initialFleetIds = [.. memberships.Select(f => f.Id)];
 
-        foreach (var fleet in fleets.Fleets)
+        foreach (var fleet in fleets.Fleets.Where(f => !f.IsReadOnly))
         {
             FleetOptions.Add(new FleetMembershipOption(fleet, _initialFleetIds.Contains(fleet.Id)));
         }

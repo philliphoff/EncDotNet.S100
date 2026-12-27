@@ -23,6 +23,7 @@ internal static partial class Strings
     public static string AddinAlert_FromFormat => Get(nameof(AddinAlert_FromFormat));
     public static string AddinAlert_MessageFormat => Get(nameof(AddinAlert_MessageFormat));
     public static string Addins_Capability_SonarProviderV1 => Get(nameof(Addins_Capability_SonarProviderV1));
+    public static string Addins_Capability_FleetProviderV1 => Get(nameof(Addins_Capability_FleetProviderV1));
     public static string Addins_PublisherNotVerified => Get(nameof(Addins_PublisherNotVerified));
     public static string Addins_PublisherUnverifiedFormat => Get(nameof(Addins_PublisherUnverifiedFormat));
     public static string Addins_State_PendingReview => Get(nameof(Addins_State_PendingReview));
@@ -50,6 +51,7 @@ internal static partial class Strings
     public static string Addins_HostService_OwnShipV1 => Get(nameof(Addins_HostService_OwnShipV1));
     public static string Addins_HostService_EnvironmentV1 => Get(nameof(Addins_HostService_EnvironmentV1));
     public static string Addins_HostService_ViewV1 => Get(nameof(Addins_HostService_ViewV1));
+    public static string Addins_HostService_FleetV1 => Get(nameof(Addins_HostService_FleetV1));
     public static string Addins_HostService_UnknownFormat => Get(nameof(Addins_HostService_UnknownFormat));
     public static string AddinReview_CommandLabel => Get(nameof(AddinReview_CommandLabel));
     public static string AddinReview_LocationLabel => Get(nameof(AddinReview_LocationLabel));

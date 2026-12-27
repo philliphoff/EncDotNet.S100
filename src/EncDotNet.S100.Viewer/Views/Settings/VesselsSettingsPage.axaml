@@ -282,6 +282,82 @@
             <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_CloseApproach_Disclaimer}"
                        AutomationProperties.AutomationId="Settings.CloseApproach.Disclaimer" />
 
+            <!-- Proactive fleet and voyage alerts (#2223). -->
+            <Separator Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_FleetAlerts_Section}"
+                           VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" Classes="setting"
+                              IsChecked="{Binding FleetAlertsEnabled}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_Help}"
+                              AutomationProperties.AutomationId="Settings.FleetAlerts.Enabled"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_Section}" />
+            </Grid>
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_FleetAlerts_Help}" />
+            <StackPanel Spacing="8" MaxWidth="480" HorizontalAlignment="Left"
+                        IsEnabled="{Binding FleetAlertsEnabled}">
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted}"
+                          IsChecked="{Binding FleetAlertVoyageDiverted}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageDiverted"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack}"
+                          IsChecked="{Binding FleetAlertVoyageOffTrack}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageOffTrack"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost}"
+                          IsChecked="{Binding FleetAlertVoyageSignalLost}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageSignalLost"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded}"
+                          IsChecked="{Binding FleetAlertVoyageRiskAdded}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageRiskAdded"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened}"
+                          IsChecked="{Binding FleetAlertVoyageRiskWorsened}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageRiskWorsened"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound}"
+                          IsChecked="{Binding FleetAlertMmsiRebound}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.MmsiRebound"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed}"
+                          IsChecked="{Binding FleetAlertVoyageDelayed}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageDelayed"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy}"
+                          IsChecked="{Binding FleetAlertDraftDiscrepancy}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.DraftDiscrepancy"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent}"
+                          IsChecked="{Binding FleetAlertVesselSilent}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VesselSilent"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived}"
+                          IsChecked="{Binding FleetAlertVoyageArrived}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageArrived"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived_Help}" />
+            </StackPanel>
+
             <!-- Shore watch design note P6: automatic tags and when End of shift is. -->
             <StackPanel Spacing="10" IsVisible="{Binding HasTags}">
                 <Separator Margin="0,8,0,0" />

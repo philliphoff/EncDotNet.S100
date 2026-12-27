@@ -100,9 +100,15 @@ namespace EncDotNet.S100.Addins.Sdk.Testing
         public void SetDepths(System.Func<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint, System.DateTimeOffset?, EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample> sample) { }
         public static EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample ChartedDepth(EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint point, double depthMetres, double? waterLevelMetres = default) { }
     }
+    public sealed class FakeHostFleet : EncDotNet.S100.Addins.Sdk.Testing.FakeWatchedValue<EncDotNet.S100.Addins.Protocol.Host.V1.FleetHostState>
+    {
+        public void Clear() { }
+        public void Set(EncDotNet.S100.Addins.Sdk.HostFleetState state) { }
+    }
     public sealed class FakeHostServices : System.IAsyncDisposable
     {
         public EncDotNet.S100.Addins.Sdk.Testing.FakeHostEnvironment Environment { get; }
+        public EncDotNet.S100.Addins.Sdk.Testing.FakeHostFleet Fleet { get; }
         public string HostName { get; set; }
         public EncDotNet.S100.Addins.Sdk.Testing.FakeOwnShip OwnShip { get; }
         public string SocketPath { get; }

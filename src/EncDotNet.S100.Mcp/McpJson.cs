@@ -135,6 +135,8 @@ public static class McpJson
 [JsonSerializable(typeof(AssignVoyageResult))]
 [JsonSerializable(typeof(GetVoyageStatusResult))]
 [JsonSerializable(typeof(CheckFleetRisksResult))]
+[JsonSerializable(typeof(GetFleetAlertsResult))]
+[JsonSerializable(typeof(AcknowledgeFleetAlertResult))]
 [JsonSerializable(typeof(FleetVesselArgument))]
 [JsonSerializable(typeof(FleetVesselArgument[]))]
 // Live sonar tool results (#2140).
@@ -190,6 +192,7 @@ public static class McpJson
 [JsonSerializable(typeof(ReportNotFound))]
 [JsonSerializable(typeof(FleetNotFound))]
 [JsonSerializable(typeof(FleetVesselNotFound))]
+[JsonSerializable(typeof(FleetAlertNotFound))]
 [JsonSerializable(typeof(SonarOff))]
 [JsonSerializable(typeof(NoSonarDepth))]
 [JsonSerializable(typeof(TideCatalogueNotAvailable))]

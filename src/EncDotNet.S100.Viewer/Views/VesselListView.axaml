@@ -86,6 +86,16 @@
         <Style Selector="ToggleButton.fleetToggle:checked ic|FluentIcon">
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         </Style>
+        <Style Selector="Border.fleetSyncBadge">
+            <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="Border.fleetSyncBadge.stale">
+            <Setter Property="BorderBrush" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.fleetSyncBadge.stale TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel LastChildFill="True">
@@ -156,6 +166,18 @@
                                     AutomationProperties.Name="{x:Static loc:Strings.Fleet_Import}"
                                     AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetImport}"
                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetImport}" />
+                            <Button Classes="Ghost"
+                                    Height="28" MinHeight="28" Padding="8,0"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    FontSize="12"
+                                    IsVisible="{Binding CanManageFleetSources}"
+                                    Content="{x:Static loc:Strings.Fleet_Sources}"
+                                    Command="{Binding ManageFleetSourcesCommand}"
+                                    AutomationProperties.AutomationId="Vessels.Fleet.Sources"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Fleet_Sources}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_FleetSources}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_FleetSources}" />
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>
@@ -188,7 +210,7 @@
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="1"
                     IsVisible="{Binding IsFleetScopeActive}">
-                <Grid ColumnDefinitions="*,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto">
                     <TextBlock Grid.Column="0"
                                Text="{Binding FleetStatusText}"
                                AutomationProperties.AutomationId="Vessels.Fleet.Status"
@@ -196,7 +218,23 @@
                                Foreground="{DynamicResource MutedColor}"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0">
+                    <Border Grid.Column="1"
+                            Classes="fleetSyncBadge"
+                            Classes.stale="{Binding IsActiveFleetStale}"
+                            IsVisible="{Binding HasActiveFleetSyncBadge}"
+                            Margin="6,0,0,0"
+                            Padding="6,1"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="Vessels.Fleet.SyncBadge"
+                            AutomationProperties.Name="{Binding ActiveFleetSyncBadgeText}"
+                            ToolTip.Tip="{Binding ActiveFleetSyncTooltip}">
+                        <TextBlock Text="{Binding ActiveFleetSyncBadgeText}"
+                                   FontSize="10"
+                                   FontWeight="SemiBold" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0">
                         <Button Classes="Icon panelIcon"
                                 Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="0"
                                 Command="{Binding ZoomToFleetCommand}"
@@ -249,6 +287,10 @@
                                     <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_Import}"
                                               AutomationProperties.AutomationId="Vessels.Fleet.Manage.Import"
                                               Command="{Binding ImportFleetCommand}" />
+                                    <MenuItem Header="{x:Static loc:Strings.Fleet_Sources}"
+                                              AutomationProperties.AutomationId="Vessels.Fleet.Manage.Sources"
+                                              IsVisible="{Binding CanManageFleetSources}"
+                                              Command="{Binding ManageFleetSourcesCommand}" />
                                     <Separator IsVisible="{Binding CanManageActiveFleet}" />
                                     <MenuItem Header="{x:Static loc:Strings.Fleet_Manage_Edit}"
                                               AutomationProperties.AutomationId="Vessels.Fleet.Manage.Edit"

@@ -1267,6 +1267,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         var ais = settings.AisOverlay ?? new AisOverlaySettings();
         _aisApiKey = LoadAisApiKey(ais);
         _aisActivationViewportSpanDegrees = ais.ActivationViewportSpanDegrees;
+        _fleetAlerts = settings.FleetAlerts is { } fleetAlerts ? fleetAlerts with { } : new FleetAlertSettings();
     }
 
     /// <summary>
@@ -1697,6 +1698,37 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     /// (#2149); <see langword="null"/> until a fleet is saved.
     /// </summary>
     public FleetSettings? Fleets => _settings.Fleets;
+
+    private FleetAlertSettings _fleetAlerts;
+
+    /// <summary>Proactive fleet and voyage alert preferences (#2223).</summary>
+    public FleetAlertSettings FleetAlerts => _fleetAlerts;
+
+    /// <summary>Raised when <see cref="FleetAlerts"/> changes.</summary>
+    public event EventHandler? FleetAlertsChanged;
+
+    /// <summary>Updates and persists <see cref="FleetAlerts"/>.</summary>
+    /// <param name="update">Transforms the current settings into the updated snapshot.</param>
+    public void UpdateFleetAlerts(Func<FleetAlertSettings, FleetAlertSettings> update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        var next = update(_fleetAlerts);
+        if (next == _fleetAlerts)
+            return;
+        _fleetAlerts = next;
+        _settings.FleetAlerts = next with { };
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
+        }
+
+        OnPropertyChanged(nameof(FleetAlerts));
+        FleetAlertsChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>The routes assigned to fleet vessels (#2151); <see langword="null"/> until one is assigned.</summary>
     public VoyageSettings? Voyages => _settings.Voyages;

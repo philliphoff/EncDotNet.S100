@@ -277,6 +277,7 @@ public partial class App : Application
             .Register<Views.AddOnlineCatalogueWizardView, ViewModels.AddOnlineCatalogueWizardViewModel>()
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
             .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
+            .Register<Views.FleetSourcesDialogView, ViewModels.FleetSourcesDialogViewModel>()
             .Register<Views.AddinReviewDialogView, ViewModels.Addins.AddinReviewDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
@@ -343,6 +344,10 @@ public partial class App : Application
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Aml.AmlSessionService>();
         // The close approach notification.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertToast>();
+        // Proactive fleet and voyage alerts (#2223).
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.FleetAlertToast>();
+        // External fleet.provider.v1 add-in and remote HTTPS sync (#2226).
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetSyncService>().Start();
         // S-101 features with date ranges count too (S-98 §12.8.2): their
         // drawing follows the view time as well.
         {
@@ -691,6 +696,8 @@ public partial class App : Application
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 // Before anything closes a route, so the assignments stay saved.
+                _services.GetService<EncDotNet.S100.Viewer.Services.Voyages.FleetAlertToast>()?.Dispose();
+                (_services.GetService<EncDotNet.S100.Viewer.Services.Voyages.IFleetAlertService>() as IDisposable)?.Dispose();
                 voyageRisks.Dispose();
                 voyages.Dispose();
                 routePersistence.Flush();
@@ -881,13 +888,14 @@ public partial class App : Application
                 sp.GetRequiredService<NavigationalWarningsViewModel>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
                 sp.GetRequiredService<PickReportViewModel>()),
-            // Fleets and their voyages (#2153), over the Vessels panel's services.
+            // Fleets and their voyages (#2153, #2223), over the Vessels panel's services.
             new McpTools.Groups.FleetMcpToolGroup(
                 new McpTools.Groups.ViewerFleetHost(
                     sp.GetRequiredService<Services.Voyages.VoyageBindingService>(),
                     sp.GetRequiredService<Services.Voyages.VoyageRiskService>(),
                     () => sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>().Current,
-                    UiThread.InvokeAsync)),
+                    UiThread.InvokeAsync,
+                    sp.GetRequiredService<Services.Voyages.IFleetAlertService>())),
             // The shore watch (#2051), over the Watch panel's services.
             new McpTools.Groups.WatchMcpToolGroup(
                 new McpTools.Groups.ViewerShoreWatch(
@@ -1719,6 +1727,8 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.RouteFindingsService>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post));
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddFleetAlerts(services);
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddFleetSync(services);
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
             new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetWatchTargetsExtension(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()));
@@ -2924,7 +2934,8 @@ public partial class App : Application
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
             badgeFactory: static sp =>
                 EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge.ForOwnShip(
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>()));
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Voyages.IFleetAlertService>()));
         // Watch (shore watch design note P2, #2043): next to Vessels, shown
         // whenever AIS is on, so "Nothing watched" has a home.
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Watch.WatchPanelViewModel, EncDotNet.S100.Viewer.Views.WatchPanelView>(

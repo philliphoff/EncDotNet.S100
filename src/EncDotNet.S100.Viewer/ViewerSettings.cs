@@ -720,6 +720,12 @@ internal sealed partial class ViewerSettings
     public FleetSettings? Fleets { get; set; }
 
     /// <summary>
+    /// Proactive fleet and voyage alert preferences (#2223);
+    /// <see langword="null"/> until the user changes an alert toggle.
+    /// </summary>
+    public FleetAlertSettings? FleetAlerts { get; set; }
+
+    /// <summary>
     /// The routes assigned to managed fleet vessels (#2151); <see langword="null"/>
     /// until a route is assigned.
     /// </summary>

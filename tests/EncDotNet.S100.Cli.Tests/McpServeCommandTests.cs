@@ -18,6 +18,7 @@ public sealed class McpServeCommandTests
 {
     private static readonly string[] ExpectedTools =
     [
+        "acknowledge_fleet_alert",
         "add_data_source",
         "add_fleet_vessel",
         "add_library_source",
@@ -30,6 +31,7 @@ public sealed class McpServeCommandTests
         "describe_feature",
         "describe_feature_type",
         "describe_library_item",
+        "get_fleet_alerts",
         "get_fleet_status",
         "get_navigability_grid",
         "get_voyage_status",

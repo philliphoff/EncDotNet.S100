@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <AddinId>sample.alerts.fleetwatch</AddinId>
+    <AddinVersion>1.0.0</AddinVersion>
+    <AddinDisplayName>Sample fleet watch</AddinDisplayName>
+    <AddinDescription>Watches managed fleets and assigned voyages from the host, raises alerts on diverted, off-track and risky voyages, and optionally posts JSON webhooks. A sample of an add-in that reads host.fleet.v1.</AddinDescription>
+    <AddinPublisher>SoundCharts</AddinPublisher>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Alerts\EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
+    <!-- A package reference brings the generator and the targets; a project reference needs both named. -->
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\EncDotNet.S100.Addins.Sdk\build\EncDotNet.S100.Addins.Sdk.targets" />
+
+</Project>

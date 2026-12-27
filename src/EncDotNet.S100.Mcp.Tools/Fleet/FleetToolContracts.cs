@@ -43,7 +43,22 @@ public interface IFleetHost
     /// <param name="ct">Cancels the checks.</param>
     /// <returns>One result per vessel, in the order given.</returns>
     Task<IReadOnlyList<FleetVesselRisk>> CheckRisksAsync(IReadOnlyList<VesselKey> vessels, CancellationToken ct = default);
+
+    /// <summary>The currently active proactive fleet and voyage alerts.</summary>
+    /// <param name="ct">Cancels the wait.</param>
+    Task<FleetAlertSnapshot> GetFleetAlertsAsync(CancellationToken ct = default);
+
+    /// <summary>Acknowledges an active fleet alert by identifier.</summary>
+    /// <param name="alertId">The alert's <see cref="FleetAlert.AlertId"/>.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    /// <returns>The acknowledged alert, or <see cref="FleetAlertNotFound"/> when no active alert has that id.</returns>
+    Task<ToolResult<FleetAlertAcknowledgeOutcome>> AcknowledgeFleetAlertAsync(string alertId, CancellationToken ct = default);
 }
+
+/// <summary>The outcome of acknowledging an active fleet alert.</summary>
+/// <param name="Alert">The alert after the acknowledgement attempt.</param>
+/// <param name="Acknowledged"><see langword="true"/> when the alert transitioned to acknowledged; <see langword="false"/> when it was already acknowledged.</param>
+public sealed record FleetAlertAcknowledgeOutcome(FleetAlert Alert, bool Acknowledged);
 
 /// <summary>A fleet to write.</summary>
 /// <param name="Id">The fleet to change, or <see langword="null"/> to create one.</param>
@@ -69,6 +84,9 @@ public sealed record FleetHostSnapshot
 
     /// <summary>The voyages: one for each vessel that is on a route.</summary>
     public IReadOnlyList<FleetVoyage> Voyages { get; init; } = [];
+
+    /// <summary>Active proactive fleet and voyage alerts at <see cref="Time"/>.</summary>
+    public FleetAlertSnapshot Alerts { get; init; } = FleetAlertSnapshot.Empty;
 
     /// <summary>What a vessel goes by: its profile's name, the name it reports, or its key.</summary>
     /// <param name="member">The vessel.</param>
@@ -276,7 +294,9 @@ public sealed record FleetMemberDto(
     [property: Description("The AIS source of that report.")] string? Source,
     [property: Description("The draft in its profile, metres.")] double? ProfileDraftMetres,
     [property: Description("The draught it reports over AIS, metres.")] double? ReportedDraughtMetres,
-    [property: Description("What needs attention: 'draught_mismatch', 'mmsi_changed', 'no_mmsi', 'silent' or 'unheard'.")] IReadOnlyList<string> Flags);
+    [property: Description("What needs attention: 'draught_mismatch', 'mmsi_changed', 'no_mmsi', 'silent' or 'unheard'.")] IReadOnlyList<string> Flags,
+    [property: Description("How many active alerts belong to this vessel.")] int ActiveAlertCount = 0,
+    [property: Description("How many unacknowledged alerts belong to this vessel.")] int UnacknowledgedAlertCount = 0);
 
 /// <summary>A position.</summary>
 [Description("A position, WGS-84 decimal degrees.")]
@@ -293,7 +313,9 @@ public sealed record FleetStatusDto(
     [property: Description("How many are stale.")] int Stale,
     [property: Description("How many are silent.")] int Silent,
     [property: Description("How many were never heard.")] int Unheard,
-    [property: Description("Its vessels.")] IReadOnlyList<FleetMemberDto> Vessels);
+    [property: Description("Its vessels.")] IReadOnlyList<FleetMemberDto> Vessels,
+    [property: Description("How many active alerts belong to this fleet.")] int ActiveAlertCount = 0,
+    [property: Description("How many unacknowledged alerts belong to this fleet.")] int UnacknowledgedAlertCount = 0);
 
 /// <summary>What get_fleet_status returns.</summary>
 [Description("The fleets' AIS status.")]
@@ -375,6 +397,48 @@ public sealed record CheckFleetRisksResult(
     [property: Description("The vessels, worst verdict first, then those that weren't checked.")] IReadOnlyList<FleetVesselRiskDto> Vessels,
     [property: Description("Disclaimer to show once with the findings.")] string Disclaimer);
 
+/// <summary>An active proactive fleet or voyage alert.</summary>
+[Description("An active proactive fleet or voyage alert. Null values aren't applicable.")]
+public sealed record FleetAlertDto(
+    [property: Description("Stable alert id to pass to acknowledge_fleet_alert.")] string AlertId,
+    [property: Description("The vessel's key.")] string VesselKey,
+    [property: Description("The vessel's name, or its key.")] string VesselName,
+    [property: Description("The ids of fleets the vessel belongs to.")] IReadOnlyList<string> FleetIds,
+    [property: Description("Alert kind: 'voyage_diverted', 'voyage_off_track', 'voyage_signal_lost', 'voyage_risk_added', 'voyage_risk_worsened', 'mmsi_rebound', 'voyage_delayed', 'draft_discrepancy', 'vessel_silent' or 'voyage_arrived'.")] string Kind,
+    [property: Description("Severity: 'info', 'warning' or 'critical'.")] string Severity,
+    [property: Description("Lifecycle state: 'new', 'acknowledged' or 'muted'.")] string State,
+    [property: Description("Short headline.")] string Title,
+    [property: Description("Human-readable summary.")] string Summary,
+    [property: Description("Latest known position, when available.")] FleetPositionDto? Position,
+    [property: Description("Cross-track error, metres, for track deviation alerts.")] double? CrossTrackMetres,
+    [property: Description("Schedule variance, minutes; positive when late.")] double? DelayMinutes,
+    [property: Description("Elapsed silence, minutes.")] double? SilentForMinutes,
+    [property: Description("Previous MMSI for MMSI rebound alerts.")] uint? PreviousMmsi,
+    [property: Description("New MMSI for MMSI rebound alerts.")] uint? NewMmsi,
+    [property: Description("Draught discrepancy (reported minus profile), metres.")] double? DraftDiscrepancyMetres,
+    [property: Description("Assigned route id, when applicable.")] string? RouteId,
+    [property: Description("Assigned route name, when applicable.")] string? RouteName,
+    [property: Description("Number of added or worsened risk findings, when applicable.")] int? RiskFindingCount,
+    [property: Description("When the alert was first raised, UTC.")] DateTimeOffset RaisedAt,
+    [property: Description("When the alert was last updated, UTC.")] DateTimeOffset UpdatedAt,
+    [property: Description("When the alert was acknowledged, UTC, or null.")] DateTimeOffset? AcknowledgedAt,
+    [property: Description("When an active mute expires, UTC, or null.")] DateTimeOffset? MutedUntil);
+
+/// <summary>What get_fleet_alerts returns.</summary>
+[Description("Active fleet and voyage alerts, worst severity first then newest first.")]
+public sealed record GetFleetAlertsResult(
+    [property: Description("When the alert snapshot was generated, UTC.")] DateTimeOffset GeneratedAt,
+    [property: Description("Total active alerts matching the filter.")] int ActiveCount,
+    [property: Description("Unacknowledged alerts matching the filter.")] int UnacknowledgedCount,
+    [property: Description("Highest severity among unacknowledged alerts ('info', 'warning', 'critical'), or null.")] string? WorstUnacknowledgedSeverity,
+    [property: Description("The active alerts.")] IReadOnlyList<FleetAlertDto> Alerts);
+
+/// <summary>What acknowledge_fleet_alert returns.</summary>
+[Description("The acknowledged fleet alert.")]
+public sealed record AcknowledgeFleetAlertResult(
+    [property: Description("True when the alert transitioned to acknowledged; false when it was already acknowledged.")] bool Acknowledged,
+    [property: Description("The alert.")] FleetAlertDto Alert);
+
 /// <summary>No fleet has the id.</summary>
 [Description("Raised when no fleet has that id (call list_fleets).")]
 public sealed record FleetNotFound(
@@ -388,3 +452,10 @@ public sealed record FleetVesselNotFound(
     [property: Description("The vessel asked for.")] string Vessel) : ToolError(
     "fleet_vessel_not_found",
     $"No fleet has a vessel '{Vessel}'.");
+
+/// <summary>No active fleet alert has the id.</summary>
+[Description("Raised when no active fleet alert has that id (call get_fleet_alerts).")]
+public sealed record FleetAlertNotFound(
+    [property: Description("The alert id asked for.")] string AlertId) : ToolError(
+    "fleet_alert_not_found",
+    $"No active fleet alert has id '{AlertId}'.");
