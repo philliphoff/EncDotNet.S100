@@ -1827,7 +1827,6 @@ internal static partial class Strings
     public static string Settings_Category_Keys_Help => Get(nameof(Settings_Category_Keys_Help));
     public static string Keys_Tab_Identities => Get(nameof(Keys_Tab_Identities));
     public static string Keys_Tab_Authorities => Get(nameof(Keys_Tab_Authorities));
-    public static string Keys_Tab_SystemIds => Get(nameof(Keys_Tab_SystemIds));
     public static string Label_KeysTabs => Get(nameof(Label_KeysTabs));
     public static string Keys_Identities_Intro => Get(nameof(Keys_Identities_Intro));
     public static string Keys_ImportIdentity => Get(nameof(Keys_ImportIdentity));
@@ -1928,11 +1927,6 @@ internal static partial class Strings
     public static string Keys_ExpiredAuthority_Action => Get(nameof(Keys_ExpiredAuthority_Action));
     public static string Keys_ExpiredAuthority_Action_Help => Get(nameof(Keys_ExpiredAuthority_Action_Help));
     public static string Keys_FingerprintShortFormat => Get(nameof(Keys_FingerprintShortFormat));
-    public static string Keys_SystemIds_Intro => Get(nameof(Keys_SystemIds_Intro));
-    public static string Keys_SystemIds_EmptyTitle => Get(nameof(Keys_SystemIds_EmptyTitle));
-    public static string Keys_SystemIds_EmptyBody => Get(nameof(Keys_SystemIds_EmptyBody));
-    public static string Keys_SystemIds_SetUp => Get(nameof(Keys_SystemIds_SetUp));
-    public static string Keys_SystemIds_SetUp_Help => Get(nameof(Keys_SystemIds_SetUp_Help));
     public static string Keys_Import_Title => Get(nameof(Keys_Import_Title));
     public static string Keys_Import_ReplaceTitle => Get(nameof(Keys_Import_ReplaceTitle));
     public static string Keys_Import_StepFormat => Get(nameof(Keys_Import_StepFormat));

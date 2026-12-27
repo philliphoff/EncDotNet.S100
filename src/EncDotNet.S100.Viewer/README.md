@@ -158,27 +158,50 @@ way to read their extent, so the map frames them when they load.
 ### Protected exchange sets
 
 A protected exchange set's datasets are encrypted under S-100 Part 15. To open
-one, SoundCharts needs:
+one, SoundCharts needs a system ID and a permit made for that system. Set up both
+in **Settings** > **Keys & certificates** > **Protected data**.
 
-- **The permit**, `PERMIT.XML` and `PERMIT.SIGN`, beside the exchange set's
-  `CATALOG.XML`. SoundCharts can't install a permit that comes separately.
-- **A trusted signer.** The permit must be signed under a scheme administrator
-  that's on in **Settings** > **Keys & certificates** > **Scheme
-  administrators**. The IHO's is on by default.
-- **Your system's hardware ID**, 32 hexadecimal characters, in the
-  `S100_HARDWARE_ID` environment variable. Settings has no field for it yet.
+**To add your system:**
 
-Keep the hardware ID in a file that only you can read, and start SoundCharts
-from a terminal so that the ID doesn't end up in your command history:
+1. Select **Add system…**.
+2. Enter the system's **Hardware ID**, 32 hexadecimal digits. If you have its
+   **User permit** too, enter it, so that SoundCharts can tell which permits are
+   for this system. If you have only the user permit and the manufacturer's key,
+   select **User permit and manufacturer key** instead.
+3. Enter a name, then select **Add system**.
 
-```bash
-S100_HARDWARE_ID="$(cat hardware-id.txt)" dotnet run --project src/EncDotNet.S100.Viewer
-```
+SoundCharts can't create a system ID: chart suppliers accept only IDs from
+manufacturers registered with the scheme administrator. It keeps the hardware ID
+in Windows Credential Manager, the macOS Keychain or the Linux Secret Service, and
+doesn't show it again. It doesn't keep the manufacturer key.
+
+**To add a permit:**
+
+1. Keep the supplier's `PERMIT.XML` and `PERMIT.SIGN` in the same folder.
+2. Select **Add permit…** and choose either file, or drop one on the map.
+3. Check who issued the permit and what it opens, then select **Add permit**.
+
+You don't need to add a permit that's beside an exchange set's `CATALOG.XML`.
+SoundCharts uses it for that exchange set.
+
+A permit works only when its signature is intact and it's signed under a scheme
+administrator that's on in the **Scheme administrators** tab. The IHO's is on by
+default. An expired permit still opens the datasets issued before it expired.
 
 Then open the exchange set as usual, from the **File** menu or the **Library**.
 A dataset that can't be opened, for example because its permit is for another
 edition, is left out, and a notification says why. The rest of the exchange set
-opens. After you turn on a scheme administrator, open the exchange set again.
+opens. After you change systems, permits or scheme administrators, open the
+exchange set again.
+
+On a computer without a secret store, such as a Linux machine without a Secret
+Service, set the hardware ID for one run in the `S100_HARDWARE_ID` environment
+variable. Keep the ID in a file that only you can read, so that it doesn't end up
+in your command history:
+
+```bash
+S100_HARDWARE_ID="$(cat hardware-id.txt)" dotnet run --project src/EncDotNet.S100.Viewer
+```
 
 SoundCharts decrypts datasets in memory. It doesn't write them, or drawings made
 from them, to its disk caches, so they take as long to draw each time you open

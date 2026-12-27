@@ -863,6 +863,12 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public List<ProtectedSystemReference> ProtectedSystems { get; set; } = new();
 
+    /// <summary>
+    /// The installed permits (S-100 Part 15 §15-7.4). Their files are in the
+    /// data folder's <c>permits</c> folder.
+    /// </summary>
+    public List<InstalledPermitReference> InstalledPermits { get; set; } = new();
+
     /// <summary>Maximum number of dataset paths kept in <see cref="RecentDatasetPaths"/>.</summary>
     public const int MaxRecentDatasets = 10;
 
@@ -1230,7 +1236,26 @@ public sealed class ProtectedSystemReference
     /// <summary>The <c>sc-secret:</c> reference to the hardware ID.</summary>
     public string HardwareId { get; set; } = "";
 
+    /// <summary>
+    /// The user permit made for the system (§15-7.3.1), or <see langword="null"/>
+    /// when unknown. The hardware ID in it is encrypted, so it isn't secret.
+    /// </summary>
+    public string? UserPermit { get; set; }
+
     /// <summary>When it was added.</summary>
+    public DateTimeOffset AddedAt { get; set; }
+}
+
+/// <summary>A permit installed from a file (S-100 Part 15 §15-7.4).</summary>
+public sealed class InstalledPermitReference
+{
+    /// <summary>The SHA-256 of its <c>PERMIT.XML</c> (hex), which also names its folder.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Who issued it, as verified when it was added.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>When it was added, which is when its certificates had to be valid.</summary>
     public DateTimeOffset AddedAt { get; set; }
 }
 

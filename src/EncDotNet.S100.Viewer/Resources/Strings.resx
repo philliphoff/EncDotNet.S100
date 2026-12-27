@@ -2052,7 +2052,7 @@
     <comment>Why data-protected (encrypted) datasets stay closed: no hardware ID is set up.</comment>
   </data>
   <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>The exchange set has no permit for this data.</value>
+    <value>There's no permit for this data.</value>
     <comment>Why data-protected datasets stay closed.</comment>
   </data>
   <data name="ProtectedData_PermitInvalid" xml:space="preserve">
@@ -6213,9 +6213,6 @@
   <data name="Keys_Tab_Authorities" xml:space="preserve">
     <value>Trusted authorities</value>
   </data>
-  <data name="Keys_Tab_SystemIds" xml:space="preserve">
-    <value>System IDs</value>
-  </data>
   <data name="Label_KeysTabs" xml:space="preserve">
     <value>Keys and certificates tabs</value>
   </data>
@@ -6396,21 +6393,6 @@
   <data name="Keys_FingerprintShortFormat" xml:space="preserve">
     <value>SHA-256 {0} … {1}</value>
     <comment>{0}: the first 12 hex digits in groups of four; {1}: the last four.</comment>
-  </data>
-  <data name="Keys_SystemIds_Intro" xml:space="preserve">
-    <value>For protected datasets (Part 15). Permits are made for a system ID. SoundCharts will try each one until a cell opens.</value>
-  </data>
-  <data name="Keys_SystemIds_EmptyTitle" xml:space="preserve">
-    <value>No system ID yet</value>
-  </data>
-  <data name="Keys_SystemIds_EmptyBody" xml:space="preserve">
-    <value>Protected charts are tied to a computer. Add the system ID your permits were made for, or generate one for this computer.</value>
-  </data>
-  <data name="Keys_SystemIds_SetUp" xml:space="preserve">
-    <value>Set up this computer…</value>
-  </data>
-  <data name="Keys_SystemIds_SetUp_Help" xml:space="preserve">
-    <value>Coming with protected-dataset support</value>
   </data>
   <data name="Keys_Import_Title" xml:space="preserve">
     <value>Import identity</value>
@@ -16403,5 +16385,287 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="Tooltip_CheckWholeRoute" xml:space="preserve">
     <value>Check the route from its start, with its own departure and vessel values</value>
+  </data>
+  <data name="Keys_Tab_ProtectedData" xml:space="preserve">
+    <value>Protected data</value>
+  </data>
+  <data name="Keys_ProtectedData_Intro" xml:space="preserve">
+    <value>Some charts are sold encrypted. To open them, SoundCharts needs a system ID and a permit made for that system.</value>
+  </data>
+  <data name="Keys_ProtectedData_EmptyTitle" xml:space="preserve">
+    <value>Nothing set up</value>
+  </data>
+  <data name="Keys_ProtectedData_EmptyBody" xml:space="preserve">
+    <value>Permits come from your chart supplier and are made for one system ID. SoundCharts can't create that ID: suppliers accept only IDs from manufacturers registered with the scheme administrator.</value>
+  </data>
+  <data name="Keys_ProtectedData_Note" xml:space="preserve">
+    <value>A permit inside an exchange set is used for that set only and isn't listed here. After changing this page, open an exchange set again to open its protected data.</value>
+  </data>
+  <data name="Keys_Systems_Title" xml:space="preserve">
+    <value>Systems</value>
+  </data>
+  <data name="Keys_Systems_Add" xml:space="preserve">
+    <value>Add system…</value>
+  </data>
+  <data name="Keys_Systems_Add_Help" xml:space="preserve">
+    <value>Add the system ID your permits are made for</value>
+  </data>
+  <data name="Keys_Systems_None" xml:space="preserve">
+    <value>No system ID yet. Protected data can't be opened without one.</value>
+  </data>
+  <data name="Keys_Systems_NoStoreTitle" xml:space="preserve">
+    <value>This computer has nowhere safe to keep a system ID</value>
+  </data>
+  <data name="Keys_Systems_NoStoreBody" xml:space="preserve">
+    <value>SoundCharts won't save it in a plain file. Set the S100_HARDWARE_ID environment variable instead.</value>
+  </data>
+  <data name="Keys_Permits_Title" xml:space="preserve">
+    <value>Permits</value>
+  </data>
+  <data name="Keys_Permits_Add" xml:space="preserve">
+    <value>Add permit…</value>
+  </data>
+  <data name="Keys_Permits_Add_Help" xml:space="preserve">
+    <value>Add a PERMIT.XML file from your chart supplier</value>
+  </data>
+  <data name="Keys_Permits_None" xml:space="preserve">
+    <value>No permits added. A permit inside an exchange set works without being added here.</value>
+  </data>
+  <data name="Keys_System_CopyUserPermit" xml:space="preserve">
+    <value>Copy user permit</value>
+  </data>
+  <data name="Keys_System_Rename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="Keys_System_UserPermitShortFormat" xml:space="preserve">
+    <value>User permit {0} … {1}</value>
+  </data>
+  <data name="Keys_System_SubFormat" xml:space="preserve">
+    <value>Kept in {0} · added {1}</value>
+  </data>
+  <data name="Keys_System_FromEnvironment" xml:space="preserve">
+    <value>From the environment variable. Not saved.</value>
+  </data>
+  <data name="Keys_System_EnvironmentNotValid" xml:space="preserve">
+    <value>The environment variable isn't a hardware ID, which is 32 hexadecimal digits.</value>
+  </data>
+  <data name="Keys_System_NotValid" xml:space="preserve">
+    <value>Not valid</value>
+  </data>
+  <data name="Keys_Permit_ProductFormat" xml:space="preserve">
+    <value>{0}: {1} datasets</value>
+  </data>
+  <data name="Keys_Permit_ProductOneFormat" xml:space="preserve">
+    <value>{0}: {1} dataset</value>
+  </data>
+  <data name="Keys_Permit_IssuedFormat" xml:space="preserve">
+    <value>issued {0}</value>
+  </data>
+  <data name="Keys_Permit_ForFormat" xml:space="preserve">
+    <value>for {0}</value>
+  </data>
+  <data name="Keys_Permit_AddedFormat" xml:space="preserve">
+    <value>added {0}</value>
+  </data>
+  <data name="Keys_Permit_NotTrusted" xml:space="preserve">
+    <value>Not trusted</value>
+  </data>
+  <data name="Keys_Permit_NotTrustedLine" xml:space="preserve">
+    <value>No scheme administrator that's on vouches for its issuer, so it isn't used.</value>
+  </data>
+  <data name="Keys_Permit_Damaged" xml:space="preserve">
+    <value>Damaged</value>
+  </data>
+  <data name="Keys_Permit_DamagedLine" xml:space="preserve">
+    <value>SoundCharts' copy is missing or has changed, so it isn't used. Remove it and add the permit again.</value>
+  </data>
+  <data name="Keys_Permit_OtherSystem" xml:space="preserve">
+    <value>Other system</value>
+  </data>
+  <data name="Keys_Permit_OtherSystemLine" xml:space="preserve">
+    <value>It's made for a system that isn't in your list, so it doesn't open anything.</value>
+  </data>
+  <data name="Keys_Permit_SchemeAdmins" xml:space="preserve">
+    <value>Scheme administrators…</value>
+  </data>
+  <data name="Keys_Permit_ExpiresToday" xml:space="preserve">
+    <value>Expires today</value>
+  </data>
+  <data name="Keys_Permit_ExpiresInOneDay" xml:space="preserve">
+    <value>Expires in 1 day</value>
+  </data>
+  <data name="Keys_Permit_ExpiresInDaysFormat" xml:space="preserve">
+    <value>Expires in {0} days</value>
+  </data>
+  <data name="Keys_Permit_ExpiresSoonFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Keys_Permit_ExpiredLine" xml:space="preserve">
+    <value>Still opens datasets issued up to {0}. Newer ones need a renewed permit.</value>
+  </data>
+  <data name="Keys_Permit_NotStated" xml:space="preserve">
+    <value>Not stated</value>
+  </data>
+  <data name="Keys_Permit_FieldVouchedFor" xml:space="preserve">
+    <value>Vouched for by</value>
+  </data>
+  <data name="Keys_Permit_FieldIssued" xml:space="preserve">
+    <value>Issued</value>
+  </data>
+  <data name="Keys_Permit_FieldFor" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Keys_Permit_FieldOpens" xml:space="preserve">
+    <value>Opens</value>
+  </data>
+  <data name="Keys_Permit_FieldExpires" xml:space="preserve">
+    <value>Expires</value>
+  </data>
+  <data name="Keys_Permit_FieldExpired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="Keys_Permit_ForUnknown" xml:space="preserve">
+    <value>Can't tell. Add your user permit to the system to find out.</value>
+  </data>
+  <data name="Keys_Permit_ForOther" xml:space="preserve">
+    <value>A system that isn't in your list</value>
+  </data>
+  <data name="Keys_Permit_EditionFormat" xml:space="preserve">
+    <value>Edition {0}</value>
+  </data>
+  <data name="Keys_AddSystem_Title" xml:space="preserve">
+    <value>Add system</value>
+  </data>
+  <data name="Keys_AddSystem_IntroFormat" xml:space="preserve">
+    <value>The ID your supplier's permits are made for. It's kept in {0} and isn't shown again.</value>
+  </data>
+  <data name="Keys_AddSystem_ByHardwareId" xml:space="preserve">
+    <value>Hardware ID</value>
+  </data>
+  <data name="Keys_AddSystem_ByUserPermit" xml:space="preserve">
+    <value>User permit and manufacturer key</value>
+  </data>
+  <data name="Keys_AddSystem_HardwareId" xml:space="preserve">
+    <value>Hardware ID</value>
+  </data>
+  <data name="Keys_AddSystem_HardwareId_Help" xml:space="preserve">
+    <value>32 hexadecimal digits</value>
+  </data>
+  <data name="Keys_AddSystem_UserPermit" xml:space="preserve">
+    <value>User permit</value>
+  </data>
+  <data name="Keys_AddSystem_UserPermit_Help" xml:space="preserve">
+    <value>46 characters. With it, SoundCharts can tell which permits are for this system.</value>
+  </data>
+  <data name="Keys_AddSystem_UserPermit_Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Keys_AddSystem_ManufacturerKey" xml:space="preserve">
+    <value>Manufacturer key</value>
+  </data>
+  <data name="Keys_AddSystem_ManufacturerKey_Help" xml:space="preserve">
+    <value>32 hexadecimal digits. Used once to read the user permit, and not kept.</value>
+  </data>
+  <data name="Keys_AddSystem_Name_Help" xml:space="preserve">
+    <value>How this system is named in the list</value>
+  </data>
+  <data name="Keys_AddSystem_CannotCheck" xml:space="preserve">
+    <value>SoundCharts can't check this until it opens a dataset. If it's wrong, protected data won't open.</value>
+  </data>
+  <data name="Keys_AddSystem_BadHardwareId" xml:space="preserve">
+    <value>A hardware ID is 32 hexadecimal digits.</value>
+  </data>
+  <data name="Keys_AddSystem_BadUserPermit" xml:space="preserve">
+    <value>This isn't a user permit. Check that all 46 characters are right.</value>
+  </data>
+  <data name="Keys_AddSystem_BadManufacturerKey" xml:space="preserve">
+    <value>A manufacturer key is 32 hexadecimal digits.</value>
+  </data>
+  <data name="Keys_AddSystem_DuplicateFormat" xml:space="preserve">
+    <value>This is already in the list, as {0}.</value>
+  </data>
+  <data name="Keys_AddSystem_StoreRefusedFormat" xml:space="preserve">
+    <value>{0} wouldn't save it. Nothing was added.</value>
+  </data>
+  <data name="Keys_RenameSystem_Title" xml:space="preserve">
+    <value>Rename system</value>
+  </data>
+  <data name="Keys_RenameSystem_Save" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Keys_RemoveSystem_TitleFormat" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+  <data name="Keys_RemoveSystem_Body" xml:space="preserve">
+    <value>Data protected for this system won't open. To add it again you'll need its system ID.</value>
+  </data>
+  <data name="Keys_RemovePermit_TitleFormat" xml:space="preserve">
+    <value>Remove the permit from {0}?</value>
+  </data>
+  <data name="Keys_RemovePermit_Body" xml:space="preserve">
+    <value>Datasets that only this permit covers won't open. To add it again you'll need the permit file.</value>
+  </data>
+  <data name="Keys_AddPermit_Title" xml:space="preserve">
+    <value>Add permit</value>
+  </data>
+  <data name="Keys_AddPermit_Intro" xml:space="preserve">
+    <value>Check that this is from the supplier you expect.</value>
+  </data>
+  <data name="Keys_AddPermit_ChooseSignature" xml:space="preserve">
+    <value>Choose PERMIT.SIGN…</value>
+  </data>
+  <data name="Keys_AddPermit_ChooseSignature_Help" xml:space="preserve">
+    <value>Choose the signature file that came with the permit</value>
+  </data>
+  <data name="Keys_AddPermit_SchemeAdmins_Help" xml:space="preserve">
+    <value>See who SoundCharts trusts to vouch for chart data</value>
+  </data>
+  <data name="Keys_AddPermit_NoPermitFile" xml:space="preserve">
+    <value>There's no PERMIT.XML next to this signature.</value>
+  </data>
+  <data name="Keys_AddPermit_CannotRead" xml:space="preserve">
+    <value>SoundCharts can't open this file. Check it's still there and you can read it.</value>
+  </data>
+  <data name="Keys_AddPermit_CannotSave" xml:space="preserve">
+    <value>SoundCharts couldn't save the permit. Check there's free disk space, then try again.</value>
+  </data>
+  <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
+    <value>There's no PERMIT.SIGN next to this permit. Without its signature a permit can't be used.</value>
+  </data>
+  <data name="Keys_AddPermit_UntrustedFormat" xml:space="preserve">
+    <value>{0} isn't vouched for by a scheme administrator you trust.</value>
+  </data>
+  <data name="Keys_AddPermit_Untrusted" xml:space="preserve">
+    <value>The issuer isn't vouched for by a scheme administrator you trust.</value>
+  </data>
+  <data name="Keys_AddPermit_CertificateExpired" xml:space="preserve">
+    <value>The issuer's certificate has expired or isn't valid yet. Ask your supplier for a new permit.</value>
+  </data>
+  <data name="Keys_AddPermit_Altered" xml:space="preserve">
+    <value>The permit doesn't match its signature, so it may have been changed. Ask your supplier for it again.</value>
+  </data>
+  <data name="Keys_AddPermit_NotPermit" xml:space="preserve">
+    <value>SoundCharts can't read this as a signed permit. Use the PERMIT.XML and PERMIT.SIGN files from your supplier.</value>
+  </data>
+  <data name="Keys_AddPermit_Duplicate" xml:space="preserve">
+    <value>This permit is already in the list.</value>
+  </data>
+  <data name="Keys_AddPermit_OtherSystem" xml:space="preserve">
+    <value>This permit is for a system that isn't in your list. It won't open anything until you add that system.</value>
+  </data>
+  <data name="Keys_PermitDetails_Filter" xml:space="preserve">
+    <value>Filter datasets</value>
+  </data>
+  <data name="Keys_PermitDetails_Filter_Placeholder" xml:space="preserve">
+    <value>Filter by name or product</value>
+  </data>
+  <data name="Keys_PermitDetails_Datasets" xml:space="preserve">
+    <value>Datasets</value>
+  </data>
+  <data name="FilePicker_PermitTitle" xml:space="preserve">
+    <value>Add permit</value>
+  </data>
+  <data name="FilePicker_PermitType" xml:space="preserve">
+    <value>S-100 permits</value>
   </data>
 </root>

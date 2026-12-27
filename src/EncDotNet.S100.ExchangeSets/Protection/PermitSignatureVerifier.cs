@@ -130,7 +130,7 @@ public static class PermitSignatureVerifier
         }
 
         var hash = SHA384.HashData(permitBytes);
-        var (outcome, detail) = ExchangeSetVerifier.EvaluateSignature(
+        var (outcome, detail, trustedRoot) = ExchangeSetVerifier.EvaluateSignature(
             standalone.Signature,
             DigitalSignatureAlgorithm.ECDSA,
             hash,
@@ -139,7 +139,7 @@ public static class PermitSignatureVerifier
             standalone.Certificates.Certificates,
             DSASignatureFormat.Rfc3279DerSequence,
             requireP384: true);
-        var verification = new PermitSignatureVerificationResult(outcome, detail, standalone);
+        var verification = new PermitSignatureVerificationResult(outcome, detail, standalone, trustedRoot);
         if (!verification.IsValid)
         {
             return new PermitAuthenticationResult(verification, null);

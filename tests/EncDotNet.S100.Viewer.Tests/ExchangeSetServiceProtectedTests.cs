@@ -24,6 +24,8 @@ public sealed class ExchangeSetServiceProtectedTests : IDisposable
     private readonly InMemorySecretStore _secrets = new();
     private readonly Dictionary<string, Exception?> _loads = new(StringComparer.Ordinal);
     private readonly DatasetsViewModel _datasets;
+    private InstalledPermitStore? _permits;
+    private SchemeAdministratorStore? _schemeAdministrators;
 
     public ExchangeSetServiceProtectedTests()
     {
@@ -72,6 +74,51 @@ public sealed class ExchangeSetServiceProtectedTests : IDisposable
         var results = await new ExchangeSetVerifier(new Part15SignatureContentResolver(keys.Provider)).VerifyAsync(
             FileSystemAssetSource.Create(folder), await CatalogueAsync(folder), new TrustAnchorOptions { TrustedRoots = [.. Roots(folder)] }, Ct);
         Assert.Equal(VerificationOutcome.Ok, Assert.Single(results.FileResults, r => r.FileName.EndsWith("101ZZ00SPIT3.000", StringComparison.Ordinal)).Outcome);
+    }
+
+    [Fact]
+    public async Task An_installed_permit_opens_a_set_without_one()
+    {
+        var folder = Set("Protected-PermitOnly");
+        using var service = Service(folder, permits: true);
+        await InstallAsync(Set("Protected-Basic"), _permits!);
+
+        var result = await service.OpenAsync(folder, cancellationToken: Ct);
+
+        Assert.Equal(0, result.SkippedUnsupported);
+        Assert.Null(_loads[Coastal]);
+    }
+
+    [Fact]
+    public async Task Without_the_installed_permit_the_same_set_says_there_is_none()
+    {
+        var folder = Set("Protected-PermitOnly");
+        using var service = Service(folder, permits: true);
+
+        var result = await service.OpenAsync(folder, cancellationToken: Ct);
+
+        Assert.Contains(Strings.ProtectedData_PermitMissing, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_installed_permit_that_is_no_longer_trusted_is_not_used_and_is_the_reason_given()
+    {
+        var folder = Set("Protected-PermitOnly");
+        using var service = Service(folder, permits: true);
+        await InstallAsync(Set("Protected-Basic"), _permits!);
+        _schemeAdministrators!.Remove(_schemeAdministrators.Entries.Single(a => !a.BuiltIn).Id);
+
+        var result = await service.OpenAsync(folder, cancellationToken: Ct);
+
+        Assert.DoesNotContain(_datasets.Entries, e => e.RelativePath == Coastal);
+        Assert.Contains(Strings.ProtectedData_PermitUntrusted, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+    }
+
+    private static async Task InstallAsync(string set, InstalledPermitStore permits)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var candidate = await permits.ReadAsync(Path.Combine(set, "PERMIT.XML"), Path.Combine(set, "PERMIT.SIGN"), now, Ct);
+        permits.Add(candidate, "Test", now);
     }
 
     [Fact]
@@ -223,10 +270,12 @@ public sealed class ExchangeSetServiceProtectedTests : IDisposable
     private ProtectedDataKeyring Keyring(string folder, Func<string, string?> environment) =>
         new(_settings, _secrets, SchemeAdministrators(folder), environment);
 
-    private ExchangeSetService Service(string folder, bool addSystem = true, Func<string, string?>? environment = null)
+    private ExchangeSetService Service(string folder, bool addSystem = true, Func<string, string?>? environment = null, bool permits = false)
     {
-        var schemeAdministrators = SchemeAdministrators(folder);
-        var keyring = new ProtectedDataKeyring(_settings, _secrets, schemeAdministrators, environment ?? (_ => null));
+        var schemeAdministrators = _schemeAdministrators = SchemeAdministrators(folder);
+        if (permits)
+            _permits = new InstalledPermitStore(_settings, schemeAdministrators, Path.Combine(_root, "permits"));
+        var keyring = new ProtectedDataKeyring(_settings, _secrets, schemeAdministrators, environment ?? (_ => null), _permits);
         if (addSystem)
             keyring.Add(HardwareId.Parse(HardwareIdText(folder)), "Test", DateTimeOffset.UnixEpoch);
         return new ExchangeSetService(_datasets, Notifications.TestNotifications.Create(),

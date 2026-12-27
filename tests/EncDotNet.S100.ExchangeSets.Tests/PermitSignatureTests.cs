@@ -220,6 +220,62 @@ public class PermitSignatureTests
         Assert.Contains("PERMIT.SIGN", exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AuthenticateAsync_ReportsTheTrustedRoot()
+    {
+        using var fixture = new SignatureFixture();
+
+        var result = await fixture.AuthenticateAsync();
+
+        Assert.Same(Assert.Single(fixture.TrustAnchors.TrustedRoots), result.Verification.TrustedRoot);
+    }
+
+    [Theory]
+    [InlineData(-3, VerificationOutcome.CertificateExpired)] // before the certificate was issued
+    [InlineData(0, VerificationOutcome.Ok)]
+    [InlineData(3, VerificationOutcome.CertificateExpired)] // after it expired
+    public async Task AuthenticateAsync_VerificationTime_ChecksTheCertificateAtThatTime(int days, VerificationOutcome expected)
+    {
+        using var fixture = new SignatureFixture();
+
+        var result = await fixture.AuthenticateAsync(verificationTime: DateTimeOffset.UtcNow.AddDays(days));
+
+        Assert.Equal(expected, result.Verification.Outcome);
+    }
+
+    [Fact]
+    public async Task AuthenticateAsync_ExpiredCertificateAndRoot_AreAcceptedAtATimeTheyWereValid()
+    {
+        // A root and a data server that both ended a year ago.
+        var end = DateTimeOffset.UtcNow.AddYears(-1);
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+        var rootRequest = new CertificateRequest("CN=Old SA", rootKey, HashAlgorithmName.SHA384);
+        rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        using var root = rootRequest.CreateSelfSigned(end.AddYears(-2), end);
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+        using var issued = new CertificateRequest("CN=Old data server", key, HashAlgorithmName.SHA384)
+            .Create(root, end.AddYears(-1), end, [1, 2, 3]);
+        var permit = SignatureFixture.CreatePermitBytes();
+        var signature = Encoding.UTF8.GetBytes($"""
+            <StandaloneDigitalSignature xmlns="http://www.iho.int/s100/se/5.1">
+                <filename>PERMIT.XML</filename>
+                <certificates>
+                    <schemeAdministrator id="SA"/>
+                    <certificate id="DS" issuer="SA">{Convert.ToBase64String(issued.RawData)}</certificate>
+                </certificates>
+                <digitalSignature id="s" certificateRef="DS">{Convert.ToBase64String(key.SignHash(SHA384.HashData(permit), DSASignatureFormat.Rfc3279DerSequence))}</digitalSignature>
+            </StandaloneDigitalSignature>
+            """);
+
+        async Task<VerificationOutcome> At(DateTimeOffset? time) => (await PermitSignatureVerifier.AuthenticateAsync(
+            new MemoryStream(permit), new MemoryStream(signature), "PERMIT.XML",
+            new TrustAnchorOptions { TrustedRoots = [root], VerificationTime = time },
+            TestContext.Current.CancellationToken)).Verification.Outcome;
+
+        Assert.Equal(VerificationOutcome.CertificateExpired, await At(null));
+        Assert.Equal(VerificationOutcome.Ok, await At(end.AddMonths(-1)));
+    }
+
     private sealed class SignatureFixture : IDisposable
     {
         private readonly ECDsa _ecdsa;
@@ -269,7 +325,7 @@ public class PermitSignatureTests
 
         public TrustAnchorOptions TrustAnchors { get; }
 
-        public async Task<PermitAuthenticationResult> AuthenticateAsync(byte[]? permitBytes = null)
+        public async Task<PermitAuthenticationResult> AuthenticateAsync(byte[]? permitBytes = null, DateTimeOffset? verificationTime = null)
         {
             using var permitStream = new MemoryStream(permitBytes ?? PermitBytes);
             using var signatureStream = new MemoryStream(SignatureBytes);
@@ -277,7 +333,7 @@ public class PermitSignatureTests
                 permitStream,
                 signatureStream,
                 "PERMIT.XML",
-                TrustAnchors);
+                new TrustAnchorOptions { TrustedRoots = TrustAnchors.TrustedRoots, VerificationTime = verificationTime });
         }
 
         public static byte[] CreatePermitBytes() =>

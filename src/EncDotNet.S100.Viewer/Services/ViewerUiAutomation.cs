@@ -198,7 +198,7 @@ internal sealed partial class ViewerUiAutomation : IViewerUiAutomation
             Focused: peer.HasKeyboardFocus(),
             Patterns: PatternsOf(peer, control),
             Toggle: toggle is null ? null : Camel(toggle.ToggleState.ToString()),
-            Value: value?.Value ?? range?.Value.ToString(CultureInfo.InvariantCulture),
+            Value: IsMasked(control) ? null : value?.Value ?? range?.Value.ToString(CultureInfo.InvariantCulture),
             Selected: selection?.IsSelected,
             Expanded: expand is not null
                 ? expand.ExpandCollapseState is ExpandCollapseState.Expanded or ExpandCollapseState.PartiallyExpanded
@@ -206,6 +206,9 @@ internal sealed partial class ViewerUiAutomation : IViewerUiAutomation
             Bounds: BoundsOf(control),
             Children: children);
     }
+
+    // What the user can't read on screen (a password, a hardware ID) isn't read out here either.
+    private static bool IsMasked(Control control) => control is TextBox { PasswordChar: not '\0', RevealPassword: false };
 
     private static IReadOnlyList<string> PatternsOf(AutomationPeer peer, Control control)
     {
