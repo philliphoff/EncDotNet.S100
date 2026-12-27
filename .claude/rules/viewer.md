@@ -50,6 +50,11 @@ When modifying viewer code:
 - `LocalizationGuardTests` fails on literal text in XAML and on literals
   assigned to text properties in code. Codes that are the same in every
   language ("JSON") go in its short list, with the reason.
+- **Add only the English text.** Don't write translations
+  (`Strings.<language>.resx`) in a feature change. If CI's translation check
+  fails because you renamed, removed or changed a string, run
+  `dotnet run --project tools/EncDotNet.S100.Translations -- prune --language <TAG>`:
+  English is shown until it's translated again.
 - To see what a translation would do to new UI, run the viewer with
   `--pseudo-language`: plain English text isn't localizable, and text without
   its closing bracket is cut off.

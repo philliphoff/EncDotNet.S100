@@ -2791,7 +2791,9 @@ To add a language, add `Resources/Strings.<language>.resx`, and
 `LibraryText.<language>.resx` beside `LibraryText.resx` in
 `EncDotNet.S100.Collections`. The build lists the language in Settings, and the
 publish workflow declares it in the macOS app, so that it can also be chosen in
-macOS System Settings.
+macOS System Settings. Record the state of each translation with the
+[Translations tool](../../tools/EncDotNet.S100.Translations/README.md), which
+also lists what's left to translate.
 
 ### Keys and certificates
 
