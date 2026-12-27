@@ -30,8 +30,9 @@ public sealed class AisInputsViewTests
     [InlineData(true)]
     public async Task A_recording_says_so_in_its_row_and_details_and_a_receiver_doesnt(bool on)
     {
-        await using var context = new AisInputsTestContext();
+        // Declared first so it's deleted last: Windows can't delete a file the service still reads.
         using var recording = new TempFile("!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C\r\n");
+        await using var context = new AisInputsTestContext();
         context.SetInputs(
             AisInputsTestContext.Receiver("tape", on: on, address: new Uri(recording.Path).AbsoluteUri),
             AisInputsTestContext.Receiver("boat", on: on));
