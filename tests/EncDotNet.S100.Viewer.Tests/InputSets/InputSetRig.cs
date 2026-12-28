@@ -213,6 +213,17 @@ internal sealed class FakeSonar(string id, DynamicSourceKind kind) : ISonarSourc
 
     public bool IsConnected => Volatile.Read(ref _readers) > 0;
 
+    /// <summary>
+    /// Waits until it's read. The app starts reading a sonar in the background
+    /// and nothing completes when it has, unlike when it stops.
+    /// </summary>
+    public async Task WaitUntilConnectedAsync()
+    {
+        for (var i = 0; i < 1000 && !IsConnected; i++)
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        Assert.True(IsConnected, $"The sonar '{Metadata.Id}' isn't read.");
+    }
+
     public ISonarSubscription Subscribe() => new Subscription(this);
 
     private sealed class Subscription(FakeSonar owner) : ISonarSubscription
