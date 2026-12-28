@@ -68,7 +68,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
                     _grids.Add(grid);
                     break;
                 case S101DatasetData s101:
-                    _cells.Add(new S101Index(dataset.Id.Value, dataset.Bounds, s101.Dataset, s101.CompilationScale));
+                    _cells.Add(new S101Index(dataset.Id.Value, dataset.Spec.Name, dataset.Bounds, s101.Dataset, s101.CompilationScale));
                     break;
             }
         }
@@ -405,14 +405,16 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
     {
         private const int Buckets = 32;
         private readonly string _datasetId;
+        private readonly string _product;
         private readonly S101Dataset _dataset;
         private readonly int? _compilationScale;
         private readonly object _gate = new();
         private Built? _built;
 
-        public S101Index(string datasetId, BoundingBox bounds, S101Dataset dataset, int? compilationScale)
+        public S101Index(string datasetId, string product, BoundingBox bounds, S101Dataset dataset, int? compilationScale)
         {
             _datasetId = datasetId;
+            _product = product;
             Bounds = bounds;
             _dataset = dataset;
             _compilationScale = compilationScale;
@@ -519,7 +521,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
             }
 
             return nearest is { } n && best <= maxDistance
-                ? new ChartedDepth(n.Depth, ChartedDepthKind.Sounding, null, datum, _datasetId, n.FeatureId, best)
+                ? new ChartedDepth(n.Depth, ChartedDepthKind.Sounding, null, datum, _datasetId, n.FeatureId, best) { Product = _product }
                 : null;
         }
 
@@ -539,6 +541,7 @@ internal sealed class CatalogChartedDepthSource : IChartedDepthSource
                 : new ChartedDepth(shoalest.Value, kind, null, datum, _datasetId, shoalest.FeatureId)
                 {
                     DepthRangeMaximumMeters = shoalest.Maximum,
+                    Product = _product,
                 };
         }
 

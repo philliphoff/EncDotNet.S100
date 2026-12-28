@@ -246,6 +246,10 @@ added. A datum that isn't declared, or isn't an S-100 vertical datum code,
 can't be confirmed. In that case the water level is applied and the sample is
 lower confidence.
 
+Where a chart cell stands in for S-102, `ChartedDepth.Product` is the cell's own
+product: a translated S-57 cell says `S-57`. `PassageSources.FallbackProducts`
+lists them for the result, and `ClearanceDetails.DepthProducts` for a finding.
+
 Confidence is separate from the state. A sample's `Confidence` lists why it's
 lower confidence (`ChartedDepthFromS101`, `DatumUnconfirmed`,
 `WaterLevelPredicted`), and the state
@@ -563,6 +567,10 @@ vessel is there. It reads the areas through `IRouteAreaSource`
 ```csharp
 var outcome = new AreaCheck().Run(new RouteCheckContext(plan, new RouteCheckSettings { At = viewTime }, sources));
 ```
+
+An area's `ProductName` is the product a finding names: a translated S-57 cell's
+areas say `S-57` and an S-401 cell's `S-401`, although both are
+`RouteAreaProduct.S101`.
 
 The S-101 areas are those whose portrayal raises the `ProhAre` alert:
 restricted, military practice, caution, anchorage and mooring, traffic

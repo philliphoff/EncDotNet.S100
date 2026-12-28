@@ -1705,8 +1705,8 @@ and confidence. While it's on:
   - Meets your settings, Tight (within 0.5 m of the required UKC) and Below
     your UKC setting. The Below state is drawn wider.
   - Lower confidence keeps its state's colour and is drawn dashed: the depth
-    is from S-101, or the depth and water-level datums can't be confirmed to
-    agree.
+    is from a chart cell (S-101, S-401 or S-57) rather than S-102, or the
+    depth and water-level datums can't be confirmed to agree.
   - No data is grey and dotted.
 
   Route findings use the same tones: Must review in the Below red, Check in
@@ -1729,8 +1729,8 @@ and confidence. While it's on:
   Below it, **Legs** lists each leg with its times and a min-UKC chip;
   hovering a leg moves the cursor to it.
   **Findings** lists what to look at, grouped **MUST REVIEW**, **CHECK** and
-  **INFO**: each stretch below your UKC setting, depths charted from S-101
-  only, water-level gaps (such as data ending before arrival), expired S-111
+  **INFO**: each stretch below your UKC setting, depths from a chart
+  cell only, naming its product ("Charted depth from S-57 only"), water-level gaps (such as data ending before arrival), expired S-111
   runs, which aren't used in ETAs, and the route check's findings, such as
   land, dangers and areas the route crosses and warnings on it, and the
   stretches where wind or waves are above your limits ("Wind above 25 kn for

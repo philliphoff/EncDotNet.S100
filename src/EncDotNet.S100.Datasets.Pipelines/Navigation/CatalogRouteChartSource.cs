@@ -57,7 +57,7 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
         {
             if (dataset.Data is S101DatasetData s101)
             {
-                _cells.Add(new Cell(dataset.Id.Value, dataset.Bounds, s101.Dataset, s101.CompilationScale, s101.Alerts));
+                _cells.Add(new Cell(dataset.Id.Value, dataset.Spec.Name, dataset.Bounds, s101.Dataset, s101.CompilationScale, s101.Alerts));
             }
         }
 
@@ -271,15 +271,17 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
     /// <summary>One S-101 cell: its index, coverage and rank, built on first use.</summary>
     private sealed class Cell : RouteChartCell
     {
+        private readonly string _product;
         private readonly S101Dataset _dataset;
         private readonly int? _compilationScale;
         private readonly Lazy<Built> _built;
         private readonly Lazy<Dictionary<uint, S101FeatureRecord>> _records;
 
-        public Cell(string datasetId, BoundingBox bounds, S101Dataset dataset, int? compilationScale, S101AlertPortrayal? alerts)
+        public Cell(string datasetId, string product, BoundingBox bounds, S101Dataset dataset, int? compilationScale, S101AlertPortrayal? alerts)
             : base(datasetId)
         {
             Bounds = bounds;
+            _product = product;
             _dataset = dataset;
             _compilationScale = compilationScale;
             Alerts = alerts;
@@ -433,6 +435,7 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                     record);
                 result.Add(area with
                 {
+                    ProductName = _product,
                     AreaKind = prohAre?.AreaKind ?? RouteAreaKinds.Of(area.FeatureType, area.Restrictions, area.Categories),
                 });
             }

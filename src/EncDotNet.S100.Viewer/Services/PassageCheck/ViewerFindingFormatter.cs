@@ -133,7 +133,7 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string BelowDistanceFormat => Strings.Findings_BelowDistanceFormat;
     protected override string MinAtFormat => Strings.Findings_MinAtFormat;
     protected override string MinFormat => Strings.Findings_MinFormat;
-    protected override string ChartedDepthFromS101 => Strings.Findings_S101Only;
+    protected override string ChartedDepthFromFormat => Strings.Findings_ChartOnlyFormat;
     protected override string OutsideS102Format => Strings.Findings_OutsideS102Format;
     protected override string DatumUnconfirmed => Strings.Findings_DatumUnconfirmed;
     protected override string DatumUnconfirmedMetaFormat => Strings.Findings_DatumUnconfirmedMetaFormat;

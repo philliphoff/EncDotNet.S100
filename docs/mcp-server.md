@@ -1082,8 +1082,10 @@ How it samples and classifies:
 
 - **Charted depth** comes from S-102. Where there's no S-102, or a cell is
   NoData, it falls back to S-101: the shallowest covering `DredgedArea`, then
-  `DepthArea` (DRVAL1), then a `Sounding` within 250 m. S-101 depths are
-  lower confidence (`charted_depth_from_s101`).
+  `DepthArea` (DRVAL1), then a `Sounding` within 250 m. S-401 cells and
+  translated S-57 cells are read the same way, and the `disclaimer` names each
+  by its own product. These depths are lower confidence
+  (`charted_depth_from_s101`).
 - **Spacing.** Along S-102, the check steps at half the finest grid cell so no
   cell is skipped. Each sample stands for at most `samples.spacingMeters`
   (default 50) and keeps the shallowest depth in its stretch.

@@ -549,6 +549,6 @@
       "S-104/DATASET_FILES/104ZZ00SPIT_GRD.h5",
       "S-104/DATASET_FILES/104ZZ00SPIT_STN.h5"
     ],
-    "disclaimer": "Not for navigation \u00B7 checked against the loaded S-101 charts, S-122 protected areas and S-124 warnings only \u00B7 clearance computed from S-102, S-104 for your settings"
+    "disclaimer": "Not for navigation \u00B7 checked against the loaded charts, S-122 protected areas and S-124 warnings only \u00B7 clearance computed from S-102, S-104 for your settings"
   }
 }

@@ -11,6 +11,19 @@ month. For package versions and release assets, see
   script that passed such an option needs it removed. `--symbol-scale` and
   `--text-scale` must be greater than 0. See
   [Text or symbols too small](cli.md#text-or-symbols-too-small).
+- **Check route names S-57 and S-401 cells in its footer.** The verdict card
+  said "no data loaded for this route" when the route's only charts were S-57 or
+  S-401 cells, although the check used them.
+- **Depths from S-57 and S-401 cells are named as such.** Check route, its
+  findings and **Clearance** tab, the depth in Object Information, `check_route`
+  and `s100 route check` called them S-101. In the libraries,
+  `ChartedDepth.Product`, `PassageSources.FallbackProducts` and
+  `ClearanceDetails.DepthProducts` carry the product, and
+  `RouteFindingFormatter.ChartedDepthFromFormat` replaces `ChartedDepthFromS101`.
+- **Restricted, caution and other areas from S-57 and S-401 cells are named as
+  such** in route check findings, which called them S-101. `product` in a
+  `check_route` area finding's details can now be `S-57` or `S-401`. In the
+  libraries, `RouteArea.ProductName` and `AreaDetails.ProductName` carry it.
 - **Check route covers the whole route in a large exchange set.** In an exchange
   set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
   only the cells the map had shown, so they could miss land, wrecks and shoals

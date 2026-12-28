@@ -344,7 +344,7 @@ public sealed record LegUkcResult(
 
 /// <summary>The datasets and datums behind a result, for the Sources disclosure.</summary>
 /// <param name="BathymetryDatasets">The S-102 datasets that supplied charted depth.</param>
-/// <param name="FallbackDatasets">The S-101 cells that supplied charted depth where S-102 didn't.</param>
+/// <param name="FallbackDatasets">The chart cells (S-101, S-401 or S-57) that supplied charted depth where S-102 didn't.</param>
 /// <param name="WaterLevelSources">The distinct water-level series that were applied or read.</param>
 /// <param name="DepthDatums">The distinct charted-depth datum codes.</param>
 /// <param name="WaterLevelDatums">The distinct water-level datum codes.</param>
@@ -362,6 +362,12 @@ public sealed record PassageSources(
     /// <see cref="CompositeChartedDepthSource"/>; otherwise empty.
     /// </summary>
     public IReadOnlyList<string> LiveDepthSources { get; init; } = [];
+
+    /// <summary>
+    /// The products of <see cref="FallbackDatasets"/> (<see cref="ChartedDepth.Product"/>),
+    /// such as <c>S-57</c>, in the order met; empty when S-102 gave every depth.
+    /// </summary>
+    public IReadOnlyList<string> FallbackProducts { get; init; } = [];
 }
 
 /// <summary>The result of a passage check.</summary>

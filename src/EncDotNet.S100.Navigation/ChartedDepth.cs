@@ -78,6 +78,24 @@ public sealed record ChartedDepth(
     /// is the area's minimum depth.
     /// </summary>
     public double? DepthRangeMaximumMeters { get; init; }
+
+    /// <summary>
+    /// The product the depth is from, such as <c>S-102</c>, <c>S-101</c>,
+    /// <c>S-401</c> or <c>S-57</c>: a cell translated to S-101 keeps its own.
+    /// When the source doesn't set it, <c>S-102</c> for
+    /// <see cref="ChartedDepthKind.Bathymetry"/>, <c>null</c> for
+    /// <see cref="ChartedDepthKind.LiveSonar"/> and <c>S-101</c> otherwise.
+    /// </summary>
+    public string? Product
+    {
+        get => field ?? Kind switch
+        {
+            ChartedDepthKind.Bathymetry => "S-102",
+            ChartedDepthKind.LiveSonar => null,
+            _ => "S-101",
+        };
+        init;
+    }
 }
 
 /// <summary>
