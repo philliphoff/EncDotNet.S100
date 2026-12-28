@@ -45,6 +45,8 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string CrossesDrying => Strings.RouteCheck_CrossesDrying;
     protected override string DryingInCorridor => Strings.RouteCheck_DryingInCorridor;
     protected override string OutsideChartCoverage => Strings.RouteCheck_OutsideChartCoverage;
+    protected override string DatasetsNotRead(int count) => Strings.RouteCheck_DatasetsNotRead.Format(count);
+    protected override string MoreDatasetsFormat => Strings.Check_MoreFormat;
     protected override string DangerInCorridorFormat => Strings.RouteCheck_DangerInCorridorFormat;
     protected override string DangerNearRouteFormat => Strings.RouteCheck_DangerNearRouteFormat;
     protected override string Wreck => Strings.RouteCheck_Wreck;

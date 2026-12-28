@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Geometry;
 
 namespace EncDotNet.S100.Viewer.Services.McpCapabilities;
 
@@ -68,6 +69,16 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
         add => _inner.Changed += value;
         remove => _inner.Changed -= value;
     }
+
+    /// <inheritdoc />
+    public Task<DatasetAreaRead> ReadAreaAsync(
+        IReadOnlyList<GeoBoundingBox> area,
+        IReadOnlyCollection<string>? products = null,
+        CancellationToken cancellationToken = default) =>
+        _inner.ReadAreaAsync(area, products, cancellationToken);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _inner.ListUnread(products);
 
     /// <inheritdoc />
     public async Task<DatasetLoadOutcome> LoadAsync(

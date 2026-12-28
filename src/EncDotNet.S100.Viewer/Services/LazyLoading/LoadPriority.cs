@@ -22,12 +22,19 @@ internal enum LoadTier
     Destination = 1,
 
     /// <summary>
+    /// The cell isn't wanted by any view, but someone waits for it: it lies in
+    /// an area <see cref="ExchangeSetLazyLoadCoordinator.ReadAreaAsync"/> was
+    /// asked to read, such as the checked route's corridor.
+    /// </summary>
+    Requested = 2,
+
+    /// <summary>
     /// The cell lies just outside the viewport, within the ahead margin, or in
     /// a view the demand planner predicts a few seconds ahead (along the pan
     /// velocity and zoom rate, or along the route). Loaded speculatively so a
     /// short pan finds it ready, like the tile renderer's predicted tiles.
     /// </summary>
-    Ahead = 2,
+    Ahead = 3,
 
     /// <summary>
     /// The cell is in view, but finer cells that draw at this scale cover its
@@ -36,21 +43,21 @@ internal enum LoadTier
     /// of competing with them; once loaded it fills any hairline gaps between
     /// the finer cells.
     /// </summary>
-    Covered = 3,
+    Covered = 4,
 
     /// <summary>
     /// The cell is in a place the view rested at recently, or the start view
     /// (map rendering slice&#160;9). Loaded at low priority, so jumping back is
     /// warm.
     /// </summary>
-    History = 4,
+    History = 5,
 
     /// <summary>
     /// The cell has no known footprint, so it may or may not be in view. Loaded
     /// last, like the tile renderer's idle pre-warm, so it never holds back a
     /// cell that is known to be in view.
     /// </summary>
-    Unbounded = 5,
+    Unbounded = 6,
 }
 
 /// <summary>

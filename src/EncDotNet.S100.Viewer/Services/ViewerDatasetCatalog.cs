@@ -1,7 +1,9 @@
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Viewer.Services.LazyLoading;
 using EncDotNet.S100.Viewer.ViewModels;
 using IDatasetCatalog = EncDotNet.S100.Datasets.Pipelines.Catalog.IDatasetCatalog;
 
@@ -59,6 +61,7 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
     private readonly Dictionary<DatasetEntry, LoadedDataset> _cache = new();
     private readonly object _gate = new();
     private IReadOnlyList<LoadedDataset> _snapshot = [];
+    private ILazyAreaReader? _areaReader;
     private bool _disposed;
 
     public ViewerDatasetCatalog(IDatasetLoaderService loader)
@@ -74,6 +77,40 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
 
     /// <inheritdoc />
     public event EventHandler<DatasetCatalogChangedEventArgs>? Changed;
+
+    /// <summary>
+    /// Gives the catalog the lazy loader, which reads the cells of a large
+    /// exchange set as the maps show them, or for <see cref="ReadAreaAsync"/>.
+    /// Without one every opened dataset is read.
+    /// </summary>
+    /// <param name="reader">The lazy loader.</param>
+    internal void AttachAreaReader(ILazyAreaReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        if (_areaReader is { } previous)
+            previous.UnreadChanged -= OnUnreadChanged;
+        _areaReader = reader;
+        reader.UnreadChanged += OnUnreadChanged;
+    }
+
+    /// <inheritdoc />
+    public Task<DatasetAreaRead> ReadAreaAsync(
+        IReadOnlyList<GeoBoundingBox> area,
+        IReadOnlyCollection<string>? products = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        return _areaReader?.ReadAreaAsync(area, products, cancellationToken) ?? Task.FromResult(DatasetAreaRead.Complete);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _areaReader?.ListUnread(products) ?? [];
+
+    private void OnUnreadChanged(object? sender, EventArgs e)
+    {
+        if (!_disposed)
+            Changed?.Invoke(this, new DatasetCatalogChangedEventArgs { Kind = DatasetCatalogChangeKind.UnreadChanged });
+    }
 
     /// <summary>
     /// The time map <paramref name="map"/> last drew the entry
@@ -274,6 +311,8 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
         _disposed = true;
         _loader.DatasetLoaded -= OnDatasetLoaded;
         _loader.DatasetRemoved -= OnDatasetRemoved;
+        if (_areaReader is { } reader)
+            reader.UnreadChanged -= OnUnreadChanged;
         lock (_gate)
         {
             _cache.Clear();

@@ -104,7 +104,12 @@ public sealed record NavigabilityGridResult(
     [property: Description("The connect test, when asked.")] NavigabilityGridConnection? Connection,
     [property: Description("The chart and S-102 datasets overlapping the box.")] IReadOnlyList<string> Datasets,
     [property: Description("The grid itself, when a format was asked for.")] NavigabilityGridFile? File,
-    [property: Description("What the grid is and isn't.")] string Caveat);
+    [property: Description("What the grid is and isn't.")] string Caveat)
+{
+    /// <summary>The datasets of the box that weren't read, so their water may be uncharted here; <c>null</c> when there are none.</summary>
+    [Description("Datasets of the box the host has open but couldn't read, so their water may be uncharted here; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// <c>get_navigability_grid</c> (#1558): water, land and charted depth over a
@@ -174,6 +179,9 @@ public sealed class NavigabilityGridTool
             return (ToolResult<NavigabilityGridResult>.Err(new GridTooLarge(gridRequest.CellCount(), NavigabilityGridRequest.MaxCells, suggested)), null);
         }
 
+        // The host may not have read every chart of the box yet.
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadAsync([new GeoBoundingBox(request.South, request.West, request.North, request.East).Expand(CatalogAreaReader.MarginMeters)], null, cancellationToken).ConfigureAwait(false);
         var datasets = _catalog.Datasets;
         var sources = _sources.Get(datasets);
         var grid = await Task.Run(() => NavigabilityGrid.Build(sources, gridRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -184,7 +192,7 @@ public sealed class NavigabilityGridTool
             file = await WriteFileAsync(grid, request.Format.ToLowerInvariant(), cancellationToken).ConfigureAwait(false);
         }
 
-        var result = Summarise(grid, sources, datasets, request, file);
+        var result = Summarise(grid, sources, datasets, request, file) with { DatasetsNotRead = UnreadDatasets.From(reader.Unread) };
         var png = request.IncludeImage ? NavigabilityGridImage.Render(grid) : null;
         return (ToolResult<NavigabilityGridResult>.Ok(result), png);
     }

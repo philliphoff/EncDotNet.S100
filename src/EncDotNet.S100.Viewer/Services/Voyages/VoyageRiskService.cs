@@ -202,8 +202,7 @@ internal sealed class VoyageRiskService : IDisposable
         if (due.Count == 0)
             return;
         _isRunning = true;
-        var sources = _check.CurrentSources();
-        _running = Task.Run(() => RunAsync(due, sources, now, _stopping.Token));
+        _running = Task.Run(() => RunAsync(due, now, _stopping.Token));
     }
 
     private static bool IsDue(Watch watch, VoyageAssessment assessment, PassageCheckService.CheckInput whole, VesselProfile? profile, DateTimeOffset now)
@@ -241,20 +240,35 @@ internal sealed class VoyageRiskService : IDisposable
             : null;
     }
 
-    private async Task RunAsync(IReadOnlyList<Job> due, Func<RouteCheckSources> sourcesNow, DateTimeOffset now, CancellationToken token)
+    private async Task RunAsync(IReadOnlyList<Job> due, DateTimeOffset now, CancellationToken token)
     {
         try
         {
             if (HoldHook is { } hold)
                 await hold(token).ConfigureAwait(false);
+
+            // The charts ahead of every vessel first, wherever the maps are, so
+            // the round checks them all against one set of data.
+            var inputs = new List<PassageCheckService.CheckInput>(due.Count);
             foreach (var job in due)
+                inputs.Add(await _check.ReadRouteAsync(job.Input, token).ConfigureAwait(false));
+
+            // Reading them put the vessels out of date. What changed until here
+            // is in the data taken next, so it isn't a reason to check again.
+            _post(() =>
+            {
+                foreach (var job in due)
+                    job.Watch.IsOutOfDate = false;
+            });
+            var sources = _check.CurrentSources();
+            foreach (var (job, input) in due.Zip(inputs))
             {
                 token.ThrowIfCancellationRequested();
                 VoyageRiskDelta? delta = null;
                 string? error = null;
                 try
                 {
-                    delta = EvaluatorFor(sourcesNow()).Evaluate(job.Input.Plan, job.Input.Settings, job.Reviewed, token);
+                    delta = EvaluatorFor(sources).Evaluate(input.Plan, input.Settings, job.Reviewed, token);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

@@ -18,7 +18,8 @@ public sealed record CheckRouteDetails(
     [property: Description("Areas of a kind whose indication is off (route_check.area_kind_off): the kind and how many the route meets.")] CheckRouteAreaKindOffDetails? AreaKindOff = null,
     [property: Description("A navigational hazard other than a danger: an aid to navigation, structure or overhead feature whose S-101 portrayal raises the NavHazard alert (route_check.aid_to_navigation, route_check.structure_on_track, route_check.structure_in_corridor, route_check.overhead_on_route).")] CheckRouteHazardDetails? Hazard = null,
     [property: Description("A finding of the weather check: a stretch above a wind or wave limit, or not checked, with its time window.")] CheckRouteWeatherDetails? Weather = null,
-    [property: Description("A finding of the weather check's tropical cyclone rule (weather.tc_*): a stretch inside a wind radius or the cone, the closest approach, or a stretch beyond the forecast.")] CheckRouteCycloneDetails? Cyclone = null)
+    [property: Description("A finding of the weather check's tropical cyclone rule (weather.tc_*): a stretch inside a wind radius or the cone, the closest approach, or a stretch beyond the forecast.")] CheckRouteCycloneDetails? Cyclone = null,
+    [property: Description("Datasets on the route the host has open but couldn't read, so what they chart isn't checked (data.datasets_not_read).")] CheckRouteUnreadDatasetsDetails? UnreadDatasets = null)
 {
     /// <summary>
     /// Projects a finding's details, or returns <c>null</c> when it has none
@@ -90,6 +91,7 @@ public sealed record CheckRouteDetails(
         AreaKindOffDetails o => new(AreaKindOff: new CheckRouteAreaKindOffDetails(
             RouteAreaKinds.Names.TryGetValue(o.AreaKind, out var offName) ? offName : o.AreaKind.ToString(System.Globalization.CultureInfo.InvariantCulture),
             o.Count)),
+        UnreadDatasetsDetails u => new(UnreadDatasets: new CheckRouteUnreadDatasetsDetails(u.Datasets)),
         ClearanceDetails c => new(Clearance: new CheckRouteClearanceDetails(
             c.Stretch is { } stretch ? Snake(stretch.ToString()) : "below_setting",
             c.FirstLegIndex,
@@ -227,6 +229,10 @@ public sealed record CheckRouteAreaDetails(
 public sealed record CheckRouteAreaKindOffDetails(
     [property: Description("The kind, as areaKindsOff names it.")] string AreaKind,
     [property: Description("How many areas of the kind the route meets.")] int Count);
+
+/// <summary>Datasets on the route that couldn't be read, behind a finding.</summary>
+public sealed record CheckRouteUnreadDatasetsDetails(
+    [property: Description("The datasets' names.")] IReadOnlyList<string> Datasets);
 
 /// <summary>A feature that raises the SafetyContour alert, behind a finding.</summary>
 public sealed record CheckRouteSafetyContourFeatureDetails(

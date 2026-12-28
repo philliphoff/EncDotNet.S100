@@ -156,6 +156,13 @@ tab says so at its lower right:
 
 The **DEPTHS** indicator in the status bar always describes the chart.
 
+## When a chart on the line wasn't read
+
+SoundCharts reads the cells of a large exchange set only as they're needed, so
+it reads those on the line before it draws the section. If one can't be read,
+the tab says "1 dataset on the line wasn't read, so the section doesn't show
+it." Treat the depths and the width as incomplete.
+
 ## When the water level isn't used
 
 The tab says in words when the water level is missing or weak:

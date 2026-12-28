@@ -39,6 +39,24 @@ internal sealed record LazyLoadOptions
     public int RetentionBudget { get; init; } = 400;
 
     /// <summary>
+    /// The most cells one <see cref="ExchangeSetLazyLoadCoordinator.ReadAreaAsync"/>
+    /// request reads; the rest are reported as unread. Far more than a coastal
+    /// passage crosses. It bounds what a route across an ocean, or a set whose
+    /// catalogue gives no footprints, asks for. Measured with synthetic S-57
+    /// cells: 400 of 0.8 MB each leave a 3.6 GB heap (docs/design/trip-planning.md, T1).
+    /// </summary>
+    public int MaxAreaCells { get; init; } = 400;
+
+    /// <summary>
+    /// How many cells read only for a request stay loaded. Beyond it the oldest
+    /// are unloaded as the request goes on: the dataset catalog keeps what was
+    /// read, and nearly all of a loaded cell's memory is what draws it (about
+    /// 65 to 80 times its file's size, against 4 to 6 for what the catalog keeps).
+    /// Enough that a map moved along a short route finds its cells loaded.
+    /// </summary>
+    public int RequestedRetention { get; init; } = 25;
+
+    /// <summary>
     /// Trailing-edge debounce applied to viewport changes before re-evaluating
     /// which cells to load, so a single pan/zoom gesture coalesces into one
     /// pass. <see cref="TimeSpan.Zero"/> disables debouncing (used by tests).
@@ -147,7 +165,7 @@ internal sealed record LazyLoadOptions
 /// See issue #458.
 /// </para>
 /// </remarks>
-internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
+internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
 {
     private readonly IMapViewportSet _viewports;
     private readonly Func<DatasetEntry, CancellationToken, Task> _loadAsync;
@@ -306,6 +324,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
     public void Register(IEnumerable<DatasetEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
+        var added = false;
         lock (_lock)
         {
             if (_disposed) return;
@@ -324,8 +343,12 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                 }
                 entry.IsDeferred = true;
                 _deferred.Add(entry);
+                added = true;
             }
         }
+
+        if (added)
+            UnreadChanged?.Invoke(this, EventArgs.Empty);
 
         if (_viewports.Current is { Count: > 0 } seed)
             Evaluate(seed);
@@ -340,11 +363,15 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
     public void Unregister(IEnumerable<DatasetEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
+        var finished = new List<AreaRead>();
+        var unreadChanged = false;
         lock (_lock)
         {
             foreach (var entry in entries)
             {
                 if (entry is null) continue;
+                unreadChanged |= !_read.Contains(entry) && (_deferred.Contains(entry) || _failed.Contains(entry));
+                finished.AddRange(ForgetRead(entry));
                 _deferred.Remove(entry);
                 _queued.Remove(entry);
                 if (_running.Remove(entry, out var running))
@@ -356,6 +383,10 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                 _loadedEntries.Remove(entry);
             }
         }
+
+        Complete(finished);
+        if (unreadChanged)
+            UnreadChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnViewportsChanged(object? sender, IReadOnlyList<MapViewViewport> snapshot)
@@ -471,7 +502,9 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
             {
                 if (ClassifyAll(entry, frames) is not { } ranked)
                 {
-                    running.Cancellation.Cancel();
+                    // A cell an area request waits for loads wherever the maps go.
+                    if (RequestedOrder(entry) is null)
+                        running.Cancellation.Cancel();
                     continue;
                 }
 
@@ -494,6 +527,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                 {
                     _loaded.Touch(loadedEntry);
                     protectedKeys.Add(loadedEntry);
+                    _requestedOnly.Remove(loadedEntry);
                 }
             }
 
@@ -501,19 +535,32 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
             victims = _loaded
                 .SelectEvictions(_options.RetentionBudget, protectedKeys, _released)
                 .ToList();
-            foreach (var victim in victims)
-            {
-                _loaded.Remove(victim);
-                _loadedEntries.Remove(victim);
-                _released.Remove(victim);
-                if (_speculative.Remove(victim))
-                    ForEachPlanner(p => p.Stats.RecordCellWasted());
-                // Return the evicted cell to the deferred pool so it reloads
-                // (from scratch) the next time it enters the viewport.
-                _deferred.Add(victim);
-            }
+            Evict(victims);
         }
 
+        Unload(victims);
+        StartQueuedLoads();
+    }
+
+    /// <summary>Stops tracking cells as loaded. Called under <see cref="_lock"/>; then <see cref="Unload"/> them outside it.</summary>
+    private void Evict(IReadOnlyList<DatasetEntry> victims)
+    {
+        foreach (var victim in victims)
+        {
+            _loaded.Remove(victim);
+            _loadedEntries.Remove(victim);
+            _released.Remove(victim);
+            _requestedOnly.Remove(victim);
+            if (_speculative.Remove(victim))
+                ForEachPlanner(p => p.Stats.RecordCellWasted());
+            // Return the evicted cell to the deferred pool so it reloads
+            // (from scratch) the next time it enters the viewport.
+            _deferred.Add(victim);
+        }
+    }
+
+    private void Unload(IReadOnlyList<DatasetEntry> victims)
+    {
         if (victims.Count > 0 && _unloadMany is not null)
         {
             try { _unloadMany(victims); }
@@ -527,8 +574,6 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                 catch (Exception ex) { _logger.LogWarning(ex, "Lazy-load eviction unload threw."); }
             }
         }
-
-        StartQueuedLoads();
     }
 
     /// <summary>
@@ -543,7 +588,21 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
         foreach (var entry in _deferred)
         {
             if (_running.ContainsKey(entry)) continue;
-            if (ClassifyAll(entry, frames) is not { } ranked) continue;
+            var requested = _areaReads.Count > 0 ? RequestedOrder(entry) : null;
+            if (ClassifyAll(entry, frames) is not { } ranked)
+            {
+                if (requested is { } place)
+                    _queued[entry] = new QueuedLoad(LoadTier.Requested, place, double.NaN);
+                continue;
+            }
+
+            // In view or at the destination it loads sooner; anything weaker
+            // than that would keep the request waiting.
+            if (requested is { } order && ranked.Tier > LoadTier.Requested)
+            {
+                _queued[entry] = new QueuedLoad(LoadTier.Requested, order, ranked.Resolution);
+                continue;
+            }
             if (ranked.Tier == LoadTier.Visible && _options.DeferCoveredCells)
             {
                 // Coverage is judged in each view it's visible in, against
@@ -588,7 +647,10 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
         }
 
         if (inView is null)
+        {
+            PromoteRequested();
             return;
+        }
 
         List<string>? covered = null;
         var inViewCount = 0;
@@ -614,6 +676,8 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
             if (load.Tier == LoadTier.Covered)
                 (covered ??= new()).Add(entry.DisplayName);
         }
+
+        PromoteRequested();
 
         if (covered is not null && _logger.IsEnabled(LogLevel.Debug))
         {
@@ -944,11 +1008,20 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                     .ThenBy(q => q.Value.Rank)
                     .First();
 
+                // Someone waits for a requested cell, so it isn't held back
+                // like speculative work; a slot stays free for the view.
+                if (queued.Tier == LoadTier.Requested)
+                {
+                    var requestedRunning = _running.Values.Count(r => r.Tier == LoadTier.Requested);
+                    if (requestedRunning >= Math.Max(1, maxConcurrency - 1))
+                        break;
+                }
+
                 // A destination's cells load like visible ones: the view is
                 // on its way there (map rendering slice 9).
-                if (queued.Tier is not (LoadTier.Visible or LoadTier.Destination))
+                else if (queued.Tier is not (LoadTier.Visible or LoadTier.Destination))
                 {
-                    var speculativeRunning = _running.Values.Count(r => r.Tier is not (LoadTier.Visible or LoadTier.Destination));
+                    var speculativeRunning = _running.Values.Count(r => r.Tier is not (LoadTier.Visible or LoadTier.Destination or LoadTier.Requested));
                     if (speculativeRunning >= Math.Max(0, _options.MaxSpeculativeConcurrency))
                         break;
                     // A covered cell waits for the visible loads too: the finer
@@ -1048,6 +1121,8 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
 
         bool aborted;
         bool disposed;
+        List<AreaRead> finished = [];
+        List<DatasetEntry> victims = [];
         lock (_lock)
         {
             // If Unregister()/Dispose() ran while this cell was loading, the
@@ -1083,12 +1158,18 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                     {
                         _inView.Add(entry);
                     }
-                    else if (_planners is not null && !_inView.Contains(entry))
+                    else if (_planners is not null && load.Tier != LoadTier.Requested && !_inView.Contains(entry))
                     {
                         _speculative[entry] = System.Diagnostics.Stopwatch.GetTimestamp();
                         ForEachPlanner(p => p.Stats.RecordCellPredicted());
                     }
                 }
+
+                if (entry.IsLoaded && RequestedOrder(entry) is not null)
+                    _requestedOnly.Add(entry);
+                finished = NoteLoadEnded(entry, cancelled);
+                victims = SelectRequestedEvictions();
+                Evict(victims);
 
                 // Rank the queue again: a finished finer cell may now cover a
                 // coarse one, or turn out not to draw at this scale (or have
@@ -1098,7 +1179,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                 // brought it back skipped it while it was still running.
                 // A failed cell isn't queued again at once; the next viewport
                 // evaluation retries it.
-                if (_lastFrames.Length > 0)
+                if (_lastFrames.Length > 0 || _areaReads.Count > 0)
                 {
                     RebuildQueue(_lastFrames);
                     if (failed)
@@ -1121,7 +1202,11 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
         }
 
         if (!disposed)
+        {
+            Unload(victims);
             StartQueuedLoads();
+            Complete(finished);
+        }
     }
 
     /// <summary>
@@ -1176,6 +1261,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        AreaRead[] waiting;
         lock (_lock)
         {
             if (_disposed) return;
@@ -1195,12 +1281,20 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
             _running.Clear();
             _loaded.Clear();
             _loadedEntries.Clear();
+            _read.Clear();
+            _failed.Clear();
+            _requestedOnly.Clear();
+            waiting = [.. _areaReads];
+            _areaReads.Clear();
         }
+
+        foreach (var read in waiting)
+            read.Completion.TrySetCanceled();
     }
 
     /// <summary>
     /// The work-scheduler priority of a cell's load: visible cells as visible
-    /// work, cells ahead of the view as predicted work, and covered or
+    /// work, requested cells and cells ahead of the view as predicted work, and covered or
     /// unbounded cells as background work. Within a class, the cell's
     /// distance from the view (<see cref="LoadPrioritizer.Rank"/>, in degrees)
     /// is put in screen pixels at <paramref name="resolution"/>, the same
@@ -1215,7 +1309,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
         var workClass = tier switch
         {
             LoadTier.Visible => WorkClass.Visible,
-            LoadTier.Destination or LoadTier.Ahead => WorkClass.Predicted,
+            LoadTier.Destination or LoadTier.Requested or LoadTier.Ahead => WorkClass.Predicted,
             _ => WorkClass.Background,
         };
         return new WorkPriority(workClass, urgency);

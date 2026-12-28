@@ -31,6 +31,10 @@ message SampleDepthRequest {
 message SampleDepthResponse {
   // One sample for each point, in the order asked.
   repeated DepthSample samples = 1;
+  // The names of the datasets round the points that the host has open but
+  // couldn't read. A point one of them covers may be reported uncharted, or
+  // from a coarser chart.
+  repeated string datasets_not_read = 2;
 }
 
 enum WaterMask {

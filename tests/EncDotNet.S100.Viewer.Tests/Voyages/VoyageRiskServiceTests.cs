@@ -1,3 +1,6 @@
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Fleet;
@@ -34,6 +37,53 @@ public sealed class VoyageRiskServiceTests
         Assert.EndsWith(" on leg 2", rig.Summary, StringComparison.Ordinal);
         // 4 NM ahead at 12 kn.
         Assert.Equal(20, (Assert.IsType<WarningDetails>(finding.Details).From - rig.Voyage.Traffic.Clock.GetUtcNow()).TotalMinutes, 2.0);
+    }
+
+    [Fact]
+    public async Task A_voyage_is_checked_against_charts_no_map_has_shown()
+    {
+        Assert.Equal(await CheckedAsync(shown: true), await CheckedAsync(shown: false));
+
+        static async Task<IReadOnlyList<string>> CheckedAsync(bool shown)
+        {
+            var charts = AreaOnSecondLeg();
+            var catalog = new LazyDatasetCatalog([charts]);
+            if (shown)
+                catalog.Show(charts.Id.Value);
+            await using var rig = new VoyageRiskRig(catalog: catalog);
+            await rig.ReportAsync(Tick, OnFirstLeg(1), 0);
+            Assert.Equal([charts], catalog.Datasets);
+            var ids = rig.Delta.CurrentReport.Findings.Select(f => f.Id).ToList();
+            Assert.Contains(ids, id => id.Contains("enters_prohibited_area", StringComparison.Ordinal));
+            return ids;
+        }
+    }
+
+    [Fact]
+    public async Task A_chart_ahead_that_could_not_be_read_is_a_finding()
+    {
+        var charts = AreaOnSecondLeg();
+        await using var rig = new VoyageRiskRig(catalog: new LazyDatasetCatalog([charts], unreadable: [charts.Id.Value]));
+
+        await rig.ReportAsync(Tick, OnFirstLeg(1), 0);
+
+        var finding = Assert.Single(rig.Delta.CurrentReport.Findings, f => f.Code == RouteFindingCodes.DatasetsNotRead);
+        Assert.Equal([charts.Id.Value], Assert.IsType<UnreadDatasetsDetails>(finding.Details).Datasets);
+    }
+
+    // A harbour cell over the second leg, with a restricted area across it.
+    private static LoadedDataset AreaOnSecondLeg()
+    {
+        var (south, west) = (OnSecondLeg(4).Latitude - 0.05, OnSecondLeg(4).Longitude);
+        var east = OnSecondLeg(6).Longitude;
+        var box = S101AreaSynth.Box(south, west, south + 0.1, east);
+        return new LoadedDataset(
+            new DatasetId("US5AHEAD"),
+            new SpecRef("S-101", new SpecVersion(2, 0, 0)),
+            new EncDotNet.S100.Pipelines.BoundingBox(south, west, south + 0.1, east),
+            null,
+            new S101DatasetData(S101AreaSynth.Cell(
+                [S101AreaSynth.DataCoverage(box), S101AreaSynth.DepthArea(20, box), new S101AreaSynth.AreaFeature("RestrictedArea", box, new Dictionary<string, string> { ["restriction"] = "7" })])));
     }
 
     [Fact]

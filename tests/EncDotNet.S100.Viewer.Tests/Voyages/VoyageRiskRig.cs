@@ -1,6 +1,7 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Routing;
@@ -22,14 +23,15 @@ internal sealed class VoyageRiskRig : IAsyncDisposable
     private readonly Dictionary<DatasetEntry, IDatasetProcessor> _processors = [];
 
     /// <param name="post">Runs a result on the UI thread; <see langword="null"/> for <see cref="PassageCheckFixture.SerialPost"/>.</param>
-    public VoyageRiskRig(Action<Action>? post = null)
+    /// <param name="catalog">The loaded charts; <see langword="null"/> for none.</param>
+    public VoyageRiskRig(Action<Action>? post = null, IDatasetCatalog? catalog = null)
     {
         post ??= PassageCheckFixture.SerialPost;
         Voyage = new VoyageRig();
         Warnings = new NavigationalWarningsService(
             Loader, datasets: null, sources: null, seen: new NavigationalWarningSeenStore(null), clock: Voyage.Traffic.Clock,
             ownShip: null, activeRoute: null, classifications: new NavigationalWarningClassificationStore(null));
-        var catalog = new PassageCheckFixture.FixedCatalog([]);
+        catalog ??= new PassageCheckFixture.FixedCatalog([]);
         Check = new PassageCheckService(
             Routes, catalog, post, Weather, PassageCheckFixture.NewSources(),
             PassageCheckService.BuiltInChecks, new PanelRouteWarningSource(Warnings), mariner: null, options: null, debounce: TimeSpan.Zero);

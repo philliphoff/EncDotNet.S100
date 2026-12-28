@@ -1843,7 +1843,7 @@ public partial class App : Application
             // still gets its cells (#1730) while sharing the central settle timer.
             var viewports = sp.GetRequiredService<
                 EncDotNet.S100.Viewer.Services.ISettledMapViewportSet>();
-            return new EncDotNet.S100.Viewer.Services.LazyLoading.ExchangeSetLazyLoadCoordinator(
+            var coordinator = new EncDotNet.S100.Viewer.Services.LazyLoading.ExchangeSetLazyLoadCoordinator(
                 viewports,
                 (entry, ct) => datasets.RequestLoadAsync(entry, ct),
                 loader.UnloadEntry,
@@ -1859,6 +1859,9 @@ public partial class App : Application
                 unloadMany: loader.UnloadEntries,
                 planners: sp.GetRequiredService<EncDotNet.S100.Rendering.Engine.Prediction.DemandPlannerSet>(),
                 options: null);
+            // A route check asks the catalog for the charts on the route, which no map may have shown.
+            sp.GetRequiredService<ViewerDatasetCatalog>().AttachAreaReader(coordinator);
+            return coordinator;
         });
 
         // Own-ship dynamic source. The steerable driver dead-reckons own

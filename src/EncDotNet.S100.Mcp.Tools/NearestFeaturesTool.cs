@@ -69,8 +69,13 @@ public sealed record NearestFeatureMatch(
 public sealed record NearestFeaturesResult(
     [property: Description("The echoed query point.")] GeoPoint Point,
     [property: Description("Ranked matches, nearest first (distance ascending; ties broken by feature type then id).")] IReadOnlyList<NearestFeatureMatch> Features,
-    [property: Description("Total number of features within range before applying limit.")] int TotalMatched,
-    [property: Description("True when more features were in range than were returned.")] bool Truncated);
+    [property: Description("Total number of features within range before applying limit; without maxDistanceMeters, among the datasets read so far.")] int TotalMatched,
+    [property: Description("True when more features were in range than were returned.")] bool Truncated)
+{
+    /// <summary>Datasets within the distance searched that the host has open but hasn't read, so a nearer feature may be missing; <c>null</c> when there are none.</summary>
+    [Description("Datasets within the distance searched that the host has open but hasn't read, so a nearer feature may be missing; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// Ranks the vector features nearest to a geographic point by <em>true</em>
@@ -104,6 +109,9 @@ public sealed class NearestFeaturesTool
     /// <summary>The MCP tool name.</summary>
     public const string Name = "nearest_features";
 
+    // How far out datasets are read for a request with no maxDistanceMeters.
+    private static readonly double[] SearchDistancesMeters = [5_000, 20_000, 80_000];
+
     private readonly IDatasetCatalog _catalog;
 
     /// <summary>Creates a new <see cref="NearestFeaturesTool"/>.</summary>
@@ -114,7 +122,7 @@ public sealed class NearestFeaturesTool
     }
 
     /// <summary>Executes the tool.</summary>
-    public Task<ToolResult<NearestFeaturesResult>> InvokeAsync(
+    public async Task<ToolResult<NearestFeaturesResult>> InvokeAsync(
         NearestFeaturesRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -123,20 +131,20 @@ public sealed class NearestFeaturesTool
 
         if (double.IsNaN(request.Latitude) || request.Latitude < -90.0 || request.Latitude > 90.0)
         {
-            return Task.FromResult(ToolResult<NearestFeaturesResult>.Err(
-                new InvalidArgument("latitude", $"value {request.Latitude} is outside the WGS-84 range [-90, 90]")));
+            return ToolResult<NearestFeaturesResult>.Err(
+                new InvalidArgument("latitude", $"value {request.Latitude} is outside the WGS-84 range [-90, 90]"));
         }
 
         if (double.IsNaN(request.Longitude) || request.Longitude < -180.0 || request.Longitude > 180.0)
         {
-            return Task.FromResult(ToolResult<NearestFeaturesResult>.Err(
-                new InvalidArgument("longitude", $"value {request.Longitude} is outside the WGS-84 range [-180, 180]")));
+            return ToolResult<NearestFeaturesResult>.Err(
+                new InvalidArgument("longitude", $"value {request.Longitude} is outside the WGS-84 range [-180, 180]"));
         }
 
         if (request.MaxDistanceMeters is { } max && (double.IsNaN(max) || max < 0.0))
         {
-            return Task.FromResult(ToolResult<NearestFeaturesResult>.Err(
-                new InvalidArgument("maxDistanceMeters", $"value {max} must be non-negative")));
+            return ToolResult<NearestFeaturesResult>.Err(
+                new InvalidArgument("maxDistanceMeters", $"value {max} must be non-negative"));
         }
 
         var point = new GeoPoint(request.Latitude, request.Longitude);
@@ -151,9 +159,73 @@ public sealed class NearestFeaturesTool
             ? Padding(m, request.Latitude)
             : (double.PositiveInfinity, double.PositiveInfinity);
 
+        // The host may not have read every dataset near the point yet. With no
+        // distance to go by, read farther out until enough lies nearer than
+        // anything unread could.
+        var reader = new CatalogAreaReader(_catalog);
+        var hits = new List<NearestFeatureMatch>();
+        IReadOnlyList<LoadedDataset>? searched = null;
+        double[] distances = maxDistance is { } given ? [given] : request.Dataset is null ? SearchDistancesMeters : [0];
+        foreach (var distance in distances)
+        {
+            if (request.Dataset is null)
+            {
+                await reader.ReadAsync(
+                    [GeoBoundingBox.Around(point, distance + CatalogAreaReader.MarginMeters)],
+                    QueryArea.Products(request.Spec),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            var datasets = _catalog.Datasets;
+            if (!ReferenceEquals(datasets, searched))
+            {
+                hits = Search(request, datasets, point, latPad, lonPad, cancellationToken);
+                searched = datasets;
+            }
+
+            if (hits.Count(h => h.DistanceMeters <= distance) >= limit || reader.ReachedLimit)
+            {
+                break;
+            }
+        }
+
+        // Fewer than asked for within the last distance: any dataset still
+        // unread, however far, may hold the next nearest.
+        var isSettled = maxDistance is not null || request.Dataset is not null
+            || hits.Count(h => h.DistanceMeters <= SearchDistancesMeters[^1]) >= limit;
+        var unread = isSettled ? reader.Unread : _catalog.ListUnread(QueryArea.Products(request.Spec));
+
+        hits.Sort(CompareMatches);
+
+        var total = hits.Count;
+        var take = Math.Min(limit, total);
+        var builder = new List<NearestFeatureMatch>(take);
+        for (var i = 0; i < take; i++)
+        {
+            builder.Add(hits[i]);
+        }
+
+        return ToolResult<NearestFeaturesResult>.Ok(
+            new NearestFeaturesResult(
+                point,
+                builder,
+                total,
+                take < total)
+            { DatasetsNotRead = UnreadDatasets.From(unread) });
+    }
+
+    private static List<NearestFeatureMatch> Search(
+        NearestFeaturesRequest request,
+        IReadOnlyList<LoadedDataset> datasets,
+        GeoPoint point,
+        double latPad,
+        double lonPad,
+        CancellationToken cancellationToken)
+    {
+        var maxDistance = request.MaxDistanceMeters;
         var hits = new List<NearestFeatureMatch>();
 
-        foreach (var dataset in _catalog.Datasets)
+        foreach (var dataset in datasets)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -215,22 +287,7 @@ public sealed class NearestFeaturesTool
             }
         }
 
-        hits.Sort(CompareMatches);
-
-        var total = hits.Count;
-        var take = Math.Min(limit, total);
-        var builder = new List<NearestFeatureMatch>(take);
-        for (var i = 0; i < take; i++)
-        {
-            builder.Add(hits[i]);
-        }
-
-        return Task.FromResult(ToolResult<NearestFeaturesResult>.Ok(
-            new NearestFeaturesResult(
-                point,
-                builder,
-                total,
-                take < total)));
+        return hits;
     }
 
     private static int CompareMatches(NearestFeatureMatch a, NearestFeatureMatch b)

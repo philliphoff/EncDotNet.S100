@@ -15,11 +15,19 @@ public interface IHostEnvironmentSource
     /// <param name="time">When to read the water level, or <see langword="null"/> to read none.</param>
     /// <param name="cancellationToken">Cancels the sampling.</param>
     /// <returns>One sample for each point, in the same order.</returns>
-    Task<IReadOnlyList<HostDepthSample>> SampleDepthAsync(
+    Task<HostDepthSamples> SampleDepthAsync(
         IReadOnlyList<GeoPosition> points,
         DateTimeOffset? time,
         CancellationToken cancellationToken);
 }
+
+/// <summary>The depths at the points asked for.</summary>
+/// <param name="Samples">One sample for each point, in the order asked.</param>
+/// <param name="DatasetsNotRead">
+/// The names of the datasets round the points that the host has open but
+/// couldn't read, so a point may be charted otherwise than its sample says.
+/// </param>
+public sealed record HostDepthSamples(IReadOnlyList<HostDepthSample> Samples, IReadOnlyList<string> DatasetsNotRead);
 
 /// <summary>The depths at one point.</summary>
 /// <param name="Position">The point.</param>
