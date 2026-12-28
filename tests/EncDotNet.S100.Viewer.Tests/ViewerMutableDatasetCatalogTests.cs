@@ -182,8 +182,8 @@ public class ViewerMutableDatasetCatalogTests
         };
         var sut = Make(catalog, gateway);
 
-        Assert.True(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("a.000")));
-        Assert.False(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("ghost")));
+        Assert.Equal("a.000", Assert.Single(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("a.000"))).Id);
+        Assert.Empty(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("ghost")));
         Assert.Empty(catalog.Datasets);
     }
 
@@ -196,10 +196,11 @@ public class ViewerMutableDatasetCatalogTests
         var gateway = new FakeDatasetLoadGateway
         {
             OnRemove = id => Task.FromResult(catalog.Remove(id)),
+            Deferred = [new RemovedDataset("c", "S-57", Deferred: true)],
         };
         var sut = Make(catalog, gateway);
 
-        Assert.Equal(2, sut.RemoveAll());
+        Assert.Equal(["a.000", "b.h5", "c"], sut.RemoveAll().Select(d => d.Id));
         Assert.Empty(catalog.Datasets);
     }
 

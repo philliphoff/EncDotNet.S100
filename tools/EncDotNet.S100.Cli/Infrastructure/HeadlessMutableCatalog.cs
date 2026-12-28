@@ -372,7 +372,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
     }
 
     /// <inheritdoc />
-    public bool Remove(DatasetId id)
+    public IReadOnlyList<RemovedDataset> Remove(DatasetId id)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -382,7 +382,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
             var index = _entries.FindIndex(e => e.Loaded.Id.Equals(id));
             if (index < 0)
             {
-                return false;
+                return [];
             }
 
             entry = _entries[index];
@@ -393,11 +393,11 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
 
         DisposeProcessorsUnderGate([entry.Processor]);
         RaiseChanged(DatasetCatalogChangeKind.Removed, id);
-        return true;
+        return [ToRemoved(entry)];
     }
 
     /// <inheritdoc />
-    public int RemoveAll()
+    public IReadOnlyList<RemovedDataset> RemoveAll()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -406,7 +406,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         {
             if (_entries.Count == 0)
             {
-                return 0;
+                return [];
             }
 
             removed = [.. _entries];
@@ -417,8 +417,10 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
 
         DisposeProcessorsUnderGate(removed.Select(e => e.Processor));
         RaiseChanged(DatasetCatalogChangeKind.Batch, id: null);
-        return removed.Count;
+        return [.. removed.Select(ToRemoved)];
     }
+
+    private static RemovedDataset ToRemoved(Entry entry) => new(entry.Loaded.Id.Value, entry.Loaded.Spec.Name);
 
     private List<DatasetId> AddInputsLocked(IEnumerable<FileDatasetInput> inputs, List<string>? problems = null)
     {

@@ -61,6 +61,45 @@ public sealed class OpenDatasetLargeExchangeSetTests : IDisposable
         Assert.All(_datasets.Entries, e => Assert.True(e.IsDeferred));
     }
 
+    [Fact]
+    public async Task Closing_one_unread_cell_leaves_the_others_open()
+    {
+        WriteSet(51, writeCells: true);
+        await OpenAsync();
+
+        var result = await new CloseDatasetTool(Catalog()).InvokeAsync(
+            new CloseDatasetRequest("GB5X0007"), TestContext.Current.CancellationToken);
+
+        var value = Assert.IsType<ToolResult<CloseDatasetResult>.OkResult>(result).Value;
+        Assert.True(value.Removed);
+        Assert.Equal("S-57", Assert.Single(value.RemovedDatasets).Spec);
+        Assert.Equal(50, _datasets.Entries.Count);
+        Assert.Equal(50, _coordinator.DeferredCount); // a closed cell isn't read later
+    }
+
+    [Fact]
+    public async Task Closing_all_datasets_closes_the_unread_cells_and_their_set()
+    {
+        WriteSet(51, writeCells: true);
+        await OpenAsync();
+        _datasets.SelectedDataset = _datasets.Entries[3];
+        var changes = 0;
+        _datasets.Entries.CollectionChanged += (_, _) => changes++;
+
+        var result = await new CloseAllDatasetsTool(Catalog()).InvokeAsync(TestContext.Current.CancellationToken);
+
+        var value = Assert.IsType<ToolResult<CloseAllDatasetsResult>.OkResult>(result).Value;
+        Assert.Equal(51, value.Count);
+        Assert.Equal(51, value.Deferred);
+        Assert.Empty(value.RemovedDatasets);
+        Assert.Empty(_datasets.Entries);
+        Assert.Empty(_datasets.ExchangeSetHeaders);
+        Assert.Null(_datasets.SelectedDataset);
+        Assert.Equal(1, changes); // one batch, so thousands of cells don't freeze the panel
+        Assert.Equal(51, _loader.RemovedEntries.Count);
+        Assert.Equal(0, _coordinator.DeferredCount);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(51)] // listed in the catalogue, but none of the files is there
@@ -76,13 +115,12 @@ public sealed class OpenDatasetLargeExchangeSetTests : IDisposable
         Assert.Empty(_datasets.Entries);
     }
 
-    private Task<ToolResult<OpenDatasetResult>> OpenAsync()
-    {
-        var gateway = new DatasetLoadGateway(_datasets, _loader, _service, work => work());
-        var catalog = new ViewerMutableDatasetCatalog(_catalog, gateway, quietMs: 50, maxWaitMs: 1000);
-        return new OpenDatasetTool(catalog).InvokeAsync(
+    private ViewerMutableDatasetCatalog Catalog() => new(
+        _catalog, new DatasetLoadGateway(_datasets, _loader, _service, work => work()), quietMs: 50, maxWaitMs: 1000);
+
+    private Task<ToolResult<OpenDatasetResult>> OpenAsync() =>
+        new OpenDatasetTool(Catalog()).InvokeAsync(
             new OpenDatasetRequest(_root), TestContext.Current.CancellationToken);
-    }
 
     /// <summary>Writes a <c>CATALOG.031</c> listing synthetic ENC cells and, optionally, the cells.</summary>
     private void WriteSet(int count, bool writeCells)

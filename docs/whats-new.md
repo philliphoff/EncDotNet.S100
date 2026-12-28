@@ -10,8 +10,12 @@ month. For package versions and release assets, see
   tool reported an exchange set of more than 50 cells as failed, although it had
   opened. It now succeeds: `deferred` counts the cells still to be read, and
   `note` says they're read on demand. Opening a large set whose catalogue lists
-  only missing files now fails, instead of listing cells that can't be read. See
-  [Session tools](mcp-server.md#session-tools).
+  only missing files now fails, instead of listing cells that can't be read.
+  `close_dataset` and `close_all_datasets` also close cells that haven't been
+  read. Closing a set of thousands of cells, there or in the **Datasets** panel,
+  takes seconds instead of minutes. In the libraries,
+  `IMutableDatasetCatalog.Remove` and `RemoveAll` return the datasets removed.
+  See [Session tools](mcp-server.md#session-tools).
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.

@@ -1227,9 +1227,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
     {
         ArgumentNullException.ThrowIfNull(entries);
         _lazyCoordinator?.Unregister(entries);
-        // One at a time: the loader releases a dataset on its Remove event.
-        foreach (var entry in entries)
-            _datasets.Entries.Remove(entry);
+        _datasets.RemoveEntries(entries);
     }
 
     /// <summary>The entries of every set under <paramref name="header"/> (a Library source's header holds several, #809).</summary>
@@ -1522,11 +1520,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         // mutates `tracked.Entries` indirectly via OnEntriesChanged.
         var entriesToRemove = _tracked.Where(t => ReferenceEquals(t.Header, header)).SelectMany(t => t.Entries).ToArray();
         if (entriesToRemove.Length == 0) return;
-        _lazyCoordinator?.Unregister(entriesToRemove);
-        foreach (var entry in entriesToRemove)
-        {
-            _datasets.Entries.Remove(entry);
-        }
+        CloseEntries(entriesToRemove);
     }
 
     /// <summary>

@@ -49,15 +49,30 @@ public interface IMutableDatasetCatalog : IDatasetCatalog
         string? specHint = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Removes one dataset by id.</summary>
+    /// <summary>
+    /// Removes a dataset by id, including one the host has opened but not read
+    /// yet (<see cref="DatasetLoadOutcome.Deferred"/>).
+    /// </summary>
     /// <param name="id">The dataset to remove.</param>
-    /// <returns><see langword="true"/> when a dataset was removed; otherwise <see langword="false"/>.</returns>
-    bool Remove(DatasetId id);
+    /// <returns>The datasets removed: empty for an unknown id, more than one when open datasets share the id.</returns>
+    IReadOnlyList<RemovedDataset> Remove(DatasetId id);
 
-    /// <summary>Removes every dataset currently loaded.</summary>
-    /// <returns>The number of datasets removed.</returns>
-    int RemoveAll();
+    /// <summary>
+    /// Removes every dataset in the catalog, and every one the host has opened
+    /// but not read yet.
+    /// </summary>
+    /// <returns>The datasets removed.</returns>
+    IReadOnlyList<RemovedDataset> RemoveAll();
 }
+
+/// <summary>A dataset removed from an <see cref="IMutableDatasetCatalog"/>.</summary>
+/// <param name="Id">The catalog id that was removed.</param>
+/// <param name="Spec">The canonical product specification name.</param>
+/// <param name="Deferred"><see langword="true"/> when the dataset was open but hadn't been read, so it wasn't in the catalog.</param>
+public sealed record RemovedDataset(
+    [property: Description("Catalog id that was removed.")] string Id,
+    [property: Description("Canonical product specification name (e.g. \"S-101\").")] string Spec,
+    [property: Description("True when the dataset was open but hadn't been read yet.")] bool Deferred = false);
 
 /// <summary>The outcome of a <see cref="IMutableDatasetCatalog.LoadAsync"/> call.</summary>
 /// <param name="Path">The path that was loaded.</param>

@@ -1,3 +1,5 @@
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
@@ -78,11 +80,21 @@ internal interface IDatasetLoadGateway
     Task<ExchangeSetDispatch> TriggerExchangeSetAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes every loaded dataset whose catalog id (the entry's display
-    /// name) equals <paramref name="datasetId"/>, on the UI thread.
+    /// Removes every entry whose catalog id (the entry's display name) equals
+    /// <paramref name="datasetId"/>, on the UI thread, whether or not it has
+    /// been read.
     /// </summary>
-    /// <returns>The number of entries removed (0 when the id is unknown).</returns>
-    Task<int> RemoveAsync(string datasetId, CancellationToken cancellationToken = default);
+    /// <returns>The entries removed; empty when the id is unknown.</returns>
+    Task<IReadOnlyList<RemovedDataset>> RemoveAsync(string datasetId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes every entry whose catalog id is in <paramref name="datasetIds"/>,
+    /// and every deferred cell (<see cref="ViewModels.DatasetEntry.IsDeferred"/>),
+    /// on the UI thread.
+    /// </summary>
+    /// <returns>The entries removed.</returns>
+    Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync(
+        IReadOnlySet<string> datasetIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Acquires the gateway's single-operation lock. Open / close tools

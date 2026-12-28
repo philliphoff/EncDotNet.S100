@@ -75,6 +75,22 @@ internal interface IDatasetLoaderService
     void RemoveEntry(DatasetEntry entry);
 
     /// <summary>
+    /// Removes several entries as <see cref="RemoveEntry"/> does, rebuilding the
+    /// map once for the whole set.
+    /// </summary>
+    /// <param name="entries">The entries to remove.</param>
+    /// <remarks>
+    /// Provided as a default interface member that removes one at a time, so
+    /// existing test doubles need not override it.
+    /// </remarks>
+    void RemoveEntries(IReadOnlyList<DatasetEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        foreach (var entry in entries)
+            RemoveEntry(entry);
+    }
+
+    /// <summary>
     /// Unloads a lazily-loaded exchange-set cell's bytes (layers and
     /// processor) but keeps the <see cref="DatasetEntry"/> registered and
     /// re-marks it <see cref="DatasetEntry.IsDeferred"/> so it can reload

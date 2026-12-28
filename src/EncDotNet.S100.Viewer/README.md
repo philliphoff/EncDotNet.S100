@@ -3356,7 +3356,8 @@ bounded concurrency. The 50-cell threshold is
 batch with
 `DatasetsViewModel.AddRangeFromExchangeSet(IReadOnlyList<ExchangeSetCellRegistration>)`,
 backed by `BulkObservableCollection`, so thousands of cells raise one
-collection notification instead of one each.
+collection notification instead of one each. `DatasetsViewModel.RemoveEntries` removes
+cells that haven't been read in one batch too.
 
 A coarse cell whose part of the view is covered by finer cells loads after
 them, not alongside them (`LoadTier.Covered`, #1265). The finer cells count

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -121,26 +122,42 @@ internal sealed class DatasetLoadGateway : IDatasetLoadGateway
     }
 
     /// <inheritdoc />
-    public async Task<int> RemoveAsync(string datasetId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<RemovedDataset>> RemoveAsync(string datasetId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(datasetId);
+        return RemoveWhereAsync(e => string.Equals(e.DisplayName, datasetId, StringComparison.Ordinal));
+    }
 
-        var removed = 0;
+    /// <inheritdoc />
+    public Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync(
+        IReadOnlySet<string> datasetIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(datasetIds);
+        return RemoveWhereAsync(e => e.IsDeferred || datasetIds.Contains(e.DisplayName));
+    }
+
+    private async Task<IReadOnlyList<RemovedDataset>> RemoveWhereAsync(Func<DatasetEntry, bool> matches)
+    {
+        IReadOnlyList<RemovedDataset> removed = [];
         await _dispatcher(() =>
         {
-            var matches = _datasets.Entries
-                .Where(e => string.Equals(e.DisplayName, datasetId, StringComparison.Ordinal))
-                .ToList();
-            foreach (var entry in matches)
+            var entries = _datasets.Entries.Where(matches).ToList();
+            // Read before removing: closing an entry changes its state.
+            removed = [.. entries.Select(e => new RemovedDataset(e.DisplayName, e.ProductSpec, e.IsDeferred))];
+
+            // Closing also stops the lazy loader from reading a cell when the
+            // map next shows it. It removes the deferred cells completely.
+            var read = entries.Where(e => !e.IsDeferred).ToList();
+            _exchangeSet.CloseEntries(entries);
+            foreach (var entry in read)
             {
                 // Remove from the panel collection AND drop the loader's
-                // layers/processor directly. RemoveEntry is idempotent, so
-                // the overlap with MainWindow's CollectionChanged handler is
-                // a harmless no-op — this keeps the gateway self-sufficient
-                // and independent of that window wiring.
+                // layers/processor directly. Both are idempotent, so the
+                // overlap with CloseEntries and MainWindow's CollectionChanged
+                // handler is a harmless no-op — this keeps the gateway
+                // self-sufficient and independent of that window wiring.
                 _datasets.Entries.Remove(entry);
                 _loader.RemoveEntry(entry);
-                removed++;
             }
             return Task.CompletedTask;
         }).ConfigureAwait(false);

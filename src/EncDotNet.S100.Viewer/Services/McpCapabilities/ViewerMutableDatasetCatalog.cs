@@ -170,30 +170,22 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
     }
 
     /// <inheritdoc />
-    public bool Remove(DatasetId id) => RemoveByIdAsync(id.Value).GetAwaiter().GetResult() > 0;
+    public IReadOnlyList<RemovedDataset> Remove(DatasetId id) => RemoveByIdAsync(id.Value).GetAwaiter().GetResult();
 
     /// <inheritdoc />
-    public int RemoveAll() => RemoveAllAsync().GetAwaiter().GetResult();
+    public IReadOnlyList<RemovedDataset> RemoveAll() => RemoveAllAsync().GetAwaiter().GetResult();
 
-    private async Task<int> RemoveByIdAsync(string id)
+    private async Task<IReadOnlyList<RemovedDataset>> RemoveByIdAsync(string id)
     {
         using var _ = await _gateway.LockAsync().ConfigureAwait(false);
         return await _gateway.RemoveAsync(id).ConfigureAwait(false);
     }
 
-    private async Task<int> RemoveAllAsync()
+    private async Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync()
     {
         using var _ = await _gateway.LockAsync().ConfigureAwait(false);
-        var ids = _inner.Datasets
-            .Select(d => d.Id.Value)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        var total = 0;
-        foreach (var id in ids)
-        {
-            total += await _gateway.RemoveAsync(id).ConfigureAwait(false);
-        }
-        return total;
+        var ids = _inner.Datasets.Select(d => d.Id.Value).ToHashSet(StringComparer.Ordinal);
+        return await _gateway.RemoveAllAsync(ids).ConfigureAwait(false);
     }
 
     private int CountAdded(HashSet<string> before)

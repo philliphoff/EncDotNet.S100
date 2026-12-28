@@ -360,7 +360,7 @@ public static class S100MutableTools
             });
 
     private const string CloseDatasetDescription =
-        "Unloads a currently-loaded dataset by its catalog id. An unknown or already-removed id "
+        "Unloads an open dataset by its catalog id, including a cell of a large exchange set that hasn't been read yet. An unknown or already-removed id "
         + "resolves gracefully as removed:false. Returns the removed dataset metadata. MUTATING.";
 
     private static McpServerTool CreateCloseDataset(CloseDatasetTool inner) =>
@@ -384,7 +384,8 @@ public static class S100MutableTools
             });
 
     private const string CloseAllDatasetsDescription =
-        "Unloads every currently-loaded dataset. Returns the removed dataset metadata. MUTATING.";
+        "Unloads every open dataset, including the cells of large exchange sets that haven't been read yet: 'count' includes "
+        + "them, 'deferred' counts them, and 'removedDatasets' lists the others. MUTATING.";
 
     private static McpServerTool CreateCloseAllDatasets(CloseAllDatasetsTool inner) =>
         McpServerTool.Create(
@@ -396,6 +397,7 @@ public static class S100MutableTools
                         ["removed"] = v.Removed,
                         ["count"] = v.Count,
                         ["removedDatasets"] = RemovedDatasetsJson(v.RemovedDatasets),
+                        ["deferred"] = v.Deferred,
                     }),
             new McpServerToolCreateOptions
             {
@@ -409,7 +411,7 @@ public static class S100MutableTools
         var array = new JsonArray();
         foreach (var d in removed)
         {
-            array.Add((JsonNode)new JsonObject { ["id"] = d.Id, ["spec"] = d.Spec });
+            array.Add((JsonNode)new JsonObject { ["id"] = d.Id, ["spec"] = d.Spec, ["deferred"] = d.Deferred });
         }
         return array;
     }
