@@ -601,7 +601,7 @@ internal sealed record ClearanceStateDto(
     [property: Description("Readout position, \"{NM} · {ETA}\".")] string? ReadoutPosition,
     [property: Description("Readout leg and place name.")] string? ReadoutLeg,
     [property: Description("Charted depth, formatted.")] string? Depth,
-    [property: Description("Charted depth source, e.g. \"S-102 · {cell} · ±0.3 m\" or \"S-101 DepthArea · lower confidence\".")] string? DepthSource,
+    [property: Description("Charted depth source, e.g. \"S-102 · {cell} · ±0.3 m\" or \"S-57 depth area · lower confidence\".")] string? DepthSource,
     [property: Description("Water level, formatted.")] string? WaterLevel,
     [property: Description("Water level source, e.g. \"S-104 · {station} · {step}\" or \"No S-104 at this ETA · water level not applied\".")] string? WaterLevelSource,
     [property: Description("Draft + squat, formatted.")] string? DraftSquat,

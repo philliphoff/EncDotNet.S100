@@ -493,7 +493,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
             var meters = result.LowConfidence
                 .Where(s => s.Kind == PassageStretchKind.ChartedDepthFromS101)
                 .Sum(s => s.LengthMeters);
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_ConfidenceS101Format, meters / PassageGeodesy.MetersPerNauticalMile));
+            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_ConfidenceChartFormat, PassageFormatting.FallbackProducts(result.Sources), meters / PassageGeodesy.MetersPerNauticalMile));
         }
 
         if (result.Confidence.HasFlag(ConfidenceReasons.DatumUnconfirmed))

@@ -246,6 +246,10 @@ added. A datum that isn't declared, or isn't an S-100 vertical datum code,
 can't be confirmed. In that case the water level is applied and the sample is
 lower confidence.
 
+Where a chart cell stands in for S-102, `ChartedDepth.Product` is the cell's own
+product: a translated S-57 cell says `S-57`. `PassageSources.FallbackProducts`
+lists them for the result, and `ClearanceDetails.DepthProducts` for a finding.
+
 Confidence is separate from the state. A sample's `Confidence` lists why it's
 lower confidence (`ChartedDepthFromS101`, `DatumUnconfirmed`,
 `WaterLevelPredicted`), and the state

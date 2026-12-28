@@ -179,6 +179,25 @@ public class ClearanceCheckTests
         Assert.Equal(["101TEST"], result.Sources.FallbackDatasets);
     }
 
+    [Fact]
+    public void Fallback_depths_and_their_findings_name_the_cells_own_products()
+    {
+        // S-57, then S-102 for most of the route, then S-101 (the default for a source that doesn't say).
+        var leg = Fixture.Leg(draft: 10, required: 2);
+        var result = Check(
+            (_, lon) => lon < 0.02 ? FakeDepth.DepthArea(14) with { Product = "S-57", DatasetId = "57TEST" }
+                : lon > 0.08 ? FakeDepth.DepthArea(14)
+                : FakeDepth.Bathymetry(16),
+            leg: leg,
+            gridSpacing: 10);
+
+        Assert.Equal(["57TEST", "101TEST"], result.Sources.FallbackDatasets);
+        Assert.Equal(["S-57", "S-101"], result.Sources.FallbackProducts);
+        var findings = ClearanceFindings.Build(new PassagePlan([leg], result.Departure), result)
+            .Where(f => f.Code == RouteFindingCodes.ChartedDepthFromS101);
+        Assert.Equal(["Charted depth from S-57 only", "Charted depth from S-101 only"], findings.Select(f => f.Title));
+    }
+
     // Regression for #888: a ragged S-102 edge (holes every 60–80 m, as on
     // the UKHO Solent cells near Fawley) gave a dozen fallback stretches of a
     // few metres each, every one its own finding.

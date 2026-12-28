@@ -393,6 +393,13 @@ public sealed class ClearanceDetails : RouteFindingDetails
     /// </summary>
     public IReadOnlyList<WaterLevelSourceInfo> WaterLevelSources { get; init; } = [];
 
+    /// <summary>
+    /// The products the stretch's charted depth comes from, such as
+    /// <c>S-57</c>, nearest the start first, for
+    /// <see cref="RouteFindingCodes.ChartedDepthFromS101"/>; empty otherwise.
+    /// </summary>
+    public IReadOnlyList<string> DepthProducts { get; init; } = [];
+
     internal override RouteFindingDetails WithLegOffset(int offset)
     {
         var copy = (ClearanceDetails)MemberwiseClone();

@@ -253,9 +253,7 @@ internal sealed record RouteCheckCard(
         if (sources is not null)
         {
             if (sources.BathymetryDatasets.Count > 0) used.Add("S-102");
-            // The cells that gave depth are among the datasets, under their own product. One removed
-            // since the check ran isn't: call it S-101, the model every cell is read in.
-            if (sources.FallbackDatasets.Any(id => datasets.All(d => d.Id.Value != id))) used.Add("S-101");
+            used.UnionWith(sources.FallbackProducts);
             if (sources.WaterLevelSources.Count > 0) used.Add("S-104");
         }
 

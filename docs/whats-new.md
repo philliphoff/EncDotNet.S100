@@ -8,8 +8,13 @@ month. For package versions and release assets, see
 
 - **Check route names S-57 and S-401 cells in its footer.** The verdict card
   said "no data loaded for this route" when the route's only charts were S-57 or
-  S-401 cells, although the check used them. It also called an S-57 cell's
-  depths S-101.
+  S-401 cells, although the check used them.
+- **Depths from S-57 and S-401 cells are named as such.** Check route, its
+  findings and **Clearance** tab, the depth in Object Information, `check_route`
+  and `s100 route check` called them S-101. In the libraries,
+  `ChartedDepth.Product`, `PassageSources.FallbackProducts` and
+  `ClearanceDetails.DepthProducts` carry the product, and
+  `RouteFindingFormatter.ChartedDepthFromFormat` replaces `ChartedDepthFromS101`.
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.

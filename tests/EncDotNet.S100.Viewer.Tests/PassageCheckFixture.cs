@@ -62,7 +62,8 @@ internal sealed class PassageCheckFixture
         float deepMeters = 15f,
         IEnumerable<EncDotNet.S100.Navigation.IRouteCheck>? checks = null,
         bool allChecks = false,
-        DateTime? waterStart = null)
+        DateTime? waterStart = null,
+        string fallbackSpec = "S-101")
     {
         var datasets = new List<LoadedDataset>
         {
@@ -70,7 +71,7 @@ internal sealed class PassageCheckFixture
             WaterLevel(waterStart ?? WaterStart, waterEnd ?? WaterStart.AddHours(6), tide ?? (_ => 0.5f), tide is null ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(10)),
         };
         if (s101FallbackUntilLon is not null)
-            datasets.Add(FallbackCell());
+            datasets.Add(FallbackCell(fallbackSpec));
         if (extraDatasets is not null)
             datasets.AddRange(extraDatasets);
         Catalog = new FixedCatalog(datasets);
@@ -135,8 +136,9 @@ internal sealed class PassageCheckFixture
     /// <summary>
     /// An S-101 cell with one 13 m <c>DepthArea</c> over the whole route and
     /// a LAT <c>SoundingDatum</c>: the fallback where S-102 has no data.
+    /// Another <paramref name="spec"/> stands for a cell read through S-101.
     /// </summary>
-    private static LoadedDataset FallbackCell()
+    private static LoadedDataset FallbackCell(string spec)
     {
         var box = Mcp.Tools.Tests.Fakes.S101AreaSynth.Box(-0.02, -0.02, 0.02, 0.2);
         var cell = Mcp.Tools.Tests.Fakes.S101AreaSynth.Cell(
@@ -146,7 +148,7 @@ internal sealed class PassageCheckFixture
         ]);
         return new LoadedDataset(
             new DatasetId("101FIXTURE"),
-            new SpecRef("S-101", new SpecVersion(2, 0, 0)),
+            new SpecRef(spec, new SpecVersion(2, 0, 0)),
             new BoundingBox(-0.02, -0.02, 0.02, 0.2),
             null,
             new S101DatasetData(cell));
