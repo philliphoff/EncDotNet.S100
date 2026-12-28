@@ -125,6 +125,29 @@ public sealed class AccessibilityGuardTests
             + string.Join('\n', bad));
     }
 
+    [Fact]
+    public void Activity_bar_tooltips_give_the_panels_name_and_what_is_in_it()
+    {
+        // "Vessels: AIS vessels and close approaches". The other docks' tabs
+        // show their names, and nothing shows their tooltips.
+        var strings = Strings();
+        var app = File.ReadAllText(LibraryTestContext.RepoFile("src", "EncDotNet.S100.Viewer", "App.axaml.cs"));
+        var bad = Regex.Matches(app, @"AddActivityTab<[^>]+>\((?<args>.*?)\);", RegexOptions.Singleline)
+            .Select(m => m.Groups["args"].Value)
+            .Where(args => !args.Contains("dock: TabDock.", StringComparison.Ordinal) && !args.Contains("showsInActivityBar: false", StringComparison.Ordinal))
+            .Select(args => (Name: Text(args, "name"), Tooltip: Text(args, "tooltip")))
+            .ToList();
+
+        Assert.NotEmpty(bad);
+        bad.RemoveAll(t => t.Tooltip.StartsWith(t.Name + ": ", StringComparison.Ordinal) && !t.Tooltip.EndsWith('.'));
+        Assert.True(bad.Count == 0,
+            "These activity bar tooltips aren't \"<name>: <what is in the panel>\", without a full stop:\n"
+            + string.Join('\n', bad.Select(t => $"{t.Name}: \"{t.Tooltip}\"")));
+
+        string Text(string args, string argument)
+            => strings.GetValueOrDefault(Regex.Match(args, $@"\b{argument}:\s*Strings\.(\w+)").Groups[1].Value) ?? "";
+    }
+
     private static Dictionary<string, string> Strings()
         => XDocument.Load(LibraryTestContext.RepoFile("src", "EncDotNet.S100.Viewer", "Resources", "Strings.resx"))
             .Root!.Elements("data")

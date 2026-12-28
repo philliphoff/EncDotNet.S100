@@ -168,12 +168,12 @@
     <comment>Tooltip of a title bar button: tell the developers about a problem or an idea.</comment>
   </data>
   <data name="Tooltip_Settings" xml:space="preserve">
-    <value>Settings</value>
-    <comment>Tooltip of the side bar button that opens the settings.</comment>
+    <value>Settings: units, appearance, vessels, keys and more</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it. "Keys" are encryption keys and certificates.</comment>
   </data>
   <data name="Tooltip_Datasets" xml:space="preserve">
-    <value>Datasets</value>
-    <comment>Tooltip of the side bar button that opens the panel of loaded datasets.</comment>
+    <value>Datasets: what is loaded on the map</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it.</comment>
   </data>
   <data name="Tooltip_PickMode" xml:space="preserve">
     <value>Pick Mode (I) — single-tap to identify features</value>
@@ -1599,8 +1599,8 @@
     <comment>Hover role label for snow depth reported beside the egg.</comment>
   </data>
   <data name="Tooltip_Search" xml:space="preserve">
-    <value>Search Features</value>
-    <comment>Tooltip of the side bar button that opens the search panel. A command: search for objects on the chart.</comment>
+    <value>Search: find features in the loaded datasets</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it. "Search" is the name of the panel, a noun.</comment>
   </data>
   <data name="Tooltip_ClearSearch" xml:space="preserve">
     <value>Clear search</value>
@@ -2652,8 +2652,8 @@
     <comment>Title of the panel that sets what the chart shows. "Display" is how the chart is shown, not the screen.</comment>
   </data>
   <data name="Tooltip_EcdisDisplay" xml:space="preserve">
-    <value>ECDIS Display Controls</value>
-    <comment>Tooltip of the side bar button for the panel that sets what the chart shows. ECDIS is the official electronic chart system of ships; keep it.</comment>
+    <value>Display controls: what the chart shows</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it. "Display" is how the chart is shown, not the screen.</comment>
   </data>
   <data name="Toolbar_DisplayFormat" xml:space="preserve">
     <value>Display: {0}</value>
@@ -3076,7 +3076,8 @@
     <comment>Title of the panel with the user's planned routes, and heading shown there when it's empty.</comment>
   </data>
   <data name="Tooltip_RoutesPanel" xml:space="preserve">
-    <value>Show the routes panel</value>
+    <value>Routes: plan, check and follow routes</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it.</comment>
   </data>
   <data name="Routes_NewRouteNameFormat" xml:space="preserve">
     <value>Route {0}</value>
@@ -3967,7 +3968,8 @@
     <comment>Title of the panel that lists ships. Capitals are the title style.</comment>
   </data>
   <data name="Tooltip_Vessels" xml:space="preserve">
-    <value>AIS vessels and close approaches</value>
+    <value>Vessels: AIS vessels and close approaches</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it.</comment>
   </data>
   <data name="Vessels_Empty_DisabledTitle" xml:space="preserve">
     <value>AIS targets aren't added</value>
@@ -5019,7 +5021,8 @@
     <comment>Title of the panel that lists all the user's data and its sources.</comment>
   </data>
   <data name="Tooltip_Library" xml:space="preserve">
-    <value>Library — collections of exchange sets and datasets</value>
+    <value>Library: your collections of charts and other data</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it.</comment>
   </data>
   <data name="Button_AddToLibrary" xml:space="preserve">
     <value>Add to Library</value>
@@ -9213,7 +9216,8 @@
     <comment>Read aloud for the button that opens the Navigational warnings panel.</comment>
   </data>
   <data name="Tooltip_NavigationalWarnings" xml:space="preserve">
-    <value>Navigational warnings — every loaded S-124 warning, including those with no location</value>
+    <value>Navigational warnings: every loaded warning, including those with no location</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it.</comment>
   </data>
   <data name="NavWarnings_InForce_one" xml:space="preserve">
     <value>{0} in force</value>
@@ -12750,7 +12754,8 @@
     <comment>Accessible name of the Chart reference activity-bar button</comment>
   </data>
   <data name="Tooltip_ChartReference" xml:space="preserve">
-    <value>Chart reference: every symbol, feature type and definition the catalogues draw</value>
+    <value>Chart reference: every symbol, feature type and definition in the catalogues</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it.</comment>
   </data>
   <data name="Menu_ChartReference" xml:space="preserve">
     <value>Chart reference</value>
@@ -15106,7 +15111,8 @@
     <comment>Read aloud for the button that opens the Own ship panel.</comment>
   </data>
   <data name="Tooltip_OwnShip" xml:space="preserve">
-    <value>Own ship: place and steer the simulated own ship</value>
+    <value>Own ship: set its position, or steer a simulated one</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it. "One" is a ship.</comment>
   </data>
   <data name="OwnShip_SimulatedChip" xml:space="preserve">
     <value>SIMULATED</value>
@@ -15841,7 +15847,8 @@ Click to open Own ship.</value>
     <comment>Read aloud for the button that opens the Watch panel, where sea areas are monitored. The noun: keeping watch, not a clock.</comment>
   </data>
   <data name="Tooltip_Watch" xml:space="preserve">
-    <value>Watch areas, encounters and reports</value>
+    <value>Watch: watched areas, encounters and reports</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it. "Watch" is keeping watch, a noun.</comment>
   </data>
   <data name="Watch_Tab_Encounters" xml:space="preserve">
     <value>Encounters</value>
@@ -17934,7 +17941,8 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>Read aloud for the button that opens the Sonar panel.</comment>
   </data>
   <data name="Tooltip_Sonar" xml:space="preserve">
-    <value>Forward-looking sonar: the seabed ahead of own ship</value>
+    <value>Sonar: the seabed ahead of own ship</value>
+    <comment>Tooltip of an activity bar button: the panel's name, a colon and what is in it. The sonar looks forward.</comment>
   </data>
   <data name="Sonar_Label_On" xml:space="preserve">
     <value>Forward-looking sonar</value>

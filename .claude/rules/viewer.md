@@ -74,6 +74,8 @@ When modifying viewer code:
 - **Every `Button` and `ToggleButton` in the viewer must have a
   meaningful `ToolTip.Tip`** sourced from `Strings.Tooltip_*` (or an
   equivalent resx key). Icon-only buttons especially need tooltips.
+- **An activity bar tooltip is the panel's name, a colon and what's in it**:
+  "Vessels: AIS vessels and close approaches". No full stop.
 
 ## Accessibility and automation
 
