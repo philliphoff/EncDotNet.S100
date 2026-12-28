@@ -477,14 +477,18 @@ public sealed class LibraryPanelViewModelTests : IDisposable
         await AddS57CollectionAsync();
         using var vm = CreateViewModel();
 
-        // Nothing online: the bar names the listed datasets and offers only On pan.
-        Assert.True(vm.List.HasBulkBar);
+        // Nothing online: the contextual bulk bar and single-bucket state strip stay hidden.
+        Assert.False(vm.List.HasBulkBar);
+        Assert.False(vm.List.ShowStateSegments);
+        Assert.False(vm.List.ShowUpdatesSegment);
         Assert.False(vm.List.HasDownloadable);
         Assert.Equal("Nothing to download", vm.List.BulkScope);
 
         _downloader.CanDownloadAll = true;
         _downloader.Outdated = true;
         _downloader.RaiseChanged();
+        Assert.True(vm.List.HasBulkBar);
+        Assert.True(vm.List.ShowUpdatesSegment);
         Assert.True(vm.List.HasDownloadable);
         Assert.StartsWith($"{vm.List.Items.Count} to download", vm.List.BulkSummary);
         Assert.Equal("All listed datasets", vm.List.BulkScope);

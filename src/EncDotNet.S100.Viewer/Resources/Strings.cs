@@ -1527,6 +1527,10 @@ internal static partial class Strings
     public static string Library_BulkAlreadyLocalFormat => Get(nameof(Library_BulkAlreadyLocalFormat));
     public static string Library_BulkDownloadingFormat => Get(nameof(Library_BulkDownloadingFormat));
     public static string Library_BulkOnPan => Get(nameof(Library_BulkOnPan));
+    public static string Library_MoreSources => Get(nameof(Library_MoreSources));
+    public static string Library_DownloadAndLoad => Get(nameof(Library_DownloadAndLoad));
+    public static string Label_CloseDetails => Get(nameof(Label_CloseDetails));
+    public static string Menu_LibraryLoadAsYouPan => Get(nameof(Menu_LibraryLoadAsYouPan));
     public static string Library_DownloadProgressFormat => Get(nameof(Library_DownloadProgressFormat));
     public static string Library_CancelDownload => Get(nameof(Library_CancelDownload));
     public static string Library_Tag_Unpacked => Get(nameof(Library_Tag_Unpacked));

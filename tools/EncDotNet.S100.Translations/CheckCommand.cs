@@ -54,8 +54,8 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
             return (report.ToString(), problems);
         }
 
-        report.Append("| Language | Strings | Translated | Reviewed | Machine | Outdated | Missing | Problems |\n");
-        report.Append("|---|--:|--:|--:|--:|--:|--:|--:|\n");
+        report.Append("| Language | Strings | Translated | Reviewed | Machine | Outdated | Missing | Safety to approve | Problems |\n");
+        report.Append("|---|--:|--:|--:|--:|--:|--:|--:|--:|\n");
         foreach (var tag in languages)
         {
             if (ResourceTable.Language(tag) is not { } culture)
@@ -83,7 +83,7 @@ internal sealed class CheckCommand : Command<CheckCommand.Settings>
             var total = checks.Sum(c => c.Entries.Count);
             var missing = Count(EntryState.Missing);
             report.Append(CultureInfo.InvariantCulture,
-                $"| {tag} | {total} | {Percent(total - missing, total)}% | {Count(EntryState.Reviewed)} | {Count(EntryState.Machine)} | {Count(EntryState.Outdated)} | {missing} | {checks.Sum(c => c.Problems.Count)} |\n");
+                $"| {tag} | {total} | {Percent(total - missing, total)}% | {Count(EntryState.Reviewed)} | {Count(EntryState.Machine)} | {Count(EntryState.Outdated)} | {missing} | {checks.Sum(c => c.UnapprovedSafety)} | {checks.Sum(c => c.Problems.Count)} |\n");
 
             int Count(EntryState state) => checks.Sum(c => c.Count(state));
         }

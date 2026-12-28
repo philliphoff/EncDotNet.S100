@@ -50,8 +50,9 @@ it's the fallback when another form is missing.
 ### Safety-relevant text
 
 Start the comment of an English entry with `Safety:` when a wrong translation
-could endanger a vessel. SoundCharts then shows English until a person approves
-the translation, and again when the English text changes:
+could endanger a vessel: it could make the water, traffic or data seem safer,
+newer or more complete than it is, or change the meaning of an alert, a
+direction, a datum or a safety setting.
 
 ```xml
 <data name="Verdict_Danger" xml:space="preserve">
@@ -60,8 +61,16 @@ the translation, and again when the English text changes:
 </data>
 ```
 
-`check` enforces this: a safety-relevant translation that's in the file but
-isn't reviewed and up to date is a problem.
+The mark says that a person *should* approve the translation. It doesn't hold
+the translation back: SoundCharts shows a machine translation until someone
+does. `check` counts the ones nobody has approved for the current English text.
+To hand them to a reviewer:
+
+```bash
+dotnet run --project tools/EncDotNet.S100.Translations -- list --language fr --state machine --state outdated --safety --json
+```
+
+Record their approval with [`mark --reviewed`](#mark).
 
 ## `check`
 
@@ -80,16 +89,14 @@ These are problems, and fail the check:
   0 and 1, so it has to say which.
 - Braces that aren't a valid .NET composite format.
 - A comment that isn't a state.
-- A safety-relevant translation that isn't approved for the current English
-  text.
 - A file for a language tag that .NET doesn't know.
 
 Missing, outdated and unreviewed translations are only counted:
 
 ```text
-| Language | Strings | Translated | Reviewed | Machine | Outdated | Missing | Problems |
-|---|--:|--:|--:|--:|--:|--:|--:|
-| fr | 5570 | 99% | 0 | 5567 | 2 | 1 | 0 |
+| Language | Strings | Translated | Reviewed | Machine | Outdated | Missing | Safety to approve | Problems |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| fr | 5570 | 99% | 0 | 5567 | 2 | 1 | 743 | 0 |
 ```
 
 | Option | Effect |
@@ -114,6 +121,7 @@ dotnet run --project tools/EncDotNet.S100.Translations -- list --language fr --s
 
 `list` gives the missing and outdated strings. `--state` chooses others:
 `missing`, `outdated`, `machine` or `reviewed`; repeat it for more than one.
+`--safety` gives only [safety-relevant text](#safety-relevant-text).
 `--json` adds the note to translators and the translation there is. The language
 doesn't need a file yet.
 
@@ -140,7 +148,6 @@ dotnet run --project tools/EncDotNet.S100.Translations -- prune --language fr
 
 - entries with no English string, or for a plural form the language doesn't have
 - outdated entries whose placeholders no longer match
-- safety-relevant entries that aren't approved for the current English text
 
 SoundCharts shows the English text until they're translated again. Outdated
 entries that still work stay, and so do mistakes in up-to-date translations:

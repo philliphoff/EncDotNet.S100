@@ -31,7 +31,7 @@ public sealed class TranslationTests : IDisposable
         var (report, problems) = Check();
 
         Assert.Empty(problems);
-        Assert.Contains("| fr | 4 | 75% | 1 | 1 | 1 | 1 | 0 |", report);
+        Assert.Contains("| fr | 4 | 75% | 1 | 1 | 1 | 1 | 0 | 0 |", report);
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public sealed class TranslationTests : IDisposable
     {
         Write("Strings.resx", ("Ships_one", "{0} ship", "Vessels."), ("Ships_other", "{0} ships", null), ("Any_other", "Any other", null));
 
-        var entries = ListCommand.Find(ResourceTable.Find(_root), "pl", [EntryState.Missing]);
+        var entries = ListCommand.Find(ResourceTable.Find(_root), "pl", [EntryState.Missing], safetyOnly: false);
 
         Assert.Equal(["Any_other", "Ships_few", "Ships_many", "Ships_one"], entries.Select(e => e.Key).Order(StringComparer.Ordinal));
         Assert.Equal("{0} ship", entries.Single(e => e.Key == "Ships_one").English);
@@ -102,21 +102,23 @@ public sealed class TranslationTests : IDisposable
     }
 
     [Fact]
-    public void Safety_wording_has_to_be_approved_for_the_current_English()
+    public void Safety_wording_nobody_approved_is_counted_and_listed_but_kept()
     {
         Write("Strings.resx",
-            ("A", "Too shallow", "Safety: a verdict."), ("B", "No danger found", "Safety: a verdict."), ("C", "Alarm", "Safety: a title."), ("D", "Alert", "Safety: a title."));
+            ("A", "Too shallow", "Safety: a verdict."), ("B", "No danger found", "Safety: a verdict."), ("C", "Alarm", "Safety: a title."),
+            ("D", "Alert", "Safety: a title."), ("E", "Close", null));
         Write("Strings.fr.resx",
-            ("A", "Trop peu profond", Machine("Too shallow")), ("B", "Aucun danger", Reviewed("No danger")), ("C", "Alarme", Reviewed("Alarm")));
+            ("A", "Trop peu profond", Machine("Too shallow")), ("B", "Aucun danger", Reviewed("No danger")), ("C", "Alarme", Reviewed("Alarm")),
+            ("E", "Fermer", Machine("Close")));
 
-        var (_, problems) = Check();
+        var (report, problems) = Check();
 
-        Assert.Equal(2, problems.Count);
-        Assert.Contains("A: It is safety-relevant and nobody has approved", problems[0]);
-        Assert.Contains("B: It is safety-relevant and the English changed", problems[1]);
-        Assert.Equal(["A", "B"], PruneCommand.Run(ResourceTable.Find(_root), "fr"));
-        Assert.Empty(Check().Problems);
-        Assert.True(Assert.Single(ListCommand.Find(ResourceTable.Find(_root), "fr", [EntryState.Missing]), e => e.Key == "D").Safety);
+        Assert.Empty(problems);
+        Assert.Contains("| fr | 5 | 80% | 1 | 2 | 1 | 1 | 2 | 0 |", report);
+        Assert.Empty(PruneCommand.Run(ResourceTable.Find(_root), "fr"));
+        var toApprove = ListCommand.Find(ResourceTable.Find(_root), "fr", [EntryState.Machine, EntryState.Outdated], safetyOnly: true);
+        Assert.Equal(["A", "B"], toApprove.Select(e => e.Key));
+        Assert.All(toApprove, e => Assert.True(e.Safety));
     }
 
     [Fact]
@@ -159,7 +161,7 @@ public sealed class TranslationTests : IDisposable
         Write("A/obj/Copy.resx", ("Close", "Close", null));
         Write("B/Text.resx", ("Open", "Open", null));
 
-        Assert.Contains("| fr | 2 | 50% | 1 | 0 | 0 | 1 | 0 |", Check().Report);
+        Assert.Contains("| fr | 2 | 50% | 1 | 0 | 0 | 1 | 0 | 0 |", Check().Report);
     }
 
     [Theory]
@@ -189,7 +191,7 @@ public sealed class TranslationTests : IDisposable
     {
         Write("Strings.resx", ("Depth", "Depth — “{0}”", "Safety: a heading."));
 
-        var entries = ListCommand.Find(ResourceTable.Find(_root), "fr", [EntryState.Missing]);
+        var entries = ListCommand.Find(ResourceTable.Find(_root), "fr", [EntryState.Missing], safetyOnly: false);
         var json = JsonSerializer.Serialize(entries, ListJson.Readable.IReadOnlyListListedEntry);
 
         Assert.Contains("\"english\": \"Depth — “{0}”\"", json);

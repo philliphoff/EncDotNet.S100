@@ -85,15 +85,6 @@ internal sealed record TranslationCheck(IReadOnlyList<TranslationEntry> Entries,
 
             if (Mismatch(source, entry.Value) is { } mismatch)
                 problems.Add(new(source.Key, entry.Line, mismatch, CanPrune: recorded is not null && state == EntryState.Outdated));
-
-            if (source.IsSafety && recorded is not null && state != EntryState.Reviewed)
-            {
-                problems.Add(new(source.Key, entry.Line,
-                    state == EntryState.Machine
-                        ? "It is safety-relevant and nobody has approved the translation."
-                        : "It is safety-relevant and the English changed since the translation was approved.",
-                    CanPrune: true));
-            }
         }
 
         return new(entries, problems);
@@ -102,6 +93,9 @@ internal sealed record TranslationCheck(IReadOnlyList<TranslationEntry> Entries,
     /// <summary>How many entries are in <paramref name="state"/>.</summary>
     /// <param name="state">The state.</param>
     public int Count(EntryState state) => Entries.Count(e => e.State == state);
+
+    /// <summary>How many safety-relevant translations no person has approved for the current English.</summary>
+    public int UnapprovedSafety => Entries.Count(e => e.Source.IsSafety && e.State is (EntryState.Machine or EntryState.Outdated));
 
     private static string? Mismatch(SourceText source, string translated)
     {
