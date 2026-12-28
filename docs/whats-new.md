@@ -6,6 +6,10 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Check route names S-57 and S-401 cells in its footer.** The verdict card
+  said "no data loaded for this route" when the route's only charts were S-57 or
+  S-401 cells, although the check used them. It also called an S-57 cell's
+  depths S-101.
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.
