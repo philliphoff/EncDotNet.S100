@@ -12,9 +12,14 @@ internal interface ILazyAreaReader
 {
     /// <summary>Reads the area's unread cells.</summary>
     /// <param name="area">Boxes that make up the area, most wanted first.</param>
+    /// <param name="products">The products to read, or <see langword="null"/> for every one.</param>
     /// <param name="cancellationToken">Stops waiting and drops the cells not started yet.</param>
     /// <returns>What the area still lacks.</returns>
-    Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken);
+    Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, IReadOnlyCollection<string>? products, CancellationToken cancellationToken);
+
+    /// <summary>The names of the registered cells that haven't been read, in order.</summary>
+    /// <param name="products">The products to list, or <see langword="null"/> for every one.</param>
+    IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products);
 
     /// <summary>Raised when unread cells are registered or forgotten.</summary>
     event EventHandler? UnreadChanged;

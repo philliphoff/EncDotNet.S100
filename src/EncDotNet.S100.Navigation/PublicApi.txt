@@ -1867,6 +1867,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> PreferredAreas { get; init; }
         public double PreferredCostFactor { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> PreferredLines { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox>? ReadArea { get; init; }
         public bool RepairFindings { get; init; }
         public double? SafetyHeightMeters { get; init; }
         public double SnapRadiusMeters { get; init; }
@@ -1878,6 +1879,7 @@ namespace EncDotNet.S100.Navigation
     {
         public RoutePlanResult(EncDotNet.S100.Navigation.RoutePlan? Plan, EncDotNet.S100.Navigation.RoutePlanFailure? Failure) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RoutePlan> Alternatives { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox> AreaToRead { get; init; }
         public EncDotNet.S100.Navigation.RoutePlanFailure? Failure { get; init; }
         public EncDotNet.S100.Navigation.RoutePlan? Plan { get; init; }
     }
@@ -1939,6 +1941,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> PreferredAreas { get; init; }
         public double PreferredCostFactor { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> PreferredLines { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox>? ReadArea { get; init; }
         public double? SafetyHeightMeters { get; init; }
         public EncDotNet.S100.Navigation.IWaterLevelField? WaterLevel { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints { get; init; }
@@ -1946,6 +1949,7 @@ namespace EncDotNet.S100.Navigation
     public sealed class RouteRepairResult : System.IEquatable<EncDotNet.S100.Navigation.RouteRepairResult>
     {
         public RouteRepairResult(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteRepairLeg> Legs, double DistanceMeters, bool Changed, int InitialFindingCount, int RemainingFindingCount) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox> AreaToRead { get; init; }
         public bool Changed { get; init; }
         public double DistanceMeters { get; init; }
         public int InitialFindingCount { get; init; }

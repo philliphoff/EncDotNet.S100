@@ -16,6 +16,13 @@ public sealed record DatasetAreaRead(IReadOnlyList<string> Unread)
     /// <summary>Everything in the area is read.</summary>
     public static DatasetAreaRead Complete { get; } = new([]);
 
+    /// <summary>
+    /// Whether some of <see cref="Unread"/> were left because the area holds
+    /// more than the host reads at once, rather than because reading them failed.
+    /// The same request again reads more of them.
+    /// </summary>
+    public bool ReachedLimit { get; init; }
+
     /// <summary>Whether everything in the area is read.</summary>
     public bool IsComplete => Unread.Count == 0;
 }

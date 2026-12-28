@@ -1036,7 +1036,7 @@ other:
 | Namespace | Contents |
 |---|---|
 | `.Query` | `IdentifyFeaturesService`, `SampleCoverageService`, `DescribeFeatureService` and their request and result records, and the `ToolResult<T>` and `ToolError` types they return. |
-| `.Catalog` | `IDatasetCatalog`, whose `ReadAreaAsync` has a host that reads datasets on demand read those in an area (`DatasetAreaRead` names those it couldn't); `LoadedDataset`, `LoadedDatasetData` and `DatasetId`; `LoadedDatasetProjector`, which maps a product name to its reader, `LoadedDatasetData` variant and bounds; and `FileDatasetCatalog`, a read-only catalog backed by files, or by files in an `IAssetSource` (`FileDatasetInput.SourceFile`). |
+| `.Catalog` | `IDatasetCatalog`, whose `ReadAreaAsync` has a host that reads datasets on demand read those in an area (`DatasetAreaRead` names those it couldn't); `CatalogAreaReader`, which makes those requests for one answer, with the stations that reach the area, and collects what wasn't read; `LoadedDataset`, `LoadedDatasetData` and `DatasetId`; `LoadedDatasetProjector`, which maps a product name to its reader, `LoadedDatasetData` variant and bounds; and `FileDatasetCatalog`, a read-only catalog backed by files, or by files in an `IAssetSource` (`FileDatasetInput.SourceFile`). |
 | `.Geometry` | Point, polyline and bounding box helpers for the pick services. |
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |

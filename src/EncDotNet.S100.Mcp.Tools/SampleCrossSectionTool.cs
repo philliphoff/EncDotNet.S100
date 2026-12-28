@@ -97,7 +97,12 @@ public sealed record SampleCrossSectionResult(
     [property: Description("The length of line each returned sample stands for, in metres: equal to sampleSpacingMeters when none is thinned; null when none is returned.")] double? ReturnedEveryMeters,
     [property: Description("The samples from A to B, thinned to maxSamples: the first, the last and the shallowest of each run between.")] IReadOnlyList<CrossSectionSampleSummary> Samples,
     [property: Description("With a range or series 'times': the navigable width at each step.")] IReadOnlyList<CrossSectionWidthSummary>? Widths = null,
-    [property: Description("The step of 'widths', in seconds.")] double? WidthStepSeconds = null);
+    [property: Description("The step of 'widths', in seconds.")] double? WidthStepSeconds = null)
+{
+    /// <summary>Datasets on the line the host has open but couldn't read, so their depths and dangers aren't in the section; <c>null</c> when there are none.</summary>
+    [Description("Datasets on the line the host has open but couldn't read, so their depths and dangers aren't in the section; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>A run of samples that are all deep enough (<see cref="CrossSectionStretch"/>).</summary>
 /// <param name="StartMeters">The first sample's distance from A.</param>
@@ -291,8 +296,16 @@ public sealed class SampleCrossSectionTool
         }
 
         var mapTime = drawState?.Time;
+
+        // The host may not have read every chart on the line yet.
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadWithStationsAsync(RouteReadArea.Along(request.A, request.B), _sources, cancellationToken).ConfigureAwait(false);
+        var unread = UnreadDatasets.From(reader.Unread);
         var sources = _sources.Get(_catalog.Datasets);
-        return await Task.Run(() => Run(request, sources, mapTime, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var result = await Task.Run(() => Run(request, sources, mapTime, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return result.TryGetError(out var error)
+            ? ToolResult<SampleCrossSectionResult>.Err(error with { DatasetsNotRead = unread })
+            : result.TryGetValue(out var section) ? ToolResult<SampleCrossSectionResult>.Ok(section with { DatasetsNotRead = unread }) : result;
     }
 
     private ToolResult<SampleCrossSectionResult> Run(

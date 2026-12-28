@@ -52,6 +52,14 @@ public sealed class ShoreWatchSnapshot
     public IReadOnlyDictionary<TargetId, string> VesselNames { get; init; } = new Dictionary<TargetId, string>();
 }
 
+/// <summary>A watch area the host made.</summary>
+/// <param name="Area">The area, or <see langword="null"/> when there was nothing to make it from.</param>
+/// <param name="DatasetsNotRead">
+/// The charts the host has open in the area but couldn't read, so a calling-in
+/// point may be missing; <see langword="null"/> when there are none.
+/// </param>
+public sealed record WatchAreaMade(WatchArea? Area, UnreadDatasets? DatasetsNotRead = null);
+
 /// <summary>
 /// The shore watch a host offers the watch tools: read what the monitors
 /// found, add an area and answer a report. Changes are made as the host's own
@@ -68,8 +76,8 @@ public interface IShoreWatch
     /// <param name="featureType">Its feature type code, or <see langword="null"/> when any will do.</param>
     /// <param name="limits">The limits to use, or <see langword="null"/> for the ones the charted water suggests.</param>
     /// <param name="ct">Cancels the wait.</param>
-    /// <returns>The area, or <see langword="null"/> when no loaded chart has such a feature with a surface.</returns>
-    Task<WatchArea?> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default);
+    /// <returns>The area; it has none when no loaded chart has such a feature with a surface.</returns>
+    Task<WatchAreaMade> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default);
 
     /// <summary>Adds a drawn area, with the reporting lines of the charted calling-in points in it.</summary>
     /// <param name="name">Its name, or <see langword="null"/> for the host's default.</param>
@@ -77,7 +85,7 @@ public interface IShoreWatch
     /// <param name="limits">The limits to use, or <see langword="null"/> for the ones the charted water suggests.</param>
     /// <param name="ct">Cancels the wait.</param>
     /// <returns>The area added.</returns>
-    Task<WatchArea> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default);
+    Task<WatchAreaMade> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default);
 
     /// <summary>Records the operator's answer to a report; an answered one can be answered again.</summary>
     /// <param name="itemId">The item's id.</param>
@@ -237,7 +245,8 @@ public sealed record ListWatchAreasResult(
 [Description("The watch area added.")]
 public sealed record AddWatchAreaResult(
     [property: Description("False when the feature was already watched and that area is returned.")] bool Added,
-    [property: Description("The area.")] WatchAreaDto Area);
+    [property: Description("The area.")] WatchAreaDto Area,
+    [property: Description("Charts in the area the host has open but couldn't read, so a reporting line may be missing; null when there are none.")] UnreadDatasets? DatasetsNotRead = null);
 
 /// <summary>A pair the operator ignored.</summary>
 [Description("A pair the operator ignored.")]

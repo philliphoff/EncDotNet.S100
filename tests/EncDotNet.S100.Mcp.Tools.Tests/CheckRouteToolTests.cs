@@ -57,7 +57,7 @@ public class CheckRouteToolTests
 
         public event EventHandler<DatasetCatalogChangedEventArgs>? Changed { add { } remove { } }
 
-        public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken = default)
+        public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, IReadOnlyCollection<string>? products = null, CancellationToken cancellationToken = default)
         {
             Asked = area;
             var south = area.Min(b => b.SouthLatitude);

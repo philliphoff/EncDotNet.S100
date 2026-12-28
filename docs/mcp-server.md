@@ -194,6 +194,35 @@ a result's `spec` straight into the next call. In the object form `edition` is
 optional, and an all-zero edition means any edition. Any other shape returns an
 `invalid_argument` error that names `spec`.
 
+### Datasets that haven't been read
+
+SoundCharts reads the cells of an exchange set of more than 50 cells only when
+a map shows them or a tool needs them. These tools read the cells they need
+before they answer, so the answer doesn't depend on where the map has been:
+
+| Tools | What they read |
+|---|---|
+| `check_route`, `repair_route`, `sample` along a `polyline`, `sample_cross_section` | The cells along the line |
+| `plan_route`, `repair_route` | A box round the stops of each leg, made larger while the search needs it |
+| `get_navigability_grid`, `add_watch_area` | The box or area given |
+| `sample`, `identify_features` at a point | The cells at the point, or within `searchRadiusMeters` or `radiusMeters` |
+| `query_features`, `search_features`, `list_datasets` with an area | The cells in the area |
+| `nearest_features` | The cells within `maxDistanceMeters`, or without it, out to 80 km until there are `limit` features |
+
+Where a water level or current is wanted, they also read the stations whose
+values reach the place and the charts between.
+
+`datasetsNotRead` has the `count` of datasets an answer lacks and the `names` of
+up to 20 of them; it's null when there are none. `check_route` gives the finding
+`data.datasets_not_read` instead. A dataset is missing when it couldn't be
+opened, or when the request needed more than 400 cells; ask about a smaller
+area. Treat the water those datasets cover as unknown.
+
+`query_features`, `search_features` and `list_datasets` without an area read
+nothing. They answer from the datasets read so far, and `datasetsNotRead` counts
+the rest. `nearest_features` does the same beyond 80 km, and without
+`maxDistanceMeters` its `totalMatched` counts only the datasets read.
+
 ## MCP tools
 
 The **Changes state** column says whether a tool changes the host's state:

@@ -102,7 +102,8 @@ is found at cross-sections every 10 m.
 SoundCharts reads the cells of a large exchange set only as the map shows them.
 A check first reads the cells along the route that haven't been read, so its
 findings don't depend on where the map has been. `data.datasets_not_read` names
-the cells that couldn't be read. Treat the water they cover as unchecked.
+the cells that couldn't be read. Treat the water they cover as unchecked. The
+checks of the fleet's voyages do the same for the route ahead of each vessel.
 
 ## Depths and charted dangers
 

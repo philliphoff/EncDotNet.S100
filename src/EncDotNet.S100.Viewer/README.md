@@ -3371,14 +3371,24 @@ ignoring slivers under a pixel wide. The covered cell still loads once the
 visible loads and tiles are done, and the queue is ranked again after each
 load, so a finer cell that doesn't draw at this scale promotes it back.
 
-A route check needs cells no map may have shown. `IDatasetCatalog.ReadAreaAsync`
+Route checks, the voyage checks, the cross section, `host.environment.v1` and the
+MCP tools that ask about a place need cells no map may have shown. They call
+`CatalogAreaReader`, which adds up what couldn't be read over several requests.
+Behind it, `IDatasetCatalog.ReadAreaAsync`
 has the coordinator read the cells of an area that haven't been read since the
 set was opened (`LoadTier.Requested`): after the cells in view, before
 speculative loads, whatever their usage band, and at most
 `LazyLoadOptions.MaxAreaCells` for one request. Moving the map doesn't cancel
 them. `ViewerDatasetCatalog` keeps a cell's data after it's unloaded, so an
-unloaded cell isn't read again. A cell that fails is reported, and is tried
-again only when it comes into view.
+unloaded cell isn't read again. Nearly all of a loaded cell's memory is what
+draws it, so a request keeps only `LazyLoadOptions.RequestedRetention` of the
+cells no map wants loaded, and unloads the rest as it goes. A cell that fails is reported, and is tried
+again only when it comes into view. `IDatasetCatalog.ListUnread` names the cells
+not read yet, for an answer about the whole catalog.
+
+These still use only the cells read so far: the Watch panel's drawn areas and
+**Find on charts**, the grounds and fairways that anchor alerts are judged by,
+and the sonar's chart comparison.
 
 The S-57 catalogue descriptor cache is `Services/Caching/DiskS57CatalogCache`,
 stored under `caches/S57CatalogCache` and keyed by the `CATALOG.031` file's

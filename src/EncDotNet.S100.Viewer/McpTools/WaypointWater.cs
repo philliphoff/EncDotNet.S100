@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools;
 
 namespace EncDotNet.S100.Viewer.McpTools;
@@ -17,6 +18,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 /// <param name="Navigable">Whether the point is navigable at <paramref name="MinDepthMeters"/>; <c>null</c> when not checked.</param>
 /// <param name="NotNavigableReason">Why it isn't: land, uncharted, shoal, hazard, no_depth or too_close.</param>
 /// <param name="NearestNavigable">When it isn't, the nearest point that is, or why there's none.</param>
+/// <param name="DatasetsNotRead">The datasets there that are open and couldn't be read, or <c>null</c>.</param>
 internal sealed record WaypointWaterDto(
     [property: Description("The waypoint's index in the route (where it is, or would be with validate).")] int WaypointIndex,
     [property: Description("Whether the edit was made; false for a validate dry run.")] bool Applied,
@@ -26,7 +28,8 @@ internal sealed record WaypointWaterDto(
     [property: Description("\"request\" (minDepthMeters) or \"route\" (its draft + squat + required UKC); null when not checked.")] string? MinDepthFrom = null,
     [property: Description("Whether the point is navigable at minDepthMeters, as sample judges it; null when not checked.")] bool? Navigable = null,
     [property: Description("Why it isn't navigable: \"land\", \"uncharted\", \"shoal\", \"hazard\", \"no_depth\" or \"too_close\".")] string? NotNavigableReason = null,
-    [property: Description("When it isn't navigable, the nearest point that is (move the waypoint there with move_waypoint), or a reason when none is in reach.")] NearestNavigablePoint? NearestNavigable = null);
+    [property: Description("When it isn't navigable, the nearest point that is (move the waypoint there with move_waypoint), or a reason when none is in reach.")] NearestNavigablePoint? NearestNavigable = null,
+    [property: Description("Datasets there the host has open but couldn't read, one of which may chart it differently; null when there are none.")] UnreadDatasets? DatasetsNotRead = null);
 
 /// <summary>
 /// Checks the water at a waypoint with the <c>sample</c> tool itself, so a
@@ -63,6 +66,7 @@ internal sealed class WaypointWater
             minDepthMeters is null ? null : minDepthFrom,
             depth.Navigable,
             depth.NotNavigableReason,
-            depth.NearestNavigable);
+            depth.NearestNavigable,
+            depth.DatasetsNotRead);
     }
 }

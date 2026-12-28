@@ -45,6 +45,7 @@
     <Compile Include="..\_shared\SyntheticAmlCell.cs" Link="TestSupport\SyntheticAmlCell.cs" />
     <Compile Include="..\_shared\CodsusFixtures.cs" Link="TestSupport\CodsusFixtures.cs" />
     <Compile Include="..\EncDotNet.S100.Mcp.Tools.Tests\Fakes\S101AreaSynth.cs" Link="TestSupport\S101AreaSynth.cs" />
+    <Compile Include="..\EncDotNet.S100.Mcp.Tools.Tests\Fakes\LazyDatasetCatalog.cs" Link="TestSupport\LazyDatasetCatalog.cs" />
   </ItemGroup>
 
   <ItemGroup>

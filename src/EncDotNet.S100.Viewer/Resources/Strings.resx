@@ -17732,6 +17732,14 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>No depth on part of the line. A stretch stops there.</value>
     <comment>Safety: Note on the Cross section tab. "A stretch" is a deep enough part of the line; its width is counted only up to where depths are missing.</comment>
   </data>
+  <data name="CrossSection_NoteNotRead_one" xml:space="preserve">
+    <value>{0} dataset on the line wasn't read, so the section doesn't show it.</value>
+    <comment>Safety: Note on the Cross section tab: a chart or other data file that covers the line is open but couldn't be read. "It" is that dataset. {0}: how many.</comment>
+  </data>
+  <data name="CrossSection_NoteNotRead_other" xml:space="preserve">
+    <value>{0} datasets on the line weren't read, so the section doesn't show them.</value>
+    <comment>Safety: Note on the Cross section tab: charts or other data files that cover the line are open but couldn't be read. "Them" is those datasets. {0}: how many.</comment>
+  </data>
   <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
     <value>No charted depth along the line. Load an S-102 or S-101 dataset that covers it.</value>
     <comment>Safety: Note on the Cross section tab when no loaded chart gives a depth on the line. "It" is the line.</comment>

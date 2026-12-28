@@ -71,8 +71,14 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
     }
 
     /// <inheritdoc />
-    public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken = default) =>
-        _inner.ReadAreaAsync(area, cancellationToken);
+    public Task<DatasetAreaRead> ReadAreaAsync(
+        IReadOnlyList<GeoBoundingBox> area,
+        IReadOnlyCollection<string>? products = null,
+        CancellationToken cancellationToken = default) =>
+        _inner.ReadAreaAsync(area, products, cancellationToken);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _inner.ListUnread(products);
 
     /// <inheritdoc />
     public async Task<DatasetLoadOutcome> LoadAsync(

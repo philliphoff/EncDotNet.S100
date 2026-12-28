@@ -1788,6 +1788,65 @@ public sealed class RoutePlannerTests
         Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { AvoidZones = [RouteAvoidZone.FromCircle(new(0.01, 0.01), -10)] }, ct));
     }
 
+    [Fact]
+    public void A_host_that_reads_on_request_is_asked_for_the_area_until_the_plan_is_the_same()
+    {
+        var request = new RoutePlanRequest([new(0.012, 0.004), new(0.012, 0.016)], 2) { CellMeters = 20 };
+        var expected = RoutePlanner.Plan(Wall, request, TestContext.Current.CancellationToken).Plan!;
+
+        var read = new List<BoundingBox>();
+        var rounds = 0;
+        RoutePlanResult result;
+        do
+        {
+            result = RoutePlanner.Plan(Wall, request with { ReadArea = read }, TestContext.Current.CancellationToken);
+            if (result.AreaToRead.Count > 0)
+            {
+                Assert.Null(result.Plan);
+                Assert.Null(result.Failure);
+                read.AddRange(result.AreaToRead);
+            }
+
+            Assert.True(++rounds < 20);
+        }
+        while (result.AreaToRead.Count > 0);
+
+        Assert.True(rounds > 1);
+        Assert.Equal(expected.Waypoints, result.Plan!.Waypoints);
+    }
+
+    [Fact]
+    public void A_repair_asks_for_the_area_it_searches_too()
+    {
+        var island = Box(0.008, 0.018, 0.0125, 0.022);
+        var cell = new TestCell("101WALL", 22_000, _ => true);
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => GeoGeometry.Contains(island, p) ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((lat, lon) => GeoGeometry.Contains(island, new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([cell], [new RouteChartFeature(RouteChartFeatureKind.Land, cell, "island", "LandArea", [island], [])]),
+        };
+        GeoPosition[] across = [new(0.0101, 0.002), new(0.0103, 0.0285), new(0.0104, 0.0385)];
+        var request = new RouteRepairRequest(across, 2) { CellMeters = 20 };
+        var expected = RoutePlanner.Repair(sources, request, TestContext.Current.CancellationToken);
+        Assert.True(expected.Changed);
+        List<BoundingBox> read = [new(0.0095, 0.001, 0.011, 0.04)];
+
+        var first = RoutePlanner.Repair(sources, request with { ReadArea = read }, TestContext.Current.CancellationToken);
+        Assert.NotEmpty(first.AreaToRead);
+        Assert.False(first.Changed);
+
+        var result = first;
+        for (var i = 0; i < 20 && result.AreaToRead.Count > 0; i++)
+        {
+            read.AddRange(result.AreaToRead);
+            result = RoutePlanner.Repair(sources, request with { ReadArea = read }, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty(result.AreaToRead);
+        Assert.Equal(expected.Waypoints, result.Waypoints);
+    }
+
     private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0, DateTimeOffset? at = null)
     {
         var stops = new List<GeoPosition> { from };

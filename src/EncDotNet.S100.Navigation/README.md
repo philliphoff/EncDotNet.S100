@@ -807,6 +807,13 @@ multi-stop legs in parallel across cores, reusing each stop's approach across
 adjacent legs while preserving deterministic leg order and earliest-leg failure
 reporting.
 
+A host that reads charts on request sets `RoutePlanRequest.ReadArea` to the boxes
+it has read. The planner doesn't search outside them. When it needs to, it stops
+and returns the boxes in `RoutePlanResult.AreaToRead`, with no plan and no
+failure: read them, add them to `ReadArea` and plan again. The route is then the
+one that planning over every chart gives. `RouteRepairRequest.ReadArea` and
+`RouteRepairResult.AreaToRead` work the same way.
+
 Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
 default `1`, max `3`) to request topologically distinct alternative corridors
 in `RoutePlanResult.Alternatives` while keeping the optimal route in

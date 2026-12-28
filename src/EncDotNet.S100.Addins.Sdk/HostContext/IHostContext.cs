@@ -99,8 +99,12 @@ public interface IHostEnvironmentClient : IHostServiceClient
     /// <param name="points">From 1 to <see cref="MaxPoints"/> WGS 84 points.</param>
     /// <param name="time">When to read the water level; <see langword="null"/> for none.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>One sample for each point, in order. <see cref="HostDepths.Choose"/> picks the depth SoundCharts uses.</returns>
-    Task<IReadOnlyList<DepthSample>> SampleDepthAsync(IReadOnlyList<GeoPoint> points, DateTimeOffset? time = null, CancellationToken cancellationToken = default);
+    /// <returns>
+    /// One sample for each point, in order, and the datasets round the points
+    /// that the host has open but couldn't read. <see cref="HostDepths.Choose"/>
+    /// picks the depth SoundCharts uses.
+    /// </returns>
+    Task<SampleDepthResponse> SampleDepthAsync(IReadOnlyList<GeoPoint> points, DateTimeOffset? time = null, CancellationToken cancellationToken = default);
 
     /// <summary>Every depth the host has at one point.</summary>
     /// <param name="latitude">WGS 84 latitude, in degrees.</param>
