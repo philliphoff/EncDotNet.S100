@@ -55,6 +55,11 @@ When modifying viewer code:
   fails because you renamed, removed or changed a string, run
   `dotnet run --project tools/EncDotNet.S100.Translations -- prune --language <TAG>`:
   English is shown until it's translated again.
+- **Tell translators what they can't see.** Give a new string a `<comment>`
+  when it's short, ambiguous or has placeholders: where it's shown, and what
+  each placeholder is. Use the terms in
+  `tools/EncDotNet.S100.Translations/glossary.json`, and add a new nautical or
+  product term to it.
 - **Mark safety-relevant text.** Start the `<comment>` with `Safety:` when a
   wrong translation could make the water, traffic or data seem safer, newer or
   more complete than it is, or change the meaning of an alert, a direction, a

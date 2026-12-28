@@ -15,8 +15,11 @@ namespace EncDotNet.S100.Translations;
 /// <param name="English">The text to translate.</param>
 /// <param name="Comment">The note to translators, if there is one.</param>
 /// <param name="Translation">The translation there is, if there is one.</param>
+/// <param name="Terms">The glossary terms in the English text.</param>
+/// <param name="Keep">The text in it that isn't translated.</param>
 internal sealed record ListedEntry(
-    string Table, string Key, EntryState State, bool Safety, string English, string? Comment, string? Translation);
+    string Table, string Key, EntryState State, bool Safety, string English, string? Comment, string? Translation,
+    IReadOnlyList<ListedTerm> Terms, IReadOnlyList<string> Keep);
 
 /// <summary>The JSON of the <c>list</c> command.</summary>
 [JsonSourceGenerationOptions(
@@ -49,7 +52,7 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
         public bool Safety { get; set; }
 
         [CommandOption("--json")]
-        [Description("Write JSON, with the English text, the note to translators and the translation there is.")]
+        [Description("Write JSON, with the English text, the note to translators, the glossary terms and the translation there is.")]
         public bool Json { get; set; }
     }
 
@@ -57,7 +60,7 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         var states = settings.States is { Length: > 0 } chosen ? chosen : [EntryState.Missing, EntryState.Outdated];
-        var entries = Find(settings.Tables(), settings.Language, states, settings.Safety);
+        var entries = Find(settings.Tables(), Glossary.Load(settings.Root ?? ""), settings.Language, states, settings.Safety);
         if (settings.Json)
         {
             Console.WriteLine(JsonSerializer.Serialize(entries, ListJson.Readable.IReadOnlyListListedEntry));
@@ -71,10 +74,12 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
 
     /// <summary>Finds the entries of a language in some states.</summary>
     /// <param name="tables">The tables.</param>
+    /// <param name="glossary">The glossary.</param>
     /// <param name="language">The language tag.</param>
     /// <param name="states">The states.</param>
     /// <param name="safetyOnly">Whether to leave out entries that aren't safety-relevant.</param>
-    internal static IReadOnlyList<ListedEntry> Find(IReadOnlyList<ResourceTable> tables, string language, IReadOnlyCollection<EntryState> states, bool safetyOnly)
+    internal static IReadOnlyList<ListedEntry> Find(
+        IReadOnlyList<ResourceTable> tables, Glossary glossary, string language, IReadOnlyCollection<EntryState> states, bool safetyOnly)
         =>
         [
             .. from table in tables
@@ -87,6 +92,7 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
                where states.Contains(entry.State) && (entry.Source.IsSafety || !safetyOnly)
                select new ListedEntry(
                    table.Name, entry.Source.Key, entry.State, entry.Source.IsSafety,
-                   entry.Source.English, entry.Source.Comment, entry.Translation?.Value),
+                   entry.Source.English, entry.Source.Comment, entry.Translation?.Value,
+                   glossary.FindTerms(entry.Source.English, language), glossary.FindKept(entry.Source.English)),
         ];
 }
