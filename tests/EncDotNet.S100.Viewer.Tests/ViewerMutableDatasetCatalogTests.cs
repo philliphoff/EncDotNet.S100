@@ -149,6 +149,29 @@ public class ViewerMutableDatasetCatalogTests
     }
 
     [Fact]
+    public async Task LoadAsync_deferred_exchange_set_does_not_wait_for_its_cells()
+    {
+        var catalog = new FakeDatasetCatalog();
+        var gateway = new FakeDatasetLoadGateway
+        {
+            Kind = DatasetPathKind.ExchangeSet,
+            OnTriggerExchangeSet = _ =>
+            {
+                catalog.Add("in-view.000", "S-57"); // one cell was in view and has loaded
+                return Task.FromResult(new ExchangeSetDispatch(60, [], Deferred: 60));
+            },
+        };
+        var sut = new ViewerMutableDatasetCatalog(catalog, gateway, quietMs: 10_000, maxWaitMs: 60_000);
+
+        var outcome = await sut.LoadAsync("/tmp/large", cancellationToken: TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal("in-view.000", Assert.Single(outcome.Added).Value);
+        Assert.Equal(59, outcome.Deferred);
+        Assert.False(outcome.TimedOut);
+    }
+
+    [Fact]
     public void Remove_routes_through_the_gateway()
     {
         var catalog = new FakeDatasetCatalog();

@@ -115,7 +115,7 @@ internal sealed class DatasetLoadGateway : IDatasetLoadGateway
                 problems.Add(result.FailureMessage);
             }
             problems.AddRange(result.SkipMessages);
-            dispatch = new ExchangeSetDispatch(result.Loaded, problems);
+            dispatch = new ExchangeSetDispatch(result.Loaded, problems, result.Deferred);
         }).ConfigureAwait(false);
         return dispatch;
     }

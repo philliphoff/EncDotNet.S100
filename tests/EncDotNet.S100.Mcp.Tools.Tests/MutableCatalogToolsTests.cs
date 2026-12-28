@@ -32,6 +32,8 @@ public class MutableCatalogToolsTests
         Assert.Equal("S-101", opened.Spec);
         Assert.Equal(10, opened.NorthLatitude);
         Assert.True(value.LoadDurationMs >= 0);
+        Assert.Equal(0, value.Deferred);
+        Assert.Null(value.Note);
         Assert.Single(catalog.Datasets);
     }
 
@@ -47,6 +49,25 @@ public class MutableCatalogToolsTests
         var error = Assert.IsType<HostNotReady>(
             AssertErr(await new OpenDatasetTool(catalog).InvokeAsync(new OpenDatasetRequest(file.Path), TestContext.Current.CancellationToken)));
         Assert.Contains("not ready", error.What);
+    }
+
+    [Fact]
+    public async Task OpenDataset_OnlyDeferredDatasets_SucceedsAndSaysTheyAreReadOnDemand()
+    {
+        var catalog = new FakeMutableDatasetCatalog
+        {
+            NextKind = DatasetSourceKind.ExchangeSet,
+            NextDeferred = 60,
+        };
+        using var file = new TempFile();
+
+        var value = AssertOk(await new OpenDatasetTool(catalog)
+            .InvokeAsync(new OpenDatasetRequest(file.Path), TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, value.Count);
+        Assert.Empty(value.Datasets);
+        Assert.Equal(60, value.Deferred);
+        Assert.Contains("read on demand", value.Note);
     }
 
     [Fact]

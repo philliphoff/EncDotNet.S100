@@ -27,13 +27,16 @@ public sealed record OpenDatasetResult(
     [property: Description("Wall-clock duration of the catalog load hot path, in milliseconds.")] double LoadDurationMs,
     [property: Description("Whether an exchange-set load did not settle before the host's ceiling.")] bool TimedOut,
     [property: Description("The datasets added to the catalog by this operation.")] IReadOnlyList<OpenedDataset> Datasets,
-    [property: Description("Why catalogued datasets were skipped (unsupported product, orphan update, unreadable file), in the order they arose; empty when nothing was skipped.")] IReadOnlyList<string> Skipped);
+    [property: Description("Why catalogued datasets were skipped (unsupported product, orphan update, unreadable file), in the order they arose; empty when nothing was skipped.")] IReadOnlyList<string> Skipped,
+    [property: Description("Number of datasets opened but not read yet; the host reads them on demand, so they aren't in the catalog until then.")] int Deferred,
+    [property: Description("Says that datasets are read on demand, when any are deferred; otherwise null.")] string? Note);
 
 /// <summary>
 /// Mutating tool that loads a dataset file or exchange set into the session's
 /// catalog, so an agent can add data mid-session. Renderer-neutral: it drives
 /// the shared <see cref="IMutableDatasetCatalog"/>. Returns the resulting
-/// catalog id(s) plus spec and bounding box.
+/// catalog id(s) plus spec and bounding box, and how many datasets the host
+/// opened but reads only on demand.
 /// </summary>
 public sealed class OpenDatasetTool
 {
@@ -85,7 +88,7 @@ public sealed class OpenDatasetTool
         var loadDurationMs = stopwatch.Elapsed.TotalMilliseconds;
 
         var problems = outcome.Problems ?? [];
-        if (outcome.Added.Count == 0)
+        if (outcome.Added.Count == 0 && outcome.Deferred == 0)
         {
             var reason = outcome.Kind switch
             {
@@ -126,8 +129,15 @@ public sealed class OpenDatasetTool
             LoadDurationMs: loadDurationMs,
             TimedOut: outcome.TimedOut,
             Datasets: datasets,
-            Skipped: problems));
+            Skipped: problems,
+            Deferred: outcome.Deferred,
+            Note: outcome.Deferred > 0 ? DeferredNote : null));
     }
+
+    /// <summary>The <see cref="OpenDatasetResult.Note"/> of an open that deferred datasets.</summary>
+    private const string DeferredNote =
+        "The set is open, but its deferred datasets are read on demand, when the map shows their area at a "
+        + "suitable scale. Move there with set_viewport and call await_settled; list_datasets then lists them.";
 
     /// <summary>The most problems quoted in a <see cref="DatasetLoadFailed"/> reason.</summary>
     private const int MaxQuotedProblems = 5;

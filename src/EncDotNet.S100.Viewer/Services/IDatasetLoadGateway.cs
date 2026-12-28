@@ -99,7 +99,10 @@ internal interface IDatasetLoadGateway
 /// <param name="Problems">Why the open failed (for example an unreadable
 /// catalogue) or skipped catalogued datasets, in the order they arose; empty
 /// when nothing went wrong.</param>
-internal sealed record ExchangeSetDispatch(int Dispatched, IReadOnlyList<string> Problems)
+/// <param name="Deferred">How many of the <paramref name="Dispatched"/> datasets
+/// are only registered, and load when they come into view (a large exchange
+/// set): there is no load in flight to wait for.</param>
+internal sealed record ExchangeSetDispatch(int Dispatched, IReadOnlyList<string> Problems, int Deferred = 0)
 {
     /// <summary>A dispatch of <paramref name="dispatched"/> datasets with no problems.</summary>
     public static ExchangeSetDispatch Of(int dispatched) => new(dispatched, []);

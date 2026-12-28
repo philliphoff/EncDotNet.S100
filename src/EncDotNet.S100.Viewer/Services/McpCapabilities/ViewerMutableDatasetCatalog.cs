@@ -20,6 +20,12 @@ namespace EncDotNet.S100.Viewer.Services.McpCapabilities;
 /// shared tool stays a thin, renderer-neutral shell.
 /// </para>
 /// <para>
+/// A large exchange set only registers its cells, which load as the map shows
+/// them (<see cref="LazyLoading.ExchangeSetLazyLoadCoordinator"/>). There is
+/// nothing to wait for then: the outcome counts them as
+/// <see cref="DatasetLoadOutcome.Deferred"/>.
+/// </para>
+/// <para>
 /// <see cref="Remove"/> and <see cref="RemoveAll"/> are synchronous on the
 /// shared contract but the viewer's unload path is async and UI-thread-bound,
 /// so they block on the gateway. That is safe because MCP tools run on
@@ -99,6 +105,8 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
         _inner.Changed += OnChanged;
 
         var timedOut = false;
+        var dispatched = 0;
+        var deferred = 0;
         IReadOnlyList<string> problems = [];
         try
         {
@@ -129,8 +137,12 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
                     return new DatasetLoadOutcome(
                         path, DatasetSourceKind.ExchangeSet, [], TimedOut: false, problems);
                 }
+                dispatched = dispatch.Dispatched;
+                deferred = dispatch.Deferred;
+                // Deferred cells load as the map shows them, maybe never, so
+                // only the loads that were started are waited for.
                 timedOut = await WaitForQuiescenceAsync(
-                    activity, dispatch.Dispatched, () => CountAdded(before), cancellationToken).ConfigureAwait(false);
+                    activity, dispatched - deferred, () => CountAdded(before), cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -152,7 +164,9 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
             kind == DatasetPathKind.File ? DatasetSourceKind.File : DatasetSourceKind.ExchangeSet,
             added,
             timedOut,
-            problems);
+            problems,
+            // A deferred cell already in view can have loaded by now.
+            Deferred: Math.Min(deferred, Math.Max(0, dispatched - added.Count)));
     }
 
     /// <inheritdoc />

@@ -39,8 +39,9 @@ public interface IMutableDatasetCatalog : IDatasetCatalog
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>
     /// The outcome, including the ids added. An empty
-    /// <see cref="DatasetLoadOutcome.Added"/> means the path was recognised but
-    /// produced nothing portrayable — the calling tool maps that to
+    /// <see cref="DatasetLoadOutcome.Added"/> with no
+    /// <see cref="DatasetLoadOutcome.Deferred"/> datasets means the path was
+    /// recognised but produced nothing portrayable — the calling tool maps that to
     /// <see cref="EncDotNet.S100.Datasets.Pipelines.Query.DatasetLoadFailed"/>.
     /// </returns>
     Task<DatasetLoadOutcome> LoadAsync(
@@ -70,12 +71,19 @@ public interface IMutableDatasetCatalog : IDatasetCatalog
 /// skipped. A tool reporting an empty <paramref name="Added"/> includes these so
 /// the caller learns why nothing loaded.
 /// </param>
+/// <param name="Deferred">
+/// The number of datasets the host has opened but not read yet: it reads each
+/// one, and adds it to the catalog, when it's needed (the viewer reads the cells
+/// of a large exchange set as the map shows them). An outcome with an empty
+/// <paramref name="Added"/> and a non-zero count is a success.
+/// </param>
 public sealed record DatasetLoadOutcome(
     [property: Description("The filesystem path that was loaded.")] string Path,
     [property: Description("How the path was classified: file, exchangeSet or folder.")] DatasetSourceKind Kind,
     [property: Description("Catalog ids of datasets newly added, in add order; empty when the path produced nothing portrayable.")] IReadOnlyList<DatasetId> Added,
     [property: Description("True when an exchange-set load did not settle before the host's ceiling; some datasets may still be arriving.")] bool TimedOut,
-    [property: Description("Why the load failed or skipped datasets, in the order they arose; empty when nothing was skipped.")] IReadOnlyList<string>? Problems = null);
+    [property: Description("Why the load failed or skipped datasets, in the order they arose; empty when nothing was skipped.")] IReadOnlyList<string>? Problems = null,
+    [property: Description("Number of datasets opened but not read yet; the host reads each one, and adds it to the catalog, when it's needed.")] int Deferred = 0);
 
 /// <summary>How a load path was classified.</summary>
 public enum DatasetSourceKind

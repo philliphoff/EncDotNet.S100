@@ -314,7 +314,8 @@ public static class S100MutableTools
         + "folder containing a catalogue, or a .zip of one); hosts that support it also take a plain folder of "
         + "datasets, searched recursively. The kind is auto-detected. 'spec' "
         + "optionally forces a product-spec hint for single-file loads. Returns the resulting catalog "
-        + "id(s), spec, and bounding box, plus why any catalogued dataset was skipped. MUTATING.";
+        + "id(s), spec, and bounding box, plus why any catalogued dataset was skipped. A host can open a large exchange "
+        + "set without reading it: 'deferred' then counts the datasets it reads on demand, and 'note' says so. MUTATING.";
 
     private static McpServerTool CreateOpenDataset(OpenDatasetTool inner) =>
         McpServerTool.Create(
@@ -347,6 +348,8 @@ public static class S100MutableTools
                             ["timedOut"] = v.TimedOut,
                             ["datasets"] = datasets,
                             ["skipped"] = new JsonArray(v.Skipped.Select(p => (JsonNode?)p).ToArray()),
+                            ["deferred"] = v.Deferred,
+                            ["note"] = v.Note,
                         };
                     }),
             new McpServerToolCreateOptions
