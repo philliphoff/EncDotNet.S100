@@ -1,7 +1,9 @@
+using System.Globalization;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.ExchangeSets;
 using EncDotNet.S100.ExchangeSets.Protection;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Secrets;
 
 namespace EncDotNet.S100.Viewer.Services.ProtectedData;
@@ -163,27 +165,28 @@ internal sealed class ProtectedDataKeyring
         ArgumentNullException.ThrowIfNull(catalogue);
 
         // Read before leaving the UI thread; a secret store can be slow, so its reads come after.
-        var references = _settings.ProtectedSystems.Select(s => (Secret: SecretReference.NameOf(s.HardwareId), s.UserPermit)).ToArray();
+        var references = _settings.ProtectedSystems.Select(s => (s.Name, Secret: SecretReference.NameOf(s.HardwareId), s.UserPermit)).ToArray();
         var anchors = new TrustAnchorOptions { TrustedRoots = _schemeAdministrators.TrustAnchors().TrustedRoots };
         var installed = _permits is null ? [] : await _permits.LoadAsync(cancellationToken).ConfigureAwait(true);
         return await Task.Run(async () =>
         {
             var systems = references
-                .Select(r => (HardwareId: TryParse(r.Secret is null ? null : _secrets.Read(r.Secret)), UserPermit: TryParseUserPermit(r.UserPermit)))
-                .Append((TryParse(_environment(HardwareIdVariable)), null))
+                .Select(r => (r.Name, HardwareId: TryParse(r.Secret is null ? null : _secrets.Read(r.Secret)), UserPermit: TryParseUserPermit(r.UserPermit)))
+                .Append((Name: HardwareIdVariable, HardwareId: TryParse(_environment(HardwareIdVariable)), UserPermit: (UserPermit?)null))
                 .Where(s => s.HardwareId is not null)
-                .Select(s => new DataClientSystem(s.HardwareId!, s.UserPermit))
+                .Select(s => (s.Name, System: new DataClientSystem(s.HardwareId!, s.UserPermit)))
                 // An ID saved with its user permit comes before the same ID from the environment.
-                .DistinctBy(s => s.HardwareId)
+                .DistinctBy(s => s.System.HardwareId)
                 .ToArray();
             var permit = await PermitSignatureVerifier.AuthenticateExchangeSetAsync(source, anchors, cancellationToken).ConfigureAwait(false);
             PermitFile?[] permits = [permit?.PermitFile, .. installed.Select(p => p.File)];
             return new ProtectedDataKeys(
-                new PermitKeyProvider(new PermitStore(systems, permits.OfType<PermitFile>()), catalogue),
+                new PermitKeyProvider(new PermitStore(systems.Select(s => s.System), permits.OfType<PermitFile>()), catalogue),
                 HasSystem: systems.Length > 0,
                 PermitFailure: permit?.Failure)
             {
                 Unusable = [.. installed.Where(p => p.Unverified is not null && p.Failure is not null)],
+                Systems = [.. systems.Select(s => (s.Name, s.System.UserPermit?.ToString()))],
             };
         }, cancellationToken).ConfigureAwait(true);
     }
@@ -237,6 +240,56 @@ internal sealed record ProtectedDataKeys(PermitKeyProvider Provider, bool HasSys
 {
     /// <summary>Installed permits that can't be used, to explain a dataset only they cover.</summary>
     public IReadOnlyList<InstalledPermit> Unusable { get; init; } = [];
+
+    /// <summary>The systems' names and user permits, to say which one a permit was tried with.</summary>
+    public IReadOnlyList<(string Name, string? UserPermit)> Systems { get; init; } = [];
+
+    /// <summary>The permit a protected dataset is opened with, or <see langword="null"/> when none allows it.</summary>
+    /// <param name="datasetPath">The dataset's path in the exchange set.</param>
+    public StoredPermit? PermitFor(string datasetPath) =>
+        Provider.Evaluate(datasetPath) is { IsAllowed: true } evaluation ? evaluation.StoredPermit : null;
+
+    /// <summary>
+    /// A sentence saying why a dataset stays closed. For a wrong key it names
+    /// the system the permit was tried with, when that's certain.
+    /// </summary>
+    /// <param name="problem">The problem.</param>
+    /// <param name="datasetPath">The dataset's path in the exchange set.</param>
+    public string Describe(ProtectedDataProblem problem, string datasetPath)
+    {
+        if (problem == ProtectedDataProblem.WrongKey && PermitFor(datasetPath) is { } permit)
+        {
+            // As PermitStore picks them (§15-7.4.2): the system named, else those without a user permit.
+            var addressee = permit.Header.UserPermit?.Trim();
+            var tried = string.IsNullOrEmpty(addressee) ? [.. Systems]
+                : Systems.Where(s => string.Equals(s.UserPermit, addressee, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (tried.Length == 0)
+                tried = [.. Systems.Where(s => s.UserPermit is null)];
+            if (tried.Length == 1)
+                return string.Format(CultureInfo.CurrentCulture, Strings.ProtectedData_WrongKeyFormat, tried[0].Name);
+        }
+
+        return ProtectedDataProblems.Describe(problem);
+    }
+
+    /// <summary>
+    /// Whether these keys may open a dataset that stayed closed with
+    /// <paramref name="earlier"/> ones: a permit allows it now, or allows it
+    /// with a key that hasn't been tried.
+    /// </summary>
+    /// <param name="earlier">The keys it stayed closed with.</param>
+    /// <param name="problem">Why it did.</param>
+    /// <param name="datasetPath">The dataset's path in the exchange set.</param>
+    public bool MayOpen(ProtectedDataKeys earlier, ProtectedDataProblem problem, string datasetPath)
+    {
+        ArgumentNullException.ThrowIfNull(earlier);
+        if (problem == ProtectedDataProblem.DataCorrupt || WhyClosed(datasetPath) is not null)
+            return false;
+        if (earlier.WhyClosed(datasetPath) is not null)
+            return true;
+        var tried = earlier.Provider.GetCellKeys(datasetPath);
+        return Provider.GetCellKeys(datasetPath).Any(k => !tried.Any(t => t.AsSpan().SequenceEqual(k)));
+    }
 
     /// <summary>Why a protected dataset can't be opened, or <see langword="null"/> when a permit allows it.</summary>
     /// <param name="datasetPath">The dataset's path in the exchange set.</param>

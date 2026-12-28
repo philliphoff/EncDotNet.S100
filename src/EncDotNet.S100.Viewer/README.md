@@ -190,9 +190,17 @@ default. An expired permit still opens the datasets issued before it expired.
 
 Then open the exchange set as usual, from the **File** menu or the **Library**.
 A dataset that can't be opened, for example because its permit is for another
-edition, is left out, and a notification says why. The rest of the exchange set
-opens. After you change systems, permits or scheme administrators, open the
-exchange set again.
+edition, is left out. A notification says why and, when you can fix it, has a
+button that takes you there, such as **Add permit…**. The rest of the exchange
+set opens. To see later what's closed and why, select the exchange set in the
+**Datasets** panel and read **Protection**.
+
+After you add a system or a permit, or turn on a scheme administrator, a
+notification offers **Open again** for each exchange set with closed datasets
+that may open now. SoundCharts doesn't open them until you select it.
+
+When you open an exchange set with a permit that expires within 30 days, a
+notification says so, once for each permit until you restart SoundCharts.
 
 On a computer without a secret store, such as a Linux machine without a Secret
 Service, set the hardware ID for one run in the `S100_HARDWARE_ID` environment
@@ -2811,7 +2819,8 @@ you are and to decide whom to trust:
   reference ID (`sc-ident:…`) that the `set_secom_identity` MCP tool accepts.
 - **Trusted authorities**: the built-in MCP root, which you can turn off but
   not remove, and roots you add from PEM files with **Add from file…**.
-- **System IDs**: for protected (S-100 Part 15) datasets. Not available yet.
+- **Protected data**: the system IDs and permits that open protected (S-100
+  Part 15) datasets. See [Protected exchange sets](#protected-exchange-sets).
 
 Private keys are kept in the platform key store: the Keychain on macOS, the
 Windows certificate store on Windows, and on Linux .NET's certificate store

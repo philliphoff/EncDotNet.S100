@@ -11,7 +11,10 @@ month. For package versions and release assets, see
   protected exchange sets, so a permit no longer has to be inside the exchange
   set. A system ID is kept in the operating system's secret store. Permits are
   checked when you add them and each time they're used, and the list says when
-  one is about to expire. In the libraries, `TrustAnchorOptions.VerificationTime`
+  one is about to expire. When a dataset stays closed, the notification has a
+  button that leads to the fix, the exchange set's **Protection** line in the
+  **Datasets** panel keeps the reason, and **Open again** opens the dataset once
+  its system or permit is there. In the libraries, `TrustAnchorOptions.VerificationTime`
   checks certificates as of a given time, and
   `PermitSignatureVerificationResult.TrustedRoot` is the root that a permit's
   signer chains to. See

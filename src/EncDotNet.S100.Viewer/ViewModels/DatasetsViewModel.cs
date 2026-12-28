@@ -1839,6 +1839,19 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
 
     private RelayCommand? _openSchemeAdministratorsCommand;
 
+    /// <summary>Opens Settings → Keys &amp; certificates on the Protected data tab (the inspector's Protection line).</summary>
+    public ICommand OpenProtectedDataCommand => _openProtectedDataCommand ??= new RelayCommand(() => _openProtectedData?.Invoke());
+
+    private RelayCommand? _openProtectedDataCommand;
+    private Action? _openProtectedData;
+
+    /// <summary>Connects <see cref="OpenProtectedDataCommand"/> to Settings.</summary>
+    internal void AttachProtectedData(Action open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        _openProtectedData = open;
+    }
+
     /// <summary>Connects <see cref="OpenSchemeAdministratorsCommand"/> to Settings.</summary>
     internal void AttachSchemeAdministrators(Action open)
     {

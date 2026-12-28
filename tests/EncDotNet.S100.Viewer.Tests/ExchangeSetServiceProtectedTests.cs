@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Viewer.Tests;
 /// Opening data-protected exchange sets (S-100 Edition 5.2.1 Part 15), from the
 /// File menu and the Library, against the synthetic <c>Protected-*</c> sets.
 /// </summary>
-public sealed class ExchangeSetServiceProtectedTests : IDisposable
+public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
 {
     private const string Coastal = "S-101/DATASET_FILES/101ZZ00SPIT3.000";
     private const string Plain = "S-102/DATASET_FILES/102ZZ00SPIT.h5";
@@ -26,6 +26,9 @@ public sealed class ExchangeSetServiceProtectedTests : IDisposable
     private readonly DatasetsViewModel _datasets;
     private InstalledPermitStore? _permits;
     private SchemeAdministratorStore? _schemeAdministrators;
+    private ProtectedDataKeyring? _keyring;
+    private ProtectedDataGuide? _guide;
+    private readonly EncDotNet.S100.Viewer.Services.Notifications.NotificationService _notifications = Notifications.TestNotifications.Create();
 
     public ExchangeSetServiceProtectedTests()
     {
@@ -171,7 +174,7 @@ public sealed class ExchangeSetServiceProtectedTests : IDisposable
         Assert.Equal((1, 1), (result.Loaded, result.SkippedUnsupported));
         Assert.Equal(Plain, Assert.Single(_datasets.Entries).RelativePath);
         var message = Assert.Single(result.SkipMessages);
-        Assert.Contains(Strings.ProtectedData_WrongKey, message, StringComparison.Ordinal);
+        Assert.Contains(string.Format(Strings.ProtectedData_WrongKeyFormat, "Test"), message, StringComparison.Ordinal);
         Assert.DoesNotContain(HardwareIdText(folder), message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, Assert.Single(_datasets.ExchangeSetHeaders).LoadedCount);
     }
@@ -270,16 +273,17 @@ public sealed class ExchangeSetServiceProtectedTests : IDisposable
     private ProtectedDataKeyring Keyring(string folder, Func<string, string?> environment) =>
         new(_settings, _secrets, SchemeAdministrators(folder), environment);
 
-    private ExchangeSetService Service(string folder, bool addSystem = true, Func<string, string?>? environment = null, bool permits = false)
+    private ExchangeSetService Service(string folder, bool addSystem = true, Func<string, string?>? environment = null, bool permits = false, DateTimeOffset? now = null)
     {
         var schemeAdministrators = _schemeAdministrators = SchemeAdministrators(folder);
         if (permits)
             _permits = new InstalledPermitStore(_settings, schemeAdministrators, Path.Combine(_root, "permits"));
-        var keyring = new ProtectedDataKeyring(_settings, _secrets, schemeAdministrators, environment ?? (_ => null), _permits);
+        var keyring = _keyring = new ProtectedDataKeyring(_settings, _secrets, schemeAdministrators, environment ?? (_ => null), _permits);
         if (addSystem)
             keyring.Add(HardwareId.Parse(HardwareIdText(folder)), "Test", DateTimeOffset.UnixEpoch);
-        return new ExchangeSetService(_datasets, Notifications.TestNotifications.Create(),
-            lazyCoordinator: null, metadataReader: null, s57CatalogCache: null, schemeAdministrators: schemeAdministrators, protectedData: keyring);
+        return new ExchangeSetService(_datasets, _notifications,
+            lazyCoordinator: null, metadataReader: null, s57CatalogCache: null, schemeAdministrators: schemeAdministrators, protectedData: keyring,
+            permits: _permits, guide: _guide, time: now is { } time ? new Microsoft.Extensions.Time.Testing.FakeTimeProvider(time) : null);
     }
 
     private static async Task<ExchangeCatalogue> CatalogueAsync(string folder)

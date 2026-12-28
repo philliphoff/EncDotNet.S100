@@ -230,6 +230,8 @@ public partial class App : Application
         };
         _services.GetRequiredService<DatasetsViewModel>().AttachSchemeAdministrators(
             () => services.GetRequiredService<Services.Secom.KeysNavigator>().Open(ViewModels.Keys.KeysTab.SchemeAdministrators));
+        _services.GetRequiredService<DatasetsViewModel>().AttachProtectedData(
+            () => services.GetRequiredService<Services.ProtectedData.ProtectedDataGuide>().OpenTab());
         _services.GetRequiredService<DatasetLoaderService>().ChooseCatalogue =
             (spec, kind) => services.GetRequiredService<CataloguesViewModel>().ChooseCatalogue(spec, kind);
         _services.GetRequiredService<ViewerPresentationCoordinator>();
@@ -1813,6 +1815,10 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
             sp.GetRequiredService<Services.SchemeAdministratorStore>(),
             sp.GetRequiredService<Services.ProtectedData.InstalledPermitStore>()));
+        services.AddSingleton(sp => new Services.ProtectedData.ProtectedDataGuide(
+            () => sp.GetRequiredService<ViewModels.Keys.KeysAndCertificatesViewModel>().ProtectedData,
+            tab => sp.GetRequiredService<Services.Secom.KeysNavigator>().Open(tab),
+            () => sp.GetRequiredService<DatasetOpeningViewModel>().ExchangeSetOpener));
         services.AddSingleton<IExchangeSetService, ExchangeSetService>();
 
         // The map's demand planner (map rendering slice 9): the map session

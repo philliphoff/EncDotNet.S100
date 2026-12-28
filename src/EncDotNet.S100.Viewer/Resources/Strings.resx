@@ -2060,7 +2060,7 @@
     <comment>Why data-protected datasets stay closed.</comment>
   </data>
   <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>The permit's issuer isn't trusted. If you trust its scheme administrator, add it in Settings, Keys and certificates, and open the exchange set again.</value>
+    <value>The permit's issuer isn't trusted.</value>
     <comment>Why data-protected datasets stay closed.</comment>
   </data>
   <data name="ProtectedData_PermitExpired" xml:space="preserve">
@@ -2082,6 +2082,68 @@
   <data name="ProtectedData_DataCorrupt" xml:space="preserve">
     <value>The protected file is damaged or incomplete.</value>
     <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="ProtectedData_NoSystemShort" xml:space="preserve">
+    <value>no system ID</value>
+  </data>
+  <data name="ProtectedData_PermitMissingShort" xml:space="preserve">
+    <value>no permit</value>
+  </data>
+  <data name="ProtectedData_PermitInvalidShort" xml:space="preserve">
+    <value>permit isn't signed, or was changed</value>
+  </data>
+  <data name="ProtectedData_PermitUntrustedShort" xml:space="preserve">
+    <value>permit's issuer isn't trusted</value>
+  </data>
+  <data name="ProtectedData_PermitExpiredShort" xml:space="preserve">
+    <value>permit expired before the data was issued</value>
+  </data>
+  <data name="ProtectedData_PermitNotApplicableShort" xml:space="preserve">
+    <value>permit is for another edition</value>
+  </data>
+  <data name="ProtectedData_PermitForAnotherSystemShort" xml:space="preserve">
+    <value>permit is for another system</value>
+  </data>
+  <data name="ProtectedData_WrongKeyShort" xml:space="preserve">
+    <value>permit's key doesn't open the data</value>
+  </data>
+  <data name="ProtectedData_DataCorruptShort" xml:space="preserve">
+    <value>file is damaged or incomplete</value>
+  </data>
+  <data name="ProtectedData_WrongKeyFormat" xml:space="preserve">
+    <value>The permit's key doesn't open this data. The system ID saved as {0} is probably wrong.</value>
+    <comment>{0} = the name the user gave the system.</comment>
+  </data>
+  <data name="ProtectedData_OpenCountFormat" xml:space="preserve">
+    <value>{0} of {1} protected datasets open</value>
+    <comment>{0} = how many can be read, {1} = how many protected datasets there are.</comment>
+  </data>
+  <data name="ProtectedData_ClosedCountFormat" xml:space="preserve">
+    <value>{0} closed: {1}</value>
+    <comment>{0} = dataset count, {1} = the reason in a few words (ProtectedData_*Short).</comment>
+  </data>
+  <data name="ProtectedData_ExpiringFormat" xml:space="preserve">
+    <value>The permit from {0} expires on {1}. Data issued after that needs a renewed permit.</value>
+    <comment>{0} = the data server, {1} = the expiry date.</comment>
+  </data>
+  <data name="ProtectedData_ExpiringTitle" xml:space="preserve">
+    <value>Permit expires soon</value>
+  </data>
+  <data name="ProtectedData_ReopenFormat" xml:space="preserve">
+    <value>{0} has protected datasets that may open now.</value>
+    <comment>{0} = the exchange set.</comment>
+  </data>
+  <data name="ProtectedData_OpenAgain" xml:space="preserve">
+    <value>Open again</value>
+  </data>
+  <data name="ProtectedData_OpenTab" xml:space="preserve">
+    <value>Protected data…</value>
+  </data>
+  <data name="ProtectedData_OpenTab_Help" xml:space="preserve">
+    <value>See your systems and permits in Settings</value>
+  </data>
+  <data name="Pane_ExchangeSetField_Protection" xml:space="preserve">
+    <value>Protection</value>
   </data>
   <data name="Status_ExchangeSetProtectedSkipped" xml:space="preserve">
     <value>Skipped {0} protected dataset(s) in {1}. {2}</value>

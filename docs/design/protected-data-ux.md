@@ -1,7 +1,6 @@
 # Protected data: system IDs and permits — UX decision note
 
-> Status: D1–D11 and D17 are **built** (2026-12-26); D12–D16 are **agreed, not
-> built**, except the row's expiry status in D12. Part of
+> Status: **built**. D1–D11 and D17 on 2026-12-26, D12–D16 on 2026-12-27. Part of
 > [#518](https://github.com/philliphoff/EncDotNet.S100/issues/518) (PR 5) and
 > item 4 of [#1128](https://github.com/philliphoff/EncDotNet.S100/issues/1128).
 > Mock: `protected-data-mock.html` (PNG renders alongside it). Follows
@@ -55,7 +54,7 @@ These facts decide most of the design:
 | D12 | Expiry is a warning, not an error. A row says *Expires in 12 days* in the last 30 days, then *Expired*, with a line saying it still opens the data it covers. The tab count shows a red `!` only when a permit can't be used at all. |
 | D13 | Opening a set that needs an expiring permit shows **one** notification per permit per run. |
 | D14 | The "skipped protected datasets" notification gets one action that goes where the problem is fixed (§5). |
-| D15 | Adding a system or a permit, or turning on a scheme administrator, **doesn't reopen** sets by itself. If an open set has closed datasets that could now open, a notification offers *Open again*. |
+| D15 | Adding a system or a permit, or turning on a scheme administrator, **doesn't reopen** sets by itself. If an open set has closed datasets that could now open, a notification offers *Open again*. This includes a set that opened nothing, for as long as SoundCharts runs, since adding its permit is what the user does next. |
 | D16 | The inspector for an exchange set gets a *Protection* line: how many protected datasets are open, and why the rest aren't. Notifications go away; this doesn't. |
 | D17 | No MCP tool reads or sets a system ID or permit. The ID and key fields are masked, and the `ui_*` test tools must not report their text. |
 
@@ -131,7 +130,11 @@ same dialog.
 | Damaged file | None |
 
 If a wrong key comes from an installed permit, the message names the system it
-was tried with.
+was tried with, when only one system can have been.
+
+The expiry notification (D13) offers *Add permit…*. A notification with a button
+stays for 20 seconds, and *Open again* stays until it's used, dismissed or no
+longer applies. Once dismissed, it comes back only if another dataset may open.
 
 ## 6. Copy
 
@@ -150,6 +153,11 @@ was tried with.
 | `Keys_AddPermit_UntrustedFormat` | {0} isn't vouched for by a scheme administrator you trust. |
 | `Keys_AddPermit_OtherSystem` | This permit is for a system that isn't in your list. It won't open anything until you add that system. |
 | `ProtectedData_ReopenFormat` | {0} has protected datasets that may open now. |
+| `ProtectedData_ExpiringTitle` | Permit expires soon |
+| `ProtectedData_ExpiringFormat` | The permit from {0} expires on {1}. Data issued after that needs a renewed permit. |
+| `ProtectedData_WrongKeyFormat` | The permit's key doesn't open this data. The system ID saved as {0} is probably wrong. |
+| `ProtectedData_OpenCountFormat` | {0} of {1} protected datasets open |
+| `ProtectedData_ClosedCountFormat` | {0} closed: {1} |
 
 The messages for closed datasets (`ProtectedData_*`) stay as they are, except
 that the two that tell the user to go to Settings lose that sentence once the
