@@ -20274,4 +20274,24 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_LanguageRestart" xml:space="preserve">
     <value>Close SoundCharts and open it again in the new language</value>
   </data>
+  <data name="InputSet_ReplacesFormat" xml:space="preserve">
+    <value>{0} has replaced your inputs. They're disconnected until it ends. You can still change them here.</value>
+    <comment>Safety: Notice above the list of AIS, position or sonar inputs: other sources are used instead of the user's own. {0}: what does this, such as the name of a recording.</comment>
+  </data>
+  <data name="InputSet_AddsFormat" xml:space="preserve">
+    <value>{0} has added its own inputs to yours.</value>
+    <comment>Safety: Notice above the list of AIS, position or sonar inputs: other sources are used as well as the user's own. {0}: what does this, such as the name of a recording.</comment>
+  </data>
+  <data name="InputSet_SonarAsideFormat" xml:space="preserve">
+    <value>{0} is using its own sonar. Yours are off until it ends.</value>
+    <comment>Safety: Notice above the list of sonars: another sonar is used instead of the user's own. {0}: what does this, such as the name of a recording.</comment>
+  </data>
+  <data name="InputSet_SummaryFormat" xml:space="preserve">
+    <value>Replaced by {0}</value>
+    <comment>Safety: Status of the user's AIS inputs, in a list with little space: other sources are used instead. {0}: what does this, such as the name of a recording.</comment>
+  </data>
+  <data name="InputSet_State_Held" xml:space="preserve">
+    <value>Disconnected for now</value>
+    <comment>Safety: State of an AIS, position or sonar input that the user turned on: it's kept disconnected while something else, such as a recording, takes its place. Little space.</comment>
+  </data>
 </root>

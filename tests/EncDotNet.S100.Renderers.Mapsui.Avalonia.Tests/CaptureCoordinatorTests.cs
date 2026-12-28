@@ -121,31 +121,46 @@ public class CaptureCoordinatorTests
             try
             {
                 gateHeld.Set();
-                releaseLivePaint.Wait(TimeSpan.FromSeconds(5));
+                // No timeout: a runner that stalls for longer than one would let
+                // the gate go, and the capture start, before the test looks.
+                releaseLivePaint.Wait();
             }
             finally
             {
                 CaptureCoordinator.ExitGate(lease);
             }
-        });
+        })
+        {
+            IsBackground = true,
+        };
         paintThread.Start();
-        // Start the capture only once the paint thread holds the gate; a fixed
-        // sleep let the capture win the race on slow runners.
-        Assert.True(gateHeld.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Task<byte[]?> captureTask;
+        try
+        {
+            // Start the capture only once the paint thread holds the gate; a fixed
+            // sleep let the capture win the race on slow runners.
+            gateHeld.Wait(TestContext.Current.CancellationToken);
 
-        var captureTask = Task.Run(() => _coordinator.RunCapture(
-            () =>
-            {
-                captureStarted.Set();
-                return Array.Empty<byte>();
-            },
-            TimeSpan.FromSeconds(5)));
+            // The capture takes the gate by force after its timeout, so that is
+            // far longer than a runner stalls for.
+            captureTask = Task.Run(() => _coordinator.RunCapture(
+                () =>
+                {
+                    captureStarted.Set();
+                    return Array.Empty<byte>();
+                },
+                TimeSpan.FromMinutes(5)));
 
-        Assert.False(captureStarted.Wait(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken));
-        releaseLivePaint.Set();
-        Assert.True(captureStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-        Assert.NotNull(await captureTask);
-        paintThread.Join(TimeSpan.FromSeconds(5));
+            Assert.False(captureStarted.Wait(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            releaseLivePaint.Set();
+        }
+
+        Assert.NotNull(await captureTask.WaitAsync(TestContext.Current.CancellationToken));
+        Assert.True(captureStarted.IsSet);
+        paintThread.Join();
     }
 
     [Fact]

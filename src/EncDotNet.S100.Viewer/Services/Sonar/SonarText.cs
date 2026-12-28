@@ -48,6 +48,7 @@ internal static class SonarText
     /// <summary>What an input is doing.</summary>
     public static string State(SonarInputState state) => state switch
     {
+        SonarInputState.Held => Strings.InputSet_State_Held,
         SonarInputState.Ready => Strings.SonarInputs_State_Ready,
         SonarInputState.Connecting => Strings.SonarInputs_State_Connecting,
         SonarInputState.Waiting => Strings.SonarInputs_State_Waiting,

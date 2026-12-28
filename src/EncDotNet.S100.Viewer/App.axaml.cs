@@ -697,6 +697,7 @@ public partial class App : Application
                 EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.DefaultSaveInterval,
                 () => ownShipFollower.RestoringRouteId);
 
+            var inputSets = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.InputSets.InputSetService>();
             desktop.ShutdownRequested += (_, _) =>
             {
                 // Flush any pending debounced route save so the last edit is
@@ -711,6 +712,9 @@ public partial class App : Application
                 ownShipState.Dispose();
                 _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()?.Dispose();
                 ownShipCoordinator.Dispose();
+
+                // First, so that the user's inputs aren't connected again on the way out.
+                inputSets.Dispose();
                 positionInputs.Dispose();
                 aisInputs.Dispose();
                 nmeaLineHub.Dispose();
@@ -2042,6 +2046,7 @@ public partial class App : Application
         // Shore watch (#2043): watch areas, their drawing and the Watch panel.
         EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.AddWatch(services);
         EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.AddSonar(services);
+        EncDotNet.S100.Viewer.Services.InputSets.InputSetsServiceCollectionExtensions.AddInputSets(services);
         EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
             .AddVesselPortrayalAndRouteTraffic(services);
 

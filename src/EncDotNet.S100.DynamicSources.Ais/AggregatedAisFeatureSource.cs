@@ -382,8 +382,15 @@ public sealed class AggregatedAisFeatureSource :
 
     /// <summary>Removes and unsubscribes a registered provider by identifier.</summary>
     /// <param name="providerId">The provider identifier.</param>
+    /// <param name="forget">
+    /// Whether the vessels it reported go with it at once, as they must when it
+    /// was simulated or a recording. A vessel that another provider also reports
+    /// is removed too, since its track is a mix of both, and comes back with
+    /// that provider's next report. Otherwise they go silent and are dropped as
+    /// any vessel is that stops reporting.
+    /// </param>
     /// <returns><see langword="true"/> when the provider was registered and removed.</returns>
-    public async ValueTask<bool> RemoveProviderAsync(string providerId)
+    public async ValueTask<bool> RemoveProviderAsync(string providerId, bool forget)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ProviderSlot? slot;
@@ -412,9 +419,21 @@ public sealed class AggregatedAisFeatureSource :
             await pinnedSubscription.DisposeAsync().ConfigureAwait(false);
         }
 
+        if (forget)
+        {
+            // After the subscriptions ended, so that nothing it still had to say brings one back.
+            Forget(slot.Mmsis);
+        }
+
         ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
+
+    /// <summary>
+    /// Forgets every vessel, its details, track and alerts. The providers stay,
+    /// and a vessel comes back with its next report.
+    /// </summary>
+    public void ForgetVessels() => Forget(null);
 
     /// <inheritdoc />
     public void Start()
@@ -1014,6 +1033,7 @@ public sealed class AggregatedAisFeatureSource :
 
             var receivedAt = _timeProvider.GetUtcNow();
             slot.RecordMessage(receivedAt);
+            slot.Mmsis.Add(report.Mmsi);
             if (report.IsOwnVessel)
             {
                 _ownVesselMmsis.Add(report.Mmsi);
@@ -1090,6 +1110,7 @@ public sealed class AggregatedAisFeatureSource :
             }
 
             slot.RecordMessage(_timeProvider.GetUtcNow());
+            slot.Mmsis.Add(data.Mmsi);
             if (data.IsOwnVessel)
             {
                 _ownVesselMmsis.Add(data.Mmsi);
@@ -1539,8 +1560,49 @@ public sealed class AggregatedAisFeatureSource :
             .OrderByDescending(r => r.IsUsed)
             .ThenByDescending(r => r.LastReceivedAt)];
 
+    /// <summary>Forgets vessels, or all of them for <see langword="null"/>.</summary>
+    private void Forget(HashSet<uint>? mmsis)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            foreach (var mmsi in mmsis is null ? [.. _staticByMmsi.Keys, .. TrackedMmsis()] : mmsis.ToArray())
+            {
+                _tracker.Remove(TargetId.ForMmsi(mmsi));
+                _ownVesselMmsis.Remove(mmsi);
+                ForgetLocked(mmsi);
+            }
+
+            var now = _timeProvider.GetUtcNow();
+            RecomputeEncountersLocked(now);
+            RebuildSnapshotLocked(now);
+        }
+
+        Changed?.Invoke(this, new DynamicFeaturesChanged { Kind = DynamicSourceChangeKind.Reset });
+
+        IEnumerable<uint> TrackedMmsis()
+        {
+            foreach (var target in _tracker.GetSnapshot())
+            {
+                if (TryParseMmsi(target.Id, out var mmsi))
+                {
+                    yield return mmsi;
+                }
+            }
+        }
+    }
+
     private void ForgetLocked(uint mmsi)
     {
+        foreach (var slot in _providers.Values)
+        {
+            slot.Mmsis.Remove(mmsi);
+        }
+
         _staticByMmsi.Remove(mmsi);
         _encountersByMmsi.Remove(mmsi);
         _alertingMmsis.Remove(mmsi);
@@ -1622,6 +1684,10 @@ public sealed class AggregatedAisFeatureSource :
         private long _arrivalSecond;
 
         public AisProviderEntry Entry { get; } = entry;
+
+        /// <summary>The vessels it reported that aren't forgotten yet.</summary>
+        public HashSet<uint> Mmsis { get; } = [];
+
         public IAisSubscription? Subscription { get; private set; }
         public IAisSubscription? PinnedSubscription { get; private set; }
         public long MessageCount { get; private set; }

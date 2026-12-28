@@ -33,6 +33,13 @@ month. For package versions and release assets, see
   `NmeaRecording` gives a recording's start, end and line times, and
   `NmeaReplayOptions` has `UseRecordedTimes` and `Start`. See
   [Replay a recording at its own times](../src/EncDotNet.S100.Nmea/README.md#replay-a-recording-at-its-own-times).
+- **Removing a live source says what happens to what it reported.**
+  `AggregatedAisFeatureSource.RemoveProviderAsync` and
+  `AggregatedPositionProvider.RemoveProviderAsync` have a required `forget`
+  parameter: `true` takes the provider's vessels, or its last fix, away at once,
+  so a recording's don't stay beside live data; `false` is what they did before.
+  `AggregatedAisFeatureSource.ForgetVessels` clears every vessel and keeps the
+  providers. See [AIS tracking](ais-tracking.md).
 - A looping recording of a single line pauses before it starts again, instead of
   repeating without a break.
 - **Moving, pausing or speeding up the clock no longer affects the network.**

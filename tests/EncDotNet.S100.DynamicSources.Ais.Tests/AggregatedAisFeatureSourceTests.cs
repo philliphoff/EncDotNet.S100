@@ -306,9 +306,66 @@ public sealed class AggregatedAisFeatureSourceTests
         Assert.Equal(2, source.ProviderStatuses.Count);
         Assert.Single(p2.Subscriptions);
 
-        Assert.True(await source.RemoveProviderAsync("p2"));
+        Assert.True(await source.RemoveProviderAsync("p2", forget: false));
         Assert.True(p2.Subscriptions.Single().Disposed);
         Assert.Single(source.ProviderStatuses);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_removed_provider_takes_its_vessels_along_only_when_asked(bool forget)
+    {
+        var real = new FakeAisMessageSource();
+        var recording = new FakeAisMessageSource();
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [
+                new AisProviderEntry { ProviderId = "real", MessageSource = real, Priority = 10 },
+                new AisProviderEntry { ProviderId = "recording", MessageSource = recording },
+            ],
+            timeProvider: new FakeTimeProvider(T0));
+        real.Subscriptions[0].EmitPosition(Report(1));
+        recording.Subscriptions[0].EmitPosition(Report(2));
+
+        // Only its details have come so far, and they mustn't meet a real vessel of that number later.
+        recording.Subscriptions[0].EmitStatic(new AisStaticVoyageData
+        {
+            Mmsi = 3,
+            Timestamp = T0,
+            VesselName = "MADE UP",
+            ShipType = AisShipType.NotAvailable,
+            ShipTypeClass = AisShipTypeClass.Unknown,
+        });
+
+        // Both report this one, so its track is a mix.
+        real.Subscriptions[0].EmitPosition(Report(4));
+        recording.Subscriptions[0].EmitPosition(Report(4, minutes: 1));
+        Assert.Equal(3, source.CurrentFeatures.Count);
+
+        var changes = new List<DynamicSourceChangeKind>();
+        source.Changed += (_, change) => changes.Add(change.Kind);
+        Assert.True(await source.RemoveProviderAsync("recording", forget));
+
+        Assert.Equal(forget ? 1 : 3, source.CurrentFeatures.Count);
+        Assert.Equal(forget ? [DynamicSourceChangeKind.Reset] : [], changes);
+        real.Subscriptions[0].EmitPosition(Report(3, minutes: 2));
+        real.Subscriptions[0].EmitPosition(Report(4, minutes: 2));
+        Assert.Equal(forget ? 3 : 4, source.CurrentFeatures.Count);
+        Assert.Equal(!forget, source.CurrentFeatures.Any(f => f.Attributes.Values.Contains("MADE UP")));
+
+        source.ForgetVessels();
+        Assert.Empty(source.CurrentFeatures);
+        real.Subscriptions[0].EmitPosition(Report(1, minutes: 3));
+        Assert.Single(source.CurrentFeatures);
+
+        static AisPositionReport Report(uint mmsi, int minutes = 0) => new()
+        {
+            Mmsi = mmsi,
+            Timestamp = T0.AddMinutes(minutes),
+            Latitude = 47.6 + (mmsi * 0.01),
+            Longitude = -122.4,
+        };
     }
 
     [Fact]

@@ -82,7 +82,9 @@ internal sealed class PositionProviderRegistry
     }
 
     /// <summary>Unregisters a provider and detaches it from the aggregator.</summary>
-    public async ValueTask<bool> UnregisterProviderAsync(string providerId)
+    /// <param name="providerId">The provider identifier.</param>
+    /// <param name="forget">Whether its last fix goes with it, instead of staying as the last known position.</param>
+    public async ValueTask<bool> UnregisterProviderAsync(string providerId, bool forget)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         AggregatedPositionProvider? attached;
@@ -95,7 +97,7 @@ internal sealed class PositionProviderRegistry
 
         if (attached is not null)
         {
-            await attached.RemoveProviderAsync(providerId).ConfigureAwait(false);
+            await attached.RemoveProviderAsync(providerId, forget).ConfigureAwait(false);
         }
 
         if (removed)

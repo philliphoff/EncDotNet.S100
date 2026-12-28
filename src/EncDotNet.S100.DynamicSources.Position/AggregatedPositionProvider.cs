@@ -87,7 +87,8 @@ public sealed class AggregatedPositionProvider : IAsyncDisposable, IDisposable
     }
 
     /// <summary>
-    /// Most recent arbitrated fix, or <see langword="null"/> if no fix has ever been received.
+    /// Most recent arbitrated fix, or <see langword="null"/> if none has been received
+    /// or its provider was removed and forgotten.
     /// When all live providers lose fix or go stale, this remains frozen at the last known fix
     /// while <see cref="IsStale"/> becomes <see langword="true"/>.
     /// </summary>
@@ -304,7 +305,12 @@ public sealed class AggregatedPositionProvider : IAsyncDisposable, IDisposable
 
     /// <summary>Unregisters a provider and disposes its subscription if open.</summary>
     /// <param name="providerId">Identifier of the provider to remove.</param>
-    public async ValueTask<bool> RemoveProviderAsync(string providerId)
+    /// <param name="forget">
+    /// Whether <see cref="CurrentFix"/> goes with it when it's the provider's, as
+    /// it must when the provider was simulated or a recording. Otherwise it
+    /// stays, stale, as the last known position.
+    /// </param>
+    public async ValueTask<bool> RemoveProviderAsync(string providerId, bool forget)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         List<IPositionSubscription> toDispose = [];
@@ -332,6 +338,14 @@ public sealed class AggregatedPositionProvider : IAsyncDisposable, IDisposable
             {
                 var (extraDispose, _) = ReconcileLocked(_timeProvider.GetUtcNow());
                 toDispose.AddRange(extraDispose);
+            }
+
+            // Another provider that has a fix has replaced it by now.
+            if (forget && string.Equals(_currentFix?.ProviderId, providerId, StringComparison.Ordinal))
+            {
+                _currentFix = null;
+                _currentFixReceivedAt = null;
+                _isStale = _started;
             }
         }
 
