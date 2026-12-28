@@ -302,7 +302,7 @@ internal sealed record ProtectedDataKeys(PermitKeyProvider Provider, bool HasSys
             return ProtectedDataProblem.NoSystem;
         if (failure == ProtectionFailure.PermitMissing)
         {
-            var name = datasetPath[(datasetPath.LastIndexOf('/') + 1)..];
+            var name = datasetPath[(datasetPath.LastIndexOfAny(['/', '\\']) + 1)..];
             failure = Unusable.FirstOrDefault(p => p.Unverified!.TryGetPermit(name, out _))?.Failure ?? PermitFailure ?? failure;
         }
 

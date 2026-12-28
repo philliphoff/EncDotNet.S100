@@ -117,6 +117,21 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
         Assert.Contains(Strings.ProtectedData_PermitUntrusted, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData('/')]
+    [InlineData('\\')]
+    public async Task The_reason_is_the_same_with_either_path_separator(char separator)
+    {
+        var folder = Set("Protected-PermitOnly");
+        using var service = Service(folder, permits: true);
+        await InstallAsync(Set("Protected-Basic"), _permits!);
+        _schemeAdministrators!.Remove(_schemeAdministrators.Entries.Single(a => !a.BuiltIn).Id);
+
+        var keys = await _keyring!.ReadKeysAsync(FileSystemAssetSource.Create(folder), await CatalogueAsync(folder), Ct);
+
+        Assert.Equal(ProtectedDataProblem.PermitUntrusted, keys.WhyClosed(Coastal.Replace('/', separator)));
+    }
+
     private static async Task InstallAsync(string set, InstalledPermitStore permits)
     {
         var now = DateTimeOffset.UtcNow;
@@ -301,14 +316,16 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
     /// <summary>Reads the dataset as the loader does, which never throws.</summary>
     private async Task ReadAsync(DatasetEntry entry, CancellationToken cancellationToken)
     {
+        // The Library's datasets have the operating system's separators.
+        var path = entry.RelativePath!.Replace('\\', '/');
         try
         {
             await using var stream = await entry.Source!.OpenAsync(entry.RelativePath!, cancellationToken);
-            _loads[entry.RelativePath!] = null;
+            _loads[path] = null;
         }
         catch (Exception ex)
         {
-            _loads[entry.RelativePath!] = ex;
+            _loads[path] = ex;
         }
     }
 
