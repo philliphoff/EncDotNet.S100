@@ -1,13 +1,18 @@
 # EncDotNet.S100.Translations
 
 Translations checks the translated `.resx` files of SoundCharts and the
-libraries, lists the strings that need translating, and records which
-translations a person has approved. It doesn't translate anything itself.
+libraries, translates the strings that need it with the Claude API, and records
+which translations a person has approved.
+
+Pull requests only add English strings. The
+[Translations workflow](https://github.com/philliphoff/EncDotNet.S100/blob/main/.github/workflows/translations.yml)
+[translates them every week](#translations-workflow) and opens a pull request.
 
 | Command | What it does |
 |---|---|
 | [`check`](#check) | Fail on translations that would show wrong text, and report how much is translated. |
 | [`list`](#list) | List a language's strings that need translating or reviewing. |
+| [`translate`](#translate) | Translate missing and outdated strings with the Claude API. |
 | [`mark`](#mark) | Record that translations match today's English, and whether a person approved them. |
 | [`prune`](#prune) | Remove translations that a change to the English broke, so English is shown instead. |
 
@@ -76,17 +81,28 @@ Record their approval with [`mark --reviewed`](#mark).
 
 [`glossary.json`](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/EncDotNet.S100.Translations/glossary.json)
 keeps translations consistent. `list --json` gives a translator the parts of it
-that each string needs.
+that each string needs, and `translate` uses them too.
 
 | Part | What's in it |
 |---|---|
-| `terms` | Nautical and product terms, with what each means in SoundCharts. `forms` has other spellings and short forms. `translations` has the chosen translation for each language, such as `"fr": "tirant d'eau"`. |
+| `terms` | Nautical and product terms, with what each means in SoundCharts. `forms` has other spellings and short forms. |
 | `keep` | Text that's the same in every language: product names, S-100 numbers, units and abbreviations. Each group lists `words`, or has a regular expression in `pattern`. |
 
 Add a term when its everyday meaning would mislead a translator, such as
 "draft" or "leg", or when it has to be translated the same way everywhere. Give
 the meaning in SoundCharts in your own words. Terms are found by word, so if
 SoundCharts also uses the word in another sense, say so in the meaning.
+
+The chosen translations of the terms are beside it, in a file for each language
+such as `glossary.nb.json`. `translate` chooses the ones that are missing. If
+one is wrong, correct it there, then correct the strings that use it: they
+aren't translated again.
+
+```json
+{
+  "draft": "dypgående"
+}
+```
 
 Don't copy definitions or translations from the
 [IHO Hydrographic Dictionary (S-32)](https://portal.iho.int/iho-ohi/S32/): the
@@ -146,6 +162,43 @@ dotnet run --project tools/EncDotNet.S100.Translations -- list --language fr --s
 string uses from the [glossary](#glossary). The language
 doesn't need a file yet.
 
+## `translate`
+
+```bash
+dotnet run --project tools/EncDotNet.S100.Translations -- translate --language nb --limit 150
+```
+
+`translate` translates the missing and outdated strings with Claude Opus 5.6,
+and writes them as `machine`. It replaces a reviewed translation only when its
+English text changed. It first chooses a translation for each
+[glossary](#glossary) term that has none, so that every string uses the same
+words.
+
+Each string is sent with its note, its glossary terms and the strings near it.
+A translation that would fail [`check`](#check) isn't written. The report lists
+it, and the next run tries again.
+
+It uses the API's
+[message batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
+which cost half as much as other requests. Most finish within an hour, but one
+can take up to 24.
+
+| Option | Effect |
+|---|---|
+| `--language <TAG>` | The language. Repeat it for more. It doesn't need a file yet. |
+| `--limit <COUNT>` | The most strings to translate in each language, 1000 by default. When more are waiting, they're taken from all parts of the program, so a small limit gives a sample. |
+| `--wait <MINUTES>` | How long to wait for each batch, 150 by default. After that it's canceled, and only what is done is written. |
+| `--summary <PATH>` | Also append the report to a Markdown file. |
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Strings were translated, or none needed it. |
+| `1` | Strings needed translating, but none were translated. |
+
+On your own computer it uses the sign-in of `ant auth login`, or the key in
+`ANTHROPIC_API_KEY`. See
+[Authentication](https://platform.claude.com/docs/en/manage-claude/authentication).
+
 ## `mark`
 
 ```bash
@@ -173,3 +226,52 @@ dotnet run --project tools/EncDotNet.S100.Translations -- prune --language fr
 SoundCharts shows the English text until they're translated again. Outdated
 entries that still work stay, and so do mistakes in up-to-date translations:
 correct those in the file.
+
+## Translations workflow
+
+The workflow runs every Monday and brings the languages on `main` up to date. If
+its pull request is still open, it adds to it, and keeps corrections made there.
+
+To start a new language, run it by hand with the language tag. Set the limit to
+150 for a sample to check first, then run it again with a limit above the number
+of strings. The weekly run includes the language once the pull request is
+merged.
+
+### Set up the workflow
+
+The workflow signs in to the Claude API with
+[workload identity federation](https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions):
+GitHub vouches for the job, and no API key is stored. You need the admin role in
+a Claude Console organization.
+
+1. In the Claude Console, create a workspace for translations and give it a
+   monthly spend limit.
+2. On the [Workload identity](https://platform.claude.com/keys/workload-identity)
+   page, select **Connect workload**, then **GitHub Actions**. Enter these
+   values, and choose the workspace you created:
+
+   | Field | Value |
+   |---|---|
+   | Issuer URL | `https://token.actions.githubusercontent.com` |
+   | Subject | `repo:philliphoff/EncDotNet.S100:ref:refs/heads/main` |
+   | Audience | `https://api.anthropic.com` |
+   | Claim `workflow_ref` | `philliphoff/EncDotNet.S100/.github/workflows/translations.yml@refs/heads/main` |
+   | Scope | `workspace:developer` |
+   | Token lifetime | `600` seconds |
+
+   The `workflow_ref` claim keeps every other workflow in the repository out.
+3. Add these repository variables on GitHub. They're identifiers, not secrets:
+
+   | Variable | Value |
+   |---|---|
+   | `ANTHROPIC_FEDERATION_RULE_ID` | The rule's ID, which starts with `fdrl_`. |
+   | `ANTHROPIC_SERVICE_ACCOUNT_ID` | The service account's ID, which starts with `svac_`. |
+   | `ANTHROPIC_ORGANIZATION_ID` | The ID on the Console's [Organization](https://platform.claude.com/settings/organization) page. |
+
+4. Give the personal access token in the `RELEASE_TOKEN` secret write access to
+   **Contents**, **Pull requests** and **Workflows**. CI doesn't run on pull
+   requests opened with the workflow's own token.
+
+If signing in fails, the
+[authentication history](https://platform.claude.com/keys/workload-identity?tab=history)
+says why.

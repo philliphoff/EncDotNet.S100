@@ -34,6 +34,54 @@ internal sealed class ResourceFile
     public static ResourceFile Load(string path)
         => new(path, XDocument.Load(path, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo));
 
+    /// <summary>Makes an empty translation of an English file; it is written by <see cref="Save"/>.</summary>
+    /// <param name="path">Where it will be.</param>
+    /// <param name="english">The English file, whose headers it gets.</param>
+    public static ResourceFile Create(string path, ResourceFile english)
+    {
+        var root = new XElement("root");
+        foreach (var header in english._document.Root?.Elements("resheader") ?? [])
+            root.Add(new XText("\n  "), new XElement(header));
+        root.Add(new XText("\n"));
+        return new(path, new XDocument(new XDeclaration("1.0", "utf-8", null), new XText("\n"), root, new XText("\n")));
+    }
+
+    /// <summary>Changes entries and adds new ones, each after the one that comes before it in <paramref name="order"/>.</summary>
+    /// <param name="order">Every resource name the file may have, in the order of the English file.</param>
+    /// <param name="changes">The new text and comment by resource name.</param>
+    public void Set(IEnumerable<string> order, IReadOnlyDictionary<string, (string Value, string Comment)> changes)
+    {
+        var existing = Elements().ToLookup(Key, StringComparer.Ordinal);
+        XNode? last = _document.Root?.Elements("resheader").LastOrDefault();
+        foreach (var key in order)
+        {
+            var change = changes.TryGetValue(key, out var found) ? found : ((string Value, string Comment)?)null;
+            if (existing[key].FirstOrDefault() is { } element)
+            {
+                if (change is { } changed)
+                {
+                    element.SetElementValue("value", changed.Value);
+                    SetComment(key, changed.Comment);
+                }
+
+                last = element;
+            }
+            else if (change is { } added)
+            {
+                var entry = new XElement("data",
+                    new XAttribute("name", key), new XAttribute(XNamespace.Xml + "space", "preserve"),
+                    new XText("\n    "), new XElement("value", added.Value),
+                    new XText("\n    "), new XElement("comment", added.Comment),
+                    new XText("\n  "));
+                if (last is null)
+                    _document.Root?.AddFirst(new XText("\n  "), entry);
+                else
+                    last.AddAfterSelf(new XText("\n  "), entry);
+                last = entry;
+            }
+        }
+    }
+
     /// <summary>Sets the comment of every entry named <paramref name="key"/>.</summary>
     /// <param name="key">The resource name.</param>
     /// <param name="comment">The comment.</param>
