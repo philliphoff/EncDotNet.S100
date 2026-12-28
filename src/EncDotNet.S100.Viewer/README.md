@@ -233,6 +233,9 @@ every cell when you open it:
   usage band.
 - Cells that leave the view are unloaded, least recently used first, once a
   memory budget is reached.
+- **Check route** also reads the cells along the route, wherever the map is, so
+  its findings cover the whole route. A long route takes a moment the first
+  time. A finding names any cells that couldn't be read.
 
 This keeps the window responsive and bounds memory use however large the set
 is.
@@ -3367,6 +3370,15 @@ or are loading as visible cells. `CoveredCellGate` does the coverage test,
 ignoring slivers under a pixel wide. The covered cell still loads once the
 visible loads and tiles are done, and the queue is ranked again after each
 load, so a finer cell that doesn't draw at this scale promotes it back.
+
+A route check needs cells no map may have shown. `IDatasetCatalog.ReadAreaAsync`
+has the coordinator read the cells of an area that haven't been read since the
+set was opened (`LoadTier.Requested`): after the cells in view, before
+speculative loads, whatever their usage band, and at most
+`LazyLoadOptions.MaxAreaCells` for one request. Moving the map doesn't cancel
+them. `ViewerDatasetCatalog` keeps a cell's data after it's unloaded, so an
+unloaded cell isn't read again. A cell that fails is reported, and is tried
+again only when it comes into view.
 
 The S-57 catalogue descriptor cache is `Services/Caching/DiskS57CatalogCache`,
 stored under `caches/S57CatalogCache` and keyed by the `CATALOG.031` file's

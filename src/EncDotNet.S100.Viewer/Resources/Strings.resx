@@ -8148,6 +8148,10 @@
     <value>Checking the passage…</value>
     <comment>Progress text while the route check runs. "Passage" is the planned voyage along the route.</comment>
   </data>
+  <data name="Check_ReadingCharts" xml:space="preserve">
+    <value>Reading the charts on the route…</value>
+    <comment>Progress text before the route check runs, while charts the map hasn't shown yet are read from disk.</comment>
+  </data>
   <data name="Check_ErrorFormat" xml:space="preserve">
     <value>Couldn't check the passage: {0}</value>
     <comment>Safety: Shown when the route check failed and there is no result. {0}: the error message, which may be in English.</comment>
@@ -8230,6 +8234,14 @@
   <data name="RouteCheck_OutsideChartCoverage" xml:space="preserve">
     <value>Leaves chart coverage</value>
     <comment>Safety: Title of a finding: part of the route has no loaded chart, so it isn't checked. The route is the subject.</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_one" xml:space="preserve">
+    <value>{0} dataset on the route wasn't read</value>
+    <comment>Safety: Title of a finding: charts or other data files that cover the route are open but couldn't be read, so what they show isn't checked. {0}: how many.</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_other" xml:space="preserve">
+    <value>{0} datasets on the route weren't read</value>
+    <comment>Safety: Title of a finding: charts or other data files that cover the route are open but couldn't be read, so what they show isn't checked. {0}: how many.</comment>
   </data>
   <data name="RouteCheck_LengthFormat" xml:space="preserve">
     <value>{0:0.00} NM</value>

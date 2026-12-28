@@ -232,7 +232,7 @@ internal sealed record RouteCheckCard(
         RouteFindingCategory.Warning => FindingsFilter.Warnings,
         RouteFindingCategory.Weather => FindingsFilter.Weather,
         RouteFindingCategory.Chart or RouteFindingCategory.Depth or RouteFindingCategory.Area => FindingsFilter.Route,
-        _ when finding.Code == RouteFindingCodes.OutsideChartCoverage => FindingsFilter.Route,
+        _ when finding.Code == RouteFindingCodes.OutsideChartCoverage || finding.Code == RouteFindingCodes.DatasetsNotRead => FindingsFilter.Route,
         _ => FindingsFilter.Clearance,
     };
 

@@ -329,6 +329,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
             SummaryRows.Clear();
             StatusText = !_service.IsActive ? null
                 : _service.Error is { } error ? string.Format(CultureInfo.CurrentCulture, Strings.Check_ErrorFormat, error)
+                : _service.IsReadingCharts ? Strings.Check_ReadingCharts
                 : _service.IsComputing ? Strings.Check_Computing
                 : null;
             return;

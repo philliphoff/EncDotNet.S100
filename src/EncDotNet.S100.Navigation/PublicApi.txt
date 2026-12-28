@@ -1325,6 +1325,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Navigation.PassageTimingSettings? Timing { get; init; }
         public EncDotNet.S100.Quantities.Length? TrackClearance { get; init; }
         public EncDotNet.S100.Navigation.TropicalCycloneCheckSettings? TropicalCyclones { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> UnreadDatasets { get; init; }
         public EncDotNet.S100.Navigation.WeatherLimits? WeatherLimits { get; init; }
         public static EncDotNet.S100.Quantities.Length DefaultBerthRadius { get; }
         public static EncDotNet.S100.Navigation.RouteCheckSettings FromMarinerSettings(EncDotNet.S100.Pipelines.MarinerSettings settings, System.DateTimeOffset at) { }
@@ -1520,6 +1521,7 @@ namespace EncDotNet.S100.Navigation
         public static EncDotNet.S100.Navigation.RouteFindingCode CycloneRadius64 { get; }
         public static EncDotNet.S100.Navigation.RouteFindingCode DangerInCorridor { get; }
         public static EncDotNet.S100.Navigation.RouteFindingCode DangerNearRoute { get; }
+        public static EncDotNet.S100.Navigation.RouteFindingCode DatasetsNotRead { get; }
         public static EncDotNet.S100.Navigation.RouteFindingCode DatumMismatch { get; }
         public static EncDotNet.S100.Navigation.RouteFindingCode DatumUnconfirmed { get; }
         public static EncDotNet.S100.Navigation.RouteFindingCode DryingInCorridor { get; }
@@ -1637,6 +1639,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string MinAtFormat { get; }
         protected virtual string MinFormat { get; }
         protected virtual string MinutesFormat { get; }
+        protected virtual string MoreDatasetsFormat { get; }
         protected virtual string MoreStationsFormat { get; }
         protected virtual string NoChartedDepth { get; }
         protected virtual string NoCurrentCoverage { get; }
@@ -1722,6 +1725,8 @@ namespace EncDotNet.S100.Navigation
         protected virtual string CycloneMeta(EncDotNet.S100.Navigation.TropicalCycloneDetails details) { }
         protected virtual string CycloneTitle(EncDotNet.S100.Navigation.TropicalCycloneDetails details) { }
         protected virtual string DangerKind(string featureType) { }
+        protected virtual string DatasetsNotRead(int count) { }
+        protected virtual string DatasetsNotReadMeta(EncDotNet.S100.Navigation.UnreadDatasetsDetails unread) { }
         protected string Format(string format, params object?[] args) { }
         protected virtual string FormatDate(System.DateOnly date) { }
         protected virtual string FormatDayOfYear(int month, int day) { }
@@ -2273,6 +2278,11 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Navigation.WaterLevelSourceInfo? Source { get; init; }
         public EncDotNet.S100.Navigation.WaterLevelStatus Status { get; init; }
         public System.DateTime? StepTime { get; init; }
+    }
+    public sealed class UnreadDatasetsDetails : EncDotNet.S100.Navigation.RouteFindingDetails
+    {
+        public UnreadDatasetsDetails() { }
+        public required System.Collections.Generic.IReadOnlyList<string> Datasets { get; init; }
     }
     public static class VerticalDatumCheck
     {
