@@ -39,8 +39,9 @@ public interface IMutableDatasetCatalog : IDatasetCatalog
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>
     /// The outcome, including the ids added. An empty
-    /// <see cref="DatasetLoadOutcome.Added"/> means the path was recognised but
-    /// produced nothing portrayable — the calling tool maps that to
+    /// <see cref="DatasetLoadOutcome.Added"/> with no
+    /// <see cref="DatasetLoadOutcome.Deferred"/> datasets means the path was
+    /// recognised but produced nothing portrayable — the calling tool maps that to
     /// <see cref="EncDotNet.S100.Datasets.Pipelines.Query.DatasetLoadFailed"/>.
     /// </returns>
     Task<DatasetLoadOutcome> LoadAsync(
@@ -48,15 +49,30 @@ public interface IMutableDatasetCatalog : IDatasetCatalog
         string? specHint = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Removes one dataset by id.</summary>
+    /// <summary>
+    /// Removes a dataset by id, including one the host has opened but not read
+    /// yet (<see cref="DatasetLoadOutcome.Deferred"/>).
+    /// </summary>
     /// <param name="id">The dataset to remove.</param>
-    /// <returns><see langword="true"/> when a dataset was removed; otherwise <see langword="false"/>.</returns>
-    bool Remove(DatasetId id);
+    /// <returns>The datasets removed: empty for an unknown id, more than one when open datasets share the id.</returns>
+    IReadOnlyList<RemovedDataset> Remove(DatasetId id);
 
-    /// <summary>Removes every dataset currently loaded.</summary>
-    /// <returns>The number of datasets removed.</returns>
-    int RemoveAll();
+    /// <summary>
+    /// Removes every dataset in the catalog, and every one the host has opened
+    /// but not read yet.
+    /// </summary>
+    /// <returns>The datasets removed.</returns>
+    IReadOnlyList<RemovedDataset> RemoveAll();
 }
+
+/// <summary>A dataset removed from an <see cref="IMutableDatasetCatalog"/>.</summary>
+/// <param name="Id">The catalog id that was removed.</param>
+/// <param name="Spec">The canonical product specification name.</param>
+/// <param name="Deferred"><see langword="true"/> when the dataset was open but hadn't been read, so it wasn't in the catalog.</param>
+public sealed record RemovedDataset(
+    [property: Description("Catalog id that was removed.")] string Id,
+    [property: Description("Canonical product specification name (e.g. \"S-101\").")] string Spec,
+    [property: Description("True when the dataset was open but hadn't been read yet.")] bool Deferred = false);
 
 /// <summary>The outcome of a <see cref="IMutableDatasetCatalog.LoadAsync"/> call.</summary>
 /// <param name="Path">The path that was loaded.</param>
@@ -70,12 +86,19 @@ public interface IMutableDatasetCatalog : IDatasetCatalog
 /// skipped. A tool reporting an empty <paramref name="Added"/> includes these so
 /// the caller learns why nothing loaded.
 /// </param>
+/// <param name="Deferred">
+/// The number of datasets the host has opened but not read yet: it reads each
+/// one, and adds it to the catalog, when it's needed (the viewer reads the cells
+/// of a large exchange set as the map shows them or a query needs them). An outcome with an empty
+/// <paramref name="Added"/> and a non-zero count is a success.
+/// </param>
 public sealed record DatasetLoadOutcome(
     [property: Description("The filesystem path that was loaded.")] string Path,
     [property: Description("How the path was classified: file, exchangeSet or folder.")] DatasetSourceKind Kind,
     [property: Description("Catalog ids of datasets newly added, in add order; empty when the path produced nothing portrayable.")] IReadOnlyList<DatasetId> Added,
     [property: Description("True when an exchange-set load did not settle before the host's ceiling; some datasets may still be arriving.")] bool TimedOut,
-    [property: Description("Why the load failed or skipped datasets, in the order they arose; empty when nothing was skipped.")] IReadOnlyList<string>? Problems = null);
+    [property: Description("Why the load failed or skipped datasets, in the order they arose; empty when nothing was skipped.")] IReadOnlyList<string>? Problems = null,
+    [property: Description("Number of datasets opened but not read yet; the host reads each one, and adds it to the catalog, when it's needed.")] int Deferred = 0);
 
 /// <summary>How a load path was classified.</summary>
 public enum DatasetSourceKind

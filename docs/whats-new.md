@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **`open_dataset` opens large S-57 exchange sets.** In SoundCharts, the MCP
+  tool reported an exchange set of more than 50 cells as failed, although it had
+  opened. It now succeeds: `deferred` counts the cells still to be read, and
+  `note` says they're read on demand. Opening a large set whose catalogue lists
+  only missing files now fails, instead of listing cells that can't be read.
+  `close_dataset` and `close_all_datasets` also close cells that haven't been
+  read. Closing a set of thousands of cells, there or in the **Datasets** panel,
+  takes seconds instead of minutes. In the libraries,
+  `IMutableDatasetCatalog.Remove` and `RemoveAll` return the datasets removed.
+  See [Session tools](mcp-server.md#session-tools).
 - **The `s100` CLI rejects options it doesn't have.** A misspelt or made-up
   option was ignored; now the command stops and suggests the closest one. A
   script that passed such an option needs it removed. `--symbol-scale` and

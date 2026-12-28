@@ -140,6 +140,11 @@ both run them, except `SetCatalogueVersionTool`, which only `s100 mcp serve`
 backs until SoundCharts has an `ICatalogueEditionController`. To build them as MCP tools, use
 `S100MutableTools` in [`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
 
+`OpenDatasetTool` succeeds when a host opens datasets without reading them yet
+(`DatasetLoadOutcome.Deferred`), as SoundCharts does for a large exchange set.
+`OpenDatasetResult.Deferred` counts them, and `Note` says they're read on
+demand.
+
 ### Library tools
 
 These are in the `Library/` folder and read or change a Library through

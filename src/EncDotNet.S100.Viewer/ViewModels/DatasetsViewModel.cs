@@ -2167,6 +2167,35 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// Removes entries from the panel and the map. Deferred cells go in one
+    /// batch, with one collection-changed notification, as
+    /// <see cref="AddRangeFromExchangeSet"/> added them: a large exchange set
+    /// has thousands, and rebuilding the panel for each would freeze the UI.
+    /// </summary>
+    /// <param name="entries">The entries to remove.</param>
+    public void RemoveEntries(IReadOnlyCollection<DatasetEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        var deferred = entries.Where(e => e.IsDeferred).ToList();
+        if (deferred.Count > 0)
+        {
+            Entries.RemoveRange(deferred);
+            // A Reset doesn't name what went, so do here what the listeners
+            // to a single removal do: drop the selection and the map's state.
+            if (_selectedDataset is { } selected && deferred.Contains(selected))
+                SelectedDataset = null;
+            if (_selectedSourceNode is DatasetEntry node && deferred.Contains(node))
+                SelectedSourceNode = null;
+            _loader.RemoveEntries(deferred);
+        }
+
+        // One at a time: the loader releases a dataset on its Remove event.
+        foreach (var entry in entries.Where(e => !e.IsDeferred).ToList())
+            Entries.Remove(entry);
+    }
+
+    /// <summary>
     /// Registers a header for an opened exchange set. The
     /// supplied <paramref name="closeAction"/> is invoked when the user
     /// clicks the header's Close button and is responsible for removing
