@@ -74,8 +74,9 @@ Record their approval with [`mark --reviewed`](#mark).
 
 ## Glossary
 
-[`glossary.json`](glossary.json) keeps translations consistent. `list --json`
-gives a translator the parts of it that each string needs.
+[`glossary.json`](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/EncDotNet.S100.Translations/glossary.json)
+keeps translations consistent. `list --json` gives a translator the parts of it
+that each string needs.
 
 | Part | What's in it |
 |---|---|
