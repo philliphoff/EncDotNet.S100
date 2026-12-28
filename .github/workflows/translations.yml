@@ -1,0 +1,177 @@
+name: Translations
+
+# Translates the strings of SoundCharts with the Claude API and opens a pull
+# request, or adds to the one that is open (#2251). Nothing else translates:
+# feature PRs only add English, and CI only checks what is there.
+#
+# Every week it brings the languages on main up to date. A new language starts
+# with a run by hand, and joins the weekly run once its pull request is merged.
+#
+# It signs in to the Claude API with the job's own GitHub identity (workload
+# identity federation), so there is no API key to store. The rule in the Claude
+# Console accepts only this workflow on main. These repository variables name
+# it; they aren't secret, and without them the job is skipped:
+#
+#   ANTHROPIC_FEDERATION_RULE_ID, ANTHROPIC_ORGANIZATION_ID,
+#   ANTHROPIC_SERVICE_ACCOUNT_ID
+#
+# See tools/EncDotNet.S100.Translations/README.md for the setup.
+on:
+  schedule:
+    # Mondays, 03:41 UTC.
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: Language tags with spaces between them, such as "nb". Empty for those on main.
+        default: ''
+      limit:
+        description: The most strings to translate in each language. A small number gives a sample.
+        type: number
+        default: 1000
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translations
+  cancel-in-progress: false
+
+env:
+  BRANCH: automation/translations
+
+jobs:
+  translate:
+    if: vars.ANTHROPIC_FEDERATION_RULE_ID != ''
+    runs-on: ubuntu-latest
+    # Up to two batches, each waited for as long as --wait.
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose the languages
+        id: plan
+        env:
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          if [ -z "$LANGUAGES" ]; then
+            LANGUAGES="$(git ls-files 'src/*.resx' | sed -nE 's|.*/[^/.]+\.([A-Za-z-]+)\.resx$|\1|p' | sort -u | xargs)"
+          fi
+          echo "Languages: ${LANGUAGES:-none}"
+          echo "languages=$LANGUAGES" >> "$GITHUB_OUTPUT"
+
+      - name: Continue the open pull request
+        # What it already translated isn't translated and paid for again, and
+        # corrections made in it stay. This comes before translating so that an
+        # expired RELEASE_TOKEN fails the run before it costs anything.
+        id: pr
+        if: steps.plan.outputs.languages != ''
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          NUMBER="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open \
+            --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')"
+          if [ -n "$NUMBER" ]; then
+            git fetch origin "$BRANCH"
+            git switch -c "$BRANCH" FETCH_HEAD
+            if ! git merge --no-edit origin/main; then
+              echo "::error::Pull request $NUMBER has conflicts with main. Resolve them, or close it to start again."
+              exit 1
+            fi
+          else
+            git switch -c "$BRANCH"
+          fi
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        if: steps.plan.outputs.languages != ''
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build the tool
+        if: steps.plan.outputs.languages != ''
+        run: dotnet build tools/EncDotNet.S100.Translations --configuration Release --output translations-tool
+
+      - name: Translate
+        if: steps.plan.outputs.languages != ''
+        env:
+          LANGUAGES: ${{ steps.plan.outputs.languages }}
+          LIMIT: ${{ inputs.limit || 1000 }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+        run: |
+          read -ra TAGS <<< "$LANGUAGES"
+          OPTIONS=()
+          for tag in "${TAGS[@]}"; do
+            ./translations-tool/EncDotNet.S100.Translations prune --language "$tag"
+            OPTIONS+=(--language "$tag")
+          done
+          ./translations-tool/EncDotNet.S100.Translations translate "${OPTIONS[@]}" \
+            --limit "$LIMIT" --wait 140 --summary "$RUNNER_TEMP/report.md"
+          echo >> "$RUNNER_TEMP/report.md"
+          ./translations-tool/EncDotNet.S100.Translations check --github --summary "$RUNNER_TEMP/report.md"
+
+      - name: Write the summary
+        if: always() && steps.plan.outputs.languages != ''
+        run: |
+          if [ -f "$RUNNER_TEMP/report.md" ]; then
+            cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open or update the pull request
+        if: steps.plan.outputs.languages != ''
+        env:
+          # A PAT with Contents, Pull requests and Workflows write. CI doesn't
+          # run on pull requests that the Actions token opens.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          LANGUAGES: ${{ steps.plan.outputs.languages }}
+        run: |
+          git add --all -- src tools/EncDotNet.S100.Translations
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit --quiet --message "Update translations: $LANGUAGES"
+
+          {
+            echo "Translated by machine with the Claude API in [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Nobody has checked the text."
+            echo
+            echo "Correct a translation in this branch and record it with \`mark --reviewed\`; later runs keep it. See the [tool's README](https://github.com/$GITHUB_REPOSITORY/blob/main/tools/EncDotNet.S100.Translations/README.md)."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+          } > "$RUNNER_TEMP/body.md"
+
+          gh auth setup-git
+          if [ -n "$NUMBER" ]; then
+            git push origin "$BRANCH"
+            gh pr edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+          else
+            # The branch may be left over from a pull request that was closed.
+            git push --force origin "$BRANCH"
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "Update translations" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+      - name: Keep the translations of a failed run
+        # They cost something, so they can still be committed by hand.
+        if: failure() && steps.plan.outputs.languages != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: translations
+          path: |
+            src/**/*.*.resx
+            tools/EncDotNet.S100.Translations/glossary.*.json
+          if-no-files-found: ignore

@@ -12,6 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The translate command. -->
+    <PackageReference Include="Anthropic" />
     <PackageReference Include="Spectre.Console.Cli" />
   </ItemGroup>
 

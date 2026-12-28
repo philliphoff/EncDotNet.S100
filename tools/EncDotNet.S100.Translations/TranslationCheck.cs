@@ -97,7 +97,10 @@ internal sealed record TranslationCheck(IReadOnlyList<TranslationEntry> Entries,
     /// <summary>How many safety-relevant translations no person has approved for the current English.</summary>
     public int UnapprovedSafety => Entries.Count(e => e.Source.IsSafety && e.State is (EntryState.Machine or EntryState.Outdated));
 
-    private static string? Mismatch(SourceText source, string translated)
+    /// <summary>What would be wrong with <paramref name="translated"/>, or <see langword="null"/>.</summary>
+    /// <param name="source">What it is made from.</param>
+    /// <param name="translated">The translation.</param>
+    internal static string? Mismatch(SourceText source, string translated)
     {
         if (string.IsNullOrWhiteSpace(translated))
             return string.IsNullOrWhiteSpace(source.English) ? null : "It is empty.";

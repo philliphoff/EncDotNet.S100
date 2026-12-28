@@ -21,6 +21,9 @@ internal sealed record SourceText(
     private const string OneSuffix = "_one";
     private const string OtherSuffix = "_other";
 
+    /// <summary>For a plural text, its name without the category and the category; otherwise <see langword="null"/>.</summary>
+    public (string Name, string Category)? Plural { get; init; }
+
     /// <summary>Whether a wrong translation could endanger a vessel, so a person should approve it. A machine translation is shown until then.</summary>
     public bool IsSafety => Comment?.TrimStart().StartsWith(SafetyMark, StringComparison.Ordinal) == true;
 
@@ -39,11 +42,11 @@ internal sealed record SourceText(
                 && entries.TryGetValue(entry.Key[..^OtherSuffix.Length] + OneSuffix, out var one))
             {
                 foreach (var category in forms.Categories)
-                    yield return Plural(entry.Key[..^OtherSuffix.Length], category, one, entry, forms);
+                    yield return ForCategory(entry.Key[..^OtherSuffix.Length], category, one, entry, forms);
                 // PluralText falls back to this form in every language, and
                 // Polish, say, has no whole number that takes it.
                 if (!forms.Categories.Contains(PluralRules.Other))
-                    yield return Plural(entry.Key[..^OtherSuffix.Length], PluralRules.Other, one, entry, forms) with { IsOptional = true };
+                    yield return ForCategory(entry.Key[..^OtherSuffix.Length], PluralRules.Other, one, entry, forms) with { IsOptional = true };
                 continue;
             }
 
@@ -52,7 +55,7 @@ internal sealed record SourceText(
         }
     }
 
-    private static SourceText Plural(string name, string category, ResourceEntry one, ResourceEntry other, PluralForms forms)
+    private static SourceText ForCategory(string name, string category, ResourceEntry one, ResourceEntry other, PluralForms forms)
     {
         var source = category == "one" ? one : other;
         // The note may be on either form, and both forms are as safety-relevant.
@@ -62,7 +65,7 @@ internal sealed record SourceText(
             .FirstOrDefault();
         var key = $"{name}_{category}";
         if (Placeholders.Find(source.Value) is not { } items || Placeholders.Find(other.Value) is not { } otherItems)
-            return new(key, source.Value, comment, None, null);
+            return new(key, source.Value, comment, None, null) { Plural = (name, category) };
 
         // "one" is 1 in English but also 21 in Russian and 0 in French, where
         // the text has to say which number it is.
@@ -72,6 +75,7 @@ internal sealed record SourceText(
             comment,
             items.Where(i => !Placeholders.IsNumber(i)).ToHashSet(StringComparer.Ordinal),
             items.Concat(otherItems).ToHashSet(StringComparer.Ordinal),
-            NeedsNumber: !forms.IsOneNumber(category) && otherItems.Any(Placeholders.IsNumber));
+            NeedsNumber: !forms.IsOneNumber(category) && otherItems.Any(Placeholders.IsNumber))
+        { Plural = (name, category) };
     }
 }
