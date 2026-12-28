@@ -93,6 +93,14 @@ internal static class CliRunner
         var exitCode = -1;
         try
         {
+            var unknown = FindUnknownOptions(args, version, commandConsole);
+            if (unknown.Count > 0)
+            {
+                foreach (var message in unknown)
+                    standardError.WriteLine($"Error: {message}");
+                return exitCode;
+            }
+
             exitCode = CliApp
                 .Build(version.DisplayVersion, commandConsole, logging: logging)
                 .Run(args);
@@ -102,6 +110,16 @@ internal static class CliRunner
         {
             command.Complete(exitCode);
         }
+    }
+
+    private static IReadOnlyList<string> FindUnknownOptions(string[] args, CliVersionInfo version, IAnsiConsole? commandConsole)
+    {
+        if (!args.Any(a => a.StartsWith('-')))
+            return [];
+
+        var capture = new SkillModelCaptureHelpProvider();
+        CliApp.Build(version.DisplayVersion, commandConsole, capture).Run(["--help"]);
+        return capture.Model is { } model ? UnknownOptions.Find(model, args) : [];
     }
 
     /// <summary>

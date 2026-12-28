@@ -85,6 +85,8 @@ command offers it, and treat paths as local filesystem paths.
   use `--log-level S100.Diagnostics=debug`. Client IP addresses are left out
   unless `S100.Http.ClientAddress=information` is given; they can be personal
   data, so ask before turning them on.
+- A command given an option it doesn't have fails without running, and names the
+  closest option on standard error.
 - Do not infer that exit code `0` from `validate` means rules were available.
   Its text or JSON result distinguishes “no rules available” from a conformant
   result.

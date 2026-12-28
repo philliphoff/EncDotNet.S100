@@ -252,7 +252,7 @@ found.
 - `HazardDetails` carries `VerticalClearance` (the value compared),
   `ChartedVerticalClearance`, `WaterLevel`, `WaterLevelTime`,
   `WaterLevelAboveClearanceDatum` and `ClearanceAdjustment`. `check_route`
-  and `s100 route check --json` give them as `verticalClearanceMeters`,
+  and `s100 route check --format json` give them as `verticalClearanceMeters`,
   `chartedVerticalClearanceMeters`, `safetyHeightMeters`, `waterLevel` and
   `clearanceAdjustment`.
 
