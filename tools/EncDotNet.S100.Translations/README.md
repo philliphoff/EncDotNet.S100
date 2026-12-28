@@ -72,6 +72,26 @@ dotnet run --project tools/EncDotNet.S100.Translations -- list --language fr --s
 
 Record their approval with [`mark --reviewed`](#mark).
 
+## Glossary
+
+[`glossary.json`](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/EncDotNet.S100.Translations/glossary.json)
+keeps translations consistent. `list --json` gives a translator the parts of it
+that each string needs.
+
+| Part | What's in it |
+|---|---|
+| `terms` | Nautical and product terms, with what each means in SoundCharts. `forms` has other spellings and short forms. `translations` has the chosen translation for each language, such as `"fr": "tirant d'eau"`. |
+| `keep` | Text that's the same in every language: product names, S-100 numbers, units and abbreviations. Each group lists `words`, or has a regular expression in `pattern`. |
+
+Add a term when its everyday meaning would mislead a translator, such as
+"draft" or "leg", or when it has to be translated the same way everywhere. Give
+the meaning in SoundCharts in your own words. Terms are found by word, so if
+SoundCharts also uses the word in another sense, say so in the meaning.
+
+Don't copy definitions or translations from the
+[IHO Hydrographic Dictionary (S-32)](https://portal.iho.int/iho-ohi/S32/): the
+IHO allows that only with written permission. Use it to check your own.
+
 ## `check`
 
 ```bash
@@ -122,7 +142,8 @@ dotnet run --project tools/EncDotNet.S100.Translations -- list --language fr --s
 `list` gives the missing and outdated strings. `--state` chooses others:
 `missing`, `outdated`, `machine` or `reviewed`; repeat it for more than one.
 `--safety` gives only [safety-relevant text](#safety-relevant-text).
-`--json` adds the note to translators and the translation there is. The language
+`--json` adds the note to translators, the translation there is, and what the
+string uses from the [glossary](#glossary). The language
 doesn't need a file yet.
 
 ## `mark`

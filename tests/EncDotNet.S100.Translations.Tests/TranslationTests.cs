@@ -78,7 +78,7 @@ public sealed class TranslationTests : IDisposable
     {
         Write("Strings.resx", ("Ships_one", "{0} ship", "Vessels."), ("Ships_other", "{0} ships", null), ("Any_other", "Any other", null));
 
-        var entries = ListCommand.Find(ResourceTable.Find(_root), "pl", [EntryState.Missing], safetyOnly: false);
+        var entries = ListCommand.Find(ResourceTable.Find(_root), Glossary.Empty, "pl", [EntryState.Missing], safetyOnly: false);
 
         Assert.Equal(["Any_other", "Ships_few", "Ships_many", "Ships_one"], entries.Select(e => e.Key).Order(StringComparer.Ordinal));
         Assert.Equal("{0} ship", entries.Single(e => e.Key == "Ships_one").English);
@@ -116,7 +116,7 @@ public sealed class TranslationTests : IDisposable
         Assert.Empty(problems);
         Assert.Contains("| fr | 5 | 80% | 1 | 2 | 1 | 1 | 2 | 0 |", report);
         Assert.Empty(PruneCommand.Run(ResourceTable.Find(_root), "fr"));
-        var toApprove = ListCommand.Find(ResourceTable.Find(_root), "fr", [EntryState.Machine, EntryState.Outdated], safetyOnly: true);
+        var toApprove = ListCommand.Find(ResourceTable.Find(_root), Glossary.Empty, "fr", [EntryState.Machine, EntryState.Outdated], safetyOnly: true);
         Assert.Equal(["A", "B"], toApprove.Select(e => e.Key));
         Assert.All(toApprove, e => Assert.True(e.Safety));
     }
@@ -191,7 +191,7 @@ public sealed class TranslationTests : IDisposable
     {
         Write("Strings.resx", ("Depth", "Depth — “{0}”", "Safety: a heading."));
 
-        var entries = ListCommand.Find(ResourceTable.Find(_root), "fr", [EntryState.Missing], safetyOnly: false);
+        var entries = ListCommand.Find(ResourceTable.Find(_root), Glossary.Empty, "fr", [EntryState.Missing], safetyOnly: false);
         var json = JsonSerializer.Serialize(entries, ListJson.Readable.IReadOnlyListListedEntry);
 
         Assert.Contains("\"english\": \"Depth — “{0}”\"", json);
@@ -209,6 +209,40 @@ public sealed class TranslationTests : IDisposable
     [InlineData(null, false)]
     public void States_are_read_from_comments(string? comment, bool valid)
         => Assert.Equal(valid, TranslationState.Parse(comment) is not null);
+
+    [Fact]
+    public void The_list_gives_the_terms_and_the_text_to_keep()
+    {
+        Write("Strings.resx", ("A", "Own ships on S-101: {0:N0} m, the ship's draught", null));
+        var glossary = new Glossary(new(
+            [new("ship", "A vessel."), new("own ship", "The user's."), new("draft", "Depth.", ["draught"], new Dictionary<string, string> { ["fr"] = "tirant d'eau" })],
+            [new("Names", ["N0"]), new("Numbers", Pattern: @"S-\d+"), new("Units", Pattern: @"(?<=\} )m")]));
+
+        var entry = Assert.Single(ListCommand.Find(ResourceTable.Find(_root), glossary, "fr", [EntryState.Missing], safetyOnly: false));
+
+        Assert.Equal(["own ship", "ship", "draft"], entry.Terms.Select(t => t.Term));
+        Assert.Equal([null, null, "tirant d'eau"], entry.Terms.Select(t => t.Translation));
+        Assert.Equal(["S-101", "m"], entry.Keep);
+    }
+
+    [Fact]
+    public void A_term_is_in_the_glossary_once()
+        => Assert.Throws<InvalidDataException>(() => new Glossary(new([new("draft", "Depth."), new("draught", "Depth.", ["Draft"])], [])));
+
+    [Fact]
+    public void The_repositorys_own_glossary_is_valid()
+    {
+        var root = ResourceTable.FindRoot(AppContext.BaseDirectory);
+        Assert.NotNull(root);
+        var glossary = Glossary.Load(root);
+
+        Assert.NotEmpty(glossary.Content.Terms);
+        Assert.All(glossary.Content.Terms, t => Assert.False(string.IsNullOrWhiteSpace(t.Meaning), t.Term));
+        Assert.All(glossary.Content.Terms.SelectMany(t => t.Translations?.Keys ?? []), tag => Assert.NotNull(ResourceTable.Language(tag)));
+        Assert.All(glossary.Content.Keep, k => Assert.True(k.Words is { Count: > 0 } ^ k.Pattern is not null, k.Reason));
+        Assert.Equal(["SoundCharts", "S-101", "NM", "UKC"], glossary.FindKept("SoundCharts: S-101, {0:0.0} NM, UKC"));
+        Assert.Equal(["draft", "own ship"], glossary.FindTerms("Draught of own ship", "fr").Select(t => t.Term));
+    }
 
     [Fact]
     public void The_repositorys_own_translations_are_valid()
