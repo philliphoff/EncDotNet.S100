@@ -44,6 +44,7 @@ namespace EncDotNet.S100.Navigation
         public string? Name { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteAreaDateRange> PeriodicDateRanges { get; init; }
         public required EncDotNet.S100.Navigation.RouteAreaProduct Product { get; init; }
+        public string ProductName { get; init; }
         public EncDotNet.S100.Navigation.RouteAreaRelation Relation { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> Restrictions { get; init; }
         public System.DateTimeOffset Until { get; init; }
@@ -1084,6 +1085,7 @@ namespace EncDotNet.S100.Navigation
         public string? Name { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteAreaDateRange> PeriodicDateRanges { get; init; }
         public EncDotNet.S100.Navigation.RouteAreaProduct Product { get; init; }
+        public string ProductName { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> Restrictions { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; init; }
     }

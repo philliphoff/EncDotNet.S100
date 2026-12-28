@@ -732,8 +732,7 @@ public class RouteFindingFormatter
             parts.Add(LegLabel(leg, leg));
         }
 
-        var product = area.Product == RouteAreaProduct.S122 ? "S-122" : "S-101";
-        parts.Add(string.IsNullOrWhiteSpace(area.Name) ? product : product + " " + AreaKindLabel(area.Kind));
+        parts.Add(string.IsNullOrWhiteSpace(area.Name) ? area.ProductName : area.ProductName + " " + AreaKindLabel(area.Kind));
         if (area.Restrictions.Count > 0)
         {
             parts.Add(string.Join(ListSeparator, area.Restrictions.Select(RestrictionLabel)));

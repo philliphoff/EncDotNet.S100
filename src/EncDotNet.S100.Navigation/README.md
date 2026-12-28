@@ -567,6 +567,10 @@ vessel is there. It reads the areas through `IRouteAreaSource`
 var outcome = new AreaCheck().Run(new RouteCheckContext(plan, new RouteCheckSettings { At = viewTime }, sources));
 ```
 
+An area's `ProductName` is the product a finding names: a translated S-57 cell's
+areas say `S-57` and an S-401 cell's `S-401`, although both are
+`RouteAreaProduct.S101`.
+
 The S-101 areas are those whose portrayal raises the `ProhAre` alert:
 restricted, military practice, caution, anchorage and mooring, traffic
 separation, inshore traffic, submarine transit, offshore production,

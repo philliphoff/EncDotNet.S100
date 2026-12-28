@@ -66,7 +66,7 @@ public sealed record CheckRouteDetails(
             s.Cell,
             s.BelowSafetyDepth?.TotalMetres)),
         AreaDetails a => new(Area: new CheckRouteAreaDetails(
-            a.Product == RouteAreaProduct.S122 ? "S-122" : "S-101",
+            a.ProductName,
             Snake(a.Kind.ToString()),
             a.FeatureType,
             a.Name,
@@ -207,7 +207,7 @@ public sealed record CheckRouteShoalDetails(
 
 /// <summary>A regulated area behind a finding.</summary>
 public sealed record CheckRouteAreaDetails(
-    [property: Description("The product: S-101 or S-122.")] string Product,
+    [property: Description("The product it comes from: S-101, S-401, S-57 or S-122.")] string Product,
     [property: Description("What it is: restricted_area, military_practice_area, caution_area, anchorage_area, separation_zone, precautionary_area, inshore_traffic_zone, submarine_transit_lane, offshore_production_area, seaplane_landing_area, marine_farm, other or marine_protected_area.")] string Kind,
     [property: Description("Its feature type, e.g. RestrictedArea.")] string FeatureType,
     [property: Description("Its name, or null.")] string? Name,

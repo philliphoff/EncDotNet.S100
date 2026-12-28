@@ -15,6 +15,10 @@ month. For package versions and release assets, see
   `ChartedDepth.Product`, `PassageSources.FallbackProducts` and
   `ClearanceDetails.DepthProducts` carry the product, and
   `RouteFindingFormatter.ChartedDepthFromFormat` replaces `ChartedDepthFromS101`.
+- **Restricted, caution and other areas from S-57 and S-401 cells are named as
+  such** in route check findings, which called them S-101. `product` in a
+  `check_route` area finding's details can now be `S-57` or `S-401`. In the
+  libraries, `RouteArea.ProductName` and `AreaDetails.ProductName` carry it.
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.S421;
@@ -109,14 +110,14 @@ public sealed class AreaFindingsTests(RestrictedAreasScenarioFixture fixture) : 
         }
     }
 
-    private async Task<Setup> Start(Route route)
+    private async Task<Setup> Start(Route route, IReadOnlyList<LoadedDataset>? datasets = null)
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         var routes = new RoutesService(new EncDotNet.S100.Viewer.Services.ClockViewTime(TimeProvider.System));
         route.SetDeparture(Departure);
         routes.Routes.Add(route);
         routes.Routes.SetActiveRoute(route);
-        var catalog = new PassageCheckFixture.FixedCatalog(fixture.Datasets);
+        var catalog = new PassageCheckFixture.FixedCatalog(datasets ?? fixture.Datasets);
         var check = new PassageCheckService(routes, catalog,
             checks: () => [new ChartCheck(), new AreaCheck(), new ClearanceCheck()], debounce: TimeSpan.Zero, post: new UiThread().Post, weather: new FixedWeatherLimits(), sources: PassageCheckFixture.NewSources(),
             warnings: null,
@@ -126,6 +127,24 @@ public sealed class AreaFindingsTests(RestrictedAreasScenarioFixture fixture) : 
         routes.IsCheckModeActive = true;
         await findings.WhenIdle();
         return new Setup(routes, route, check, findings, catalog);
+    }
+
+    [Theory]
+    [InlineData("S-57")]
+    [InlineData("S-401")]
+    public async Task An_area_names_its_cell_s_own_product(string spec)
+    {
+        // S-57 and S-401 cells are read as S-101 ones, under their own spec.
+        using var s = await Start(fixture.Import(), fixture.Datasets
+            .Select(d => d.Spec.Name == "S-101" ? d with { Spec = new SpecRef(spec, default) } : d)
+            .ToList());
+
+        Assert.StartsWith($"Leg 1 → 2 · {spec} restricted area · entry prohibited · ", s.Areas[0].Meta, StringComparison.Ordinal);
+        Assert.DoesNotContain(s.Areas, f => f.Meta.Contains("S-101", StringComparison.Ordinal));
+        Assert.Contains(s.Areas, f => f.Meta.Contains("S-122", StringComparison.Ordinal));
+
+        var mcp = CheckRouteResult.From(s.Check.Report!).Findings.Where(f => f.Details?.Area is not null).Select(f => f.Details!.Area!.Product);
+        Assert.Equal([spec, "S-122"], mcp.Distinct().Order(StringComparer.Ordinal).Reverse());
     }
 
     [Fact]
