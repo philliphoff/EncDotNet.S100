@@ -427,7 +427,7 @@ Text "188" vg=26 vgMore="21060" priority=24 text="9"
 Text "190" vg=26 vgMore="22010" priority=24 text="Flood Barrage Gate" vAlign="Top" offsetY=-3.51
 Text "192" vg=26 vgMore="22010" priority=24 text="Caisson" vAlign="Top" offsetY=-3.51
 Text "194" vg=26 vgMore="22010" priority=24 text="Lock Gate" vAlign="Top" offsetY=-3.51
-Text "194" vg=11 vgMore="22010" priority=24 text="H.clr op 25.0" offsetY=-7.02
+Text "194" vg=11 vgMore="22010" priority=24 text="H.clr op 25.0" vAlign="Top" offsetY=-7.02
 Text "196" vg=26 vgMore="22010" priority=24 text="Non-navigable Lock Gate" vAlign="Top" offsetY=-3.51
 Text "198" vg=26 vgMore="22010" priority=24 text="Sluice" vAlign="Top" offsetY=-3.51
 Text "200" vg=26 vgMore="22010" priority=24 text="Dyke Gate" vAlign="Top" offsetY=-3.51

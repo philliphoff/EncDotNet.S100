@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Three-digit soundings are readable again.** With the S-101 2.1.0 catalogue,
+  added in 0.32.0, soundings such as 10.3 m and 123 m were drawn with the first
+  digit on top of the second, so 10.3 could be read as 8.3. This affected S-101
+  and S-57 charts. `DrawingInstructionParser` now keeps `LocalOffset`,
+  `Rotation`, `ScaleFactor` and text alignment until a rule changes them, as
+  S-100 Part 9a §9a-11.2.2 requires. A few other symbols and labels that follow
+  an offset label in the same feature move with it.
 - **Check route covers the whole route in a large exchange set.** In an exchange
   set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
   only the cells the map had shown, so they could miss land, wrecks and shoals
