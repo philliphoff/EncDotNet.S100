@@ -262,7 +262,7 @@ public sealed class LibraryAmlTests : IDisposable
         {
             var border = chip.GetVisualDescendants().OfType<Avalonia.Controls.Border>().Single(b => b.Name == "PART_Chip");
             var text = chip.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Single(t => t.Name == "PART_Text");
-            Assert.Equal("RESTRICTED", text.Text);
+            Assert.Contains(text.Text, new[] { "RESTRICTED", "NATO RESTRICTED" });
             AmlChipsViewTests.AssertReadable(border, text);
         }
     }

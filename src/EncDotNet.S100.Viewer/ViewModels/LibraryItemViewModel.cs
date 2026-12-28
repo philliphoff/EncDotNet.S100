@@ -154,6 +154,16 @@ internal sealed class LibraryItemViewModel : ViewModelBase
     public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
 
     /// <summary>
+    /// Single secondary line shown on compact 2-line list rows: the human
+    /// <see cref="Subtitle"/> when present, otherwise <see cref="Summary"/>
+    /// (e.g., forecast run summary or unpacked package header).
+    /// </summary>
+    public string RowSecondaryText => HasSubtitle ? Subtitle! : Summary;
+
+    /// <summary>True when <see cref="RowSecondaryText"/> has text to display.</summary>
+    public bool HasRowSecondaryText => !string.IsNullOrWhiteSpace(RowSecondaryText);
+
+    /// <summary>
     /// True for a package not yet listed by its datasets (a community-list
     /// entry or a SECOM exchange set): one row that may hold several datasets.
     /// </summary>
@@ -480,6 +490,8 @@ internal sealed class LibraryItemViewModel : ViewModelBase
             return;
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(RowSecondaryText));
+        OnPropertyChanged(nameof(HasRowSecondaryText));
         OnPropertyChanged(nameof(Details));
     }
 
@@ -509,6 +521,8 @@ internal sealed class LibraryItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsWindowEnded));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(RowSecondaryText));
+        OnPropertyChanged(nameof(HasRowSecondaryText));
         OnPropertyChanged(nameof(Tags));
         OnPropertyChanged(nameof(PrimaryAvailability));
     }
@@ -675,11 +689,16 @@ internal sealed class LibraryItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(PrimaryStateText));
         OnPropertyChanged(nameof(Tags));
         if (QuietUpdates)
+        {
             OnPropertyChanged(nameof(Summary));
+            OnPropertyChanged(nameof(RowSecondaryText));
+            OnPropertyChanged(nameof(HasRowSecondaryText));
+        }
         if (IsForecast)
             RaiseForecast();
         OnPropertyChanged(nameof(CanLoadAfterDownload));
         OnPropertyChanged(nameof(LoadTooltip));
+        OnPropertyChanged(nameof(LoadActionText));
         RefreshDownload();
         OnPropertyChanged(nameof(CanLoad));
         OnPropertyChanged(nameof(CanDownload));
@@ -792,6 +811,9 @@ internal sealed class LibraryItemViewModel : ViewModelBase
 
     /// <summary>The Load button's tooltip: "Load after download" for an online dataset, else "Load".</summary>
     public string LoadTooltip => CanLoadAfterDownload ? Strings.Button_LoadAfterDownload : Strings.Button_Load;
+
+    /// <summary>Short label for the details header's primary action button ("Download &amp; load" or "Load").</summary>
+    public string LoadActionText => CanLoadAfterDownload ? Strings.Library_DownloadAndLoad : Strings.Button_Load;
 
     /// <summary>True when the item is online and can be downloaded and then loaded in one step.</summary>
     public bool CanLoadAfterDownload => !CanLoad && CanDownload;

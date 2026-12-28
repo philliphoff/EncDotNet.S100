@@ -379,6 +379,18 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     /// <summary>Of those, how many have an update available.</summary>
     public int UpdatesCount { get; private set; }
 
+    /// <summary>
+    /// True when the state segment strip (All / Local / Online / Updates) adds
+    /// value: hidden when every item belongs to a single bucket (e.g., a purely
+    /// local folder) unless the user is currently filtered to a non-All state.
+    /// </summary>
+    public bool ShowStateSegments =>
+        _stateFilter != LibraryStateFilter.All
+        || (AllCount > 0 && ((LocalCount > 0 ? 1 : 0) + (OnlineCount > 0 ? 1 : 0) + (UpdatesCount > 0 ? 1 : 0)) > 1);
+
+    /// <summary>True when the Updates segment should appear (only when updates exist or it is selected).</summary>
+    public bool ShowUpdatesSegment => UpdatesCount > 0 || _stateFilter == LibraryStateFilter.Updates;
+
     /// <summary>Whether the listed datasets' coverage is drawn on the map.</summary>
     public bool ShowCoverage
     {
@@ -410,8 +422,13 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     /// <summary>True while a bulk download runs (the bulk bar shows its progress and Cancel).</summary>
     public bool IsBulkDownloading => _downloader.Progress is not null;
 
-    /// <summary>True when there are listed datasets for the bulk bar to act on.</summary>
-    public bool HasBulkBar => _items.Count > 0 || IsBulkDownloading;
+    /// <summary>
+    /// True when the slim contextual bulk bar should appear: when datasets can
+    /// be downloaded or updated, a download is running, forecast runs have
+    /// expired, or the remote catalogue is offline. Hidden for purely local
+    /// sets with nothing to download.
+    /// </summary>
+    public bool HasBulkBar => IsBulkDownloading || HasDownloadable || IsCheckForRuns || IsBulkOffline;
 
     /// <summary>
     /// The bulk bar's first line: "6 to download · 16,4 MB" (or, while
@@ -1043,6 +1060,8 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
         OnPropertyChanged(nameof(LocalCount));
         OnPropertyChanged(nameof(OnlineCount));
         OnPropertyChanged(nameof(UpdatesCount));
+        OnPropertyChanged(nameof(ShowStateSegments));
+        OnPropertyChanged(nameof(ShowUpdatesSegment));
     }
 
 }

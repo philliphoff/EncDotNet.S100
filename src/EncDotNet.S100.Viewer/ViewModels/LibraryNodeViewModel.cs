@@ -178,6 +178,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
     {
         null => _collection.IsSession ? Icon.History : Icon.Library,
         LocalManifestSource => Icon.DocumentBulletList,
+        LiveFeedSource => Icon.Live,
         NoaaEncFeedSource or UsaceIencFeedSource or S100CatalogueFeedSource or S100ForecastFeedSource or SecomSource => Icon.Globe,
         WeatherFeedSource => Icon.WeatherPartlyCloudyDay,
         S128CatalogueSource => Icon.BookOpen,
