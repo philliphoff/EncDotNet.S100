@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keys="using:EncDotNet.S100.Viewer.ViewModels.Keys"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.RenameSystemDialogView"
+             x:DataType="keys:RenameSystemDialogViewModel"
+             Width="440">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="18,14,18,14" RowSpacing="12">
+        <TextBlock Text="{x:Static loc:Strings.Keys_RenameSystem_Title}" FontSize="14.5" FontWeight="SemiBold" />
+
+        <StackPanel Grid.Row="1">
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
+                <TextBlock Text="{x:Static loc:Strings.Keys_AddAuthority_Name}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBox Grid.Column="1" Text="{Binding Name}"
+                         AutomationProperties.AutomationId="RenameSystem.Name"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_AddAuthority_Name}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddSystem_Name_Help}"
+                         ToolTip.Tip="{x:Static loc:Strings.Keys_AddSystem_Name_Help}" />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="Outline" Content="{x:Static loc:Strings.Button_Cancel}" Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="RenameSystem.Cancel" />
+            <Button Classes="Primary" Content="{x:Static loc:Strings.Keys_RenameSystem_Save}" Command="{Binding SaveCommand}"
+                    IsEnabled="{Binding CanSave}" IsDefault="True"
+                    AutomationProperties.AutomationId="RenameSystem.Save" />
+        </StackPanel>
+    </Grid>
+</UserControl>

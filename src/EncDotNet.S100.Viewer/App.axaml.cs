@@ -286,6 +286,10 @@ public partial class App : Application
             .Register<Views.RouteImportErrorDialogView, ViewModels.RouteImportErrorDialogViewModel>()
             .Register<Views.AddAuthorityDialogView, ViewModels.Keys.AddAuthorityDialogViewModel>()
             .Register<Views.AddSchemeAdministratorDialogView, ViewModels.Keys.AddSchemeAdministratorDialogViewModel>()
+            .Register<Views.AddSystemDialogView, ViewModels.Keys.AddSystemDialogViewModel>()
+            .Register<Views.RenameSystemDialogView, ViewModels.Keys.RenameSystemDialogViewModel>()
+            .Register<Views.AddPermitDialogView, ViewModels.Keys.AddPermitDialogViewModel>()
+            .Register<Views.PermitDetailsDialogView, ViewModels.Keys.PermitDetailsDialogViewModel>()
             .Register<Views.CertificateDetailsDialogView, ViewModels.Keys.CertificateDetailsDialogViewModel>()
             .Register<Views.RemoveIdentityDialogView, ViewModels.Keys.RemoveIdentityDialogViewModel>();
 
@@ -1120,7 +1124,16 @@ public partial class App : Application
             sp.GetRequiredService<ViewModels.Keys.IKeysDialogs>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post,
-            sp.GetRequiredService<Services.SchemeAdministratorStore>()));
+            sp.GetRequiredService<Services.SchemeAdministratorStore>(),
+            new ViewModels.Keys.ProtectedDataTabViewModel(
+                sp.GetRequiredService<Services.ProtectedData.ProtectedDataKeyring>(),
+                sp.GetRequiredService<Services.ProtectedData.InstalledPermitStore>(),
+                sp.GetRequiredService<Services.SchemeAdministratorStore>(),
+                sp.GetRequiredService<ViewModels.Keys.IKeysDialogs>(),
+                sp.GetRequiredService<TimeProvider>(),
+                UiThread.Post,
+                // Through the navigator: a permit can be dropped on the map while Settings is closed.
+                () => sp.GetRequiredService<Services.Secom.KeysNavigator>().Open(ViewModels.Keys.KeysTab.SchemeAdministrators))));
         services.AddSingleton(sp =>
         {
             // SECOM services (issue #804): objects get bounds once downloaded.
@@ -1792,7 +1805,15 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.DynamicFeatureSourceRegistryAccessor>()));
         services.AddSingleton<IFeatureSearchService, FeatureSearchService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
-        services.AddSingleton<Services.ProtectedData.ProtectedDataKeyring>();
+        services.AddSingleton(sp => new Services.ProtectedData.InstalledPermitStore(
+            sp.GetRequiredService<ViewerSettings>(),
+            sp.GetRequiredService<Services.SchemeAdministratorStore>(),
+            sp.GetRequiredService<ViewerDataPaths>().PermitsDirectory));
+        services.AddSingleton(sp => new Services.ProtectedData.ProtectedDataKeyring(
+            sp.GetRequiredService<ViewerSettings>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
+            sp.GetRequiredService<Services.SchemeAdministratorStore>(),
+            sp.GetRequiredService<Services.ProtectedData.InstalledPermitStore>()));
         services.AddSingleton<IExchangeSetService, ExchangeSetService>();
 
         // The map's demand planner (map rendering slice 9): the map session

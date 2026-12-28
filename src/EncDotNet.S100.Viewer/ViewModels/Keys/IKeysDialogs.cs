@@ -12,6 +12,12 @@ internal interface IKeysDialogs
     /// <summary>Asks for a PEM certificate file; <see langword="null"/> when cancelled.</summary>
     Task<string?> PickAuthorityFileAsync();
 
+    /// <summary>Asks for a <c>PERMIT.XML</c> or <c>PERMIT.SIGN</c> file; <see langword="null"/> when cancelled.</summary>
+    Task<string?> PickPermitFileAsync();
+
+    /// <summary>Puts text on the clipboard.</summary>
+    void Copy(string text);
+
     /// <summary>Shows a dialog view model registered with the dialog manager (by its type, hence generic).</summary>
     void Show<T>(T dialog, double maxWidth)
         where T : class;

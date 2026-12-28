@@ -54,7 +54,8 @@ internal static class TestSettings
         new(new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json") });
 
     /// <summary>A reset workflow over recording fakes and an identity store on <paramref name="settings"/> (a temporary one when null).</summary>
-    public static ResetFakes Reset(ViewerSettings? settings, ISecomKeyStore? keys = null)
+    public static ResetFakes Reset(ViewerSettings? settings, ISecomKeyStore? keys = null,
+        EncDotNet.S100.Viewer.Services.ProtectedData.ProtectedDataKeyring? systems = null, EncDotNet.S100.Viewer.Services.ProtectedData.InstalledPermitStore? permits = null)
     {
         settings ??= new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json") };
         var trust = new SecomServerTrust(new SecomTrustAnchors([]), TimeProvider.System);
@@ -62,7 +63,7 @@ internal static class TestSettings
         var log = new List<string>();
         var maintenance = new FakeDataMaintenance(log);
         var control = new FakeApplicationControl(log);
-        return new ResetFakes(new ResetApplicationDataWorkflow(maintenance, control, identities), log);
+        return new ResetFakes(new ResetApplicationDataWorkflow(maintenance, control, identities, systems, permits), log);
     }
 
     /// <summary>The workflow and the calls its fakes saw, in order.</summary>

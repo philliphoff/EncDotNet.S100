@@ -121,6 +121,14 @@ if (!authentication.IsAuthenticated)
 - `NotSigned` means there's no `PERMIT.SIGN`: you passed `null` for its
   stream.
 
+`Verification.TrustedRoot` is the certificate from `TrustedRoots` that the data
+server's certificate chains to.
+
+If your application installs permits and authenticates them again on each use, set
+`TrustAnchorOptions.VerificationTime` to when the permit was installed.
+Otherwise the permit stops working when the data server's certificate expires.
+Take the time from your own records, never from the permit.
+
 When the permit is in the exchange set, beside `CATALOG.XML`,
 `PermitSignatureVerifier.AuthenticateExchangeSetAsync` finds `PERMIT.XML` and
 `PERMIT.SIGN` in an `IAssetSource` for you. It returns `null` when the exchange

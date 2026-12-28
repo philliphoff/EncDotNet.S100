@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Systems and permits in SoundCharts' settings.** **Settings** > **Keys &
+  certificates** > **Protected data** keeps the system IDs and permits that open
+  protected exchange sets, so a permit no longer has to be inside the exchange
+  set. A system ID is kept in the operating system's secret store. Permits are
+  checked when you add them and each time they're used, and the list says when
+  one is about to expire. In the libraries, `TrustAnchorOptions.VerificationTime`
+  checks certificates as of a given time, and
+  `PermitSignatureVerificationResult.TrustedRoot` is the root that a permit's
+  signer chains to. See
+  [Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets).
 - **SoundCharts says when the map isn't showing what happens now.** While the
   operational clock is moved, paused or at another speed, or an AIS, position or
   sonar source in use is simulated or a recording, every map shows **Not

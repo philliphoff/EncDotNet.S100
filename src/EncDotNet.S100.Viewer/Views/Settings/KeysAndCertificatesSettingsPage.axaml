@@ -8,7 +8,7 @@
 
     <!--
       Settings → Keys & certificates (#845): one page, three tabs (Identities,
-      Trusted authorities, System IDs). Each tab: an intro with its toolbar,
+      Trusted authorities, Scheme administrators, Protected data). Each tab: an intro with its toolbar,
       then an error banner (if any), the empty state or the row list, then a
       note. Private keys are never shown here: rows carry only what the
       certificate says and the reference id.
@@ -27,6 +27,10 @@
                                            IsVisible="{Binding ShowsAuthorityIcon}" />
                             <ic:FluentIcon Icon="Certificate" IconVariant="Regular" FontSize="15"
                                            IsVisible="{Binding IsSchemeAdministrator}" />
+                            <ic:FluentIcon Icon="Laptop" IconVariant="Regular" FontSize="15"
+                                           IsVisible="{Binding IsSystem}" />
+                            <ic:FluentIcon Icon="DocumentKey" IconVariant="Regular" FontSize="15"
+                                           IsVisible="{Binding IsPermit}" />
                         </Panel>
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="3">
@@ -561,36 +565,99 @@
                     </StackPanel>
                 </TabItem>
 
-                <!-- G: System IDs, layout only until Part 15 support -->
-                <TabItem AutomationProperties.AutomationId="Keys.Tab.SystemIds"
-                         AutomationProperties.Name="{x:Static loc:Strings.Keys_Tab_SystemIds}">
+                <!-- Protected data (#518): the systems and permits that open S-100 Part 15 protected datasets. -->
+                <TabItem AutomationProperties.AutomationId="Keys.Tab.ProtectedData"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_Tab_ProtectedData}"
+                         IsVisible="{Binding HasProtectedData}">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal" Spacing="7">
-                            <TextBlock Text="{x:Static loc:Strings.Keys_Tab_SystemIds}" />
-                            <TextBlock Classes="keysCount" Text="0" />
+                            <TextBlock Text="{x:Static loc:Strings.Keys_Tab_ProtectedData}" />
+                            <TextBlock Classes="keysCount" Classes.error="{Binding ProtectedData.HasError}" Text="{Binding ProtectedData.Count}" />
                         </StackPanel>
                     </TabItem.Header>
-                    <StackPanel Spacing="16">
-                        <TextBlock Classes="keysIntro" Text="{x:Static loc:Strings.Keys_SystemIds_Intro}" />
-                        <Panel>
-                            <Rectangle Classes="keysDashed" />
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Margin="18">
-                                <Border Classes="keysIconTile" Width="38" Height="38" CornerRadius="9" VerticalAlignment="Center">
-                                    <ic:FluentIcon Icon="Laptop" IconVariant="Regular" FontSize="18" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Static loc:Strings.Keys_SystemIds_EmptyTitle}" FontSize="13.5" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Static loc:Strings.Keys_SystemIds_EmptyBody}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
+                    <StackPanel Spacing="16" DataContext="{Binding ProtectedData}" x:DataType="keys:ProtectedDataTabViewModel">
+                        <TextBlock Classes="keysIntro" Text="{x:Static loc:Strings.Keys_ProtectedData_Intro}" HorizontalAlignment="Left" />
+
+                        <!-- No secret store: a system can only come from the environment. -->
+                        <Border IsVisible="{Binding HasNoStoreBanner}"
+                                BorderBrush="{DynamicResource WarningColor}" BorderThickness="1" CornerRadius="8" Padding="14,12"
+                                AutomationProperties.AutomationId="Keys.ProtectedData.NoStore">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="11">
+                                <ic:FluentIcon Icon="Warning" IconVariant="Regular" FontSize="16" VerticalAlignment="Top"
+                                               Classes="keysTone warning" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{x:Static loc:Strings.Keys_Systems_NoStoreTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Static loc:Strings.Keys_Systems_NoStoreBody}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Center"
-                                        Content="{x:Static loc:Strings.Keys_SystemIds_SetUp}"
-                                        IsEnabled="False"
-                                        ToolTip.Tip="{x:Static loc:Strings.Keys_SystemIds_SetUp_Help}"
-                                        ToolTip.ShowOnDisabled="True"
-                                        AutomationProperties.AutomationId="Keys.SystemIds.SetUp"
-                                        AutomationProperties.HelpText="{x:Static loc:Strings.Keys_SystemIds_SetUp_Help}" />
+                            </Grid>
+                        </Border>
+
+                        <Panel IsVisible="{Binding IsEmpty}">
+                            <Rectangle Classes="keysDashed" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="18">
+                                <Border Classes="keysIconTile" Width="38" Height="38" CornerRadius="9" VerticalAlignment="Top">
+                                    <ic:FluentIcon Icon="LockClosed" IconVariant="Regular" FontSize="18" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{x:Static loc:Strings.Keys_ProtectedData_EmptyTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{x:Static loc:Strings.Keys_ProtectedData_EmptyBody}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                                        <Button Classes="Primary"
+                                                Content="{x:Static loc:Strings.Keys_Systems_Add}"
+                                                Command="{Binding AddSystemCommand}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Keys_Systems_Add_Help}"
+                                                AutomationProperties.AutomationId="Keys.ProtectedData.EmptyAddSystem"
+                                                AutomationProperties.HelpText="{x:Static loc:Strings.Keys_Systems_Add_Help}" />
+                                        <Button Classes="Outline"
+                                                Content="{x:Static loc:Strings.Keys_Permits_Add}"
+                                                Command="{Binding AddPermitCommand}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Keys_Permits_Add_Help}"
+                                                AutomationProperties.AutomationId="Keys.ProtectedData.EmptyAddPermit"
+                                                AutomationProperties.HelpText="{x:Static loc:Strings.Keys_Permits_Add_Help}" />
+                                    </StackPanel>
+                                </StackPanel>
                             </Grid>
                         </Panel>
+
+                        <StackPanel Spacing="8" IsVisible="{Binding HasContent}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="{x:Static loc:Strings.Keys_Systems_Title}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           AutomationProperties.HeadingLevel="2" />
+                                <Button Grid.Column="1" Classes="Outline keysToolbar"
+                                        Content="{x:Static loc:Strings.Keys_Systems_Add}"
+                                        Command="{Binding AddSystemCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Keys_Systems_Add_Help}"
+                                        ToolTip.ShowOnDisabled="True"
+                                        AutomationProperties.AutomationId="Keys.ProtectedData.AddSystem"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Keys_Systems_Add_Help}" />
+                            </Grid>
+                            <Border Classes="keysList" IsVisible="{Binding HasSystemRows}">
+                                <ItemsControl ItemsSource="{Binding SystemRows}" ItemTemplate="{StaticResource KeysRowTemplate}"
+                                              AutomationProperties.AutomationId="Keys.ProtectedData.Systems" />
+                            </Border>
+                            <TextBlock Classes="keysNote" Text="{x:Static loc:Strings.Keys_Systems_None}" IsVisible="{Binding HasNoSystems}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="8" IsVisible="{Binding HasContent}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="{x:Static loc:Strings.Keys_Permits_Title}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           AutomationProperties.HeadingLevel="2" />
+                                <Button Grid.Column="1" Classes="Outline keysToolbar"
+                                        Content="{x:Static loc:Strings.Keys_Permits_Add}"
+                                        Command="{Binding AddPermitCommand}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Keys_Permits_Add_Help}"
+                                        ToolTip.ShowOnDisabled="True"
+                                        AutomationProperties.AutomationId="Keys.ProtectedData.AddPermit"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Keys_Permits_Add_Help}" />
+                            </Grid>
+                            <Border Classes="keysList" IsVisible="{Binding HasPermitRows}">
+                                <ItemsControl ItemsSource="{Binding PermitRows}" ItemTemplate="{StaticResource KeysRowTemplate}"
+                                              AutomationProperties.AutomationId="Keys.ProtectedData.Permits" />
+                            </Border>
+                            <TextBlock Classes="keysNote" Text="{x:Static loc:Strings.Keys_Permits_None}" IsVisible="{Binding HasNoPermits}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="keysNote" Text="{x:Static loc:Strings.Keys_ProtectedData_Note}" IsVisible="{Binding HasContent}" />
                     </StackPanel>
                 </TabItem>
             </TabControl>

@@ -55,6 +55,10 @@ internal interface IFileDialogService
     /// <summary>Opens a file picker for PEM certificates, e.g. a trust anchor (#845).</summary>
     Task<string?> OpenCertificateAsync(TopLevel? topLevel);
 
+    /// <summary>Opens a file picker for an S-100 Part 15 permit or its signature (#518).</summary>
+    /// <param name="topLevel">The window.</param>
+    Task<string?> OpenPermitAsync(TopLevel? topLevel) => Task.FromResult<string?>(null);
+
     /// <summary>Picks a route file for Import route… (#960), filtered to <paramref name="patterns"/>.</summary>
     Task<string?> OpenRouteAsync(TopLevel? topLevel, IReadOnlyList<string> patterns);
 

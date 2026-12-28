@@ -139,6 +139,11 @@ internal sealed class FakeKeysDialogs : IKeysDialogs
 
     public Task<string?> PickIdentityFileAsync() => Task.FromResult(IdentityFiles.Count > 0 ? IdentityFiles.Dequeue() : null);
     public Task<string?> PickAuthorityFileAsync() => Task.FromResult(AuthorityFiles.Count > 0 ? AuthorityFiles.Dequeue() : null);
+    public Queue<string?> PermitFiles { get; } = new();
+    public string? Copied { get; private set; }
+
+    public Task<string?> PickPermitFileAsync() => Task.FromResult(PermitFiles.Count > 0 ? PermitFiles.Dequeue() : null);
+    public void Copy(string text) => Copied = text;
     public void Show<T>(T dialog, double maxWidth)
         where T : class => Shown.Add(dialog);
     public void Close(object dialog) => Shown.Remove(dialog);

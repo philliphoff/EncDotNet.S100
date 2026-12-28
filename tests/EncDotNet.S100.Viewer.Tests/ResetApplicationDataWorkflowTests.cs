@@ -35,4 +35,23 @@ public sealed class ResetApplicationDataWorkflowTests : IDisposable
         Assert.Empty(_keys.Settings.SecomIdentities);
         Assert.Equal(0, _keys.Keys.Count);
     }
+
+    [Fact]
+    public async Task Resetting_all_removes_system_ids_and_permits()
+    {
+        using var data = new ProtectedDataTestSupport();
+        var secret = EncDotNet.S100.Datasets.Pipelines.SecretReference.NameOf(data.AddSystem().HardwareId)!;
+        await data.InstallAsync(await data.PermitAsync());
+        var reset = TestSettings.Reset(data.Keys.Settings, data.Keys.Keys, data.Keyring, data.Permits);
+
+        reset.Workflow.Run(ResetApplicationData.ClearCaches);
+
+        Assert.NotNull(data.Secrets.Read(secret));
+        Assert.Single(data.Permits.References);
+
+        reset.Workflow.Run(ResetApplicationData.ResetAll);
+
+        Assert.Null(data.Secrets.Read(secret));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(data.PermitsFolder));
+    }
 }
