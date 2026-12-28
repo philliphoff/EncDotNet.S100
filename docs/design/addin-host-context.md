@@ -99,6 +99,9 @@ that interval for each service.
 
 ### Depth values
 
+The host reads the charts at the points first, whatever the map shows, and
+`datasets_not_read` names those it couldn't read.
+
 `SampleDepth` returns every value it has at a point, not one depth, each with:
 
 - its source: a dataset and product, such as S-102 or an S-101 depth area,

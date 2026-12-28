@@ -88,23 +88,23 @@ internal sealed class FakeShoreWatch : IShoreWatch
         };
     }
 
-    public Task<WatchArea?> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default)
+    public Task<WatchAreaMade> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default)
     {
         Watched.Add((datasetId, featureId, featureType, limits));
         if (featureId == "7")
-            return Task.FromResult<WatchArea?>(Harbour);
+            return Task.FromResult(new WatchAreaMade(Harbour));
         if (featureId != "8")
-            return Task.FromResult<WatchArea?>(null);
+            return Task.FromResult(new WatchAreaMade(null));
         var area = new WatchArea($"area-{_next++}", "Anchorage A", [new GeoPosition(50.2, -1.0), new GeoPosition(50.2, -0.9), new GeoPosition(50.3, -0.9)])
         {
             Limits = WatchLimits.FromPreset(limits ?? WatchLimitsPreset.Standard),
             Source = new WatchFeatureLink(datasetId ?? "chart-1", featureId, featureType ?? "AnchorageArea"),
         };
         _areas.Add(area);
-        return Task.FromResult<WatchArea?>(area);
+        return Task.FromResult(new WatchAreaMade(area));
     }
 
-    public Task<WatchArea> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default)
+    public Task<WatchAreaMade> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default)
     {
         LastRing = ring;
         var area = new WatchArea($"area-{_next++}", name ?? "Watch area 2", ring)
@@ -112,7 +112,7 @@ internal sealed class FakeShoreWatch : IShoreWatch
             Limits = WatchLimits.FromPreset(limits ?? WatchLimitsPreset.Coastal),
         };
         _areas.Add(area);
-        return Task.FromResult(area);
+        return Task.FromResult(new WatchAreaMade(area));
     }
 
     public Task<ReportItem?> AnswerReportAsync(string itemId, ReportAnswer answer, CancellationToken ct = default)

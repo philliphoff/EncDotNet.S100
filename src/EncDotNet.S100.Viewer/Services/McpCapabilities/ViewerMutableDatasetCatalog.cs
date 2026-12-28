@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Geometry;
 
 namespace EncDotNet.S100.Viewer.Services.McpCapabilities;
 
@@ -21,7 +22,7 @@ namespace EncDotNet.S100.Viewer.Services.McpCapabilities;
 /// </para>
 /// <para>
 /// A large exchange set only registers its cells, which load as the map shows
-/// them (<see cref="LazyLoading.ExchangeSetLazyLoadCoordinator"/>). There is
+/// them or a tool needs them (<see cref="LazyLoading.ExchangeSetLazyLoadCoordinator"/>). There is
 /// nothing to wait for then: the outcome counts them as
 /// <see cref="DatasetLoadOutcome.Deferred"/>.
 /// </para>
@@ -74,6 +75,16 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
         add => _inner.Changed += value;
         remove => _inner.Changed -= value;
     }
+
+    /// <inheritdoc />
+    public Task<DatasetAreaRead> ReadAreaAsync(
+        IReadOnlyList<GeoBoundingBox> area,
+        IReadOnlyCollection<string>? products = null,
+        CancellationToken cancellationToken = default) =>
+        _inner.ReadAreaAsync(area, products, cancellationToken);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _inner.ListUnread(products);
 
     /// <inheritdoc />
     public async Task<DatasetLoadOutcome> LoadAsync(
@@ -139,7 +150,7 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
                 }
                 dispatched = dispatch.Dispatched;
                 deferred = dispatch.Deferred;
-                // Deferred cells load as the map shows them, maybe never, so
+                // Deferred cells load when something needs them, maybe never, so
                 // only the loads that were started are waited for.
                 timedOut = await WaitForQuiescenceAsync(
                     activity, dispatched - deferred, () => CountAdded(before), cancellationToken).ConfigureAwait(false);
@@ -178,15 +189,23 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
     private async Task<IReadOnlyList<RemovedDataset>> RemoveByIdAsync(string id)
     {
         using var _ = await _gateway.LockAsync().ConfigureAwait(false);
-        return await _gateway.RemoveAsync(id).ConfigureAwait(false);
+        var read = ReadIds();
+        return MarkUnread(await _gateway.RemoveAsync(id).ConfigureAwait(false), read);
     }
 
     private async Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync()
     {
         using var _ = await _gateway.LockAsync().ConfigureAwait(false);
-        var ids = _inner.Datasets.Select(d => d.Id.Value).ToHashSet(StringComparer.Ordinal);
-        return await _gateway.RemoveAllAsync(ids).ConfigureAwait(false);
+        var read = ReadIds();
+        return MarkUnread(await _gateway.RemoveAllAsync(read).ConfigureAwait(false), read);
     }
+
+    private HashSet<string> ReadIds() => _inner.Datasets.Select(d => d.Id.Value).ToHashSet(StringComparer.Ordinal);
+
+    // The catalog says what was read, not the entry's own deferred state: a cell
+    // that was read and then unloaded is deferred again but stays in the catalog.
+    private static IReadOnlyList<RemovedDataset> MarkUnread(IReadOnlyList<RemovedDataset> removed, HashSet<string> read) =>
+        [.. removed.Select(d => d with { Deferred = !read.Contains(d.Id) })];
 
     private int CountAdded(HashSet<string> before)
         => _inner.Datasets.Count(d => !before.Contains(d.Id.Value));

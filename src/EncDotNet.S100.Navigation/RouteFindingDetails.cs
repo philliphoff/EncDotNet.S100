@@ -490,6 +490,16 @@ public sealed class AreaKindOffDetails : RouteFindingDetails
 }
 
 /// <summary>
+/// Datasets on the route that the host couldn't read
+/// (<see cref="RouteFindingCodes.DatasetsNotRead"/>): what they chart isn't checked.
+/// </summary>
+public sealed class UnreadDatasetsDetails : RouteFindingDetails
+{
+    /// <summary>The datasets' names (<see cref="RouteCheckSettings.UnreadDatasets"/>).</summary>
+    public required IReadOnlyList<string> Datasets { get; init; }
+}
+
+/// <summary>
 /// A finding of the weather check: a stretch where wind or waves are above
 /// the limit at the ETA (<see cref="RouteFindingCodes.WindAboveLimit"/>,
 /// <see cref="RouteFindingCodes.WavesAboveLimit"/>), or a stretch the

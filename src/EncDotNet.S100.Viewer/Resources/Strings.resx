@@ -8148,6 +8148,10 @@
     <value>Checking the passage…</value>
     <comment>Progress text while the route check runs. "Passage" is the planned voyage along the route.</comment>
   </data>
+  <data name="Check_ReadingCharts" xml:space="preserve">
+    <value>Reading the charts on the route…</value>
+    <comment>Progress text before the route check runs, while charts the map hasn't shown yet are read from disk.</comment>
+  </data>
   <data name="Check_ErrorFormat" xml:space="preserve">
     <value>Couldn't check the passage: {0}</value>
     <comment>Safety: Shown when the route check failed and there is no result. {0}: the error message, which may be in English.</comment>
@@ -8230,6 +8234,14 @@
   <data name="RouteCheck_OutsideChartCoverage" xml:space="preserve">
     <value>Leaves chart coverage</value>
     <comment>Safety: Title of a finding: part of the route has no loaded chart, so it isn't checked. The route is the subject.</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_one" xml:space="preserve">
+    <value>{0} dataset on the route wasn't read</value>
+    <comment>Safety: Title of a finding: charts or other data files that cover the route are open but couldn't be read, so what they show isn't checked. {0}: how many.</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_other" xml:space="preserve">
+    <value>{0} datasets on the route weren't read</value>
+    <comment>Safety: Title of a finding: charts or other data files that cover the route are open but couldn't be read, so what they show isn't checked. {0}: how many.</comment>
   </data>
   <data name="RouteCheck_LengthFormat" xml:space="preserve">
     <value>{0:0.00} NM</value>
@@ -17719,6 +17731,14 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
     <value>No depth on part of the line. A stretch stops there.</value>
     <comment>Safety: Note on the Cross section tab. "A stretch" is a deep enough part of the line; its width is counted only up to where depths are missing.</comment>
+  </data>
+  <data name="CrossSection_NoteNotRead_one" xml:space="preserve">
+    <value>{0} dataset on the line wasn't read, so the section doesn't show it.</value>
+    <comment>Safety: Note on the Cross section tab: a chart or other data file that covers the line is open but couldn't be read. "It" is that dataset. {0}: how many.</comment>
+  </data>
+  <data name="CrossSection_NoteNotRead_other" xml:space="preserve">
+    <value>{0} datasets on the line weren't read, so the section doesn't show them.</value>
+    <comment>Safety: Note on the Cross section tab: charts or other data files that cover the line are open but couldn't be read. "Them" is those datasets. {0}: how many.</comment>
   </data>
   <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
     <value>No charted depth along the line. Load an S-102 or S-101 dataset that covers it.</value>

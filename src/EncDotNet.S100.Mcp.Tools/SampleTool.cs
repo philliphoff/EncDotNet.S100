@@ -124,7 +124,12 @@ public sealed record ChartedDepthSampleResult(
     [property: Description("Charted depth plus the water level, in metres, where the water level applies; null otherwise.")] double? AvailableDepthMeters = null,
     [property: Description("With minDepthMeters: whether the point is navigable (deep enough, charted, no danger, and with the clearance asked for); null without minDepthMeters.")] bool? Navigable = null,
     [property: Description("Why the point isn't navigable: \"land\", \"uncharted\", \"shoal\" (shallower than minDepthMeters), \"hazard\" (a danger in the cell), \"no_depth\" (charted water with no depth) or \"too_close\" (nearer than clearanceMeters to any of those).")] string? NotNavigableReason = null,
-    [property: Description("When the point isn't navigable: the nearest point that is, within searchRadiusMeters, or a 'reason' when none is.")] NearestNavigablePoint? NearestNavigable = null);
+    [property: Description("When the point isn't navigable: the nearest point that is, within searchRadiusMeters, or a 'reason' when none is.")] NearestNavigablePoint? NearestNavigable = null)
+{
+    /// <summary>Datasets at the point (or within searchRadiusMeters) the host has open but couldn't read, one of which may chart it differently; <c>null</c> when there are none.</summary>
+    [Description("Datasets at the point (or within searchRadiusMeters) the host has open but couldn't read, one of which may chart it differently; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>The nearest navigable point to a sample that isn't navigable (#1559).</summary>
 /// <param name="Latitude">Its latitude, or <c>null</c> when none was found.</param>
@@ -204,7 +209,12 @@ public sealed record SampleProfileResult(
     [property: Description("The quantity sampled: \"depth\", \"water_level\", \"current\" or \"weather\"; null for a product sampled as it is.")] string? Quantity,
     [property: Description("The pinned spec, or null.")] SpecRef? Spec,
     [property: Description("The samples in order along the polyline. A sample with no value carries an 'error' and the rest are still usable.")] IReadOnlyList<SampleProfileEntry> Samples,
-    [property: Description("For depth, the shoalest sample (lowest available depth with a time, else lowest charted depth); null otherwise.")] SampleProfileShoalest? Shoalest = null);
+    [property: Description("For depth, the shoalest sample (lowest available depth with a time, else lowest charted depth); null otherwise.")] SampleProfileShoalest? Shoalest = null)
+{
+    /// <summary>Datasets on the polyline the host has open but couldn't read, one of which may have a value where a sample has none; <c>null</c> when there are none.</summary>
+    [Description("Datasets on the polyline the host has open but couldn't read, one of which may have a value where a sample has none; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>One sample along a polyline.</summary>
 /// <param name="Index">The sample's index in <see cref="SampleProfileResult.Samples"/>.</param>
@@ -269,6 +279,9 @@ public sealed class SampleTool
 
     /// <summary>The most samples one polyline request returns.</summary>
     public const int MaxProfileSamples = 2000;
+
+    // Where a charted depth comes from.
+    private static readonly string[] DepthProducts = ["S-102", .. CatalogAreaReader.ChartProducts];
 
     private static readonly string[] WeatherSpecs = [SpecName.Grib2, SpecName.NetCdf];
 
@@ -336,12 +349,13 @@ public sealed class SampleTool
         }
 
         request = followed;
+        var unread = await ReadAreaAsync(request, quantity, cancellationToken).ConfigureAwait(false);
         if (request.Polyline is { } polyline)
         {
             var profile = await ProfileAsync(request, quantity, polyline, cancellationToken).ConfigureAwait(false);
             return profile.TryGetValue(out var value)
-                ? ToolResult<SampleOutput>.Ok(new SampleOutput(null, null, value))
-                : ToolResult<SampleOutput>.Err(Error(profile));
+                ? ToolResult<SampleOutput>.Ok(new SampleOutput(null, null, value! with { DatasetsNotRead = unread }))
+                : ToolResult<SampleOutput>.Err(Error(profile) with { DatasetsNotRead = unread });
         }
 
         var latitude = request.Latitude!.Value;
@@ -354,13 +368,43 @@ public sealed class SampleTool
                 charted = await Task.Run(() => WithNavigability(charted, request, cancellationToken), cancellationToken).ConfigureAwait(false);
             }
 
-            return ToolResult<SampleOutput>.Ok(new SampleOutput(null, charted, null));
+            return ToolResult<SampleOutput>.Ok(new SampleOutput(null, charted with { DatasetsNotRead = unread }, null));
         }
 
         var coverage = await SampleCoverageAsync(request, quantity, latitude, longitude, cancellationToken).ConfigureAwait(false);
         return coverage.TryGetValue(out var sample)
-            ? ToolResult<SampleOutput>.Ok(new SampleOutput(sample, null, null))
-            : ToolResult<SampleOutput>.Err(Error(coverage));
+            ? ToolResult<SampleOutput>.Ok(new SampleOutput(sample! with { DatasetsNotRead = unread }, null, null))
+            : ToolResult<SampleOutput>.Err(Error(coverage) with { DatasetsNotRead = unread });
+    }
+
+    // Reads what the request samples: the host may not have read it yet. A
+    // level or current also takes the stations round the point, and the charts
+    // between, out to where the nearest station out of reach is measured.
+    private async Task<UnreadDatasets?> ReadAreaAsync(SampleRequest request, SampleQuantity quantity, CancellationToken cancellationToken)
+    {
+        var isCharted = quantity == SampleQuantity.Depth && !IsS102(request.Spec);
+        var around = CatalogAreaReader.MarginMeters
+            + (request.MinDepthMeters is null ? 0
+                : (request.SearchRadiusMeters ?? NavigableSnap.DefaultSearchRadiusMeters) * 1.05 + (request.ClearanceMeters ?? 0));
+        var area = request.Polyline is { } polyline
+            ? RouteReadArea.Of([new PassageLeg { Points = [.. polyline.Vertices.Select(v => new GeoPosition(v.Latitude, v.Longitude))] }])
+            : [GeoBoundingBox.Around(new GeoPoint(request.Latitude!.Value, request.Longitude!.Value), around)];
+
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadAsync(
+            area,
+            isCharted ? DepthProducts : [.. SpecsFor(request, quantity).Select(s => s.Name)],
+            cancellationToken).ConfigureAwait(false);
+        if (isCharted ? request.Time is not null || request.Times is not null : quantity is SampleQuantity.WaterLevel or SampleQuantity.Current)
+        {
+            await reader.ReadStationsAsync(
+                area,
+                isCharted ? _sources.Options.MaxStationDistanceMeters : StationReach.MeasureMeters,
+                _sources.TidePredictions is not null,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return UnreadDatasets.From(reader.Unread);
     }
 
     /// <summary>

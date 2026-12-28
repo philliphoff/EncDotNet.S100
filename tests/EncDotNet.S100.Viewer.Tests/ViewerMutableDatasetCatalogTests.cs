@@ -196,11 +196,12 @@ public class ViewerMutableDatasetCatalogTests
         var gateway = new FakeDatasetLoadGateway
         {
             OnRemove = id => Task.FromResult(catalog.Remove(id)),
-            Deferred = [new RemovedDataset("c", "S-57", Deferred: true)],
+            Deferred = [new RemovedDataset("c", "S-57")],
         };
         var sut = Make(catalog, gateway);
 
-        Assert.Equal(["a.000", "b.h5", "c"], sut.RemoveAll().Select(d => d.Id));
+        // Only "c" isn't in the catalog, so only it counts as not read.
+        Assert.Equal([("a.000", false), ("b.h5", false), ("c", true)], sut.RemoveAll().Select(d => (d.Id, d.Deferred)));
         Assert.Empty(catalog.Datasets);
     }
 

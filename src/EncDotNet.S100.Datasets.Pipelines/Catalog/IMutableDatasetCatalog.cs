@@ -89,7 +89,7 @@ public sealed record RemovedDataset(
 /// <param name="Deferred">
 /// The number of datasets the host has opened but not read yet: it reads each
 /// one, and adds it to the catalog, when it's needed (the viewer reads the cells
-/// of a large exchange set as the map shows them). An outcome with an empty
+/// of a large exchange set as the map shows them or a query needs them). An outcome with an empty
 /// <paramref name="Added"/> and a non-zero count is a success.
 /// </param>
 public sealed record DatasetLoadOutcome(

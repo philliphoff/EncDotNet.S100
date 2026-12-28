@@ -136,8 +136,8 @@ public sealed class OpenDatasetTool
 
     /// <summary>The <see cref="OpenDatasetResult.Note"/> of an open that deferred datasets.</summary>
     private const string DeferredNote =
-        "The set is open, but its deferred datasets are read on demand, when the map shows their area at a "
-        + "suitable scale. Move there with set_viewport and call await_settled; list_datasets then lists them.";
+        "The set is open, but its deferred datasets are read on demand: when a tool that takes an area, position or "
+        + "route needs them, or when the map shows their area at a suitable scale (set_viewport, then await_settled).";
 
     /// <summary>The most problems quoted in a <see cref="DatasetLoadFailed"/> reason.</summary>
     private const int MaxQuotedProblems = 5;

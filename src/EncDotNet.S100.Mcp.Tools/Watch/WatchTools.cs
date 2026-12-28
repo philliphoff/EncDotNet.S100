@@ -76,16 +76,16 @@ public sealed class AddWatchAreaTool(IShoreWatch watch)
         if (hasFeature)
         {
             var id = featureId!.Trim();
-            var area = await _watch.WatchFeatureAsync(
+            var made = await _watch.WatchFeatureAsync(
                 string.IsNullOrWhiteSpace(datasetId) ? null : datasetId.Trim(),
                 id,
                 string.IsNullOrWhiteSpace(featureType) ? null : featureType.Trim(),
                 preset,
                 ct).ConfigureAwait(false);
-            if (area is null)
-                return Err(new WatchFeatureNotFound(id));
+            if (made.Area is not { } area)
+                return Err(new WatchFeatureNotFound(id) { DatasetsNotRead = made.DatasetsNotRead });
             var after = _watch.Read();
-            return Ok(before.Areas.Find(area.Id) is null, area, after.MySectors);
+            return Ok(before.Areas.Find(area.Id) is null, area, after.MySectors, made.DatasetsNotRead);
         }
 
         var ring = polygon!;
@@ -96,7 +96,7 @@ public sealed class AddWatchAreaTool(IShoreWatch watch)
         if (ring.Any(p => p.Latitude is < -90 or > 90 || p.Longitude is < -180 or > 180))
             return Err(new InvalidArgument("polygon", "has a corner outside -90..90 latitude or -180..180 longitude"));
 
-        WatchArea added;
+        WatchAreaMade added;
         try
         {
             added = await _watch.AddAreaAsync(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), ring, preset, ct).ConfigureAwait(false);
@@ -106,11 +106,13 @@ public sealed class AddWatchAreaTool(IShoreWatch watch)
             return Err(new InvalidArgument("polygon", ex.Message));
         }
 
-        return Ok(true, added, _watch.Read().MySectors);
+        return added.Area is { } drawn
+            ? Ok(true, drawn, _watch.Read().MySectors, added.DatasetsNotRead)
+            : throw new InvalidOperationException("The host made no area.");
     }
 
-    private static ToolResult<AddWatchAreaResult> Ok(bool added, WatchArea area, WatchSectorSelection mine) =>
-        ToolResult<AddWatchAreaResult>.Ok(new AddWatchAreaResult(added, WatchDtos.Area(area, mine, includeGeometry: true)));
+    private static ToolResult<AddWatchAreaResult> Ok(bool added, WatchArea area, WatchSectorSelection mine, UnreadDatasets? unread) =>
+        ToolResult<AddWatchAreaResult>.Ok(new AddWatchAreaResult(added, WatchDtos.Area(area, mine, includeGeometry: true), unread));
 
     private static ToolResult<AddWatchAreaResult> Err(ToolError error) => ToolResult<AddWatchAreaResult>.Err(error);
 }

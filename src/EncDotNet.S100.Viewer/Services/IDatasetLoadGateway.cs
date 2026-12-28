@@ -84,7 +84,8 @@ internal interface IDatasetLoadGateway
     /// <paramref name="datasetId"/>, on the UI thread, whether or not it has
     /// been read.
     /// </summary>
-    /// <returns>The entries removed; empty when the id is unknown.</returns>
+    /// <returns>The entries removed; empty when the id is unknown. The gateway
+    /// doesn't know which the catalog has read, so none is marked deferred.</returns>
     Task<IReadOnlyList<RemovedDataset>> RemoveAsync(string datasetId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -92,7 +93,7 @@ internal interface IDatasetLoadGateway
     /// and every deferred cell (<see cref="ViewModels.DatasetEntry.IsDeferred"/>),
     /// on the UI thread.
     /// </summary>
-    /// <returns>The entries removed.</returns>
+    /// <returns>The entries removed, as <see cref="RemoveAsync"/> returns them.</returns>
     Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync(
         IReadOnlySet<string> datasetIds, CancellationToken cancellationToken = default);
 

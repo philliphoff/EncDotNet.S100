@@ -2013,6 +2013,7 @@ internal static partial class Strings
     public static string Check_FooterFormat => Get(nameof(Check_FooterFormat));
     public static string Check_FooterNoData => Get(nameof(Check_FooterNoData));
     public static string Check_Computing => Get(nameof(Check_Computing));
+    public static string Check_ReadingCharts => Get(nameof(Check_ReadingCharts));
     public static string Check_AddDraft => Get(nameof(Check_AddDraft));
     public static string Check_AddAirDraft => Get(nameof(Check_AddAirDraft));
     public static string Check_AddSpeedForSpans => Get(nameof(Check_AddSpeedForSpans));
@@ -2055,6 +2056,7 @@ internal static partial class Strings
     public static string RouteCheck_CrossesDrying => Get(nameof(RouteCheck_CrossesDrying));
     public static string RouteCheck_DryingInCorridor => Get(nameof(RouteCheck_DryingInCorridor));
     public static string RouteCheck_OutsideChartCoverage => Get(nameof(RouteCheck_OutsideChartCoverage));
+    public static PluralText RouteCheck_DatasetsNotRead => Plural(nameof(RouteCheck_DatasetsNotRead));
     public static string RouteCheck_LengthFormat => Get(nameof(RouteCheck_LengthFormat));
     public static string RouteCheck_DangerInCorridorFormat => Get(nameof(RouteCheck_DangerInCorridorFormat));
     public static string RouteCheck_DangerNearRouteFormat => Get(nameof(RouteCheck_DangerNearRouteFormat));

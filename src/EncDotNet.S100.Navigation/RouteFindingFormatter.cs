@@ -87,6 +87,7 @@ public class RouteFindingFormatter
             RouteFindingCategory.Area when finding.Details is AreaKindOffDetails => AreaKindOff,
             RouteFindingCategory.Warning when finding.Details is WarningDetails warning => WarningTitle(finding, warning),
             RouteFindingCategory.Clearance or RouteFindingCategory.Confidence => ClearanceTitle(finding),
+            RouteFindingCategory.Data when finding.Details is UnreadDatasetsDetails unread => DatasetsNotRead(unread.Datasets.Count),
             RouteFindingCategory.Data when finding.Code != RouteFindingCodes.OutsideChartCoverage => ClearanceTitle(finding),
             RouteFindingCategory.Weather when finding.Details is WeatherDetails weather => WeatherTitle(finding, weather),
             RouteFindingCategory.Weather when finding.Details is TropicalCycloneDetails cyclone => CycloneTitle(cyclone),
@@ -106,6 +107,7 @@ public class RouteFindingFormatter
             RouteFindingCategory.Area when finding.Details is AreaKindOffDetails off => AreaKindOffMeta(finding, off),
             RouteFindingCategory.Warning when finding.Details is WarningDetails warning => WarningMeta(warning),
             RouteFindingCategory.Clearance or RouteFindingCategory.Confidence => ClearanceMeta(finding),
+            RouteFindingCategory.Data when finding.Details is UnreadDatasetsDetails unread => DatasetsNotReadMeta(unread),
             RouteFindingCategory.Data when finding.Code != RouteFindingCodes.OutsideChartCoverage => ClearanceMeta(finding),
             RouteFindingCategory.Weather when finding.Details is WeatherDetails weather => WeatherMeta(weather),
             RouteFindingCategory.Weather when finding.Details is TropicalCycloneDetails cyclone => CycloneMeta(cyclone),
@@ -197,6 +199,29 @@ public class RouteFindingFormatter
 
     /// <summary>The title of <see cref="RouteFindingCodes.OutsideChartCoverage"/>.</summary>
     protected virtual string OutsideChartCoverage => "Leaves chart coverage";
+
+    /// <summary>The title of <see cref="RouteFindingCodes.DatasetsNotRead"/>.</summary>
+    /// <param name="count">How many datasets.</param>
+    /// <returns>The title.</returns>
+    protected virtual string DatasetsNotRead(int count) => count == 1
+        ? Format("{0} dataset on the route wasn't read", count)
+        : Format("{0} datasets on the route weren't read", count);
+
+    /// <summary>How many more datasets there are than <see cref="DatasetsNotReadMeta"/> names ({0}).</summary>
+    protected virtual string MoreDatasetsFormat => "and {0} more";
+
+    /// <summary>The meta line of <see cref="RouteFindingCodes.DatasetsNotRead"/>: the first few datasets' names.</summary>
+    /// <param name="unread">The details.</param>
+    /// <returns>The meta line.</returns>
+    protected virtual string DatasetsNotReadMeta(UnreadDatasetsDetails unread)
+    {
+        ArgumentNullException.ThrowIfNull(unread);
+        const int named = 3;
+        var names = string.Join(ListSeparator, unread.Datasets.Take(named));
+        return unread.Datasets.Count > named
+            ? names + Separator + Format(MoreDatasetsFormat, unread.Datasets.Count - named)
+            : names;
+    }
 
     /// <summary>The title of <see cref="RouteFindingCodes.DangerInCorridor"/>: the danger's kind ({0}, such as <see cref="Wreck"/>).</summary>
     protected virtual string DangerInCorridorFormat => "{0} in the corridor";

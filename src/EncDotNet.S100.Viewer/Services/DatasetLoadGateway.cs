@@ -142,8 +142,7 @@ internal sealed class DatasetLoadGateway : IDatasetLoadGateway
         await _dispatcher(() =>
         {
             var entries = _datasets.Entries.Where(matches).ToList();
-            // Read before removing: closing an entry changes its state.
-            removed = [.. entries.Select(e => new RemovedDataset(e.DisplayName, e.ProductSpec, e.IsDeferred))];
+            removed = [.. entries.Select(e => new RemovedDataset(e.DisplayName, e.ProductSpec))];
 
             // Closing also stops the lazy loader from reading a cell when the
             // map next shows it. It removes the deferred cells completely.

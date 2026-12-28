@@ -4,6 +4,7 @@ using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
+using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Services;
@@ -36,8 +37,8 @@ public sealed class ViewerEnvironmentAndViewHostSourceTests
         var sonar = new HostDepthValue(new ChartedDepth(14, ChartedDepthKind.LiveSonar)) { SonarMode = HostSonarMode.Simulated };
         var source = new ViewerEnvironmentHostSource(catalog, new RouteCheckSourceCache(new ProjNetCrsTransformFactory()), _ => sonar);
 
-        var samples = await source.SampleDepthAsync(
-            [new GeoPosition(0, 0.05), new GeoPosition(5, 5)], DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken);
+        var samples = (await source.SampleDepthAsync(
+            [new GeoPosition(0, 0.05), new GeoPosition(5, 5)], DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken)).Samples;
 
         var inside = samples[0];
         Assert.Equal(WaterMaskClass.Water, inside.WaterMask);
@@ -58,9 +59,21 @@ public sealed class ViewerEnvironmentAndViewHostSourceTests
         var source = new ViewerEnvironmentHostSource(
             new Catalog([Cell("US5", 12_000, HarbourBox, 15)]), new RouteCheckSourceCache(new ProjNetCrsTransformFactory()), null);
 
-        var sample = Assert.Single(await source.SampleDepthAsync([new GeoPosition(0, 0.05)], null, TestContext.Current.CancellationToken));
+        var sample = Assert.Single((await source.SampleDepthAsync([new GeoPosition(0, 0.05)], null, TestContext.Current.CancellationToken)).Samples);
 
         Assert.Null(Assert.Single(sample.Values).WaterLevel);
+    }
+
+    [Fact]
+    public async Task Sample_depth_reads_the_charts_no_map_has_shown_and_names_those_it_cannot()
+    {
+        var catalog = new LazyDatasetCatalog([Cell("US4", 45_000, CoastalBox, 0), Cell("US5", 12_000, HarbourBox, 15)], unreadable: ["US4"]);
+        var source = new ViewerEnvironmentHostSource(catalog, new RouteCheckSourceCache(new ProjNetCrsTransformFactory()), null);
+
+        var answer = await source.SampleDepthAsync([new GeoPosition(0, 0.05)], null, TestContext.Current.CancellationToken);
+
+        Assert.Equal("US5", Assert.Single(Assert.Single(answer.Samples).Values).Depth.DatasetId);
+        Assert.Equal(["US4"], answer.DatasetsNotRead);
     }
 
     [Fact]
