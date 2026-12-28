@@ -45,30 +45,30 @@ public sealed class AisInputTextTests
     [Fact]
     public void States_say_their_rate_age_countdown_and_attempts()
     {
-        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1840), AisInputText.State(Input(AisInputState.Receiving, rate: 1840), Now));
-        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1), AisInputText.State(Input(AisInputState.Receiving, rate: 1), Now));
+        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1840), AisInputText.State(Input(AisInputState.Receiving, rate: 1840), Now, Now));
+        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1), AisInputText.State(Input(AisInputState.Receiving, rate: 1), Now, Now));
         Assert.Equal(
             Format(Strings.AisInputs_State_QuietFormat, SourceStatus.Age(TimeSpan.FromMinutes(6))),
-            AisInputText.State(Input(AisInputState.Quiet, lastMessageAgo: TimeSpan.FromMinutes(6)), Now));
+            AisInputText.State(Input(AisInputState.Quiet, lastMessageAgo: TimeSpan.FromMinutes(6)), Now, Now));
         Assert.Equal(
             Format(Strings.AisInputs_State_QuietFormat, Format(Strings.AisInputs_Seconds, 20)),
-            AisInputText.State(Input(AisInputState.Quiet), Now));
+            AisInputText.State(Input(AisInputState.Quiet), Now, Now));
 
         var retry = new AisConnectionStatus { State = AisConnectionState.WaitingToRetry, RetryAt = Now + TimeSpan.FromSeconds(11.2), Error = "x" };
         Assert.Equal(
             Format(Strings.AisInputs_State_RetryingFormat, Format(Strings.AisInputs_Seconds, 12)),
-            AisInputText.State(Input(AisInputState.Retrying, link: retry), Now));
-        Assert.Equal(Strings.AisInputs_State_RetryingNow, AisInputText.State(Input(AisInputState.Retrying, link: retry), Now + TimeSpan.FromSeconds(12)));
+            AisInputText.State(Input(AisInputState.Retrying, link: retry), Now, Now));
+        Assert.Equal(Strings.AisInputs_State_RetryingNow, AisInputText.State(Input(AisInputState.Retrying, link: retry), Now, Now + TimeSpan.FromSeconds(12)));
 
         var restarts = new AisConnectionStatus { State = AisConnectionState.Restarting, RestartAttempt = 2, MaxRestartAttempts = 5 };
-        Assert.Equal(Format(Strings.AisInputs_State_RestartingFormat, 2, 5), AisInputText.State(Input(AisInputState.Restarting, link: restarts), Now));
+        Assert.Equal(Format(Strings.AisInputs_State_RestartingFormat, 2, 5), AisInputText.State(Input(AisInputState.Restarting, link: restarts), Now, Now));
         Assert.Equal(
             Strings.AisInputs_State_StoppedAfterRestarts.Format(5),
-            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 5 }), Now));
+            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 5 }), Now, Now));
         Assert.Equal(
             Strings.AisInputs_State_Stopped,
-            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 0 }), Now));
-        Assert.Equal(Format(Strings.AisInputs_State_WaitingForZoomFormat, 50), AisInputText.State(Input(AisInputState.WaitingForZoom, AisInputKind.AisStream), Now));
+            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 0 }), Now, Now));
+        Assert.Equal(Format(Strings.AisInputs_State_WaitingForZoomFormat, 50), AisInputText.State(Input(AisInputState.WaitingForZoom, AisInputKind.AisStream), Now, Now));
     }
 
     [Fact]

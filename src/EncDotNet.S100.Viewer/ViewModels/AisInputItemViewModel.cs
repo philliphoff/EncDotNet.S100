@@ -19,13 +19,15 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     /// <summary>Creates the row.</summary>
     /// <param name="input">The input.</param>
-    /// <param name="now">The current time.</param>
+    /// <param name="now">The operational time.</param>
+    /// <param name="realNow">The real time, which reconnecting follows.</param>
     /// <param name="timeFormat">How times are shown.</param>
     /// <param name="setOn">Switches an input on or off by id.</param>
     /// <param name="review">Opens the add-in review dialog when toggling an unapproved add-in on.</param>
     public AisInputItemViewModel(
         AisInput input,
         DateTimeOffset now,
+        DateTimeOffset realNow,
         TimeFormat timeFormat,
         Action<string, bool> setOn,
         Action<AisInput>? review = null)
@@ -35,7 +37,7 @@ internal sealed class AisInputItemViewModel : ViewModelBase
         _input = input;
         _setOn = setOn;
         _review = review;
-        _stateText = AisInputText.State(input, now);
+        _stateText = AisInputText.State(input, now, realNow);
         _lastMessage = LastMessageText(input, now, timeFormat);
     }
 
@@ -219,14 +221,15 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     /// <summary>Shows the input as it is now.</summary>
     /// <param name="input">The input.</param>
-    /// <param name="now">The current time.</param>
+    /// <param name="now">The operational time.</param>
+    /// <param name="realNow">The real time, which reconnecting follows.</param>
     /// <param name="timeFormat">How times are shown.</param>
-    public void Update(AisInput input, DateTimeOffset now, TimeFormat timeFormat)
+    public void Update(AisInput input, DateTimeOffset now, DateTimeOffset realNow, TimeFormat timeFormat)
     {
         ArgumentNullException.ThrowIfNull(input);
         var changed = !Equals(input, _input);
         _input = input;
-        StateText = AisInputText.State(input, now);
+        StateText = AisInputText.State(input, now, realNow);
         LastMessage = LastMessageText(input, now, timeFormat);
         if (changed)
         {

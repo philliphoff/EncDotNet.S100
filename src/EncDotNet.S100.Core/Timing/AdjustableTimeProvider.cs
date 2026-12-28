@@ -66,6 +66,9 @@ public sealed class AdjustableTimeProvider : TimeProvider
     /// <summary>Raised after the clock was adjusted, on the thread that did it. Time passing doesn't raise it.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>The clock this one is made over.</summary>
+    internal TimeProvider Inner => _inner;
+
     /// <summary>How fast the clock runs when it isn't paused: 1 is real pace, 4 is four times as fast.</summary>
     public double Rate
     {

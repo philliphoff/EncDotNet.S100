@@ -681,7 +681,13 @@ clock.SetRate(4);
   than their period in real time, so services that poll keep working while the
   clock is paused.
 
-Keep the real clock for certificate checks, network timeouts and logs.
+Keep the real clock for certificate checks, network timeouts and logs. A source
+that takes one clock stamps what it receives with that one, and waits for the
+network on `GetRealTime()`, which returns the real clock behind an adjusted one:
+
+```csharp
+await Task.Delay(retryDelay, timeProvider.GetRealTime(), cancellationToken);
+```
 
 ### Dynamic feature sources
 

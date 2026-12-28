@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using EncDotNet.S100.Nmea;
+using EncDotNet.S100.Timing;
 
 namespace EncDotNet.S100.DynamicSources.Ais.Tests;
 
@@ -43,6 +44,25 @@ public sealed class NmeaAisConnectionTests
         subscription.Start();
 
         Assert.NotNull((await WaitForAsync(subscription, AisConnectionState.WaitingToRetry)).Error);
+    }
+
+    [Fact]
+    public async Task A_paused_clock_does_not_hold_up_reconnecting()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var clock = new AdjustableTimeProvider(TimeProvider.System);
+        clock.Pause();
+        var source = new NmeaAisMessageSource(
+            new NmeaTcpLineSource("127.0.0.1", clock, port, TimeSpan.FromMilliseconds(20)), timeProvider: clock);
+        await using var subscription = source.Subscribe(new AisSubscriptionRequest());
+        subscription.Start();
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        stop.CancelAfter(Timeout);
+        (await listener.AcceptTcpClientAsync(stop.Token)).Dispose();
+        (await listener.AcceptTcpClientAsync(stop.Token)).Dispose();
     }
 
     [Theory]

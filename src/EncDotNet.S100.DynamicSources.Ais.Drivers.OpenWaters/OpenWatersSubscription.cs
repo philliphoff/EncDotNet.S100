@@ -1,4 +1,5 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
@@ -108,7 +109,7 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                 try
                 {
                     await transport.ConnectWithTimeoutAsync(
-                        _options.Endpoint, _headers, _options.ConnectTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
+                        _options.Endpoint, _headers, _options.ConnectTimeout, _timeProvider.GetRealTime(), cancellationToken).ConfigureAwait(false);
                     _logger.LogInformation("Connected to Open Waters at {Endpoint}.", _options.Endpoint);
                     await ReceiveUntilDoneAsync(transport, cancellationToken).ConfigureAwait(false);
                     if (!cancellationToken.IsCancellationRequested)
@@ -148,11 +149,11 @@ internal sealed class OpenWatersSubscription : IAisSubscription
                 Error = _serverError ?? error?.Message,
                 Failure = AisConnectionFailures.Classify(error),
                 IsAuthenticationFailure = IsAuthenticationError(_serverError),
-                RetryAt = _timeProvider.GetUtcNow() + backoff,
+                RetryAt = _timeProvider.GetRealTime().GetUtcNow() + backoff,
             });
             try
             {
-                await Task.Delay(backoff, _timeProvider, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(backoff, _timeProvider.GetRealTime(), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { return; }
 
@@ -171,14 +172,14 @@ internal sealed class OpenWatersSubscription : IAisSubscription
     {
         Task<string?>? receive = null;
         // Started before the first receive, so it covers the whole connection.
-        using var watchdog = _options.IdleTimeout is { } idleTimeout ? new ReceiveIdleWatchdog(idleTimeout, _timeProvider) : null;
+        using var watchdog = _options.IdleTimeout is { } idleTimeout ? new ReceiveIdleWatchdog(idleTimeout, _timeProvider.GetRealTime()) : null;
         try
         {
             // The service greets each connection with its limits; fit the first subscribe to them.
             receive = transport.ReceiveTextAsync(cancellationToken);
             using (var welcomeCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                var timeout = Task.Delay(_options.WelcomeTimeout, _timeProvider, welcomeCts.Token);
+                var timeout = Task.Delay(_options.WelcomeTimeout, _timeProvider.GetRealTime(), welcomeCts.Token);
                 await Task.WhenAny(receive, timeout).ConfigureAwait(false);
                 await welcomeCts.CancelAsync().ConfigureAwait(false);
             }

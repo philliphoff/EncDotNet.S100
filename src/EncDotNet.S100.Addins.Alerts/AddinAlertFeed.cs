@@ -3,6 +3,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Alerts.V1;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Timing;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -351,7 +352,7 @@ public sealed class AddinAlertFeed : IAsyncDisposable
             OnChanged();
             try
             {
-                await Task.Delay(delay, _time, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(delay, _time.GetRealTime(), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

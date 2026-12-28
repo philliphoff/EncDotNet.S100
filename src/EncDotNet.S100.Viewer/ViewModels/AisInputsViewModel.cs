@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -195,9 +196,10 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
     public void Tick()
     {
         var now = _time.GetUtcNow();
+        var realNow = _time.GetRealTime().GetUtcNow();
         foreach (var item in Items)
         {
-            item.Update(item.Input, now, TimeFormat);
+            item.Update(item.Input, now, realNow, TimeFormat);
         }
 
         OnPropertyChanged(nameof(ShowsZoomToOwnShip));
@@ -224,6 +226,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
     {
         var inputs = _service.Inputs;
         var now = _time.GetUtcNow();
+        var realNow = _time.GetRealTime().GetUtcNow();
         var selected = _selected;
         var selectedIndex = selected is null ? -1 : Items.IndexOf(selected);
         for (var i = Items.Count - 1; i >= 0; i--)
@@ -239,11 +242,11 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
             var item = Items.FirstOrDefault(x => x.Id == inputs[i].Id);
             if (item is null)
             {
-                Items.Insert(i, new AisInputItemViewModel(inputs[i], now, TimeFormat, _service.SetOn, ReviewAddin));
+                Items.Insert(i, new AisInputItemViewModel(inputs[i], now, realNow, TimeFormat, _service.SetOn, ReviewAddin));
                 continue;
             }
 
-            item.Update(inputs[i], now, TimeFormat);
+            item.Update(inputs[i], now, realNow, TimeFormat);
             if (Items.IndexOf(item) is var at && at != i)
             {
                 Items.Move(at, i);

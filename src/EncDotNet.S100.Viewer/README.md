@@ -1909,7 +1909,7 @@ it in the **Live feeds** collection and set its **NMEA input**:
 | `udp` or `udp:10110` | UDP broadcasts on that port (10110 by default), as most multiplexers and Signal K servers send them |
 | `udp://192.168.1.5:10110` | UDP on one local address |
 | `tcp://plotter.local:10110` | A TCP NMEA server; reconnects when the connection drops |
-| A file path | A recording, replayed at 10 lines a second, over and over |
+| A file path | A recording, replayed at the times it was made (or at 10 lines a second when it has no times), over and over |
 
 It's then listed in the **Datasets** panel, where you show, hide or remove
 it like a dataset. Setting the `SOUNDCHARTS_NMEA_INPUT` environment variable

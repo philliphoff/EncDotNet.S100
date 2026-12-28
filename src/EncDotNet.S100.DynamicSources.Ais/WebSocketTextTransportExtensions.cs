@@ -1,3 +1,5 @@
+using EncDotNet.S100.Timing;
+
 namespace EncDotNet.S100.DynamicSources.Ais;
 
 /// <summary>Helpers that WebSocket AIS drivers share on top of <see cref="IWebSocketTextTransport"/>.</summary>
@@ -36,7 +38,7 @@ public static class WebSocketTextTransportExtensions
             return;
         }
 
-        using var timeoutCts = new CancellationTokenSource(limit, timeProvider);
+        using var timeoutCts = new CancellationTokenSource(limit, timeProvider.GetRealTime());
         using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
         var connect = transport.ConnectAsync(endpoint, headers, connectCts.Token);
         try
