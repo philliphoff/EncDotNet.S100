@@ -128,10 +128,25 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
             }
         }
 
-        var findings = JudgeSpans(swept, context, cancellationToken);
+        var findings = WithUnreadDatasets(JudgeSpans(swept, context, cancellationToken), context);
         return settings.ChecksDepths
             ? RouteCheckOutcome<ChartCheckResult>.Ran(findings, swept.Result)
             : RouteCheckOutcome<ChartCheckResult>.Partial(RouteCheckReasons.SafetySettingsMissing, findings, swept.Result);
+    }
+
+    // Not part of the kept sweep: what's unread can change while it stays the same.
+    private static IReadOnlyList<RouteFinding> WithUnreadDatasets(IReadOnlyList<RouteFinding> findings, RouteCheckContext context)
+    {
+        if (context.Settings.UnreadDatasets is not { Count: > 0 } unread)
+        {
+            return findings;
+        }
+
+        var finding = new RouteFinding(RouteFindingCodes.DatasetsNotRead.Value, RouteFindingCodes.DatasetsNotRead)
+        {
+            Details = new UnreadDatasetsDetails { Datasets = unread },
+        };
+        return RouteFinding.Sort([.. findings, context.Options.Formatter.Render(finding)]);
     }
 
     /// <inheritdoc/>

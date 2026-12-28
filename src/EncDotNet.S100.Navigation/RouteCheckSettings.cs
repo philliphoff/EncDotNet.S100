@@ -87,6 +87,14 @@ public sealed class RouteCheckSettings
     public IReadOnlyCollection<int> AreaKindsOff { get; init; } = [];
 
     /// <summary>
+    /// The names of the datasets on the route that the host has open but
+    /// couldn't read, so they aren't among the <see cref="RouteCheckSources"/>.
+    /// Any gives one <see cref="RouteFindingCodes.DatasetsNotRead"/> finding
+    /// from the chart check, so the verdict can't be clear. Empty by default.
+    /// </summary>
+    public IReadOnlyList<string> UnreadDatasets { get; init; } = [];
+
+    /// <summary>
     /// Departures to sweep for the clearance and weather checks, or
     /// <c>null</c> for none. The sweeps are in
     /// <see cref="RouteCheckReport.Departures"/> and

@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Check route covers the whole route in a large exchange set.** In an exchange
+  set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
+  only the cells the map had shown, so they could miss land, wrecks and shoals
+  elsewhere on the route. They now read the cells along the route first. The new
+  finding `data.datasets_not_read` names cells that couldn't be read. In the
+  libraries, see `IDatasetCatalog.ReadAreaAsync`, `RouteReadArea` and
+  `RouteCheckSettings.UnreadDatasets`. See
+  [Route checks](route-checks.md#land-drying-ground-and-coverage).
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.

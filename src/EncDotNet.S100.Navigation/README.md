@@ -369,6 +369,7 @@ leg's limits with one half-width.
 | `route_check.land_in_corridor` | Check | Land reaches inside the cross-track limits, but the track doesn't cross it |
 | `route_check.drying_in_corridor` | Check | The same for drying ground |
 | `data.outside_chart_coverage` | Check | The track leaves the `DataCoverage` of every loaded cell |
+| `data.datasets_not_read` | Check | The host has datasets on the route open that it couldn't read (`RouteCheckSettings.UnreadDatasets`) |
 | `route_check.danger_in_corridor` | MustReview | A wreck, obstruction or rock inside the limits is shallower than the threshold, or of unknown depth |
 | `route_check.danger_near_route` | Check | The same within the near band (`RouteCheckSettings.NearbyDistance`, default 0,1 NM) beyond the limits |
 | `route_check.aid_to_navigation` | Check | An aid to navigation whose portrayal raises `NavHazard`, inside the limits (Info in the near band) |

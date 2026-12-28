@@ -58,7 +58,7 @@ These shape the design:
    reads a cell only when it first comes into view, at a scale that suits it. A
    trip through cells nobody has looked at would therefore plan through
    "uncharted" water that is charted. **Check route** reads the same catalog, so
-   its answer can depend on where the map has been.
+   its answer depended on where the map had been until slice 1.
 2. **A missing sweep looks like a pass.** `plan_route` intersects the departure
    sweeps *that ran*. With no forecast loaded, its combined window says nothing
    about weather. An agent can read the fields that are null; a person looking
@@ -192,9 +192,10 @@ area*: a box around the stops with the margin the planner searches. The lazy
 loader gets a "read this area" request, which reads every registered cell there
 that hasn't been read, whatever the map shows. Planning waits for it. If a cell
 can't be read, the Charts row says **Partly** and names it, and so does the
-result. Check route makes the same request for the active route, which closes the
-gap in §2. The number of cells one request may read needs a limit, to be set by
-measuring memory on a large NOAA region.
+result. Check route makes the same request for the active route, which closed the
+gap in §2 (`IDatasetCatalog.ReadAreaAsync`). One request reads at most 400 cells
+(`LazyLoadOptions.MaxAreaCells`), a provisional limit to be checked by measuring
+memory on a large NOAA region.
 
 ### 4.2 Compare
 
@@ -354,7 +355,7 @@ Each is useful alone and ends in a state that can ship.
 
 | # | Slice | Done when |
 |---|---|---|
-| 1 | Read an area in the lazy loader; Check route uses it | A route across more than 50 cells gives the same findings wherever the map has been |
+| 1 (done) | Read an area in the lazy loader; Check route uses it | A route across more than 50 cells gives the same findings wherever the map has been |
 | 2 | My boat: settings, linking, copy to new routes, MCP tools | A new route for a 4 ft draft needs no Passage entry, and a profile with no boat is unchanged |
 | 3 | GPX import and export (§5) | A route goes to two makes of plotter and back with the same waypoints |
 | 4 | Speed through the water in routes | The panel, Check route and `check_route` give the same arrival with a current |

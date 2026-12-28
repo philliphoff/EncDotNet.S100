@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Reflection;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
@@ -30,6 +32,50 @@ public class CheckRouteToolTests
         var result = await tool.InvokeAsync(request, TestContext.Current.CancellationToken);
         Assert.True(result.TryGetError(out var error));
         return error!;
+    }
+
+    [Fact]
+    public async Task The_charts_on_the_route_are_read_first_and_unread_ones_reported()
+    {
+        var catalog = new LazyCatalog();
+
+        var value = await Ok(CheckRouteTools.Create(catalog), new CheckRouteRequest(Polyline: Polyline));
+
+        Assert.NotEmpty(catalog.Asked);
+        var finding = Assert.Single(value.Findings, f => f.Code == RouteFindingCodes.DatasetsNotRead.Value);
+        Assert.Equal("check", finding.Group);
+        Assert.Equal(["US5BAD"], finding.Details!.UnreadDatasets!.Datasets);
+        Assert.DoesNotContain(value.Findings, f => f.Code == RouteFindingCodes.OutsideChartCoverage.Value);
+    }
+
+    /// <summary>A host with a chart over the route that it reads only when asked, and one it can't read.</summary>
+    private sealed class LazyCatalog : IDatasetCatalog
+    {
+        public IReadOnlyList<LoadedDataset> Datasets { get; private set; } = [];
+
+        public IReadOnlyList<GeoBoundingBox> Asked { get; private set; } = [];
+
+        public event EventHandler<DatasetCatalogChangedEventArgs>? Changed { add { } remove { } }
+
+        public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken = default)
+        {
+            Asked = area;
+            var south = area.Min(b => b.SouthLatitude);
+            var west = area.Min(b => b.WestLongitude);
+            var north = area.Max(b => b.NorthLatitude);
+            var east = area.Max(b => b.EastLongitude);
+            var box = S101AreaSynth.Box(south, west, north, east);
+            Datasets =
+            [
+                new LoadedDataset(
+                    new DatasetId("US5GOOD"),
+                    new SpecRef("S-101", new SpecVersion(2, 0, 0)),
+                    new EncDotNet.S100.Pipelines.BoundingBox(south, west, north, east),
+                    null,
+                    new S101DatasetData(S101AreaSynth.Cell([S101AreaSynth.DataCoverage(box), S101AreaSynth.DepthArea(20, box)]))),
+            ];
+            return Task.FromResult(new DatasetAreaRead(["US5BAD"]));
+        }
     }
 
     [Fact]
