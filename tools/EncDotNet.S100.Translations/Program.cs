@@ -14,6 +14,9 @@ app.Configure(config =>
     config.AddCommand<ListCommand>("list")
         .WithDescription("List a language's strings that need translating or reviewing.");
 
+    config.AddCommand<TranslateCommand>("translate")
+        .WithDescription("Translate missing and outdated strings with the Claude API.");
+
     config.AddCommand<MarkCommand>("mark")
         .WithDescription("Record that translations match today's English, and whether a person approved them.");
 
@@ -21,4 +24,4 @@ app.Configure(config =>
         .WithDescription("Remove translations that a change to the English broke, so English is shown instead.");
 });
 
-return app.Run(args);
+return await app.RunAsync(args);

@@ -215,8 +215,9 @@ public sealed class TranslationTests : IDisposable
     {
         Write("Strings.resx", ("A", "Own ships on S-101: {0:N0} m, the ship's draught", null));
         var glossary = new Glossary(new(
-            [new("ship", "A vessel."), new("own ship", "The user's."), new("draft", "Depth.", ["draught"], new Dictionary<string, string> { ["fr"] = "tirant d'eau" })],
+            [new("ship", "A vessel."), new("own ship", "The user's."), new("draft", "Depth.", ["draught"])],
             [new("Names", ["N0"]), new("Numbers", Pattern: @"S-\d+"), new("Units", Pattern: @"(?<=\} )m")]));
+        glossary.SetTranslations("fr", new Dictionary<string, string> { ["draft"] = "tirant d'eau" });
 
         var entry = Assert.Single(ListCommand.Find(ResourceTable.Find(_root), glossary, "fr", [EntryState.Missing], safetyOnly: false));
 
@@ -238,7 +239,6 @@ public sealed class TranslationTests : IDisposable
 
         Assert.NotEmpty(glossary.Content.Terms);
         Assert.All(glossary.Content.Terms, t => Assert.False(string.IsNullOrWhiteSpace(t.Meaning), t.Term));
-        Assert.All(glossary.Content.Terms.SelectMany(t => t.Translations?.Keys ?? []), tag => Assert.NotNull(ResourceTable.Language(tag)));
         Assert.All(glossary.Content.Keep, k => Assert.True(k.Words is { Count: > 0 } ^ k.Pattern is not null, k.Reason));
         Assert.Equal(["SoundCharts", "S-101", "NM", "UKC"], glossary.FindKept("SoundCharts: S-101, {0:0.0} NM, UKC"));
         Assert.Equal(["draft", "own ship"], glossary.FindTerms("Draught of own ship", "fr").Select(t => t.Term));

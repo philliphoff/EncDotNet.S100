@@ -6,6 +6,11 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **The `s100` CLI rejects options it doesn't have.** A misspelt or made-up
+  option was ignored; now the command stops and suggests the closest one. A
+  script that passed such an option needs it removed. `--symbol-scale` and
+  `--text-scale` must be greater than 0. See
+  [Text or symbols too small](cli.md#text-or-symbols-too-small).
 - **Check route names S-57 and S-401 cells in its footer.** The verdict card
   said "no data loaded for this route" when the route's only charts were S-57 or
   S-401 cells, although the check used them.
