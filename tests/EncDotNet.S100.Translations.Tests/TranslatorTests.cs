@@ -84,6 +84,21 @@ public sealed class TranslatorTests : IDisposable
         Assert.Contains("<value>, og </value>", Read("Strings.nb.resx"));
     }
 
+    [Theory]
+    [InlineData("nb", "Laster inn…", "Laster inn …")]
+    [InlineData("nb", "Laster inn …", "Laster inn …")]
+    [InlineData("nb", "Laster inn {0}…", "Laster inn {0} …")]
+    [InlineData("nb", "Laster inn {0} fra https://…/a.xml", "Laster inn {0} fra https://…/a.xml")]
+    [InlineData("fr", "Chargement de {0}…", "Chargement de {0}…")]
+    public async Task Dots_are_spaced_as_the_language_does(string language, string answer, string expected)
+    {
+        Write("Strings.resx", "", ("Loading", answer.Contains("{0}") ? "Loading {0}…" : "Loading…", null));
+
+        await Run(new FakeService(_ => answer), language);
+
+        Assert.Contains($"<value>{expected}</value>", Read($"Strings.{language}.resx"));
+    }
+
     [Fact]
     public async Task Plural_forms_are_asked_for_together_with_their_numbers()
     {

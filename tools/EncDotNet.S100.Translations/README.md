@@ -176,7 +176,8 @@ words.
 
 Each string is sent with its note, its glossary terms and the strings near it.
 A translation that would fail [`check`](#check) isn't written. The report lists
-it, and the next run tries again.
+it, and the next run tries again. In Norwegian, it puts a space before "…", as
+in "Laster inn …".
 
 It uses the API's
 [message batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
