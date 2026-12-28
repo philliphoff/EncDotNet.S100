@@ -138,14 +138,14 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         public string? NationalLanguage { get; init; }
 
         [CommandOption("--symbol-scale")]
-        [Description("Symbol scale factor (default 1.0).")]
+        [Description("Multiplies the size of point symbols, soundings included (default 1.0).")]
         [DefaultValue(1.0)]
-        public double SymbolScale { get; init; }
+        public double SymbolScale { get; init; } = 1.0;
 
         [CommandOption("--text-scale")]
-        [Description("Text scale factor (default 1.0).")]
+        [Description("Multiplies the size of text labels (default 1.0).")]
         [DefaultValue(1.0)]
-        public double TextScale { get; init; }
+        public double TextScale { get; init; } = 1.0;
 
         [CommandOption("--time-step")]
         [Description("Zero-based time-step index for time-series datasets (S-104/S-111). Default 0.")]
@@ -262,6 +262,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
             if (Width > MaxDimension || Height > MaxDimension)
                 return ValidationResult.Error($"--width and --height must not exceed {MaxDimension}.");
+
+            if (ScaleFactorOptions.Validate(SymbolScale, TextScale) is { Successful: false } scaleError)
+                return scaleError;
 
             if (!TryParsePalette(Palette, out _))
                 return ValidationResult.Error($"Unknown palette '{Palette}'. Use day, dusk, or night.");

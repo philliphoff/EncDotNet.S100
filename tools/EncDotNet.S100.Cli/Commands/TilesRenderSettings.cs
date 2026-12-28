@@ -81,12 +81,12 @@ internal abstract class TilesRenderSettings : ProtectedDataSettings, IDebugSetti
     public string? NationalLanguage { get; init; }
 
     [CommandOption("--symbol-scale <FACTOR>")]
-    [Description("Symbol scale factor (default 1.0).")]
+    [Description("Multiplies the size of point symbols, soundings included (default 1.0).")]
     [DefaultValue(1.0)]
     public double SymbolScale { get; init; } = 1.0;
 
     [CommandOption("--text-scale <FACTOR>")]
-    [Description("Text scale factor (default 1.0).")]
+    [Description("Multiplies the size of text labels (default 1.0).")]
     [DefaultValue(1.0)]
     public double TextScale { get; init; } = 1.0;
 
@@ -356,6 +356,8 @@ internal abstract class TilesRenderSettings : ProtectedDataSettings, IDebugSetti
             return ValidationResult.Error($"Unknown --format '{Format}'. Use png, jpeg, or webp.");
         if (Quality is < 1 or > 100)
             return ValidationResult.Error("--quality must be between 1 and 100.");
+        if (ScaleFactorOptions.Validate(SymbolScale, TextScale) is { Successful: false } scaleError)
+            return scaleError;
         if (!RenderCommand.TryParsePalette(Palette, out _))
             return ValidationResult.Error($"Unknown palette '{Palette}'. Use day, dusk, or night.");
         if (!RenderCommand.TryParseNationalLanguage(NationalLanguage, out _))
