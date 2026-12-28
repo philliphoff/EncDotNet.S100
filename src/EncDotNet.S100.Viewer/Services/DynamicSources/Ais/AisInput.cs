@@ -10,6 +10,9 @@ internal enum AisInputState
     /// <summary>Switched off.</summary>
     Off,
 
+    /// <summary>On, but kept disconnected while an input set replaces the user's inputs.</summary>
+    Held,
+
     /// <summary>On and ready, but AIS targets aren't on the map.</summary>
     NotOnMap,
 

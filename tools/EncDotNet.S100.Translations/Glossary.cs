@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -8,9 +9,7 @@ namespace EncDotNet.S100.Translations;
 /// <param name="Term">The English term.</param>
 /// <param name="Meaning">What it means in SoundCharts, in our own words.</param>
 /// <param name="Forms">Other spellings, short forms and inflections. A plural in <c>s</c> or <c>es</c> needs none.</param>
-/// <param name="Translations">The translation by language tag, once one is chosen.</param>
-internal sealed record GlossaryTerm(
-    string Term, string Meaning, IReadOnlyList<string>? Forms = null, IReadOnlyDictionary<string, string>? Translations = null);
+internal sealed record GlossaryTerm(string Term, string Meaning, IReadOnlyList<string>? Forms = null);
 
 /// <summary>Text that is the same in every language.</summary>
 /// <param name="Reason">What it is.</param>
@@ -22,21 +21,31 @@ internal sealed record KeptText(string Reason, IReadOnlyList<string>? Words = nu
 /// <param name="Term">The English term.</param>
 /// <param name="Meaning">What it means.</param>
 /// <param name="Translation">Its translation, once one is chosen.</param>
-internal sealed record ListedTerm(string Term, string Meaning, string? Translation);
+internal sealed record ListedTerm(string Term, string Meaning, string? Translation = null);
 
 /// <summary>The content of <c>glossary.json</c>.</summary>
 /// <param name="Terms">The terms.</param>
 /// <param name="Keep">The text not to translate.</param>
 internal sealed record GlossaryContent(IReadOnlyList<GlossaryTerm> Terms, IReadOnlyList<KeptText> Keep);
 
-/// <summary>Reads <c>glossary.json</c>.</summary>
+/// <summary>Reads and writes <c>glossary.json</c> and the chosen terms of each language.</summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     RespectNullableAnnotations = true,
-    RespectRequiredConstructorParameters = true)]
+    RespectRequiredConstructorParameters = true,
+    WriteIndented = true,
+    NewLine = "\n")]
 [JsonSerializable(typeof(GlossaryContent))]
-internal sealed partial class GlossaryJson : JsonSerializerContext;
+[JsonSerializable(typeof(Dictionary<string, string>))]
+internal sealed partial class GlossaryJson : JsonSerializerContext
+{
+    private static GlossaryJson? _readable;
+
+    /// <summary>JSON that keeps accents readable.</summary>
+    public static GlossaryJson Readable
+        => _readable ??= new(new JsonSerializerOptions(Default.Options) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+}
 
 /// <summary>The terms and the text not to translate, found in an English string.</summary>
 internal sealed partial class Glossary
@@ -48,6 +57,7 @@ internal sealed partial class Glossary
     public static readonly Glossary Empty = new(new([], []));
 
     private readonly Dictionary<string, GlossaryTerm> _terms = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Dictionary<string, string>> _translations = new(StringComparer.Ordinal);
     private readonly Regex _term;
     private readonly Regex _keep;
 
@@ -85,8 +95,46 @@ internal sealed partial class Glossary
         if (!File.Exists(path))
             return Empty;
 
-        using var stream = File.OpenRead(path);
-        return JsonSerializer.Deserialize(stream, GlossaryJson.Default.GlossaryContent) is { } content ? new(content) : Empty;
+        if (JsonSerializer.Deserialize(File.ReadAllText(path), GlossaryJson.Default.GlossaryContent) is not { } content)
+            return Empty;
+
+        var glossary = new Glossary(content);
+        foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(path) ?? "", "glossary.*.json"))
+        {
+            var language = Path.GetExtension(Path.GetFileNameWithoutExtension(file))[1..];
+            if (JsonSerializer.Deserialize(File.ReadAllText(file), GlossaryJson.Default.DictionaryStringString) is { } translations)
+                glossary.SetTranslations(language, translations);
+        }
+
+        return glossary;
+    }
+
+    /// <summary>The chosen translation of <paramref name="term"/>, or <see langword="null"/>.</summary>
+    /// <param name="term">The term, as <see cref="GlossaryTerm.Term"/>.</param>
+    /// <param name="language">The language tag.</param>
+    public string? Translation(string term, string language)
+        => _translations.GetValueOrDefault(language)?.GetValueOrDefault(term);
+
+    /// <summary>Uses these translations of the terms in one language, instead of any it had.</summary>
+    /// <param name="language">The language tag.</param>
+    /// <param name="translations">The translations by term.</param>
+    public void SetTranslations(string language, IReadOnlyDictionary<string, string> translations)
+        => _translations[language] = new(translations, StringComparer.Ordinal);
+
+    /// <summary>Writes the chosen terms of a language beside the glossary, in the glossary's order.</summary>
+    /// <param name="root">The repository.</param>
+    /// <param name="language">The language tag.</param>
+    public void SaveTranslations(string root, string language)
+    {
+        var chosen = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var term in Content.Terms)
+        {
+            if (Translation(term.Term, language) is { } translation)
+                chosen.Add(term.Term, translation);
+        }
+
+        var path = Path.ChangeExtension(Path.Combine(root, RelativePath), $".{language}.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(chosen, GlossaryJson.Readable.DictionaryStringString) + "\n");
     }
 
     /// <summary>The terms in <paramref name="english"/>, in the order they are in it.</summary>
@@ -98,7 +146,7 @@ internal sealed partial class Glossary
             .. _term.Matches(WithoutFormats(english))
                 .Select(m => _terms[m.Groups["text"].Value])
                 .Distinct()
-                .Select(t => new ListedTerm(t.Term, t.Meaning, t.Translations?.GetValueOrDefault(language))),
+                .Select(t => new ListedTerm(t.Term, t.Meaning, Translation(t.Term, language))),
         ];
 
     /// <summary>The text in <paramref name="english"/> that isn't translated, in the order it is in it.</summary>

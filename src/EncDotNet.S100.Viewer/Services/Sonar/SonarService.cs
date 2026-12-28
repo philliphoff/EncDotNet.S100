@@ -5,6 +5,7 @@ using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
@@ -51,7 +52,7 @@ internal sealed record SonarEnvironment
 /// The sonar never changes the chart's depths. The swath, the look-ahead and
 /// <see cref="ReadAt"/> are always shown beside the charted depth.
 /// </remarks>
-internal sealed class SonarService : ISonarDepths, IDisposable
+internal sealed class SonarService : ISonarDepths, IInputSetHost, IDisposable
 {
     /// <summary>How often the simulator pings and the water ahead is checked.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
@@ -74,6 +75,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     private readonly ITimer _timer;
     private readonly List<SimulatedSonarHazard> _shoals = [];
     private readonly List<SonarInputRun> _runs = [];
+    private Task _ending = Task.CompletedTask;
     private SonarConfiguration? _applied;
     private bool _appliedUndeclared;
     private int? _appliedDatum;
@@ -101,9 +103,9 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         _state = state;
         _environment = environment;
         _timer = environment.Time.CreateTimer(_ => Look(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-        _current = SwitchedOff(state.Current);
-        _state.Changed += OnStateChanged;
-        if (_state.Current.IsOn)
+        _current = SwitchedOff(state.InUse);
+        _state.InUseChanged += OnStateChanged;
+        if (_state.InUse.IsOn)
             _timer.Change(Interval, Interval);
     }
 
@@ -114,14 +116,14 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     public SonarSnapshot Current => _current;
 
     /// <inheritdoc />
-    public DynamicSourceKind SourceKind => _state.Current.SourceKind;
+    public DynamicSourceKind SourceKind => _state.InUse.SourceKind;
 
     /// <inheritdoc cref="ISonarDepths.Changed" />
     public event EventHandler? Changed;
 
     /// <inheritdoc />
     public LiveDepthReading? ReadAt(GeoPosition position) =>
-        _state.Current.IsOn ? _evaluator?.ReadAt(position, _environment.Time.GetUtcNow()) : null;
+        _state.InUse.IsOn ? _evaluator?.ReadAt(position, _environment.Time.GetUtcNow()) : null;
 
     /// <summary>
     /// Puts an uncharted shoal ahead of own ship in the simulated seabed,
@@ -130,7 +132,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     /// <returns>Whether there was a position to put it ahead of.</returns>
     public bool AddSimulatedShoal()
     {
-        var configuration = _state.Current;
+        var configuration = _state.InUse;
         if (!configuration.IsOn || Simulator(configuration) is not { } simulator || !_environment.IsOwnShipOn() || Fix() is not { } fix)
             return false;
         var bow = _environment.Geometry.Current?.BowOffsetMetres ?? 0;
@@ -169,12 +171,47 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     }
 
     /// <inheritdoc />
+    Task IInputSetHost.HoldAsync(InputSet set) => UseAsync(set, isConnected: false);
+
+    /// <inheritdoc />
+    Task IInputSetHost.ConnectAsync(InputSet set) => UseAsync(set, isConnected: true);
+
+    /// <inheritdoc />
+    Task IInputSetHost.ReleaseAsync(InputSet set) => UseAsync(set, isConnected: false);
+
+    /// <inheritdoc />
+    void IInputSetHost.Resume() => _state.UseSet(null, isConnected: false);
+
+    // Completes when the inputs that are no longer used have ended, not at some later look.
+    private async Task UseAsync(InputSet set, bool isConnected)
+    {
+        _state.UseSet(set, isConnected);
+        await Task.Run(() =>
+        {
+            lock (_work)
+            {
+                LookOnce();
+
+                // A look that failed, as when a chart closes, may have left some running.
+                if (_runs.FindAll(run => !_state.InUse.InputsOn.Any(i => i.SoundsLike(run.Input))) is { Count: > 0 } left)
+                {
+                    left.ForEach(End);
+                    _applied = null;
+                }
+
+                return _ending;
+            }
+        }).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed)
             return;
         _disposed = true;
-        _state.Changed -= OnStateChanged;
+        _state.InUseChanged -= OnStateChanged;
         _timer.Dispose();
         lock (_work)
         {
@@ -203,16 +240,31 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             return;
         try
         {
+            LookOnce();
+        }
+        finally
+        {
+            _work.Exit();
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // The caller holds _work.
+    private void LookOnce()
+    {
+        try
+        {
             if (_disposed)
                 return;
-            var configuration = _state.Current;
+            var configuration = _state.InUse;
             if (!configuration.IsOn)
             {
                 Stop();
                 _timer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
                 // Switched on again while this look was stopping it.
-                if (_state.Current.IsOn)
+                if (_state.InUse.IsOn)
                     Wake();
                 _current = SwitchedOff(configuration);
             }
@@ -232,25 +284,18 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         {
             // A dataset can close while it's being read; the next look has the new ones.
             _environment.Logger.LogWarning(ex, "The sonar look failed.");
-            _current = new SonarSnapshot(_state.Current, SonarStatus.Failed);
+            _current = new SonarSnapshot(_state.InUse, SonarStatus.Failed);
         }
-        finally
-        {
-            _work.Exit();
-        }
-
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private SonarSnapshot Sound(SonarConfiguration configuration)
     {
         var now = _environment.Time.GetUtcNow();
         var fix = Fix();
-        var kind = configuration.SourceKind;
         var status = !configuration.InputsOn.Any() ? SonarStatus.NoInput
 
             // A recording has its own positions.
-            : kind == DynamicSourceKind.Replayed ? SonarStatus.Running
+            : configuration.HasRecordedPositions ? SonarStatus.Running
             : !_environment.IsOwnShipOn() ? SonarStatus.OwnShipOff
             : fix is null ? SonarStatus.NoPosition
             : SonarStatus.Running;
@@ -272,7 +317,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             _source?.ClearFeatures(quiet.Input.Id);
 
         LookAheadReport? report = null;
-        if (status == SonarStatus.Running && kind != DynamicSourceKind.Replayed && fix is { } at && _evaluator is { } evaluator)
+        if (status == SonarStatus.Running && !configuration.HasRecordedPositions && fix is { } at && _evaluator is { } evaluator)
         {
             var geometry = _environment.Geometry.Current;
             report = evaluator.Evaluate(
@@ -335,7 +380,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
         var simulatorInput = Simulator(configuration);
 
         // Depths are reduced to the datum of the chart the soundings are on; where that isn't known, to the last one.
-        var place = kind == DynamicSourceKind.Replayed ? _source?.LastPose?.Position : Fix()?.Position;
+        var place = configuration.HasRecordedPositions ? _source?.LastPose?.Position : Fix()?.Position;
         var datum = configuration.Vertical == SonarVerticalReductionMode.ReduceToChartDatum
             ? (place is { } at ? charts.Depth?.Sample(at)?.VerticalDatum : null) ?? _appliedDatum
             : null;
@@ -352,11 +397,7 @@ internal sealed class SonarService : ISonarDepths, IDisposable
             || before.Vertical != configuration.Vertical
             || datum != _appliedDatum
             || undeclared != _appliedUndeclared;
-        foreach (var run in ended)
-        {
-            run.Dispose();
-            _runs.Remove(run);
-        }
+        ended.ForEach(End);
 
         // The depths of a recording were measured with the water level at that time.
         var timeOffset = _runs.Find(static r => r.Input.Kind == SonarInputKind.Recording)?.TimeOffset ?? TimeSpan.Zero;
@@ -480,11 +521,17 @@ internal sealed class SonarService : ISonarDepths, IDisposable
     private static SonarInput? Simulator(SonarConfiguration configuration) =>
         configuration.InputsOn.FirstOrDefault(static i => i.Kind == SonarInputKind.Simulator);
 
+    private void End(SonarInputRun run)
+    {
+        run.Dispose();
+        _runs.Remove(run);
+        _ending = _ending.IsCompleted ? run.Ended : Task.WhenAll(_ending, run.Ended);
+    }
+
     private void Stop()
     {
-        foreach (var run in _runs)
-            run.Dispose();
-        _runs.Clear();
+        foreach (var run in _runs.ToArray())
+            End(run);
         _poses?.Dispose();
         _poses = null;
         _simulator = null;

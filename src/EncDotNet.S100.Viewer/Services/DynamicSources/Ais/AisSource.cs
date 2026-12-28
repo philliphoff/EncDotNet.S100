@@ -179,7 +179,7 @@ internal sealed class AisHostExtension : ISourceHostExtension
         private int _disposed;
 
         /// <summary>The inputs' own summary, since one of them waiting for zoom says little about the rest.</summary>
-        public SourceStatus? Status => owner._inputs is { } inputs ? AisInputText.RowStatus(inputs.Inputs) : null;
+        public SourceStatus? Status => owner._inputs is { } inputs ? AisInputText.RowStatus(inputs.Inputs, inputs.AppliedSet, inputs.InUse) : null;
 
         public event EventHandler? StatusChanged;
 

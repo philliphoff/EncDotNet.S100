@@ -200,7 +200,7 @@ public sealed class AggregatedAisPinnedTargetsTests
         Assert.Equal(2, p1.Subscriptions.Count);
         Assert.Equal(2, p2.Subscriptions.Count);
 
-        Assert.True(await source.RemoveProviderAsync("p1"));
+        Assert.True(await source.RemoveProviderAsync("p1", forget: false));
         Assert.All(p1.Subscriptions, s => Assert.True(s.Disposed));
         Assert.All(p2.Subscriptions, s => Assert.False(s.Disposed));
 

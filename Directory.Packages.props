@@ -73,6 +73,8 @@
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
+    <!-- Claude API client of tools/EncDotNet.S100.Translations; no library or app uses it. Apache-2.0. -->
+    <PackageVersion Include="Anthropic" Version="13.23.0" />
     <PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
     <PackageVersion Include="Svg.Skia" Version="3.2.1" />
     <!-- Zstandard for the warm tile cache codec (map rendering slice 11). MIT. -->

@@ -16,6 +16,11 @@ month. For package versions and release assets, see
   takes seconds instead of minutes. In the libraries,
   `IMutableDatasetCatalog.Remove` and `RemoveAll` return the datasets removed.
   See [Session tools](mcp-server.md#session-tools).
+- **The `s100` CLI rejects options it doesn't have.** A misspelt or made-up
+  option was ignored; now the command stops and suggests the closest one. A
+  script that passed such an option needs it removed. `--symbol-scale` and
+  `--text-scale` must be greater than 0. See
+  [Text or symbols too small](cli.md#text-or-symbols-too-small).
 - **Check route covers the whole route in a large exchange set.** In an exchange
   set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
   only the cells the map had shown, so they could miss land, wrecks and shoals
@@ -43,6 +48,13 @@ month. For package versions and release assets, see
   `NmeaRecording` gives a recording's start, end and line times, and
   `NmeaReplayOptions` has `UseRecordedTimes` and `Start`. See
   [Replay a recording at its own times](../src/EncDotNet.S100.Nmea/README.md#replay-a-recording-at-its-own-times).
+- **Removing a live source says what happens to what it reported.**
+  `AggregatedAisFeatureSource.RemoveProviderAsync` and
+  `AggregatedPositionProvider.RemoveProviderAsync` have a required `forget`
+  parameter: `true` takes the provider's vessels, or its last fix, away at once,
+  so a recording's don't stay beside live data; `false` is what they did before.
+  `AggregatedAisFeatureSource.ForgetVessels` clears every vessel and keeps the
+  providers. See [AIS tracking](ais-tracking.md).
 - A looping recording of a single line pauses before it starts again, instead of
   repeating without a break.
 - **Moving, pausing or speeding up the clock no longer affects the network.**

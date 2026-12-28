@@ -119,6 +119,14 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <!-- Something else, such as a recording, supplies the data. -->
+        <Border DockPanel.Dock="Top" Margin="12,10,12,0" Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12,8"
+                IsVisible="{Binding HasInputSetBanner}">
+            <TextBlock Text="{Binding InputSetBanner}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"
+                       AutomationProperties.AutomationId="AisInputs.InputSet"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <!-- Looking for add-ins found none. -->
         <StackPanel DockPanel.Dock="Top" Margin="12,10,12,0" Spacing="6" IsVisible="{Binding HasNotice}">
             <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"

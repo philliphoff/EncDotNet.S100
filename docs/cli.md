@@ -176,6 +176,13 @@ These options work without a command:
 | `--version` | Prints the tool's version. Nightly builds add `(nightly build, unsupported)`. |
 | `--skill` | Prints a single Markdown document that describes every command, option, example, exit code and limitation. It's written for AI agents, has no ANSI styling, and skips the update check. |
 
+A command doesn't run when it's given an option it doesn't have. The error, on
+standard error, suggests the closest option:
+
+```text
+Error: Unknown option '--textfont-scale' for 'tiles serve'. Did you mean '--text-scale'?
+```
+
 ### Update notices
 
 Release and nightly builds check the repository's latest GitHub release at most
@@ -392,8 +399,8 @@ other extension writes PNG, unless you set `--format`.
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
 | `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
-| `--symbol-scale <factor>` | `1.0` | Symbol scale factor. |
-| `--text-scale <factor>` | `1.0` | Text scale factor. |
+| `--symbol-scale <factor>` | `1.0` | Multiplies the size of point symbols, soundings included. Must be greater than 0. |
+| `--text-scale <factor>` | `1.0` | Multiplies the size of text labels. Must be greater than 0. |
 | `--time-step <index>` | `0` | Zero-based time step for time-series datasets (S-104, S-111, GRIB2, NetCDF, CAP). `s100 info` lists the steps. |
 | `--background <hex>` | opaque white | Background colour, `#RRGGBB` or `#AARRGGBB`. |
 | `--bbox <minLon,minLat,maxLon,maxLat>` | fit to the data | Draws this WGS-84 bounding box. Can't be combined with `--center` and `--scale`. |
@@ -796,8 +803,8 @@ the old file is left as it was.
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
 | `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
-| `--symbol-scale <factor>` | `1.0` | Symbol scale factor. |
-| `--text-scale <factor>` | `1.0` | Text scale factor. |
+| `--symbol-scale <factor>` | `1.0` | Multiplies the size of point symbols, soundings included. Must be greater than 0. |
+| `--text-scale <factor>` | `1.0` | Multiplies the size of text labels. Must be greater than 0. |
 | `--time-step <index>` | `0` | Zero-based time step for time-series datasets (S-104, S-111). |
 | `--background <hex>` | transparent | Tile background, `#RRGGBB` or `#AARRGGBB`. |
 | `--no-text` | off | Hides text. Same as `--hide text`. |
@@ -1129,6 +1136,23 @@ map.addLayer({ id: "chart", type: "raster", source: "chart" });
 
 In Leaflet, use the tile URL:
 `L.tileLayer("http://127.0.0.1:8200/{z}/{x}/{y}.png").addTo(map)`.
+
+### Text or symbols too small
+
+`--text-scale` multiplies the size of text labels, and `--symbol-scale` the
+size of point symbols and soundings, whose digits are symbols. Set both to
+enlarge everything:
+
+```bash
+s100 tiles serve exchange-set/ --symbol-scale 1.5 --text-scale 1.5
+```
+
+Line widths, and the distance between a label and its symbol, don't change, so
+labels can crowd much larger symbols. `tiles export` and `render` take the same
+options.
+
+If text is blurry rather than small, the map is probably stretching 256-pixel
+tiles on a high-DPI display. Use [high-DPI tiles](#high-dpi-tiles).
 
 ### High-DPI tiles
 
