@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using EncDotNet.S100.Timing;
 using Google.Protobuf;
 using Grpc.Core;
 
@@ -55,7 +56,7 @@ internal static class HostWatch
                 {
                     await stream.WriteAsync(state, cancellationToken).ConfigureAwait(false);
                     last = state;
-                    await Task.Delay(interval, time, cancellationToken).ConfigureAwait(false);
+                    await Task.Delay(interval, time.GetRealTime(), cancellationToken).ConfigureAwait(false);
                 }
 
                 await changes.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);

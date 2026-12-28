@@ -1,5 +1,6 @@
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -198,11 +199,11 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                         State = AisConnectionState.WaitingToRetry,
                         Error = ex.Message,
                         Failure = AisConnectionFailures.Classify(ex),
-                        RetryAt = _timeProvider.GetUtcNow() + _retryDelay,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _retryDelay,
                     });
                     try
                     {
-                        await Task.Delay(_retryDelay, _timeProvider, ct).ConfigureAwait(false);
+                        await Task.Delay(_retryDelay, _timeProvider.GetRealTime(), ct).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -219,7 +220,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                 {
                     State = AisConnectionState.WaitingToRetry,
                     Error = change.Error,
-                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetUtcNow() + wait : null,
+                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetRealTime().GetUtcNow() + wait : null,
                 });
 
         private void SetStatus(AisConnectionStatus status)

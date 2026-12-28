@@ -6,6 +6,19 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **NMEA recordings replay at the times they were made.** An AIS or position
+  input that is a file sends each line when it was received, from the times in
+  its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.
+  A recording without times still plays at 10 lines a second. In the libraries,
+  `NmeaRecording` gives a recording's start, end and line times, and
+  `NmeaReplayOptions` has `UseRecordedTimes` and `Start`. See
+  [Replay a recording at its own times](../src/EncDotNet.S100.Nmea/README.md#replay-a-recording-at-its-own-times).
+- A looping recording of a single line pauses before it starts again, instead of
+  repeating without a break.
+- **Moving, pausing or speeding up the clock no longer affects the network.**
+  Live sources poll, time out and reconnect at real pace, using the new
+  `GetRealTime()` extension. `RetryAt` in `AisConnectionStatus` and
+  `PositionConnectionStatus` is in real time.
 - **Systems and permits in SoundCharts' settings.** **Settings** > **Keys &
   certificates** > **Protected data** keeps the system IDs and permits that open
   protected exchange sets, so a permit no longer has to be inside the exchange

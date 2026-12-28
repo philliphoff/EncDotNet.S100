@@ -49,7 +49,7 @@ public sealed record AisConnectionStatus
     /// <summary>Whether the provider refused the credentials, so retrying won't help until they change.</summary>
     public bool IsAuthenticationFailure { get; init; }
 
-    /// <summary>When the connection is tried again, in <see cref="AisConnectionState.WaitingToRetry"/>.</summary>
+    /// <summary>When the connection is tried again, in real time, in <see cref="AisConnectionState.WaitingToRetry"/>.</summary>
     public DateTimeOffset? RetryAt { get; init; }
 
     /// <summary>

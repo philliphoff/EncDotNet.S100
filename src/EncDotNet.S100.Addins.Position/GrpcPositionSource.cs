@@ -4,6 +4,7 @@ using EncDotNet.S100.Addins.Protocol.Position.V1;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -458,7 +459,7 @@ public sealed class GrpcPositionSource : IPositionSource
                         Failure = PositionEndpointProbe.Classify(ex),
                         IsAuthenticationFailure = reported?.IsAuthenticationFailure == true
                             || rpcStatus is StatusCode.Unauthenticated or StatusCode.PermissionDenied,
-                        RetryAt = _timeProvider.GetUtcNow() + wait,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + wait,
                     });
                     _logger.LogWarning(ex, "gRPC position stream '{Name}' disconnected (attempt {Attempt}); reconnecting.", _displayName, attempt);
                     await DelayAsync(wait, ct).ConfigureAwait(false);

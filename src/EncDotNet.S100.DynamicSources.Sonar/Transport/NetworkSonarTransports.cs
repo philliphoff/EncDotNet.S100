@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.Timing;
 
 namespace EncDotNet.S100.DynamicSources.Sonar.Transport;
 
@@ -185,7 +186,7 @@ public sealed class StreamSonarTransport : ISonarPingTransport
 
     private async ValueTask<int> ReadAsync(Stream stream, Memory<byte> buffer, CancellationToken cancellationToken)
     {
-        using var idle = new CancellationTokenSource(_idleTimeout, _time);
+        using var idle = new CancellationTokenSource(_idleTimeout, _time.GetRealTime());
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, idle.Token);
         try
         {

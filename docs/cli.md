@@ -2134,7 +2134,7 @@ number has.
 - `ais.aisstream:NmeaInput=<input>`: an AIS receiver, as `udp:<port>` or
   `tcp://<host>:<port>`, or the path of an NMEA recording. It hears every
   vessel, so a vessel's static data gives its IMO number an MMSI. A recording
-  is replayed as if it were received now.
+  is replayed as if it were received now, at the pace it was recorded.
 
 A vessel is `live`, `stale` (late reporting), `silent` (heard, then not) or
 `unheard`. Each run starts afresh, so a vessel out of coverage is `unheard`.

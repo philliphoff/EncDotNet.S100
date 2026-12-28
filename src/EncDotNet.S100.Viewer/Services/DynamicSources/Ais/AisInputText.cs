@@ -11,8 +11,9 @@ internal static class AisInputText
 {
     /// <summary>An input's state with its rate, age or countdown, such as "Receiving · 312 messages/min".</summary>
     /// <param name="input">The input.</param>
-    /// <param name="now">The current time.</param>
-    public static string State(AisInput input, DateTimeOffset now)
+    /// <param name="now">The operational time.</param>
+    /// <param name="realNow">The real time, which reconnecting follows.</param>
+    public static string State(AisInput input, DateTimeOffset now, DateTimeOffset realNow)
     {
         ArgumentNullException.ThrowIfNull(input);
         var link = input.Status.Connection;
@@ -25,8 +26,8 @@ internal static class AisInputText
             case AisInputState.Quiet when (input.Status.LastReceivedAt ?? input.ConnectedSince) is { } since:
                 return Format(Strings.AisInputs_State_QuietFormat, Duration(now - since));
             case AisInputState.Retrying:
-                return link.RetryAt is { } retryAt && retryAt > now
-                    ? Format(Strings.AisInputs_State_RetryingFormat, Duration(retryAt - now))
+                return link.RetryAt is { } retryAt && retryAt > realNow
+                    ? Format(Strings.AisInputs_State_RetryingFormat, Duration(retryAt - realNow))
                     : Strings.AisInputs_State_RetryingNow;
             case AisInputState.Restarting when link.MaxRestartAttempts > 0:
                 return Format(Strings.AisInputs_State_RestartingFormat, link.RestartAttempt, link.MaxRestartAttempts);

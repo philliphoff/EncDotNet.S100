@@ -46,6 +46,14 @@ public sealed class AdjustableTimeProviderTests
         Assert.False(_clock.IsRealTime);
     }
 
+    [Fact]
+    public void The_real_time_is_found_behind_it()
+    {
+        Assert.Same(_real, _clock.GetRealTime());
+        Assert.Same(_real, new AdjustableTimeProvider(_clock).GetRealTime());
+        Assert.Same(TimeProvider.System, TimeProvider.System.GetRealTime());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
