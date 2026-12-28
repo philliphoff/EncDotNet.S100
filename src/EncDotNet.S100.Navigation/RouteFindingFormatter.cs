@@ -271,8 +271,10 @@ public class RouteFindingFormatter
     /// <summary>The title of <see cref="RouteFindingCodes.BerthStructures"/> at the arrival.</summary>
     protected virtual string ArrivalBerthStructures => "Structures at the arrival berth";
 
-    /// <summary>How many structures are at a berth ({0}) and the berth radius ({1}, metres).</summary>
-    protected virtual string BerthStructuresCountFormat => "{0} within {1:0} m";
+    /// <summary>How many structures are at a berth.</summary>
+    /// <param name="count">How many.</param>
+    /// <param name="radiusMetres">The berth radius, in metres.</param>
+    protected virtual string BerthStructuresCount(int count, double radiusMetres) => Format("{0} within {1:0} m", count, radiusMetres);
 
     /// <summary>The title of <see cref="RouteFindingCodes.SoundingsBelowSafetyContour"/>.</summary>
     protected virtual string SoundingsBelowSafetyContour => "Soundings no deeper than the safety contour";
@@ -474,7 +476,7 @@ public class RouteFindingFormatter
 
         if (finding.Details is BerthStructuresDetails berth)
         {
-            parts.Add(Format(BerthStructuresCountFormat, berth.Features.Count, berth.Radius.TotalMetres));
+            parts.Add(BerthStructuresCount(berth.Features.Count, berth.Radius.TotalMetres));
             parts.Add(string.Join(", ", berth.FeatureTypes));
             return string.Join(Separator, parts);
         }
@@ -755,8 +757,7 @@ public class RouteFindingFormatter
             parts.Add(LegLabel(leg, leg));
         }
 
-        var product = area.Product == RouteAreaProduct.S122 ? "S-122" : "S-101";
-        parts.Add(string.IsNullOrWhiteSpace(area.Name) ? product : product + " " + AreaKindLabel(area.Kind));
+        parts.Add(string.IsNullOrWhiteSpace(area.Name) ? area.ProductName : area.ProductName + " " + AreaKindLabel(area.Kind));
         if (area.Restrictions.Count > 0)
         {
             parts.Add(string.Join(ListSeparator, area.Restrictions.Select(RestrictionLabel)));
@@ -952,8 +953,8 @@ public class RouteFindingFormatter
     /// <summary>A clearance that isn't known.</summary>
     protected virtual string NoValue => "—";
 
-    /// <summary>The title of <see cref="RouteFindingCodes.ChartedDepthFromS101"/>.</summary>
-    protected virtual string ChartedDepthFromS101 => "Charted depth from S-101 only";
+    /// <summary>The title of <see cref="RouteFindingCodes.ChartedDepthFromS101"/> ({0}: the products, as "S-101" or "S-57, S-101").</summary>
+    protected virtual string ChartedDepthFromFormat => "Charted depth from {0} only";
 
     /// <summary>The meta of <see cref="RouteFindingCodes.ChartedDepthFromS101"/> ({0}: nautical miles).</summary>
     protected virtual string OutsideS102Format => "{0:0.0} NM outside S-102 coverage";
@@ -1029,7 +1030,9 @@ public class RouteFindingFormatter
             "clearance.below_setting" => details?.MinutesBelow is { } minutes
                 ? Format(BelowMinutesFormat, Math.Max(1, (int)Math.Round(minutes)))
                 : Format(BelowDistanceFormat, Nm(details?.Length ?? Length.Zero)),
-            "confidence.charted_depth_from_s101" => ChartedDepthFromS101,
+            "confidence.charted_depth_from_s101" => Format(
+                ChartedDepthFromFormat,
+                details is { DepthProducts.Count: > 0 } ? string.Join(ListSeparator, details.DepthProducts) : "S-101"),
             "confidence.datum_unconfirmed" => DatumUnconfirmed,
             "confidence.water_level_predicted" => Format(WaterLevelPredictedFormat, Nm(details?.Length ?? Length.Zero)),
             "clearance.tight_on_predicted" => Format(TightOnPredictedFormat, Nm(details?.Length ?? Length.Zero)),

@@ -246,6 +246,10 @@ added. A datum that isn't declared, or isn't an S-100 vertical datum code,
 can't be confirmed. In that case the water level is applied and the sample is
 lower confidence.
 
+Where a chart cell stands in for S-102, `ChartedDepth.Product` is the cell's own
+product: a translated S-57 cell says `S-57`. `PassageSources.FallbackProducts`
+lists them for the result, and `ClearanceDetails.DepthProducts` for a finding.
+
 Confidence is separate from the state. A sample's `Confidence` lists why it's
 lower confidence (`ChartedDepthFromS101`, `DatumUnconfirmed`,
 `WaterLevelPredicted`), and the state
@@ -564,6 +568,10 @@ vessel is there. It reads the areas through `IRouteAreaSource`
 var outcome = new AreaCheck().Run(new RouteCheckContext(plan, new RouteCheckSettings { At = viewTime }, sources));
 ```
 
+An area's `ProductName` is the product a finding names: a translated S-57 cell's
+areas say `S-57` and an S-401 cell's `S-401`, although both are
+`RouteAreaProduct.S101`.
+
 The S-101 areas are those whose portrayal raises the `ProhAre` alert:
 restricted, military practice, caution, anchorage and mooring, traffic
 separation, inshore traffic, submarine transit, offshore production,
@@ -806,6 +814,13 @@ base tiles (water level is applied as a post-assembly overlay);
 multi-stop legs in parallel across cores, reusing each stop's approach across
 adjacent legs while preserving deterministic leg order and earliest-leg failure
 reporting.
+
+A host that reads charts on request sets `RoutePlanRequest.ReadArea` to the boxes
+it has read. The planner doesn't search outside them. When it needs to, it stops
+and returns the boxes in `RoutePlanResult.AreaToRead`, with no plan and no
+failure: read them, add them to `ReadArea` and plan again. The route is then the
+one that planning over every chart gives. `RouteRepairRequest.ReadArea` and
+`RouteRepairResult.AreaToRead` work the same way.
 
 Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
 default `1`, max `3`) to request topologically distinct alternative corridors

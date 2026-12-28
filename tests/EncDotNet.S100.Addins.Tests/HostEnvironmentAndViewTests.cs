@@ -61,6 +61,8 @@ public sealed class HostEnvironmentAndViewTests : IDisposable
         request.Points.Add(new GeoPoint { Latitude = 47.6, Longitude = -122.4 });
         var response = await client.SampleDepthAsync(request, Token(endpoint), cancellationToken: ct);
 
+        Assert.Equal(["US5BAD"], response.DatasetsNotRead);
+
         Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), environment.LastTime);
         var sample = Assert.Single(response.Samples);
         Assert.Equal(WaterMask.Water, sample.WaterMask);
@@ -250,11 +252,11 @@ public sealed class HostEnvironmentAndViewTests : IDisposable
 
         public int Calls { get; private set; }
 
-        public Task<IReadOnlyList<HostDepthSample>> SampleDepthAsync(IReadOnlyList<GeoPosition> points, DateTimeOffset? time, CancellationToken cancellationToken)
+        public Task<HostDepthSamples> SampleDepthAsync(IReadOnlyList<GeoPosition> points, DateTimeOffset? time, CancellationToken cancellationToken)
         {
             Calls++;
             LastTime = time;
-            return Task.FromResult(sample(points, time));
+            return Task.FromResult(new HostDepthSamples(sample(points, time), ["US5BAD"]));
         }
     }
 

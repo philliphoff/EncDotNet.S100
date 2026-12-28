@@ -4,6 +4,10 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 internal enum PositionInputState
 {
     Off,
+
+    /// <summary>On, but kept disconnected while an input set replaces the user's inputs.</summary>
+    Held,
+
     Inactive,
     Standby,
     Connecting,

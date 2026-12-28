@@ -44,6 +44,7 @@ namespace EncDotNet.S100.Navigation
         public string? Name { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteAreaDateRange> PeriodicDateRanges { get; init; }
         public required EncDotNet.S100.Navigation.RouteAreaProduct Product { get; init; }
+        public string ProductName { get; init; }
         public EncDotNet.S100.Navigation.RouteAreaRelation Relation { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> Restrictions { get; init; }
         public System.DateTimeOffset Until { get; init; }
@@ -99,6 +100,7 @@ namespace EncDotNet.S100.Navigation
         public double? DepthRangeMaximumMeters { get; init; }
         public bool IsLowConfidence { get; }
         public EncDotNet.S100.Navigation.ChartedDepthKind Kind { get; init; }
+        public string? Product { get; init; }
         public string? Reference { get; init; }
         public double? SoundingDistanceMeters { get; init; }
         public double? UncertaintyMeters { get; init; }
@@ -188,6 +190,7 @@ namespace EncDotNet.S100.Navigation
     public sealed class ClearanceDetails : EncDotNet.S100.Navigation.RouteFindingDetails
     {
         public ClearanceDetails() { }
+        public System.Collections.Generic.IReadOnlyList<string> DepthProducts { get; init; }
         public int FirstLegIndex { get; init; }
         public int LastLegIndex { get; init; }
         public EncDotNet.S100.Quantities.Length Length { get; init; }
@@ -995,6 +998,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<string> BathymetryDatasets { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> DepthDatums { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> FallbackDatasets { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FallbackProducts { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> LiveDepthSources { get; init; }
         public double? MaxUncertaintyMeters { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> WaterLevelDatums { get; init; }
@@ -1081,6 +1085,7 @@ namespace EncDotNet.S100.Navigation
         public string? Name { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteAreaDateRange> PeriodicDateRanges { get; init; }
         public EncDotNet.S100.Navigation.RouteAreaProduct Product { get; init; }
+        public string ProductName { get; init; }
         public System.Collections.Generic.IReadOnlyList<int> Restrictions { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; init; }
     }
@@ -1595,8 +1600,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string BelowSafetyContourFormat { get; }
         protected virtual string BelowSafetyDepthFormat { get; }
         protected virtual string BelowSafetyHeightFormat { get; }
-        protected virtual string BerthStructuresCountFormat { get; }
-        protected virtual string ChartedDepthFromS101 { get; }
+        protected virtual string ChartedDepthFromFormat { get; }
         protected virtual string ClearsOnlyWithWaterLevelFormat { get; }
         protected virtual string CoversAndUncovers { get; }
         protected virtual string CrossesDrying { get; }
@@ -1716,6 +1720,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string AreaKindOffMeta(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.AreaKindOffDetails off) { }
         protected virtual string AreaMeta(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.AreaDetails area) { }
         protected virtual string AreaTitle(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.AreaDetails area) { }
+        protected virtual string BerthStructuresCount(int count, double radiusMetres) { }
         protected virtual string CategoryLabel(EncDotNet.S100.Navigation.RouteAreaKind kind, int code) { }
         protected virtual string ChartMeta(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string ChartTitle(EncDotNet.S100.Navigation.RouteFinding finding) { }
@@ -1867,6 +1872,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> PreferredAreas { get; init; }
         public double PreferredCostFactor { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> PreferredLines { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox>? ReadArea { get; init; }
         public bool RepairFindings { get; init; }
         public double? SafetyHeightMeters { get; init; }
         public double SnapRadiusMeters { get; init; }
@@ -1878,6 +1884,7 @@ namespace EncDotNet.S100.Navigation
     {
         public RoutePlanResult(EncDotNet.S100.Navigation.RoutePlan? Plan, EncDotNet.S100.Navigation.RoutePlanFailure? Failure) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RoutePlan> Alternatives { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox> AreaToRead { get; init; }
         public EncDotNet.S100.Navigation.RoutePlanFailure? Failure { get; init; }
         public EncDotNet.S100.Navigation.RoutePlan? Plan { get; init; }
     }
@@ -1939,6 +1946,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> PreferredAreas { get; init; }
         public double PreferredCostFactor { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> PreferredLines { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox>? ReadArea { get; init; }
         public double? SafetyHeightMeters { get; init; }
         public EncDotNet.S100.Navigation.IWaterLevelField? WaterLevel { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints { get; init; }
@@ -1946,6 +1954,7 @@ namespace EncDotNet.S100.Navigation
     public sealed class RouteRepairResult : System.IEquatable<EncDotNet.S100.Navigation.RouteRepairResult>
     {
         public RouteRepairResult(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteRepairLeg> Legs, double DistanceMeters, bool Changed, int InitialFindingCount, int RemainingFindingCount) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox> AreaToRead { get; init; }
         public bool Changed { get; init; }
         public double DistanceMeters { get; init; }
         public int InitialFindingCount { get; init; }

@@ -1,8 +1,10 @@
 using System.Globalization;
 using EncDotNet.S100.Mcp.Tools;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.McpTools;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.PassageCheck;
 using EncDotNet.S100.Viewer.ViewModels;
 using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
@@ -32,6 +34,22 @@ public sealed class ClearanceTests : IDisposable
     private sealed class InlineInvoker : IRouteEditInvoker
     {
         public Task<T> InvokeAsync<T>(Func<T> action) => Task.FromResult(action());
+    }
+
+    [Fact]
+    public void ChartedSource_NamesEveryKindOfDepthInWords()
+    {
+        Assert.Equal("S-101 dredged area · lower confidence", Source(ChartedDepthKind.DredgedArea));
+        Assert.Equal("S-101 depth area · lower confidence", Source(ChartedDepthKind.DepthArea));
+        Assert.Equal("S-101 sounding · lower confidence", Source(ChartedDepthKind.Sounding));
+        Assert.Equal("S-57 depth area · lower confidence", Source(ChartedDepthKind.DepthArea, "S-57"));
+        Assert.Equal("Live sonar, not charted · lower confidence", Source(ChartedDepthKind.LiveSonar));
+        // S-102 has its own text; a new kind needs one here.
+        foreach (var kind in Enum.GetValues<ChartedDepthKind>().Where(k => k != ChartedDepthKind.Bathymetry))
+            Assert.NotEmpty(Source(kind));
+
+        static string Source(ChartedDepthKind kind, string? product = null) =>
+            ClearanceViewModel.ChartedSource(new ChartedDepth(5, kind) { Product = product });
     }
 
     private static async Task<(PassageCheckFixture F, ClearanceViewModel Vm)> CheckedAsync(PassageCheckFixture? fixture = null)
@@ -215,7 +233,7 @@ public sealed class ClearanceTests : IDisposable
         var (f, vm) = await CheckedAsync(new PassageCheckFixture(s101FallbackUntilLon: 0.03));
         f.Check.SetCursor(Meters(0.01));
 
-        Assert.Equal("S-101 DepthArea · lower confidence", vm.DepthSource);
+        Assert.Equal("S-101 depth area · lower confidence", vm.DepthSource);
         Assert.Equal("13.0 m", vm.DepthText);
         // The band is kept, qualified by confidence (#939).
         Assert.Equal("Meets your settings · lower confidence", vm.StateText);
@@ -231,6 +249,29 @@ public sealed class ClearanceTests : IDisposable
 
         var fallback = vm.SourceGroups.Single(g => g.Title == "S-101 fallback");
         Assert.Equal(["101FIXTURE", "0.0–1.8 NM"], fallback.Items);
+    }
+
+    [Theory]
+    [InlineData("S-57")]
+    [InlineData("S-401")]
+    public async Task A_fallback_cell_is_named_by_its_own_product(string spec)
+    {
+        var (f, vm) = await CheckedAsync(new PassageCheckFixture(s101FallbackUntilLon: 0.03, fallbackSpec: spec));
+        f.Check.SetCursor(Meters(0.01));
+
+        Assert.Equal($"{spec} depth area · lower confidence", vm.DepthSource);
+        Assert.Equal(["101FIXTURE", "0.0–1.8 NM"], vm.SourceGroups.Single(g => g.Title == $"{spec} fallback").Items);
+        Assert.DoesNotContain(vm.SourceGroups, g => g.Title.Contains("S-101", StringComparison.Ordinal));
+
+        var result = f.Check.Current!.Result;
+        Assert.StartsWith($"Charted depth from {spec} on 1.", PassageCheckViewModel.ConfidenceLine(result), StringComparison.Ordinal);
+        Assert.Equal($"charted depth partly from {spec}", DepartureWindowViewModel.Caveat(ConfidenceReasons.ChartedDepthFromS101, result.Sources));
+
+        var report = f.Check.Report!;
+        var finding = report.Findings.Single(x => x.Code == RouteFindingCodes.ChartedDepthFromS101);
+        Assert.Equal($"Charted depth from {spec} only", finding.Title);
+        Assert.Equal(finding.Title, new ViewerFindingFormatter(DepthUnit.Metres, TimeFormat.Utc, PassageCheckFixture.Departure).Render(finding).Title);
+        Assert.Contains($"clearance computed from S-102, {spec}, S-104 for your settings", CheckRouteResult.From(report).Disclaimer, StringComparison.Ordinal);
     }
 
     [Fact]

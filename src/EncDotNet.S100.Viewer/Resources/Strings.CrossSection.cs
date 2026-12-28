@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The cross section's strings (#2126).</summary>
@@ -78,6 +80,7 @@ internal static partial class Strings
     public static string CrossSection_NoLevelAtFormat => Get(nameof(CrossSection_NoLevelAtFormat));
     public static string CrossSection_NoteDepthAreas => Get(nameof(CrossSection_NoteDepthAreas));
     public static string CrossSection_NoteNoDepth => Get(nameof(CrossSection_NoteNoDepth));
+    public static PluralText CrossSection_NoteNotRead => Plural(nameof(CrossSection_NoteNotRead));
     public static string CrossSection_NoteNoDepthAtAll => Get(nameof(CrossSection_NoteNoDepthAtAll));
     public static string CrossSection_NoteLevelDatum => Get(nameof(CrossSection_NoteLevelDatum));
     public static string CrossSection_NoteLevelNone => Get(nameof(CrossSection_NoteLevelNone));

@@ -194,6 +194,35 @@ a result's `spec` straight into the next call. In the object form `edition` is
 optional, and an all-zero edition means any edition. Any other shape returns an
 `invalid_argument` error that names `spec`.
 
+### Datasets that haven't been read
+
+SoundCharts reads the cells of an exchange set of more than 50 cells only when
+a map shows them or a tool needs them. These tools read the cells they need
+before they answer, so the answer doesn't depend on where the map has been:
+
+| Tools | What they read |
+|---|---|
+| `check_route`, `repair_route`, `sample` along a `polyline`, `sample_cross_section` | The cells along the line |
+| `plan_route`, `repair_route` | A box round the stops of each leg, made larger while the search needs it |
+| `get_navigability_grid`, `add_watch_area` | The box or area given |
+| `sample`, `identify_features` at a point | The cells at the point, or within `searchRadiusMeters` or `radiusMeters` |
+| `query_features`, `search_features`, `list_datasets` with an area | The cells in the area |
+| `nearest_features` | The cells within `maxDistanceMeters`, or without it, out to 80 km until there are `limit` features |
+
+Where a water level or current is wanted, they also read the stations whose
+values reach the place and the charts between.
+
+`datasetsNotRead` has the `count` of datasets an answer lacks and the `names` of
+up to 20 of them; it's null when there are none. `check_route` gives the finding
+`data.datasets_not_read` instead. A dataset is missing when it couldn't be
+opened, or when the request needed more than 400 cells; ask about a smaller
+area. Treat the water those datasets cover as unknown.
+
+`query_features`, `search_features` and `list_datasets` without an area read
+nothing. They answer from the datasets read so far, and `datasetsNotRead` counts
+the rest. `nearest_features` does the same beyond 80 km, and without
+`maxDistanceMeters` its `totalMatched` counts only the datasets read.
+
 ## MCP tools
 
 The **Changes state** column says whether a tool changes the host's state:
@@ -228,9 +257,9 @@ Both hosts provide these tools. They change the host's in-memory state only.
 
 | Tool | Changes state | What it does |
 |---|---|---|
-| `open_dataset` | Yes | Loads a dataset through the host's normal open path. `path` is a file (S-101 `.000`, HDF5 `.h5`, GML and others) or an exchange set (a folder with `CATALOG.XML`, or a `.zip` of one), detected automatically. `spec` optionally forces the product for a single file. Returns the new dataset ids, `spec`, bounding box, `count`, `loadDurationMs`, `timedOut` (for exchange sets) and `skipped` (why listed datasets were skipped). When nothing loads, the `dataset_load_failed` reason quotes the first five problems, such as an unreadable catalogue, unsupported products or orphan updates. For a single file no product recognises, it says why, for example an HDF5 file with no `productSpecification` attribute; pass `spec` to open such a file anyway. |
-| `close_dataset` | Yes | Unloads a dataset by its `id` from `list_datasets` or `open_dataset`. An unknown id returns `removed = false`, not an error. Returns `removed`, `count` and `removedDatasets` (`id` and `spec`). |
-| `close_all_datasets` | Yes | Unloads every dataset. Useful for loops that load, render and unload without restarting. Returns `removed`, `count` and `removedDatasets`. |
+| `open_dataset` | Yes | Loads a dataset through the host's normal open path. `path` is a file (S-101 `.000`, HDF5 `.h5`, GML and others) or an exchange set (a folder with `CATALOG.XML`, or a `.zip` of one), detected automatically. `spec` optionally forces the product for a single file. Returns the new dataset ids, `spec`, bounding box, `count`, `loadDurationMs`, `timedOut` (for exchange sets) and `skipped` (why listed datasets were skipped), `deferred` and `note`. In SoundCharts, an S-57 exchange set of more than 50 cells opens without reading its cells: `deferred` counts the cells still to be read, `note` says they're read on demand, and `count` and `datasets` cover only cells already read, often none. A deferred cell is read when a tool needs it (see [Datasets that haven't been read](#datasets-that-havent-been-read)) or when the map shows its area at a scale that suits its usage band, and `list_datasets` lists it from then on. To have the map read cells, call `set_viewport`, then `await_settled` (`await_render_idle` can return before they're read). Otherwise `deferred` is 0 and `note` is `null`. When nothing loads or is deferred, the `dataset_load_failed` reason quotes the first five problems, such as an unreadable catalogue, unsupported products or orphan updates. For a single file no product recognises, it says why, for example an HDF5 file with no `productSpecification` attribute; pass `spec` to open such a file anyway. |
+| `close_dataset` | Yes | Unloads a dataset by its `id` from `list_datasets` or `open_dataset`. In SoundCharts, a cell that `open_dataset` deferred has its cell name as its id, as the **Datasets** panel shows it. An unknown id returns `removed = false`, not an error. Returns `removed`, `count` and `removedDatasets` (`id`, `spec` and `deferred`, true for a cell that hadn't been read). |
+| `close_all_datasets` | Yes | Unloads every dataset, including deferred cells that haven't been read. Useful for loops that load, render and unload without restarting. Returns `removed`, `count` (every dataset unloaded), `deferred` (how many of them hadn't been read) and `removedDatasets`, which lists only those that had. |
 | `list_data_sources` | No | `s100 mcp serve` only. Lists the live data sources it can add: NDBC buoy observations (`ndbc.realtime`), own-ship weather from NMEA (`nmea.weather`), and AIS targets from Open Waters (`ais.openwaters`, no key needed) or aisstream.io (`ais.aisstream`). Each has its `id`, `name`, `description`, `group`, `maxViewportSpanDegrees` (the widest view it runs in; `null` for any), its `options` (`name`, `label`, `kind`, `required`, and for a key the `environmentVariable` that supplies it), `missing` (what it still needs, such as a key's environment variable) and the `datasets` already added, each with its `status` (`live`, `waiting`, `paused` or `failing`), `lastUpdated` and `lastError`. |
 | `add_data_source` | Yes | `s100 mcp serve` only. Adds a live source to the catalog: `id`, and `options` as an object of values by name, such as `{"Input": "udp:10110"}` for `nmea.weather`. Its features then answer `identify_features` and the other query tools as they are when asked, and `render_to_image` draws them. It runs for the area set with `set_viewport`, and only while that's narrower than its range, so set the viewport first and allow a moment for its first data. A key is never an argument: set its environment variable (such as `ENCDOTNET_AIS_STREAM_KEY`) before starting the server. Returns the `datasetId` and its `status`. Remove it with `close_dataset`. `s100 mcp serve --source` adds one at startup, and `s100 sources` lists them. Served with the other tools that open datasets (over HTTP, only with `--allow-changes`). |
 | `set_palette` | Yes | Sets the palette to `Day`, `Dusk` or `Night` (case-insensitive). Calling it with the current palette does nothing. Returns the applied and previous palette. |
@@ -1053,8 +1082,10 @@ How it samples and classifies:
 
 - **Charted depth** comes from S-102. Where there's no S-102, or a cell is
   NoData, it falls back to S-101: the shallowest covering `DredgedArea`, then
-  `DepthArea` (DRVAL1), then a `Sounding` within 250 m. S-101 depths are
-  lower confidence (`charted_depth_from_s101`).
+  `DepthArea` (DRVAL1), then a `Sounding` within 250 m. S-401 cells and
+  translated S-57 cells are read the same way, and the `disclaimer` names each
+  by its own product. These depths are lower confidence
+  (`charted_depth_from_s101`).
 - **Spacing.** Along S-102, the check steps at half the finest grid cell so no
   cell is skipped. Each sample stands for at most `samples.spacingMeters`
   (default 50) and keeps the shallowest depth in its stretch.

@@ -139,7 +139,7 @@ internal sealed partial class TimelineViewModel
     public bool HasOutsideLanes => IsFiltering && _outsideLanes.Count > 0;
 
     /// <summary>"12 more outside the map view".</summary>
-    public string OutsideLabel => string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_OutsideMapViewFormat, _outsideLanes.Count);
+    public string OutsideLabel => Strings.TimelinePanel_OutsideMapView.Format(_outsideLanes.Count);
 
     /// <summary>The folded lanes' data, as one grey band.</summary>
     public IReadOnlyList<NormalizedCoverageBand> OutsideBands => _outsideBands;

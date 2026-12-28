@@ -294,7 +294,7 @@ internal sealed partial class ExchangeSetHeader : ViewModelBase
 
         if (unsupportedCount > 0)
         {
-            parts.Add(string.Format(Strings.Pane_ExchangeSetHeader_Unsupported, unsupportedCount));
+            parts.Add(Strings.Pane_ExchangeSetHeader_Unsupported.Format(unsupportedCount));
         }
 
         if (!string.IsNullOrWhiteSpace(producer))

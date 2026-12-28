@@ -194,8 +194,26 @@ that hasn't been read, whatever the map shows. Planning waits for it. If a cell
 can't be read, the Charts row says **Partly** and names it, and so does the
 result. Check route makes the same request for the active route, which closed the
 gap in §2 (`IDatasetCatalog.ReadAreaAsync`). One request reads at most 400 cells
-(`LazyLoadOptions.MaxAreaCells`), a provisional limit to be checked by measuring
-memory on a large NOAA region.
+(`LazyLoadOptions.MaxAreaCells`).
+
+That limit was measured in SoundCharts with synthetic S-57 cells, copies of the
+repository's NOAA test cell side by side in a grid. The figures are the managed
+heap after a collection:
+
+| Cell file | Per cell kept loaded | Per cell unloaded after reading | Heap after 400 cells |
+|---|---|---|---|
+| 0.09 MB | 5.9 MB | 0.4 MB | 3.2 GB, all kept loaded |
+| 0.8 MB | 66 MB | 5 MB | 3.6 GB, with 25 kept loaded |
+
+Kept loaded, 400 of the larger cells would need about 26 GB, nearly all of it
+for drawing them. So a request unloads its cells as it goes and keeps 25 of
+those no map wants (`LazyLoadOptions.RequestedRetention`). The dataset catalog
+keeps what was read, so the answer is the same and asking again reads nothing.
+
+Two costs remain. What the catalog keeps isn't bounded: each further request
+over the limit adds up to 400 cells. And reading is slow for large cells: about
+1.5 seconds for each 0.8 MB cell on four cores, so ten minutes for 400. Real NOAA cells vary more in size and content
+than these copies, and haven't been measured.
 
 ### 4.2 Compare
 

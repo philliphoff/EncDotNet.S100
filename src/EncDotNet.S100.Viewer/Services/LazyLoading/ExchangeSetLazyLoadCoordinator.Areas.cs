@@ -4,7 +4,7 @@ using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services.LazyLoading;
 
-// Reading an area on request (Check route), wherever the maps are.
+// Reading an area on request (Check route, plan_route, sample), wherever the maps are.
 internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
 {
     // All under _lock. _read: the cells that loaded at least once since they
@@ -15,6 +15,9 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
     private readonly HashSet<DatasetEntry> _read = new();
     private readonly HashSet<DatasetEntry> _failed = new();
     private readonly List<AreaRead> _areaReads = new();
+
+    // The loaded cells that a request read and no map has shown since, oldest first.
+    private readonly List<DatasetEntry> _requestedOnly = new();
 
     /// <inheritdoc/>
     public event EventHandler? UnreadChanged;
@@ -29,9 +32,10 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
     /// read for one request.
     /// </summary>
     /// <param name="area">Boxes that make up the area, most wanted first.</param>
+    /// <param name="products">The products to read, or <see langword="null"/> for every one.</param>
     /// <param name="cancellationToken">Stops waiting and drops the cells not started yet.</param>
     /// <returns>The cells that failed to load, now or before, and those beyond the limit.</returns>
-    public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken)
+    public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, IReadOnlyCollection<string>? products, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(area);
         if (cancellationToken.IsCancellationRequested)
@@ -47,7 +51,7 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
             var unread = new List<DatasetEntry>();
             foreach (var entry in _deferred)
             {
-                if (_read.Contains(entry) || entry.IsLoaded || AreaOrder(entry, area) is not { } order)
+                if (_read.Contains(entry) || entry.IsLoaded || !IsOf(entry, products) || AreaOrder(entry, area) is not { } order)
                     continue;
                 if (_failed.Contains(entry) && !_running.ContainsKey(entry))
                     unread.Add(entry);
@@ -59,18 +63,19 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
             // so such a cell is held as loaded with nothing to show for it.
             foreach (var entry in _failed)
             {
-                if (_loadedEntries.Contains(entry) && !entry.IsLoaded && AreaOrder(entry, area) is not null)
+                if (_loadedEntries.Contains(entry) && !entry.IsLoaded && IsOf(entry, products) && AreaOrder(entry, area) is not null)
                     unread.Add(entry);
             }
 
-            if (wanted.Count > _options.MaxAreaCells)
+            var reachedLimit = wanted.Count > _options.MaxAreaCells;
+            if (reachedLimit)
             {
                 wanted = [.. wanted.OrderBy(w => w.Order)];
                 unread.AddRange(wanted.Skip(_options.MaxAreaCells).Select(w => w.Entry));
                 wanted.RemoveRange(_options.MaxAreaCells, wanted.Count - _options.MaxAreaCells);
             }
 
-            read = new AreaRead(wanted.ToDictionary(w => w.Entry, w => w.Order), unread);
+            read = new AreaRead(wanted.ToDictionary(w => w.Entry, w => w.Order), unread, reachedLimit);
             if (wanted.Count == 0)
                 return Task.FromResult(read.Result());
 
@@ -103,6 +108,24 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
             StartQueuedLoads();
         return read.Completion.Task;
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products)
+    {
+        lock (_lock)
+        {
+            return
+            [
+                .. _deferred.Union(_running.Keys).Union(_failed)
+                    .Where(e => !e.IsLoaded && !_read.Contains(e) && IsOf(e, products))
+                    .Select(e => e.DisplayName)
+                    .Order(StringComparer.Ordinal),
+            ];
+        }
+    }
+
+    private static bool IsOf(DatasetEntry entry, IReadOnlyCollection<string>? products) =>
+        products is null || products.Contains(entry.ProductSpec, StringComparer.Ordinal);
 
     /// <summary>
     /// The place of a cell some request waits for in its area, or
@@ -166,7 +189,22 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
     {
         _read.Remove(entry);
         _failed.Remove(entry);
+        _requestedOnly.Remove(entry);
         return ResolveRequests(entry, failed: false);
+    }
+
+    /// <summary>
+    /// The cells to unload so that at most
+    /// <see cref="LazyLoadOptions.RequestedRetention"/> stay loaded only for a
+    /// request. One that a view or prediction wants isn't among them. Called
+    /// under <see cref="_lock"/>.
+    /// </summary>
+    private List<DatasetEntry> SelectRequestedEvictions()
+    {
+        // A cell without a footprint counts as wanted by every view, so it
+        // would only be loaded again.
+        _requestedOnly.RemoveAll(e => e.GeographicBounds is null || ClassifyAll(e, _lastFrames) is not null);
+        return [.. _requestedOnly.Take(Math.Max(0, _requestedOnly.Count - _options.RequestedRetention))];
     }
 
     private List<AreaRead> ResolveRequests(DatasetEntry entry, bool failed)
@@ -229,7 +267,7 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
     }
 
     /// <summary>One request: the cells it waits for, with their place in the area, and those it reports.</summary>
-    private sealed class AreaRead(Dictionary<DatasetEntry, int> pending, List<DatasetEntry> unread)
+    private sealed class AreaRead(Dictionary<DatasetEntry, int> pending, List<DatasetEntry> unread, bool reachedLimit)
     {
         public Dictionary<DatasetEntry, int> Pending { get; } = pending;
 
@@ -239,6 +277,6 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : ILazyAreaReader
 
         public DatasetAreaRead Result() => Unread.Count == 0
             ? DatasetAreaRead.Complete
-            : new DatasetAreaRead([.. Unread.Select(e => e.DisplayName).Order(StringComparer.Ordinal)]);
+            : new DatasetAreaRead([.. Unread.Select(e => e.DisplayName).Order(StringComparer.Ordinal)]) { ReachedLimit = reachedLimit };
     }
 }

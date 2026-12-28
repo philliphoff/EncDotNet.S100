@@ -12,13 +12,13 @@ namespace EncDotNet.S100.Viewer.Services.Depth;
 /// <see cref="DatumAgreement.Different"/> or <see cref="DatumAgreement.Unknown"/>
 /// (an undeclared datum, or a code outside the S-100 list).
 /// </param>
-/// <param name="DepthSource">The kind of charted depth (S-102 or S-101).</param>
+/// <param name="DepthProduct">The product the charted depth is from, such as <c>S-102</c> or <c>S-57</c>.</param>
 /// <param name="DepthDatumCode">The charted depth's datum, or <c>null</c>.</param>
 /// <param name="WaterLevelDatasetId">The most preferred S-104 dataset covering the point.</param>
 /// <param name="WaterLevelDatumCode">That dataset's datum, or <c>null</c>.</param>
 internal sealed record WaterLevelRefusal(
     DatumAgreement Agreement,
-    BaseDepthSource DepthSource,
+    string DepthProduct,
     int? DepthDatumCode,
     string WaterLevelDatasetId,
     int? WaterLevelDatumCode)

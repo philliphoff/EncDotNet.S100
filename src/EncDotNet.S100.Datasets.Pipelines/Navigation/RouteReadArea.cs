@@ -8,20 +8,16 @@ namespace EncDotNet.S100.Datasets.Pipelines.Navigation;
 
 /// <summary>
 /// The area a route check reads charts in: boxes along the route that hold its
-/// corridor, for <see cref="IDatasetCatalog.ReadAreaAsync"/>.
+/// corridor, for <see cref="CatalogAreaReader"/>.
 /// </summary>
 /// <remarks>
 /// A leg gets a box per piece rather than one for the whole leg, so a long
 /// diagonal leg doesn't take in the charts of everything between its ends.
-/// S-104 stations are used up to 10 km from the route; one whose dataset lies
-/// wholly outside these boxes isn't read for the check.
+/// S-104 and S-111 stations are used up to 10 km from the route, outside these
+/// boxes: <see cref="CatalogAreaReader.ReadWithStationsAsync"/> reads them too.
 /// </remarks>
 public static class RouteReadArea
 {
-    // Beyond the corridor and the near band: a cell whose catalogue extent is
-    // rounded inwards still counts.
-    private const double MarginMeters = 500;
-
     private const double PieceMeters = 5 * PassageGeodesy.MetersPerNauticalMile;
 
     private const int MaxPieces = 256;
@@ -56,7 +52,7 @@ public static class RouteReadArea
         {
             var limit = corridorOverride?.TotalMetres
                 ?? Math.Max(leg.PortLimit?.TotalMetres ?? DefaultLimitMeters, leg.StarboardLimit?.TotalMetres ?? DefaultLimitMeters);
-            var margin = Math.Max(0, limit) + Math.Max(0, nearbyDistance?.TotalMetres ?? DefaultNearbyMeters) + MarginMeters;
+            var margin = Math.Max(0, limit) + Math.Max(0, nearbyDistance?.TotalMetres ?? DefaultNearbyMeters) + CatalogAreaReader.MarginMeters;
             var count = Math.Max(1, (int)Math.Ceiling(meters / piece));
             var start = from;
             for (var k = 1; k <= count; k++)
@@ -69,6 +65,13 @@ public static class RouteReadArea
 
         return boxes;
     }
+
+    /// <summary>The boxes along the straight (geodesic) line between two positions, in order, for a cross section.</summary>
+    /// <param name="from">One end.</param>
+    /// <param name="to">The other end.</param>
+    /// <returns>The boxes, as <see cref="Of"/> gives them.</returns>
+    public static IReadOnlyList<GeoBoundingBox> Along(GeoPosition from, GeoPosition to) =>
+        Of([new PassageLeg { Points = [from, to], Geometry = LegGeometry.GreatCircle }]);
 
     private static GeoBoundingBox Box(GeoPosition a, GeoPosition b, double marginMeters)
     {

@@ -4,7 +4,6 @@ namespace EncDotNet.S100.Viewer.Resources;
 // part so concurrent Measure work doesn't collide.
 internal static partial class Strings
 {
-    public static string Label_RangeBearingMode => Get(nameof(Label_RangeBearingMode));
     public static string Tooltip_RangeBearingMode => Get(nameof(Tooltip_RangeBearingMode));
     public static string Menu_RangeBearingMode => Get(nameof(Menu_RangeBearingMode));
     public static string Label_RangeBearingToggleDetails => Get(nameof(Label_RangeBearingToggleDetails));

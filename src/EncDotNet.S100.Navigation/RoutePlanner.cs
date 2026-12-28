@@ -183,6 +183,15 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// and cyclones during planning.
     /// </summary>
     public RoutePlanWeather? Weather { get; init; }
+
+    /// <summary>
+    /// The boxes whose charts the host has read, for a host that reads a chart
+    /// only when it's asked to; <c>null</c>, the default, when every chart it has
+    /// is in the sources. The planner doesn't search outside them: it returns
+    /// <see cref="RoutePlanResult.AreaToRead"/> instead, for the host to read
+    /// and plan again.
+    /// </summary>
+    public IReadOnlyList<BoundingBox>? ReadArea { get; init; }
 }
 
 /// <summary>
@@ -383,6 +392,15 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
     /// exists, or planning failed.
     /// </summary>
     public IReadOnlyList<RoutePlan> Alternatives { get; init; } = [];
+
+    /// <summary>
+    /// The boxes the search needs beyond <see cref="RoutePlanRequest.ReadArea"/>.
+    /// While there are any, planning stopped before it had an answer:
+    /// <see cref="Plan"/> and <see cref="Failure"/> are both <c>null</c>. Read
+    /// them, add them to the request's area and plan again. Empty when the
+    /// request gives no area.
+    /// </summary>
+    public IReadOnlyList<BoundingBox> AreaToRead { get; init; } = [];
 }
 
 /// <summary>What <see cref="RoutePlanner.Repair"/> repairs on an existing route (#1984).</summary>
@@ -488,6 +506,14 @@ public sealed record RouteRepairRequest(IReadOnlyList<GeoPosition> Waypoints, do
 
     /// <summary>Maximum number of local repair passes, in <c>[1, <see cref="MaxAllowedIterations"/>]</c>. Default 2.</summary>
     public int MaxIterations { get; init; } = DefaultMaxIterations;
+
+    /// <summary>
+    /// The boxes whose charts the host has read, as
+    /// <see cref="RoutePlanRequest.ReadArea"/>: at least those along the route,
+    /// which the repair checks first. <c>null</c>, the default, when every chart
+    /// the host has is in the sources.
+    /// </summary>
+    public IReadOnlyList<BoundingBox>? ReadArea { get; init; }
 }
 
 /// <summary>One leg of a <see cref="RouteRepairResult"/>, corresponding to an original segment between consecutive input waypoints.</summary>
@@ -518,7 +544,16 @@ public sealed record RouteRepairResult(
     double DistanceMeters,
     bool Changed,
     int InitialFindingCount,
-    int RemainingFindingCount);
+    int RemainingFindingCount)
+{
+    /// <summary>
+    /// The boxes the repair needs beyond <see cref="RouteRepairRequest.ReadArea"/>.
+    /// While there are any, it stopped before it had an answer and the rest of
+    /// this is the route unrepaired: read them, add them to the request's area
+    /// and repair again. Empty when the request gives no area.
+    /// </summary>
+    public IReadOnlyList<BoundingBox> AreaToRead { get; init; } = [];
+}
 
 
 /// <summary>
@@ -668,7 +703,19 @@ public static class RoutePlanner
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(request);
         Validate(request);
+        try
+        {
+            RequireRead(request, FirstArea(request));
+            return PlanReadArea(sources, request, cancellationToken);
+        }
+        catch (AreaNotReadException missing)
+        {
+            return new RoutePlanResult(null, null) { AreaToRead = missing.Area };
+        }
+    }
 
+    private static RoutePlanResult PlanReadArea(RouteCheckSources sources, RoutePlanRequest request, CancellationToken cancellationToken)
+    {
         var berthDepth = Math.Min(request.BerthDepthMeters ?? request.MinimumDepthMeters, request.MinimumDepthMeters);
         var hazardDepth = request.HazardDepthMeters ?? request.MinimumDepthMeters;
         var at = request.At ?? DateTimeOffset.UtcNow;
@@ -809,7 +856,17 @@ public static class RoutePlanner
                         MaxDegreeOfParallelism = Math.Min(approachKeys.Count, maxParallelism),
                         CancellationToken = cancellationToken,
                     },
-                    key => _ = GetApproach(key.Stop, key.Reverse));
+                    key =>
+                    {
+                        try
+                        {
+                            _ = GetApproach(key.Stop, key.Reverse);
+                        }
+                        catch (AreaNotReadException)
+                        {
+                            // The leg that needs it asks for it.
+                        }
+                    });
             }
 
             // Plan legs in parallel. When leg i fails, cancel all later legs (> i)
@@ -818,6 +875,7 @@ public static class RoutePlanner
             var legResults = new (List<RoutePlanLeg> Legs, RoutePlanBlockage? Blockage)[legCount];
             var legCts = new CancellationTokenSource[legCount];
             var minFailedLeg = int.MaxValue;
+            var unreadLegs = new ConcurrentDictionary<int, IReadOnlyList<BoundingBox>>();
             try
             {
                 for (var i = 0; i < legCount; i++)
@@ -874,6 +932,10 @@ public static class RoutePlanner
                                 RecordFailure(i);
                             }
                         }
+                        catch (AreaNotReadException missing)
+                        {
+                            unreadLegs[i] = missing.Area;
+                        }
                         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                         {
                             // Cancelled because an earlier leg failed; this leg's outcome is superseded.
@@ -889,6 +951,15 @@ public static class RoutePlanner
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+
+            // Every leg's at once, so that one more read serves them all. A leg
+            // that failed settles it, unless one before it has yet to be planned.
+            var toRead = unreadLegs.Where(l => l.Key < minFailedLeg).OrderBy(l => l.Key).SelectMany(l => l.Value).ToList();
+            if (toRead.Count > 0)
+            {
+                throw new AreaNotReadException(toRead);
+            }
+
             if (minFailedLeg < legCount)
             {
                 return Fail(new RoutePlanFailure(
@@ -931,7 +1002,19 @@ public static class RoutePlanner
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(request);
         Validate(request);
+        try
+        {
+            return RepairReadArea(sources, request, cancellationToken);
+        }
+        catch (AreaNotReadException missing)
+        {
+            var waypoints = request.Waypoints.ToArray();
+            return BuildUnchangedRepairResult(waypoints, CumulativeDistances(waypoints), new int[waypoints.Length - 1], 0) with { AreaToRead = missing.Area };
+        }
+    }
 
+    private static RouteRepairResult RepairReadArea(RouteCheckSources sources, RouteRepairRequest request, CancellationToken cancellationToken)
+    {
         var origWaypoints = request.Waypoints.ToArray();
         var origLegCount = origWaypoints.Length - 1;
         var origCumDist = CumulativeDistances(origWaypoints);
@@ -1728,7 +1811,7 @@ public static class RoutePlanner
         var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
         if (single.CellCount() <= SingleGridCells)
         {
-            var field = new Field(NavigabilityGrid.BuildTiled(sources, single, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
+            var field = new Field(BuildGrid(sources, request, single, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
             if (field.CellOf(a) is { } s && field.CellOf(b) is { } t)
             {
                 if (field.Search([(s, 0)], i => i == t ? 0 : double.PositiveInfinity, t, cancellationToken) is { } path)
@@ -1795,7 +1878,7 @@ public static class RoutePlanner
         // First the usual cells over a box with room to round an island; then,
         // as a narrow channel can close on those, a tighter box on the finest
         // cells the budget allows; then wider boxes.
-        var pad = Math.Max(3_000, length * 0.25);
+        var pad = FirstPadMeters(length);
         (double Pad, double? Cell)[] attempts =
         [
             (pad, request.CellMeters ?? DefaultCellMeters),
@@ -1821,7 +1904,7 @@ public static class RoutePlanner
                 continue;
             }
 
-            var coarse = new Field(NavigabilityGrid.BuildTiled(sources, gridRequest with { CellMeters = cell }, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
+            var coarse = new Field(BuildGrid(sources, request, gridRequest with { CellMeters = cell }, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
             if (coarse.CellOf(a) is not null && coarse.CellOf(b) is not null)
             {
                 widestFailed = coarse;
@@ -2258,7 +2341,7 @@ public static class RoutePlanner
             gridRequest = gridRequest with { CellMeters = cell };
         }
 
-        var patchField = new Field(NavigabilityGrid.BuildTiled(sources, gridRequest, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
+        var patchField = new Field(BuildGrid(sources, request, gridRequest, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
         foreach (var exclusion in exclusions)
         {
             patchField.BlockExclusion(exclusion.Path, exclusion.RadiusMeters + extraRadius);
@@ -2459,6 +2542,7 @@ public static class RoutePlanner
             RepairFindings = false,
             WaterLevel = request.WaterLevel,
             AvoidZones = request.AvoidZones,
+            ReadArea = request.ReadArea,
         };
 
     private static RouteRepairResult BuildUnchangedRepairResult(
@@ -3239,8 +3323,9 @@ public static class RoutePlanner
         DateTimeOffset at,
         CancellationToken cancellationToken)
     {
-        var grid = NavigabilityGrid.BuildTiled(
+        var grid = BuildGrid(
             sources,
+            request,
             new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel),
             cancellationToken);
         var field = new Field(grid, sources, request, stops, berthDepth, at, cancellationToken);
@@ -3316,6 +3401,106 @@ public static class RoutePlanner
             leastClearance is { } lc ? Math.Round(lc, 1) : null,
             leastDepth is { } ld ? Math.Round(ld, 2) : null,
             fields.Max(f => f.Field.CellMeters));
+    }
+
+    // The way a leg is first searched for: the box of its ends with room to round an island.
+    private static double FirstPadMeters(double legMeters) => Math.Max(3_000, legMeters * 0.25);
+
+    // Room round every box for what is judged beside it: the checks' corridor
+    // and near dangers, and a catalogue extent rounded inwards.
+    private const double ReadMarginMeters = 1_000;
+
+    // What any plan searches: round each stop as far as it may move, and each
+    // leg's first box. Asked for together, it's usually the only read.
+    private static IEnumerable<BoundingBox> FirstArea(RoutePlanRequest request)
+    {
+        var snap = request.SnapRadiusMeters + (2 * NavigableSnap.CellMetersFor(request.SnapRadiusMeters));
+        for (var i = 1; i < request.Stops.Count; i++)
+        {
+            var (a, b) = (request.Stops[i - 1], request.Stops[i]);
+            yield return Pad(a, b, FirstPadMeters(PassageGeodesy.RhumbDistanceMeters(a, b)));
+        }
+
+        foreach (var stop in request.Stops)
+        {
+            yield return NavigableSnap.Box(stop, snap);
+        }
+    }
+
+    private static NavigabilityGrid BuildGrid(RouteCheckSources sources, RoutePlanRequest request, NavigabilityGridRequest grid, CancellationToken cancellationToken)
+    {
+        RequireRead(request, [grid.Extent]);
+        return NavigabilityGrid.BuildTiled(sources, grid, cancellationToken);
+    }
+
+    private static void RequireRead(RoutePlanRequest request, IEnumerable<BoundingBox> boxes)
+    {
+        if (request.ReadArea is not { } read)
+        {
+            return;
+        }
+
+        var missing = new List<BoundingBox>();
+        foreach (var box in boxes)
+        {
+            var wanted = Widen(box, ReadMarginMeters);
+            if (!read.Concat(missing).Any(r => Holds(r, wanted)))
+            {
+                missing.Add(wanted);
+            }
+        }
+
+        if (missing.Count > 0)
+        {
+            throw new AreaNotReadException(missing);
+        }
+    }
+
+    private static BoundingBox Widen(BoundingBox box, double meters)
+    {
+        var dLat = meters / PassageGeodesy.MetersPerDegreeLatitude;
+        var south = Math.Max(-90, box.SouthLatitude - dLat);
+        var north = Math.Min(90, box.NorthLatitude + dLat);
+        var widest = Math.Max(Math.Abs(south), Math.Abs(north)) * Math.PI / 180;
+        var dLon = dLat / Math.Max(0.01, Math.Cos(widest));
+        return Width(box) + (2 * dLon) >= 360
+            ? new BoundingBox(south, -180, north, 180)
+            : new BoundingBox(south, Wrap(box.WestLongitude - dLon), north, Wrap(box.EastLongitude + dLon));
+    }
+
+    private static bool Holds(BoundingBox outer, BoundingBox inner)
+    {
+        const double slack = 1e-9;
+        if (inner.SouthLatitude < outer.SouthLatitude - slack || inner.NorthLatitude > outer.NorthLatitude + slack)
+        {
+            return false;
+        }
+
+        var width = Width(outer);
+        if (width >= 360 - slack)
+        {
+            return true;
+        }
+
+        var offset = (((inner.WestLongitude - outer.WestLongitude) % 360) + 360) % 360;
+        if (offset > 360 - slack)
+        {
+            offset = 0;
+        }
+
+        return offset + Width(inner) <= width + slack;
+    }
+
+    private static double Width(BoundingBox box)
+    {
+        var width = box.EastLongitude - box.WestLongitude;
+        return width < 0 ? width + 360 : width;
+    }
+
+    // Ends a search at the first box outside the request's area, whatever depth it's at.
+    private sealed class AreaNotReadException(IReadOnlyList<BoundingBox> area) : Exception
+    {
+        public IReadOnlyList<BoundingBox> Area { get; } = area;
     }
 
     private static BoundingBox Pad(GeoPosition a, GeoPosition b, double padMeters)

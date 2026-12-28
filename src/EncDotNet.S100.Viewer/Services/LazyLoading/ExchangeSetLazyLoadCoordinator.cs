@@ -42,9 +42,19 @@ internal sealed record LazyLoadOptions
     /// The most cells one <see cref="ExchangeSetLazyLoadCoordinator.ReadAreaAsync"/>
     /// request reads; the rest are reported as unread. Far more than a coastal
     /// passage crosses. It bounds what a route across an ocean, or a set whose
-    /// catalogue gives no footprints, asks for.
+    /// catalogue gives no footprints, asks for. Measured with synthetic S-57
+    /// cells: 400 of 0.8 MB each leave a 3.6 GB heap (docs/design/trip-planning.md, T1).
     /// </summary>
     public int MaxAreaCells { get; init; } = 400;
+
+    /// <summary>
+    /// How many cells read only for a request stay loaded. Beyond it the oldest
+    /// are unloaded as the request goes on: the dataset catalog keeps what was
+    /// read, and nearly all of a loaded cell's memory is what draws it (about
+    /// 65 to 80 times its file's size, against 4 to 6 for what the catalog keeps).
+    /// Enough that a map moved along a short route finds its cells loaded.
+    /// </summary>
+    public int RequestedRetention { get; init; } = 25;
 
     /// <summary>
     /// Trailing-edge debounce applied to viewport changes before re-evaluating
@@ -517,6 +527,7 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
                 {
                     _loaded.Touch(loadedEntry);
                     protectedKeys.Add(loadedEntry);
+                    _requestedOnly.Remove(loadedEntry);
                 }
             }
 
@@ -524,19 +535,32 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
             victims = _loaded
                 .SelectEvictions(_options.RetentionBudget, protectedKeys, _released)
                 .ToList();
-            foreach (var victim in victims)
-            {
-                _loaded.Remove(victim);
-                _loadedEntries.Remove(victim);
-                _released.Remove(victim);
-                if (_speculative.Remove(victim))
-                    ForEachPlanner(p => p.Stats.RecordCellWasted());
-                // Return the evicted cell to the deferred pool so it reloads
-                // (from scratch) the next time it enters the viewport.
-                _deferred.Add(victim);
-            }
+            Evict(victims);
         }
 
+        Unload(victims);
+        StartQueuedLoads();
+    }
+
+    /// <summary>Stops tracking cells as loaded. Called under <see cref="_lock"/>; then <see cref="Unload"/> them outside it.</summary>
+    private void Evict(IReadOnlyList<DatasetEntry> victims)
+    {
+        foreach (var victim in victims)
+        {
+            _loaded.Remove(victim);
+            _loadedEntries.Remove(victim);
+            _released.Remove(victim);
+            _requestedOnly.Remove(victim);
+            if (_speculative.Remove(victim))
+                ForEachPlanner(p => p.Stats.RecordCellWasted());
+            // Return the evicted cell to the deferred pool so it reloads
+            // (from scratch) the next time it enters the viewport.
+            _deferred.Add(victim);
+        }
+    }
+
+    private void Unload(IReadOnlyList<DatasetEntry> victims)
+    {
         if (victims.Count > 0 && _unloadMany is not null)
         {
             try { _unloadMany(victims); }
@@ -550,8 +574,6 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
                 catch (Exception ex) { _logger.LogWarning(ex, "Lazy-load eviction unload threw."); }
             }
         }
-
-        StartQueuedLoads();
     }
 
     /// <summary>
@@ -1100,6 +1122,7 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
         bool aborted;
         bool disposed;
         List<AreaRead> finished = [];
+        List<DatasetEntry> victims = [];
         lock (_lock)
         {
             // If Unregister()/Dispose() ran while this cell was loading, the
@@ -1142,7 +1165,11 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
                     }
                 }
 
+                if (entry.IsLoaded && RequestedOrder(entry) is not null)
+                    _requestedOnly.Add(entry);
                 finished = NoteLoadEnded(entry, cancelled);
+                victims = SelectRequestedEvictions();
+                Evict(victims);
 
                 // Rank the queue again: a finished finer cell may now cover a
                 // coarse one, or turn out not to draw at this scale (or have
@@ -1176,6 +1203,7 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
 
         if (!disposed)
         {
+            Unload(victims);
             StartQueuedLoads();
             Complete(finished);
         }
@@ -1255,6 +1283,7 @@ internal sealed partial class ExchangeSetLazyLoadCoordinator : IDisposable
             _loadedEntries.Clear();
             _read.Clear();
             _failed.Clear();
+            _requestedOnly.Clear();
             waiting = [.. _areaReads];
             _areaReads.Clear();
         }

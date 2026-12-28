@@ -754,6 +754,7 @@ public sealed partial class ClearanceCheck
             return new PassageSources(bathymetry, vector, waterLevels, [.. depthDatums], [.. waterDatums], maxUncertainty)
             {
                 LiveDepthSources = live,
+                FallbackProducts = ClearanceFindings.FallbackProducts(samples, 0, samples.Length - 1),
             };
         }
 

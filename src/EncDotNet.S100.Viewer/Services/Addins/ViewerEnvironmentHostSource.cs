@@ -1,6 +1,7 @@
 using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Navigation;
@@ -51,7 +52,7 @@ internal sealed class ViewerEnvironmentHostSource : IHostEnvironmentSource
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<HostDepthSample>> SampleDepthAsync(
+    public async Task<HostDepthSamples> SampleDepthAsync(
         IReadOnlyList<GeoPosition> points,
         DateTimeOffset? time,
         CancellationToken cancellationToken)
@@ -59,7 +60,20 @@ internal sealed class ViewerEnvironmentHostSource : IHostEnvironmentSource
         ArgumentNullException.ThrowIfNull(points);
 
         // Off the gRPC thread: a first sample builds the chart indexes.
-        return Task.Run<IReadOnlyList<HostDepthSample>>(() => Sample(_parts.Value, points, time, cancellationToken), cancellationToken);
+        return await Task.Run(
+            async () =>
+            {
+                // The charts round the points may not have been read yet.
+                var parts = _parts.Value;
+                var reader = new CatalogAreaReader(parts.Catalog);
+                IReadOnlyList<GeoBoundingBox> area = [.. points.Select(p => GeoBoundingBox.Around(new GeoPoint(p.Latitude, p.Longitude), CatalogAreaReader.MarginMeters))];
+                if (time is null)
+                    await reader.ReadAsync(area, null, cancellationToken).ConfigureAwait(false);
+                else
+                    await reader.ReadWithStationsAsync(area, parts.Sources, cancellationToken).ConfigureAwait(false);
+                return new HostDepthSamples(Sample(parts, points, time, cancellationToken), reader.Unread);
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static HostDepthSample[] Sample(Parts parts, IReadOnlyList<GeoPosition> points, DateTimeOffset? time, CancellationToken cancellationToken)

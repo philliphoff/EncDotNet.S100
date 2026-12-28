@@ -141,10 +141,12 @@ check's data out, build `RouteCheckSources` yourself and leave that member
 A host that opens datasets without reading them, as SoundCharts does with a
 large exchange set, has to read those on the route before it builds the
 sources. `RouteReadArea.Of` gives the boxes along the route, and
-`IDatasetCatalog.ReadAreaAsync` reads the datasets in them and returns the
-names of those it couldn't read. Pass the names in
-`RouteCheckSettings.UnreadDatasets`, and the chart check reports them as
-`data.datasets_not_read`. `check_route` and SoundCharts both do this.
+`CatalogAreaReader.ReadWithStationsAsync` reads the datasets in them, with the
+S-104 and S-111 stations whose values reach the route and the charts between,
+since a station's level doesn't cross charted land. Its `Unread` has the names
+of those it couldn't read. Pass them in `RouteCheckSettings.UnreadDatasets`, and
+the report has the finding `data.datasets_not_read`, whichever checks ran.
+`check_route`, SoundCharts' Check route and its voyage checks all do this.
 
 ## Time
 
@@ -275,7 +277,7 @@ Each category comes from one check:
 | `Warning` | warnings | `s124.*` |
 | `Clearance` | clearance | `clearance.below_setting` |
 | `Confidence` | clearance | `confidence.*` |
-| `Data` | chart, clearance | `data.outside_chart_coverage` and `data.datasets_not_read` from the chart check; the other `data.*` codes from the clearance check |
+| `Data` | chart, clearance | `data.outside_chart_coverage` from the chart check; `data.datasets_not_read` from the checker itself; the other `data.*` codes from the clearance check |
 
 Besides its code, each finding has typed `Details` and a `Title` and `Meta`
 line rendered by `RouteFindingFormatter`. See

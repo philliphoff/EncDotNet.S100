@@ -103,7 +103,12 @@ public sealed record QueryFeaturesResult(
     [property: Description("True if additional pages remain after the current one.")] bool HasMore,
     [property: Description("Per-feature-type tally of the full (all-pages) match set, ordered by descending count then feature type. Lets a caller gauge the result shape before paging.")] IReadOnlyList<FeatureTypeBreakdown> TypeBreakdown,
     [property: Description("With countOnly: per-dataset, per-feature-type tallies, ordered by dataset then descending count then feature type. Null otherwise.")] IReadOnlyList<FeatureTypeTally>? Counts = null,
-    [property: Description("With countOnly: the number of datasets with at least one match. Null otherwise.")] int? DatasetCount = null);
+    [property: Description("With countOnly: the number of datasets with at least one match. Null otherwise.")] int? DatasetCount = null)
+{
+    /// <summary>Datasets where the query looks that the host has open but hasn't read, so their features aren't here; <c>null</c> when there are none.</summary>
+    [Description("Datasets where the query looks that the host has open but hasn't read, so their features aren't here; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 
 /// <summary>
@@ -153,7 +158,7 @@ public sealed class QueryFeaturesTool
     }
 
     /// <summary>Executes the tool.</summary>
-    public Task<ToolResult<QueryFeaturesResult>> InvokeAsync(
+    public async Task<ToolResult<QueryFeaturesResult>> InvokeAsync(
         QueryFeaturesRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -163,18 +168,19 @@ public sealed class QueryFeaturesTool
         var query = request.Query;
         if (query is null && !request.CountOnly)
         {
-            return Task.FromResult(ToolResult<QueryFeaturesResult>.Err(
-                new InvalidArgument("query", "must be supplied unless countOnly is set")));
+            return ToolResult<QueryFeaturesResult>.Err(
+                new InvalidArgument("query", "must be supplied unless countOnly is set"));
         }
 
         if (query is not null && GeoQueryValidator.Validate(query) is { } err)
         {
-            return Task.FromResult(ToolResult<QueryFeaturesResult>.Err(err));
+            return ToolResult<QueryFeaturesResult>.Err(err);
         }
 
         var pageSize = Math.Clamp(request.PageSize, 1, 500);
         var page = Math.Max(0, request.Page);
 
+        var unread = await QueryArea.ReadAsync(_catalog, query, request.Spec, request.Dataset, cancellationToken).ConfigureAwait(false);
         var snapshot = _catalog.Datasets;
         var matched = new List<FeatureMatch>();
         var matchedFeatures = new List<EncDotNet.S100.Features.IS100Feature>();
@@ -294,7 +300,7 @@ public sealed class QueryFeaturesTool
             breakdown.Add(new FeatureTypeBreakdown(type, byType[type]));
         }
 
-        return Task.FromResult(ToolResult<QueryFeaturesResult>.Ok(
+        return ToolResult<QueryFeaturesResult>.Ok(
             new QueryFeaturesResult(
                 pageBuilder,
                 page,
@@ -303,7 +309,8 @@ public sealed class QueryFeaturesTool
                 hasMore,
                 breakdown,
                 counts,
-                counts is null ? null : datasetCount)));
+                counts is null ? null : datasetCount)
+            { DatasetsNotRead = unread });
     }
 
     // One dataset's matches by feature type: descending count, then type.

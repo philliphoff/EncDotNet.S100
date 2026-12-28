@@ -58,7 +58,10 @@ public static class ClearanceFindings
             var sources = stretch.Kind == PassageStretchKind.WaterLevelPredicted
                 ? PredictedSources(result.Samples, stretch.FirstSample, stretch.LastSample)
                 : [];
-            findings.Add(Stretch(plan, result, $"{code.Value}.{index++}", code, stretch, sources));
+            var products = stretch.Kind == PassageStretchKind.ChartedDepthFromS101
+                ? FallbackProducts(result.Samples, stretch.FirstSample, stretch.LastSample)
+                : [];
+            findings.Add(Stretch(plan, result, $"{code.Value}.{index++}", code, stretch, sources, products));
         }
 
         index = 0;
@@ -247,7 +250,30 @@ public static class ClearanceFindings
         return result;
     }
 
-    private static RouteFinding Stretch(PassagePlan plan, PassageCheckResult result, string id, RouteFindingCode code, PassageStretch stretch, IReadOnlyList<WaterLevelSourceInfo>? sources = null) =>
+    // The distinct products that stand in for S-102 in samples first..last, in the order met.
+    internal static IReadOnlyList<string> FallbackProducts(IReadOnlyList<UkcSample> samples, int first, int last)
+    {
+        var result = new List<string>();
+        for (var i = first; i <= last && i < samples.Count; i++)
+        {
+            if (samples[i].Depth is { Kind: not (ChartedDepthKind.Bathymetry or ChartedDepthKind.LiveSonar), Product: { } product }
+                && !result.Contains(product))
+            {
+                result.Add(product);
+            }
+        }
+
+        return result;
+    }
+
+    private static RouteFinding Stretch(
+        PassagePlan plan,
+        PassageCheckResult result,
+        string id,
+        RouteFindingCode code,
+        PassageStretch stretch,
+        IReadOnlyList<WaterLevelSourceInfo>? sources = null,
+        IReadOnlyList<string>? depthProducts = null) =>
         new(id, code)
         {
             LegIndex = stretch.FirstLeg,
@@ -261,6 +287,7 @@ public static class ClearanceFindings
                 Length = Length.FromMetres(stretch.LengthMeters),
                 StartTime = stretch.StartTime,
                 WaterLevelSources = sources ?? [],
+                DepthProducts = depthProducts ?? [],
             },
         };
 

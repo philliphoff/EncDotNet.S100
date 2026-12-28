@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Sources;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -42,6 +43,7 @@ internal static class AisInputText
     /// <param name="state">The state.</param>
     public static string Name(AisInputState state) => state switch
     {
+        AisInputState.Held => Strings.InputSet_State_Held,
         AisInputState.NotOnMap => Strings.AisInputs_State_NotOnMap,
         AisInputState.Connecting => Strings.AisInputs_State_Connecting,
         AisInputState.WaitingForZoom => Strings.AisInputs_State_WaitingForZoom,
@@ -109,9 +111,15 @@ internal static class AisInputText
 
     /// <summary>One line for all inputs, such as "2 of 5 inputs receiving · 1 not connecting".</summary>
     /// <param name="inputs">The inputs.</param>
-    public static (string Text, LibraryNodeStatusKind Kind) Summary(IReadOnlyList<AisInput> inputs)
+    /// <param name="set">The applied input set, or <see langword="null"/>.</param>
+    public static (string Text, LibraryNodeStatusKind Kind) Summary(IReadOnlyList<AisInput> inputs, InputSet? set)
     {
         ArgumentNullException.ThrowIfNull(inputs);
+        if (set is { Replaces: true })
+        {
+            return (Format(Strings.InputSet_SummaryFormat, set.Name), LibraryNodeStatusKind.None);
+        }
+
         if (inputs.Count == 0)
         {
             return (Strings.AisInputs_Summary_NoneYet, LibraryNodeStatusKind.None);
@@ -139,7 +147,7 @@ internal static class AisInputText
         var text = Strings.AisInputs_Summary_Receiving.Format(on.Length, receiving);
         if (failing > 0)
         {
-            text = Format(Strings.AisInputs_Summary_FailingFormat, text, failing);
+            text = Strings.AisInputs_Summary_Failing.Format(failing, text);
         }
 
         if (waiting > 0)
@@ -152,9 +160,17 @@ internal static class AisInputText
 
     /// <summary>What the AIS targets row in the Datasets panel says.</summary>
     /// <param name="inputs">The inputs.</param>
-    public static SourceStatus RowStatus(IReadOnlyList<AisInput> inputs)
+    /// <param name="set">The applied input set, or <see langword="null"/>.</param>
+    /// <param name="inUse">What reports or tries to.</param>
+    public static SourceStatus RowStatus(IReadOnlyList<AisInput> inputs, InputSet? set, IReadOnlyList<AisProviderStatus> inUse)
     {
-        var (text, _) = Summary(inputs);
+        ArgumentNullException.ThrowIfNull(inUse);
+        var (text, _) = Summary(inputs, set);
+        if (set is { Replaces: true })
+        {
+            return new SourceStatus(inUse.Any(i => i.MessagesInLastMinute > 0) ? SourceStatusKind.Live : set.Ais.Count > 0 ? SourceStatusKind.Starting : SourceStatusKind.Paused, text, null);
+        }
+
         var failing = inputs.FirstOrDefault(i => IsFailing(i.State));
         var kind = inputs.Any(i => i.State == AisInputState.Receiving) ? SourceStatusKind.Live
             : failing is not null ? SourceStatusKind.Failed

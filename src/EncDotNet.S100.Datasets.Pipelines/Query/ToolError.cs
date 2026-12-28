@@ -18,7 +18,15 @@ namespace EncDotNet.S100.Datasets.Pipelines.Query;
 /// </remarks>
 public abstract record ToolError(
     [property: Description("Stable error code; safe to switch on.")] string Code,
-    [property: Description("Human-readable error message; not localised.")] string Message);
+    [property: Description("Human-readable error message; not localised.")] string Message)
+{
+    /// <summary>
+    /// The datasets that weren't read and may have changed the outcome, or
+    /// <c>null</c> when there are none.
+    /// </summary>
+    [Description("Datasets the host has open that weren't read and may have changed the outcome; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// A tool argument failed validation (e.g. latitude or longitude

@@ -2,9 +2,12 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.McpTools;
@@ -186,6 +189,91 @@ public sealed class RouteCheckVerdictTests(WarningsScenarioFixture fixture) : IC
         Assert.Equal(("Nothing found", "0", "success"), (state.Summary[1].Text, state.Summary[1].Chip, state.Summary[1].ChipTone));
         Assert.Equal(("1 in force on route · 2 near", "3", "destructive"), (state.Summary[2].Text, state.Summary[2].Chip, state.Summary[2].ChipTone));
         Assert.StartsWith("Not for navigation · computed from ", state.Footer, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("S-57", false)]
+    [InlineData("S-401", false)]
+    [InlineData("S-101", false)]
+    [InlineData("S-57", true)]
+    [InlineData("S-401", true)]
+    [InlineData("S-101", true)]
+    public async Task The_footer_names_the_only_chart_by_its_own_product(string spec, bool hasDraft)
+    {
+        // With a draft the cell also gives the clearance check its depths, as a fallback for S-102.
+        var (card, report) = await CheckChartsAsync(hasDraft, Chart("cell", spec, 0.01, -0.01));
+
+        Assert.Contains("cell", report.DatasetsUsed);
+        if (hasDraft)
+            Assert.Equal(["cell"], report.Clearance!.Sources.FallbackDatasets);
+        Assert.Equal($"Not for navigation · computed from {spec} for your settings", card.Footer);
+    }
+
+    [Fact]
+    public async Task The_footer_names_every_chart_product_over_the_route()
+    {
+        var (card, _) = await CheckChartsAsync(true, Chart("a", "S-401", 0.01, -0.01), Chart("b", "S-101", 0.01, -0.01), Chart("c", "S-57", 0.01, -0.01));
+
+        Assert.Equal("Not for navigation · computed from S-57, S-101, S-401 for your settings", card.Footer);
+    }
+
+    [Fact]
+    public async Task The_footer_names_a_cell_that_only_reaches_the_cross_track_limits()
+    {
+        // The route runs along the equator; the cell starts about 22 m north of it, inside the default 50 m limit.
+        var (card, report) = await CheckChartsAsync(false, Chart("beside", "S-57", 0.01, 0.0002));
+
+        Assert.Contains("beside", report.DatasetsUsed);
+        Assert.Equal("Not for navigation · computed from S-57 for your settings", card.Footer);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_footer_says_no_data_when_the_only_cell_is_away_from_the_route(bool hasDraft)
+    {
+        var (card, report) = await CheckChartsAsync(hasDraft, Chart("away", "S-57", 1.01, 1));
+
+        Assert.Empty(report.DatasetsUsed);
+        Assert.Equal("Not for navigation · no data loaded for this route", card.Footer);
+    }
+
+    // A cell as the catalog lists it: S-57 and S-401 cells carry the S-101 model under their own product.
+    private static LoadedDataset Chart(string id, string spec, double north, double south)
+    {
+        var box = S101AreaSynth.Box(south, -0.01, north, 0.05);
+        return new LoadedDataset(
+            new DatasetId(id),
+            new SpecRef(spec, default),
+            new BoundingBox(south, -0.01, north, 0.05),
+            null,
+            new S101DatasetData(S101AreaSynth.Cell([S101AreaSynth.DataCoverage(22_000, box), S101AreaSynth.DepthArea(13, box)])));
+    }
+
+    // Every check, over a route along the equator, with only these charts loaded.
+    private static async Task<(RouteCheckCard Card, RouteCheckReport Report)> CheckChartsAsync(bool hasDraft, params LoadedDataset[] charts)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        var routes = new RoutesService(new ClockViewTime(TimeProvider.System));
+        var route = routes.Routes.CreateRoute("Charts");
+        route.AppendWaypoint(new GeoPosition(0, 0));
+        route.AppendWaypoint(new GeoPosition(0, 0.04));
+        route.SetPassageValue(RoutePassageField.Speed, 6);
+        route.SetPassageValue(RoutePassageField.Draft, hasDraft ? 5 : null);
+        route.SetDeparture(PassageCheckFixture.Departure);
+        routes.Routes.SetActiveRoute(route);
+
+        var catalog = new PassageCheckFixture.FixedCatalog(charts);
+        using var check = new PassageCheckService(routes, catalog, warnings: null, checks: PassageCheckService.BuiltInChecks, options: null,
+            debounce: TimeSpan.Zero, post: PassageCheckFixture.SerialPost, weather: new FixedWeatherLimits(), sources: PassageCheckFixture.NewSources(), mariner: null);
+        using var findings = new RouteFindingsService(check, routes, catalog, null, mariner: null, timeFormat: new Utc(), warnings: null);
+        PassageCheckFixture.Serially(() => routes.IsCheckModeActive = true);
+        await check.WhenIdle();
+
+        var card = RouteCheckCard.For(check, findings, DepthUnit.Metres, TimeFormat.Utc);
+        Assert.NotNull(card);
+        Assert.NotNull(check.Report);
+        return (card, check.Report);
     }
 
     [AvaloniaFact]

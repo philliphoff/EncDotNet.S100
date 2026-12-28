@@ -217,13 +217,15 @@ public sealed class CheckRouteTool
         };
         // The host may not have read every chart on the route yet.
         var limits = request.Limits;
-        var read = await _catalog.ReadAreaAsync(
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadWithStationsAsync(
             RouteReadArea.Of(
                 legs,
                 limits?.CorridorHalfWidthMeters is { } corridor ? Length.FromMetres(corridor) : null,
                 limits?.NearbyDistanceMeters is { } nearby ? Length.FromMetres(nearby) : null),
+            _sources,
             cancellationToken).ConfigureAwait(false);
-        var settings = BuildSettings(request, departure ?? _time.GetUtcNow(), read.Unread);
+        var settings = BuildSettings(request, departure ?? _time.GetUtcNow(), reader.Unread);
 
         var options = request.Samples?.SpacingMeters is { } spacing
             ? RouteCheckOptions.Default with { Clearance = PassageCheckOptions.Default with { SampleSpacingMeters = spacing } }

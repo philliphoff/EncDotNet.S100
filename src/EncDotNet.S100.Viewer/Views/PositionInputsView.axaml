@@ -6,6 +6,14 @@
              x:DataType="vm:PositionInputsViewModel">
 
     <StackPanel Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+        <!-- Something else, such as a recording, supplies the data. -->
+        <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12,8"
+                IsVisible="{Binding HasInputSetBanner}">
+            <TextBlock Text="{Binding InputSetBanner}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"
+                       AutomationProperties.AutomationId="PositionInputs.InputSet"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <!-- Add / discover buttons -->
         <WrapPanel Orientation="Horizontal">
             <Button Classes="Outline" Margin="0,0,6,6"

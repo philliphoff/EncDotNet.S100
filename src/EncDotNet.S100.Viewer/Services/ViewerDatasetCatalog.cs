@@ -94,11 +94,17 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
     }
 
     /// <inheritdoc />
-    public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken = default)
+    public Task<DatasetAreaRead> ReadAreaAsync(
+        IReadOnlyList<GeoBoundingBox> area,
+        IReadOnlyCollection<string>? products = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(area);
-        return _areaReader?.ReadAreaAsync(area, cancellationToken) ?? Task.FromResult(DatasetAreaRead.Complete);
+        return _areaReader?.ReadAreaAsync(area, products, cancellationToken) ?? Task.FromResult(DatasetAreaRead.Complete);
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _areaReader?.ListUnread(products) ?? [];
 
     private void OnUnreadChanged(object? sender, EventArgs e)
     {

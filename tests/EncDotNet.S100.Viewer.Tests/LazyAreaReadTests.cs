@@ -80,7 +80,7 @@ public sealed class LazyAreaReadTests
         views.Publish(Elsewhere);
         Assert.All(row, c => Assert.False(c.IsLoaded));
 
-        var read = await coordinator.ReadAreaAsync([Equator], Ct);
+        var read = await coordinator.ReadAreaAsync([Equator], null, Ct);
 
         Assert.True(read.IsComplete);
         Assert.All(row, c => Assert.True(c.IsLoaded));
@@ -94,9 +94,84 @@ public sealed class LazyAreaReadTests
         var row = Row();
         coordinator.Register(row);
 
-        await coordinator.ReadAreaAsync([Equator], Ct);
+        await coordinator.ReadAreaAsync([Equator], null, Ct);
 
         Assert.All(row, c => Assert.True(c.IsLoaded));
+    }
+
+    [Fact]
+    public async Task Only_the_products_asked_for_are_read_and_the_rest_are_listed()
+    {
+        using var coordinator = Coordinator(new FakeViewportSet(), Load);
+        var chart = Cell("US5A", 0, 0.1);
+        var tide = new DatasetEntry(
+            "104A.h5", "S-104", source: null, relativePath: "104A.h5", displayName: "104A", geographicBounds: chart.GeographicBounds);
+        coordinator.Register([chart, tide]);
+        Assert.Equal(["104A", "US5A"], coordinator.ListUnread(null));
+
+        await coordinator.ReadAreaAsync([Equator], ["S-104"], Ct);
+
+        Assert.True(tide.IsLoaded);
+        Assert.False(chart.IsLoaded);
+        Assert.Equal(["US5A"], coordinator.ListUnread(null));
+        Assert.Empty(coordinator.ListUnread(["S-104"]));
+    }
+
+    [Fact]
+    public async Task A_request_over_the_limit_says_so_and_one_with_a_bad_cell_does_not()
+    {
+        using var coordinator = Coordinator(
+            new FakeViewportSet(),
+            (entry, token) => entry.DisplayName == "US5ROW00" ? Task.CompletedTask : Load(entry, token),
+            new LazyLoadOptions { ViewportDebounce = TimeSpan.Zero, MaxAreaCells = 50 });
+        coordinator.Register(Row());
+
+        Assert.True((await coordinator.ReadAreaAsync([Equator], null, Ct)).ReachedLimit);
+
+        var rest = await coordinator.ReadAreaAsync([Equator], null, Ct);
+        Assert.False(rest.ReachedLimit);
+        Assert.Equal(["US5ROW00"], rest.Unread);
+    }
+
+    [Fact]
+    public async Task A_large_request_unloads_its_cells_as_it_goes_but_not_those_in_view()
+    {
+        var views = new FakeViewportSet();
+        var held = 0;
+        var most = 0;
+        var loads = 0;
+        using var coordinator = Coordinator(
+            views,
+            async (entry, token) =>
+            {
+                Interlocked.Increment(ref loads);
+                await Load(entry, token);
+                most = Math.Max(most, Interlocked.Increment(ref held));
+            },
+            new LazyLoadOptions { ViewportDebounce = TimeSpan.Zero, RequestedRetention = 5, MaxConcurrency = 2 },
+            entry =>
+            {
+                entry.IsLoaded = false;
+                Interlocked.Decrement(ref held);
+            });
+        var row = Row();
+        coordinator.Register(row);
+        var first = row[0].GeographicBounds!;
+        views.Publish(View(first.SouthBoundLatitude, first.WestBoundLongitude + 0.01, first.NorthBoundLatitude, first.EastBoundLongitude - 0.01));
+        Assert.True(row[0].IsLoaded);
+        var inView = row.Count(c => c.IsLoaded);
+
+        Assert.True((await coordinator.ReadAreaAsync([Equator], null, Ct)).IsComplete);
+
+        Assert.True(row[0].IsLoaded);
+        Assert.InRange(row.Count(c => c.IsLoaded), 5, inView + 5);
+        Assert.InRange(most, 5, inView + 5 + 2);
+        Assert.Empty(coordinator.ListUnread(null));
+
+        // What was read is kept, so asking again loads nothing.
+        var before = loads;
+        Assert.True((await coordinator.ReadAreaAsync([Equator], null, Ct)).IsComplete);
+        Assert.Equal(before, loads);
     }
 
     [Fact]
@@ -114,7 +189,7 @@ public sealed class LazyAreaReadTests
         coordinator.Register([Cell("US5A", 0, 0.1)]);
         views.Publish(Elsewhere);
 
-        var reading = coordinator.ReadAreaAsync([Equator], Ct);
+        var reading = coordinator.ReadAreaAsync([Equator], null, Ct);
         views.Publish(View(-51, -51, -50, -50));
 
         Assert.False(seen.IsCancellationRequested);
@@ -144,7 +219,7 @@ public sealed class LazyAreaReadTests
         views.Publish(View(-0.05, 0, 0.05, 0.1));
         views.Publish(Elsewhere);
 
-        var reading = coordinator.ReadAreaAsync([Equator], Ct);
+        var reading = coordinator.ReadAreaAsync([Equator], null, Ct);
         unwind.SetResult();
 
         Assert.True((await reading).IsComplete);
@@ -168,9 +243,9 @@ public sealed class LazyAreaReadTests
         });
         coordinator.Register([Cell("US5BAD", 0, 0.1), Cell("US5GOOD", 0.1, 0.2)]);
 
-        var first = await coordinator.ReadAreaAsync([Equator], Ct);
-        var second = await coordinator.ReadAreaAsync([Equator], Ct);
-        var elsewhere = await coordinator.ReadAreaAsync([new GeoBoundingBox(-0.01, 0.15, 0.01, 0.2)], Ct);
+        var first = await coordinator.ReadAreaAsync([Equator], null, Ct);
+        var second = await coordinator.ReadAreaAsync([Equator], null, Ct);
+        var elsewhere = await coordinator.ReadAreaAsync([new GeoBoundingBox(-0.01, 0.15, 0.01, 0.2)], null, Ct);
 
         Assert.Equal(["US5BAD"], first.Unread);
         Assert.Equal(["US5BAD"], second.Unread);
@@ -185,7 +260,7 @@ public sealed class LazyAreaReadTests
         var cells = Row()[..4];
         coordinator.Register(cells.Reverse());
 
-        var read = await coordinator.ReadAreaAsync([.. cells.Select((_, i) => new GeoBoundingBox(-0.01, (i * 0.1) + 0.01, 0.01, (i * 0.1) + 0.09))], Ct);
+        var read = await coordinator.ReadAreaAsync([.. cells.Select((_, i) => new GeoBoundingBox(-0.01, (i * 0.1) + 0.01, 0.01, (i * 0.1) + 0.09))], null, Ct);
 
         Assert.Equal(["US5ROW02", "US5ROW03"], read.Unread);
         Assert.True(cells[0].IsLoaded && cells[1].IsLoaded);
@@ -213,13 +288,13 @@ public sealed class LazyAreaReadTests
         coordinator.Register(Row());
         views.Publish(Elsewhere);
 
-        await coordinator.ReadAreaAsync([Equator], Ct);
+        await coordinator.ReadAreaAsync([Equator], null, Ct);
         // The request lets go of what it loaded beyond the budget by itself.
         SpinWait.SpinUntil(() => coordinator.LoadedCount <= 10, TimeSpan.FromSeconds(5));
         Assert.Equal(10, coordinator.LoadedCount);
         Assert.Equal(50, unloaded.Count);
 
-        Assert.True((await coordinator.ReadAreaAsync([Equator], Ct)).IsComplete);
+        Assert.True((await coordinator.ReadAreaAsync([Equator], null, Ct)).IsComplete);
         Assert.Equal(60, loads);
     }
 
@@ -237,7 +312,7 @@ public sealed class LazyAreaReadTests
         coordinator.Register(Row());
         using var cancel = new CancellationTokenSource();
 
-        var reading = coordinator.ReadAreaAsync([Equator], cancel.Token);
+        var reading = coordinator.ReadAreaAsync([Equator], null, cancel.Token);
         // One slot stays free for a cell that comes into view.
         Assert.Equal(2, started);
         await cancel.CancelAsync();
@@ -255,7 +330,7 @@ public sealed class LazyAreaReadTests
         using var coordinator = Coordinator(new FakeViewportSet(), (_, _) => release.Task);
         var row = Row();
         coordinator.Register(row);
-        var reading = coordinator.ReadAreaAsync([Equator], Ct);
+        var reading = coordinator.ReadAreaAsync([Equator], null, Ct);
 
         coordinator.Unregister(row);
 
@@ -370,8 +445,13 @@ public sealed class LazyAreaReadTests
 
         public event EventHandler<DatasetCatalogChangedEventArgs>? Changed;
 
-        public Task<DatasetAreaRead> ReadAreaAsync(IReadOnlyList<GeoBoundingBox> area, CancellationToken cancellationToken = default) =>
-            _coordinator.ReadAreaAsync(area, cancellationToken);
+        public Task<DatasetAreaRead> ReadAreaAsync(
+            IReadOnlyList<GeoBoundingBox> area,
+            IReadOnlyCollection<string>? products = null,
+            CancellationToken cancellationToken = default) =>
+            _coordinator.ReadAreaAsync(area, products, cancellationToken);
+
+        public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _coordinator.ListUnread(products);
 
         public void Register() => _coordinator.Register(_row);
 

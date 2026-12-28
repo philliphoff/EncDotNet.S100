@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Quantities;
@@ -246,6 +247,19 @@ public sealed class AreaDetails : RouteFindingDetails
     /// <summary>The product it comes from.</summary>
     public required RouteAreaProduct Product { get; init; }
 
+    /// <summary>
+    /// The name of the product it comes from, such as <c>S-122</c>,
+    /// <c>S-101</c>, <c>S-401</c> or <c>S-57</c>: a cell translated to S-101
+    /// keeps its own. When not set, <c>S-122</c> for
+    /// <see cref="RouteAreaProduct.S122"/> and <c>S-101</c> otherwise.
+    /// </summary>
+    [AllowNull]
+    public string ProductName
+    {
+        get => field ?? (Product == RouteAreaProduct.S122 ? "S-122" : "S-101");
+        init;
+    }
+
     /// <summary>Its alert-catalogue kind (<see cref="RouteArea.AreaKind"/>), or <c>null</c>.</summary>
     public int? AreaKind { get; init; }
 
@@ -392,6 +406,13 @@ public sealed class ClearanceDetails : RouteFindingDetails
     /// Each has no <see cref="WaterLevelSourceInfo.DistanceMeters"/>.
     /// </summary>
     public IReadOnlyList<WaterLevelSourceInfo> WaterLevelSources { get; init; } = [];
+
+    /// <summary>
+    /// The products the stretch's charted depth comes from, such as
+    /// <c>S-57</c>, nearest the start first, for
+    /// <see cref="RouteFindingCodes.ChartedDepthFromS101"/>; empty otherwise.
+    /// </summary>
+    public IReadOnlyList<string> DepthProducts { get; init; } = [];
 
     internal override RouteFindingDetails WithLegOffset(int offset)
     {

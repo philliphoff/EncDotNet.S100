@@ -4,6 +4,7 @@ using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Secom;
 using EncDotNet.S100.Viewer.Services.Updates;
@@ -46,6 +47,24 @@ public sealed class AppServicesTests : IDisposable
 
         Assert.NotNull(alerts);
         Assert.NotNull(services.GetRequiredService<WatchPanelViewModel>());
+    }
+
+    // The app builds it as it starts, to end an applied set when it closes (#2237).
+    [AvaloniaFact]
+    public async Task An_input_set_can_be_applied_to_the_apps_own_inputs()
+    {
+        await using var services = Assert.IsType<ServiceProvider>(App.ConfigureServices());
+        var sets = services.GetRequiredService<InputSetService>();
+        var set = new InputSet { Name = "Test", Mode = InputSetMode.Replace };
+
+        await using (await sets.ApplyAsync(set, TestContext.Current.CancellationToken))
+        {
+            Assert.Same(set, services.GetRequiredService<AisInputService>().AppliedSet);
+            Assert.Same(set, services.GetRequiredService<PositionInputService>().AppliedSet);
+            Assert.Same(set, services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarState>().AppliedSet);
+        }
+
+        Assert.Null(services.GetRequiredService<AisInputService>().AppliedSet);
     }
 
     // The MCP tool groups resolve the watch services too (#2051). The app

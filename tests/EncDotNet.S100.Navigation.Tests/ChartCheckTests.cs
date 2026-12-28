@@ -134,26 +134,6 @@ public class ChartCheckTests
     }
 
     [Fact]
-    public void Datasets_the_host_could_not_read_are_worth_checking()
-    {
-        var check = new ChartCheck();
-        var charts = new FakeCharts([Harbour], []);
-        string[] unread = ["US5A", "US5B", "US5C", "US5D"];
-
-        // The same check: what's unread isn't part of the sweep it keeps.
-        var sources = new RouteCheckSources { Charts = charts };
-        Assert.Empty(Checks.Run(check, new PassagePlan([East]), Fixture.Settings(), sources).Findings);
-        var finding = Assert.Single(Checks.Run(
-            check, new PassagePlan([East]), new RouteCheckSettings { At = Fixture.Departure, UnreadDatasets = unread }, sources).Findings);
-
-        Assert.Equal(RouteFindingCodes.DatasetsNotRead, finding.Code);
-        Assert.Equal(RouteFindingGroup.Check, finding.Group);
-        Assert.Equal(unread, Assert.IsType<UnreadDatasetsDetails>(finding.Details).Datasets);
-        Assert.Equal("4 datasets on the route weren't read", finding.Title);
-        Assert.Equal("US5A, US5B, US5C · and 1 more", finding.Meta);
-    }
-
-    [Fact]
     public void Leaving_chart_coverage_is_a_data_check()
     {
         // The cell covers only the western 60 % of the leg.

@@ -185,7 +185,7 @@ public static class RouteFindingCodes
     /// <summary>A stretch where the clearance is below your UKC setting. MUST REVIEW.</summary>
     public static RouteFindingCode BelowSetting { get; } = new("clearance.below_setting", RouteFindingCategory.Clearance, RouteFindingGroup.MustReview, 4);
 
-    /// <summary>A stretch where the charted depth comes from S-101 because no S-102 covers it. CHECK.</summary>
+    /// <summary>A stretch where the charted depth comes from a chart cell (S-101, S-401 or S-57) because no S-102 covers it. CHECK.</summary>
     public static RouteFindingCode ChartedDepthFromS101 { get; } = new("confidence.charted_depth_from_s101", RouteFindingCategory.Confidence, RouteFindingGroup.Check);
 
     /// <summary>A stretch where a depth or water-level datum isn't declared, so the two can't be confirmed to match. CHECK.</summary>

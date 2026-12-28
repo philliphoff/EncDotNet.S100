@@ -52,7 +52,12 @@ public sealed record ListDatasetsResult(
     [property: Description("Page size actually applied (post-clamp to 1..500).")] int PageSize,
     [property: Description("Total number of datasets matching the filter, across all pages.")] int TotalCount,
     [property: Description("True when more pages exist beyond the one returned.")] bool HasMore,
-    [property: Description("The highest protective marking of the AML datasets matching the filter (\"+N\" when others tie), or null when none is AML. Say it before describing the map.")] string? HighestMarking = null);
+    [property: Description("The highest protective marking of the AML datasets matching the filter (\"+N\" when others tie), or null when none is AML. Say it before describing the map.")] string? HighestMarking = null)
+{
+    /// <summary>Datasets the host has open but hasn't read, so they aren't listed: a large exchange set is read as the map shows it or a tool asks for an area; <c>null</c> when there are none.</summary>
+    [Description("Datasets the host has open but hasn't read, so they aren't listed: a large exchange set is read as the map shows it or a tool asks for an area; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// Lists datasets currently loaded in an <see cref="IDatasetCatalog"/>,
@@ -102,6 +107,7 @@ public sealed class ListDatasetsTool
         var pageSize = Math.Clamp(request.PageSize, 1, 500);
         var page = Math.Max(0, request.Page);
 
+        var unread = await QueryArea.ReadAsync(_catalog, request.Query, request.Spec, null, cancellationToken).ConfigureAwait(false);
         var snapshot = _catalog.Datasets;
         var filtered = new List<DatasetSummary>();
         foreach (var dataset in snapshot)
@@ -152,7 +158,8 @@ public sealed class ListDatasetsTool
             pageSize,
             totalCount,
             hasMore,
-            highest?.DisplayText);
+            highest?.DisplayText)
+        { DatasetsNotRead = unread };
 
         return ToolResult<ListDatasetsResult>.Ok(result);
     }

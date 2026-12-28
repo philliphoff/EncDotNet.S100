@@ -40,11 +40,12 @@ internal sealed class HostEnvironmentService : HostEnvironment.HostEnvironmentBa
         DateTimeOffset? time = request.HasTimeUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(request.TimeUnixMs) : null;
         var samples = await _source.SampleDepthAsync(points, time, context.CancellationToken).ConfigureAwait(false);
         var response = new SampleDepthResponse();
-        foreach (var sample in samples)
+        foreach (var sample in samples.Samples)
         {
             response.Samples.Add(ToSample(sample));
         }
 
+        response.DatasetsNotRead.AddRange(samples.DatasetsNotRead);
         return response;
     }
 

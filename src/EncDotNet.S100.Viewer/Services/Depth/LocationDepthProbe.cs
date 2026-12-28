@@ -71,6 +71,7 @@ internal sealed class LocationDepthProbe
         string? bathymetryDatasetId = null;
         S101SoundingSample? nearestSounding = null;
         string? soundingDatasetId = null;
+        string? soundingProduct = null;
         var entries = processors as IReadOnlyCollection<KeyValuePair<DatasetEntry, IDatasetProcessor>> ?? processors.ToList();
         var finest = FinestCoveringCells(entries.Select(p => p.Value).OfType<IChartDepthCell>(), latitude, longitude);
 
@@ -92,6 +93,7 @@ internal sealed class LocationDepthProbe
                     {
                         nearestSounding = s;
                         soundingDatasetId = entry.DisplayName;
+                        soundingProduct = processor.Spec.Name;
                     }
                     break;
             }
@@ -117,7 +119,8 @@ internal sealed class LocationDepthProbe
             bathymetry, depthHits, nearestSounding, bathymetryDatasetId, soundingDatasetId,
             datasetId => datasetId is not null && chartCells.TryGetValue(datasetId, out var cell)
                 ? SafeSoundingDatum(cell, latitude, longitude)
-                : null);
+                : null,
+            soundingProduct);
         var result = _assimilation.Assimilate(baseDepth, SafeLocate(waterLevel, latitude, longitude), applyUndeclaredDatum, viewTimeUtc);
 
         return new Probe(waterLand, result);

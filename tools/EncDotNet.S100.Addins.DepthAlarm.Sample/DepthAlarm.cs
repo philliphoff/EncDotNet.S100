@@ -92,7 +92,7 @@ internal sealed class DepthAlarm(IHostContext host) : AlertProvider<DepthAlarmOp
         }
 
         var points = PointsAlong(fix, options.LookAheadMinutes);
-        var samples = await host.Environment.SampleDepthAsync(points, cancellationToken: cancellationToken);
+        var samples = (await host.Environment.SampleDepthAsync(points, cancellationToken: cancellationToken)).Samples;
         session.SetStatus(AlertsProviderState.Watching);
         var least = keel + options.ClearanceMetres;
 

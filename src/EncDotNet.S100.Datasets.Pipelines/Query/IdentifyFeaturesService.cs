@@ -178,7 +178,12 @@ public sealed record IdentifyFeaturesResult(
     [property: Description("The echoed pick point.")] GeoPoint Point,
     [property: Description("Ranked matches: drawn features by drawing priority, highest first, where the dataset was portrayed (S-98 15.1); then most-specific first (point before curve before area; ties broken by smaller area / nearer distance).")] IReadOnlyList<IdentifyMatch> Features,
     [property: Description("Total number of features that matched before applying maxResults.")] int TotalMatched,
-    [property: Description("True when more features matched than were returned.")] bool Truncated);
+    [property: Description("True when more features matched than were returned.")] bool Truncated)
+{
+    /// <summary>Datasets at the point the host has open but couldn't read, so their features aren't here; <c>null</c> when there are none.</summary>
+    [Description("Datasets at the point the host has open but couldn't read, so their features aren't here; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// Identifies the vector features at a geographic point — the ECDIS
@@ -263,7 +268,7 @@ public sealed class IdentifyFeaturesService
     }
 
     /// <summary>Executes the tool.</summary>
-    public Task<ToolResult<IdentifyFeaturesResult>> InvokeAsync(
+    public async Task<ToolResult<IdentifyFeaturesResult>> InvokeAsync(
         IdentifyFeaturesRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -272,20 +277,20 @@ public sealed class IdentifyFeaturesService
 
         if (double.IsNaN(request.Latitude) || request.Latitude < -90.0 || request.Latitude > 90.0)
         {
-            return Task.FromResult(ToolResult<IdentifyFeaturesResult>.Err(
-                new InvalidArgument("latitude", $"value {request.Latitude} is outside the WGS-84 range [-90, 90]")));
+            return ToolResult<IdentifyFeaturesResult>.Err(
+                new InvalidArgument("latitude", $"value {request.Latitude} is outside the WGS-84 range [-90, 90]"));
         }
 
         if (double.IsNaN(request.Longitude) || request.Longitude < -MaxLongitude || request.Longitude > MaxLongitude)
         {
-            return Task.FromResult(ToolResult<IdentifyFeaturesResult>.Err(
-                new InvalidArgument("longitude", $"value {request.Longitude} is outside the range [-{MaxLongitude}, {MaxLongitude}]")));
+            return ToolResult<IdentifyFeaturesResult>.Err(
+                new InvalidArgument("longitude", $"value {request.Longitude} is outside the range [-{MaxLongitude}, {MaxLongitude}]"));
         }
 
         if (!double.IsFinite(request.RadiusMeters))
         {
-            return Task.FromResult(ToolResult<IdentifyFeaturesResult>.Err(
-                new InvalidArgument("radiusMeters", $"value {request.RadiusMeters} is not a finite number")));
+            return ToolResult<IdentifyFeaturesResult>.Err(
+                new InvalidArgument("radiusMeters", $"value {request.RadiusMeters} is not a finite number"));
         }
 
         var point = new GeoPoint(request.Latitude, request.Longitude);
@@ -304,6 +309,12 @@ public sealed class IdentifyFeaturesService
         // sources (S-101) answer this in sub-linear time; other
         // products fall back to a linear MBR scan (still cheaper than
         // resolving distance for every feature). See issue #490.
+        // The host may not have read every dataset at the point yet.
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadAsync(
+            [GeoBoundingBox.Around(point, radius + CatalogAreaReader.MarginMeters)],
+            request.Spec is { } only ? [only.Name] : null,
+            cancellationToken).ConfigureAwait(false);
         var snapshot = _catalog.Datasets;
         var hits = new List<Hit>();
 
@@ -313,11 +324,11 @@ public sealed class IdentifyFeaturesService
         if (_drawStates is not null)
         {
             if (MapTargets.TryResolve(_drawStates, request.Map, out drawState) is { } mapError)
-                return Task.FromResult(ToolResult<IdentifyFeaturesResult>.Err(mapError));
+                return ToolResult<IdentifyFeaturesResult>.Err(mapError);
         }
         else if (!string.IsNullOrWhiteSpace(request.Map))
         {
-            return Task.FromResult(ToolResult<IdentifyFeaturesResult>.Err(new MapNotFound(request.Map, [])));
+            return ToolResult<IdentifyFeaturesResult>.Err(new MapNotFound(request.Map, []));
         }
 
         var followsMap = request.Time is null && drawState is not null;
@@ -438,12 +449,13 @@ public sealed class IdentifyFeaturesService
                 h.Feature is { } valued ? FeatureDepthValues.From(valued) : null));
         }
 
-        return Task.FromResult(ToolResult<IdentifyFeaturesResult>.Ok(
+        return ToolResult<IdentifyFeaturesResult>.Ok(
             new IdentifyFeaturesResult(
                 point,
                 builder,
                 total,
-                take < total)));
+                take < total)
+            { DatasetsNotRead = UnreadDatasets.From(reader.Unread) });
     }
 
     /// <summary>

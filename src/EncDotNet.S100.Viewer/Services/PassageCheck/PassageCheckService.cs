@@ -326,15 +326,25 @@ internal sealed class PassageCheckService : IDisposable
         CheckInput.For(route, _routes.ViewTime.Current, _weather.Limits, _weather.Cyclones, _mariner?.Current, remaining);
 
     /// <summary>
-    /// The sources route checks read now. Call it on the UI thread; what it
-    /// returns builds them, which can take a while, and is for the thread pool.
+    /// Reads the charts on a route that no map has shown yet, as a check of it does.
+    /// </summary>
+    /// <param name="input">What the check reads.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns><paramref name="input"/> with the charts that couldn't be read, for the check to report.</returns>
+    internal async Task<CheckInput> ReadRouteAsync(CheckInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadWithStationsAsync(RouteReadArea.Of(input.Legs), _sources, cancellationToken).ConfigureAwait(false);
+        return input with { UnreadDatasets = reader.Unread };
+    }
+
+    /// <summary>
+    /// The sources route checks read now, after <see cref="ReadRouteAsync"/> for
+    /// each route. Building them can take a while: call it on the thread pool.
     /// The same loaded data gives the same instance.
     /// </summary>
-    internal Func<RouteCheckSources> CurrentSources()
-    {
-        var datasets = _catalog.Datasets;
-        return () => SourcesFor(datasets);
-    }
+    internal RouteCheckSources CurrentSources() => SourcesFor(_catalog.Datasets);
 
     /// <summary>The departure window for the checked route, or <c>null</c> (none yet, or no S-104 covers the route).</summary>
     public PassageDepartureWindow? Window { get; private set; }
@@ -642,7 +652,7 @@ internal sealed class PassageCheckService : IDisposable
 
         try
         {
-            var reading = _catalog.ReadAreaAsync(RouteReadArea.Of(input.Legs), token);
+            var reading = ReadRouteAsync(input, token);
             if (!reading.IsCompleted)
             {
                 _post(() =>
@@ -654,7 +664,7 @@ internal sealed class PassageCheckService : IDisposable
                 });
             }
 
-            return (await reading.ConfigureAwait(false)).Unread;
+            return (await reading.ConfigureAwait(false)).UnreadDatasets;
         }
         finally
         {
@@ -745,8 +755,7 @@ internal sealed class PassageCheckService : IDisposable
     internal async Task<RouteCheckReport> CheckOnceAsync(CheckInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var read = await _catalog.ReadAreaAsync(RouteReadArea.Of(input.Legs), cancellationToken).ConfigureAwait(false);
-        var settings = (input with { UnreadDatasets = read.Unread }).Settings;
+        var settings = (await ReadRouteAsync(input, cancellationToken).ConfigureAwait(false)).Settings;
         var datasets = _catalog.Datasets;
         return await Task.Run(
             () => new RouteChecker(SourcesFor(datasets), _checks(), _options).Check(input.Plan, settings, cancellationToken),

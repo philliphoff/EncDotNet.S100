@@ -40,6 +40,4 @@ internal static partial class Strings
     public static string Reference_Variants_FallbackDrawn => Get(nameof(Reference_Variants_FallbackDrawn));
 
     public static string Reference_Variants_InputValue => Get(nameof(Reference_Variants_InputValue));
-
-    public static string Reference_Variants_Picked => Get(nameof(Reference_Variants_Picked));
 }

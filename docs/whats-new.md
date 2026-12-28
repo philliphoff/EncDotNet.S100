@@ -6,6 +6,34 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **`open_dataset` opens large S-57 exchange sets.** In SoundCharts, the MCP
+  tool reported an exchange set of more than 50 cells as failed, although it had
+  opened. It now succeeds: `deferred` counts the cells still to be read, and
+  `note` says they're read on demand. Opening a large set whose catalogue lists
+  only missing files now fails, instead of listing cells that can't be read.
+  `close_dataset` and `close_all_datasets` also close cells that haven't been
+  read. Closing a set of thousands of cells, there or in the **Datasets** panel,
+  takes seconds instead of minutes. In the libraries,
+  `IMutableDatasetCatalog.Remove` and `RemoveAll` return the datasets removed.
+  See [Session tools](mcp-server.md#session-tools).
+- **The `s100` CLI rejects options it doesn't have.** A misspelt or made-up
+  option was ignored; now the command stops and suggests the closest one. A
+  script that passed such an option needs it removed. `--symbol-scale` and
+  `--text-scale` must be greater than 0. See
+  [Text or symbols too small](cli.md#text-or-symbols-too-small).
+- **Check route names S-57 and S-401 cells in its footer.** The verdict card
+  said "no data loaded for this route" when the route's only charts were S-57 or
+  S-401 cells, although the check used them.
+- **Depths from S-57 and S-401 cells are named as such.** Check route, its
+  findings and **Clearance** tab, the depth in Object Information, `check_route`
+  and `s100 route check` called them S-101. In the libraries,
+  `ChartedDepth.Product`, `PassageSources.FallbackProducts` and
+  `ClearanceDetails.DepthProducts` carry the product, and
+  `RouteFindingFormatter.ChartedDepthFromFormat` replaces `ChartedDepthFromS101`.
+- **Restricted, caution and other areas from S-57 and S-401 cells are named as
+  such** in route check findings, which called them S-101. `product` in a
+  `check_route` area finding's details can now be `S-57` or `S-401`. In the
+  libraries, `RouteArea.ProductName` and `AreaDetails.ProductName` carry it.
 - **Check route covers the whole route in a large exchange set.** In an exchange
   set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
   only the cells the map had shown, so they could miss land, wrecks and shoals
@@ -14,6 +42,18 @@ month. For package versions and release assets, see
   libraries, see `IDatasetCatalog.ReadAreaAsync`, `RouteReadArea` and
   `RouteCheckSettings.UnreadDatasets`. See
   [Route checks](route-checks.md#land-drying-ground-and-coverage).
+- **More answers cover cells the map hasn't shown.** In an exchange set of more
+  than 50 cells, the cross section, the checks of the fleet's voyages and the
+  MCP tools `plan_route`, `repair_route`, `get_navigability_grid`, `sample`,
+  `sample_cross_section`, `identify_features`, `query_features`,
+  `search_features`, `nearest_features`, `list_datasets` and `add_watch_area`
+  also used only the cells the map had shown. They now read the cells they need
+  first. The cross section notes how many cells on the line couldn't be read,
+  and the tools return `datasetsNotRead`. An add-in's `SampleDepthAsync` for
+  several points now returns a `SampleDepthResponse`, with `Samples` and
+  `DatasetsNotRead`. In the libraries, see `CatalogAreaReader`,
+  `IDatasetCatalog.ListUnread` and `RoutePlanRequest.ReadArea`. See
+  [Datasets that haven't been read](mcp-server.md#datasets-that-havent-been-read).
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.
@@ -21,6 +61,13 @@ month. For package versions and release assets, see
   `NmeaRecording` gives a recording's start, end and line times, and
   `NmeaReplayOptions` has `UseRecordedTimes` and `Start`. See
   [Replay a recording at its own times](../src/EncDotNet.S100.Nmea/README.md#replay-a-recording-at-its-own-times).
+- **Removing a live source says what happens to what it reported.**
+  `AggregatedAisFeatureSource.RemoveProviderAsync` and
+  `AggregatedPositionProvider.RemoveProviderAsync` have a required `forget`
+  parameter: `true` takes the provider's vessels, or its last fix, away at once,
+  so a recording's don't stay beside live data; `false` is what they did before.
+  `AggregatedAisFeatureSource.ForgetVessels` clears every vessel and keeps the
+  providers. See [AIS tracking](ais-tracking.md).
 - A looping recording of a single line pauses before it starts again, instead of
   repeating without a break.
 - **Moving, pausing or speeding up the clock no longer affects the network.**

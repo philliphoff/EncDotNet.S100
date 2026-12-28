@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
@@ -241,6 +242,22 @@ public class CatalogRouteCheckSourcesTests
 
         Assert.Equal(["harbour"], result.Sources.FallbackDatasets);
         Assert.All(result.Samples, s => Assert.Equal(8, s.Depth!.DepthMeters));
+    }
+
+    [Theory]
+    [InlineData("S-57")]
+    [InlineData("S-401")]
+    [InlineData("S-101")]
+    public void A_charted_depth_carries_its_cell_s_own_product(string spec)
+    {
+        var area = Banded("area", 22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05), S101AreaSynth.DepthArea(3, S101AreaSynth.Box(0, 0, 0.05, 0.05)));
+        var sounding = LoadedDatasetFactory.S101("sounding", S101AreaSynth.Cell([], [(0.0, 0.0, 6.4)]), LoadedDatasetFactory.Box(-0.1, -0.1, 0.1, 0.1));
+
+        var fromArea = Sources(area with { Spec = new SpecRef(spec, default) }).Depth!.Sample(new GeoPosition(0.01, 0.01))!;
+        var fromSounding = Sources(sounding with { Spec = new SpecRef(spec, default) }).Depth!.Sample(new GeoPosition(0.0001, 0))!;
+
+        Assert.Equal((ChartedDepthKind.DepthArea, spec), (fromArea.Kind, fromArea.Product));
+        Assert.Equal((ChartedDepthKind.Sounding, spec), (fromSounding.Kind, fromSounding.Product));
     }
 
     [Fact]

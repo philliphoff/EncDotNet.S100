@@ -149,6 +149,29 @@ public class ViewerMutableDatasetCatalogTests
     }
 
     [Fact]
+    public async Task LoadAsync_deferred_exchange_set_does_not_wait_for_its_cells()
+    {
+        var catalog = new FakeDatasetCatalog();
+        var gateway = new FakeDatasetLoadGateway
+        {
+            Kind = DatasetPathKind.ExchangeSet,
+            OnTriggerExchangeSet = _ =>
+            {
+                catalog.Add("in-view.000", "S-57"); // one cell was in view and has loaded
+                return Task.FromResult(new ExchangeSetDispatch(60, [], Deferred: 60));
+            },
+        };
+        var sut = new ViewerMutableDatasetCatalog(catalog, gateway, quietMs: 10_000, maxWaitMs: 60_000);
+
+        var outcome = await sut.LoadAsync("/tmp/large", cancellationToken: TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal("in-view.000", Assert.Single(outcome.Added).Value);
+        Assert.Equal(59, outcome.Deferred);
+        Assert.False(outcome.TimedOut);
+    }
+
+    [Fact]
     public void Remove_routes_through_the_gateway()
     {
         var catalog = new FakeDatasetCatalog();
@@ -159,8 +182,8 @@ public class ViewerMutableDatasetCatalogTests
         };
         var sut = Make(catalog, gateway);
 
-        Assert.True(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("a.000")));
-        Assert.False(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("ghost")));
+        Assert.Equal("a.000", Assert.Single(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("a.000"))).Id);
+        Assert.Empty(sut.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId("ghost")));
         Assert.Empty(catalog.Datasets);
     }
 
@@ -173,10 +196,12 @@ public class ViewerMutableDatasetCatalogTests
         var gateway = new FakeDatasetLoadGateway
         {
             OnRemove = id => Task.FromResult(catalog.Remove(id)),
+            Deferred = [new RemovedDataset("c", "S-57")],
         };
         var sut = Make(catalog, gateway);
 
-        Assert.Equal(2, sut.RemoveAll());
+        // Only "c" isn't in the catalog, so only it counts as not read.
+        Assert.Equal([("a.000", false), ("b.h5", false), ("c", true)], sut.RemoveAll().Select(d => (d.Id, d.Deferred)));
         Assert.Empty(catalog.Datasets);
     }
 

@@ -8,6 +8,7 @@ using EncDotNet.S100.Timing;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.InputSets;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -83,6 +84,12 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
 
     /// <summary>Whether there are any; without them the choice of a first one is shown.</summary>
     public bool HasItems => Items.Count > 0;
+
+    /// <summary>What an applied input set does to these inputs, or <see langword="null"/>.</summary>
+    public string? InputSetBanner => InputSetText.Banner(_service.AppliedSet, _service.AppliedSet?.Ais.Count ?? 0);
+
+    /// <summary>Whether there's an <see cref="InputSetBanner"/>.</summary>
+    public bool HasInputSetBanner => InputSetBanner is not null;
 
     /// <summary>The input whose details are shown.</summary>
     public AisInputItemViewModel? Selected
@@ -259,11 +266,13 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
             : Items[Math.Clamp(selectedIndex, 0, Items.Count - 1)];
 
         OnPropertyChanged(nameof(HasItems));
+        OnPropertyChanged(nameof(InputSetBanner));
+        OnPropertyChanged(nameof(HasInputSetBanner));
         OnPropertyChanged(nameof(OnCount));
         OnPropertyChanged(nameof(ShowsZoomToOwnShip));
         NotifyCommands();
 
-        var summary = AisInputText.Summary(inputs);
+        var summary = AisInputText.Summary(inputs, _service.AppliedSet);
         if (summary != _summary)
         {
             _summary = summary;

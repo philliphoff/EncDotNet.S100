@@ -22,7 +22,7 @@ public sealed record CheckRouteResult(
     [property: Description("With speeds through the water (vessel.speedThroughWater or window.constraints.applyCurrents): whether currents were applied to every check's ETAs, what they were read from, and how much of the route had none at the ETA. Null with speeds over the ground.")] CheckRouteCurrents? Currents = null)
 {
     /// <summary>The disclaimer shown once with the findings, before the clearance's sources.</summary>
-    public const string DisclaimerText = "Not for navigation · checked against the loaded S-101 charts, S-122 protected areas and S-124 warnings only";
+    public const string DisclaimerText = "Not for navigation · checked against the loaded charts, S-122 protected areas and S-124 warnings only";
 
     /// <summary>Projects a report.</summary>
     /// <param name="report">The report.</param>
@@ -343,7 +343,7 @@ public sealed record CheckRouteClearance(
     [property: Description("Number of separate stretches below the UKC setting.")] int PlacesBelow,
     [property: Description("Number of samples along the passage.")] int SampleCount,
     [property: Description("Stretches with no data: no charted depth, no S-104 coverage, before/after the S-104 time range, masked S-104 values, or a datum mismatch.")] IReadOnlyList<CheckRouteStretch> Gaps,
-    [property: Description("Lower-confidence stretches: charted depth from S-101, or datums that can't be confirmed to agree. The samples in them keep their own state (meets_settings, tight or below_setting).")] IReadOnlyList<CheckRouteStretch> LowConfidence,
+    [property: Description("Lower-confidence stretches: charted depth from a chart cell (S-101, S-401 or S-57), or datums that can't be confirmed to agree. The samples in them keep their own state (meets_settings, tight or below_setting).")] IReadOnlyList<CheckRouteStretch> LowConfidence,
     [property: Description("Datasets, stations and datums behind the clearance.")] CheckRouteClearanceSources Sources,
     [property: Description("Per-leg results in route order; present only when samples.include is set.")] IReadOnlyList<CheckRouteClearanceLeg>? Legs,
     [property: Description("Per-sample values; present only when samples.include is set.")] IReadOnlyList<CheckRouteSample>? Samples,
@@ -436,7 +436,7 @@ public sealed record CheckRouteClearance(
     {
         var products = new List<string>();
         if (sources.BathymetryDatasets.Count > 0) products.Add("S-102");
-        if (sources.FallbackDatasets.Count > 0) products.Add("S-101");
+        products.AddRange(sources.FallbackProducts);
         if (sources.WaterLevelSources.Any(w => !w.IsPredicted)) products.Add("S-104");
         if (sources.WaterLevelSources.Any(w => w.IsPredicted)) products.Add("tide predictions (astronomical tide only, not a forecast)");
         return "computed from " + (products.Count == 0 ? "no data" : string.Join(", ", products)) + " for your settings";
@@ -648,7 +648,7 @@ public sealed record CheckRouteStretch(
 /// <summary>Where the clearance's values came from.</summary>
 public sealed record CheckRouteClearanceSources(
     [property: Description("S-102 datasets that supplied charted depth.")] IReadOnlyList<string> BathymetryDatasets,
-    [property: Description("S-101 cells that supplied charted depth where S-102 didn't (low confidence).")] IReadOnlyList<string> FallbackDatasets,
+    [property: Description("Chart cells (S-101, S-401 or S-57) that supplied charted depth where S-102 didn't (low confidence).")] IReadOnlyList<string> FallbackDatasets,
     [property: Description("S-104 datasets (and stations), and predicted tide stations, that supplied water level.")] IReadOnlyList<CheckRouteWaterLevelSource> WaterLevels,
     [property: Description("Vertical datums of the charted depths.")] IReadOnlyList<CheckRouteDatum> DepthDatums,
     [property: Description("Vertical datums of the water levels.")] IReadOnlyList<CheckRouteDatum> WaterLevelDatums,
@@ -690,7 +690,7 @@ public sealed record CheckRouteSample(
     [property: Description("Under-keel clearance = charted depth + water level − draft − squat, metres; null without both.")] double? UkcMeters,
     [property: Description("Required UKC, metres.")] double RequiredUkcMeters,
     [property: Description("Clearance state: meets_settings, tight (within 0.5 m of required), below_setting or no_data. Confidence is reported separately.")] string State,
-    [property: Description("Lower-confidence reasons, separate from the state: charted_depth_from_s101 (S-101 stands in for S-102) and datum_unconfirmed (the depth or water-level datum isn't declared, so they can't be confirmed to share a reference). Empty at full confidence.")] IReadOnlyList<string> Confidence);
+    [property: Description("Lower-confidence reasons, separate from the state: charted_depth_from_s101 (an S-101, S-401 or S-57 cell stands in for S-102) and datum_unconfirmed (the depth or water-level datum isn't declared, so they can't be confirmed to share a reference). Empty at full confidence.")] IReadOnlyList<string> Confidence);
 
 /// <summary>The departure sweep.</summary>
 public sealed record CheckRouteWindow(

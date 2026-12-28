@@ -592,7 +592,19 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
 
             activity?.SetTag("s57.exchangeset.cell.count", cells.Count);
 
-            if (cells.Count == 0)
+            // Above the lazy-load threshold, register every cell without
+            // loading its bytes and hand them to the viewport-driven
+            // coordinator, which loads only the cells that are actually in view
+            // at a relevant scale. This keeps a 7,000-cell set from freezing the
+            // UI thread and exhausting memory (issue #458). Small sets still load
+            // eagerly for immediacy.
+            var deferLoads = _lazyCoordinator is not null
+                && cells.Count > _lazyCoordinator.Options.CellThreshold;
+
+            // No load reports a missing file on the deferred path, so a
+            // catalogue none of whose cells is there counts as having none.
+            if (cells.Count == 0
+                || (deferLoads && !cells.Any(c => File.Exists(Path.Combine(root, c.RelativePath)))))
             {
                 var emptyMsg = string.Format(
                     Strings.Status_S57ExchangeSetNoCells, folderOrCataloguePath);
@@ -645,15 +657,6 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             // CATALOG.031 doesn't say which product a cell is; AML cells are
             // S-57 encoded too, so their DSID tells them apart (#1236).
             var cellSpecs = S57CellSpecs(tracked.Source, cells);
-
-            // Above the lazy-load threshold, register every cell without
-            // loading its bytes and hand them to the viewport-driven
-            // coordinator, which loads only the cells that are actually in view
-            // at a relevant scale. This keeps a 7,000-cell set from freezing the
-            // UI thread and exhausting memory (issue #458). Small sets still load
-            // eagerly for immediacy.
-            var deferLoads = _lazyCoordinator is not null
-                && cells.Count > _lazyCoordinator.Options.CellThreshold;
 
             var dispatched = 0;
             var completedLoads = 0;
@@ -723,6 +726,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                     // open is treated as a success (no bytes are dispatched
                     // yet). See ExchangeSetOpenResult.Loaded and issue #458.
                     Loaded = dispatched,
+                    Deferred = dispatched,
                     SkippedUnsupported = 0,
                     Cancelled = false,
                     SkipMessages = Array.Empty<string>(),
@@ -1223,9 +1227,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
     {
         ArgumentNullException.ThrowIfNull(entries);
         _lazyCoordinator?.Unregister(entries);
-        // One at a time: the loader releases a dataset on its Remove event.
-        foreach (var entry in entries)
-            _datasets.Entries.Remove(entry);
+        _datasets.RemoveEntries(entries);
     }
 
     /// <summary>The entries of every set under <paramref name="header"/> (a Library source's header holds several, #809).</summary>
@@ -1518,11 +1520,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         // mutates `tracked.Entries` indirectly via OnEntriesChanged.
         var entriesToRemove = _tracked.Where(t => ReferenceEquals(t.Header, header)).SelectMany(t => t.Entries).ToArray();
         if (entriesToRemove.Length == 0) return;
-        _lazyCoordinator?.Unregister(entriesToRemove);
-        foreach (var entry in entriesToRemove)
-        {
-            _datasets.Entries.Remove(entry);
-        }
+        CloseEntries(entriesToRemove);
     }
 
     /// <summary>
