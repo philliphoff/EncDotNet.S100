@@ -1705,8 +1705,8 @@ and confidence. While it's on:
   - Meets your settings, Tight (within 0.5 m of the required UKC) and Below
     your UKC setting. The Below state is drawn wider.
   - Lower confidence keeps its state's colour and is drawn dashed: the depth
-    is from S-101, or the depth and water-level datums can't be confirmed to
-    agree.
+    is from a chart cell (S-101, S-401 or S-57) rather than S-102, or the
+    depth and water-level datums can't be confirmed to agree.
   - No data is grey and dotted.
 
   Route findings use the same tones: Must review in the Below red, Check in
@@ -1729,8 +1729,8 @@ and confidence. While it's on:
   Below it, **Legs** lists each leg with its times and a min-UKC chip;
   hovering a leg moves the cursor to it.
   **Findings** lists what to look at, grouped **MUST REVIEW**, **CHECK** and
-  **INFO**: each stretch below your UKC setting, depths charted from S-101
-  only, water-level gaps (such as data ending before arrival), expired S-111
+  **INFO**: each stretch below your UKC setting, depths from a chart
+  cell only, naming its product ("Charted depth from S-57 only"), water-level gaps (such as data ending before arrival), expired S-111
   runs, which aren't used in ETAs, and the route check's findings, such as
   land, dangers and areas the route crosses and warnings on it, and the
   stretches where wind or waves are above your limits ("Wind above 25 kn for
@@ -3069,7 +3069,7 @@ running app:
 | `get_render_stats` | Report the cost of the last frame: duration, interval and draw calls by style. |
 | `set_viewport`, `set_palette`, `set_display_category`, `set_display_mode`, `set_time_step` | Change the map view, palette, display category, display mode (such as the S-411 ice display mode, S-100 Part 9 §11.7) and time step. |
 | `set_own_ship` | Position and steer the simulated own ship (`lat`, `lon`, `cog`, `sog`, `heading`, hold and resume), whether or not it's shown. |
-| `open_dataset`, `close_dataset`, `close_all_datasets` | Load a file or exchange set the same way the **File** menu does, and report its ID, bounding box and load time; unload datasets by ID. |
+| `open_dataset`, `close_dataset`, `close_all_datasets` | Load a file or exchange set the same way the **File** menu does, and report its ID, bounding box and load time, or for a [large exchange set](#large-exchange-sets) how many cells are read on demand; unload datasets by ID. |
 | `create_route`, `list_routes`, `get_route`, `delete_route`, `append_waypoint`, `insert_waypoint`, `move_waypoint`, `delete_waypoint`, `set_leg_attributes`, `set_route_info`, `get_passage`, `set_passage`, `undo_route_edit`, `redo_route_edit`, `set_route_edit_mode`, `select_route_item`, `set_passage_card` | Build and edit routes, shown live in the **Routes** panel. Edits are undoable, with the viewer's own edits. |
 | `list_panels`, `set_panel` | List the dock panels and their state, and show or hide a panel by ID (such as `Datasets`, `LayerStack`, `PickReport` or `Timeline`). |
 | `list_maps`, `set_split_map`, `set_active_map`, `set_map_link`, `set_map_name` | Split the map, list the panes with their views and the datasets each draws, make one active, link their views and name them. The map tools, `get_legend` and `get_depth_basis` take a `map` id to act on a pane other than the active one, and `set_dataset_state` takes one to show or hide a dataset in that pane only. |
@@ -3359,7 +3359,8 @@ bounded concurrency. The 50-cell threshold is
 batch with
 `DatasetsViewModel.AddRangeFromExchangeSet(IReadOnlyList<ExchangeSetCellRegistration>)`,
 backed by `BulkObservableCollection`, so thousands of cells raise one
-collection notification instead of one each.
+collection notification instead of one each. `DatasetsViewModel.RemoveEntries` removes
+cells that haven't been read in one batch too.
 
 A coarse cell whose part of the view is covered by finer cells loads after
 them, not alongside them (`LoadTier.Covered`, #1265). The finer cells count

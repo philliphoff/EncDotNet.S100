@@ -1586,24 +1586,44 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
     public void RemoveEntry(DatasetEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        InvalidateLoad(entry);
+        RemoveEntries([entry]);
+    }
 
-        UnsubscribeSubLayers(entry);
-        entry.SubLayers.Clear();
-        UnsubscribeEntry(entry);
-        // The loader owns the processor and retires it once; the map removes
-        // the dataset without retiring it (split map, #1728).
-        _processorOwner.Retire([entry.Id], () => _sessions.RemoveDataset(entry.Id));
-        _processorEntries.Remove(entry.Id);
-        _sessionEntries.Remove(entry.Id);
-        _subLayersDecided.RemoveWhere(decided => decided.Dataset == entry.Id);
-        _library.RemoveSessionCatalogue(entry.DisplayName);
-        // Removing a feed from the panel stops it. Whether it comes back is
-        // the Library's (LiveFeedLibrary, design note D8).
-        if (entry.SourceId is not null)
-            _sources?.Detach(entry.Id);
-        entry.IsLoaded = false;
-        DatasetRemoved?.Invoke(entry);
+    /// <inheritdoc />
+    public void RemoveEntries(IReadOnlyList<DatasetEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        if (entries.Count == 0)
+            return;
+
+        foreach (var entry in entries)
+        {
+            InvalidateLoad(entry);
+
+            UnsubscribeSubLayers(entry);
+            entry.SubLayers.Clear();
+            UnsubscribeEntry(entry);
+        }
+
+        // The loader owns the processors and retires them once; the map removes
+        // the datasets without retiring them (split map, #1728).
+        var ids = entries.Select(entry => entry.Id).ToHashSet();
+        _processorOwner.Retire([.. ids], () => _sessions.RemoveDatasets(ids, preserveState: false));
+        _subLayersDecided.RemoveWhere(decided => ids.Contains(decided.Dataset));
+        foreach (var entry in entries)
+        {
+            _processorEntries.Remove(entry.Id);
+            _sessionEntries.Remove(entry.Id);
+            _library.RemoveSessionCatalogue(entry.DisplayName);
+            // Removing a feed from the panel stops it. Whether it comes back is
+            // the Library's (LiveFeedLibrary, design note D8).
+            if (entry.SourceId is not null)
+                _sources?.Detach(entry.Id);
+            entry.IsLoaded = false;
+        }
+
+        foreach (var entry in entries)
+            DatasetRemoved?.Invoke(entry);
     }
 
     /// <summary>

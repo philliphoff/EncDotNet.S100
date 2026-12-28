@@ -90,6 +90,9 @@ internal sealed class FakeDatasetLoadGateway : IDatasetLoadGateway
     public Func<string, Task<ExchangeSetDispatch>>? OnTriggerExchangeSet { get; set; }
     public Func<string, Task<int>>? OnRemove { get; set; }
 
+    /// <summary>Unread cells <see cref="RemoveAllAsync"/> also removes.</summary>
+    public IReadOnlyList<RemovedDataset> Deferred { get; set; } = [];
+
     public DatasetPathKind Classify(string path) => Kind;
 
     public Task<bool> LoadFileAsync(string path, string? specHint, CancellationToken cancellationToken = default)
@@ -98,8 +101,20 @@ internal sealed class FakeDatasetLoadGateway : IDatasetLoadGateway
     public Task<ExchangeSetDispatch> TriggerExchangeSetAsync(string path, CancellationToken cancellationToken = default)
         => OnTriggerExchangeSet?.Invoke(path) ?? Task.FromResult(ExchangeSetDispatch.Of(0));
 
-    public Task<int> RemoveAsync(string datasetId, CancellationToken cancellationToken = default)
-        => OnRemove?.Invoke(datasetId) ?? Task.FromResult(0);
+    public async Task<IReadOnlyList<RemovedDataset>> RemoveAsync(string datasetId, CancellationToken cancellationToken = default)
+    {
+        var count = OnRemove is null ? 0 : await OnRemove(datasetId);
+        return [.. Enumerable.Repeat(new RemovedDataset(datasetId, "S-101"), count)];
+    }
+
+    public async Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync(
+        IReadOnlySet<string> datasetIds, CancellationToken cancellationToken = default)
+    {
+        var removed = new List<RemovedDataset>();
+        foreach (var id in datasetIds)
+            removed.AddRange(await RemoveAsync(id, cancellationToken));
+        return [.. removed, .. Deferred];
+    }
 
     public Task<IDisposable> LockAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IDisposable>(new NoopScope());

@@ -86,7 +86,10 @@ internal sealed record RouteCheckCard(
     bool HasRouteFindings)
 {
     /// <summary>The products the footer can name, in its order.</summary>
-    private static readonly string[] FooterProducts = ["S-101", "S-102", "S-104", "S-122", "S-124"];
+    private static readonly string[] FooterProducts = ["S-57", "S-101", "S-401", "S-102", "S-104", "S-122", "S-124"];
+
+    /// <summary>The products the route checks read from the loaded datasets. S-57 cells are checked as S-101.</summary>
+    private static readonly string[] DatasetProducts = ["S-57", "S-101", "S-401", "S-102", "S-122", "S-124"];
 
     /// <summary>
     /// The card for what Check route shows now, or <c>null</c> when it's off,
@@ -107,7 +110,7 @@ internal sealed record RouteCheckCard(
         var near = RouteFindingsService.Overlapping(datasets, input.Legs);
         var list = findings?.Findings ?? report.Findings;
         var warningsChecked = near.Any(d => IsSpec(d, "S-124")) || list.Any(f => f.Category == RouteFindingCategory.Warning);
-        var products = Products(snapshot?.Result.Sources, near);
+        var products = Products(snapshot?.Result.Sources, UsedDatasets(datasets, near, report.DatasetsUsed));
         if (report.Weather is { DatasetsUsed.Count: > 0 })
             products = [.. products, Strings.Check_FooterWeather];
         if (report.Weather is { Cyclones.Count: > 0 })
@@ -238,22 +241,25 @@ internal sealed record RouteCheckCard(
 
     /// <summary>
     /// The products the check used, in footer order: the clearance check's
-    /// own sources, and the S-101, S-102, S-122 and S-124 datasets over the
-    /// route that the route checks read.
+    /// own sources, and the chart cells (S-57, S-101, S-401), S-102, S-122 and
+    /// S-124 datasets that the route checks read. A cell is named by its own
+    /// product, so an S-57 cell isn't called S-101.
     /// </summary>
-    internal static IReadOnlyList<string> Products(PassageSources? sources, IReadOnlyList<LoadedDataset> near)
+    /// <param name="sources">The clearance check's sources, or <c>null</c> when it didn't run.</param>
+    /// <param name="datasets">The loaded datasets the check used (<see cref="UsedDatasets"/>).</param>
+    internal static IReadOnlyList<string> Products(PassageSources? sources, IReadOnlyList<LoadedDataset> datasets)
     {
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (sources is not null)
         {
             if (sources.BathymetryDatasets.Count > 0) used.Add("S-102");
-            if (sources.FallbackDatasets.Count > 0) used.Add("S-101");
+            used.UnionWith(sources.FallbackProducts);
             if (sources.WaterLevelSources.Count > 0) used.Add("S-104");
         }
 
-        foreach (var dataset in near)
+        foreach (var dataset in datasets)
         {
-            foreach (var name in (string[])["S-101", "S-102", "S-122", "S-124"])
+            foreach (var name in DatasetProducts)
             {
                 if (IsSpec(dataset, name))
                     used.Add(name);
@@ -262,6 +268,16 @@ internal sealed record RouteCheckCard(
 
         return FooterProducts.Where(used.Contains).ToList();
     }
+
+    /// <summary>
+    /// The loaded datasets the check used: those over the route, and those the
+    /// report names, such as a cell that only reaches the cross-track limits.
+    /// </summary>
+    /// <param name="loaded">Every loaded dataset.</param>
+    /// <param name="near">The ones whose bounds overlap the route.</param>
+    /// <param name="reported">The dataset ids the report used (<see cref="RouteCheckReport.DatasetsUsed"/>).</param>
+    private static IReadOnlyList<LoadedDataset> UsedDatasets(IReadOnlyList<LoadedDataset> loaded, IReadOnlyList<LoadedDataset> near, IReadOnlyList<string> reported) =>
+        [.. near.Union(loaded.Where(d => reported.Contains(d.Id.Value)))];
 
     private static bool IsSpec(LoadedDataset dataset, string name) =>
         string.Equals(dataset.Spec.Name, name, StringComparison.OrdinalIgnoreCase);

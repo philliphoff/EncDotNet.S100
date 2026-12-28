@@ -405,9 +405,9 @@ internal static partial class Strings
     public static string Pick_Depth_Title => Get(nameof(Pick_Depth_Title));
     public static string Pick_Depth_Series_TideAdjusted => Get(nameof(Pick_Depth_Series_TideAdjusted));
     public static string Pick_Depth_Source_Bathymetry => Get(nameof(Pick_Depth_Source_Bathymetry));
-    public static string Pick_Depth_Source_DredgedArea => Get(nameof(Pick_Depth_Source_DredgedArea));
-    public static string Pick_Depth_Source_DepthArea => Get(nameof(Pick_Depth_Source_DepthArea));
-    public static string Pick_Depth_Source_Sounding => Get(nameof(Pick_Depth_Source_Sounding));
+    public static string Pick_Depth_Source_DredgedAreaFormat => Get(nameof(Pick_Depth_Source_DredgedAreaFormat));
+    public static string Pick_Depth_Source_DepthAreaFormat => Get(nameof(Pick_Depth_Source_DepthAreaFormat));
+    public static string Pick_Depth_Source_SoundingFormat => Get(nameof(Pick_Depth_Source_SoundingFormat));
     public static string Pick_Depth_Label_Base => Get(nameof(Pick_Depth_Label_Base));
     public static string Pick_Depth_Label_Tide => Get(nameof(Pick_Depth_Label_Tide));
     public static string Pick_Depth_Label_DepthNow => Get(nameof(Pick_Depth_Label_DepthNow));
@@ -2007,7 +2007,7 @@ internal static partial class Strings
     public static string Check_VerdictTight => Get(nameof(Check_VerdictTight));
     public static string Check_VerdictMeets => Get(nameof(Check_VerdictMeets));
     public static string Check_ConfidenceDatumUnconfirmed => Get(nameof(Check_ConfidenceDatumUnconfirmed));
-    public static string Check_ConfidenceS101Format => Get(nameof(Check_ConfidenceS101Format));
+    public static string Check_ConfidenceChartFormat => Get(nameof(Check_ConfidenceChartFormat));
     public static string Check_LegFormat => Get(nameof(Check_LegFormat));
     public static string Check_MinutesBelowFormat => Get(nameof(Check_MinutesBelowFormat));
     public static string Check_FooterFormat => Get(nameof(Check_FooterFormat));
@@ -2036,7 +2036,7 @@ internal static partial class Strings
     public static string Check_WindowSentenceFormat => Get(nameof(Check_WindowSentenceFormat));
     public static string Check_WindowLowConfidenceFormat => Get(nameof(Check_WindowLowConfidenceFormat));
     public static string Check_WindowCaveatDatum => Get(nameof(Check_WindowCaveatDatum));
-    public static string Check_WindowCaveatS101 => Get(nameof(Check_WindowCaveatS101));
+    public static string Check_WindowCaveatChartFormat => Get(nameof(Check_WindowCaveatChartFormat));
     public static string Check_DepartFormat => Get(nameof(Check_DepartFormat));
     public static string Tooltip_CheckDepart => Get(nameof(Tooltip_CheckDepart));
     public static string Clearance_Departure => Get(nameof(Clearance_Departure));
@@ -2104,7 +2104,7 @@ internal static partial class Strings
     public static string Findings_MinAtFormat => Get(nameof(Findings_MinAtFormat));
     public static string Findings_MinFormat => Get(nameof(Findings_MinFormat));
     public static string Findings_LegsFormat => Get(nameof(Findings_LegsFormat));
-    public static string Findings_S101Only => Get(nameof(Findings_S101Only));
+    public static string Findings_ChartOnlyFormat => Get(nameof(Findings_ChartOnlyFormat));
     public static string Findings_OutsideS102Format => Get(nameof(Findings_OutsideS102Format));
     public static string Findings_DatumUnconfirmed => Get(nameof(Findings_DatumUnconfirmed));
     public static string Findings_DatumUnconfirmedMetaFormat => Get(nameof(Findings_DatumUnconfirmedMetaFormat));
@@ -2170,9 +2170,9 @@ internal static partial class Strings
     public static string Clearance_Ukc => Get(nameof(Clearance_Ukc));
     public static string Clearance_SourceS102Format => Get(nameof(Clearance_SourceS102Format));
     public static string Clearance_SourceS102NoUncertaintyFormat => Get(nameof(Clearance_SourceS102NoUncertaintyFormat));
-    public static string Clearance_SourceS101DredgedArea => Get(nameof(Clearance_SourceS101DredgedArea));
-    public static string Clearance_SourceS101DepthArea => Get(nameof(Clearance_SourceS101DepthArea));
-    public static string Clearance_SourceS101Sounding => Get(nameof(Clearance_SourceS101Sounding));
+    public static string Clearance_SourceChartDredgedAreaFormat => Get(nameof(Clearance_SourceChartDredgedAreaFormat));
+    public static string Clearance_SourceChartDepthAreaFormat => Get(nameof(Clearance_SourceChartDepthAreaFormat));
+    public static string Clearance_SourceChartSoundingFormat => Get(nameof(Clearance_SourceChartSoundingFormat));
     public static string Clearance_SourceLiveSonar => Get(nameof(Clearance_SourceLiveSonar));
     public static string Clearance_NoDepth => Get(nameof(Clearance_NoDepth));
     public static string Clearance_SourceS104StationFormat => Get(nameof(Clearance_SourceS104StationFormat));
@@ -2182,7 +2182,7 @@ internal static partial class Strings
     public static string Clearance_StateLowConfidenceFormat => Get(nameof(Clearance_StateLowConfidenceFormat));
     public static string Clearance_StateNoData => Get(nameof(Clearance_StateNoData));
     public static string Clearance_SourcesS102 => Get(nameof(Clearance_SourcesS102));
-    public static string Clearance_SourcesS101 => Get(nameof(Clearance_SourcesS101));
+    public static string Clearance_SourcesFallbackFormat => Get(nameof(Clearance_SourcesFallbackFormat));
     public static string Clearance_SourcesS104 => Get(nameof(Clearance_SourcesS104));
     public static string Clearance_SourcesUncertainty => Get(nameof(Clearance_SourcesUncertainty));
     public static string Clearance_SourcesDatums => Get(nameof(Clearance_SourcesDatums));
@@ -2200,7 +2200,6 @@ internal static partial class Strings
     public static string Clearance_Gap_WaterLevelAfterEnd => Get(nameof(Clearance_Gap_WaterLevelAfterEnd));
     public static string Clearance_Gap_WaterLevelNoData => Get(nameof(Clearance_Gap_WaterLevelNoData));
     public static string Clearance_Gap_DatumMismatch => Get(nameof(Clearance_Gap_DatumMismatch));
-    public static string Clearance_Gap_ChartedDepthFromS101 => Get(nameof(Clearance_Gap_ChartedDepthFromS101));
     public static string Clearance_Gap_DatumUnconfirmed => Get(nameof(Clearance_Gap_DatumUnconfirmed));
     public static string Label_Activity_Clearance => Get(nameof(Label_Activity_Clearance));
     public static string Clearance_RangeFormat => Get(nameof(Clearance_RangeFormat));

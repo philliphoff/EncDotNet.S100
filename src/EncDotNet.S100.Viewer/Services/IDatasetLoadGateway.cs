@@ -1,3 +1,5 @@
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
+
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
@@ -78,11 +80,22 @@ internal interface IDatasetLoadGateway
     Task<ExchangeSetDispatch> TriggerExchangeSetAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes every loaded dataset whose catalog id (the entry's display
-    /// name) equals <paramref name="datasetId"/>, on the UI thread.
+    /// Removes every entry whose catalog id (the entry's display name) equals
+    /// <paramref name="datasetId"/>, on the UI thread, whether or not it has
+    /// been read.
     /// </summary>
-    /// <returns>The number of entries removed (0 when the id is unknown).</returns>
-    Task<int> RemoveAsync(string datasetId, CancellationToken cancellationToken = default);
+    /// <returns>The entries removed; empty when the id is unknown. The gateway
+    /// doesn't know which the catalog has read, so none is marked deferred.</returns>
+    Task<IReadOnlyList<RemovedDataset>> RemoveAsync(string datasetId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes every entry whose catalog id is in <paramref name="datasetIds"/>,
+    /// and every deferred cell (<see cref="ViewModels.DatasetEntry.IsDeferred"/>),
+    /// on the UI thread.
+    /// </summary>
+    /// <returns>The entries removed, as <see cref="RemoveAsync"/> returns them.</returns>
+    Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync(
+        IReadOnlySet<string> datasetIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Acquires the gateway's single-operation lock. Open / close tools
@@ -99,7 +112,10 @@ internal interface IDatasetLoadGateway
 /// <param name="Problems">Why the open failed (for example an unreadable
 /// catalogue) or skipped catalogued datasets, in the order they arose; empty
 /// when nothing went wrong.</param>
-internal sealed record ExchangeSetDispatch(int Dispatched, IReadOnlyList<string> Problems)
+/// <param name="Deferred">How many of the <paramref name="Dispatched"/> datasets
+/// are only registered, and load when they come into view (a large exchange
+/// set): there is no load in flight to wait for.</param>
+internal sealed record ExchangeSetDispatch(int Dispatched, IReadOnlyList<string> Problems, int Deferred = 0)
 {
     /// <summary>A dispatch of <paramref name="dispatched"/> datasets with no problems.</summary>
     public static ExchangeSetDispatch Of(int dispatched) => new(dispatched, []);

@@ -252,7 +252,7 @@ found.
 - `HazardDetails` carries `VerticalClearance` (the value compared),
   `ChartedVerticalClearance`, `WaterLevel`, `WaterLevelTime`,
   `WaterLevelAboveClearanceDatum` and `ClearanceAdjustment`. `check_route`
-  and `s100 route check --json` give them as `verticalClearanceMeters`,
+  and `s100 route check --format json` give them as `verticalClearanceMeters`,
   `chartedVerticalClearanceMeters`, `safetyHeightMeters`, `waterLevel` and
   `clearanceAdjustment`.
 
@@ -380,7 +380,7 @@ settings and still be lower confidence. The reasons are:
 
 | Reason | Meaning |
 |---|---|
-| `charted_depth_from_s101` | The depth is from S-101 because no S-102 covers the stretch. |
+| `charted_depth_from_s101` | The depth is from a chart cell (S-101, S-401 or S-57) because no S-102 covers the stretch. |
 | `datum_unconfirmed` | The depth or water-level datum isn't declared, or isn't an S-100 code, so they can't be confirmed to share a reference. The water level is applied anyway. |
 | `depth_from_live_sonar` | The depth is from a live sonar, not an official dataset. Only for an application that gives the check a `CompositeChartedDepthSource`; SoundCharts and `s100` don't. |
 | `water_level_predicted` | The water level is a harmonic tide prediction, not S-104: the astronomical tide only. Wind, pressure and river flow can move the real water level 0.5 m or more. |
@@ -400,7 +400,7 @@ findings:
 |---|---|---|
 | `clearance.below_setting` | Must review | A stretch where UKC is below the required UKC. |
 | `clearance.tight_on_predicted` | Check | A stretch that's Tight or below your UKC setting on a predicted water level. The tight margin is no wider than weather can move a prediction. |
-| `confidence.charted_depth_from_s101` | Check | A stretch where the charted depth is from S-101 because no S-102 covers it. |
+| `confidence.charted_depth_from_s101` | Check | A stretch where the charted depth is from a chart cell (S-101, S-401 or S-57) because no S-102 covers it. The title names the product. |
 | `confidence.datum_unconfirmed` | Check | A stretch where a depth or water-level datum isn't declared, so they can't be confirmed to match. |
 | `confidence.water_level_predicted` | Info | A stretch where the water level is a harmonic tide prediction, naming the stations. |
 | `data.water_level_ends` | Check | The water-level data ends before the vessel reaches a stretch, so the water level isn't applied there. |

@@ -1434,17 +1434,17 @@
     <value>S-102 Bathymetry</value>
     <comment>Base-depth source badge: sampled from an S-102 bathymetric surface.</comment>
   </data>
-  <data name="Pick_Depth_Source_DredgedArea" xml:space="preserve">
-    <value>S-101 Dredged Area</value>
-    <comment>Base-depth source badge: minimum depth of a charted S-101 dredged area.</comment>
+  <data name="Pick_Depth_Source_DredgedAreaFormat" xml:space="preserve">
+    <value>{0} Dredged Area</value>
+    <comment>Base-depth source badge: minimum depth of a charted dredged area. {0}: the chart product, e.g. "S-101" or "S-57".</comment>
   </data>
-  <data name="Pick_Depth_Source_DepthArea" xml:space="preserve">
-    <value>S-101 Depth Area</value>
-    <comment>Base-depth source badge: minimum depth of a charted S-101 depth area.</comment>
+  <data name="Pick_Depth_Source_DepthAreaFormat" xml:space="preserve">
+    <value>{0} Depth Area</value>
+    <comment>Base-depth source badge: minimum depth of a charted depth area. {0}: the chart product, e.g. "S-101" or "S-57".</comment>
   </data>
-  <data name="Pick_Depth_Source_Sounding" xml:space="preserve">
-    <value>S-101 Soundings</value>
-    <comment>Base-depth source badge: nearest charted S-101 sounding.</comment>
+  <data name="Pick_Depth_Source_SoundingFormat" xml:space="preserve">
+    <value>{0} Soundings</value>
+    <comment>Base-depth source badge: nearest charted sounding. {0}: the chart product, e.g. "S-101" or "S-57".</comment>
   </data>
   <data name="Pick_Depth_Label_Base" xml:space="preserve">
     <value>Charted depth</value>
@@ -1488,7 +1488,7 @@
   </data>
   <data name="Pick_Depth_Refused_DifferentDatum" xml:space="preserve">
     <value>Not adjusted: {0} on {1}, S-104 on {2}.</value>
-    <comment>Safety: Depth card caption when S-104 water level covers the pick but on another vertical datum; {0} is the depth product (S-102 or S-101), {1} and {2} the datum names.</comment>
+    <comment>Safety: Depth card caption when S-104 water level covers the pick but on another vertical datum; {0} is the depth product, e.g. "S-102" or "S-57", {1} and {2} the datum names.</comment>
   </data>
   <data name="Pick_Depth_Refused_UndeclaredDatum" xml:space="preserve">
     <value>Not adjusted: datum not declared ({0}).</value>
@@ -1496,7 +1496,7 @@
   </data>
   <data name="Pick_Depth_Refused_Both" xml:space="preserve">
     <value>{0} and S-104</value>
-    <comment>Safety: Fills Pick_Depth_Refused_UndeclaredDatum when neither the depth nor the water level declares a datum; {0} is the depth product (S-102 or S-101).</comment>
+    <comment>Safety: Fills Pick_Depth_Refused_UndeclaredDatum when neither the depth nor the water level declares a datum; {0} is the depth product, e.g. "S-102" or "S-57".</comment>
   </data>
   <data name="Pick_Depth_NoTide" xml:space="preserve">
     <value>No S-104 water level covers this location, so this is the charted depth.</value>
@@ -8124,9 +8124,9 @@
     <value>Vertical datums unconfirmed: depth and water level may not share a reference</value>
     <comment>Safety: Note under the route check headline. The data doesn't say what level depths and water levels are measured from, so adding them may be wrong.</comment>
   </data>
-  <data name="Check_ConfidenceS101Format" xml:space="preserve">
-    <value>Charted depth from S-101 on {0:0.0} NM</value>
-    <comment>Safety: Note under the route check headline: this much of the route uses depths from the less detailed S-101 chart. {0}: distance in nautical miles, e.g. "4.2".</comment>
+  <data name="Check_ConfidenceChartFormat" xml:space="preserve">
+    <value>Charted depth from {0} on {1:0.0} NM</value>
+    <comment>Safety: Note under the route check headline: this much of the route uses depths from the less detailed chart. {1}: distance in nautical miles, e.g. "4.2". {0}: the chart product or products, e.g. "S-101" or "S-57, S-101".</comment>
   </data>
   <data name="Check_LegFormat" xml:space="preserve">
     <value>Leg {0} → {1}</value>
@@ -8507,9 +8507,9 @@
     <value>Legs {0} → {1}</value>
     <comment>Several legs of a route in a row. {0}: number of the first leg's start waypoint; {1}: number of the last leg's end waypoint, e.g. "7" and "9".</comment>
   </data>
-  <data name="Findings_S101Only" xml:space="preserve">
-    <value>Charted depth from S-101 only</value>
-    <comment>Safety: Title of a finding: on part of the route the depths come from the less detailed S-101 chart, not from an S-102 survey.</comment>
+  <data name="Findings_ChartOnlyFormat" xml:space="preserve">
+    <value>Charted depth from {0} only</value>
+    <comment>Safety: Title of a finding: on part of the route the depths come from the less detailed chart, not from an S-102 survey. {0}: the chart product or products, e.g. "S-101" or "S-57, S-101".</comment>
   </data>
   <data name="Findings_OutsideS102Format" xml:space="preserve">
     <value>{0:0.0} NM outside S-102 coverage</value>
@@ -8743,7 +8743,7 @@
     <value>Move the cursor to the middle of this leg</value>
   </data>
   <data name="Tooltip_CheckLowConfidence" xml:space="preserve">
-    <value>Lower confidence: charted depth from S-101, or datums that can't be confirmed to agree. The tint still shows the clearance.</value>
+    <value>Lower confidence: charted depth from a chart rather than S-102, or datums that can't be confirmed to agree. The tint still shows the clearance.</value>
     <comment>Safety: Tooltip of a dashed mark on a leg's clearance in the route check. The clearance shown is less certain than the others. "Tint": the mark's colour.</comment>
   </data>
   <data name="Tooltip_ShowDockTabFormat" xml:space="preserve">
@@ -8813,17 +8813,17 @@
     <value>S-102 · {0}</value>
     <comment>Where the depth in the Clearance panel comes from. {0}: S-102 dataset name, maybe with a grid cell in brackets.</comment>
   </data>
-  <data name="Clearance_SourceS101DredgedArea" xml:space="preserve">
-    <value>S-101 dredged area · lower confidence</value>
-    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). S-101: the standard for electronic charts. Dredged area: dug out and kept at a depth.</comment>
+  <data name="Clearance_SourceChartDredgedAreaFormat" xml:space="preserve">
+    <value>{0} dredged area · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). Dredged area: dug out and kept at a depth. {0}: the chart product, e.g. "S-101" or "S-57".</comment>
   </data>
-  <data name="Clearance_SourceS101DepthArea" xml:space="preserve">
-    <value>S-101 depth area · lower confidence</value>
-    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). S-101: the standard for electronic charts. Depth area: charted with a range of depths; its least depth is used.</comment>
+  <data name="Clearance_SourceChartDepthAreaFormat" xml:space="preserve">
+    <value>{0} depth area · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). Depth area: charted with a range of depths; its least depth is used. {0}: the chart product, e.g. "S-101" or "S-57".</comment>
   </data>
-  <data name="Clearance_SourceS101Sounding" xml:space="preserve">
-    <value>S-101 sounding · lower confidence</value>
-    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). S-101: the standard for electronic charts. Sounding: a single measured depth on the chart.</comment>
+  <data name="Clearance_SourceChartSoundingFormat" xml:space="preserve">
+    <value>{0} sounding · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). Sounding: a single measured depth on the chart. {0}: the chart product, e.g. "S-101" or "S-57".</comment>
   </data>
   <data name="Clearance_SourceLiveSonar" xml:space="preserve">
     <value>Live sonar, not charted · lower confidence</value>
@@ -8861,9 +8861,9 @@
     <value>S-102 cells</value>
     <comment>Heading in the Sources list of the Clearance panel, over the S-102 datasets used. "Cells" are chart files.</comment>
   </data>
-  <data name="Clearance_SourcesS101" xml:space="preserve">
-    <value>S-101 fallback</value>
-    <comment>Safety: Heading in the Sources list of the Clearance panel: where the less exact S-101 depths were used because there was no S-102.</comment>
+  <data name="Clearance_SourcesFallbackFormat" xml:space="preserve">
+    <value>{0} fallback</value>
+    <comment>Safety: Heading in the Sources list of the Clearance panel: where the less exact chart depths were used because there was no S-102. {0}: the chart product or products, e.g. "S-101" or "S-57, S-101".</comment>
   </data>
   <data name="Clearance_SourcesS104" xml:space="preserve">
     <value>S-104 water level</value>
@@ -8932,10 +8932,6 @@
     <value>Datum mismatch, water level not applied</value>
     <comment>Safety: Problem on a part of the route, after its distances: depths and water level are measured from different levels, so the water level wasn't added.</comment>
   </data>
-  <data name="Clearance_Gap_ChartedDepthFromS101" xml:space="preserve">
-    <value>Charted depth from S-101</value>
-    <comment>Safety: Note on a part of the route, after its distances: the depth comes from the less exact S-101 chart, not from S-102.</comment>
-  </data>
   <data name="Clearance_Gap_DatumUnconfirmed" xml:space="preserve">
     <value>Datums not confirmed</value>
     <comment>Safety: Problem on a part of the route, after its distances: the data doesn't say which levels the depths or water level are measured from. "Datums" are levels, not data.</comment>
@@ -8984,9 +8980,9 @@
     <value>datums unconfirmed</value>
     <comment>Safety: Reason in a comma-separated list after "Lower confidence:". The levels that depths and water levels are measured from aren't confirmed.</comment>
   </data>
-  <data name="Check_WindowCaveatS101" xml:space="preserve">
-    <value>charted depth partly from S-101</value>
-    <comment>Safety: Reason in a comma-separated list after "Lower confidence:". Some depths come from the less detailed S-101 chart.</comment>
+  <data name="Check_WindowCaveatChartFormat" xml:space="preserve">
+    <value>charted depth partly from {0}</value>
+    <comment>Safety: Reason in a comma-separated list after "Lower confidence:". Some depths come from the less detailed chart. {0}: the chart product or products, e.g. "S-101" or "S-57, S-101".</comment>
   </data>
   <data name="Check_DepartFormat" xml:space="preserve">
     <value>Depart {0}</value>

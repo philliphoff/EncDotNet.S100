@@ -347,8 +347,8 @@ public class S100MutableToolsTests
             => Task.FromResult(new DatasetLoadOutcome(
                 path, DatasetSourceKind.File, [], TimedOut: false));
 
-        public bool Remove(EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId id) => false;
+        public IReadOnlyList<EncDotNet.S100.Datasets.Pipelines.Catalog.RemovedDataset> Remove(EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId id) => [];
 
-        public int RemoveAll() => 0;
+        public IReadOnlyList<EncDotNet.S100.Datasets.Pipelines.Catalog.RemovedDataset> RemoveAll() => [];
     }
 }

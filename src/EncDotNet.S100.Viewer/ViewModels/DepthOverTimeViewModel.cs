@@ -162,10 +162,9 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
     public string BaseSourceLabel => Result.Base.Source switch
     {
         BaseDepthSource.Bathymetry => Strings.Pick_Depth_Source_Bathymetry,
-        BaseDepthSource.DredgedArea => Strings.Pick_Depth_Source_DredgedArea,
-        BaseDepthSource.DepthArea => Strings.Pick_Depth_Source_DepthArea,
-        BaseDepthSource.Sounding => Strings.Pick_Depth_Source_Sounding,
-        _ => Strings.Pick_Depth_Source_Sounding,
+        BaseDepthSource.DredgedArea => string.Format(CultureInfo.CurrentCulture, Strings.Pick_Depth_Source_DredgedAreaFormat, Result.Base.Product),
+        BaseDepthSource.DepthArea => string.Format(CultureInfo.CurrentCulture, Strings.Pick_Depth_Source_DepthAreaFormat, Result.Base.Product),
+        _ => string.Format(CultureInfo.CurrentCulture, Strings.Pick_Depth_Source_SoundingFormat, Result.Base.Product),
     };
 
     /// <summary>
@@ -434,7 +433,7 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
 
     private static string FormatRefusal(WaterLevelRefusal refusal)
     {
-        var product = refusal.DepthSource == BaseDepthSource.Bathymetry ? "S-102" : "S-101";
+        var product = refusal.DepthProduct;
         if (refusal.Agreement == DatumAgreement.Different)
         {
             return string.Format(

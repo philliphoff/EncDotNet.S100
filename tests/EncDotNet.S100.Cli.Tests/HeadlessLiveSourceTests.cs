@@ -40,7 +40,7 @@ public sealed class HeadlessLiveSourceTests
         // A second source with the same id gets its own.
         var other = new DynamicSourceProcessor(new ListSource(), VesselPortrayal.Ais, new SpecRef(SpecName.Ais, default), ownsSource: true);
         Assert.NotEqual(id, catalog.AddProcessor("ais.aisstream", other));
-        Assert.True(catalog.Remove(id));
+        Assert.Single(catalog.Remove(id));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class HeadlessLiveSourceTests
         Assert.Equal("paused", Assert.Single(Assert.Single(host.Sources).Datasets).Status);
 
         // close_dataset ends it.
-        Assert.True(catalog.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId(added.DatasetId)));
+        Assert.Single(catalog.Remove(new EncDotNet.S100.Datasets.Pipelines.Catalog.DatasetId(added.DatasetId)));
         Assert.Empty(Assert.Single(host.Sources).Datasets);
     }
 

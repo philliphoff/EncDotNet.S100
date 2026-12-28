@@ -314,7 +314,8 @@ public static class S100MutableTools
         + "folder containing a catalogue, or a .zip of one); hosts that support it also take a plain folder of "
         + "datasets, searched recursively. The kind is auto-detected. 'spec' "
         + "optionally forces a product-spec hint for single-file loads. Returns the resulting catalog "
-        + "id(s), spec, and bounding box, plus why any catalogued dataset was skipped. MUTATING.";
+        + "id(s), spec, and bounding box, plus why any catalogued dataset was skipped. A host can open a large exchange "
+        + "set without reading it: 'deferred' then counts the datasets it reads on demand, and 'note' says so. MUTATING.";
 
     private static McpServerTool CreateOpenDataset(OpenDatasetTool inner) =>
         McpServerTool.Create(
@@ -347,6 +348,8 @@ public static class S100MutableTools
                             ["timedOut"] = v.TimedOut,
                             ["datasets"] = datasets,
                             ["skipped"] = new JsonArray(v.Skipped.Select(p => (JsonNode?)p).ToArray()),
+                            ["deferred"] = v.Deferred,
+                            ["note"] = v.Note,
                         };
                     }),
             new McpServerToolCreateOptions
@@ -357,7 +360,7 @@ public static class S100MutableTools
             });
 
     private const string CloseDatasetDescription =
-        "Unloads a currently-loaded dataset by its catalog id. An unknown or already-removed id "
+        "Unloads an open dataset by its catalog id, including a cell of a large exchange set that hasn't been read yet. An unknown or already-removed id "
         + "resolves gracefully as removed:false. Returns the removed dataset metadata. MUTATING.";
 
     private static McpServerTool CreateCloseDataset(CloseDatasetTool inner) =>
@@ -381,7 +384,8 @@ public static class S100MutableTools
             });
 
     private const string CloseAllDatasetsDescription =
-        "Unloads every currently-loaded dataset. Returns the removed dataset metadata. MUTATING.";
+        "Unloads every open dataset, including the cells of large exchange sets that haven't been read yet: 'count' includes "
+        + "them, 'deferred' counts them, and 'removedDatasets' lists the others. MUTATING.";
 
     private static McpServerTool CreateCloseAllDatasets(CloseAllDatasetsTool inner) =>
         McpServerTool.Create(
@@ -393,6 +397,7 @@ public static class S100MutableTools
                         ["removed"] = v.Removed,
                         ["count"] = v.Count,
                         ["removedDatasets"] = RemovedDatasetsJson(v.RemovedDatasets),
+                        ["deferred"] = v.Deferred,
                     }),
             new McpServerToolCreateOptions
             {
@@ -406,7 +411,7 @@ public static class S100MutableTools
         var array = new JsonArray();
         foreach (var d in removed)
         {
-            array.Add((JsonNode)new JsonObject { ["id"] = d.Id, ["spec"] = d.Spec });
+            array.Add((JsonNode)new JsonObject { ["id"] = d.Id, ["spec"] = d.Spec, ["deferred"] = d.Deferred });
         }
         return array;
     }

@@ -45,6 +45,7 @@ public sealed partial class LocalizationGuardTests
         nameof(Strings.Catalogues_Toast_MatchFormat),
         nameof(Strings.DisplayCombination_Change_SubLayerFormat),
         nameof(Strings.DisplayCombination_Change_ViewingGroupsFormat),
+        nameof(Strings.Pick_Depth_Source_SoundingFormat),
         nameof(Strings.Tooltip_Edition_TranslatedFormat),
         // {0} is a severity.
         nameof(Strings.Tooltip_ValidationSeverityToggleFormat),

@@ -39,4 +39,17 @@ internal sealed record BaseDepthResult(
     double? UncertaintyMeters,
     int? VerticalDatumCode,
     double? SoundingDistanceMeters,
-    string? SourceDatasetId = null);
+    string? SourceDatasetId = null)
+{
+    /// <summary>
+    /// The product the depth is from, such as <c>S-102</c>, <c>S-101</c> or
+    /// <c>S-57</c>; when the source doesn't say, <c>S-102</c> for
+    /// <see cref="BaseDepthSource.Bathymetry"/> and <c>S-101</c> otherwise.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public string Product
+    {
+        get => field ?? (Source == BaseDepthSource.Bathymetry ? "S-102" : "S-101");
+        init;
+    }
+}

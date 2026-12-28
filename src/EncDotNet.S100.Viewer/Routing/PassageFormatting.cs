@@ -47,6 +47,10 @@ internal static class PassageFormatting
     public static string Format(double value, PassageQuantity quantity, DepthUnit depthUnit)
         => Number(value, quantity, depthUnit) + " " + Unit(quantity, depthUnit);
 
+    /// <summary>The products that stood in for S-102, e.g. <c>S-57, S-101</c>; <c>S-101</c> when none did.</summary>
+    public static string FallbackProducts(EncDotNet.S100.Navigation.PassageSources sources)
+        => sources.FallbackProducts.Count == 0 ? "S-101" : string.Join(", ", sources.FallbackProducts);
+
     /// <summary>Formats <paramref name="value"/> with its unit, or returns <c>null</c> when unset.</summary>
     public static string? FormatOrNull(double? value, PassageQuantity quantity, DepthUnit depthUnit)
         => value is { } v ? Format(v, quantity, depthUnit) : null;

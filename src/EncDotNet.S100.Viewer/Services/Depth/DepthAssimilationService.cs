@@ -90,7 +90,7 @@ internal sealed class DepthAssimilationService
             {
                 Refusal = new WaterLevelRefusal(
                     VerticalDatumCheck.Compare(baseDepth.VerticalDatumCode, preferred.VerticalDatum),
-                    baseDepth.Source,
+                    baseDepth.Product,
                     baseDepth.VerticalDatumCode,
                     preferred.DatasetId,
                     preferred.VerticalDatum)

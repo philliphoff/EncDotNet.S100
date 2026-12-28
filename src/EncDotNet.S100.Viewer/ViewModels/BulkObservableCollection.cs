@@ -40,6 +40,27 @@ internal sealed class BulkObservableCollection<T> : ObservableCollection<T>
     }
 
     /// <summary>
+    /// Removes every item in <paramref name="items"/>, then raises a single
+    /// <see cref="NotifyCollectionChangedAction.Reset"/>. No event is raised when
+    /// none of them is in the collection.
+    /// </summary>
+    /// <param name="items">The items to remove.</param>
+    public void RemoveRange(IEnumerable<T> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        CheckReentrancy();
+        var gone = items.ToHashSet();
+        var kept = Items.Where(item => !gone.Contains(item)).ToList();
+        if (kept.Count == Items.Count)
+            return;
+
+        Items.Clear();
+        foreach (var item in kept)
+            Items.Add(item);
+        RaiseChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+
+    /// <summary>
     /// Replaces every item, then raises a single
     /// <see cref="NotifyCollectionChangedAction.Reset"/>.
     /// </summary>
