@@ -246,8 +246,10 @@ public class RouteFindingFormatter
     /// <summary>The title of <see cref="RouteFindingCodes.BerthStructures"/> at the arrival.</summary>
     protected virtual string ArrivalBerthStructures => "Structures at the arrival berth";
 
-    /// <summary>How many structures are at a berth ({0}) and the berth radius ({1}, metres).</summary>
-    protected virtual string BerthStructuresCountFormat => "{0} within {1:0} m";
+    /// <summary>How many structures are at a berth.</summary>
+    /// <param name="count">How many.</param>
+    /// <param name="radiusMetres">The berth radius, in metres.</param>
+    protected virtual string BerthStructuresCount(int count, double radiusMetres) => Format("{0} within {1:0} m", count, radiusMetres);
 
     /// <summary>The title of <see cref="RouteFindingCodes.SoundingsBelowSafetyContour"/>.</summary>
     protected virtual string SoundingsBelowSafetyContour => "Soundings no deeper than the safety contour";
@@ -449,7 +451,7 @@ public class RouteFindingFormatter
 
         if (finding.Details is BerthStructuresDetails berth)
         {
-            parts.Add(Format(BerthStructuresCountFormat, berth.Features.Count, berth.Radius.TotalMetres));
+            parts.Add(BerthStructuresCount(berth.Features.Count, berth.Radius.TotalMetres));
             parts.Add(string.Join(", ", berth.FeatureTypes));
             return string.Join(Separator, parts);
         }

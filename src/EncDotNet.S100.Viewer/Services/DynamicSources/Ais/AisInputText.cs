@@ -139,7 +139,7 @@ internal static class AisInputText
         var text = Strings.AisInputs_Summary_Receiving.Format(on.Length, receiving);
         if (failing > 0)
         {
-            text = Format(Strings.AisInputs_Summary_FailingFormat, text, failing);
+            text = Strings.AisInputs_Summary_Failing.Format(failing, text);
         }
 
         if (waiting > 0)

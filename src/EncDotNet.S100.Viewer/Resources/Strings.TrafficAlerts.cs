@@ -42,7 +42,7 @@ internal static partial class Strings
     public static string Traffic_Label => Get(nameof(Traffic_Label));
     public static string Traffic_AccessibleNameFormat => Get(nameof(Traffic_AccessibleNameFormat));
     public static PluralText Traffic_CloseApproaches => Plural(nameof(Traffic_CloseApproaches));
-    public static string Traffic_WithNewFormat => Get(nameof(Traffic_WithNewFormat));
+    public static PluralText Traffic_WithNew => Plural(nameof(Traffic_WithNew));
     public static string Traffic_WithNotWatchingFormat => Get(nameof(Traffic_WithNotWatchingFormat));
     public static string Traffic_NoneWithinLimits => Get(nameof(Traffic_NoneWithinLimits));
     public static string Traffic_NotWatchingFormat => Get(nameof(Traffic_NotWatchingFormat));
@@ -88,11 +88,11 @@ internal static partial class Strings
     public static string TrafficAlert_MoreInBothFormat => Get(nameof(TrafficAlert_MoreInBothFormat));
     public static string TrafficAlert_OpenWatch => Get(nameof(TrafficAlert_OpenWatch));
     public static string Traffic_WatchClear => Get(nameof(Traffic_WatchClear));
-    public static string Traffic_NewFirstFormat => Get(nameof(Traffic_NewFirstFormat));
+    public static PluralText Traffic_NewFirst => Plural(nameof(Traffic_NewFirst));
     public static PluralText Traffic_Encounters => Plural(nameof(Traffic_Encounters));
     public static string Traffic_OwnShipCountFormat => Get(nameof(Traffic_OwnShipCountFormat));
     public static string Traffic_WatchCountFormat => Get(nameof(Traffic_WatchCountFormat));
-    public static string Traffic_CountWithNewFormat => Get(nameof(Traffic_CountWithNewFormat));
+    public static PluralText Traffic_CountWithNew => Plural(nameof(Traffic_CountWithNew));
     public static string Traffic_WithOwnShipNotWatchedFormat => Get(nameof(Traffic_WithOwnShipNotWatchedFormat));
     public static string Tooltip_Traffic_MySectorFormat => Get(nameof(Tooltip_Traffic_MySectorFormat));
     public static string Tooltip_Traffic_OtherSectorFormat => Get(nameof(Tooltip_Traffic_OtherSectorFormat));

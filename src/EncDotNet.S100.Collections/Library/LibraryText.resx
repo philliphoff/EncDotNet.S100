@@ -119,6 +119,22 @@
     <value>Status</value>
     <comment>Field name in a dataset's details: whether it is in force, cancelled and so on.</comment>
   </data>
+  <data name="Library_ItemStatus_Active" xml:space="preserve">
+    <value>Active</value>
+    <comment>Safety: Value of "Status" in a dataset's details. The dataset is current.</comment>
+  </data>
+  <data name="Library_ItemStatus_Superseded" xml:space="preserve">
+    <value>Superseded</value>
+    <comment>Safety: Value of "Status" in a dataset's details. A newer edition has replaced the dataset.</comment>
+  </data>
+  <data name="Library_ItemStatus_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+    <comment>Safety: Value of "Status" in a dataset's details. The producer has withdrawn the dataset; it must not be used.</comment>
+  </data>
+  <data name="Library_ItemStatus_Planned" xml:space="preserve">
+    <value>Planned</value>
+    <comment>Value of "Status" in a dataset's details. The dataset is announced but not available yet.</comment>
+  </data>
   <data name="Library_Field_UpdateApplied" xml:space="preserve">
     <value>Update applied</value>
     <comment>Field name in a chart's details; the value is a date: updates up to that date are included.</comment>
@@ -960,14 +976,6 @@
     <value>{0} alerts in force</value>
     <comment>{0}: a count</comment>
   </data>
-  <data name="Weather_StaleFormat" xml:space="preserve">
-    <value>Run {0} is over 12 hours old</value>
-    <comment>{0}: a model run, e.g. 2026-10-28 00Z</comment>
-  </data>
-  <data name="Weather_PinnedFormat" xml:space="preserve">
-    <value>Pinned run {0}</value>
-    <comment>{0}: a model run, e.g. 2026-10-28 00Z</comment>
-  </data>
   <data name="Library_Property_licence" xml:space="preserve">
     <value>Licence</value>
     <comment>Field name in a dataset's details: the terms the data may be used under. A noun.</comment>
@@ -1016,9 +1024,13 @@
     <value>No active storms</value>
     <comment>NHC is issuing no advisories now</comment>
   </data>
-  <data name="Weather_ActiveStormsFormat" xml:space="preserve">
+  <data name="Weather_ActiveStorms_one" xml:space="preserve">
     <value>{0} active</value>
-    <comment>How many storms NHC is issuing advisories for. {0} count</comment>
+    <comment>How many storms NHC is issuing advisories for. {0}: number of storms.</comment>
+  </data>
+  <data name="Weather_ActiveStorms_other" xml:space="preserve">
+    <value>{0} active</value>
+    <comment>How many storms NHC is issuing advisories for. {0}: number of storms.</comment>
   </data>
   <data name="Weather_WpcDomain" xml:space="preserve">
     <value>North America and adjacent waters</value>
@@ -1051,10 +1063,6 @@
   <data name="Aml_State_RecognisedNotDrawn" xml:space="preserve">
     <value>Recognised, not drawn</value>
     <comment>The state of AML data SoundCharts reads but doesn't draw. Neutral, never a failure.</comment>
-  </data>
-  <data name="Aml_NotAChart" xml:space="preserve">
-    <value>Additional Military Layers, not a chart</value>
-    <comment>First line wherever AML data is described</comment>
   </data>
   <data name="Aml_ItemNote" xml:space="preserve">
     <value>Military overlay data, not a chart. SoundCharts shows where it is but doesn't draw it.</value>

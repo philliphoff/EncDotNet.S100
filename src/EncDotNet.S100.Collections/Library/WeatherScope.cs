@@ -227,7 +227,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         if (_service.Kind == WeatherServiceKind.NwsAlerts)
             return LibraryText.Plural("Weather_AlertsInForce").Format(_summary?.Items ?? 0) + " · " + AreaText;
         if (_service.Kind == WeatherServiceKind.NhcStorms)
-            return string.Format(c, LibraryText.Get("Weather_ActiveStormsFormat"), _summary?.Items ?? 0) + " · " + AreaText;
+            return LibraryText.Plural("Weather_ActiveStorms").Format(_summary?.Items ?? 0) + " · " + AreaText;
         if (_service.Kind == WeatherServiceKind.WpcBulletins)
             return LibrarySourceText.List([.. selection.DatasetsOf(_service).Select(d => d.Name)]) + " · " + AreaText;
         var what = _service.IsGrib

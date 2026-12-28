@@ -827,7 +827,7 @@ internal sealed class ClearanceViewModel : ViewModelBase
                 ? depth.UncertaintyMeters is { } u
                     ? string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS102Format, Cell(depth), PassageFormatting.Format(u, PassageQuantity.Depth, unit))
                     : string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS102NoUncertaintyFormat, Cell(depth))
-                : string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS101Format, depth.Kind);
+                : ChartedSource(depth.Kind);
         }
         else
         {
@@ -878,6 +878,16 @@ internal sealed class ClearanceViewModel : ViewModelBase
             _ => CheckTone.Neutral,
         };
     }
+
+    /// <summary>Where a depth that isn't from an S-102 surface comes from.</summary>
+    internal static string ChartedSource(ChartedDepthKind kind) => kind switch
+    {
+        ChartedDepthKind.DredgedArea => Strings.Clearance_SourceS101DredgedArea,
+        ChartedDepthKind.DepthArea => Strings.Clearance_SourceS101DepthArea,
+        ChartedDepthKind.Sounding => Strings.Clearance_SourceS101Sounding,
+        ChartedDepthKind.LiveSonar => Strings.Clearance_SourceLiveSonar,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The depth has no S-101 or sonar source."),
+    };
 
     private static string Cell(ChartedDepth depth) =>
         depth.Reference is { } r ? $"{depth.DatasetId} ({r})" : depth.DatasetId ?? string.Empty;

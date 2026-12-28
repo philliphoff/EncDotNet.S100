@@ -154,18 +154,18 @@ internal sealed record RouteCheckCard(
                 title = isBelow ? PassageCheckViewModel.VerdictTitle(result!) : worst!.Title;
                 var where = isBelow ? Where(snapshot!, timeFormat) : worst!.Meta;
                 subtitle = review.Count > 1
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.Check_AndMoreToReviewFormat, where, review.Count - 1)
+                    ? Strings.Check_AndMoreToReview.Format(review.Count - 1, where)
                     : where;
             }
             else
             {
-                title = Count(Strings.Check_ToReviewFormat, review.Count);
+                title = Strings.Check_ToReview.Format(review.Count);
                 var named = review.OrderBy(f => f.Code.HeadlineRank).Select(f => f.Title).ToList();
                 var parts = named.Take(2).ToList();
                 if (named.Count > 2)
                     parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_MoreFormat, named.Count - 2));
                 if (toCheck.Count > 0)
-                    parts.Add(Count(Strings.Check_ToCheckFormat, toCheck.Count));
+                    parts.Add(Strings.Check_ToCheck.Format(toCheck.Count));
                 subtitle = string.Join(Strings.RouteCheck_Separator, parts);
             }
         }
@@ -178,9 +178,9 @@ internal sealed record RouteCheckCard(
         else if (kind == RouteCheckVerdictKind.Check && toCheck.Count > 0)
         {
             tone = CheckTone.Warning;
-            title = !hasDraft ? Count(Strings.Check_ToCheckFormat, toCheck.Count)
+            title = !hasDraft ? Strings.Check_ToCheck.Format(toCheck.Count)
                 : result is { Verdict: PassageVerdict.IncompleteData } ? PassageCheckViewModel.VerdictTitle(result)
-                : string.Format(CultureInfo.CurrentCulture, Strings.Check_VerdictCheckFormat, toCheck.Count);
+                : Strings.Check_VerdictCheck.Format(toCheck.Count);
             subtitle = toCheck[0].Title;
         }
         else if (result is not null)
@@ -221,9 +221,9 @@ internal sealed record RouteCheckCard(
     {
         var review = findings.Count(f => f.Group == RouteFindingGroup.MustReview);
         if (review > 0)
-            return Count(Strings.Check_ToReviewFormat, review);
+            return Strings.Check_ToReview.Format(review);
         var check = findings.Count(f => f.Group == RouteFindingGroup.Check);
-        return check > 0 ? Count(Strings.Check_ToCheckFormat, check) : Strings.Check_NoDraftVerdictNone;
+        return check > 0 ? Strings.Check_ToCheck.Format(check) : Strings.Check_NoDraftVerdictNone;
     }
 
     /// <summary>Which filter chip a finding belongs to (D1): leaving chart coverage is the route's, the clearance check's data gaps are clearance.</summary>
@@ -281,7 +281,7 @@ internal sealed record RouteCheckCard(
                 PassageFormatting.Format(min.RequiredUkcMeters, PassageQuantity.Depth, depthUnit));
         var (chip, tone) = result.Verdict switch
         {
-            PassageVerdict.BelowSetting => (string.Format(CultureInfo.CurrentCulture, Strings.Check_ChipBelowFormat, result.PlacesBelow), CheckTone.Destructive),
+            PassageVerdict.BelowSetting => (Strings.Check_ChipBelow.Format(result.PlacesBelow), CheckTone.Destructive),
             PassageVerdict.MeetsSettingsTight => (Strings.Check_ChipTight, CheckTone.Warning),
             _ when result.Sources.WaterLevelSources.Count == 0 => (Strings.Check_ChipNoTide, CheckTone.Neutral),
             PassageVerdict.MeetsSettings => (Strings.Check_ChipMeets, CheckTone.Success),
@@ -298,8 +298,8 @@ internal sealed record RouteCheckCard(
             return new RouteCheckSummaryRow(FindingsFilter.Route, Strings.Check_SummaryRoute, Strings.Check_SummaryNothingFound, "0", CheckTone.Success);
 
         var parts = new List<string>();
-        if (review > 0) parts.Add(Count(Strings.Check_ToReviewFormat, review));
-        if (check > 0) parts.Add(Count(Strings.Check_ToCheckFormat, check));
+        if (review > 0) parts.Add(Strings.Check_ToReview.Format(review));
+        if (check > 0) parts.Add(Strings.Check_ToCheck.Format(check));
         return new RouteCheckSummaryRow(
             FindingsFilter.Route,
             Strings.Check_SummaryRoute,
@@ -316,10 +316,10 @@ internal sealed record RouteCheckCard(
             return new RouteCheckSummaryRow(FindingsFilter.Warnings, Strings.Check_SummaryWarnings, Strings.Check_SummaryNothingOnRoute, null, CheckTone.Neutral);
 
         var text = onRoute == 0
-            ? Count(Strings.Check_SummaryNearRouteFormat, near)
+            ? Strings.Check_SummaryNearRoute.Format(near)
             : near == 0
-                ? Count(Strings.Check_SummaryInForceFormat, onRoute)
-                : Count(Strings.Check_SummaryInForceFormat, onRoute) + Strings.RouteCheck_Separator + Count(Strings.Check_SummaryNearFormat, near);
+                ? Strings.Check_SummaryInForce.Format(onRoute)
+                : Strings.Check_SummaryInForce.Format(onRoute) + Strings.RouteCheck_Separator + Strings.Check_SummaryNear.Format(near);
         return new RouteCheckSummaryRow(
             FindingsFilter.Warnings,
             Strings.Check_SummaryWarnings,
@@ -367,15 +367,15 @@ internal sealed record RouteCheckCard(
 
         var parts = new List<string>(3);
         if (mustReview > 0)
-            parts.Add(Count(Strings.Check_SummaryWeatherMustReviewFormat, mustReview));
+            parts.Add(Strings.Check_SummaryWeatherMustReview.Format(mustReview));
         if (above > 0)
-            parts.Add(Count(Strings.Check_SummaryWeatherAboveFormat, above));
+            parts.Add(Strings.Check_SummaryWeatherAbove.Format(above));
         if (cyclone > 0)
-            parts.Add(Count(Strings.Check_SummaryWeatherToCheckFormat, cyclone));
+            parts.Add(Strings.Check_SummaryWeatherToCheck.Format(cyclone));
         if (gaps > 0)
             parts.Add(parts.Count == 0 && result.Verdict == WeatherVerdict.ForecastEndsBeforeArrival && cpa.Count == 0
                 ? Strings.Check_SummaryWeatherForecastEnds
-                : Count(Strings.Check_SummaryWeatherNotCheckedFormat, gaps));
+                : Strings.Check_SummaryWeatherNotChecked.Format(gaps));
         if (cpa.Select(f => (f.Details as TropicalCycloneDetails)?.ClosestDistance).Where(d => d is not null).Min() is { } closest)
             parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_SummaryWeatherCpaFormat, closest.TotalNauticalMiles));
         return new RouteCheckSummaryRow(
@@ -427,6 +427,4 @@ internal sealed record RouteCheckCard(
             parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_MinutesBelowFormat, minutes));
         return string.Join(" · ", parts);
     }
-
-    private static string Count(string format, int n) => string.Format(CultureInfo.CurrentCulture, format, n);
 }

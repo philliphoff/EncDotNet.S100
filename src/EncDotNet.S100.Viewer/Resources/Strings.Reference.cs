@@ -63,7 +63,6 @@ internal static partial class Strings
 
     public static PluralText Reference_InViewCount => Plural(nameof(Reference_InViewCount));
 
-
     public static string Reference_NoneInView => Get(nameof(Reference_NoneInView));
 
     public static string Reference_Find => Get(nameof(Reference_Find));
@@ -121,8 +120,6 @@ internal static partial class Strings
     public static string Reference_CasesWhen => Get(nameof(Reference_CasesWhen));
 
     public static string Reference_NoFurtherCondition => Get(nameof(Reference_NoFurtherCondition));
-
-    public static string Tooltip_ReferenceLink => Get(nameof(Tooltip_ReferenceLink));
 
     public static string Reference_NotProbed => Get(nameof(Reference_NotProbed));
 
