@@ -41,7 +41,7 @@
     <comment>machine b269dc4e</comment>
   </data>
   <data name="Pick_Warning_ValidUntilCancelled" xml:space="preserve">
-    <value>Inntil den oppheves</value>
+    <value>Til det oppheves</value>
     <comment>machine 2e27e5cb</comment>
   </data>
   <data name="Pick_DrawnAs_PartNameFormat" xml:space="preserve">
@@ -73,7 +73,7 @@
     <comment>machine abd7160c</comment>
   </data>
   <data name="ProtectedData_ExpiringFormat" xml:space="preserve">
-    <value>Permiten fra {0} utløper {1}. Data utgitt etter dette krever en fornyet permit.</value>
+    <value>Tillatelsen fra {0} utløper {1}. Data utgitt etter dette krever en fornyet tillatelse.</value>
     <comment>machine 23e2723f</comment>
   </data>
   <data name="PositionLegend_ShownFormat" xml:space="preserve">
@@ -249,7 +249,7 @@
     <comment>machine 588da410</comment>
   </data>
   <data name="Findings_WarningCancelledFormat" xml:space="preserve">
-    <value>Navigasjonsvarsel {0} kansellert</value>
+    <value>Navigasjonsvarsel {0} opphevet</value>
     <comment>machine 731c330c</comment>
   </data>
   <data name="Map_LegendCorridor" xml:space="preserve">
@@ -273,7 +273,7 @@
     <comment>machine 6e1edc27</comment>
   </data>
   <data name="NavWarnings_UntilCancelled" xml:space="preserve">
-    <value>til det blir kansellert</value>
+    <value>til det oppheves</value>
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_SourceStaleFormat" xml:space="preserve">
@@ -309,7 +309,7 @@
     <comment>machine ee163f14</comment>
   </data>
   <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
-    <value>Kartlagt · {0} ikke justert</value>
+    <value>Kartdybde · {0} ikke justert</value>
     <comment>machine b3238944</comment>
   </data>
   <data name="Findings_WindNoun" xml:space="preserve">
@@ -365,7 +365,7 @@
     <comment>machine baf8fb00</comment>
   </data>
   <data name="ChartReference_LoadingTitle" xml:space="preserve">
-    <value>Leser katalogene…</value>
+    <value>Leser katalogene …</value>
     <comment>machine b9f9fd47</comment>
   </data>
   <data name="ChartReference_Condition_Off" xml:space="preserve">
@@ -389,7 +389,7 @@
     <comment>machine e1537e77</comment>
   </data>
   <data name="Catalogues_Menu_ReplacePortrayal" xml:space="preserve">
-    <value>Erstatt presentasjonskatalog…</value>
+    <value>Erstatt presentasjonskatalog …</value>
     <comment>machine ca1270b5</comment>
   </data>
   <data name="Catalogues_DrawnWith_OriginFormat" xml:space="preserve">
@@ -401,7 +401,7 @@
     <comment>machine 7ae339db</comment>
   </data>
   <data name="SplitMap_Rename" xml:space="preserve">
-    <value>Gi kartet nytt navn…</value>
+    <value>Gi kartet nytt navn …</value>
     <comment>machine bc55b8b5</comment>
   </data>
   <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
@@ -501,7 +501,7 @@
     <comment>machine f897927e</comment>
   </data>
   <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
-    <value>kartlagt {0}</value>
+    <value>kartdybde {0}</value>
     <comment>machine d9b18125</comment>
   </data>
   <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">
@@ -545,7 +545,7 @@
     <comment>machine 3cc18a79</comment>
   </data>
   <data name="Keys_ProtectedData_EmptyBody" xml:space="preserve">
-    <value>Permits får du fra sjøkartleverandøren, og de lages for én bestemt system-ID. SoundCharts kan ikke opprette denne ID-en: Leverandørene godtar bare ID-er fra produsenter som er registrert hos ordningsadministratoren.</value>
+    <value>Tillatelser får du fra sjøkartleverandøren, og de lages for én bestemt system-ID. SoundCharts kan ikke opprette denne ID-en: Leverandørene godtar bare ID-er fra produsenter som er registrert hos ordningsadministratoren.</value>
     <comment>machine 272e6804</comment>
   </data>
   <data name="Keys_Permit_FieldOpens" xml:space="preserve">
@@ -553,7 +553,7 @@
     <comment>machine 21a71f3e</comment>
   </data>
   <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
-    <value>Det ligger ingen PERMIT.SIGN ved siden av denne permit-filen. En permit kan ikke brukes uten signaturen.</value>
+    <value>Det ligger ingen PERMIT.SIGN ved siden av denne tillatelsen. En tillatelse kan ikke brukes uten signaturen.</value>
     <comment>machine 903c7fc3</comment>
   </data>
   <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">
