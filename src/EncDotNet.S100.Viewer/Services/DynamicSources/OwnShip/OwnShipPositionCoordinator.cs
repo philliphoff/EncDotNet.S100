@@ -357,7 +357,8 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
         var receivedAt = fix.ReceivedAt ?? _live.LastFixReceivedAt;
         lock (_gate)
         {
-            if (!_isPositionInput || _disposed)
+            // No current fix: the input was removed and forgotten as this one arrived.
+            if (!_isPositionInput || _disposed || _live.CurrentFix is null)
             {
                 return;
             }
@@ -379,7 +380,13 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
                 return;
             }
 
-            if (_isPositionInput && _lastPublishedLive is { } last && last.IsStale != _live.IsStale)
+            if (_lastPublishedLive is not null && _live.CurrentFix is null)
+            {
+                // The input it came from was removed and forgotten, so own ship is where it was before.
+                _lastPublishedLive = null;
+                staleUpdate = _isPositionInput ? _simulated.Current : null;
+            }
+            else if (_isPositionInput && _lastPublishedLive is { } last && last.IsStale != _live.IsStale)
             {
                 staleUpdate = last with { IsStale = _live.IsStale };
                 _lastPublishedLive = staleUpdate;

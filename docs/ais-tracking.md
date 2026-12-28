@@ -226,6 +226,13 @@ You can also add or remove providers at runtime (`AddProvider`,
 (`UpdatePinnedMmsis`), exclude own vessel's MMSI from encounters
 (`SetEncounterExclusions`) and adjust limits live via `TrafficOptions`.
 
+`RemoveProviderAsync` takes a `forget` argument. Pass `true` for a simulated or
+recorded provider, so that its vessels are removed at once. A vessel that another
+provider also reports is removed too, because its track is a mix of both, and comes
+back with that provider's next report. With `false`, its vessels stay until
+they've been silent long enough to be dropped. `ForgetVessels` removes every
+vessel and keeps the providers.
+
 To find close approaches between vessels in an area, with no own ship, pass
 `GetWatchVessels()` to an `AreaEncounterMonitor`
 (`EncDotNet.S100.Tracking.Watch`). To find vessels crossing reporting lines,

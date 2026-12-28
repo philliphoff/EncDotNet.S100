@@ -65,7 +65,7 @@ internal sealed class LiveStatusService : IDisposable
         _ownShipSource.SourceChanged += OnSourcesChanged;
         _vesselLink.Changed += OnSourcesChanged;
         _settings.OwnShipOverlayEnabledChanged += OnOwnShipSwitched;
-        _sonar.Changed += OnSourcesChanged;
+        _sonar.InUseChanged += OnSourcesChanged;
         _reported = ReadSources();
     }
 
@@ -89,7 +89,7 @@ internal sealed class LiveStatusService : IDisposable
         _ownShipSource.SourceChanged -= OnSourcesChanged;
         _vesselLink.Changed -= OnSourcesChanged;
         _settings.OwnShipOverlayEnabledChanged -= OnOwnShipSwitched;
-        _sonar.Changed -= OnSourcesChanged;
+        _sonar.InUseChanged -= OnSourcesChanged;
     }
 
     private List<LiveSource> ReadSources()
@@ -112,7 +112,7 @@ internal sealed class LiveStatusService : IDisposable
             sources.Add(new LiveSource(LiveSourceRole.OwnShip, name, _ownShip.Kind));
         }
 
-        if (_sonar.Current is { IsOn: true } sonar)
+        if (_sonar.InUse is { IsOn: true } sonar)
         {
             foreach (var input in sonar.InputsOn)
                 sources.Add(new LiveSource(LiveSourceRole.Sonar, input.DisplayName, input.SourceKind));

@@ -106,6 +106,17 @@ compiled .NET options types.
 - The first start with the list moves the earlier settings into it: the
   aisstream.io key and zoom threshold, the NMEA input and
   `RemoteGrpcEndpoints`.
+- `InputSetService` (`Services/InputSets`, #2237) uses other AIS, position and
+  sonar sources beside or in place of the user's inputs for a while, such as
+  those of a recording. `ApplyAsync` applies an `InputSet` as a whole and returns
+  a handle that ends it. A replacing set disconnects the user's inputs of all
+  three kinds, even one that the set has no source for, so real and recorded
+  data are never mixed. While it's applied the user can still change their
+  inputs, which are saved as always; those that are on when it ends are then
+  connected. What the set's sources reported goes with them. A set is never
+  saved, there's one at a time, and it changes neither the clock nor which
+  layers are on: whoever applies it does that. `AisInputService`,
+  `PositionInputService` and `SonarService` take part as `IInputSetHost`.
 - Keys and passwords are in `ISecretStore`; the settings have only
   `sc-secret:` references. A remote endpoint's secrets belong to the scheme,
   host and port they were entered for, so changing the address drops them.

@@ -95,17 +95,17 @@ public sealed class AisInputTextTests
     [Fact]
     public void The_summary_counts_the_inputs_that_are_on()
     {
-        Assert.Equal((Strings.AisInputs_Summary_NoneYet, LibraryNodeStatusKind.None), AisInputText.Summary([]));
-        Assert.Equal((Strings.AisInputs_Summary_NoneOn, LibraryNodeStatusKind.None), AisInputText.Summary([Input(AisInputState.Off)]));
+        Assert.Equal((Strings.AisInputs_Summary_NoneYet, LibraryNodeStatusKind.None), AisInputText.Summary([], null));
+        Assert.Equal((Strings.AisInputs_Summary_NoneOn, LibraryNodeStatusKind.None), AisInputText.Summary([Input(AisInputState.Off)], null));
         Assert.Equal(
             (Strings.AisInputs_State_Receiving, LibraryNodeStatusKind.Ok),
-            AisInputText.Summary([Input(AisInputState.Receiving), Input(AisInputState.Off)]));
+            AisInputText.Summary([Input(AisInputState.Receiving), Input(AisInputState.Off)], null));
 
         AisInput[] mixed = [Input(AisInputState.Receiving), Input(AisInputState.Quiet), Input(AisInputState.Retrying), Input(AisInputState.Off)];
         var receiving = Strings.AisInputs_Summary_Receiving.Format(3, 1);
-        Assert.Equal((Format(Strings.AisInputs_Summary_FailingFormat, receiving, 1), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed));
-        Assert.Equal(SourceStatusKind.Live, AisInputText.RowStatus(mixed).Kind);
-        Assert.Equal(SourceStatusKind.Failed, AisInputText.RowStatus([Input(AisInputState.Stopped)]).Kind);
-        Assert.Equal(SourceStatusKind.NeedsSettings, AisInputText.RowStatus([]).Kind);
+        Assert.Equal((Format(Strings.AisInputs_Summary_FailingFormat, receiving, 1), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed, null));
+        Assert.Equal(SourceStatusKind.Live, AisInputText.RowStatus(mixed, null, []).Kind);
+        Assert.Equal(SourceStatusKind.Failed, AisInputText.RowStatus([Input(AisInputState.Stopped)], null, []).Kind);
+        Assert.Equal(SourceStatusKind.NeedsSettings, AisInputText.RowStatus([], null, []).Kind);
     }
 }
