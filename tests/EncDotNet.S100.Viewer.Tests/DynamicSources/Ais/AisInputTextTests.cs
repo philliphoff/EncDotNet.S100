@@ -103,7 +103,7 @@ public sealed class AisInputTextTests
 
         AisInput[] mixed = [Input(AisInputState.Receiving), Input(AisInputState.Quiet), Input(AisInputState.Retrying), Input(AisInputState.Off)];
         var receiving = Strings.AisInputs_Summary_Receiving.Format(3, 1);
-        Assert.Equal((Format(Strings.AisInputs_Summary_FailingFormat, receiving, 1), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed, null));
+        Assert.Equal((Strings.AisInputs_Summary_Failing.Format(1, receiving), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed, null));
         Assert.Equal(SourceStatusKind.Live, AisInputText.RowStatus(mixed, null, []).Kind);
         Assert.Equal(SourceStatusKind.Failed, AisInputText.RowStatus([Input(AisInputState.Stopped)], null, []).Kind);
         Assert.Equal(SourceStatusKind.NeedsSettings, AisInputText.RowStatus([], null, []).Kind);

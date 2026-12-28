@@ -1153,13 +1153,13 @@ internal sealed class VesselListViewModel : ViewModelBase
     {
         var parts = new List<string>(4);
         if (live > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_LiveFormat, live));
+            parts.Add(Strings.Fleet_Rollup_Live.Format(live));
         if (stale > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_StaleFormat, stale));
+            parts.Add(Strings.Fleet_Rollup_Stale.Format(stale));
         if (silent > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_SilentFormat, silent));
+            parts.Add(Strings.Fleet_Rollup_Silent.Format(silent));
         if (waiting > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_WaitingFormat, waiting));
+            parts.Add(Strings.Fleet_Rollup_Waiting.Format(waiting));
         return parts.Count == 0 ? Strings.Fleet_Rollup_Empty : VesselText.Join(parts);
     }
 

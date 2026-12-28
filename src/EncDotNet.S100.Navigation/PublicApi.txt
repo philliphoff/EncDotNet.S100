@@ -1593,7 +1593,6 @@ namespace EncDotNet.S100.Navigation
         protected virtual string BelowSafetyContourFormat { get; }
         protected virtual string BelowSafetyDepthFormat { get; }
         protected virtual string BelowSafetyHeightFormat { get; }
-        protected virtual string BerthStructuresCountFormat { get; }
         protected virtual string ChartedDepthFromS101 { get; }
         protected virtual string ClearsOnlyWithWaterLevelFormat { get; }
         protected virtual string CoversAndUncovers { get; }
@@ -1713,6 +1712,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string AreaKindOffMeta(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.AreaKindOffDetails off) { }
         protected virtual string AreaMeta(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.AreaDetails area) { }
         protected virtual string AreaTitle(EncDotNet.S100.Navigation.RouteFinding finding, EncDotNet.S100.Navigation.AreaDetails area) { }
+        protected virtual string BerthStructuresCount(int count, double radiusMetres) { }
         protected virtual string CategoryLabel(EncDotNet.S100.Navigation.RouteAreaKind kind, int code) { }
         protected virtual string ChartMeta(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string ChartTitle(EncDotNet.S100.Navigation.RouteFinding finding) { }

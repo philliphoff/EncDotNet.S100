@@ -107,7 +107,6 @@ internal static partial class Strings
     public static string Status_DepthBasisPopup_OfferBody => Get(nameof(Status_DepthBasisPopup_OfferBody));
     public static string Status_DepthBasisPopup_StaleFormat => Get(nameof(Status_DepthBasisPopup_StaleFormat));
     public static string Status_DepthBasisPopup_Refresh => Get(nameof(Status_DepthBasisPopup_Refresh));
-    public static string Status_DepthBasisPopup_TidePredictionsLink => Get(nameof(Status_DepthBasisPopup_TidePredictionsLink));
     public static string Tides_CurrentsLayer => Get(nameof(Tides_CurrentsLayer));
     public static string Tides_CurrentsLayer_Description => Get(nameof(Tides_CurrentsLayer_Description));
     public static string Tides_Currents_LegendSpec => Get(nameof(Tides_Currents_LegendSpec));

@@ -109,4 +109,15 @@ public sealed class LibraryTextTests
             "http://bridge-pc:8100/••••3f9a/feed.json",
             LibraryTextFormat.MaskToken(new Uri("http://bridge-pc:8100/0123456789abcdef3f9a/feed.json")));
     }
+
+    [Fact]
+    public void Every_declared_item_status_has_its_own_text()
+    {
+        Assert.Null(LibraryItemText.ItemStatus(CollectionItemStatus.Unknown));
+        foreach (var status in Enum.GetValues<CollectionItemStatus>().Where(s => s != CollectionItemStatus.Unknown))
+        {
+            Assert.NotNull(LibraryText.Find($"Library_ItemStatus_{status}"));
+            Assert.Equal(LibraryText.Find($"Library_ItemStatus_{status}"), LibraryItemText.ItemStatus(status));
+        }
+    }
 }
