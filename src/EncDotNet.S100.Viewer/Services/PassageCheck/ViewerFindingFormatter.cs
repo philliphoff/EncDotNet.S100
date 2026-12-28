@@ -78,7 +78,7 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string SafetyContourAlert => Strings.RouteCheck_SafetyContourAlert;
     protected override string DepartureBerthStructures => Strings.RouteCheck_DepartureBerthStructures;
     protected override string ArrivalBerthStructures => Strings.RouteCheck_ArrivalBerthStructures;
-    protected override string BerthStructuresCountFormat => Strings.RouteCheck_BerthStructuresCountFormat;
+    protected override string BerthStructuresCount(int count, double radiusMetres) => Strings.RouteCheck_BerthStructuresCount.Format(count, radiusMetres);
     protected override string CoversAndUncovers => Strings.RouteCheck_CoversAndUncovers;
     protected override string AboveWater => Strings.RouteCheck_AboveWater;
     protected override string BelowSafetyDepthFormat => Strings.RouteCheck_BelowSafetyDepthFormat;

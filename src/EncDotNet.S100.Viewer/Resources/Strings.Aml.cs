@@ -12,7 +12,6 @@ internal static partial class Strings
     public static string Aml_ProtectiveMarking => Get(nameof(Aml_ProtectiveMarking));
     public static string Aml_MarkingPill => Get(nameof(Aml_MarkingPill));
     public static string Aml_State_RecognisedNotDrawn => Get(nameof(Aml_State_RecognisedNotDrawn));
-    public static string Aml_NotAChart => Get(nameof(Aml_NotAChart));
     public static string Aml_ItemNote => Get(nameof(Aml_ItemNote));
     public static string Aml_Field_Product => Get(nameof(Aml_Field_Product));
     public static string Aml_Field_Version => Get(nameof(Aml_Field_Version));

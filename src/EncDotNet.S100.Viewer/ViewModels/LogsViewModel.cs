@@ -247,7 +247,7 @@ internal sealed class LogsViewModel : ViewModelBase, IActivityTabBadge, IActivit
     public bool HasNewEntries => NewEntriesCount > 0;
 
     /// <summary>"↓ 12 new" for the new-entries pill.</summary>
-    public string NewEntriesText => string.Format(CultureInfo.CurrentCulture, Strings.Logs_NewEntriesFormat, NewEntriesCount);
+    public string NewEntriesText => Strings.Logs_NewEntries.Format(NewEntriesCount);
 
     /// <summary>The accessible name of the new-entries pill.</summary>
     public string NewEntriesName => Strings.Label_LogsNewEntries.Format(NewEntriesCount);

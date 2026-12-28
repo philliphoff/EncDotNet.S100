@@ -348,7 +348,7 @@ public static partial class LibraryNodeText
             var active = storms.Items.Count(i => !Weather.WeatherRuns.IsPinned(i));
             return (active == 0
                 ? LibraryText.Get("Weather_NoActiveStorms")
-                : string.Format(c, LibraryText.Get("Weather_ActiveStormsFormat"), active), LibraryNodeStatusKind.Info);
+                : LibraryText.Plural("Weather_ActiveStorms").Format(active), LibraryNodeStatusKind.Info);
         }
 
         if (sources is [{ Definition: WeatherFeedSource, Index.PublishedAt: { } latestRun }] && problems == 0)

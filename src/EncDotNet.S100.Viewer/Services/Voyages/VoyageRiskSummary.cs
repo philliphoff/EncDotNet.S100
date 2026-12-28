@@ -45,7 +45,7 @@ internal sealed record VoyageRiskSummary(string Text, VoyageTone Tone, bool HasR
 
         var more = risks.Count - newWarnings.Count - (worst is null ? 0 : 1);
         if (more > 0)
-            parts.Add(Format(Strings.Voyage_Risk_MoreFormat, more));
+            parts.Add(Strings.Voyage_Risk_More.Format(more));
         return new(
             string.Join(Strings.RouteCheck_Separator, parts),
             risks.Any(f => f.Group == RouteFindingGroup.MustReview) ? VoyageTone.Warning : VoyageTone.Caution,

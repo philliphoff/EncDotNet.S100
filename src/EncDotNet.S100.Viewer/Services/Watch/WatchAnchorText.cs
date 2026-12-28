@@ -73,7 +73,7 @@ internal static class WatchAnchorText
         var dragging = counts[AnchorAlertKind.Dragging].Count();
         var inFairway = counts[AnchorAlertKind.InFairway].Count();
         return dragging + inFairway == 0 ? null : VesselText.Join(
-            dragging == 0 ? null : VesselText.Format(Strings.Traffic_DraggingFormat, dragging),
-            inFairway == 0 ? null : VesselText.Format(Strings.Traffic_InFairwayFormat, inFairway));
+            dragging == 0 ? null : Strings.Traffic_Dragging.Format(dragging),
+            inFairway == 0 ? null : Strings.Traffic_InFairway.Format(inFairway));
     }
 }

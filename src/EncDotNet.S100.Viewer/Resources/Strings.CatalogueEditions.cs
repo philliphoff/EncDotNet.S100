@@ -49,7 +49,6 @@ internal static partial class Strings
 
     public static string Catalogues_Field_InUse => Get(nameof(Catalogues_Field_InUse));
 
-
     public static PluralText Catalogues_InUse => Plural(nameof(Catalogues_InUse));
 
     public static string Catalogues_InUse_ConvertedFormat => Get(nameof(Catalogues_InUse_ConvertedFormat));
@@ -93,7 +92,6 @@ internal static partial class Strings
     public static string Datasets_Edition_TranslatedFormat => Get(nameof(Datasets_Edition_TranslatedFormat));
 
     public static string Tooltip_Edition_TranslatedFormat => Get(nameof(Tooltip_Edition_TranslatedFormat));
-
 
     public static PluralText Tooltip_Edition_Dropped => Plural(nameof(Tooltip_Edition_Dropped));
 

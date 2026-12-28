@@ -36,7 +36,7 @@ internal static partial class Strings
     public static string Tooltip_LogsSendFeedback => Get(nameof(Tooltip_LogsSendFeedback));
     public static string Logs_Empty => Get(nameof(Logs_Empty));
     public static string Logs_EmptyFiltered => Get(nameof(Logs_EmptyFiltered));
-    public static string Logs_NewEntriesFormat => Get(nameof(Logs_NewEntriesFormat));
+    public static PluralText Logs_NewEntries => Plural(nameof(Logs_NewEntries));
     public static PluralText Label_LogsNewEntries => Plural(nameof(Label_LogsNewEntries));
     public static string Tooltip_LogsNewEntries => Get(nameof(Tooltip_LogsNewEntries));
     public static string Logs_RepeatFormat => Get(nameof(Logs_RepeatFormat));

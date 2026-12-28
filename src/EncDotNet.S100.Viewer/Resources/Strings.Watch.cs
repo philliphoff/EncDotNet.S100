@@ -272,8 +272,8 @@ internal static partial class Strings
     public static string AnchorAlert_DraggingFirst => Get(nameof(AnchorAlert_DraggingFirst));
     public static string AnchorAlert_CloseApproachesFirst => Get(nameof(AnchorAlert_CloseApproachesFirst));
     public static PluralText AnchorAlert_AnnounceSeveral => Plural(nameof(AnchorAlert_AnnounceSeveral));
-    public static string Traffic_DraggingFormat => Get(nameof(Traffic_DraggingFormat));
-    public static string Traffic_InFairwayFormat => Get(nameof(Traffic_InFairwayFormat));
+    public static PluralText Traffic_Dragging => Plural(nameof(Traffic_Dragging));
+    public static PluralText Traffic_InFairway => Plural(nameof(Traffic_InFairway));
 
     public static string Watch_NoWarningsInArea => Get(nameof(Watch_NoWarningsInArea));
     public static PluralText Watch_WarningsInArea => Plural(nameof(Watch_WarningsInArea));

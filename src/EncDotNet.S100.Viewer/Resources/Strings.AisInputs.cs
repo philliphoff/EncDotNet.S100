@@ -14,7 +14,6 @@ internal static partial class Strings
     public static string AisInput_EndpointInvalid => Get(nameof(AisInput_EndpointInvalid));
     public static string AisInput_HttpsNeeded => Get(nameof(AisInput_HttpsNeeded));
     public static string AisInput_AddinMissing => Get(nameof(AisInput_AddinMissing));
-    public static string AisInput_AddinNoAis => Get(nameof(AisInput_AddinNoAis));
     public static string AisInput_OptionMissingFormat => Get(nameof(AisInput_OptionMissingFormat));
     public static string AisInput_NoSecretStoreFormat => Get(nameof(AisInput_NoSecretStoreFormat));
     public static string AisInput_NoSecretStore => Get(nameof(AisInput_NoSecretStore));
@@ -70,7 +69,7 @@ internal static partial class Strings
     public static string AisInputs_Summary_NoneYet => Get(nameof(AisInputs_Summary_NoneYet));
     public static string AisInputs_Summary_NoneOn => Get(nameof(AisInputs_Summary_NoneOn));
     public static PluralText AisInputs_Summary_Receiving => Plural(nameof(AisInputs_Summary_Receiving));
-    public static string AisInputs_Summary_FailingFormat => Get(nameof(AisInputs_Summary_FailingFormat));
+    public static PluralText AisInputs_Summary_Failing => Plural(nameof(AisInputs_Summary_Failing));
     public static string AisInputs_Summary_AttentionFormat => Get(nameof(AisInputs_Summary_AttentionFormat));
     public static string AisInputs_State_Off => Get(nameof(AisInputs_State_Off));
     public static string AisInputs_State_NotOnMap => Get(nameof(AisInputs_State_NotOnMap));

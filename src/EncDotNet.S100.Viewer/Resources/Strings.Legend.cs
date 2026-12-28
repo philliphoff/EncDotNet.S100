@@ -45,7 +45,6 @@ internal static partial class Strings
 
     public static PluralText Legend_SectionName => Plural(nameof(Legend_SectionName));
 
-
     public static string Legend_SectionTooltipFormat => Get(nameof(Legend_SectionTooltipFormat));
 
     public static string Legend_SourceAndTimeFormat => Get(nameof(Legend_SourceAndTimeFormat));
@@ -53,7 +52,6 @@ internal static partial class Strings
     public static string Legend_NoDataAtFormat => Get(nameof(Legend_NoDataAtFormat));
 
     public static PluralText Legend_NotInView => Plural(nameof(Legend_NotInView));
-
 
     public static string Legend_EmptyTitle => Get(nameof(Legend_EmptyTitle));
 
@@ -76,7 +74,6 @@ internal static partial class Strings
     public static string Legend_LibraryTitle => Get(nameof(Legend_LibraryTitle));
 
     public static PluralText Legend_LibraryOutlined => Plural(nameof(Legend_LibraryOutlined));
-
 
     public static string Legend_LibrarySelected => Get(nameof(Legend_LibrarySelected));
 

@@ -55,9 +55,6 @@ internal static partial class Strings
 
     public static PluralText ChartReference_MatchCount => Plural(nameof(ChartReference_MatchCount));
 
-
-
-
     public static string ChartReference_NoSection => Get(nameof(ChartReference_NoSection));
 
     public static string ChartReference_NotUsedByRule => Get(nameof(ChartReference_NotUsedByRule));
@@ -112,43 +109,11 @@ internal static partial class Strings
 
     public static string ChartReference_DefaultSymbolNote => Get(nameof(ChartReference_DefaultSymbolNote));
 
-
     public static string ChartReference_UnreachedNote => Get(nameof(ChartReference_UnreachedNote));
-
-    public static string ChartReference_SourceFormat => Get(nameof(ChartReference_SourceFormat));
-
-    public static string Tooltip_ChartReferenceLink => Get(nameof(Tooltip_ChartReferenceLink));
-
-
-
-
-
-
-
-
 
     public static string ChartReference_Condition_On => Get(nameof(ChartReference_Condition_On));
 
     public static string ChartReference_Condition_Off => Get(nameof(ChartReference_Condition_Off));
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    public static string ChartReference_Condition_AndJoin => Get(nameof(ChartReference_Condition_AndJoin));
-
-
 
     public static string ChartReference_HeaderName => Get(nameof(ChartReference_HeaderName));
 

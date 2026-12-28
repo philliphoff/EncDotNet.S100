@@ -353,9 +353,10 @@ internal sealed class AboutDialogViewModel : ViewModelBase
     /// Formats a past instant as a coarse, localized "… ago" string relative
     /// to now (just now / minutes / hours / days).
     /// </summary>
-    private string RelativeTime(DateTimeOffset instant)
+    private string RelativeTime(DateTimeOffset instant) => RelativeTime(_timeProvider.GetUtcNow() - instant);
+
+    internal static string RelativeTime(TimeSpan delta)
     {
-        var delta = _timeProvider.GetUtcNow() - instant;
         if (delta < TimeSpan.Zero)
             delta = TimeSpan.Zero;
 

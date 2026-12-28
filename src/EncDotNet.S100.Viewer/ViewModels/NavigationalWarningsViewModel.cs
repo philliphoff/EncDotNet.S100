@@ -351,10 +351,10 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     /// <summary>"N in force".</summary>
     public string InForceText => SelectedArea is { } area
         ? string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_InForceInAreaFormat, _areaInForceCount, _inForceCount, area.Name)
-        : string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_InForceFormat, _inForceCount);
+        : Strings.NavWarnings_InForce.Format(_inForceCount);
 
     /// <summary>"N new": the in-force parts whose warnings are new.</summary>
-    public string NewText => string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_NewFormat, _newCount);
+    public string NewText => Strings.NavWarnings_NewCount.Format(_newCount);
 
     /// <summary>Number of in-force parts whose warnings are new.</summary>
     public int NewCount => _newCount;
@@ -385,7 +385,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     }
 
     /// <summary>"N text-only": the in-force parts with no location.</summary>
-    public string TextOnlyText => string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_TextOnlyFormat, _textOnlyCount);
+    public string TextOnlyText => Strings.NavWarnings_TextOnly.Format(_textOnlyCount);
 
     /// <summary>Number of parts in force at <see cref="StatusTime"/>.</summary>
     public int InForceCount => _inForceCount;
@@ -417,7 +417,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
 
     /// <summary>"Show N not in force".</summary>
     public string ShowNotInForceText =>
-        string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_ShowNotInForceFormat, _notInForceCount);
+        Strings.NavWarnings_ShowNotInForce.Format(_notInForceCount);
 
     /// <summary>
     /// Whether the line "Not drawn: Navigational warnings are off in Display

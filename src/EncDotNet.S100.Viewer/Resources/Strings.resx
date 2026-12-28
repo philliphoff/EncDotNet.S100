@@ -37,16 +37,8 @@
     <value>SEARCH</value>
     <comment>Title of the panel for finding objects on the chart. A noun. Capitals are the title style.</comment>
   </data>
-  <data name="Pane_LayerStack" xml:space="preserve">
-    <value>LAYER STACK</value>
-    <comment>Title of a panel that lists the map layers in the order they're drawn. Capitals are the title style.</comment>
-  </data>
 
   <!-- Layer Stack panel (PR-L3) -->
-  <data name="LayerStack_PanelTitle" xml:space="preserve">
-    <value>Layer Stack</value>
-    <comment>Title of a panel that lists the map's layers in drawing order. Not shown at the moment.</comment>
-  </data>
   <data name="LayerStack_ShowEmptyPlanes" xml:space="preserve">
     <value>Show empty planes</value>
     <comment>Check box in the Layers tab: also list drawing levels that hold no datasets. "Planes" are levels, not aircraft.</comment>
@@ -183,10 +175,6 @@
     <value>Datasets</value>
     <comment>Tooltip of the side bar button that opens the panel of loaded datasets.</comment>
   </data>
-  <data name="Tooltip_LayerStack" xml:space="preserve">
-    <value>Layer Stack</value>
-    <comment>Name of a panel that lists the map layers in the order they're drawn, one on top of the other.</comment>
-  </data>
   <data name="Tooltip_PickMode" xml:space="preserve">
     <value>Pick Mode (I) — single-tap to identify features</value>
   </data>
@@ -214,20 +202,11 @@
   <data name="Tooltip_OpenFeatureInExaminer" xml:space="preserve">
     <value>View this feature in the S-100 Feature Catalogue eXaminer (opens in browser)</value>
   </data>
-  <data name="Tooltip_RemoveDataset" xml:space="preserve">
-    <value>Remove this dataset</value>
-  </data>
   <data name="Tooltip_ToggleDatasetVisibility" xml:space="preserve">
     <value>Show or hide this dataset on the map</value>
   </data>
   <data name="Tooltip_DatasetOpacity" xml:space="preserve">
     <value>Adjust this dataset's opacity</value>
-  </data>
-  <data name="Tooltip_MoveDatasetUp" xml:space="preserve">
-    <value>Move this dataset up (paints over more layers)</value>
-  </data>
-  <data name="Tooltip_MoveDatasetDown" xml:space="preserve">
-    <value>Move this dataset down (paints behind more layers)</value>
   </data>
   <data name="Menu_BringDatasetToFront" xml:space="preserve">
     <value>Bring to front</value>
@@ -315,13 +294,6 @@
   <data name="Tooltip_SubLayerOpacity" xml:space="preserve">
     <value>Adjust this sub-layer's opacity (multiplied with the parent dataset's opacity)</value>
   </data>
-  <data name="Tooltip_ExpandSubLayers" xml:space="preserve">
-    <value>Show or hide the per-sub-layer controls for this dataset</value>
-  </data>
-  <data name="Pane_SubLayers" xml:space="preserve">
-    <value>Sub-layers</value>
-    <comment>Heading above the layers that one dataset is drawn in.</comment>
-  </data>
   <data name="Pane_ExchangeSetHeader_Producer" xml:space="preserve">
     <value>Producer: {0}</value>
     <comment>Part of the line under an exchange set, joined to others with " · ". {0}: the organisation that made the data, as the set gives it.</comment>
@@ -338,7 +310,11 @@
     <value>{0} datasets</value>
     <comment>First part of the line under an exchange set, joined to others with " · ". {0}: number of loaded datasets.</comment>
   </data>
-  <data name="Pane_ExchangeSetHeader_Unsupported" xml:space="preserve">
+  <data name="Pane_ExchangeSetHeader_Unsupported_one" xml:space="preserve">
+    <value>{0} unsupported</value>
+    <comment>Part of the line under an exchange set, joined to others with " · ". {0}: number of datasets in it that SoundCharts can't open.</comment>
+  </data>
+  <data name="Pane_ExchangeSetHeader_Unsupported_other" xml:space="preserve">
     <value>{0} unsupported</value>
     <comment>Part of the line under an exchange set, joined to others with " · ". {0}: number of datasets in it that SoundCharts can't open.</comment>
   </data>
@@ -348,26 +324,9 @@
   <data name="Tooltip_ToggleExchangeSetVisibility" xml:space="preserve">
     <value>Show or hide every dataset in this exchange set</value>
   </data>
-  <data name="Tooltip_AddSource" xml:space="preserve">
-    <value>Open a dataset or exchange set</value>
-  </data>
-  <data name="Pane_Tab_ExchangeSets" xml:space="preserve">
-    <value>Exchange sets</value>
-    <comment>Tab in the Datasets panel: the opened exchange sets.</comment>
-  </data>
   <data name="Pane_Tab_Datasets" xml:space="preserve">
     <value>Datasets</value>
     <comment>Tab in the Datasets panel: the loaded datasets.</comment>
-  </data>
-  <data name="Pane_ExchangeSets_Empty" xml:space="preserve">
-    <value>No exchange sets loaded. Open an exchange set to see its datasets here.</value>
-  </data>
-  <data name="Pane_InspectorSelectPlaceholder" xml:space="preserve">
-    <value>Select an exchange set or dataset to view its properties.</value>
-  </data>
-  <data name="Pane_ExchangeSetField_Source" xml:space="preserve">
-    <value>Source</value>
-    <comment>Label in an exchange set's details, before where it was opened from.</comment>
   </data>
   <data name="Pane_ExchangeSetField_Producer" xml:space="preserve">
     <value>Producer</value>
@@ -393,9 +352,6 @@
   </data>
   <data name="Tooltip_SignatureInvalid" xml:space="preserve">
     <value>One or more digital signatures are invalid</value>
-  </data>
-  <data name="Tooltip_SignatureUntrusted" xml:space="preserve">
-    <value>The signing certificate is not trusted</value>
   </data>
   <data name="Tooltip_SignatureNotChecked" xml:space="preserve">
     <value>Signatures weren't checked: S-63 signature checking isn't supported yet</value>
@@ -423,15 +379,9 @@
     <value>Isolate (hide others)</value>
     <comment>Item in a dataset's menu: show only this dataset. "Isolate" is a verb.</comment>
   </data>
-  <data name="Tooltip_ResetDatasetOpacity" xml:space="preserve">
-    <value>Reset the opacity of every dataset and sub-layer to 100%</value>
-  </data>
   <data name="Pane_DatasetOpacity" xml:space="preserve">
     <value>Opacity</value>
     <comment>Label of the slider that makes a dataset more or less see-through on the chart.</comment>
-  </data>
-  <data name="Pane_DatasetSelectPlaceholder" xml:space="preserve">
-    <value>Select a dataset to view its properties.</value>
   </data>
   <data name="Pane_DatasetField_Spec" xml:space="preserve">
     <value>Spec</value>
@@ -440,10 +390,6 @@
   <data name="Pane_DatasetField_Time" xml:space="preserve">
     <value>Time</value>
     <comment>Label in a dataset's details, before the date and time of the values shown on the chart.</comment>
-  </data>
-  <data name="Pane_DatasetTab_Dataset" xml:space="preserve">
-    <value>Dataset</value>
-    <comment>Tab in a dataset's details: general facts about the dataset.</comment>
   </data>
   <data name="Pane_DatasetTab_Layers" xml:space="preserve">
     <value>Layers</value>
@@ -478,13 +424,6 @@
   <data name="Menu_RemoveDataset" xml:space="preserve">
     <value>Remove dataset</value>
     <comment>Item in a dataset's menu: take it off the map. The file isn't deleted.</comment>
-  </data>
-  <data name="Pane_DatasetTab_NoLayers" xml:space="preserve">
-    <value>This dataset has no separately-controllable layers.</value>
-  </data>
-  <data name="Pane_DatasetTab_Validation" xml:space="preserve">
-    <value>Validation</value>
-    <comment>Tab in a dataset's details: the faults found when its data was checked against the rules.</comment>
   </data>
   <data name="Pane_Validation_NoFindings_one" xml:space="preserve">
     <value>No findings. {0} rule checked.</value>
@@ -581,12 +520,6 @@
   </data>
   <data name="Tooltip_TimelineCoverageBand" xml:space="preserve">
     <value>Highlighted ranges have data; gaps have no data at the current time.</value>
-  </data>
-  <data name="Tooltip_TimelinePreviousStep" xml:space="preserve">
-    <value>Step to the previous time sample</value>
-  </data>
-  <data name="Tooltip_TimelineNextStep" xml:space="preserve">
-    <value>Step to the next time sample</value>
   </data>
 
   <!-- Buttons / actions -->
@@ -869,7 +802,11 @@
     <value>No entries match the filter.</value>
     <comment>Logs panel empty state while the level filter or search hides every entry (#1080).</comment>
   </data>
-  <data name="Logs_NewEntriesFormat" xml:space="preserve">
+  <data name="Logs_NewEntries_one" xml:space="preserve">
+    <value>↓ {0} new</value>
+    <comment>Logs panel pill at the list's bottom edge while it isn't following new entries; {0} is how many shown entries arrived below (#1173).</comment>
+  </data>
+  <data name="Logs_NewEntries_other" xml:space="preserve">
     <value>↓ {0} new</value>
     <comment>Logs panel pill at the list's bottom edge while it isn't following new entries; {0} is how many shown entries arrived below (#1173).</comment>
   </data>
@@ -1109,18 +1046,6 @@
   <data name="PickReport_EmptyDescription" xml:space="preserve">
     <value>Use Pick mode and click a feature on the map.</value>
   </data>
-  <data name="Pick_IdLabel" xml:space="preserve">
-    <value>ID:</value>
-    <comment>Label before the identifier of a picked chart object.</comment>
-  </data>
-  <data name="Pick_SpecFormat" xml:space="preserve">
-    <value>Spec: {0}</value>
-    <comment>Line in the details of a picked chart object. {0}: code of the data product, e.g. "S-101". "Spec" is short for product specification.</comment>
-  </data>
-  <data name="Pick_SourceFormat" xml:space="preserve">
-    <value>Source: {0}</value>
-    <comment>Line in the details of a picked chart object. {0}: name of the file the object comes from.</comment>
-  </data>
   <data name="Pick_AttributesHeading" xml:space="preserve">
     <value>ATTRIBUTES</value>
     <comment>Heading above a table of the picked object's properties, such as colour or height. Capitals are the heading style.</comment>
@@ -1281,10 +1206,6 @@
     <value>{0} FEATURES AT THIS POINT</value>
     <comment>Header above the multi-hit list in the Object Information panel; {0} is the hit count.</comment>
   </data>
-  <data name="Pick_HitListItemFormat" xml:space="preserve">
-    <value>{0} — {1}</value>
-    <comment>Single hit-list row format: feature type name (or code) followed by its identifier.</comment>
-  </data>
   <data name="Tooltip_SelectHit" xml:space="preserve">
     <value>Show this feature's details</value>
   </data>
@@ -1432,16 +1353,8 @@
     <value>Show legend</value>
     <comment>Datasets row menu item that opens the Legend tab at the dataset's section</comment>
   </data>
-  <data name="Pick_ReferenceItemFormat" xml:space="preserve">
-    <value>{0} → {1}</value>
-    <comment>Single reference-list row format: role followed by target identifier.</comment>
-  </data>
   <data name="Tooltip_FollowReference" xml:space="preserve">
     <value>Show the referenced feature's details</value>
-  </data>
-  <data name="Pick_LocationHeader" xml:space="preserve">
-    <value>LOCATION</value>
-    <comment>Header above the pick location (lat/lon of the click point) in the Object Information panel.</comment>
   </data>
   <data name="Tooltip_CopyLocation" xml:space="preserve">
     <value>Copy this location (decimal degrees) to the clipboard</value>
@@ -1493,13 +1406,6 @@
     <value>Direction (°)</value>
     <comment>Axis title of a current graph: the direction the water flows, in degrees.</comment>
   </data>
-  <data name="Pick_Chart_NowMarker" xml:space="preserve">
-    <value>Now</value>
-    <comment>Label for the vertical "current time" marker on station charts.</comment>
-  </data>
-  <data name="Pick_Chart_NoSamples" xml:space="preserve">
-    <value>(no samples to plot)</value>
-  </data>
   <data name="Pick_Chart_StationAttributes" xml:space="preserve">
     <value>STATION ATTRIBUTES</value>
     <comment>Header for the collapsed attribute Expander shown below a station chart.</comment>
@@ -1524,10 +1430,6 @@
     <value>Adjusted depth</value>
     <comment>Safety: Legend/name for the total-available-water-depth curve on the depth-over-time chart.</comment>
   </data>
-  <data name="Pick_Depth_Series_SafetyDepth" xml:space="preserve">
-    <value>Safety depth</value>
-    <comment>Safety: Legend/name for the mariner safety-depth reference line on the depth-over-time chart.</comment>
-  </data>
   <data name="Pick_Depth_Source_Bathymetry" xml:space="preserve">
     <value>S-102 Bathymetry</value>
     <comment>Base-depth source badge: sampled from an S-102 bathymetric surface.</comment>
@@ -1551,10 +1453,6 @@
   <data name="Pick_Depth_Label_Tide" xml:space="preserve">
     <value>Water level</value>
     <comment>Safety: Compact-readout label for the S-104 tide height at the current time.</comment>
-  </data>
-  <data name="Pick_Depth_Label_Now" xml:space="preserve">
-    <value>Now</value>
-    <comment>Compact-readout label for the tide-adjusted depth at the current time.</comment>
   </data>
   <data name="Pick_Depth_Label_DepthNow" xml:space="preserve">
     <value>ADJUSTED DEPTH AT SELECTED TIME</value>
@@ -2230,9 +2128,6 @@
     <value>Remove {0} (Delete)</value>
     <comment>{0} is a language name.</comment>
   </data>
-  <data name="Status_MarinerSettingsApplied" xml:space="preserve">
-    <value>Mariner settings applied.</value>
-  </data>
 
   <!-- Distance unit display names -->
   <data name="DistanceUnit_Metric" xml:space="preserve">
@@ -2275,14 +2170,6 @@
   <data name="Status_LoadingFile" xml:space="preserve">
     <value>Loading {0}...</value>
     <comment>Notification while a dataset loads. {0}: the dataset's name.</comment>
-  </data>
-  <data name="Status_RenderingTimeStep" xml:space="preserve">
-    <value>Rendering time step {0}/{1}...</value>
-    <comment>Status text while a moment of a time series is drawn. {0}: number of the time step, e.g. "3"; {1}: how many there are, e.g. "24".</comment>
-  </data>
-  <data name="Status_FeatureNoDetails" xml:space="preserve">
-    <value>Feature {0} (no details available)</value>
-    <comment>Status text after clicking a chart object that has no details. {0}: the object's identifier, a number or code.</comment>
   </data>
   <data name="Status_FeatureRefNotFound" xml:space="preserve">
     <value>Referenced feature not found: {0}</value>
@@ -2642,9 +2529,6 @@
     <value>Several datums in view</value>
     <comment>Safety: Line in the depth basis popup, above a list: the charts in view don't all measure depths from the same level.</comment>
   </data>
-  <data name="Status_DepthBasisPopup_DatumDatasetsFormat" xml:space="preserve">
-    <value>{0}: {1}</value>
-  </data>
   <data name="Status_DepthBasisPopup_DatumNotDeclared" xml:space="preserve">
     <value>Not declared</value>
     <comment>Safety: Stands where a vertical datum's name would: the data doesn't say which level it is measured from. Describes the datum; also joined into sentences.</comment>
@@ -2774,9 +2658,6 @@
   <data name="Toolbar_DisplayFormat" xml:space="preserve">
     <value>Display: {0}</value>
     <comment>Toolbar pill label; {0} is the active display category name.</comment>
-  </data>
-  <data name="Tooltip_DisplayMode" xml:space="preserve">
-    <value>Change the ECDIS display category</value>
   </data>
   <data name="DisplayCategory_DisplayBase" xml:space="preserve">
     <value>Display Base</value>
@@ -3030,22 +2911,6 @@
     <value>Show or hide coordinates, locks, rings, and geometry</value>
     <comment>Locks hold the range or bearing fixed; rings are range rings.</comment>
   </data>
-  <data name="Library_KindTag_Folder" xml:space="preserve">
-    <value>DIR</value>
-    <comment>Tag of at most four letters in a small box: add a folder (directory).</comment>
-  </data>
-  <data name="Library_KindTag_Online" xml:space="preserve">
-    <value>WEB</value>
-    <comment>Tag of at most four letters in a small box: add an online catalogue.</comment>
-  </data>
-  <data name="Library_KindTag_Feed" xml:space="preserve">
-    <value>FEED</value>
-    <comment>Tag of at most four letters in a small box: add a shared feed.</comment>
-  </data>
-  <data name="Library_KindTag_LiveFeed" xml:space="preserve">
-    <value>LIVE</value>
-    <comment>Tag of at most four letters in a small box: add a live feed, such as AIS.</comment>
-  </data>
   <data name="Library_DirectoryUrlPlaceholder" xml:space="preserve">
     <value>https://…/catalog.xml or feed.json</value>
     <comment>Placeholder of an address box. Translate only "or"; the file names stay.</comment>
@@ -3062,10 +2927,6 @@
   <data name="Menu_RouteEditMode" xml:space="preserve">
     <value>Route Edit Mode</value>
     <comment>Item in the View menu: the map tool for drawing and changing routes. A noun phrase.</comment>
-  </data>
-  <data name="Label_RangeBearingMode" xml:space="preserve">
-    <value>Range &amp; bearing</value>
-    <comment>Name of the map tool that measures distance and direction from one point to another.</comment>
   </data>
   <data name="Tooltip_RangeBearingMode" xml:space="preserve">
     <value>Range and bearing ({0}): click an origin, then the end</value>
@@ -3233,9 +3094,6 @@
   <data name="Tooltip_PromoteMeasurement" xml:space="preserve">
     <value>Create a route from the current measurement path</value>
   </data>
-  <data name="Tooltip_ToggleLegGeometry" xml:space="preserve">
-    <value>Switch the selected leg between rhumb line and great circle</value>
-  </data>
   <data name="Routes_GeometryLoxodrome" xml:space="preserve">
     <value>Rhumb</value>
     <comment>Kind of a route leg: rhumb line, a line of constant bearing. Little space.</comment>
@@ -3395,29 +3253,8 @@
     <value>Text</value>
     <comment>Label of a button over the map that opens the choices for text on the chart. A noun.</comment>
   </data>
-  <data name="Tooltip_TextGroupPill" xml:space="preserve">
-    <value>Toggle text viewing groups</value>
-  </data>
-  <data name="TextGroup_Important" xml:space="preserve">
-    <value>Important Text</value>
-    <comment>Group of text on the chart that the user can show or hide: the text needed for safety. Noun.</comment>
-  </data>
-  <data name="TextGroup_Other" xml:space="preserve">
-    <value>Other Text</value>
-    <comment>Group of text on the chart that the user can show or hide: text that isn't in "Important Text". Noun.</comment>
-  </data>
-  <data name="TextGroup_All" xml:space="preserve">
-    <value>All other chart text</value>
-  </data>
 
   <!-- Map palette toolbar pill (PR-N1) -->
-  <data name="Toolbar_Palette" xml:space="preserve">
-    <value>Palette</value>
-    <comment>Label of a button for the chart's colour scheme (day, dusk, night). Not shown at the moment.</comment>
-  </data>
-  <data name="Tooltip_SwitchPalette" xml:space="preserve">
-    <value>Switch S-100 map palette (Day / Dusk / Night)</value>
-  </data>
 
   <!-- Display settings overlay (consolidated map command-bar settings) -->
   <data name="DisplaySettings_Title" xml:space="preserve">
@@ -3426,14 +3263,6 @@
   </data>
   <data name="Tooltip_DisplaySettings" xml:space="preserve">
     <value>Display settings (category, text, palette)</value>
-  </data>
-  <data name="Label_MapLegend" xml:space="preserve">
-    <value>Legend</value>
-    <comment>Accessible name of the map's Legend button (overlay column, legends D15)</comment>
-  </data>
-  <data name="Tooltip_MapLegend" xml:space="preserve">
-    <value>Legend: what the map draws</value>
-    <comment>Tooltip of the map's Legend button; it shows or hides the Legend tab in the right dock</comment>
   </data>
   <data name="Tooltip_CloseDisplaySettings" xml:space="preserve">
     <value>Close display settings</value>
@@ -3534,10 +3363,6 @@
   </data>
 
   <!-- Toast notification titles -->
-  <data name="Toast_Error" xml:space="preserve">
-    <value>Error</value>
-    <comment>Title of an error notification. Noun.</comment>
-  </data>
   <data name="Toast_Warning" xml:space="preserve">
     <value>Warning</value>
     <comment>Title of a notification about a problem that isn't an error. Noun; not a navigational warning.</comment>
@@ -3546,22 +3371,6 @@
     <value>Dismiss</value>
     <comment>Button (verb) on a message: close it.</comment>
   </data>
-  <data name="Notification_HistoryTitle" xml:space="preserve">
-    <value>Notifications</value>
-    <comment>Heading of a list of earlier messages. Not shown at the moment.</comment>
-  </data>
-  <data name="Notification_ClearHistory" xml:space="preserve">
-    <value>Clear all</value>
-    <comment>Button (verb) that empties the list of messages. Not shown at the moment.</comment>
-  </data>
-  <data name="Notification_Empty" xml:space="preserve">
-    <value>No notifications</value>
-    <comment>Text in the list of messages when it is empty. Not shown at the moment.</comment>
-  </data>
-  <data name="Notification_OverflowMore" xml:space="preserve">
-    <value>+{0} more</value>
-    <comment>Line that stands for messages there is no room to show. {0}: how many more there are, e.g. "3". Not shown at the moment.</comment>
-  </data>
   <data name="Notification_ShowMore" xml:space="preserve">
     <value>Show more</value>
     <comment>Button on a long message: show the whole text.</comment>
@@ -3569,26 +3378,6 @@
   <data name="Notification_ShowLess" xml:space="preserve">
     <value>Show less</value>
     <comment>Button on a long message: show only its start again.</comment>
-  </data>
-  <data name="Notification_Severity_Info" xml:space="preserve">
-    <value>Information</value>
-    <comment>How serious a message is: for information only. Not shown at the moment.</comment>
-  </data>
-  <data name="Notification_Severity_Success" xml:space="preserve">
-    <value>Success</value>
-    <comment>How serious a message is: something worked. Not shown at the moment.</comment>
-  </data>
-  <data name="Notification_Severity_Warning" xml:space="preserve">
-    <value>Warning</value>
-    <comment>How serious a message is: a warning about the application or its data. Not shown at the moment.</comment>
-  </data>
-  <data name="Notification_Severity_Error" xml:space="preserve">
-    <value>Error</value>
-    <comment>How serious a message is: something failed. Not shown at the moment.</comment>
-  </data>
-  <data name="Tooltip_Notifications" xml:space="preserve">
-    <value>Notifications</value>
-    <comment>Name of the list of messages from the program.</comment>
   </data>
   <data name="Toast_Success" xml:space="preserve">
     <value>Success</value>
@@ -3609,10 +3398,6 @@
   <data name="Toast_ExchangeSetFailed" xml:space="preserve">
     <value>Exchange Set Failed</value>
     <comment>Title of a notification: an exchange set couldn't be opened.</comment>
-  </data>
-  <data name="Toast_DatasetError" xml:space="preserve">
-    <value>Dataset Error</value>
-    <comment>Title of a notification: something went wrong with a dataset.</comment>
   </data>
   <data name="Toast_Loading" xml:space="preserve">
     <value>Loading Dataset</value>
@@ -3846,39 +3631,6 @@
     <value>AIS Overlay</value>
     <comment>Heading in Settings, Vessels: ships drawn on the chart from AIS reports.</comment>
   </data>
-  <data name="Settings_AisSection_Help" xml:space="preserve">
-    <value>Live AIS targets from aisstream.io, added with Add a live feed in the Datasets panel. They need a free API key from https://aisstream.io. A new key or zoom threshold takes effect when AIS targets are next added or SoundCharts starts.</value>
-  </data>
-  <data name="Settings_AisEnabled" xml:space="preserve">
-    <value>Enable AIS overlay</value>
-  </data>
-  <data name="Settings_AisEnabledTooltip" xml:space="preserve">
-    <value>When enabled, register the AIS dynamic-feature source on startup. The source stays inactive until an API key is supplied (env var or below).</value>
-  </data>
-  <data name="Settings_AisApiKey" xml:space="preserve">
-    <value>API key</value>
-    <comment>Label for the access key of an online AIS service. Not shown at the moment.</comment>
-  </data>
-  <data name="Settings_AisApiKeyTooltip" xml:space="preserve">
-    <value>Your aisstream.io API key. Stored in plaintext in settings.json — leave blank to read from the environment variable instead. The env-var value (when set) takes precedence over this field.</value>
-  </data>
-  <data name="Settings_AisApiKey_EnvVarHint" xml:space="preserve">
-    <value>Or set the {0} environment variable; the env var takes precedence when set.</value>
-    <comment>{0} = environment variable name (e.g. ENCDOTNET_AIS_STREAM_KEY).</comment>
-  </data>
-  <data name="Settings_AisApiKey_EnvVarPresent" xml:space="preserve">
-    <value>Environment variable {0} is set; it will be used.</value>
-    <comment>{0} = environment variable name.</comment>
-  </data>
-  <data name="Settings_AisActivationSpan" xml:space="preserve">
-    <value>Activate at viewport span (degrees)</value>
-  </data>
-  <data name="Settings_AisActivationSpanTooltip" xml:space="preserve">
-    <value>The AIS subscription will not start until the visible map's latitude and longitude spans are both at or below this value (in degrees). The default of 50° excludes the global cold-start view but admits any reasonable regional view. Leave blank to disable the gate and subscribe immediately on launch.</value>
-  </data>
-  <data name="Settings_AisActivationSpanHint" xml:space="preserve">
-    <value>Default 50°. Leave blank to subscribe immediately on launch (legacy behaviour). Once activated, the subscription stays active for the rest of the viewer session.</value>
-  </data>
 
   <!-- Close approach alerts: the toast, the TRAFFIC cell, the Vessels badge and Settings > Vessels -->
   <data name="SourceStatus_WatchOnly" xml:space="preserve">
@@ -4041,9 +3793,13 @@
     <value>{0} close approaches</value>
     <comment>Safety: {0} = how many.</comment>
   </data>
-  <data name="Traffic_WithNewFormat" xml:space="preserve">
-    <value>{0} · {1} new</value>
-    <comment>{0} = "3 close approaches"; {1} = how many are new.</comment>
+  <data name="Traffic_WithNew_one" xml:space="preserve">
+    <value>{1} · {0} new</value>
+    <comment>{1} = "3 close approaches"; {0} = how many are new.</comment>
+  </data>
+  <data name="Traffic_WithNew_other" xml:space="preserve">
+    <value>{1} · {0} new</value>
+    <comment>{1} = "3 close approaches"; {0} = how many are new.</comment>
   </data>
   <data name="Traffic_WithNotWatchingFormat" xml:space="preserve">
     <value>{0} · not watching</value>
@@ -4202,87 +3958,9 @@
   </data>
 
   <!-- PR-D4: Dynamic-source pick report -->
-  <data name="PickReport_DynamicSection" xml:space="preserve">
-    <value>DYNAMIC FEATURES ({0})</value>
-    <comment>{0} = count of dynamic hits.</comment>
-  </data>
-  <data name="PickReport_LastUpdatedRelative" xml:space="preserve">
-    <value>Updated {0}</value>
-    <comment>{0} = formatted relative time string (e.g. "3s ago").</comment>
-  </data>
-  <data name="PickReport_LastUpdatedSecondsAgo" xml:space="preserve">
-    <value>{0}s ago</value>
-    <comment>{0} = whole seconds since the feature was updated.</comment>
-  </data>
-  <data name="PickReport_LastUpdatedMinutesAgo" xml:space="preserve">
-    <value>{0}m ago</value>
-    <comment>{0} = whole minutes since the feature was updated.</comment>
-  </data>
-  <data name="PickReport_LastUpdatedHoursAgo" xml:space="preserve">
-    <value>{0}h ago</value>
-    <comment>{0} = whole hours since the feature was updated.</comment>
-  </data>
-  <data name="PickReport_LastUpdatedJustNow" xml:space="preserve">
-    <value>under a minute</value>
-    <comment>Age of a vessel's latest data: less than one minute. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_Position" xml:space="preserve">
-    <value>Position</value>
-    <comment>Row label for a vessel: latitude and longitude. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_PositionFormat" xml:space="preserve">
-    <value>{0:F4}°, {1:F4}°</value>
-    <comment>{0} = latitude, {1} = longitude. Use invariant culture.</comment>
-  </data>
-  <data name="PickReport_Cog" xml:space="preserve">
-    <value>COG</value>
-    <comment>Row label for a vessel: usual abbreviation of course over ground. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_Heading" xml:space="preserve">
-    <value>Heading</value>
-    <comment>Row label for a vessel: the direction its bow points. Not a title. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_Sog" xml:space="preserve">
-    <value>SOG</value>
-    <comment>Row label for a vessel: usual abbreviation of speed over ground. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_DegreesFormat" xml:space="preserve">
-    <value>{0:F1}°</value>
-    <comment>A vessel's course or heading. {0}: degrees, e.g. "245.0". Not shown at present.</comment>
-  </data>
-  <data name="PickReport_KnotsFormat" xml:space="preserve">
-    <value>{0:F1} kn</value>
-    <comment>A vessel's speed. {0}: knots, e.g. "12.4". Not shown at present.</comment>
-  </data>
-  <data name="PickReport_Dimensions" xml:space="preserve">
-    <value>Dimensions</value>
-    <comment>Row label for a vessel: its length and width. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_DimensionsFormat" xml:space="preserve">
-    <value>{0:F0} m × {1:F0} m</value>
-    <comment>{0} = length, {1} = beam, in metres.</comment>
-  </data>
-  <data name="PickReport_Mmsi" xml:space="preserve">
-    <value>MMSI</value>
-    <comment>Row label for a vessel: its nine-digit radio identity number. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_VesselName" xml:space="preserve">
-    <value>Name</value>
-    <comment>Row label for a vessel: its name. Not shown at present.</comment>
-  </data>
-  <data name="PickReport_CallSign" xml:space="preserve">
-    <value>Call sign</value>
-    <comment>Row label for a vessel: its radio call sign. Not shown at present.</comment>
-  </data>
-  <data name="Tooltip_DynamicHit" xml:space="preserve">
-    <value>Dynamic-source feature picked from the live overlay.</value>
-  </data>
   <data name="PickReport_TakeHelm" xml:space="preserve">
     <value>Start from this vessel</value>
     <comment>Button on an AIS pick hit: own ship copies this vessel once, then dead-reckons.</comment>
-  </data>
-  <data name="Tooltip_TakeHelm" xml:space="preserve">
-    <value>Own ship starts where this vessel is, on its course and speed and at its size, then sails on its own. Later reports from the vessel don't move it.</value>
   </data>
   <data name="Pane_Vessels" xml:space="preserve">
     <value>VESSELS</value>
@@ -4310,10 +3988,6 @@
   <data name="Vessels_OwnShip_Name" xml:space="preserve">
     <value>Own ship</value>
     <comment>Name of the own-ship row pinned to the top of the Vessels list.</comment>
-  </data>
-  <data name="Vessels_OwnShip_HelmingFormat" xml:space="preserve">
-    <value>Helming {0}</value>
-    <comment>{0} = the impersonated AIS target's name or MMSI. Shown on the own-ship row while pirate mode has adopted a fix.</comment>
   </data>
   <data name="Vessels_OwnShip_WaitingFormat" xml:space="preserve">
     <value>Waiting for {0}</value>
@@ -5193,10 +4867,6 @@
     <value>About</value>
     <comment>Title of the About dialog, with details about SoundCharts. Use the usual word for it in programs.</comment>
   </data>
-  <data name="About_CloseTooltip" xml:space="preserve">
-    <value>Close</value>
-    <comment>Tooltip of the button that closes the About dialog. Verb.</comment>
-  </data>
   <data name="About_ProductName" xml:space="preserve">
     <value>SoundCharts</value>
     <comment>Name of the program. Don't translate.</comment>
@@ -5333,7 +5003,7 @@
     <comment>Used after "Last checked" and "Released" in the About dialog. {0}: minutes, 1 to 59.</comment>
   </data>
   <data name="About_Time_HoursAgo" xml:space="preserve">
-    <value>{0} h</value>
+    <value>{0} h ago</value>
     <comment>Used after "Last checked" and "Released" in the About dialog: this many hours ago. {0}: hours, 1 to 23. "h" is hours.</comment>
   </data>
   <data name="About_Time_DaysAgo_one" xml:space="preserve">
@@ -5386,14 +5056,8 @@
   <data name="Tooltip_AddToLibrary" xml:space="preserve">
     <value>Add a folder, exchange set, online feed or S-128 catalogue</value>
   </data>
-  <data name="Tooltip_KeepInLibrary" xml:space="preserve">
-    <value>Keep this catalogue in the library</value>
-  </data>
   <data name="Tooltip_RefreshLibrary" xml:space="preserve">
     <value>Re-index the selected collection</value>
-  </data>
-  <data name="Tooltip_RemoveFromLibrary" xml:space="preserve">
-    <value>Remove from the library (files are not deleted)</value>
   </data>
   <data name="Toast_AddedToLibraryPrompt" xml:space="preserve">
     <value>Add this to the library to find it again without opening it.</value>
@@ -5451,14 +5115,6 @@
     <value>Existing collection</value>
     <comment>Option when adding data to the Library: use a collection the user already has. Also names the list to pick it from.</comment>
   </data>
-  <data name="Library_Field_Title" xml:space="preserve">
-    <value>Title</value>
-    <comment>Field name in a dataset's details: the dataset's title.</comment>
-  </data>
-  <data name="Library_Field_Update" xml:space="preserve">
-    <value>Update</value>
-    <comment>Field name in a dataset's details: the number of the chart's latest update. A noun.</comment>
-  </data>
   <data name="Library_FilterWatermark" xml:space="preserve">
     <value>Filter by name, title, product…</value>
   </data>
@@ -5498,9 +5154,6 @@
     <value>{0:N0} problems while indexing</value>
     <comment>Line in a Library source's tooltip. {0}: number of problems found while reading the source.</comment>
   </data>
-  <data name="Library_SelectItemPlaceholder" xml:space="preserve">
-    <value>Select a dataset to see its details</value>
-  </data>
   <data name="Library_SessionCollectionName" xml:space="preserve">
     <value>Session (loaded S-128)</value>
     <comment>Name of the Library collection with the catalogues opened in this session of the app. S-128 is the product specification of a catalogue of charts.</comment>
@@ -5509,14 +5162,6 @@
     <value>Include cancelled</value>
     <comment>Check box in the Library's filter options: also list datasets that have been cancelled.</comment>
   </data>
-  <data name="Library_Status_Failed" xml:space="preserve">
-    <value>failed</value>
-    <comment>State of a Library source that couldn't be read. Lower case: it follows other text.</comment>
-  </data>
-  <data name="Library_Status_Pending" xml:space="preserve">
-    <value>…</value>
-    <comment>State of a Library source that hasn't been read yet. Only an ellipsis: leave it as it is.</comment>
-  </data>
   <data name="Library_AtLocationFormat" xml:space="preserve">
     <value>Datasets at {0}</value>
     <comment>Tooltip of the Library banner after a click on the map. {0}: the position, e.g. "57°30.0′N 152°10.0′W".</comment>
@@ -5524,17 +5169,8 @@
   <data name="Tooltip_ShowCoverage" xml:space="preserve">
     <value>Show dataset coverage on the map</value>
   </data>
-  <data name="Tooltip_ZoomToDataset" xml:space="preserve">
-    <value>Zoom to this dataset</value>
-  </data>
   <data name="Tooltip_ClearLocation" xml:space="preserve">
     <value>Show the selected collection again</value>
-  </data>
-  <data name="Library_LoadAsYouPan" xml:space="preserve">
-    <value>Load as you pan</value>
-  </data>
-  <data name="Tooltip_LoadDataset" xml:space="preserve">
-    <value>Load this dataset now</value>
   </data>
   <data name="Tooltip_LoadAsYouPan" xml:space="preserve">
     <value>Load the listed datasets as they come into view</value>
@@ -5564,9 +5200,6 @@
   </data>
   <data name="Tooltip_DownloadListed" xml:space="preserve">
     <value>Download the listed online datasets to this computer</value>
-  </data>
-  <data name="Tooltip_DownloadDataset" xml:space="preserve">
-    <value>Download this dataset and load it</value>
   </data>
   <data name="Toast_LibraryDownloadingTitle" xml:space="preserve">
     <value>Downloading datasets</value>
@@ -5735,10 +5368,6 @@
   <data name="Tooltip_CopyDetailValue" xml:space="preserve">
     <value>Copy the full value to the clipboard</value>
   </data>
-  <data name="Tooltip_CopyValue" xml:space="preserve">
-    <value>Click to copy</value>
-    <comment>Tooltip of a value: a click copies it to the clipboard.</comment>
-  </data>
   <data name="Library_LocationHits_one" xml:space="preserve">
     <value>{0:N0} dataset covers this point</value>
     <comment>Banner in the Library after a click on the map, over the list of datasets there. {0}: number of datasets.</comment>
@@ -5879,10 +5508,6 @@
     <value>Display controls</value>
     <comment>Read aloud for the button that opens the panel of chart display settings. "Controls" is a noun.</comment>
   </data>
-  <data name="Label_Activity_LayerStack" xml:space="preserve">
-    <value>Layer stack</value>
-    <comment>Name of a panel that lists the map's layers in drawing order. A noun. Not shown at the moment.</comment>
-  </data>
   <data name="Label_Activity_Library" xml:space="preserve">
     <value>Library</value>
     <comment>Read aloud for the button that opens the Library panel, which holds collections of charts. A noun.</comment>
@@ -5958,10 +5583,6 @@
     <value>Next step</value>
     <comment>Button in the Timeline: go one time step forward.</comment>
   </data>
-  <data name="Label_OpenDataset" xml:space="preserve">
-    <value>Open dataset</value>
-    <comment>Action: open a chart file. "Open" is a verb. Not shown at the moment.</comment>
-  </data>
   <data name="Label_OpenInExaminer" xml:space="preserve">
     <value>Open in eXaminer</value>
     <comment>Button in the Object information panel: open the definition on the S-100 Feature Catalogue eXaminer website. "eXaminer" is a name; keep it.</comment>
@@ -6020,25 +5641,13 @@
   <data name="Label_ToggleExchangeSetVisibility" xml:space="preserve">
     <value>Show or hide exchange set</value>
   </data>
-  <data name="Label_Tab_Dataset" xml:space="preserve">
-    <value>Dataset</value>
-    <comment>Name of a tab about one dataset. A noun. Not shown at the moment.</comment>
-  </data>
   <data name="Label_Tab_Datasets" xml:space="preserve">
     <value>Datasets</value>
     <comment>Read aloud for the tab in the Datasets panel that lists the open datasets.</comment>
   </data>
-  <data name="Label_Tab_ExchangeSets" xml:space="preserve">
-    <value>Exchange sets</value>
-    <comment>Name of a tab that lists exchange sets. Not shown at the moment.</comment>
-  </data>
   <data name="Label_Tab_Layers" xml:space="preserve">
     <value>Layers</value>
     <comment>Read aloud for the tab in the Datasets panel that lists the map's layers.</comment>
-  </data>
-  <data name="Label_Tab_Validation" xml:space="preserve">
-    <value>Validation</value>
-    <comment>Name of a tab with the results of checking data against its specification. Not shown at the moment.</comment>
   </data>
   <data name="Label_ToggleGroup" xml:space="preserve">
     <value>Show or hide datasets</value>
@@ -6743,10 +6352,6 @@
     <value>S-100 forecast</value>
     <comment>Kind of an online source: water level or current forecasts as S-100 data.</comment>
   </data>
-  <data name="TimelinePanel_Now" xml:space="preserve">
-    <value>Now</value>
-    <comment>The present moment, in the Timeline panel.</comment>
-  </data>
   <data name="TimelinePanel_NowLabel" xml:space="preserve">
     <value>NOW</value>
     <comment>Small label on the line that marks the present moment on the timeline.</comment>
@@ -7138,7 +6743,11 @@
     <value>{1} of {0} layers in map view</value>
     <comment>Part of the Timeline panel's summary. {0}: number of all layers with times; {1}: how many of them are in the visible part of the map.</comment>
   </data>
-  <data name="TimelinePanel_OutsideMapViewFormat" xml:space="preserve">
+  <data name="TimelinePanel_OutsideMapView_one" xml:space="preserve">
+    <value>{0} more outside the map view</value>
+    <comment>Row in the Timeline panel that stands for hidden layers. {0}: number of layers outside the visible part of the map.</comment>
+  </data>
+  <data name="TimelinePanel_OutsideMapView_other" xml:space="preserve">
     <value>{0} more outside the map view</value>
     <comment>Row in the Timeline panel that stands for hidden layers. {0}: number of layers outside the visible part of the map.</comment>
   </data>
@@ -7297,9 +6906,6 @@
   <data name="LayerTime_Hidden" xml:space="preserve">
     <value>Hidden</value>
     <comment>Tag on a layer that has no data at the view time.</comment>
-  </data>
-  <data name="Tooltip_LayerTimeJump" xml:space="preserve">
-    <value>Go to this layer’s nearest data</value>
   </data>
   <data name="TimelinePanel_Drawing_one" xml:space="preserve">
     <value>Drawing {1} · {2} of {0} layer ready</value>
@@ -8522,18 +8128,6 @@
     <value>Charted depth from S-101 on {0:0.0} NM</value>
     <comment>Safety: Note under the route check headline: this much of the route uses depths from the less detailed S-101 chart. {0}: distance in nautical miles, e.g. "4.2".</comment>
   </data>
-  <data name="Check_MinUkcLabel" xml:space="preserve">
-    <value>min UKC</value>
-    <comment>Safety: Label for the smallest clearance under the keel on the route. "min" is short for minimum. Not shown at present.</comment>
-  </data>
-  <data name="Check_RequiredFormat" xml:space="preserve">
-    <value>required {0}</value>
-    <comment>Safety: The clearance under the keel the user requires. {0}: depth with unit, e.g. "1.5 m". Not shown at present.</comment>
-  </data>
-  <data name="Check_NoMarginSet" xml:space="preserve">
-    <value>no margin set</value>
-    <comment>Safety: The user hasn't set the clearance to keep under the keel. "Margin" is that extra depth, not a page margin. Not shown at present.</comment>
-  </data>
   <data name="Check_LegFormat" xml:space="preserve">
     <value>Leg {0} → {1}</value>
     <comment>One leg of a route. {0} and {1}: numbers of the waypoints the leg runs between, e.g. "6" and "7". Often joined to other text with " · ".</comment>
@@ -8769,9 +8363,13 @@
     <value>Structures at the arrival berth</value>
     <comment>Safety: Title of a finding that groups the built objects, such as quays and piers, close to where the ship arrives.</comment>
   </data>
-  <data name="RouteCheck_BerthStructuresCountFormat" xml:space="preserve">
+  <data name="RouteCheck_BerthStructuresCount_one" xml:space="preserve">
     <value>{0} within {1:0} m</value>
-    <comment>Detail of the finding about structures at a berth. {0}: number of structures, can be 1; {1}: distance from the berth in metres, e.g. "300".</comment>
+    <comment>Detail of the finding about structures at a berth. {0}: number of structures; {1}: distance from the berth in metres, e.g. "300".</comment>
+  </data>
+  <data name="RouteCheck_BerthStructuresCount_other" xml:space="preserve">
+    <value>{0} within {1:0} m</value>
+    <comment>Detail of the finding about structures at a berth. {0}: number of structures; {1}: distance from the berth in metres, e.g. "300".</comment>
   </data>
   <data name="RouteCheck_CoversAndUncovers" xml:space="preserve">
     <value>covers and uncovers</value>
@@ -9203,9 +8801,21 @@
     <value>S-102 · {0}</value>
     <comment>Where the depth in the Clearance panel comes from. {0}: S-102 dataset name, maybe with a grid cell in brackets.</comment>
   </data>
-  <data name="Clearance_SourceS101Format" xml:space="preserve">
-    <value>S-101 {0} · lower confidence</value>
-    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source. {0}: kind of charted object, an untranslated name such as "DepthArea" or "Sounding".</comment>
+  <data name="Clearance_SourceS101DredgedArea" xml:space="preserve">
+    <value>S-101 dredged area · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). S-101: the standard for electronic charts. Dredged area: dug out and kept at a depth.</comment>
+  </data>
+  <data name="Clearance_SourceS101DepthArea" xml:space="preserve">
+    <value>S-101 depth area · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). S-101: the standard for electronic charts. Depth area: charted with a range of depths; its least depth is used.</comment>
+  </data>
+  <data name="Clearance_SourceS101Sounding" xml:space="preserve">
+    <value>S-101 sounding · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: a less exact source than a bathymetric survey (S-102). S-101: the standard for electronic charts. Sounding: a single measured depth on the chart.</comment>
+  </data>
+  <data name="Clearance_SourceLiveSonar" xml:space="preserve">
+    <value>Live sonar, not charted · lower confidence</value>
+    <comment>Safety: Where the depth in the Clearance panel comes from: measured now by a sonar, not taken from a chart.</comment>
   </data>
   <data name="Clearance_NoDepth" xml:space="preserve">
     <value>No charted depth here</value>
@@ -9373,25 +8983,41 @@
   <data name="Tooltip_CheckDepart" xml:space="preserve">
     <value>Set the departure to the nearest departure that meets your settings</value>
   </data>
-  <data name="Check_ToReviewFormat" xml:space="preserve">
+  <data name="Check_ToReview_one" xml:space="preserve">
     <value>{0} to review</value>
-    <comment>Safety: Headline or row of the route check. {0}: number of findings the user must look at (the most serious group), can be 1. More serious than "to check".</comment>
+    <comment>Safety: Headline or row of the route check. {0}: number of findings the user must look at (the most serious group). More serious than "to check".</comment>
   </data>
-  <data name="Check_ToCheckFormat" xml:space="preserve">
+  <data name="Check_ToReview_other" xml:space="preserve">
+    <value>{0} to review</value>
+    <comment>Safety: Headline or row of the route check. {0}: number of findings the user must look at (the most serious group). More serious than "to check".</comment>
+  </data>
+  <data name="Check_ToCheck_one" xml:space="preserve">
     <value>{0} to check</value>
-    <comment>Safety: Headline or row of the route check. {0}: number of findings to check (the less serious group), can be 1. Less serious than "to review".</comment>
+    <comment>Safety: Headline or row of the route check. {0}: number of findings to check (the less serious group). Less serious than "to review".</comment>
+  </data>
+  <data name="Check_ToCheck_other" xml:space="preserve">
+    <value>{0} to check</value>
+    <comment>Safety: Headline or row of the route check. {0}: number of findings to check (the less serious group). Less serious than "to review".</comment>
   </data>
   <data name="Check_MoreFormat" xml:space="preserve">
     <value>and {0} more</value>
     <comment>End of a list of findings joined with " · ". {0}: number of further findings not named, e.g. "3".</comment>
   </data>
-  <data name="Check_VerdictCheckFormat" xml:space="preserve">
+  <data name="Check_VerdictCheck_one" xml:space="preserve">
     <value>Meets your settings · {0} to check</value>
-    <comment>Safety: Headline of the route check. The clearance is enough, but {0}: number of findings are still to be checked, can be 1.</comment>
+    <comment>Safety: Headline of the route check. The clearance is enough, but some findings are still to be checked. {0}: number of them.</comment>
   </data>
-  <data name="Check_AndMoreToReviewFormat" xml:space="preserve">
-    <value>{0} · and {1} more to review</value>
-    <comment>Safety: Line under the route check headline. {0}: where the worst finding is, e.g. "Leg 6 → 7 · 07:52"; {1}: number of further findings the user must look at, can be 1.</comment>
+  <data name="Check_VerdictCheck_other" xml:space="preserve">
+    <value>Meets your settings · {0} to check</value>
+    <comment>Safety: Headline of the route check. The clearance is enough, but some findings are still to be checked. {0}: number of them.</comment>
+  </data>
+  <data name="Check_AndMoreToReview_one" xml:space="preserve">
+    <value>{1} · and {0} more to review</value>
+    <comment>Safety: Line under the route check headline. {1}: where the worst finding is, e.g. "Leg 6 → 7 · 07:52"; {0}: number of further findings the user must look at.</comment>
+  </data>
+  <data name="Check_AndMoreToReview_other" xml:space="preserve">
+    <value>{1} · and {0} more to review</value>
+    <comment>Safety: Line under the route check headline. {1}: where the worst finding is, e.g. "Leg 6 → 7 · 07:52"; {0}: number of further findings the user must look at.</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
     <value>Land, drying, dangers, areas and warnings checked</value>
@@ -9433,19 +9059,35 @@
     <value>Nothing on route</value>
     <comment>Safety: Warnings row of the route check: no navigational warnings on or near the route.</comment>
   </data>
-  <data name="Check_SummaryInForceFormat" xml:space="preserve">
+  <data name="Check_SummaryInForce_one" xml:space="preserve">
     <value>{0} in force on route</value>
-    <comment>Safety: Warnings row of the route check. {0}: number of navigational warnings on the route that apply during the passage, can be 1.</comment>
+    <comment>Safety: Warnings row of the route check. {0}: number of navigational warnings on the route that apply during the passage.</comment>
   </data>
-  <data name="Check_SummaryNearFormat" xml:space="preserve">
+  <data name="Check_SummaryInForce_other" xml:space="preserve">
+    <value>{0} in force on route</value>
+    <comment>Safety: Warnings row of the route check. {0}: number of navigational warnings on the route that apply during the passage.</comment>
+  </data>
+  <data name="Check_SummaryNear_one" xml:space="preserve">
     <value>{0} near</value>
-    <comment>Safety: Follows "2 in force on route · " in the Warnings row. {0}: number of further navigational warnings near the route, can be 1.</comment>
+    <comment>Safety: Follows "2 in force on route · " in the Warnings row. {0}: number of further navigational warnings near the route.</comment>
   </data>
-  <data name="Check_SummaryNearRouteFormat" xml:space="preserve">
+  <data name="Check_SummaryNear_other" xml:space="preserve">
+    <value>{0} near</value>
+    <comment>Safety: Follows "2 in force on route · " in the Warnings row. {0}: number of further navigational warnings near the route.</comment>
+  </data>
+  <data name="Check_SummaryNearRoute_one" xml:space="preserve">
     <value>{0} near route</value>
-    <comment>Safety: Warnings row of the route check. {0}: number of navigational warnings near the route but not on it, can be 1.</comment>
+    <comment>Safety: Warnings row of the route check. {0}: number of navigational warnings near the route but not on it.</comment>
   </data>
-  <data name="Check_ChipBelowFormat" xml:space="preserve">
+  <data name="Check_SummaryNearRoute_other" xml:space="preserve">
+    <value>{0} near route</value>
+    <comment>Safety: Warnings row of the route check. {0}: number of navigational warnings near the route but not on it.</comment>
+  </data>
+  <data name="Check_ChipBelow_one" xml:space="preserve">
+    <value>{0} below</value>
+    <comment>Safety: Small label on the Clearance row. {0}: number of places where the clearance is less than the user requires, e.g. "3".</comment>
+  </data>
+  <data name="Check_ChipBelow_other" xml:space="preserve">
     <value>{0} below</value>
     <comment>Safety: Small label on the Clearance row. {0}: number of places where the clearance is less than the user requires, e.g. "3".</comment>
   </data>
@@ -9551,9 +9193,6 @@
   <data name="Tooltip_TimelineFollowPassage" xml:space="preserve">
     <value>Pin the view time to the ETA at the Clearance cursor, so S-104 and S-111 show what the ship meets there. Sets the route's departure if it has none.</value>
   </data>
-  <data name="Tooltip_TimelineFollowPassageUnavailable" xml:space="preserve">
-    <value>Turn on Check route with a speed on every leg to follow the passage</value>
-  </data>
   <data name="Tooltip_TimelineWindowLane" xml:space="preserve">
     <value>Departures across the S-104 range: green meet your settings, red don't, hatched arrive after the data ends. Drag, or press Left and Right, to set the departure.</value>
   </data>
@@ -9568,11 +9207,19 @@
   <data name="Tooltip_NavigationalWarnings" xml:space="preserve">
     <value>Navigational warnings — every loaded S-124 warning, including those with no location</value>
   </data>
-  <data name="NavWarnings_InForceFormat" xml:space="preserve">
+  <data name="NavWarnings_InForce_one" xml:space="preserve">
     <value>{0} in force</value>
     <comment>Safety: Count at the top of the Navigational warnings panel. {0}: number of warnings that apply, e.g. 12.</comment>
   </data>
-  <data name="NavWarnings_TextOnlyFormat" xml:space="preserve">
+  <data name="NavWarnings_InForce_other" xml:space="preserve">
+    <value>{0} in force</value>
+    <comment>Safety: Count at the top of the Navigational warnings panel. {0}: number of warnings that apply, e.g. 12.</comment>
+  </data>
+  <data name="NavWarnings_TextOnly_one" xml:space="preserve">
+    <value>{0} text-only</value>
+    <comment>Count at the top of the Navigational warnings panel, also a filter. {0}: number of warnings with no position, so not on the map, e.g. 3.</comment>
+  </data>
+  <data name="NavWarnings_TextOnly_other" xml:space="preserve">
     <value>{0} text-only</value>
     <comment>Count at the top of the Navigational warnings panel, also a filter. {0}: number of warnings with no position, so not on the map, e.g. 3.</comment>
   </data>
@@ -9692,7 +9339,11 @@
     <value>No warnings in force now.</value>
     <comment>Safety: Shown instead of the list when all loaded warnings have ended or not started at this moment.</comment>
   </data>
-  <data name="NavWarnings_ShowNotInForceFormat" xml:space="preserve">
+  <data name="NavWarnings_ShowNotInForce_one" xml:space="preserve">
+    <value>Show {0} not in force</value>
+    <comment>Safety: Button under "No warnings in force now.": lists the warnings that don't apply. {0}: how many, e.g. 5.</comment>
+  </data>
+  <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
     <value>Show {0} not in force</value>
     <comment>Safety: Button under "No warnings in force now.": lists the warnings that don't apply. {0}: how many, e.g. 5.</comment>
   </data>
@@ -9739,7 +9390,11 @@
   <data name="Tooltip_NavWarnings_New" xml:space="preserve">
     <value>Received in the last 24 hours and not yet opened. Opening the card clears it.</value>
   </data>
-  <data name="NavWarnings_NewFormat" xml:space="preserve">
+  <data name="NavWarnings_NewCount_one" xml:space="preserve">
+    <value>{0} new</value>
+    <comment>Count at the top of the Navigational warnings panel. {0}: number of warnings not opened yet, e.g. 4.</comment>
+  </data>
+  <data name="NavWarnings_NewCount_other" xml:space="preserve">
     <value>{0} new</value>
     <comment>Count at the top of the Navigational warnings panel. {0}: number of warnings not opened yet, e.g. 4.</comment>
   </data>
@@ -9798,7 +9453,11 @@
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
     <value>Show NEW again on every warning received since then, for the next 24 hours or until opened.</value>
   </data>
-  <data name="NavWarnings_MarkedFormat" xml:space="preserve">
+  <data name="NavWarnings_Marked_one" xml:space="preserve">
+    <value>{0} new after handover.</value>
+    <comment>Result of marking recent warnings as new for the next officer on watch. {0}: number of warnings now marked new, e.g. 6.</comment>
+  </data>
+  <data name="NavWarnings_Marked_other" xml:space="preserve">
     <value>{0} new after handover.</value>
     <comment>Result of marking recent warnings as new for the next officer on watch. {0}: number of warnings now marked new, e.g. 6.</comment>
   </data>
@@ -9854,9 +9513,6 @@
   </data>
   <data name="Tooltip_LibraryOpenAsRoute" xml:space="preserve">
     <value>Open this S-421 dataset as a read-only route in the Routes panel</value>
-  </data>
-  <data name="Received_RouteClosedFormat" xml:space="preserve">
-    <value>{0} was closed with its dataset</value>
   </data>
   <data name="Routes_ReceivedBadge" xml:space="preserve">
     <value>Received · read-only</value>
@@ -10807,10 +10463,6 @@
     <value>{0} (modified)</value>
     <comment>{0}: the active display combination, after the mariner changed a setting it covers</comment>
   </data>
-  <data name="DisplayCombination_SaveAs" xml:space="preserve">
-    <value>Save current view as…</value>
-    <comment>View menu item</comment>
-  </data>
   <data name="DisplayCombination_SaveAsShort" xml:space="preserve">
     <value>Save as…</value>
     <comment>Display controls View section button</comment>
@@ -10826,10 +10478,6 @@
   <data name="DisplayCombination_NotInFormat" xml:space="preserve">
     <value>Not in {0}</value>
     <comment>Why a dataset is inactive; {0} is the active display combination</comment>
-  </data>
-  <data name="DisplayCombination_NotLoaded" xml:space="preserve">
-    <value>not loaded</value>
-    <comment>Chip suffix: a product the combination names that isn't loaded</comment>
   </data>
   <data name="DisplayCombination_NotLoadedChipFormat" xml:space="preserve">
     <value>{0} not loaded</value>
@@ -10950,10 +10598,6 @@
   <data name="Label_DisplayCombination_Pill" xml:space="preserve">
     <value>View</value>
     <comment>Accessible name of the map's View pill</comment>
-  </data>
-  <data name="Label_DisplayCombination_Select" xml:space="preserve">
-    <value>Select view</value>
-    <comment>Accessible name of the list of views</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Pill" xml:space="preserve">
     <value>Choose a view: which products are in the picture and how they're shown. Never changes safety settings.</value>
@@ -11137,13 +10781,21 @@
     <value>Within your limits</value>
     <comment>Safety: Weather row of the route check: forecast wind and waves along the route stay under the limits the user set.</comment>
   </data>
-  <data name="Check_SummaryWeatherAboveFormat" xml:space="preserve">
+  <data name="Check_SummaryWeatherAbove_one" xml:space="preserve">
     <value>{0} above limits</value>
-    <comment>Safety: Weather row of the route check. {0}: number of findings where forecast wind or waves exceed the user's limits, can be 1.</comment>
+    <comment>Safety: Weather row of the route check. {0}: number of findings where forecast wind or waves exceed the user's limits.</comment>
   </data>
-  <data name="Check_SummaryWeatherNotCheckedFormat" xml:space="preserve">
+  <data name="Check_SummaryWeatherAbove_other" xml:space="preserve">
+    <value>{0} above limits</value>
+    <comment>Safety: Weather row of the route check. {0}: number of findings where forecast wind or waves exceed the user's limits.</comment>
+  </data>
+  <data name="Check_SummaryWeatherNotChecked_one" xml:space="preserve">
     <value>{0} not checked</value>
-    <comment>Safety: Weather row of the route check. {0}: number of stretches of the route whose weather couldn't be checked for lack of a forecast, can be 1.</comment>
+    <comment>Safety: Weather row of the route check. {0}: number of stretches of the route whose weather couldn't be checked for lack of a forecast.</comment>
+  </data>
+  <data name="Check_SummaryWeatherNotChecked_other" xml:space="preserve">
+    <value>{0} not checked</value>
+    <comment>Safety: Weather row of the route check. {0}: number of stretches of the route whose weather couldn't be checked for lack of a forecast.</comment>
   </data>
   <data name="Check_SummaryWeatherForecastEnds" xml:space="preserve">
     <value>Forecast ends before arrival</value>
@@ -11321,13 +10973,21 @@
     <value>{0} kt radius and cone · Must review never</value>
     <comment>Safety: {0}: radius checked against</comment>
   </data>
-  <data name="Check_SummaryWeatherMustReviewFormat" xml:space="preserve">
+  <data name="Check_SummaryWeatherMustReview_one" xml:space="preserve">
     <value>{0} must review</value>
-    <comment>Safety: Weather row: tropical cyclone radii at or inside Must review inside</comment>
+    <comment>Safety: Weather row of the route check. {0}: number of tropical cyclone findings the user must look at, because the storm comes closer than the distance they set. More serious than "to check".</comment>
   </data>
-  <data name="Check_SummaryWeatherToCheckFormat" xml:space="preserve">
+  <data name="Check_SummaryWeatherMustReview_other" xml:space="preserve">
+    <value>{0} must review</value>
+    <comment>Safety: Weather row of the route check. {0}: number of tropical cyclone findings the user must look at, because the storm comes closer than the distance they set. More serious than "to check".</comment>
+  </data>
+  <data name="Check_SummaryWeatherToCheck_one" xml:space="preserve">
     <value>{0} to check</value>
-    <comment>Safety: Weather row: tropical cyclone radii or cone to check</comment>
+    <comment>Safety: Weather row of the route check. {0}: number of tropical cyclone findings to check. Less serious than "must review".</comment>
+  </data>
+  <data name="Check_SummaryWeatherToCheck_other" xml:space="preserve">
+    <value>{0} to check</value>
+    <comment>Safety: Weather row of the route check. {0}: number of tropical cyclone findings to check. Less serious than "must review".</comment>
   </data>
   <data name="Check_SummaryWeatherCpaFormat" xml:space="preserve">
     <value>CPA {0:0} NM</value>
@@ -12331,10 +11991,6 @@
     <value>Refresh</value>
     <comment>Button in the depth basis popup: downloads the list of tide stations again.</comment>
   </data>
-  <data name="Status_DepthBasisPopup_TidePredictionsLink" xml:space="preserve">
-    <value>Tide predictions settings</value>
-    <comment>Link to the settings for tide predictions.</comment>
-  </data>
   <data name="Tides_CurrentsLayer" xml:space="preserve">
     <value>Current stations · predicted</value>
   </data>
@@ -12468,14 +12124,6 @@
   <data name="Secrets_Store_Linux" xml:space="preserve">
     <value>the Secret Service (libsecret)</value>
   </data>
-  <data name="Settings_SecretSavedInStoreFormat" xml:space="preserve">
-    <value>The key is saved in {0}, not in settings.json.</value>
-    <comment>{0} = the secret store's name, e.g. "Windows Credential Manager".</comment>
-  </data>
-  <data name="Settings_SecretNoStoreFormat" xml:space="preserve">
-    <value>This computer has no secret store, so the key is saved in settings.json. To keep it out of the file, use the {0} environment variable instead.</value>
-    <comment>{0} = environment variable name.</comment>
-  </data>
   <data name="SourceStatus_Paused" xml:space="preserve">
     <value>Paused while hidden</value>
     <comment>Status of a live data feed: it gets no data while the user has it hidden. Describes the feed.</comment>
@@ -12516,8 +12164,8 @@
     <comment>{0} = whole minutes.</comment>
   </data>
   <data name="SourceStatus_AgeHoursFormat" xml:space="preserve">
-    <value>{0} h ago</value>
-    <comment>{0} = whole hours.</comment>
+    <value>{0} h</value>
+    <comment>{0} = whole hours. Put into "No new data for …" and "Live · updated … ago", which adds "ago".</comment>
   </data>
   <data name="SourceStatus_AgeDaysFormat" xml:space="preserve">
     <value>{0} d</value>
@@ -12630,9 +12278,6 @@
   </data>
   <data name="AisInput_AddinMissing" xml:space="preserve">
     <value>The add-in isn't in the add-ins folder.</value>
-  </data>
-  <data name="AisInput_AddinNoAis" xml:space="preserve">
-    <value>The add-in doesn't provide AIS messages.</value>
   </data>
   <data name="AisInput_OptionMissingFormat" xml:space="preserve">
     <value>{0} isn't set.</value>
@@ -12825,9 +12470,13 @@
     <value>{1} of {0} inputs receiving</value>
     <comment>{1} = inputs receiving, {0} = inputs switched on.</comment>
   </data>
-  <data name="AisInputs_Summary_FailingFormat" xml:space="preserve">
-    <value>{0} · {1} not connecting</value>
-    <comment>{0} = "2 of 5 inputs receiving", {1} = number of inputs that aren't connecting.</comment>
+  <data name="AisInputs_Summary_Failing_one" xml:space="preserve">
+    <value>{1} · {0} not connecting</value>
+    <comment>{1} = "2 of 5 inputs receiving", {0} = number of inputs that aren't connecting.</comment>
+  </data>
+  <data name="AisInputs_Summary_Failing_other" xml:space="preserve">
+    <value>{1} · {0} not connecting</value>
+    <comment>{1} = "2 of 5 inputs receiving", {0} = number of inputs that aren't connecting.</comment>
   </data>
   <data name="AisInputs_Summary_AttentionFormat" xml:space="preserve">
     <value>{0} · {1} to set up</value>
@@ -13300,13 +12949,6 @@
   <data name="ChartReference_UnreachedNote" xml:space="preserve">
     <value>No portrayal rule draws this symbol.</value>
   </data>
-  <data name="ChartReference_SourceFormat" xml:space="preserve">
-    <value>Source: {0}</value>
-    <comment>A symbol's iho:source, such as S52Preslib4.0</comment>
-  </data>
-  <data name="Tooltip_ChartReferenceLink" xml:space="preserve">
-    <value>Show in the list</value>
-  </data>
   <data name="ChartReference_Condition_On" xml:space="preserve">
     <value>{0} is on</value>
     <comment>A display setting condition, such as 'Simplified symbols is on'</comment>
@@ -13376,18 +13018,6 @@
   </data>
   <data name="Catalogues_Origin_CommandLine" xml:space="preserve">
     <value>Command line, this session</value>
-  </data>
-  <data name="Catalogues_State_Overrides" xml:space="preserve">
-    <value>Overrides {0}</value>
-    <comment>State of a catalogue: it is used in place of another. {0}: the other one, e.g. "built-in 2.0.0". Verb.</comment>
-  </data>
-  <data name="Catalogues_State_ErrorUsing" xml:space="preserve">
-    <value>Failed to load, using {1}: {0}</value>
-    <comment>State of a catalogue that couldn't be loaded. {1}: the catalogue used instead, e.g. "built-in 2.0.0"; {0}: the error text.</comment>
-  </data>
-  <data name="Catalogues_State_Error" xml:space="preserve">
-    <value>Failed to load: {0}</value>
-    <comment>State of a catalogue that couldn't be loaded. {0}: the error text.</comment>
   </data>
   <data name="LogArea_Catalogues" xml:space="preserve">
     <value>Catalogues</value>
@@ -13605,10 +13235,6 @@
     <value>{0}: {1}</value>
     <comment>An input and its value in a cell's description, as 'Colour: Red'</comment>
   </data>
-  <data name="Reference_Variants_Picked" xml:space="preserve">
-    <value>The picked feature</value>
-    <comment>Help text of the ringed variant table cell</comment>
-  </data>
   <data name="Reference_Fallback" xml:space="preserve">
     <value>When nothing else fits</value>
     <comment>Heading of the catalogue's fallback symbol</comment>
@@ -13757,17 +13383,9 @@
     <value>Show all {0} pairs for {1}</value>
     <comment>Accessible name of Show all; {0} how many, {1} the feature type</comment>
   </data>
-  <data name="Tooltip_ReferenceLink" xml:space="preserve">
-    <value>Open this entry</value>
-    <comment>Tooltip of a link inside an entry</comment>
-  </data>
   <data name="Reference_Places" xml:space="preserve">
     <value>Places</value>
     <comment>Heading of the symbols a line style places along its line or an area fill tiles as its pattern</comment>
-  </data>
-  <data name="ChartReference_Condition_AndJoin" xml:space="preserve">
-    <value>{0} and {1}</value>
-    <comment>Joins conditions that must all hold inside a longer condition</comment>
   </data>
   <data name="Reference_PaperChartSymbols" xml:space="preserve">
     <value>Paper chart symbols</value>
@@ -13857,13 +13475,6 @@
   <data name="Pane_Catalogues" xml:space="preserve">
     <value>Catalogues</value>
     <comment>Title of the Catalogues activity (catalogue-panels D1)</comment>
-  </data>
-  <data name="Label_Activity_Catalogues" xml:space="preserve">
-    <value>Catalogues</value>
-    <comment>Accessible name of the Catalogues activity button</comment>
-  </data>
-  <data name="Tooltip_Catalogues" xml:space="preserve">
-    <value>Catalogues: the feature and portrayal catalogues each product is drawn with</value>
   </data>
   <data name="Catalogues_Add" xml:space="preserve">
     <value>Add catalogue…</value>
@@ -16997,7 +16608,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Watch clear</value>
     <comment>Safety: Traffic in the status bar: the watched areas have no encounter, dragging anchor or overdue report. State, not a command to clear something.</comment>
   </data>
-  <data name="Traffic_NewFirstFormat" xml:space="preserve">
+  <data name="Traffic_NewFirst_one" xml:space="preserve">
+    <value>{0} new · {1}</value>
+    <comment>Traffic in the status bar. {0}: number of alerts not yet acknowledged, e.g. 1; {1}: all alerts, e.g. "2 encounters · 1 dragging".</comment>
+  </data>
+  <data name="Traffic_NewFirst_other" xml:space="preserve">
     <value>{0} new · {1}</value>
     <comment>Traffic in the status bar. {0}: number of alerts not yet acknowledged, e.g. 1; {1}: all alerts, e.g. "2 encounters · 1 dragging".</comment>
   </data>
@@ -17017,9 +16632,13 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Watch {0}</value>
     <comment>Traffic in the status bar: encounters in the watched areas, as opposed to own ship's. Watch: the name of the Watch panel, a noun. {0}: how many, e.g. 3.</comment>
   </data>
-  <data name="Traffic_CountWithNewFormat" xml:space="preserve">
-    <value>{0}, {1} new</value>
-    <comment>Traffic in the status bar. {0}: a count, e.g. "Watch 3" or "1 dragging"; {1}: how many of them are not yet acknowledged, e.g. 1.</comment>
+  <data name="Traffic_CountWithNew_one" xml:space="preserve">
+    <value>{1}, {0} new</value>
+    <comment>Traffic in the status bar. {1}: a count, e.g. "Watch 3" or "1 dragging"; {0}: how many of them are not yet acknowledged, e.g. 1.</comment>
+  </data>
+  <data name="Traffic_CountWithNew_other" xml:space="preserve">
+    <value>{1}, {0} new</value>
+    <comment>Traffic in the status bar. {1}: a count, e.g. "Watch 3" or "1 dragging"; {0}: how many of them are not yet acknowledged, e.g. 1.</comment>
   </data>
   <data name="Traffic_WithOwnShipNotWatchedFormat" xml:space="preserve">
     <value>{0} · own ship not watched</value>
@@ -17760,11 +17379,19 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>{0} new traffic alerts. {1}</value>
     <comment>Safety: Read aloud by a screen reader. {0}: number of new alerts about ships; {1}: the first alert's own text, one or more sentences.</comment>
   </data>
-  <data name="Traffic_DraggingFormat" xml:space="preserve">
+  <data name="Traffic_Dragging_one" xml:space="preserve">
     <value>{0} dragging</value>
     <comment>Safety: Traffic in the status bar: vessels whose anchor doesn't hold. {0}: how many, e.g. 1. Can be followed by "· 1 anchored in a fairway".</comment>
   </data>
-  <data name="Traffic_InFairwayFormat" xml:space="preserve">
+  <data name="Traffic_Dragging_other" xml:space="preserve">
+    <value>{0} dragging</value>
+    <comment>Safety: Traffic in the status bar: vessels whose anchor doesn't hold. {0}: how many, e.g. 1. Can be followed by "· 1 anchored in a fairway".</comment>
+  </data>
+  <data name="Traffic_InFairway_one" xml:space="preserve">
+    <value>{0} anchored in a fairway</value>
+    <comment>Safety: Traffic in the status bar: vessels anchored where ships need to pass. {0}: how many, e.g. 1.</comment>
+  </data>
+  <data name="Traffic_InFairway_other" xml:space="preserve">
     <value>{0} anchored in a fairway</value>
     <comment>Safety: Traffic in the status bar: vessels anchored where ships need to pass. {0}: how many, e.g. 1.</comment>
   </data>
@@ -19271,19 +18898,35 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Fleet_Rollup_Empty" xml:space="preserve">
     <value>No vessels in fleet</value>
   </data>
-  <data name="Fleet_Rollup_LiveFormat" xml:space="preserve">
+  <data name="Fleet_Rollup_Live_one" xml:space="preserve">
     <value>{0} live</value>
     <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels sending AIS reports now, e.g. 5.</comment>
   </data>
-  <data name="Fleet_Rollup_SilentFormat" xml:space="preserve">
+  <data name="Fleet_Rollup_Live_other" xml:space="preserve">
+    <value>{0} live</value>
+    <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels sending AIS reports now, e.g. 5.</comment>
+  </data>
+  <data name="Fleet_Rollup_Silent_one" xml:space="preserve">
     <value>{0} silent</value>
     <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels that were heard before but not now, e.g. 2.</comment>
   </data>
-  <data name="Fleet_Rollup_StaleFormat" xml:space="preserve">
+  <data name="Fleet_Rollup_Silent_other" xml:space="preserve">
+    <value>{0} silent</value>
+    <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels that were heard before but not now, e.g. 2.</comment>
+  </data>
+  <data name="Fleet_Rollup_Stale_one" xml:space="preserve">
     <value>{0} stale</value>
     <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels whose last AIS report is old, e.g. 1.</comment>
   </data>
-  <data name="Fleet_Rollup_WaitingFormat" xml:space="preserve">
+  <data name="Fleet_Rollup_Stale_other" xml:space="preserve">
+    <value>{0} stale</value>
+    <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels whose last AIS report is old, e.g. 1.</comment>
+  </data>
+  <data name="Fleet_Rollup_Waiting_one" xml:space="preserve">
+    <value>{0} waiting</value>
+    <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels not heard on AIS yet, e.g. 3.</comment>
+  </data>
+  <data name="Fleet_Rollup_Waiting_other" xml:space="preserve">
     <value>{0} waiting</value>
     <comment>Count in the summary of a fleet, joined to others with " · ". {0}: number of vessels not heard on AIS yet, e.g. 3.</comment>
   </data>
@@ -19583,7 +19226,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>{0} on leg {1}</value>
     <comment>Part of the line about dangers on a vessel's route. {0}: the finding, e.g. "Crosses restricted area"; {1}: number of the leg, e.g. 4.</comment>
   </data>
-  <data name="Voyage_Risk_MoreFormat" xml:space="preserve">
+  <data name="Voyage_Risk_More_one" xml:space="preserve">
+    <value>{0} more</value>
+    <comment>Last part of the line about dangers on a vessel's route: findings not shown in it. {0}: how many, e.g. 3.</comment>
+  </data>
+  <data name="Voyage_Risk_More_other" xml:space="preserve">
     <value>{0} more</value>
     <comment>Last part of the line about dangers on a vessel's route: findings not shown in it. {0}: how many, e.g. 3.</comment>
   </data>
@@ -20016,6 +19663,62 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetAlert_SingleTitleFormat" xml:space="preserve">
     <value>{0}: {1}</value>
     <comment>Title of a card for one fleet alert. {0}: kind of alert, e.g. "Voyage off track"; {1}: the vessel's name, e.g. "KITTIWAKE".</comment>
+  </data>
+  <data name="FleetAlert_SilentFormat" xml:space="preserve">
+    <value>{0} silent for {1}</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. No AIS reports have come from the vessel. {0}: vessel name; {1}: how long, e.g. "2 h 10 min".</comment>
+  </data>
+  <data name="FleetAlert_StoppedReportingFormat" xml:space="preserve">
+    <value>{0} stopped reporting</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. No AIS reports come from the vessel any more. {0}: vessel name.</comment>
+  </data>
+  <data name="FleetAlert_DraftDiffersByFormat" xml:space="preserve">
+    <value>{0}: AIS draft differs from the profile by {1:+0.0;−0.0;0.0} m</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. The draft the ship sends over AIS isn't the one in the user's fleet profile. {0}: vessel name; {1}: difference in metres with its sign, e.g. "+1.7": AIS reports more. Keep what follows the 1 in the braces.</comment>
+  </data>
+  <data name="FleetAlert_DraftDiffersFormat" xml:space="preserve">
+    <value>{0}: AIS draft differs from the profile</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. The draft the ship sends over AIS isn't the one in the user's fleet profile. {0}: vessel name.</comment>
+  </data>
+  <data name="FleetAlert_MmsiChangedFormat" xml:space="preserve">
+    <value>{0} changed MMSI from {1} to {2}</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. MMSI: the number that identifies a ship on AIS. {0}: vessel name; {1}, {2}: the old and the new number, e.g. "200 418 306".</comment>
+  </data>
+  <data name="FleetAlert_MmsiNowFormat" xml:space="preserve">
+    <value>{0} now uses MMSI {1}</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. MMSI: the number that identifies a ship on AIS. {0}: vessel name; {1}: the new number, e.g. "200 418 306".</comment>
+  </data>
+  <data name="FleetAlert_DivertedFormat" xml:space="preserve">
+    <value>{0} diverted from {1}, off track {2}</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. The vessel has left its route and seems to go elsewhere. {0}: vessel name; {1}: route name; {2}: distance and side from the route, e.g. "6.2 NM port".</comment>
+  </data>
+  <data name="FleetAlert_OffTrackFormat" xml:space="preserve">
+    <value>{0} on {1} is off track {2}</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. The vessel is too far from its route. {0}: vessel name; {1}: route name; {2}: distance and side from the route, e.g. "0.4 NM stbd".</comment>
+  </data>
+  <data name="FleetAlert_SignalLostFormat" xml:space="preserve">
+    <value>Signal lost for {0} on {1}</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. No AIS reports arrive from the vessel any more. {0}: vessel name; {1}: name of the route it follows.</comment>
+  </data>
+  <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">
+    <value>Signal lost for {0} on {1}, {2} ago</value>
+    <comment>Safety: Sentence in a fleet alert's message, under a title that names the alert. No AIS reports arrive from the vessel any more. {0}: vessel name; {1}: name of the route it follows; {2}: time since the last report, e.g. "25 min".</comment>
+  </data>
+  <data name="FleetAlert_ArrivedFormat" xml:space="preserve">
+    <value>{0} arrived on {1}</value>
+    <comment>Sentence in a fleet alert's message, under a title that names the alert. The vessel has reached the end of its route. {0}: vessel name; {1}: route name.</comment>
+  </data>
+  <data name="FleetAlert_DelayedFormat" xml:space="preserve">
+    <value>{0} delayed on {1}</value>
+    <comment>Sentence in a fleet alert's message, under a title that names the alert. The vessel is later than planned. {0}: vessel name; {1}: route name.</comment>
+  </data>
+  <data name="FleetAlert_DelayedByFormat" xml:space="preserve">
+    <value>{0} delayed {2} on {1}</value>
+    <comment>Sentence in a fleet alert's message, under a title that names the alert. The vessel is later than planned. {0}: vessel name; {1}: route name; {2}: how much, e.g. "1 h 20 min".</comment>
+  </data>
+  <data name="FleetAlert_AssignedRoute" xml:space="preserve">
+    <value>assigned route</value>
+    <comment>Stands in for the name of the route a vessel was given, when the route has none, e.g. in "NORTHERN PETREL arrived on assigned route". Lower case.</comment>
   </data>
   <data name="FleetAlert_WorstFirst" xml:space="preserve">
     <value>Most urgent first.</value>

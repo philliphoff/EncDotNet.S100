@@ -6,11 +6,11 @@ namespace EncDotNet.S100.Viewer.Resources;
 // part so concurrent Routes work doesn't collide.
 internal static partial class Strings
 {
-    public static string Check_ToReviewFormat => Get(nameof(Check_ToReviewFormat));
-    public static string Check_ToCheckFormat => Get(nameof(Check_ToCheckFormat));
+    public static PluralText Check_ToReview => Plural(nameof(Check_ToReview));
+    public static PluralText Check_ToCheck => Plural(nameof(Check_ToCheck));
     public static string Check_MoreFormat => Get(nameof(Check_MoreFormat));
-    public static string Check_VerdictCheckFormat => Get(nameof(Check_VerdictCheckFormat));
-    public static string Check_AndMoreToReviewFormat => Get(nameof(Check_AndMoreToReviewFormat));
+    public static PluralText Check_VerdictCheck => Plural(nameof(Check_VerdictCheck));
+    public static PluralText Check_AndMoreToReview => Plural(nameof(Check_AndMoreToReview));
     public static string Check_ClearNoDraft => Get(nameof(Check_ClearNoDraft));
     public static string Check_SummaryClearance => Get(nameof(Check_SummaryClearance));
     public static string Check_SummaryRoute => Get(nameof(Check_SummaryRoute));
@@ -21,10 +21,10 @@ internal static partial class Strings
     public static string Check_SummaryClearanceNoMarginFormat => Get(nameof(Check_SummaryClearanceNoMarginFormat));
     public static string Check_SummaryNothingFound => Get(nameof(Check_SummaryNothingFound));
     public static string Check_SummaryNothingOnRoute => Get(nameof(Check_SummaryNothingOnRoute));
-    public static string Check_SummaryInForceFormat => Get(nameof(Check_SummaryInForceFormat));
-    public static string Check_SummaryNearFormat => Get(nameof(Check_SummaryNearFormat));
-    public static string Check_SummaryNearRouteFormat => Get(nameof(Check_SummaryNearRouteFormat));
-    public static string Check_ChipBelowFormat => Get(nameof(Check_ChipBelowFormat));
+    public static PluralText Check_SummaryInForce => Plural(nameof(Check_SummaryInForce));
+    public static PluralText Check_SummaryNear => Plural(nameof(Check_SummaryNear));
+    public static PluralText Check_SummaryNearRoute => Plural(nameof(Check_SummaryNearRoute));
+    public static PluralText Check_ChipBelow => Plural(nameof(Check_ChipBelow));
     public static string Check_ChipTight => Get(nameof(Check_ChipTight));
     public static string Check_ChipMeets => Get(nameof(Check_ChipMeets));
     public static string Check_WindowRouteFindings => Get(nameof(Check_WindowRouteFindings));

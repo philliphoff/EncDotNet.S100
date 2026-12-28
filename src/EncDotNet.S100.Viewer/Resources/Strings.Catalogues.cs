@@ -39,17 +39,7 @@ internal static partial class Strings
 
     public static string Catalogues_Origin_CommandLine => Get(nameof(Catalogues_Origin_CommandLine));
 
-    public static string Catalogues_State_Overrides => Get(nameof(Catalogues_State_Overrides));
-
-    public static string Catalogues_State_ErrorUsing => Get(nameof(Catalogues_State_ErrorUsing));
-
-    public static string Catalogues_State_Error => Get(nameof(Catalogues_State_Error));
-
     public static string Pane_Catalogues => Get(nameof(Pane_Catalogues));
-
-    public static string Label_Activity_Catalogues => Get(nameof(Label_Activity_Catalogues));
-
-    public static string Tooltip_Catalogues => Get(nameof(Tooltip_Catalogues));
 
     public static string Catalogues_Add => Get(nameof(Catalogues_Add));
 
@@ -85,7 +75,6 @@ internal static partial class Strings
 
     public static string Catalogues_Tag_Missing => Get(nameof(Catalogues_Tag_Missing));
 
-
     public static PluralText Catalogues_Tag_Problems => Plural(nameof(Catalogues_Tag_Problems));
 
     public static string Catalogues_Row_FeatureFormat => Get(nameof(Catalogues_Row_FeatureFormat));
@@ -109,7 +98,6 @@ internal static partial class Strings
     public static string Catalogues_Details_None => Get(nameof(Catalogues_Details_None));
 
     public static string Catalogues_Details_LoadedNone => Get(nameof(Catalogues_Details_LoadedNone));
-
 
     public static PluralText Catalogues_Details_Loaded => Plural(nameof(Catalogues_Details_Loaded));
 
@@ -191,7 +179,6 @@ internal static partial class Strings
 
     public static string Catalogues_Toast_FailedFormat => Get(nameof(Catalogues_Toast_FailedFormat));
 
-
     public static PluralText Catalogues_Toast_Redrawn => Plural(nameof(Catalogues_Toast_Redrawn));
 
     public static string Catalogues_Undo => Get(nameof(Catalogues_Undo));
@@ -214,7 +201,6 @@ internal static partial class Strings
 
     public static string Catalogues_Sheet_RedrawsNone => Get(nameof(Catalogues_Sheet_RedrawsNone));
 
-
     public static PluralText Catalogues_Sheet_Redraws => Plural(nameof(Catalogues_Sheet_Redraws));
 
     public static string Catalogues_Sheet_CommandLineWins => Get(nameof(Catalogues_Sheet_CommandLineWins));
@@ -234,7 +220,6 @@ internal static partial class Strings
     public static string FilePicker_CatalogueTitle => Get(nameof(FilePicker_CatalogueTitle));
 
     public static string FilePicker_CatalogueType => Get(nameof(FilePicker_CatalogueType));
-
 
     public static PluralText Catalogues_Badge => Plural(nameof(Catalogues_Badge));
 

@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Route weather check (#1093): the Settings rows, the verdict card's Weather row,
@@ -14,8 +16,8 @@ internal static partial class Strings
     public static string Check_SummaryWeather => Get(nameof(Check_SummaryWeather));
     public static string Check_SummaryWeatherNoLimits => Get(nameof(Check_SummaryWeatherNoLimits));
     public static string Check_SummaryWeatherWithin => Get(nameof(Check_SummaryWeatherWithin));
-    public static string Check_SummaryWeatherAboveFormat => Get(nameof(Check_SummaryWeatherAboveFormat));
-    public static string Check_SummaryWeatherNotCheckedFormat => Get(nameof(Check_SummaryWeatherNotCheckedFormat));
+    public static PluralText Check_SummaryWeatherAbove => Plural(nameof(Check_SummaryWeatherAbove));
+    public static PluralText Check_SummaryWeatherNotChecked => Plural(nameof(Check_SummaryWeatherNotChecked));
     public static string Check_SummaryWeatherForecastEnds => Get(nameof(Check_SummaryWeatherForecastEnds));
     public static string Tooltip_CheckSummaryWeatherNoLimits => Get(nameof(Tooltip_CheckSummaryWeatherNoLimits));
     public static string Tooltip_CheckSummaryWeatherFormat => Get(nameof(Tooltip_CheckSummaryWeatherFormat));

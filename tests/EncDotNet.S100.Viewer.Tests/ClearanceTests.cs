@@ -34,6 +34,18 @@ public sealed class ClearanceTests : IDisposable
         public Task<T> InvokeAsync<T>(Func<T> action) => Task.FromResult(action());
     }
 
+    [Fact]
+    public void ChartedSource_NamesEveryKindOfDepthInWords()
+    {
+        Assert.Equal("S-101 dredged area · lower confidence", ClearanceViewModel.ChartedSource(ChartedDepthKind.DredgedArea));
+        Assert.Equal("S-101 depth area · lower confidence", ClearanceViewModel.ChartedSource(ChartedDepthKind.DepthArea));
+        Assert.Equal("S-101 sounding · lower confidence", ClearanceViewModel.ChartedSource(ChartedDepthKind.Sounding));
+        Assert.Equal("Live sonar, not charted · lower confidence", ClearanceViewModel.ChartedSource(ChartedDepthKind.LiveSonar));
+        // S-102 has its own text; a new kind needs one here.
+        foreach (var kind in Enum.GetValues<ChartedDepthKind>().Where(k => k != ChartedDepthKind.Bathymetry))
+            Assert.NotEmpty(ClearanceViewModel.ChartedSource(kind));
+    }
+
     private static async Task<(PassageCheckFixture F, ClearanceViewModel Vm)> CheckedAsync(PassageCheckFixture? fixture = null)
     {
         var f = fixture ?? new PassageCheckFixture();
@@ -215,7 +227,7 @@ public sealed class ClearanceTests : IDisposable
         var (f, vm) = await CheckedAsync(new PassageCheckFixture(s101FallbackUntilLon: 0.03));
         f.Check.SetCursor(Meters(0.01));
 
-        Assert.Equal("S-101 DepthArea · lower confidence", vm.DepthSource);
+        Assert.Equal("S-101 depth area · lower confidence", vm.DepthSource);
         Assert.Equal("13.0 m", vm.DepthText);
         // The band is kept, qualified by confidence (#939).
         Assert.Equal("Meets your settings · lower confidence", vm.StateText);

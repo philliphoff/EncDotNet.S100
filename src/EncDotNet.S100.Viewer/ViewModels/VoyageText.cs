@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Voyage;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
@@ -64,12 +65,15 @@ internal static class VoyageText
     public static string Off(VoyageAssessment assessment)
     {
         ArgumentNullException.ThrowIfNull(assessment);
-        var crossTrack = assessment.CrossTrack.TotalNauticalMiles;
-        return Format(
-            Strings.Voyage_OffFormat,
-            Math.Abs(crossTrack),
-            crossTrack >= 0 ? Strings.Voyage_Side_Starboard : Strings.Voyage_Side_Port);
+        return Off(assessment.CrossTrack);
     }
+
+    /// <summary>A distance off the route and its side: "0.4 NM stbd".</summary>
+    /// <param name="crossTrack">The cross-track distance, positive to starboard.</param>
+    public static string Off(Length crossTrack) => Format(
+        Strings.Voyage_OffFormat,
+        Math.Abs(crossTrack.TotalNauticalMiles),
+        crossTrack.TotalNauticalMiles >= 0 ? Strings.Voyage_Side_Starboard : Strings.Voyage_Side_Port);
 
     /// <summary>Where the vessel is on the route: "WP 4 of 11 · 142 NM to go".</summary>
     /// <param name="assessment">The voyage's latest assessment.</param>

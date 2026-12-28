@@ -129,7 +129,7 @@ internal sealed class NavigationalWarningNewOptionsViewModel : ViewModelBase
     {
         using var cmd = ViewerObservability.BeginCommand("navwarnings.mark_new_since");
         var count = _service.MarkNewSince(_clock.GetUtcNow() - period);
-        MarkedText = string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_MarkedFormat, count);
+        MarkedText = Strings.NavWarnings_Marked.Format(count);
         return count;
     }
 

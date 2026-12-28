@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Tropical cyclones on a route (#1299): the Settings rows, the Weather row, the
@@ -23,8 +25,8 @@ internal static partial class Strings
     public static string Settings_CycloneConeOnly => Get(nameof(Settings_CycloneConeOnly));
     public static string Check_CycloneSettingsFormat => Get(nameof(Check_CycloneSettingsFormat));
     public static string Check_CycloneSettingsNeverFormat => Get(nameof(Check_CycloneSettingsNeverFormat));
-    public static string Check_SummaryWeatherMustReviewFormat => Get(nameof(Check_SummaryWeatherMustReviewFormat));
-    public static string Check_SummaryWeatherToCheckFormat => Get(nameof(Check_SummaryWeatherToCheckFormat));
+    public static PluralText Check_SummaryWeatherMustReview => Plural(nameof(Check_SummaryWeatherMustReview));
+    public static PluralText Check_SummaryWeatherToCheck => Plural(nameof(Check_SummaryWeatherToCheck));
     public static string Check_SummaryWeatherCpaFormat => Get(nameof(Check_SummaryWeatherCpaFormat));
     public static string Check_SummaryWeatherNoStorm => Get(nameof(Check_SummaryWeatherNoStorm));
     public static string Check_FooterCyclones => Get(nameof(Check_FooterCyclones));
