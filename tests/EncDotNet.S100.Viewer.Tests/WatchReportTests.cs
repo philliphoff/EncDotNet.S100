@@ -127,7 +127,7 @@ public sealed class WatchReportTests : IAsyncDisposable
 
         _rig.PutGate();
         Assert.Equal(
-            "1 reporting line in Harbour. A vessel that crosses one appears here until you answer.", _rig.Reports.EmptyBody);
+            "1 reporting line in Harbour. A vessel that crosses it appears here until you answer.", _rig.Reports.EmptyBody);
     }
 
     [Fact]

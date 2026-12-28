@@ -110,7 +110,7 @@ public static partial class LibraryTextFormat
     {
         { TotalHours: < 1 } => string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_AgeMinutesFormat"), Math.Max(1, (int)age.TotalMinutes)),
         { TotalHours: < 48 } => string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_AgeHoursFormat"), (int)age.TotalHours),
-        _ => string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_AgeDaysFormat"), (int)age.TotalDays),
+        _ => LibraryText.Plural("Library_AgeDays").Format((int)age.TotalDays),
     };
 
     /// <summary>The time when <paramref name="when"/> is today (local), else the date.</summary>

@@ -156,8 +156,8 @@ longer applies. Once dismissed, it comes back only if another dataset may open.
 | `ProtectedData_ExpiringTitle` | Permit expires soon |
 | `ProtectedData_ExpiringFormat` | The permit from {0} expires on {1}. Data issued after that needs a renewed permit. |
 | `ProtectedData_WrongKeyFormat` | The permit's key doesn't open this data. The system ID saved as {0} is probably wrong. |
-| `ProtectedData_OpenCountFormat` | {0} of {1} protected datasets open |
-| `ProtectedData_ClosedCountFormat` | {0} closed: {1} |
+| `ProtectedData_OpenCount` | {1} of {0} protected datasets open |
+| `ProtectedData_ClosedCount` | {0} closed: {1} |
 
 The messages for closed datasets (`ProtectedData_*`) stay as they are, except
 that the two that tell the user to go to Settings lose that sentence once the

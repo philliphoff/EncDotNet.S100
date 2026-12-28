@@ -171,7 +171,6 @@ internal static class CertificateText
     public static string EndsIn(int days) => days switch
     {
         <= 0 => Strings.Keys_Status_EndsToday,
-        1 => Strings.Keys_Status_EndsInOneDay,
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Status_EndsInDaysFormat, days),
+        _ => Strings.Keys_Status_EndsInDays.Format(days),
     };
 }

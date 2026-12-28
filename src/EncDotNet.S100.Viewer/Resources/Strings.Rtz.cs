@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // RTZ route exchange (#961). Kept in its own part so concurrent Routes work
@@ -21,13 +23,11 @@ internal static partial class Strings
     public static string Export_S421NoRtzContent => Get(nameof(Export_S421NoRtzContent));
     public static string Copy_RtzKeepsInfo => Get(nameof(Copy_RtzKeepsInfo));
     public static string Copy_RtzKeepsLegEnvelope => Get(nameof(Copy_RtzKeepsLegEnvelope));
-    public static string Copy_RtzNotKeptTrim => Get(nameof(Copy_RtzNotKeptTrim));
-    public static string Copy_RtzNotKeptTrimFormat => Get(nameof(Copy_RtzNotKeptTrimFormat));
-    public static string Copy_RtzNotKeptLegDetails => Get(nameof(Copy_RtzNotKeptLegDetails));
-    public static string Copy_RtzNotKeptLegDetailsFormat => Get(nameof(Copy_RtzNotKeptLegDetailsFormat));
+    public static PluralText Copy_RtzNotKeptTrim => Plural(nameof(Copy_RtzNotKeptTrim));
+    public static PluralText Copy_RtzNotKeptLegDetails => Plural(nameof(Copy_RtzNotKeptLegDetails));
     public static string Copy_RtzNotKeptScheduleDetails => Get(nameof(Copy_RtzNotKeptScheduleDetails));
     public static string Copy_RtzNotKeptVesselDetails => Get(nameof(Copy_RtzNotKeptVesselDetails));
-    public static string Copy_RtzNotKeptExtensionsFormat => Get(nameof(Copy_RtzNotKeptExtensionsFormat));
+    public static PluralText Copy_RtzNotKeptExtensions => Plural(nameof(Copy_RtzNotKeptExtensions));
     public static string CopyDialog_IdentityFromFileFormat => Get(nameof(CopyDialog_IdentityFromFileFormat));
     public static string ExportDialog_IdentityKeptFileFormat => Get(nameof(ExportDialog_IdentityKeptFileFormat));
 }

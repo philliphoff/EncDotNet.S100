@@ -1938,6 +1938,22 @@ Not for navigation. See the
 
 ## Own ship and AIS vessels
 
+### Know when the map isn't live
+
+Every map shows **Not happening now** under its scale bar while something on it
+isn't real or current, followed by what that is:
+
+| Label | Why |
+|---|---|
+| **Clock stopped**, **Clock at 4×**, **Clock moved** | The clock that vessels, alerts, own ship, routes, forecasts and warnings follow isn't the real time. |
+| **AIS simulated**, **AIS recorded** | An AIS input in use is simulated or plays back a recording, even if another is live. |
+| **Own ship simulated**, **Own ship recorded** | Own ship is steered at the helm, or its position input isn't live. Until a position input's first fix, own ship is still where the helm left it. |
+| **Sonar simulated**, **Sonar recorded** | The sonar's depths are made up or recorded. |
+
+Click the label to see each input by name. It goes when the cause goes, and
+can't be dismissed before that. "Display Not Real Time" is separate: it says
+that you chose to view another time.
+
 ### Show the simulated own ship
 
 SoundCharts can show an own-ship position. It's simulated: a dead-reckoning
@@ -2791,7 +2807,7 @@ into categories:
 
 | Category | What it contains |
 |---|---|
-| **General** | **Distance Units** and **Time Format**. |
+| **General** | **Language** (once SoundCharts is translated), **Distance Units** and **Time Format**. See [UI language](#ui-language). |
 | **Appearance** | **Accent Color**, **Chrome Theme**, **Color Profile** (Day, Dusk or Night), **Symbol Scale** and **Text Scale**. |
 | **Chart display** | **Map** (**Basemap**, **Out-of-scale dataset outlines**, **Overscale indication**) and **Mariner Settings**. |
 | **Vessels** | **Own Vessel**, **Close approach alerts** and **AIS Overlay**. |
@@ -2802,6 +2818,29 @@ into categories:
 **Advanced** > **Maintenance** has **Clear caches**, which deletes the on-disk
 render caches and keeps your settings, and **Reset all settings**, which
 returns SoundCharts to a just-installed state. Both restart SoundCharts.
+
+### UI language
+
+SoundCharts' own text follows the system's language, or the one chosen in
+**Settings** > **General** > **Language**. The setting is hidden until
+SoundCharts is translated into a language other than English. A change applies
+after a restart, which **Restart now** does. Text with no translation is in
+English.
+
+The setting doesn't change:
+
+- chart text, which follows **Settings** > **Chart display** >
+  **Preferred Languages**. **System language** in that list stays the operating
+  system's language.
+- numbers and dates, which follow the system's format.
+
+To add a language, add `Resources/Strings.<language>.resx`, and
+`LibraryText.<language>.resx` beside `LibraryText.resx` in
+`EncDotNet.S100.Collections`. The build lists the language in Settings, and the
+publish workflow declares it in the macOS app, so that it can also be chosen in
+macOS System Settings. Record the state of each translation with the
+[Translations tool](../../tools/EncDotNet.S100.Translations/README.md), which
+also lists what's left to translate.
 
 ### Keys and certificates
 
@@ -3089,6 +3128,8 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--crash-log <PATH>` | Write the crash log here instead of `viewer-crash.log` in the system temp folder. |
 | `--no-crash-notice` | Turn off crash detection for this run: no **Viewer recovered from an unexpected shutdown** notification, and no crash marker left behind. `--ephemeral` and every `--mcp` option already do this, so you only need it for other scripted runs. See [Crash recovery](#crash-recovery). |
 | `-v`, `--verbose` | Log at Debug level. |
+| `--language <TAG>` | Show the UI in this language for this run only, such as `en`, whatever **Settings** > **General** > **Language** says. It must be a language SoundCharts is translated into. Can't be combined with `--pseudo-language`. |
+| `--pseudo-language` | Show the UI in a made-up language: accented, about 40% longer and in brackets. Text that stays plain English isn't localizable, and text without its closing bracket is cut off. For development. |
 | `--demo-notifications` | Show sample notifications at start-up, to check how they look. For development. |
 
 ### MCP

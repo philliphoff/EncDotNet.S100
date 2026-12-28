@@ -248,7 +248,7 @@ public sealed class AddToLibraryDialogViewModelTests : IDisposable
         vm.SearchText = string.Empty;
 
         Assert.Equal(3, vm.Choices().Count);
-        Assert.StartsWith("1 packages", vm.SelectionSummary);
+        Assert.StartsWith("1 package", vm.SelectionSummary);
         Assert.Equal($"{known.Name} — River 1750 - 790 (Base2)", vm.NewCollectionName);
 
         vm.ConfirmCommand.Execute(null);
@@ -428,7 +428,7 @@ public sealed class AddToLibraryDialogViewModelTests : IDisposable
 
         // The first region is listed on load; the others say so until opened.
         Assert.Equal(["California"], listed);
-        Assert.Equal($"1 tiles · {one}", vm.FacetGroups[0].Options.Single().Detail);
+        Assert.Equal($"1 tile · {one}", vm.FacetGroups[0].Options.Single().Detail);
         var northeast = vm.FacetGroups[1];
         Assert.Equal("2 tiles · sizing…", northeast.Options.Single().Detail);
 
@@ -436,18 +436,18 @@ public sealed class AddToLibraryDialogViewModelTests : IDisposable
         await Task.Yield();
         Assert.Equal(["California", "Northeast"], listed);
         Assert.Equal($"2 tiles · {two}", northeast.Options.Single().Detail);
-        Assert.Equal("NORTHEAST · 1 AREAS", vm.AreasHeader);
+        Assert.Equal("NORTHEAST · 1 AREA", vm.AreasHeader);
 
         northeast.Options.Single().IsSelected = true;
         Assert.False(vm.IncludeAll);
         Assert.Equal(1, northeast.SelectedCount);
-        Assert.Equal($"1 areas · 2 tiles · {two}", vm.SelectionSummary);
-        Assert.Equal($"1 areas · 2 tiles · {two} · nothing downloads yet", vm.ScopeSummary);
+        Assert.Equal($"1 area · 2 tiles · {two}", vm.SelectionSummary);
+        Assert.Equal($"1 area · 2 tiles · {two} · nothing downloads yet", vm.ScopeSummary);
         Assert.Equal("NOAA S-102 Bathymetry — Boston", vm.NewCollectionName);
 
         vm.SelectedResolution = vm.Resolutions[1];
-        Assert.Equal($"1 areas · 1 tiles · {one}", vm.SelectionSummary);
-        Assert.Equal($"1 tiles · {one}", northeast.Options.Single().Detail);
+        Assert.Equal($"1 area · 1 tile · {one}", vm.SelectionSummary);
+        Assert.Equal($"1 tile · {one}", northeast.Options.Single().Detail);
         Assert.Equal("NOAA S-102 Bathymetry — Boston · Port 4 m", vm.NewCollectionName);
         Assert.True(vm.CanContinueFromScope);
 
@@ -501,7 +501,7 @@ public sealed class AddToLibraryDialogViewModelTests : IDisposable
 
         Assert.True(alaska.IsSelected);
         Assert.Equal(Noaa.Name, vm.NewCollectionName);
-        Assert.Equal("Everything is included; your 1 picks are kept if you switch back", vm.ScopeSummary);
+        Assert.Equal("Everything is included; your 1 pick is kept if you switch back", vm.ScopeSummary);
         var source = Assert.IsType<NoaaEncFeedSource>(vm.BuildSource());
         Assert.True(source.Filter.IsUnscoped);
         Assert.Equal(Noaa.Name, source.DisplayName);

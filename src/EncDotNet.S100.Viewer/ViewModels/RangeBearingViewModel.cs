@@ -122,7 +122,7 @@ internal sealed class RangeBearingViewModel : ViewModelBase
     public bool HasReading => !ShowHint;
 
     /// <summary>Formatted bearing with trailing "T" for the compact readout header.</summary>
-    public string BearingSummaryText => string.IsNullOrEmpty(_bearingText) ? string.Empty : _bearingText + "T";
+    public string BearingSummaryText => string.IsNullOrEmpty(_bearingText) ? string.Empty : string.Format(CultureInfo.CurrentCulture, Strings.Measure_TrueBearing, _bearingText);
 
     /// <summary>Unlocks the range (its lock icon).</summary>
     public ICommand UnlockRangeCommand { get; }
@@ -444,7 +444,7 @@ internal sealed class RangeBearingViewModel : ViewModelBase
 
         RangeOther = range is { } rr ? MeasureFormat.OtherDistance(rr, unit) : string.Empty;
         EndText = _state.End is { } e ? LatLonFormatter.Format(e.Latitude, e.Longitude) : string.Empty;
-        ReverseText = _state.ReverseBearingDegrees is { } rev ? MeasureFormat.Bearing(rev) + "T" : string.Empty;
+        ReverseText = _state.ReverseBearingDegrees is { } rev ? MeasureFormat.TrueBearing(rev) : string.Empty;
 
         OnPropertyChanged(nameof(ShowHint));
         OnPropertyChanged(nameof(HasReading));

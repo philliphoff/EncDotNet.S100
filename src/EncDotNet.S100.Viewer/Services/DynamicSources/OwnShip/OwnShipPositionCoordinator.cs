@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
@@ -81,6 +82,24 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     }
 
     /// <inheritdoc />
+    /// <remarks>Until a position input's first fix, <see cref="Current"/> is still the simulator's.</remarks>
+    public DynamicSourceKind Kind
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (!_isPositionInput || _lastPublishedLive is null)
+                {
+                    return DynamicSourceKind.Simulated;
+                }
+            }
+
+            return LiveFixKind ?? DynamicSourceKind.Live;
+        }
+    }
+
+    /// <inheritdoc />
     public bool IsPositionInput
     {
         get
@@ -148,23 +167,14 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     /// <inheritdoc />
     public DateTimeOffset? LastLiveFixReceivedAt => _live.LastFixReceivedAt ?? _live.CurrentFix?.ReceivedAt;
 
-    private string? ResolveProviderName(string? providerId)
-    {
-        if (string.IsNullOrWhiteSpace(providerId))
-        {
-            return null;
-        }
+    /// <inheritdoc />
+    public DynamicSourceKind? LiveFixKind => FindProvider(_live.ActiveProviderId ?? _live.CurrentFix?.ProviderId)?.Kind;
 
-        foreach (var status in _live.ProviderStatuses)
-        {
-            if (string.Equals(status.ProviderId, providerId, StringComparison.Ordinal))
-            {
-                return status.DisplayName;
-            }
-        }
+    private string? ResolveProviderName(string? providerId) =>
+        string.IsNullOrWhiteSpace(providerId) ? null : FindProvider(providerId)?.DisplayName ?? providerId;
 
-        return providerId;
-    }
+    private PositionProviderStatus? FindProvider(string? providerId) =>
+        _live.ProviderStatuses.FirstOrDefault(s => string.Equals(s.ProviderId, providerId, StringComparison.Ordinal));
 
     /// <inheritdoc />
     public event EventHandler<OwnShipPosition>? Updated;

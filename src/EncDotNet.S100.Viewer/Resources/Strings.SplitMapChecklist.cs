@@ -1,9 +1,11 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The pane header's dataset count and checklist strings (split map step 2 §2.6, D18).</summary>
 internal static partial class Strings
 {
-    public static string SplitMap_DatasetCountFormat => Get(nameof(SplitMap_DatasetCountFormat));
+    public static PluralText SplitMap_DatasetCount => Plural(nameof(SplitMap_DatasetCount));
 
     public static string SplitMap_DatasetChecklistToolTipFormat => Get(nameof(SplitMap_DatasetChecklistToolTipFormat));
 

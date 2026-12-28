@@ -159,7 +159,7 @@ internal sealed class EcdisSpecViewModel : ViewModelBase
     /// <summary>Formatted override count label (e.g. "3 overrides").</summary>
     public string OverrideCountLabel =>
         OverrideCount > 0
-            ? string.Format(Strings.EcdisPanel_OverrideCountFormat, OverrideCount)
+            ? Strings.EcdisPanel_OverrideCount.Format(OverrideCount)
             : string.Empty;
 
     /// <summary>True when at least one override is active.</summary>

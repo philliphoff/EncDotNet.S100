@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
@@ -115,7 +116,7 @@ internal sealed class OwnShipMcpServices
     public OwnShipStateDto Snapshot()
     {
         var isPositionInput = SourceController?.IsPositionInput == true;
-        var isSimulated = !isPositionInput && Provider.IsSimulated;
+        var isSimulated = Provider.Kind == DynamicSourceKind.Simulated;
         var fix = Provider.Current;
         var vessel = isPositionInput ? null : VesselLink.Status;
         var track = !isPositionInput && State.SteerBy == OwnShipSteerBy.Track ? State.Track : null;
@@ -143,6 +144,7 @@ internal sealed class OwnShipMcpServices
             positionInput = new OwnShipPositionInputDto(
                 ProviderId: controller.ActiveProviderId ?? liveFix?.ProviderId,
                 ProviderName: controller.ActiveProviderName ?? controller.LastLiveFixProviderName,
+                Kind: controller.LiveFixKind is { } kind ? OwnShipMcpNames.SourceKind(kind) : null,
                 ConnectionState: OwnShipMcpNames.ConnectionState(controller.ConnectionState),
                 IsStale: controller.IsLiveFixStale,
                 Quality: liveFix is null ? null : OwnShipMcpNames.FixQuality(liveFix.Quality),
@@ -254,6 +256,15 @@ internal static class OwnShipMcpNames
         _ => "not_started",
     };
 
+    /// <summary>Whether a position input's fixes are real and current, as the tools name it.</summary>
+    /// <param name="kind">The input's kind.</param>
+    public static string SourceKind(DynamicSourceKind kind) => kind switch
+    {
+        DynamicSourceKind.Simulated => "simulated",
+        DynamicSourceKind.Replayed => "replayed",
+        _ => "live",
+    };
+
     /// <summary>The wire name of a position fix quality class.</summary>
     public static string FixQuality(PositionFixQuality quality) => quality switch
     {
@@ -293,7 +304,7 @@ internal sealed record OwnShipStateDto(
     [property: Description("Rate of turn now, degrees per minute; positive to starboard.")] double RateOfTurnDegPerMin,
     [property: Description("The route followed by Track, or null when steering by heading.")] OwnShipRouteDto? Route,
     [property: Description("The AIS vessel own ship started from or shadows, or null.")] OwnShipVesselDto? Vessel,
-    [property: Description("Whether own ship is currently simulated (true) rather than fed by a live position input (false).")] bool IsSimulated = true,
+    [property: Description("Whether own ship's position is made up: by the helm, or by a position input that is simulated. False for a live or recorded input; positionInput.kind tells those apart.")] bool IsSimulated = true,
     [property: Description("Live position input metadata when source is 'position_input', else null.")] OwnShipPositionInputDto? PositionInput = null);
 
 /// <summary>Live position input metadata reported on <see cref="OwnShipStateDto"/>.</summary>
@@ -301,6 +312,7 @@ internal sealed record OwnShipStateDto(
 internal sealed record OwnShipPositionInputDto(
     [property: Description("Identifier of the active (or last) position provider, or null.")] string? ProviderId,
     [property: Description("Display name of the active (or last) position provider, or null.")] string? ProviderName,
+    [property: Description("Whether its fixes are real and current: live, simulated (made up) or replayed (recorded earlier); null before the first fix.")] string? Kind,
     [property: Description("Connection state: not_started, connecting, acquiring_fix, connected, no_fix, permission_denied, unavailable, waiting_to_retry, restarting, or stopped.")] string ConnectionState,
     [property: Description("True while waiting for the first fix or when all enabled sources are lost/stale (frozen at last known fix).")] bool IsStale,
     [property: Description("Fix quality class: unknown, no_fix, network, autonomous, differential, rtk_float, rtk_fixed, dead_reckoned, or simulated; null before the first fix.")] string? Quality,

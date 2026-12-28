@@ -12,6 +12,12 @@ public abstract class AisProvider
     }
 
     /// <summary>
+    /// Whether the traffic is real and current; <see cref="AddinSourceKind.Live"/>
+    /// by default. The host tells its user when it isn't.
+    /// </summary>
+    public virtual AddinSourceKind SourceKind => AddinSourceKind.Live;
+
+    /// <summary>
     /// Whether the provider reports targets it no longer hears, with
     /// <see cref="AisTargetLost"/>. <c>false</c> by default.
     /// </summary>

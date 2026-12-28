@@ -19,6 +19,26 @@ month. For package versions and release assets, see
   `PermitSignatureVerificationResult.TrustedRoot` is the root that a permit's
   signer chains to. See
   [Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets).
+- **SoundCharts says when the map isn't showing what happens now.** While the
+  operational clock is moved, paused or at another speed, or an AIS, position or
+  sonar source in use is simulated or a recording, every map shows **Not
+  happening now** and what isn't live. It also shows for own ship steered at the
+  helm. Click it for the reasons; it can't be dismissed. The new MCP tool
+  `get_live_status` returns the same state and lists the sources in use. Close
+  approach alerts, the Vessels panel, Traffic ahead and `get_own_ship` now also
+  treat a simulated position input as simulated. For add-ins, `host.ownship.v1`
+  has a new mode, `OWN_SHIP_FIX_MODE_REPLAYED`, and a simulated position input is
+  `OWN_SHIP_FIX_MODE_SIMULATED`. In the libraries, `HostOwnShipFix.Kind` (required)
+  replaces `IsSimulated`. See
+  [Know when the map isn't live](../src/EncDotNet.S100.Viewer/README.md#know-when-the-map-isnt-live).
+- **AIS and position inputs say when they aren't live.** In SoundCharts, a
+  recording (`file://`) and a simulated input are marked in the lists of AIS and
+  position inputs, and the MCP tool `get_own_ship` returns the position input's
+  `kind`. An add-in declares it with `SourceKind`, or `source_kind` in its
+  capabilities. In the libraries, `DynamicSourceKind` (`Live`, `Simulated` or
+  `Replayed`) replaces `SonarSourceKind` and is required on `AisSourceMetadata`
+  and `PositionSourceMetadata`; `INmeaLineSource` has a new `IsLive`. See
+  [Dynamic feature sources](../src/EncDotNet.S100.Core/README.md#dynamic-feature-sources).
 - **A clock that can be moved, paused and sped up.** In the libraries,
   `AdjustableTimeProvider` in `EncDotNet.S100.Timing` is a `TimeProvider` whose
   timers follow it, for replays and tests, and `VesselPortrayalOptions.Time` is
@@ -28,6 +48,9 @@ month. For package versions and release assets, see
   test-only MCP tool `set_test_clock` can now set the clock's speed, and own
   ship follows it. See
   [Adjustable clock](../src/EncDotNet.S100.Core/README.md#adjustable-clock).
+- **Route findings use SoundCharts' own wording throughout.** Some route-check
+  text, such as hazards in the corridor and areas whose indication is off, came
+  from the library and couldn't be translated.
 - **Predicted tide and current stations are easier to pick.** In SoundCharts, a
   click anywhere on a station's gauge or current arrow picks it, not only a
   click close to the station's position. In the libraries,

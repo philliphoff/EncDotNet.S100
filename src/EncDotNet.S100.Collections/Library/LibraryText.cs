@@ -24,11 +24,18 @@ public static class LibraryText
     public static string? Find(string name, CultureInfo? culture = null)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return Resources.GetString(name, culture ?? CultureInfo.CurrentUICulture);
+        culture ??= CultureInfo.CurrentUICulture;
+        return Resources.GetString(name, culture) is { } value ? PseudoLanguage.Localize(value, culture) : null;
     }
 
     /// <summary>The string named <paramref name="name"/>, or the name itself when there is none.</summary>
     internal static string Get(string name) => Find(name) ?? name;
+
+    /// <summary>The text named <paramref name="name"/> about a number of things.</summary>
+    /// <param name="name">The resource key without its plural category, e.g. <c>Library_StatusLine_Updates</c>.</param>
+    /// <param name="culture">The culture to look up; <see cref="CultureInfo.CurrentUICulture"/> when null.</param>
+    public static PluralText Plural(string name, CultureInfo? culture = null) =>
+        new(Resources, name, culture ?? CultureInfo.CurrentUICulture);
 
     /// <summary>The curated product title for a spec code ("S-101" → "Electronic Navigational Chart"), or null.</summary>
     /// <param name="spec">The product specification code.</param>

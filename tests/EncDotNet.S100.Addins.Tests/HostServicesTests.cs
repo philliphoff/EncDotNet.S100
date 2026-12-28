@@ -3,6 +3,7 @@ using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Host.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Quantities;
 using Grpc.Core;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -205,7 +206,7 @@ public sealed class HostServicesTests : IDisposable
                     Longitude = -122.4,
                     CourseOverGround = Angle.FromDegrees(90),
                     SpeedOverGround = Speed.FromKnots(6),
-                    IsSimulated = true,
+                    Kind = DynamicSourceKind.Simulated,
                     SourceName = "Simulator",
                 },
                 Vessel = new HostOwnShipVessel { Length = Length.FromMetres(50), Beam = Length.FromMetres(10) },
@@ -236,7 +237,7 @@ public sealed class HostServicesTests : IDisposable
         {
             Value = new HostOwnShip
             {
-                Fix = new HostOwnShipFix { Timestamp = DateTimeOffset.UnixEpoch, Latitude = 1, Longitude = 2, SourceAddinId = "ACME.ALARM" },
+                Fix = new HostOwnShipFix { Timestamp = DateTimeOffset.UnixEpoch, Latitude = 1, Longitude = 2, Kind = DynamicSourceKind.Live, SourceAddinId = "ACME.ALARM" },
             },
         };
         await using var endpoint = await StartAsync(source, [AddinHostServices.OwnShipV1], ct);
@@ -260,10 +261,11 @@ public sealed class HostServicesTests : IDisposable
         Assert.True(await call.ResponseStream.MoveNext(ct));
         Assert.Null(call.ResponseStream.Current.Fix);
 
-        source.Set(new HostOwnShip { Fix = new HostOwnShipFix { Timestamp = DateTimeOffset.UnixEpoch, Latitude = 10, Longitude = 20 } });
+        source.Set(new HostOwnShip { Fix = new HostOwnShipFix { Timestamp = DateTimeOffset.UnixEpoch, Latitude = 10, Longitude = 20, Kind = DynamicSourceKind.Replayed } });
 
         Assert.True(await call.ResponseStream.MoveNext(ct));
-        Assert.Equal(10, Assert.IsType<OwnShipFix>(call.ResponseStream.Current.Fix).Latitude);
+        var fix = Assert.IsType<OwnShipFix>(call.ResponseStream.Current.Fix);
+        Assert.Equal((10, OwnShipFixMode.Replayed), (fix.Latitude, fix.Mode));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Addins.Sonar;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Geodesy;
@@ -178,7 +179,7 @@ public sealed partial class SonarServiceTests
             await rig.LookUntil(() => rig.Service.ReadAt(seen)?.TrustedDepth is not null, Cancel);
 
             var reading = rig.Service.ReadAt(seen);
-            Assert.Equal((SonarSourceKind.Replayed, SonarStatus.Running), (rig.Service.SourceKind, rig.Service.Current.Status));
+            Assert.Equal((DynamicSourceKind.Replayed, SonarStatus.Running), (rig.Service.SourceKind, rig.Service.Current.Status));
             Assert.Equal(25, reading?.AdjustedChartedDepth?.TotalMetres ?? 0, 3);
             Assert.InRange(reading?.Age.TotalSeconds ?? -1, 0, 10);
             Assert.Null(rig.Service.Current.Report);

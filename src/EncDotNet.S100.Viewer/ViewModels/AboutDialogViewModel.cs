@@ -362,10 +362,10 @@ internal sealed class AboutDialogViewModel : ViewModelBase
         if (delta.TotalMinutes < 1)
             return Strings.About_Time_JustNow;
         if (delta.TotalMinutes < 60)
-            return string.Format(CultureInfo.CurrentCulture, Strings.About_Time_MinutesAgo, (int)delta.TotalMinutes);
+            return Strings.About_Time_MinutesAgo.Format((int)delta.TotalMinutes);
         if (delta.TotalHours < 24)
             return string.Format(CultureInfo.CurrentCulture, Strings.About_Time_HoursAgo, (int)delta.TotalHours);
-        return string.Format(CultureInfo.CurrentCulture, Strings.About_Time_DaysAgo, (int)delta.TotalDays);
+        return Strings.About_Time_DaysAgo.Format((int)delta.TotalDays);
     }
 
     /// <summary>Formats a byte count as a compact MB/KB string.</summary>

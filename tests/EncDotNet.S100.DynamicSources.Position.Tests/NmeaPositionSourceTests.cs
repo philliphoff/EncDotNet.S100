@@ -6,6 +6,18 @@ namespace EncDotNet.S100.DynamicSources.Position.Tests;
 
 public sealed class NmeaPositionSourceTests
 {
+    [Theory]
+    [InlineData("udp:10110", DynamicSourceKind.Live)]
+    [InlineData("tcp://localhost:10110", DynamicSourceKind.Live)]
+    [InlineData("file:///tmp/recorded.nmea", DynamicSourceKind.Replayed)]
+    public void A_recording_is_replayed_and_a_receiver_live(string input, DynamicSourceKind expected)
+    {
+        var lines = NmeaInput.Parse(input);
+
+        Assert.NotNull(lines);
+        Assert.Equal(expected, new NmeaPositionSource(lines).Metadata.Kind);
+    }
+
     [Fact]
     public async Task CoalescesEpochMetadataOntoRmcFixAndEmitsHeading()
     {
@@ -187,6 +199,8 @@ public sealed class NmeaPositionSourceTests
 
         public string Description => "synchronous";
 
+        public bool IsLive => true;
+
         public int Opened => Volatile.Read(ref _opened);
 
         public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -207,6 +221,8 @@ public sealed class NmeaPositionSourceTests
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public string Description => "gated-test";
+
+        public bool IsLive => true;
 
         public void Release() => _gate.TrySetResult();
 

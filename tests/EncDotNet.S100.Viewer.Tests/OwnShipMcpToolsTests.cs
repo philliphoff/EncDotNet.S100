@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.McpTools;
@@ -9,6 +10,7 @@ using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Tests.DynamicSources;
+using EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
 using ModelContextProtocol.Protocol;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -470,6 +472,7 @@ public sealed class OwnShipMcpToolsTests : IDisposable
             HasConfiguredProviders = true,
             ActiveProviderId = "gpsd",
             ActiveProviderName = "Pi gpsd",
+            LiveFixKind = DynamicSourceKind.Replayed,
             ConnectionState = PositionConnectionState.Connected,
             IsLiveFixStale = false,
             LastLiveFix = new PositionFix
@@ -488,8 +491,9 @@ public sealed class OwnShipMcpToolsTests : IDisposable
             },
             LastLiveFixReceivedAt = now,
         };
+        var position = new StubOwnShipPositionProvider { Kind = DynamicSourceKind.Replayed };
         var services = new OwnShipMcpServices(
-            _ship, _ship, _ship, _routes, _follower, _vessel,
+            position, _ship, _ship, _routes, _follower, _vessel,
             () => _shown,
             shown => _shown = shown,
             () => _view,
@@ -509,6 +513,7 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         Assert.NotNull(state.PositionInput);
         Assert.Equal("gpsd", state.PositionInput!.ProviderId);
         Assert.Equal("Pi gpsd", state.PositionInput.ProviderName);
+        Assert.Equal("replayed", state.PositionInput.Kind);
         Assert.Equal("connected", state.PositionInput.ConnectionState);
         Assert.False(state.PositionInput.IsStale);
         Assert.Equal("rtk_fixed", state.PositionInput.Quality);
@@ -526,6 +531,11 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         Assert.Equal("rtk_fixed", (string?)json["positionInput"]!["quality"]);
         Assert.Equal("Pi gpsd", (string?)json["positionInput"]!["providerName"]);
         Assert.Equal("slow", (string?)json["order"]);
+
+        // A simulated input is no more real than the helm.
+        position.Kind = DynamicSourceKind.Simulated;
+        Assert.True((await new GetOwnShipTool(services).InvokeAsync(Ct)).TryGetValue(out var made));
+        Assert.True(made!.IsSimulated);
 
         // Steering / moving while live position input is active returns a structured error.
         var setResult = await new SetOwnShipTool(services).InvokeAsync(new SetOwnShipRequest(Cog: 45.0), Ct);
@@ -546,6 +556,8 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         public PositionConnectionState ConnectionState { get; set; }
         public string? ActiveProviderId { get; set; }
         public string? ActiveProviderName { get; set; }
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix { get; set; }
         public string? LastLiveFixProviderName => ActiveProviderName;
         public DateTimeOffset? LastLiveFixReceivedAt { get; set; }

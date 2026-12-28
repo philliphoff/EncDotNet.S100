@@ -289,7 +289,7 @@ internal sealed partial class ExchangeSetHeader : ViewModelBase
     {
         var parts = new System.Collections.Generic.List<string>(4)
         {
-            string.Format(Strings.Pane_ExchangeSetHeader_Count, loadedCount),
+            Strings.Pane_ExchangeSetHeader_Datasets.Format(loadedCount),
         };
 
         if (unsupportedCount > 0)

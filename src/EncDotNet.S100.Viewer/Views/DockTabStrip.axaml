@@ -44,10 +44,10 @@
         <Style Selector="Viewbox.dockTabIcon">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <Style Selector="views|DockTabStripPanel.compact Viewbox.dockTabIcon">
+        <Style Selector="ItemsControl.compact Viewbox.dockTabIcon">
             <Setter Property="IsVisible" Value="True" />
         </Style>
-        <Style Selector="views|DockTabStripPanel.compact TextBlock.dockTabLabel">
+        <Style Selector="ItemsControl.compact TextBlock.dockTabLabel">
             <Setter Property="IsVisible" Value="False" />
         </Style>
     </UserControl.Styles>

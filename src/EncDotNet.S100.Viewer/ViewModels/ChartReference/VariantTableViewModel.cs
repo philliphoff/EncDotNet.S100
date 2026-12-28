@@ -104,7 +104,7 @@ internal sealed class VariantTableViewModel : ViewModelBase
         })];
         HasStyleSwitch = _style >= 0;
         IsPartial = probe.IsPartial;
-        PartialText = string.Format(CultureInfo.CurrentCulture, Strings.Reference_Variants_Partial, index.Probes?.Cap ?? RuleProbeSet.DefaultCap);
+        PartialText = Strings.Reference_Variants_Partial.Format(index.Probes?.Cap ?? RuleProbeSet.DefaultCap);
         Build();
     }
 

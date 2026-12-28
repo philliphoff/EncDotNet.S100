@@ -322,9 +322,7 @@ internal sealed class CataloguesViewModel : ViewModelBase, ISettingsPage, IActiv
     public int BadgeCount => ProblemsCount;
 
     /// <inheritdoc />
-    public string BadgeName => ProblemsCount == 1
-        ? Strings.Catalogues_BadgeOne
-        : string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_BadgeMany, ProblemsCount);
+    public string BadgeName => Strings.Catalogues_Badge.Format(ProblemsCount);
 
     /// <summary>Raised by <see cref="ShowProduct"/>: the shell opens the left dock on the activity.</summary>
     public event EventHandler? ContentBecameAvailable;
@@ -727,8 +725,7 @@ internal sealed class CataloguesViewModel : ViewModelBase, ISettingsPage, IActiv
     private static string WithRedrawn(string message, int redrawn) => redrawn switch
     {
         0 => message,
-        1 => $"{message} {Strings.Catalogues_Toast_RedrawnOne}",
-        _ => $"{message} {string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Toast_RedrawnMany, redrawn)}",
+        _ => $"{message} {Strings.Catalogues_Toast_Redrawn.Format(redrawn)}",
     };
 
     private static IEnumerable<CatalogueKind> Kinds(CatalogueKind? kind) =>

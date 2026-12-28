@@ -73,7 +73,9 @@ dependency injection.
   running subscription, or `null`. With `null` the call ends with
   `UNIMPLEMENTED`, and SoundCharts subscribes instead.
 
-  Optional overrides, sent in the capabilities: `ProvidesHeading` (`true`),
+  Optional overrides, sent in the capabilities: `SourceKind` (`Live`; return
+  `Simulated` or `Replayed` when the position is made up or recorded),
+  `ProvidesHeading` (`true`),
   `ProvidesAccuracy`, `ProvidesSatellites`, `SupportsRateControl`,
   `MaxUpdateRateHz` (0 for no limit) and `StreamOptions`.
 - **`IPositionSession<TOptions>`:** one subscription.

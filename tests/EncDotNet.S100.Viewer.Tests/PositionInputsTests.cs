@@ -1,17 +1,22 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Controls;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Position;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Services.Secrets;
+using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
+using EncDotNet.S100.Viewer.Views;
 
 namespace EncDotNet.S100.Viewer.Tests;
 
@@ -58,6 +63,9 @@ public sealed class PositionInputsTests
             Assert.True(coordinator.IsPositionInput);
             Assert.True(overlayEnabled);
             Assert.True(aggregate.IsStarted);
+
+            // Until the first fix own ship is still where the helm left it.
+            Assert.Equal(DynamicSourceKind.Simulated, coordinator.Kind);
             Assert.Equal("PositionInput", settings.OwnShipPositionSource);
 
             var liveFix = new PositionFix
@@ -85,6 +93,7 @@ public sealed class PositionInputsTests
             Assert.Equal(11, received.SatellitesInUse);
             Assert.Equal("gps-1", received.ProviderId);
             Assert.False(received.IsStale);
+            Assert.Equal(fakeSource.Metadata.Kind, coordinator.Kind);
 
             coordinator.UseSimulated();
 
@@ -394,6 +403,103 @@ public sealed class PositionInputsTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_recording_says_so_in_its_row_and_a_receiver_doesnt(bool on)
+    {
+        var dir = Directory.CreateTempSubdirectory("pos-kind-test-");
+        try
+        {
+            var recording = Path.Combine(dir.FullName, "track.nmea");
+            File.WriteAllText(recording, NmeaSentence.Format("GPGGA,120000.00,4736.0000,N,12220.0000,W,1,12,0.8,5.0,M,0.0,M,,") + "\r\n");
+            var settings = new ViewerSettings
+            {
+                SettingsFilePath = Path.Combine(dir.FullName, "settings.json"),
+                PositionInputs =
+                [
+                    new PositionInputSettings { Id = "tape", Kind = PositionInputKind.NmeaReceiver, Address = new Uri(recording).AbsoluteUri, IsOn = on },
+                    new PositionInputSettings { Id = "boat", Kind = PositionInputKind.NmeaReceiver, Address = "tcp://127.0.0.1:1", IsOn = on },
+                ],
+            };
+            using var hub = new NmeaLineHub();
+            await using var aggregate = new AggregatedPositionProvider();
+            await using var addinManager = CreateAddinManager(dir.FullName);
+            await using var service = new PositionInputService(
+                settings, new PositionProviderRegistry(), aggregate, hub, addinManager, addinsDirectory: dir.FullName);
+            service.Start();
+            await service.WhenIdleAsync();
+            using var list = new PositionInputsViewModel(service, reviewShell: null, dispatch: action => Avalonia.Threading.Dispatcher.UIThread.Invoke(action));
+            using var host = ViewHost.Show(new PositionInputsView { DataContext = list }, width: 340, height: 640);
+
+            Assert.Equal([DynamicSourceKind.Replayed, DynamicSourceKind.Live], service.Inputs.Select(i => i.Status.Kind));
+            var shown = Assert.Single(host.FindAll<TextBlock>("PositionInputs.Row.NotLive"));
+            Assert.Equal(Strings.PositionInputs_ReplayedText, shown.Text);
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_receiver_that_reports_simulated_fixes_is_shown_and_reported_as_simulated()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dir = Directory.CreateTempSubdirectory("pos-simulated-test-");
+        using var simulator = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        try
+        {
+            simulator.Start();
+            var settings = new ViewerSettings
+            {
+                SettingsFilePath = Path.Combine(dir.FullName, "settings.json"),
+                PositionInputs =
+                [
+                    new PositionInputSettings
+                    {
+                        Id = "gnss",
+                        Kind = PositionInputKind.NmeaReceiver,
+                        Address = $"tcp://127.0.0.1:{((System.Net.IPEndPoint)simulator.LocalEndpoint).Port}",
+                        IsOn = true,
+                    },
+                ],
+            };
+            using var hub = new NmeaLineHub();
+            await using var aggregate = new AggregatedPositionProvider(deferStart: true);
+            await using var addinManager = CreateAddinManager(dir.FullName);
+            await using var service = new PositionInputService(
+                settings, new PositionProviderRegistry(), aggregate, hub, addinManager, addinsDirectory: dir.FullName);
+            using var simulated = SteerableOwnShipPositionProvider.CreateManual(
+                new OwnShipPosition(50.8, -1.3, Angle.FromDegrees(90), Speed.FromMetresPerSecond(5), DateTimeOffset.UtcNow));
+            using var coordinator = new OwnShipPositionCoordinator(simulated, aggregate, settings, () => true, _ => { });
+            service.Start();
+            await service.WhenIdleAsync();
+            using var list = new PositionInputsViewModel(service, reviewShell: null, dispatch: action => Avalonia.Threading.Dispatcher.UIThread.Post(action));
+            using var host = ViewHost.Show(new PositionInputsView { DataContext = list }, width: 340, height: 640);
+            Assert.False(host.IsShown("PositionInputs.Row.NotLive"));
+            Assert.Null(coordinator.LiveFixKind);
+
+            // 8 is GGA's quality for a simulator.
+            var firstFix = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            aggregate.FixReceived += (_, _) => firstFix.TrySetResult();
+            coordinator.UsePositionInput();
+            using var client = await simulator.AcceptTcpClientAsync(ct);
+            var gga = NmeaSentence.Format("GPGGA,120000.00,4736.0000,N,12220.0000,W,8,12,0.8,5.0,M,0.0,M,,");
+            await client.GetStream().WriteAsync(System.Text.Encoding.ASCII.GetBytes(gga + "\r\n"), ct);
+            await firstFix.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
+            service.Refresh();
+            host.Settle();
+
+            Assert.Equal(DynamicSourceKind.Simulated, coordinator.LiveFixKind);
+            Assert.Equal(Strings.PositionInputs_SimulatedText, Assert.Single(host.FindAll<TextBlock>("PositionInputs.Row.NotLive")).Text);
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
+
     private static AddinHostManager CreateAddinManager(string dir) =>
         new(
             () => [dir],
@@ -407,6 +513,7 @@ public sealed class PositionInputsTests
 
         public PositionSourceMetadata Metadata { get; } = new()
         {
+            Kind = DynamicSourceKind.Live,
             DisplayName = displayName,
             ProvidesPosition = true,
             ProvidesHeading = true,
@@ -459,6 +566,8 @@ public sealed class PositionInputsTests
     private sealed class FakeNmeaLineSource(Action? onReadStart = null) : INmeaLineSource
     {
         public string Description => "fake-nmea";
+
+        public bool IsLive => true;
 
         public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {

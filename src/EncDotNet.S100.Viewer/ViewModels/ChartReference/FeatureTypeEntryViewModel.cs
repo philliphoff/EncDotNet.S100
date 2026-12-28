@@ -176,8 +176,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     public string InViewText => _inViewCount switch
     {
         0 => Strings.Reference_NoneInView,
-        1 => Strings.Reference_InViewOne,
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.Reference_InViewCount, _inViewCount),
+        _ => Strings.Reference_InViewCount.Format(_inViewCount),
     };
 
     /// <summary>Whether Find has features to ring.</summary>
@@ -321,7 +320,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
         if (cases.Count > max)
         {
             var more = cases.Count - max;
-            cases = [.. cases.Take(max), string.Format(CultureInfo.CurrentCulture, Strings.ChartReference_MoreCases, more)];
+            cases = [.. cases.Take(max), Strings.ChartReference_MoreCases.Format(more)];
         }
 
         return [.. lead, .. cases];

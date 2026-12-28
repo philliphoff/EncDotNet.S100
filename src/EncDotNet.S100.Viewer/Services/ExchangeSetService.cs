@@ -393,9 +393,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
 
             foreach (var (reason, count) in protectedSkips)
             {
-                var protectedMsg = string.Format(
-                    CultureInfo.CurrentCulture, Strings.Status_ExchangeSetProtectedSkipped,
-                    count, NotificationFormat.ShortenPath(folderOrZipPath), ProtectedDataProblems.Describe(reason));
+                var protectedMsg = Strings.Status_ExchangeSetProtectedSkipped.Format(count, NotificationFormat.ShortenPath(folderOrZipPath), ProtectedDataProblems.Describe(reason));
                 NotifyClosed(reason, protectedMsg);
                 skipMessages.Add(protectedMsg);
             }
@@ -449,23 +447,18 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             var sourceLabel = Notifications.NotificationFormat.ShortenPath(folderOrZipPath);
             if (cancelled)
             {
-                var cancelledMsg = string.Format(
-                    Strings.Status_ExchangeSetCancelled,
-                    dispatched, plan.Count, sourceLabel);
+                var cancelledMsg = Strings.Status_ExchangeSetCancelled.Format(plan.Count, dispatched, sourceLabel);
                 Terminal(notification, NotificationSeverity.Info, Strings.Toast_Info, cancelledMsg);
             }
             else if (skipped == 0)
             {
-                var loadedMsg = string.Format(
-                    Strings.Status_ExchangeSetLoaded, dispatched, sourceLabel);
+                var loadedMsg = Strings.Status_ExchangeSetLoaded.Format(dispatched, sourceLabel);
                 pendingTerminal = new ExchangeSetTerminalInfo(
                     NotificationSeverity.Success, Strings.Toast_ExchangeSetLoaded, loadedMsg);
             }
             else
             {
-                var partialMsg = string.Format(
-                    Strings.Status_ExchangeSetLoadedWithErrors,
-                    dispatched, plan.Count, sourceLabel, skipped);
+                var partialMsg = Strings.Status_ExchangeSetLoadedWithErrors.Format(plan.Count, dispatched, sourceLabel, skipped);
                 pendingTerminal = new ExchangeSetTerminalInfo(
                     NotificationSeverity.Warning, Strings.Toast_ExchangeSetLoaded, partialMsg);
             }
@@ -708,9 +701,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 // and the UI stays responsive.
                 _lazyCoordinator!.Register(entries);
 
-                var registeredMsg = string.Format(
-                    Strings.Status_ExchangeSetRegistered, dispatched,
-                    Notifications.NotificationFormat.ShortenPath(folderOrCataloguePath));
+                var registeredMsg = Strings.Status_ExchangeSetRegistered.Format(dispatched, Notifications.NotificationFormat.ShortenPath(folderOrCataloguePath));
                 var deferredTerminal = new ExchangeSetTerminalInfo(
                     NotificationSeverity.Success, Strings.Toast_ExchangeSetRegistered, registeredMsg);
 
@@ -784,9 +775,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             // path for rationale). The loader never throws.
             await Task.WhenAll(loadTasks).ConfigureAwait(true);
 
-            var loadedMsg = string.Format(
-                Strings.Status_ExchangeSetLoaded, dispatched,
-                Notifications.NotificationFormat.ShortenPath(folderOrCataloguePath));
+            var loadedMsg = Strings.Status_ExchangeSetLoaded.Format(dispatched, Notifications.NotificationFormat.ShortenPath(folderOrCataloguePath));
             var pendingTerminal = new ExchangeSetTerminalInfo(
                 NotificationSeverity.Success, Strings.Toast_ExchangeSetLoaded, loadedMsg);
 
@@ -992,9 +981,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 };
             }
 
-            var loadedMsg = string.Format(
-                Strings.Status_ExchangeSetLoaded, dispatched,
-                Notifications.NotificationFormat.ShortenPath(folderPath));
+            var loadedMsg = Strings.Status_ExchangeSetLoaded.Format(dispatched, Notifications.NotificationFormat.ShortenPath(folderPath));
             var pendingTerminal = new ExchangeSetTerminalInfo(
                 NotificationSeverity.Success, Strings.Toast_ExchangeSetLoaded, loadedMsg);
 

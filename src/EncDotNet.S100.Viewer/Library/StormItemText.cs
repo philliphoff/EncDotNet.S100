@@ -104,7 +104,7 @@ internal static class StormItemText
     /// <param name="advisory">The shown advisory.</param>
     /// <param name="staleAfter">How old an advisory may be before it's stale.</param>
     public static string StaleText(string advisory, TimeSpan staleAfter) =>
-        string.Format(CultureInfo.CurrentCulture, Strings.Library_StaleAdvisoryFormat, advisory, (int)Math.Round(staleAfter.TotalHours));
+        Strings.Library_StaleAdvisory.Format((int)Math.Round(staleAfter.TotalHours), advisory);
 
     /// <summary>
     /// The class symbol the item's swatch shows (V27): the storm's class,

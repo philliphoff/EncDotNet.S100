@@ -152,7 +152,7 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
                 : string.Format(c, LibraryText.Get("Wizard_CadenceHoursFormat"), summary.Model.CadenceHours);
             var shape = IsRegional
                 ? LibraryText.Get("Wizard_OneFile")
-                : string.Format(c, LibraryText.Get("Wizard_TilesFormat"), summary.TileCount);
+                : LibraryText.Plural("Wizard_Tiles").Format(summary.TileCount);
             option.Detail = string.Join(" · ", new[] { summary.Model.Id, cadence, shape, BytesOf(summary) is { } b ? LibraryTextFormat.Bytes(b) : null }
                 .OfType<string>());
         }
@@ -172,8 +172,7 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
             if (_summaries is null)
                 return string.Empty;
             var selected = Included();
-            return string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_ModelsPerRunFormat"),
-                selected.Length, LibraryTextFormat.Bytes(selected.Sum(m => BytesOf(m) ?? 0)));
+            return LibraryText.Plural("Wizard_ModelsPerRun").Format(selected.Length, LibraryTextFormat.Bytes(selected.Sum(m => BytesOf(m) ?? 0)));
         }
     }
 
@@ -185,8 +184,7 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
             if (_summaries is null)
                 return string.Empty;
             var models = _summaries.Where(m => m.Error is null).ToArray();
-            return string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_ModelsPerRoundFormat"), models.Length,
-                LibraryTextFormat.Bytes(models.Sum(m => BytesOf(m) ?? 0)));
+            return LibraryText.Plural("Wizard_ModelsPerRound").Format(models.Length, LibraryTextFormat.Bytes(models.Sum(m => BytesOf(m) ?? 0)));
         }
     }
 
@@ -202,7 +200,7 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
             model.Model.Name,
             string.Join(" · ", new[]
             {
-                string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_TilesFormat"), model.TileCount),
+                LibraryText.Plural("Wizard_Tiles").Format(model.TileCount),
                 model.TileBytes is { } bytes ? LibraryTextFormat.Bytes(bytes) : null,
             }.OfType<string>()))
         : null;

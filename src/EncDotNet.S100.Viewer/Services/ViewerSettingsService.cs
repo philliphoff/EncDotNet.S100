@@ -164,6 +164,28 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         }
     }
 
+    private string? _uiLanguage;
+    /// <summary>
+    /// The language the UI is shown in, as a language tag, or
+    /// <see langword="null"/> to follow the system. It applies after a restart.
+    /// Persisted to <see cref="ViewerSettings.UiLanguage"/>.
+    /// </summary>
+    public string? UiLanguage
+    {
+        get => _uiLanguage;
+        set
+        {
+            if (SetProperty(ref _uiLanguage, value))
+            {
+                _settings.UiLanguage = value;
+                _settings.Save();
+            }
+        }
+    }
+
+    /// <summary>Whether the command line chose this run's UI language, so <see cref="UiLanguage"/> doesn't apply.</summary>
+    public bool UiLanguageFromCommandLine => _settings.UiLanguageFromCommandLine;
+
     /// <summary>
     /// Raised after <see cref="SelectedTimeFormat"/> changes and the
     /// settings file has been saved. <see cref="TimeFormatProvider"/>
@@ -893,7 +915,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     public bool PerformanceProfileEditable => !ChartEngine.Options.ProfileEnvExplicit;
 
     /// <summary>The concrete tier Auto resolves to on this host, for display.</summary>
-    public string ResolvedProfileLabel => ChartEngine.Options.ResolvedProfile.ToString();
+    public string ResolvedProfileLabel => PerformanceProfileNameConverter.Name(ChartEngine.Options.ResolvedProfile);
 
 
 
@@ -1055,8 +1077,9 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     {
         get
         {
-            // The invariant culture's "ivl" isn't a language: the catalogue default applies.
-            var code = CultureInfo.CurrentUICulture.ThreeLetterISOLanguageName;
+            // Not the UI's language, which can be another one. The invariant
+            // culture's "ivl" isn't a language: the catalogue default applies.
+            var code = UiLanguages.SystemCulture.ThreeLetterISOLanguageName;
             return LanguageCodes.TryNormalize(code, out var normalized) && normalized != "ivl" ? normalized : null;
         }
     }
@@ -1115,6 +1138,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _distanceUnit = Enum.TryParse<DistanceUnit>(settings.DistanceUnit, ignoreCase: true, out var u)
             ? u
             : EncDotNet.S100.Viewer.DistanceUnit.NauticalMiles;
+        _uiLanguage = settings.UiLanguage;
         _selectedTimeFormat = Enum.TryParse<TimeFormat>(settings.TimeFormat, ignoreCase: true, out var tf)
             ? tf
             : EncDotNet.S100.Viewer.TimeFormat.Local;

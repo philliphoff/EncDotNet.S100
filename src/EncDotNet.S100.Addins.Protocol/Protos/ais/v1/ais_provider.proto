@@ -27,6 +27,19 @@ message AisProviderCapabilities {
   // 0 means unrestricted viewport span.
   double max_viewport_span_degrees = 5;
   bool supports_live_mmsi_update = 6;
+  // Whether the traffic is real and current. The host tells its user when it isn't.
+  AisSourceKind source_kind = 7;
+}
+
+enum AisSourceKind {
+  // Taken for live.
+  AIS_SOURCE_KIND_UNSPECIFIED = 0;
+  // Real, and reported as it happens.
+  AIS_SOURCE_KIND_LIVE = 1;
+  // Made up, for training, a demonstration or a test.
+  AIS_SOURCE_KIND_SIMULATED = 2;
+  // Real, but recorded earlier and played back.
+  AIS_SOURCE_KIND_REPLAYED = 3;
 }
 
 message GeoBoundingBox {

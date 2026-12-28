@@ -67,7 +67,7 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string ClearanceAdjustmentReason(ClearanceAdjustmentStatus status) => Depth.DepthBasisText.ClearanceReason(status);
     protected override string OnTrack => Strings.RouteCheck_OnTrack;
     protected override string LeastDepthFormat => Strings.RouteCheck_LeastDepthFormat;
-    protected override string SoundingCountFormat => Strings.RouteCheck_SoundingCountFormat;
+    protected override string SoundingCount(int count) => Strings.RouteCheck_SoundingCount.Format(count);
     protected override string S102CellWithUncertaintyFormat => Strings.RouteCheck_S102CellWithUncertaintyFormat;
     protected override string S102CellFormat => Strings.RouteCheck_S102CellFormat;
     protected override string DepthUnknown => Strings.RouteCheck_DepthUnknown;
@@ -104,6 +104,10 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
         RouteAreaKind.PrecautionaryArea => Strings.RouteArea_PrecautionaryArea,
         RouteAreaKind.InshoreTrafficZone => Strings.RouteArea_InshoreTrafficZone,
         RouteAreaKind.SubmarineTransitLane => Strings.RouteArea_SubmarineTransitLane,
+        RouteAreaKind.OffshoreProductionArea => Strings.RouteArea_OffshoreProductionArea,
+        RouteAreaKind.SeaplaneLandingArea => Strings.RouteArea_SeaplaneLandingArea,
+        RouteAreaKind.MarineFarm => Strings.RouteArea_MarineFarm,
+        RouteAreaKind.Other => Strings.RouteArea_SpecialConditions,
         RouteAreaKind.MarineProtectedArea => Strings.RouteArea_MarineProtectedArea,
         _ => base.AreaKindLabel(kind),
     };
@@ -172,4 +176,35 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string CycloneStormFormat => Strings.Findings_CycloneStormFormat;
     protected override string CycloneEstimated => Strings.Findings_CycloneEstimated;
     protected override string CycloneBestTrack => Strings.Findings_CycloneBestTrack;
+
+    protected override string HazardOnTrackFormat => Strings.RouteCheck_HazardOnTrackFormat;
+    protected override string HazardInCorridorFormat => Strings.RouteCheck_HazardInCorridorFormat;
+    protected override string HazardNearRouteFormat => Strings.RouteCheck_HazardNearRouteFormat;
+    protected override string OverheadOverTrackFormat => Strings.RouteCheck_OverheadOverTrackFormat;
+    protected override string DangerSafetyContourFormat => Strings.RouteCheck_DangerSafetyContourFormat;
+    protected override string IucnCategoryFormat => Strings.RouteArea_IucnCategoryFormat;
+    protected override string UnknownCodeFormat => Strings.RouteArea_UnknownCodeFormat;
+    protected override string AreaKindOff => Strings.RouteArea_KindOff;
+    protected override string AreaKindOffFormat => Strings.RouteArea_KindOffFormat;
+    protected override string ListSeparator => Strings.RouteCheck_ListSeparator;
+    protected override string NoCurrentCoverage => Strings.Findings_NoCurrentCoverage;
+    protected override string SpeedOverGround => Strings.Findings_SpeedOverGround;
+
+    protected override string AlertAreaKindLabel(int kind) => kind switch
+    {
+        RouteAreaKinds.TrafficSeparationZone => Strings.RouteArea_SeparationZone,
+        RouteAreaKinds.InshoreTrafficZone => Strings.RouteArea_InshoreTrafficZone,
+        RouteAreaKinds.RestrictedArea => Strings.RouteArea_RestrictedArea,
+        RouteAreaKinds.AreaToBeAvoided => Strings.RouteArea_AreaToBeAvoided,
+        RouteAreaKinds.ParticularlySensitiveSeaArea => Strings.RouteArea_ParticularlySensitiveSeaArea,
+        RouteAreaKinds.CautionArea => Strings.RouteArea_CautionArea,
+        RouteAreaKinds.OffshoreProductionArea => Strings.RouteArea_OffshoreProductionArea,
+        RouteAreaKinds.UserAreaToBeAvoided => Strings.RouteArea_UserAreaToBeAvoided,
+        RouteAreaKinds.MilitaryPracticeArea => Strings.RouteArea_MilitaryPracticeArea,
+        RouteAreaKinds.SeaplaneLandingArea => Strings.RouteArea_SeaplaneLandingArea,
+        RouteAreaKinds.SubmarineTransitLane => Strings.RouteArea_SubmarineTransitLane,
+        RouteAreaKinds.AnchorageArea => Strings.RouteArea_AnchorageArea,
+        RouteAreaKinds.MarineFarm => Strings.RouteArea_MarineFarm,
+        _ => base.AlertAreaKindLabel(kind),
+    };
 }

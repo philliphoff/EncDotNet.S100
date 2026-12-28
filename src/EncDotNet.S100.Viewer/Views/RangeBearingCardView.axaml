@@ -97,6 +97,7 @@
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter Content="{TemplateBinding Content}"
+                                          TextTrimming="CharacterEllipsis"
                                           VerticalAlignment="Center"
                                           HorizontalAlignment="Center" />
                     </Border>
@@ -145,15 +146,18 @@
                                VerticalAlignment="Center" />
                     <Border Classes="segments"
                             IsVisible="{Binding CanSwitchMode}">
-                        <StackPanel Orientation="Horizontal">
+                        <!-- The second mode gives way to the header's buttons in a longer language. -->
+                        <Grid ColumnDefinitions="Auto,*">
                             <Button Classes="modeSeg"
                                     AutomationProperties.AutomationId="RangeBearing.Mode.Measure"
                                     Command="{Binding SwitchToMeasureCommand}"
                                     Content="{x:Static loc:Strings.Measure_CardTitle}" />
-                            <Button Classes="modeSeg selected"
+                            <Button Grid.Column="1"
+                                    ToolTip.Tip="{x:Static loc:Strings.RangeBearing_Title}"
+                                    Classes="modeSeg selected"
                                     AutomationProperties.AutomationId="RangeBearing.Mode.RangeBearing"
                                     Content="{x:Static loc:Strings.RangeBearing_Title}" />
-                        </StackPanel>
+                        </Grid>
                     </Border>
                 </Panel>
                 <Button Grid.Column="1"
@@ -187,12 +191,12 @@
                 <Button Grid.Column="1"
                         Classes="detailsToggle"
                         AutomationProperties.AutomationId="RangeBearing.ToggleDetails"
-                        AutomationProperties.Name="Toggle range and bearing details"
-                        ToolTip.Tip="Show or hide coordinates, locks, rings, and geometry"
+                        AutomationProperties.Name="{x:Static loc:Strings.Label_RangeBearingToggleDetails}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_RangeBearingToggleDetails}"
                         Command="{Binding ToggleDetailsCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="3">
-                        <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
-                        <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static loc:Strings.MapCard_ShowDetails}" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static loc:Strings.MapCard_HideDetails}" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                         <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
                         <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                     </StackPanel>
@@ -200,7 +204,8 @@
             </Grid>
 
             <Grid ColumnDefinitions="*,Auto" Margin="12,8,10,8" IsVisible="{Binding HasReading}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <!-- The bearing goes under the range when they don't fit beside Details. -->
+                <WrapPanel Grid.Column="0" ItemSpacing="10" LineSpacing="2" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
                         <TextBlock Classes="value"
                                    FontSize="15"
@@ -221,16 +226,16 @@
                                        IsVisible="{Binding IsBearingLocked}"
                                        VerticalAlignment="Center" />
                     </StackPanel>
-                </StackPanel>
+                </WrapPanel>
                 <Button Grid.Column="1"
                         Classes="detailsToggle"
                         AutomationProperties.AutomationId="RangeBearing.ToggleDetails"
-                        AutomationProperties.Name="Toggle range and bearing details"
-                        ToolTip.Tip="Show or hide coordinates, locks, rings, and geometry"
+                        AutomationProperties.Name="{x:Static loc:Strings.Label_RangeBearingToggleDetails}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_RangeBearingToggleDetails}"
                         Command="{Binding ToggleDetailsCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="3">
-                        <TextBlock Text="Details" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
-                        <TextBlock Text="Less" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static loc:Strings.MapCard_ShowDetails}" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static loc:Strings.MapCard_HideDetails}" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                         <ic:FluentIcon Icon="ChevronDown" FontSize="11" IsVisible="{Binding !IsDetailsExpanded}" VerticalAlignment="Center" />
                         <ic:FluentIcon Icon="ChevronUp" FontSize="11" IsVisible="{Binding IsDetailsExpanded}" VerticalAlignment="Center" />
                     </StackPanel>

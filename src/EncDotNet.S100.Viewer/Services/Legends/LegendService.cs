@@ -382,7 +382,7 @@ internal sealed class LegendService : IDisposable
         var datasets = section.Datasets;
         var source = datasets.Count == 1
             ? datasets[0].Entry?.DisplayName ?? datasets[0].Id
-            : string.Format(CultureInfo.CurrentCulture, Strings.Legend_SourceCountFormat, datasets.Count);
+            : Strings.Legend_SourceCount.Format(datasets.Count);
 
         // A time-aware product draws when any dataset has data at the view
         // time; its summary is the topmost such dataset's, else the topmost's.
@@ -431,7 +431,7 @@ internal sealed class LegendService : IDisposable
     {
         var rows = key.Rows();
         var caption = key.Count > rows.Count
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Legend_CatalogueSomeFormat, rows.Count, key.Count)
+            ? Strings.Legend_CatalogueSome.Format(key.Count, rows.Count)
             : Strings.Legend_CatalogueAll;
         return (caption, new LegendGroup(CatalogueGroupKey, section.Title, rows));
     }

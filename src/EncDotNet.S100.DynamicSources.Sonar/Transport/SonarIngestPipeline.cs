@@ -178,7 +178,7 @@ public sealed class SonarIngestPipeline
         }
     }
 
-    private bool IsReplay => _source.Metadata.Kind == SonarSourceKind.Replayed;
+    private bool IsReplay => _source.Metadata.Kind == DynamicSourceKind.Replayed;
 
     private async Task ReadAsync(ISonarSubscription subscription, ChannelWriter<(DecodedSonarPing Ping, DateTimeOffset ReceivedUtc)> queue, CancellationToken cancellationToken)
     {

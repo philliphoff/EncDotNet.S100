@@ -1,3 +1,5 @@
+using EncDotNet.S100.DynamicSources;
+
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 /// <summary>
@@ -30,6 +32,13 @@ internal interface IOwnShipPositionProvider
     /// provider also implements <see cref="IOwnShipHelm"/>.
     /// </summary>
     bool IsSimulated => this is IOwnShipHelm;
+
+    /// <summary>
+    /// Whether <see cref="Current"/> is real and current. A position input can
+    /// be simulated or a recording too, so this differs from
+    /// <see cref="IsSimulated"/>, which says who steers own ship.
+    /// </summary>
+    DynamicSourceKind Kind => IsSimulated ? DynamicSourceKind.Simulated : DynamicSourceKind.Live;
 
     /// <summary>
     /// Raised whenever <see cref="Current"/> changes. May be raised

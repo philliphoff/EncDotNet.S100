@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Settings, Keys and certificates, Protected data (#518).
@@ -25,8 +27,7 @@ internal static partial class Strings
     public static string Keys_System_FromEnvironment => Get(nameof(Keys_System_FromEnvironment));
     public static string Keys_System_EnvironmentNotValid => Get(nameof(Keys_System_EnvironmentNotValid));
     public static string Keys_System_NotValid => Get(nameof(Keys_System_NotValid));
-    public static string Keys_Permit_ProductFormat => Get(nameof(Keys_Permit_ProductFormat));
-    public static string Keys_Permit_ProductOneFormat => Get(nameof(Keys_Permit_ProductOneFormat));
+    public static PluralText Keys_Permit_Product => Plural(nameof(Keys_Permit_Product));
     public static string Keys_Permit_IssuedFormat => Get(nameof(Keys_Permit_IssuedFormat));
     public static string Keys_Permit_ForFormat => Get(nameof(Keys_Permit_ForFormat));
     public static string Keys_Permit_AddedFormat => Get(nameof(Keys_Permit_AddedFormat));
@@ -38,8 +39,7 @@ internal static partial class Strings
     public static string Keys_Permit_OtherSystemLine => Get(nameof(Keys_Permit_OtherSystemLine));
     public static string Keys_Permit_SchemeAdmins => Get(nameof(Keys_Permit_SchemeAdmins));
     public static string Keys_Permit_ExpiresToday => Get(nameof(Keys_Permit_ExpiresToday));
-    public static string Keys_Permit_ExpiresInOneDay => Get(nameof(Keys_Permit_ExpiresInOneDay));
-    public static string Keys_Permit_ExpiresInDaysFormat => Get(nameof(Keys_Permit_ExpiresInDaysFormat));
+    public static PluralText Keys_Permit_ExpiresInDays => Plural(nameof(Keys_Permit_ExpiresInDays));
     public static string Keys_Permit_ExpiresSoonFormat => Get(nameof(Keys_Permit_ExpiresSoonFormat));
     public static string Keys_Permit_ExpiredLine => Get(nameof(Keys_Permit_ExpiredLine));
     public static string Keys_Permit_NotStated => Get(nameof(Keys_Permit_NotStated));

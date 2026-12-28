@@ -142,6 +142,9 @@ call open; SoundCharts shows the status.
 - No positions are sent when `include_positions` is false, and no static data
   when `include_static` is false.
 - A heartbeat doesn't end the call.
+- `GetCapabilities` answers without options. `source_kind` says whether the
+  traffic is live, simulated or replayed, and SoundCharts asks before every
+  `Stream`. An add-in that doesn't set it is taken for live.
 
 ### position.provider.v1
 
@@ -156,6 +159,9 @@ call open; SoundCharts shows the status.
 - `update_request` and heartbeats don't end the call.
 - `GetCurrentPosition` answers with a fix, or ends with `UNIMPLEMENTED`; then
   SoundCharts subscribes and waits for the first fix instead.
+- `source_kind` in `GetCapabilities` works as in
+  [`ais.provider.v1`](#aisproviderv1). A fix with the quality
+  `POSITION_FIX_QUALITY_SIMULATED` also marks a live provider as simulated.
 
 ### sonar.provider.v1
 
@@ -277,8 +283,9 @@ A .NET add-in built with the SDK declares and calls the services through
   `min_interval_ms`. `0` means once a second, and SoundCharts raises anything
   under 200 ms to 200 ms.
 - A fix says where it came from: `mode` is `OWN_SHIP_FIX_MODE_LIVE` for a
-  position input, with its id and name, or `OWN_SHIP_FIX_MODE_SIMULATED` for
-  the simulator. `is_stale` is true when the input stopped sending.
+  live position input, `OWN_SHIP_FIX_MODE_SIMULATED` for the simulator or a
+  simulated input, or `OWN_SHIP_FIX_MODE_REPLAYED` for an input that plays back
+  a recording. A fix from an input has its id and name. `is_stale` is true when the input stopped sending.
 - There's no fix while own ship is switched off.
 - A position add-in never gets its own fixes back. When own ship's fix came
   from the calling add-in, `fix` is unset and `fix_withheld` is true.

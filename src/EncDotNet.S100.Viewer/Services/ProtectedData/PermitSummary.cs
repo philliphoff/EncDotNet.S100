@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -70,8 +69,6 @@ internal sealed record PermitSummary(
     }
 
     /// <summary>"S-101: 214 datasets" for each product.</summary>
-    public IEnumerable<string> ProductLines => Products.Select(p => string.Format(
-        CultureInfo.CurrentCulture,
-        p.Datasets == 1 ? Strings.Keys_Permit_ProductOneFormat : Strings.Keys_Permit_ProductFormat,
-        p.Product, p.Datasets));
+    public IEnumerable<string> ProductLines => Products.Select(p =>
+        Strings.Keys_Permit_Product.Format(p.Datasets, p.Product));
 }

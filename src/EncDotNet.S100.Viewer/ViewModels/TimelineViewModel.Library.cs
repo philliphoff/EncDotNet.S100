@@ -178,7 +178,7 @@ internal sealed partial class TimelineViewModel
         };
         var tiles = entries.Select(e => e.ItemId).Distinct(StringComparer.Ordinal).Count();
         if (tiles > 1)
-            parts.Add(string.Format(culture, Strings.TimelinePanel_LaneTilesFormat, tiles));
+            parts.Add(Strings.TimelinePanel_LaneTiles.Format(tiles));
         var bytes = entries.Where(e => e.State == LibraryTimedState.Online).Sum(e => e.SizeBytes ?? 0);
         if (bytes > 0)
             parts.Add(LibraryItemViewModel.FormatBytes(bytes));
@@ -221,7 +221,7 @@ internal sealed partial class TimelineViewModel
         };
         var tiles = entries.Select(e => e.ItemId).Distinct(StringComparer.Ordinal).Count();
         if (tiles > 1)
-            details.Add(string.Format(culture, Strings.TimelinePanel_LaneTilesFormat, tiles));
+            details.Add(Strings.TimelinePanel_LaneTiles.Format(tiles));
         var bytes = entries.Where(e => e.State == LibraryTimedState.Online).Sum(e => e.SizeBytes ?? 0);
         if (bytes > 0)
             details.Add(LibraryItemViewModel.FormatBytes(bytes));

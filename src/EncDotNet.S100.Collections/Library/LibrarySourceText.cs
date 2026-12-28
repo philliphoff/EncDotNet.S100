@@ -60,7 +60,7 @@ public static class LibrarySourceText
     public static string ScopeSummary(bool includeAll, int selectedCount, string selectionSummary) =>
         includeAll
             ? selectedCount > 0
-                ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_KeptPicksFormat"), selectedCount)
+                ? LibraryText.Plural("Wizard_KeptPicks").Format(selectedCount)
                 : selectionSummary
             : selectedCount > 0 ? selectionSummary : LibraryText.Get("Wizard_TickAtLeastOne");
 
@@ -121,13 +121,11 @@ public static class LibrarySourceText
     /// <param name="count">The cells selected.</param>
     /// <param name="bytes">Their download size.</param>
     public static string Cells(bool all, int count, long bytes) =>
-        string.Format(CultureInfo.CurrentCulture,
-            LibraryText.Get(all ? "Library_NoaaSelectionAllFormat" : "Library_NoaaSelectionFormat"),
-            count, LibraryTextFormat.Bytes(bytes));
+        LibraryText.Plural(all ? "Library_NoaaSelectionAll" : "Library_NoaaSelection").Format(count, LibraryTextFormat.Bytes(bytes));
 
     /// <summary>"12,345 cells · 1.2 GB" for a whole catalogue.</summary>
     /// <param name="count">The catalogue's cells.</param>
     /// <param name="bytes">Their download size.</param>
     public static string EverythingCells(int count, long bytes) =>
-        string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_EverythingCellsFormat"), count, LibraryTextFormat.Bytes(bytes));
+        LibraryText.Plural("Wizard_EverythingCells").Format(count, LibraryTextFormat.Bytes(bytes));
 }

@@ -68,7 +68,8 @@ subscription goes in a singleton service.
   - `ReadAsync(session, cancellationToken)`, which returns the reports as an
     `IAsyncEnumerable<AisReport>`.
 
-  Optional overrides: `ReportsLostTargets`, `MaxAreaSpanDegrees` (0 for no
+  Optional overrides: `SourceKind` (`Live`; return `Simulated` or `Replayed`
+  when the traffic is made up or recorded), `ReportsLostTargets`, `MaxAreaSpanDegrees` (0 for no
   limit) and `StreamOptions`.
 - **`IAisSession<TOptions>`:** one subscription.
   - `Options` are the bound and validated options.

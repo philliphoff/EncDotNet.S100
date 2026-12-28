@@ -152,10 +152,10 @@ internal static class SonarDtos
         _ => "failed",
     };
 
-    public static string Source(LiveSonarSourceKind kind) => kind switch
+    public static string Source(DynamicSourceKind kind) => kind switch
     {
-        LiveSonarSourceKind.Simulated => "simulator",
-        LiveSonarSourceKind.Replayed => "recording",
+        DynamicSourceKind.Simulated => "simulator",
+        DynamicSourceKind.Replayed => "recording",
         _ => "live",
     };
 

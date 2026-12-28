@@ -11,12 +11,8 @@ internal static class PermitText
     public static string Date(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>"Expires today", "Expires in 1 day", "Expires in 12 days".</summary>
-    public static string ExpiresIn(int days) => days switch
-    {
-        <= 0 => Strings.Keys_Permit_ExpiresToday,
-        1 => Strings.Keys_Permit_ExpiresInOneDay,
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Permit_ExpiresInDaysFormat, days),
-    };
+    public static string ExpiresIn(int days) =>
+        days <= 0 ? Strings.Keys_Permit_ExpiresToday : Strings.Keys_Permit_ExpiresInDays.Format(days);
 
     /// <summary>The fields the Add permit and View dialogs show.</summary>
     /// <param name="summary">The permit.</param>

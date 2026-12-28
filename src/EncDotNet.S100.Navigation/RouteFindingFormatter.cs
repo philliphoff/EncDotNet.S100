@@ -342,8 +342,9 @@ public class RouteFindingFormatter
     /// <summary>The least of several charted depths ({0}).</summary>
     protected virtual string LeastDepthFormat => "least {0}";
 
-    /// <summary>A sounding count ({0}).</summary>
-    protected virtual string SoundingCountFormat => "{0} soundings";
+    /// <summary>A number of soundings, 2 or more.</summary>
+    /// <param name="count">How many.</param>
+    protected virtual string SoundingCount(int count) => Format("{0} soundings", count);
 
     /// <summary>An S-102 depth ({0}) with its uncertainty ({1}), and its grid cell ({2}, as <c>row,col</c>) in a dataset ({3}).</summary>
     protected virtual string S102CellWithUncertaintyFormat => "least {0} ± {1} at cell {2} of {3}";
@@ -513,7 +514,7 @@ public class RouteFindingFormatter
             case ShoalDetails shoal:
                 if (shoal.SoundingCount is > 1 and var count)
                 {
-                    parts.Add(Format(SoundingCountFormat, count));
+                    parts.Add(SoundingCount(count));
                 }
 
                 parts.Add(Format(LeastDepthFormat, FormatDepth(shoal.LeastDepth)));

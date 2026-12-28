@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
@@ -44,6 +45,7 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
             DisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? Strings.PositionInput_DefaultDeviceLocationName
                 : displayName.Trim(),
+            Kind = DynamicSourceKind.Live,
             Description = backend.DisplayName,
             ProvidesPosition = true,
             ProvidesHeading = false,

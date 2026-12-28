@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Collections;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -23,6 +24,52 @@ public sealed class AisInputsViewTests
 
     private static void SetThree(AisInputsTestContext context) => context.SetInputs(
         AisInputsTestContext.Receiver("a"), AisInputsTestContext.Receiver("b"), AisInputsTestContext.Receiver("c"));
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_recording_says_so_in_its_row_and_details_and_a_receiver_doesnt(bool on)
+    {
+        // Declared first so it's deleted last: Windows can't delete a file the service still reads.
+        using var recording = new TempFile("!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C\r\n");
+        await using var context = new AisInputsTestContext();
+        context.SetInputs(
+            AisInputsTestContext.Receiver("tape", on: on, address: new Uri(recording.Path).AbsoluteUri),
+            AisInputsTestContext.Receiver("boat", on: on));
+        var service = context.Start();
+        context.LoadLayer();
+        await service.WhenIdleAsync();
+        if (on)
+        {
+            await context.WaitForAsync("tape", i => i.State == AisInputState.Receiving, TestContext.Current.CancellationToken);
+        }
+
+        using var list = context.CreateList();
+        using var host = ViewHost.Show(new AisInputsView { DataContext = list }, width: 340, height: 640);
+
+        Assert.Equal([DynamicSourceKind.Replayed, DynamicSourceKind.Live], service.Inputs.Select(i => i.Status.Kind));
+        var badge = Assert.Single(host.FindAll<TextBlock>("AisInputs.Row.NotLive"));
+        Assert.Same(badge, host.Find<TextBlock>("AisInputs.Row.NotLive", Row(host, 0)));
+        Assert.Equal(Strings.InputKind_Replayed, badge.Text);
+        Assert.EndsWith(Strings.InputKind_Replayed, AutomationProperties.GetName(Row(host, 0)));
+        Assert.DoesNotContain(Strings.InputKind_Replayed, AutomationProperties.GetName(Row(host, 1)));
+
+        list.Selected = list.Items[0];
+        host.Settle();
+        Assert.Equal(Strings.AisInputs_ReplayedText, host.Find<SelectableTextBlock>("AisInputs.Details.NotLive").Text);
+        list.Selected = list.Items[1];
+        host.Settle();
+        Assert.False(host.IsShown("AisInputs.Details.NotLive"));
+    }
+
+    private sealed class TempFile : IDisposable
+    {
+        public TempFile(string text) => File.WriteAllText(Path, text);
+
+        public string Path { get; } = System.IO.Path.GetTempFileName();
+
+        public void Dispose() => File.Delete(Path);
+    }
 
     [AvaloniaFact]
     public async Task Alt_up_and_down_move_the_selected_input_and_the_focus_follows()

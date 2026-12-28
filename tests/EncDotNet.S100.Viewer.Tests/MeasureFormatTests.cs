@@ -11,6 +11,41 @@ public class MeasureFormatTests
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
     [Theory]
+    [InlineData(33187, nameof(DistanceUnit.NauticalMiles), "17.92 nautical miles", "33.187 kilometres")]
+    [InlineData(950, nameof(DistanceUnit.Metric), "950 metres", "0.51 nautical miles")]
+    [InlineData(1, nameof(DistanceUnit.Metric), "1 metre", "0.00 nautical miles")]
+    [InlineData(1609.344, nameof(DistanceUnit.Miles), "1.00 statute miles", "1.609 kilometres")]
+    public void Spoken_distances_have_their_unit_in_words(double metres, string unitName, string primary, string other)
+    {
+        var unit = Enum.Parse<DistanceUnit>(unitName);
+        using var _ = new InvariantCulture();
+        Assert.Equal(primary, MeasureFormat.SpokenDistance(metres, unit));
+        Assert.Equal(other, MeasureFormat.SpokenOtherDistance(metres, unit));
+    }
+
+    [Fact]
+    public void Spoken_bearings_say_they_are_true()
+    {
+        using var _ = new InvariantCulture();
+        Assert.Equal("005.0 degrees true", MeasureFormat.SpokenTrueBearing(365));
+    }
+
+    private sealed class InvariantCulture : IDisposable
+    {
+        private readonly CultureInfo _before = CultureInfo.CurrentCulture;
+
+        public InvariantCulture() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+        public void Dispose() => CultureInfo.CurrentCulture = _before;
+    }
+
+    [Fact]
+    public void A_true_bearing_is_marked_by_the_resource()
+        => Assert.Equal(
+            string.Format(CultureInfo.CurrentCulture, Resources.Strings.Measure_TrueBearing, MeasureFormat.Bearing(295.614)),
+            MeasureFormat.TrueBearing(295.614));
+
+    [Theory]
     [InlineData(33193.554, nameof(DistanceUnit.NauticalMiles), "17.92 NM", "33.194 km")]
     [InlineData(33193.554, nameof(DistanceUnit.Metric), "33.194 km", "17.92 NM")]
     [InlineData(33193.554, nameof(DistanceUnit.Miles), "20.63 mi", "33.194 km")]

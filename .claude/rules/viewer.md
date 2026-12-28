@@ -24,6 +24,16 @@ When modifying viewer code:
   `string.Format(Strings.Status_Foo, arg1, …)` — never an
   interpolated `$"..."` literal for status text, file-picker titles,
   native-menu items, or other shown text.
+- **Text about a number of things is a `PluralText`**, never "(s)" or a
+  `count == 1 ? … : …`: other languages have up to six forms. Add
+  `Foo_one` and `Foo_other` entries with `{0}` as the number in both, a
+  `public static PluralText Foo => Plural(nameof(Foo));` property, and call
+  `Strings.Foo.Format(count, other, args)`. A sentence with two counts agrees
+  with one of them; write the other as a label ("skipped: {3}").
+- **Write whole sentences.** Don't build one from fragments such as "It lists
+  automatically {1}" and "once you …": word order and endings differ between
+  languages. Lists joined with " · " and whole sentences one after another
+  are fine.
 - Group resx keys with stable prefixes (e.g. `Tooltip_*`, `Button_*`,
   `Menu_*`, `Status_*`, `Settings_*`, `Catalog_*`, `Pick_*`,
   `DistanceUnit_*`, `Palette_*`, `FilePicker_*`, `Window_*`,
@@ -32,6 +42,22 @@ When modifying viewer code:
   resolve through `Strings` too, either directly or via an
   `IValueConverter` that maps enum values to localized labels (see
   `PaletteTypeNameConverter`, `DistanceUnitNameConverter`).
+
+- The UI language is set once, before any string is read
+  (`UiLanguages.UseFor`), and a change needs a restart. For the operating
+  system's language, such as for chart text, use `UiLanguages.SystemCulture`,
+  not `CultureInfo.CurrentUICulture`.
+- `LocalizationGuardTests` fails on literal text in XAML and on literals
+  assigned to text properties in code. Codes that are the same in every
+  language ("JSON") go in its short list, with the reason.
+- **Add only the English text.** Don't write translations
+  (`Strings.<language>.resx`) in a feature change. If CI's translation check
+  fails because you renamed, removed or changed a string, run
+  `dotnet run --project tools/EncDotNet.S100.Translations -- prune --language <TAG>`:
+  English is shown until it's translated again.
+- To see what a translation would do to new UI, run the viewer with
+  `--pseudo-language`: plain English text isn't localizable, and text without
+  its closing bracket is cut off.
 
 ## Tooltips
 
