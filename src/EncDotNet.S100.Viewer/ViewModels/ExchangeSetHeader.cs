@@ -153,6 +153,10 @@ internal sealed partial class ExchangeSetHeader : ViewModelBase
     [ObservableProperty]
     private string? _signatureTooltip;
 
+    /// <summary>What the inspector's Protection line says, or <see langword="null"/> when nothing in the set is protected.</summary>
+    [ObservableProperty]
+    private Services.ProtectedData.ProtectionSummary? _protection;
+
     /// <summary>
     /// Whether the inspector offers the way to the Scheme administrators tab:
     /// the signer isn't trusted, or is trusted only through the test root.

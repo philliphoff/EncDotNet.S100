@@ -30,7 +30,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// a given exchange set is removed, the set is disposed. Disposing
 /// the service eagerly disposes any still-tracked sets.
 /// </remarks>
-internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
+internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposable
 {
     private readonly DatasetsViewModel _datasets;
     private readonly INotificationService _notifications;
@@ -41,6 +41,9 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
     private readonly List<TrackedExchangeSet> _tracked = new();
     private readonly SchemeAdministratorStore? _schemeAdministrators;
     private readonly ProtectedDataKeyring? _protectedData;
+    private readonly InstalledPermitStore? _permits;
+    private readonly ProtectedDataGuide? _guide;
+    private readonly TimeProvider _time;
     private CancellationTokenSource? _reverifyDebounce;
     private bool _subscribed;
     private bool _disposed;
@@ -53,7 +56,10 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         Caching.IS57CatalogCache? s57CatalogCache,
         int? maxConcurrentLoads = null,
         SchemeAdministratorStore? schemeAdministrators = null,
-        ProtectedDataKeyring? protectedData = null)
+        ProtectedDataKeyring? protectedData = null,
+        InstalledPermitStore? permits = null,
+        ProtectedDataGuide? guide = null,
+        TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(datasets);
         ArgumentNullException.ThrowIfNull(notifications);
@@ -64,6 +70,10 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         _s57CatalogCache = s57CatalogCache;
         _schemeAdministrators = schemeAdministrators;
         _protectedData = protectedData;
+        _permits = permits;
+        _guide = guide;
+        _time = time ?? TimeProvider.System;
+        SubscribeToProtectedData();
         if (_schemeAdministrators is not null)
             _schemeAdministrators.Changed += OnSchemeAdministratorsChanged;
         _maxConcurrentLoads = maxConcurrentLoads switch
@@ -125,6 +135,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         EnsureCollectionSubscription();
+        ForgetUnopened(folderOrZipPath);
 
         // An S-57 / S-63 exchange set (CATALOG.031) is structurally different
         // from an S-100 one (CATALOG.XML) and is directory-rooted, so it has its
@@ -247,14 +258,16 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
             }
 
             var catalogue = exchangeSet.Catalogue;
-            var (assetSource, keys, verifier) = await OpenContentAsync(
+            var (assetSource, protectedSet, verifier) = await OpenContentAsync(
                 exchangeSet.Source, string.Empty, catalogue, folderOrZipPath, cancellationToken).ConfigureAwait(true);
-            var protectedSource = assetSource as ProtectedAssetSource;
             var tracked = new TrackedExchangeSet(
                 folderOrZipPath,
                 assetSource,
                 owner: exchangeSet,
-                verifier);
+                verifier)
+            {
+                Protected = protectedSet,
+            };
             _tracked.Add(tracked);
             // From this point on, lifetime ownership transfers to the tracked
             // entry — do not dispose `exchangeSet` / `source` directly below.
@@ -310,7 +323,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
 
                 // A protected dataset no permit opens is left out; one
                 // notification per reason follows the loop.
-                if (metadata.DataProtection && keys?.WhyClosed(relativePath) is { } problem)
+                if (metadata.DataProtection && protectedSet?.Source.ProblemOf(relativePath) is { } problem)
                 {
                     SkipProtected(problem);
                     continue;
@@ -334,6 +347,8 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 void SkipProtected(ProtectedDataProblem reason)
                 {
                     protectedSkips[reason] = protectedSkips.GetValueOrDefault(reason) + 1;
+                    if (protectedSet is not null)
+                        protectedSet.LeftOut[relativePath] = (reason, relativePath);
                     skipped++;
                     progress?.Report(new ExchangeSetProgress(
                         folderOrZipPath, plan.Count, completedLoads + skipped, skipped, relativePath));
@@ -379,10 +394,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
             foreach (var (reason, count) in protectedSkips)
             {
                 var protectedMsg = Strings.Status_ExchangeSetProtectedSkipped.Format(count, NotificationFormat.ShortenPath(folderOrZipPath), ProtectedDataProblems.Describe(reason));
-                _notifications.Create(Strings.Toast_Warning)
-                    .WithSeverity(NotificationSeverity.Warning)
-                    .WithContent(protectedMsg)
-                    .Show();
+                NotifyClosed(reason, protectedMsg);
                 skipMessages.Add(protectedMsg);
             }
 
@@ -414,14 +426,16 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
 
             // A wrong system ID shows only once a dataset is decrypted. Those
             // datasets have nothing to show, so they leave the list again.
-            if (protectedSource is { Problems.Count: > 0 })
+            if (protectedSet?.Source is { Problems.Count: > 0 } protectedSource)
             {
-                var failed = tracked.Entries.Where(e =>
-                    (e.RelativePath is { } path && protectedSource.Problems.ContainsKey(path))
-                    || (!e.IsLoaded && e.UpdateRelativePaths.Any(protectedSource.Problems.ContainsKey))).ToArray();
+                var closed = ClosedIn(protectedSet, tracked.Entries).Where(c => c.Entry is not null).ToArray();
+                foreach (var (entry, path, problem) in closed)
+                    protectedSet.LeftOut[entry!.RelativePath!] = (problem, path);
+                var failed = closed.Select(c => c.Entry!).ToArray();
                 dispatched -= failed.Length;
                 skipped += failed.Length;
-                skipMessages.AddRange(protectedSource.Problems.Values.Distinct().Select(p => ProtectedFailedMessage(folderOrZipPath, p)));
+                skipMessages.AddRange(protectedSource.Problems.DistinctBy(p => p.Value).Select(p => ProtectedFailedMessage(
+                    folderOrZipPath, protectedSource.Keys.Describe(p.Value, protectedSource.CataloguePathOf(p.Key) ?? p.Key))));
                 if (failed.Length == tracked.Entries.Count)
                     tracked.IsRegistering = true; // the code below releases the set
                 CloseEntries(failed);
@@ -478,9 +492,13 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 }
                 tracked.Owner.Dispose();
                 _tracked.Remove(tracked);
+                if (protectedSet is not null)
+                    RememberUnopened(protectedSet);
             }
             else
             {
+                await SettleProtectionAsync(tracked).ConfigureAwait(true);
+
                 // Fire-and-forget: verify exchange set signatures in the
                 // background. The result is surfaced as a non-blocking badge
                 // on the header — we never refuse to load unsigned data.
@@ -1173,6 +1191,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         var entries = result.OfType<DatasetEntry>().ToArray();
         if (tracked.Header is { } header)
             header.LoadedCount = LoadedCountOf(header);
+        await SettleProtectionAsync(tracked).ConfigureAwait(true);
 
         if (defer && _lazyCoordinator is not null)
         {
@@ -1191,6 +1210,9 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
 
             using var gate = new SemaphoreSlim(_maxConcurrentLoads);
             await Task.WhenAll(toLoad.Select(e => LoadEntryAsync(e, gate))).ConfigureAwait(true);
+            // Reading a dataset can show what its permit doesn't, such as a wrong system ID.
+            if (tracked.Header is { } loadedHeader)
+                UpdateProtection(loadedHeader);
         }
 
         return entries;
@@ -1233,6 +1255,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         var source = OpenSource(root);
         IAssetSource content = source;
         IDisposable owner = source;
+        ProtectedSet? protectedSet = null;
         Func<CancellationToken, Task<ExchangeSetVerificationResult>>? verifier = null;
         string? producer = null;
         string? issueDate = null;
@@ -1249,7 +1272,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 // S-100 Part 17 S100_ROOT layout.
                 var folder = CatalogueFolder(catalogue);
                 var parsed = exchangeSet.Catalogue;
-                (content, _, verifier) = await OpenContentAsync(source, folder, parsed, root, cancellationToken).ConfigureAwait(true);
+                (content, protectedSet, verifier) = await OpenContentAsync(source, folder, parsed, root, cancellationToken).ConfigureAwait(true);
                 producer = parsed.Contact?.Organization;
                 issueDate = ResolveLatestIssueDate(parsed.DatasetDiscoveryMetadata);
             }
@@ -1266,7 +1289,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
             verifier = ct => S57ExchangeSetVerification.VerifyAsync(s57Root, ct);
         }
 
-        var tracked = new TrackedExchangeSet(root, content, owner, verifier);
+        var tracked = new TrackedExchangeSet(root, content, owner, verifier) { Protected = protectedSet };
         _tracked.Add(tracked);
         tracked.Header = _datasets.RegisterExchangeSetHeader(
             tracked.Source,
@@ -1291,7 +1314,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
     /// <param name="catalogue">The parsed catalogue.</param>
     /// <param name="path">The exchange set's path, for messages.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
-    private async Task<(IAssetSource Content, ProtectedDataKeys? Keys, Func<CancellationToken, Task<ExchangeSetVerificationResult>> Verifier)> OpenContentAsync(
+    private async Task<(IAssetSource Content, ProtectedSet? Protected, Func<CancellationToken, Task<ExchangeSetVerificationResult>> Verifier)> OpenContentAsync(
         IAssetSource stored, string folder, ExchangeCatalogue catalogue, string path, CancellationToken cancellationToken)
     {
         var exchangeSet = folder.Length == 0 ? stored : new SubfolderAssetSource(stored, folder);
@@ -1301,19 +1324,18 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         }
 
         var keys = await _protectedData.ReadKeysAsync(exchangeSet, catalogue, cancellationToken).ConfigureAwait(true);
-        var content = new ProtectedAssetSource(stored, folder, exchangeSet, catalogue, keys, problem =>
-            _notifications.Create(Strings.Toast_Warning)
-                .WithSeverity(NotificationSeverity.Warning)
-                .WithContent(ProtectedFailedMessage(path, problem))
-                .Show());
-        return (content, keys, ct => new ExchangeSetVerifier(new Part15SignatureContentResolver(keys.Provider))
+        var content = new ProtectedAssetSource(stored, folder, exchangeSet, catalogue, keys, (problem, reason) =>
+            NotifyClosed(problem, ProtectedFailedMessage(path, reason)));
+        FollowProblems(content);
+        // The keys are asked for each time: Open again can replace them.
+        return (content, new ProtectedSet(path, folder, catalogue, content), ct => new ExchangeSetVerifier(new Part15SignatureContentResolver(content.Keys.Provider))
             .VerifyAsync(exchangeSet, catalogue, TrustAnchors(), ct));
     }
 
-    private static string ProtectedFailedMessage(string path, ProtectedDataProblem problem) =>
+    private static string ProtectedFailedMessage(string path, string reason) =>
         string.Format(
             CultureInfo.CurrentCulture, Strings.Status_ExchangeSetProtectedFailed,
-            NotificationFormat.ShortenPath(path), ProtectedDataProblems.Describe(problem));
+            NotificationFormat.ShortenPath(path), reason);
 
     /// <summary>The folder part of a catalogue path, with a trailing <c>/</c>, or empty.</summary>
     private static string CatalogueFolder(string cataloguePath)
@@ -1457,9 +1479,15 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 }
             }
 
-            if (tracked.Entries.Count == 0)
+            if (tracked.Entries.Count > 0)
+            {
+                if (tracked is { Protected: not null, Header: { } open })
+                    UpdateProtection(open);
+            }
+            else
             {
                 _tracked.RemoveAt(i);
+                tracked.Protected?.Withdraw();
                 if (tracked.Header is { } header)
                 {
                     // A Library source's header outlives its other sets (#809).
@@ -1469,6 +1497,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                     {
                         header.LoadedCount = LoadedCountOf(header);
                         UpdateHeaderSignature(header);
+                        UpdateProtection(header);
                     }
                 }
                 tracked.Owner.Dispose();
@@ -1641,6 +1670,7 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         if (_schemeAdministrators is not null)
             _schemeAdministrators.Changed -= OnSchemeAdministratorsChanged;
         _reverifyDebounce?.Cancel();
+        UnsubscribeFromProtectedData();
 
         if (_subscribed)
         {
@@ -1704,6 +1734,9 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
         /// <summary>Produces the integrity/signature verification result for the
         /// header badge, or <c>null</c> when verification is not applicable.</summary>
         public Func<CancellationToken, Task<ExchangeSetVerificationResult>>? Verifier { get; }
+
+        /// <summary>The set's protected datasets, or <see langword="null"/> when it has none.</summary>
+        public ProtectedSet? Protected { get; init; }
 
         public List<DatasetEntry> Entries { get; } = new();
         public ExchangeSetHeader? Header { get; set; }

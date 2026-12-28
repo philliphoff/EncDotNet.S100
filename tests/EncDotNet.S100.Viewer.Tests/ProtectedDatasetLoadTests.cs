@@ -8,7 +8,6 @@ using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.TestSupport;
-using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.ProtectedData;
 using EncDotNet.S100.Viewer.Services.Secrets;
@@ -97,7 +96,7 @@ public sealed class ProtectedDatasetLoadTests : IDisposable
         var entry = Assert.Single(_datasets.Entries);
         Assert.Equal("S-102", entry.ProductSpec);
         Assert.True(entry.IsLoaded);
-        Assert.Contains(Strings.ProtectedData_WrongKey, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+        Assert.Contains("The permit's key doesn't open this data.", Assert.Single(result.SkipMessages), StringComparison.Ordinal);
     }
 
     private ExchangeSetService Service(string name, out string folder)

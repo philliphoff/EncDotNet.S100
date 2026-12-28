@@ -80,7 +80,8 @@ description: |
   roots), `InstalledPermitStore` (re-authenticates on each use as of `AddedAt`)
   and `ProtectedAssetSource`, wired in `ExchangeSetService.OpenContentAsync`.
   UI: `ViewModels/Keys/ProtectedDataTabViewModel`; decisions in
-  `docs/design/protected-data-ux.md`. Expiry notifications aren't built (#518).
+  `docs/design/protected-data-ux.md`. Notices, *Open again* and the inspector's
+  Protection line: `ExchangeSetService.ProtectedData.cs`, `ProtectedDataGuide`.
 - **Off disk:** `IAssetSource.IsDecrypted` marks what a source decrypts;
   `DatasetPipelineFactory` then drops the shared instruction cache and calls
   `DatasetPersistence.KeepInMemory`, which makes `MapsuiDatasetRenderer` store no
