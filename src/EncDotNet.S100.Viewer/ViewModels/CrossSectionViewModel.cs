@@ -393,7 +393,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         ShowTooltip(evaluation);
         Others = OtherStretches(evaluation, widest);
         IsPredicted = evaluation.IsPredicted;
-        Notes = BuildNotes(section, evaluation, unit);
+        Notes = BuildNotes(section, evaluation, current.Unread, unit);
         GoToDataText = _service.NearestDataTime is { } nearest
             ? string.Format(CultureInfo.CurrentCulture, Strings.CrossSection_GoToTimeFormat, TimeFormatting.Format(nearest, TimeFormat))
             : null;
@@ -478,9 +478,12 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         return lines;
     }
 
-    private IReadOnlyList<string> BuildNotes(CrossSection section, CrossSectionEvaluation evaluation, DepthUnit unit)
+    private IReadOnlyList<string> BuildNotes(CrossSection section, CrossSectionEvaluation evaluation, IReadOnlyList<string> unread, DepthUnit unit)
     {
         var notes = new List<string>();
+        if (unread.Count > 0)
+            notes.Add(Strings.CrossSection_NoteNotRead.Format(unread.Count));
+
         var isDepthless = section.Samples.All(s => s.Depth is null or { Kind: ChartedDepthKind.Sounding });
         if (isDepthless)
             notes.Add(Strings.CrossSection_NoteNoDepthAtAll);

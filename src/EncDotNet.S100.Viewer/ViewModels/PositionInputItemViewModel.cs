@@ -173,6 +173,7 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
     private static string FormatState(PositionInputState state) => state switch
     {
         PositionInputState.Off => Strings.PositionInputs_State_Off,
+        PositionInputState.Held => Strings.InputSet_State_Held,
         PositionInputState.Inactive => Strings.PositionInputs_State_Inactive,
         PositionInputState.Standby => Strings.PositionInputs_State_Standby,
         PositionInputState.Connecting => Strings.PositionInputs_State_Connecting,

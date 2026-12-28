@@ -1,6 +1,8 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Mcp.Tools.Watch;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.McpTools.Groups;
@@ -14,10 +16,12 @@ public sealed class WatchMcpToolsTests : IAsyncDisposable
     private readonly WatchRig _rig = new();
     private readonly ViewerShoreWatch _watch;
 
-    public WatchMcpToolsTests()
+    public WatchMcpToolsTests() => _watch = Watch(new EmptyCatalog());
+
+    private ViewerShoreWatch Watch(IDatasetCatalog catalog)
     {
-        var features = new ChartWatchFeatures(new EmptyCatalog());
-        _watch = new ViewerShoreWatch(
+        var features = new ChartWatchFeatures(catalog);
+        return new ViewerShoreWatch(
             new ViewerShoreWatchServices
             {
                 Areas = _rig.Areas,
@@ -57,6 +61,25 @@ public sealed class WatchMcpToolsTests : IAsyncDisposable
 
         var entry = Assert.Single(_rig.Areas.Current.Entries);
         Assert.Equal((result.Area.Id, "Elliott Bay", WatchLimitsPreset.Harbour), (entry.Area.Id, entry.Area.Name, entry.Area.Limits.Preset));
+    }
+
+    [Fact]
+    public async Task Add_watch_area_reads_the_charts_in_it_and_names_those_it_cannot()
+    {
+        GeoPosition[] ring = [new(47.5, -122.5), new(47.5, -122.4), new(47.6, -122.4)];
+        var catalog = new LazyDatasetCatalog([Chart("US5IN", -122.5), Chart("US5BAD", -122.45), Chart("US5FAR", -100)], unreadable: ["US5BAD"]);
+
+        var result = Value(await new AddWatchAreaTool(Watch(catalog)).InvokeAsync(null, null, null, ring, null, null, TestContext.Current.CancellationToken));
+
+        Assert.Equal(["US5IN"], catalog.Datasets.Select(d => d.Id.Value));
+        Assert.Equal(["US5BAD"], result.DatasetsNotRead?.Names);
+
+        static LoadedDataset Chart(string id, double west) => new(
+            new DatasetId(id),
+            new SpecRef("S-101", new SpecVersion(2, 0, 0)),
+            new EncDotNet.S100.Pipelines.BoundingBox(47.5, west, 47.6, west + 0.1),
+            null,
+            new S101DatasetData(S101AreaSynth.Cell([S101AreaSynth.DataCoverage(S101AreaSynth.Box(47.5, west, 47.6, west + 0.1))])));
     }
 
     [Fact]

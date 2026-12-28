@@ -34,6 +34,9 @@ internal sealed record CrossSectionSnapshot(
     MapViewId? ActiveMap,
     IReadOnlyList<string> DepthSpecs)
 {
+    /// <summary>The names of the datasets on the line that are open and couldn't be read, so the section doesn't show them.</summary>
+    public IReadOnlyList<string> Unread { get; init; } = [];
+
     /// <summary>The evaluation at a map's time, or the active map's for one that isn't known yet.</summary>
     public CrossSectionEvaluation For(MapViewId map) => ByMap.GetValueOrDefault(map, Active);
 }
@@ -63,6 +66,8 @@ internal sealed class CrossSectionService : IDisposable
 
     private (GeoPosition A, GeoPosition B)? _line;
     private CrossSection? _built; // for _line and the loaded datasets
+    private IReadOnlyList<string> _unread = []; // on _line, when _built was
+    private int? _reading; // the version whose charts are being read
     private CancellationTokenSource _cancel = new();
     private TaskCompletionSource? _idle;
     private int _version;
@@ -208,7 +213,13 @@ internal sealed class CrossSectionService : IDisposable
         Invalidate();
     }
 
-    private void OnCatalogChanged(object? sender, DatasetCatalogChangedEventArgs e) => _post(OnDatasetsChanged);
+    private void OnCatalogChanged(object? sender, DatasetCatalogChangedEventArgs e) => _post(() =>
+    {
+        // The charts being read for the line arrive one by one. The section
+        // takes them all when they are in, rather than starting again for each.
+        if (e.Kind == DatasetCatalogChangeKind.UnreadChanged || _reading != _version)
+            OnDatasetsChanged();
+    });
 
     private void OnSourcesChanged(object? sender, EventArgs e) => _post(OnDatasetsChanged);
 
@@ -286,13 +297,15 @@ internal sealed class CrossSectionService : IDisposable
             _version,
             line,
             _built,
-            _catalog.Datasets,
+            _unread,
             NeedFor(line.A, line.B),
             active,
             _times.Views.All.ToDictionary(v => v.Id, v => _times.CurrentOf(v.Id)),
             DayOf(active),
             _times.ActiveMap,
             _cancel.Token);
+        if (job.Section is null)
+            _reading = job.Version;
         _ = Task.Run(async () =>
         {
             CrossSectionSnapshot? snapshot = null;
@@ -301,7 +314,9 @@ internal sealed class CrossSectionService : IDisposable
             {
                 if (HoldHook is { } hold)
                     await hold(job.Token).ConfigureAwait(false);
-                snapshot = Compute(job);
+                if (job.Section is null)
+                    job = job with { Unread = await ReadLineAsync(job).ConfigureAwait(false) };
+                snapshot = Compute(job, _catalog.Datasets);
             }
             catch (OperationCanceledException)
             {
@@ -328,6 +343,7 @@ internal sealed class CrossSectionService : IDisposable
             Error = error;
             Current = snapshot;
             _built = snapshot?.Section;
+            _unread = snapshot?.Unread ?? [];
             IsStale = false;
         }
 
@@ -345,16 +361,36 @@ internal sealed class CrossSectionService : IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private CrossSectionSnapshot Compute(Job job)
+    // Reads the charts on the line that no map has shown yet, and returns those it couldn't.
+    private async Task<IReadOnlyList<string>> ReadLineAsync(Job job)
+    {
+        try
+        {
+            var reader = new CatalogAreaReader(_catalog);
+            await reader.ReadWithStationsAsync(RouteReadArea.Along(job.Line.A, job.Line.B), _sources, job.Token).ConfigureAwait(false);
+            return reader.Unread;
+        }
+        finally
+        {
+            // Behind the changes the reading made, and before the datasets are taken.
+            _post(() =>
+            {
+                if (_reading == job.Version)
+                    _reading = null;
+            });
+        }
+    }
+
+    private CrossSectionSnapshot Compute(Job job, IReadOnlyList<LoadedDataset> datasets)
     {
         job.Token.ThrowIfCancellationRequested();
-        var section = job.Section ?? CrossSection.Build(job.Line.A, job.Line.B, _sources.Get(job.Datasets), job.Token);
+        var section = job.Section ?? CrossSection.Build(job.Line.A, job.Line.B, _sources.Get(datasets), job.Token);
         var byTime = new Dictionary<DateTimeOffset, CrossSectionEvaluation>();
         var active = At(job.ActiveTime);
         var byMap = job.MapTimes.ToDictionary(m => m.Key, m => At(m.Value));
         job.Token.ThrowIfCancellationRequested();
         var (high, low) = Tides(section, job.Day);
-        return new CrossSectionSnapshot(section, job.Need, active, byMap, high, low, job.Day, job.ActiveMap, DepthSpecs(section, job.Datasets));
+        return new CrossSectionSnapshot(section, job.Need, active, byMap, high, low, job.Day, job.ActiveMap, DepthSpecs(section, datasets)) { Unread = job.Unread };
 
         CrossSectionEvaluation At(DateTimeOffset time)
         {
@@ -417,7 +453,7 @@ internal sealed class CrossSectionService : IDisposable
         int Version,
         (GeoPosition A, GeoPosition B) Line,
         CrossSection? Section,
-        IReadOnlyList<LoadedDataset> Datasets,
+        IReadOnlyList<string> Unread,
         CrossSectionNeed Need,
         DateTimeOffset ActiveTime,
         IReadOnlyDictionary<MapViewId, DateTimeOffset> MapTimes,

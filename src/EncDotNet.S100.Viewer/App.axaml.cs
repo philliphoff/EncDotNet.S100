@@ -697,6 +697,7 @@ public partial class App : Application
                 EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.DefaultSaveInterval,
                 () => ownShipFollower.RestoringRouteId);
 
+            var inputSets = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.InputSets.InputSetService>();
             desktop.ShutdownRequested += (_, _) =>
             {
                 // Flush any pending debounced route save so the last edit is
@@ -711,6 +712,9 @@ public partial class App : Application
                 ownShipState.Dispose();
                 _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.FleetState>()?.Dispose();
                 ownShipCoordinator.Dispose();
+
+                // First, so that the user's inputs aren't connected again on the way out.
+                inputSets.Dispose();
                 positionInputs.Dispose();
                 aisInputs.Dispose();
                 nmeaLineHub.Dispose();
@@ -1843,7 +1847,7 @@ public partial class App : Application
             // still gets its cells (#1730) while sharing the central settle timer.
             var viewports = sp.GetRequiredService<
                 EncDotNet.S100.Viewer.Services.ISettledMapViewportSet>();
-            return new EncDotNet.S100.Viewer.Services.LazyLoading.ExchangeSetLazyLoadCoordinator(
+            var coordinator = new EncDotNet.S100.Viewer.Services.LazyLoading.ExchangeSetLazyLoadCoordinator(
                 viewports,
                 (entry, ct) => datasets.RequestLoadAsync(entry, ct),
                 loader.UnloadEntry,
@@ -1859,6 +1863,9 @@ public partial class App : Application
                 unloadMany: loader.UnloadEntries,
                 planners: sp.GetRequiredService<EncDotNet.S100.Rendering.Engine.Prediction.DemandPlannerSet>(),
                 options: null);
+            // A route check asks the catalog for the charts on the route, which no map may have shown.
+            sp.GetRequiredService<ViewerDatasetCatalog>().AttachAreaReader(coordinator);
+            return coordinator;
         });
 
         // Own-ship dynamic source. The steerable driver dead-reckons own
@@ -2039,6 +2046,7 @@ public partial class App : Application
         // Shore watch (#2043): watch areas, their drawing and the Watch panel.
         EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.AddWatch(services);
         EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.AddSonar(services);
+        EncDotNet.S100.Viewer.Services.InputSets.InputSetsServiceCollectionExtensions.AddInputSets(services);
         EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
             .AddVesselPortrayalAndRouteTraffic(services);
 

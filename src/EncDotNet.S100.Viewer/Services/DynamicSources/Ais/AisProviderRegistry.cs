@@ -94,7 +94,8 @@ internal sealed class AisProviderRegistry
     /// aggregated AIS source, if any.
     /// </summary>
     /// <param name="providerId">The provider identifier.</param>
-    public async ValueTask<bool> UnregisterProviderAsync(string providerId)
+    /// <param name="forget">Whether the vessels it reported leave the map at once.</param>
+    public async ValueTask<bool> UnregisterProviderAsync(string providerId, bool forget)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         AggregatedAisFeatureSource? attached;
@@ -107,7 +108,7 @@ internal sealed class AisProviderRegistry
 
         if (attached is not null)
         {
-            await attached.RemoveProviderAsync(providerId).ConfigureAwait(false);
+            await attached.RemoveProviderAsync(providerId, forget).ConfigureAwait(false);
         }
 
         if (removed)
@@ -116,6 +117,18 @@ internal sealed class AisProviderRegistry
         }
 
         return removed;
+    }
+
+    /// <summary>Takes every vessel off the loaded map layer; one comes back with its next report.</summary>
+    public void ForgetVessels()
+    {
+        AggregatedAisFeatureSource? attached;
+        lock (_gate)
+        {
+            attached = _attached;
+        }
+
+        attached?.ForgetVessels();
     }
 
     /// <summary>
@@ -159,7 +172,7 @@ internal sealed class AisProviderRegistry
 
             if (unregistered)
             {
-                _ = aggregate.RemoveProviderAsync(entry.ProviderId).AsTask();
+                _ = aggregate.RemoveProviderAsync(entry.ProviderId, forget: false).AsTask();
             }
         }
     }

@@ -145,7 +145,22 @@ internal abstract class PassageCheckToolBase : RouteToolBase
     /// Waits for the scheduled recompute, then hops onto the UI thread so the
     /// result (posted there) has landed before the state is read.
     /// </summary>
+    /// <remarks>
+    /// Reading the charts on a long route can take longer than
+    /// <see cref="WaitTimeout"/>: the state then says the check is computing.
+    /// </remarks>
     protected async Task SettleAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SettleCoreAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+        }
+    }
+
+    private async Task SettleCoreAsync(CancellationToken cancellationToken)
     {
         for (var i = 0; i < 4; i++)
         {

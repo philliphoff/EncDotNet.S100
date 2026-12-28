@@ -1,6 +1,9 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Geometry;
+using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Datasets.Pipelines.Watch;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -41,6 +44,27 @@ internal sealed class ChartWatchFeatures
             }
         }
     }
+
+    /// <summary>
+    /// Reads the charts in an area that no map has shown yet, so
+    /// <see cref="Current"/> has their watch features.
+    /// </summary>
+    /// <param name="extent">The area's bounds.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The charts there that couldn't be read, or <see langword="null"/>.</returns>
+    public async Task<UnreadDatasets?> ReadAsync(BoundingBox extent, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(extent);
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadAsync(
+            [new GeoBoundingBox(extent.SouthLatitude, extent.WestLongitude, extent.NorthLatitude, extent.EastLongitude).Expand(CatalogAreaReader.MarginMeters)],
+            CatalogAreaReader.ChartProducts,
+            cancellationToken).ConfigureAwait(false);
+        return UnreadDatasets.From(reader.Unread);
+    }
+
+    /// <summary>The charts the host has open and hasn't read, or <see langword="null"/>.</summary>
+    public UnreadDatasets? Unread => UnreadDatasets.From(_catalog.ListUnread(CatalogAreaReader.ChartProducts));
 
     /// <summary>The limits a new area starts at, from the charted water it covers.</summary>
     /// <param name="area">The new area.</param>

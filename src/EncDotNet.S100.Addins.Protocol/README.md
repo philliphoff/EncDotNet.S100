@@ -46,7 +46,8 @@ calls them, to read what the host knows. An add-in lists the ones it reads in
 - **`encdotnet.s100.host.v1.HostEnvironment`** (`Protos/host/v1/environment.proto`,
   host service `"host.environment.v1"`): `SampleDepth` returns every depth
   at up to 1,000 points, each with its source, datum and uncertainty, and
-  with a time, the water level on it.
+  with a time, the water level on it. `datasets_not_read` names the charts it
+  needed and couldn't read.
 - **`encdotnet.s100.host.v1.View`** (`Protos/host/v1/view.proto`, host
   service `"host.view.v1"`): `Get` and `Watch` for the area, scale and time
   each map shows, the active map and the palette.
@@ -68,7 +69,8 @@ calls them, to read what the host knows. An add-in lists the ones it reads in
 - **`encdotnet.s100.host.v1.HostEnvironment`** (`Protos/host/v1/environment.proto`,
   host service `"host.environment.v1"`): `SampleDepth` returns every depth
   at up to 1,000 points, each with its source, datum and uncertainty, and
-  with a time, the water level on it.
+  with a time, the water level on it. `datasets_not_read` names the charts it
+  needed and couldn't read.
 - **`encdotnet.s100.host.v1.View`** (`Protos/host/v1/view.proto`, host
   service `"host.view.v1"`): `Get` and `Watch` for the area, scale and time
   each map shows, the active map and the palette.

@@ -373,6 +373,7 @@ leg's limits with one half-width.
 | `route_check.land_in_corridor` | Check | Land reaches inside the cross-track limits, but the track doesn't cross it |
 | `route_check.drying_in_corridor` | Check | The same for drying ground |
 | `data.outside_chart_coverage` | Check | The track leaves the `DataCoverage` of every loaded cell |
+| `data.datasets_not_read` | Check | The host has datasets on the route open that it couldn't read (`RouteCheckSettings.UnreadDatasets`) |
 | `route_check.danger_in_corridor` | MustReview | A wreck, obstruction or rock inside the limits is shallower than the threshold, or of unknown depth |
 | `route_check.danger_near_route` | Check | The same within the near band (`RouteCheckSettings.NearbyDistance`, default 0,1 NM) beyond the limits |
 | `route_check.aid_to_navigation` | Check | An aid to navigation whose portrayal raises `NavHazard`, inside the limits (Info in the near band) |
@@ -813,6 +814,13 @@ base tiles (water level is applied as a post-assembly overlay);
 multi-stop legs in parallel across cores, reusing each stop's approach across
 adjacent legs while preserving deterministic leg order and earliest-leg failure
 reporting.
+
+A host that reads charts on request sets `RoutePlanRequest.ReadArea` to the boxes
+it has read. The planner doesn't search outside them. When it needs to, it stops
+and returns the boxes in `RoutePlanResult.AreaToRead`, with no plan and no
+failure: read them, add them to `ReadArea` and plan again. The route is then the
+one that planning over every chart gives. `RouteRepairRequest.ReadArea` and
+`RouteRepairResult.AreaToRead` work the same way.
 
 Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
 default `1`, max `3`) to request topologically distinct alternative corridors

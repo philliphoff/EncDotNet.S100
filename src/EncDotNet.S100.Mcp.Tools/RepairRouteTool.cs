@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Mcp.Tools;
 
@@ -83,7 +84,12 @@ public sealed record RepairRouteResult(
     [property: Description("The check's summary; null with check: false.")] PlanRouteCheck? Check,
     [property: Description("With routeName, the id of the route created in SoundCharts.")] string? RouteId,
     [property: Description("What the repair is and isn't.")] string Caveat,
-    [property: Description("The water-level field applied during repair when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null);
+    [property: Description("The water-level field applied during repair when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null)
+{
+    /// <summary>The datasets along the route and its repairs that weren't read, so what they chart isn't repaired; <c>null</c> when there are none.</summary>
+    [Description("Datasets along the route and its repairs that the host has open but couldn't read, so what they chart isn't repaired; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// <c>repair_route</c> (#1984): surgically repairs an existing route (polyline or host route)
@@ -216,17 +222,7 @@ public sealed class RepairRouteTool
         var berthDepth = vessel.DraftMeters is null ? minimum : Math.Min(minimum, keel);
         double? safetyHeight = vessel.AirDraftMeters is { } air ? air + (vessel.RequiredAirGapMeters ?? 0) : null;
 
-        var datasets = _catalog.Datasets;
-        var sources = _sources.Get(datasets);
         var at = resolvedDeparture ?? _time.GetUtcNow();
-        IWaterLevelField? waterLevelField = null;
-        if (request.UseWaterLevel && sources.WaterLevel is { } waterLevelSource)
-        {
-            resolvedDeparture ??= at;
-            waterLevelField = RoutePlanningHelpers.BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
-        }
-
-        var (areas, lines, directedLanes) = RoutePlanningHelpers.ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
         var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : RoutePlanningHelpers.ParseAvoid(request.Avoid);
         var areaKindsOff = limits.AreaKindsOff is { } off
@@ -242,18 +238,52 @@ public sealed class RepairRouteTool
             ComfortMeters = limits.ComfortMeters ?? RoutePlanRequest.DefaultComfortMeters,
             BerthRadiusMeters = limits.BerthRadiusMeters ?? RoutePlanRequest.DefaultBerthRadiusMeters,
             CellMeters = limits.CellMeters,
-            PreferredAreas = areas,
-            PreferredLines = lines,
-            DirectedLanes = directedLanes,
             At = at,
             AreaKindsOff = areaKindsOff,
             Avoid = avoid,
-            WaterLevel = waterLevelField,
             AvoidZones = avoidZones,
         };
 
         var initialDistanceMeters = TotalRhumbDistanceMeters(positions);
-        var repaired = await Task.Run(() => RoutePlanner.Repair(sources, repairRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+        // The route's own charts, then the box of each repair the planner asks
+        // for: the host may not have read them yet.
+        var searched = new RouteSearchArea(_catalog, _sources);
+        await searched.AddAsync(
+            [.. RouteReadArea.Of([new PassageLeg { Points = positions }]).Select(b => new BoundingBox(b.SouthLatitude, b.WestLongitude, b.NorthLatitude, b.EastLongitude))],
+            cancellationToken).ConfigureAwait(false);
+        IWaterLevelField? waterLevelField;
+        RouteRepairResult repaired;
+        while (true)
+        {
+            var datasets = _catalog.Datasets;
+            (repaired, waterLevelField) = await Task.Run(
+                () =>
+                {
+                    var sources = _sources.Get(datasets);
+                    var (areas, lines, directedLanes) = RoutePlanningHelpers.ChartWater(datasets, request.Prefer ?? [], searched);
+                    var field = request.UseWaterLevel && sources.WaterLevel is { } level
+                        ? RoutePlanningHelpers.BuildWaterLevelField(level, positions, vessel.SpeedKnots, at)
+                        : null;
+                    var result = RoutePlanner.Repair(
+                        sources,
+                        repairRequest with { PreferredAreas = areas, PreferredLines = lines, DirectedLanes = directedLanes, WaterLevel = field, ReadArea = searched.Boxes },
+                        cancellationToken);
+                    return (result, field);
+                },
+                cancellationToken).ConfigureAwait(false);
+            if (repaired.AreaToRead.Count == 0)
+            {
+                break;
+            }
+
+            await searched.AddAsync(repaired.AreaToRead, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (waterLevelField is not null)
+        {
+            resolvedDeparture ??= at;
+        }
 
         var initialNm = RoutePlanningHelpers.Nm(initialDistanceMeters);
         var repairedNm = RoutePlanningHelpers.Nm(repaired.DistanceMeters);
@@ -297,7 +327,8 @@ public sealed class RepairRouteTool
             check,
             createdRouteId,
             caveat,
-            waterLevelSummary));
+            waterLevelSummary)
+        { DatasetsNotRead = searched.Unread });
     }
 
     private ToolError? ValidateCommon(RepairRouteRequest request)

@@ -7,6 +7,7 @@ using EncDotNet.S100.Addins.Sonar;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Addins;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Sonar;
 
@@ -85,6 +86,12 @@ internal sealed class SonarInputsViewModel : ViewModelBase, IDisposable
 
     /// <summary>The sonars, the simulator first.</summary>
     public ObservableCollection<SonarInputRow> Items { get; } = [];
+
+    /// <summary>What an applied input set does to these inputs, or <see langword="null"/>.</summary>
+    public string? InputSetBanner => InputSetText.SonarBanner(_state.AppliedSet, _state.Current.Inputs.Any(_state.IsHeld));
+
+    /// <summary>Whether there's an <see cref="InputSetBanner"/>.</summary>
+    public bool HasInputSetBanner => InputSetBanner is not null;
 
     /// <summary>Starts adding a sonar that sends ping messages.</summary>
     public ICommand AddNetworkCommand { get; }
@@ -510,6 +517,9 @@ internal sealed class SonarInputsViewModel : ViewModelBase, IDisposable
         var configuration = _state.Current;
         var statuses = _sonar.Current.Inputs;
 
+        OnPropertyChanged(nameof(InputSetBanner));
+        OnPropertyChanged(nameof(HasInputSetBanner));
+
         // Rows stay as they change, so focus and a screen reader's place do too.
         for (var i = Items.Count - 1; i >= 0; i--)
         {
@@ -536,7 +546,7 @@ internal sealed class SonarInputsViewModel : ViewModelBase, IDisposable
             }
 
             // The sonar hasn't looked since the switch was changed.
-            var status = statuses.FirstOrDefault(s => s.Input.Id == input.Id && s.Input.IsOn == input.IsOn)
+            var status = _state.IsHeld(input) ? new SonarInputStatus(input, SonarInputState.Held) : statuses.FirstOrDefault(s => s.Input.Id == input.Id && s.Input.IsOn == input.IsOn)
                 ?? new SonarInputStatus(input, !input.IsOn ? SonarInputState.Off : configuration.IsOn ? SonarInputState.Connecting : SonarInputState.Ready);
             var isThere = _addins.Find(input) is not null;
             var problem = _addins.Problem(input);

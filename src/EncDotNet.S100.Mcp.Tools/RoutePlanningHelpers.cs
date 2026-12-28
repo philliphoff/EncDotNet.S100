@@ -8,7 +8,6 @@ using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
-using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Mcp.Tools;
 
@@ -327,30 +326,23 @@ internal static class RoutePlanningHelpers
             sources);
     }
 
-    // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells round the route.
+    // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells the planner searches.
     internal static (
         IReadOnlyList<SurfacePart> Areas,
         IReadOnlyList<IReadOnlyList<GeoPosition>> Lines,
         IReadOnlyList<RouteDirectedLane> DirectedLanes) ChartWater(
         IReadOnlyList<LoadedDataset> datasets,
         IReadOnlyList<string> prefer,
-        IReadOnlyList<GeoPosition> positions)
+        RouteSearchArea area)
     {
         var types = prefer.Select(PreferredType).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
-        // The positions' box, padded as far as the planner may look.
-        const double pad = 0.5;
-        var box = new BoundingBox(
-            positions.Min(p => p.Latitude) - pad,
-            positions.Min(p => p.Longitude) - pad,
-            positions.Max(p => p.Latitude) + pad,
-            positions.Max(p => p.Longitude) + pad);
         var areas = new List<SurfacePart>();
         var lines = new List<IReadOnlyList<GeoPosition>>();
         var directedLanes = new List<RouteDirectedLane>();
         foreach (var dataset in datasets)
         {
-            if (dataset.Data is not S101DatasetData s101 || !Overlaps(dataset.Bounds, box))
+            if (dataset.Data is not S101DatasetData s101 || !area.Meets(dataset.Bounds))
             {
                 continue;
             }
@@ -418,10 +410,6 @@ internal static class RoutePlanningHelpers
     }
 
     internal static double Nm(double meters) => Math.Round(meters / 1852, 2);
-
-    private static bool Overlaps(BoundingBox a, BoundingBox b) =>
-        a.SouthLatitude <= b.NorthLatitude && a.NorthLatitude >= b.SouthLatitude
-        && a.WestLongitude <= b.EastLongitude && a.EastLongitude >= b.WestLongitude;
 
     // A cell's Fairway, DredgedArea, RecommendedTrack and directed traffic lane geometry, read once.
     // S-101 Ed 2.0.0/2.1.0 TrafficSeparationSchemeLanePart (S-57 TSSLPT) and

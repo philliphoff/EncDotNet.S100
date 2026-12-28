@@ -91,12 +91,19 @@ These checks need no draft and no mariner settings.
 | `route_check.land_in_corridor` | Check | Land reaches inside the cross-track limits, but the track doesn't cross it. |
 | `route_check.drying_in_corridor` | Check | The same, for drying ground. |
 | `data.outside_chart_coverage` | Check | The track leaves the `DataCoverage` of every loaded cell. |
+| `data.datasets_not_read` | Check | The host has datasets on the route open that it couldn't read (`RouteCheckSettings.UnreadDatasets`). |
 
 The charts are S-101 cells, S-401 inland cells and S-57 cells translated to
 S-101. Where cells overlap, only the finest cell at a place counts, so a
 coarse cell's generalised land doesn't fire where a finer cell charts water.
 Crossings of the track are exact. Ground that only reaches into the corridor
 is found at cross-sections every 10 m.
+
+SoundCharts reads the cells of a large exchange set only as the map shows them.
+A check first reads the cells along the route that haven't been read, so its
+findings don't depend on where the map has been. `data.datasets_not_read` names
+the cells that couldn't be read. Treat the water they cover as unchecked. The
+checks of the fleet's voyages do the same for the route ahead of each vessel.
 
 ## Depths and charted dangers
 

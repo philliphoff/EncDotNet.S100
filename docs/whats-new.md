@@ -19,6 +19,26 @@ month. For package versions and release assets, see
   such** in route check findings, which called them S-101. `product` in a
   `check_route` area finding's details can now be `S-57` or `S-401`. In the
   libraries, `RouteArea.ProductName` and `AreaDetails.ProductName` carry it.
+- **Check route covers the whole route in a large exchange set.** In an exchange
+  set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
+  only the cells the map had shown, so they could miss land, wrecks and shoals
+  elsewhere on the route. They now read the cells along the route first. The new
+  finding `data.datasets_not_read` names cells that couldn't be read. In the
+  libraries, see `IDatasetCatalog.ReadAreaAsync`, `RouteReadArea` and
+  `RouteCheckSettings.UnreadDatasets`. See
+  [Route checks](route-checks.md#land-drying-ground-and-coverage).
+- **More answers cover cells the map hasn't shown.** In an exchange set of more
+  than 50 cells, the cross section, the checks of the fleet's voyages and the
+  MCP tools `plan_route`, `repair_route`, `get_navigability_grid`, `sample`,
+  `sample_cross_section`, `identify_features`, `query_features`,
+  `search_features`, `nearest_features`, `list_datasets` and `add_watch_area`
+  also used only the cells the map had shown. They now read the cells they need
+  first. The cross section notes how many cells on the line couldn't be read,
+  and the tools return `datasetsNotRead`. An add-in's `SampleDepthAsync` for
+  several points now returns a `SampleDepthResponse`, with `Samples` and
+  `DatasetsNotRead`. In the libraries, see `CatalogAreaReader`,
+  `IDatasetCatalog.ListUnread` and `RoutePlanRequest.ReadArea`. See
+  [Datasets that haven't been read](mcp-server.md#datasets-that-havent-been-read).
 - **NMEA recordings replay at the times they were made.** An AIS or position
   input that is a file sends each line when it was received, from the times in
   its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.
@@ -26,6 +46,13 @@ month. For package versions and release assets, see
   `NmeaRecording` gives a recording's start, end and line times, and
   `NmeaReplayOptions` has `UseRecordedTimes` and `Start`. See
   [Replay a recording at its own times](../src/EncDotNet.S100.Nmea/README.md#replay-a-recording-at-its-own-times).
+- **Removing a live source says what happens to what it reported.**
+  `AggregatedAisFeatureSource.RemoveProviderAsync` and
+  `AggregatedPositionProvider.RemoveProviderAsync` have a required `forget`
+  parameter: `true` takes the provider's vessels, or its last fix, away at once,
+  so a recording's don't stay beside live data; `false` is what they did before.
+  `AggregatedAisFeatureSource.ForgetVessels` clears every vessel and keeps the
+  providers. See [AIS tracking](ais-tracking.md).
 - A looping recording of a single line pauses before it starts again, instead of
   repeating without a break.
 - **Moving, pausing or speeding up the clock no longer affects the network.**

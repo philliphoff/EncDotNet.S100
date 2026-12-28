@@ -177,7 +177,12 @@ public sealed record PlanRouteResult(
     [property: Description("With routeName, the id of the route created in SoundCharts.")] string? RouteId,
     [property: Description("What the plan is and isn't.")] string Caveat,
     [property: Description("The water-level field applied during planning when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null,
-    [property: Description("Topologically distinct alternative routes when alternatives > 1; omitted when only one route was requested or no distinct alternative exists.")] IReadOnlyList<PlanRouteAlternative>? Alternatives = null);
+    [property: Description("Topologically distinct alternative routes when alternatives > 1; omitted when only one route was requested or no distinct alternative exists.")] IReadOnlyList<PlanRouteAlternative>? Alternatives = null)
+{
+    /// <summary>The datasets where the planner looked that weren't read, so it took their water as uncharted; <c>null</c> when there are none.</summary>
+    [Description("Datasets where the planner looked that the host has open but couldn't read: their water counted as uncharted, or as the coarser chart there shows it. Null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>Structured bottleneck diagnostic on <see cref="NoRoutePlanned"/> when <c>reason</c> is <c>no_navigable_way</c>.</summary>
 /// <param name="Kind">What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>, <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>, <c>prohibited_area</c>, <c>avoid_zone</c>, <c>weather_or_cyclone</c>, <c>clearance_too_wide</c> or <c>mixed</c>.</param>
@@ -279,17 +284,8 @@ public sealed class PlanRouteTool
         stops.Add(request.To);
         var positions = stops.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToList();
 
-        var datasets = _catalog.Datasets;
-        var sources = _sources.Get(datasets);
         var at = request.Departure ?? _time.GetUtcNow();
         DateTimeOffset? resolvedDeparture = request.Departure;
-        IWaterLevelField? waterLevelField = null;
-        if (request.UseWaterLevel && sources.WaterLevel is { } waterLevelSource)
-        {
-            resolvedDeparture = at;
-            waterLevelField = RoutePlanningHelpers.BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
-        }
-
         RoutePlanWeather? planWeather = null;
         if (request.Weather is { } weather)
         {
@@ -297,7 +293,6 @@ public sealed class PlanRouteTool
             planWeather = RoutePlanningHelpers.BuildWeatherPlan(weather, positions, vessel.SpeedKnots, at);
         }
 
-        var (areas, lines, directedLanes) = RoutePlanningHelpers.ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
         var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : RoutePlanningHelpers.ParseAvoid(request.Avoid);
         var areaKindsOff = limits.AreaKindsOff is { } off
@@ -313,20 +308,51 @@ public sealed class PlanRouteTool
             SafetyHeightMeters = safetyHeight,
             SnapRadiusMeters = limits.SnapRadiusMeters ?? NavigableSnap.DefaultSearchRadiusMeters,
             CellMeters = limits.CellMeters,
-            PreferredAreas = areas,
-            PreferredLines = lines,
-            DirectedLanes = directedLanes,
             At = at,
             Avoid = avoid,
             AreaKindsOff = areaKindsOff,
             RepairFindings = true,
-            WaterLevel = waterLevelField,
             AvoidZones = avoidZones,
             Alternatives = request.Alternatives,
             Weather = planWeather,
         };
 
-        var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
+        // The host may not have read every chart the planner looks at. The
+        // planner says which boxes it needs, and starts over once they are read.
+        var searched = new RouteSearchArea(_catalog, _sources);
+        IWaterLevelField? waterLevelField;
+        RoutePlanResult planned;
+        while (true)
+        {
+            var datasets = _catalog.Datasets;
+            (planned, waterLevelField) = await Task.Run(
+                () =>
+                {
+                    var sources = _sources.Get(datasets);
+                    var (areas, lines, directedLanes) = RoutePlanningHelpers.ChartWater(datasets, request.Prefer ?? [], searched);
+                    var field = request.UseWaterLevel && sources.WaterLevel is { } level
+                        ? RoutePlanningHelpers.BuildWaterLevelField(level, positions, vessel.SpeedKnots, at)
+                        : null;
+                    var result = RoutePlanner.Plan(
+                        sources,
+                        planRequest with { PreferredAreas = areas, PreferredLines = lines, DirectedLanes = directedLanes, WaterLevel = field, ReadArea = searched.Boxes },
+                        cancellationToken);
+                    return (result, field);
+                },
+                cancellationToken).ConfigureAwait(false);
+            if (planned.AreaToRead.Count == 0)
+            {
+                break;
+            }
+
+            await searched.AddAsync(planned.AreaToRead, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (waterLevelField is not null)
+        {
+            resolvedDeparture = at;
+        }
+
         if (planned.Plan is not { } plan)
         {
             var failure = planned.Failure!;
@@ -335,7 +361,8 @@ public sealed class PlanRouteTool
                 failure.StopIndex,
                 failure.LegIndex,
                 failure.Message,
-                ToBlockage(failure.Blockage)));
+                ToBlockage(failure.Blockage))
+            { DatasetsNotRead = searched.Unread });
         }
 
         var primaryNm = RoutePlanningHelpers.Nm(plan.DistanceMeters);
@@ -417,7 +444,8 @@ public sealed class PlanRouteTool
             routeId,
             caveat,
             waterLevelSummary,
-            alternatives));
+            alternatives)
+        { DatasetsNotRead = searched.Unread });
     }
 
     private async Task<ToolResult<PlanRouteCheck?>> CheckPlanAsync(

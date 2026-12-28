@@ -65,7 +65,12 @@ public sealed record SearchFeaturesResult(
     [property: Description("Echoed (and floored) zero-based page index.")] int Page,
     [property: Description("Echoed (and clamped) page size.")] int PageSize,
     [property: Description("Total number of matching features across all pages.")] int TotalCount,
-    [property: Description("True if additional pages remain after the current one.")] bool HasMore);
+    [property: Description("True if additional pages remain after the current one.")] bool HasMore)
+{
+    /// <summary>Datasets where the search looks that the host has open but hasn't read, so their names weren't searched; <c>null</c> when there are none.</summary>
+    [Description("Datasets where the search looks that the host has open but hasn't read, so their names weren't searched; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// Finds vector features by name across loaded S-100 datasets.
@@ -119,7 +124,7 @@ public sealed class SearchFeaturesTool
     }
 
     /// <summary>Executes the tool.</summary>
-    public Task<ToolResult<SearchFeaturesResult>> InvokeAsync(
+    public async Task<ToolResult<SearchFeaturesResult>> InvokeAsync(
         SearchFeaturesRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -128,19 +133,27 @@ public sealed class SearchFeaturesTool
 
         if (string.IsNullOrWhiteSpace(request.Text))
         {
-            return Task.FromResult(ToolResult<SearchFeaturesResult>.Err(
-                new InvalidArgument(nameof(request.Text), "search text is required and cannot be blank.")));
+            return ToolResult<SearchFeaturesResult>.Err(
+                new InvalidArgument(nameof(request.Text), "search text is required and cannot be blank."));
         }
 
         if (request.Query is { } query && GeoQueryValidator.Validate(query) is { } err)
         {
-            return Task.FromResult(ToolResult<SearchFeaturesResult>.Err(err));
+            return ToolResult<SearchFeaturesResult>.Err(err);
         }
 
         var page = Math.Max(0, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, MaxPageSize);
         var comparison = request.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
+        // The finest band at a hit takes in every chart there, not only the
+        // spec or dataset searched.
+        var unread = await QueryArea.ReadAsync(
+            _catalog,
+            request.Query ?? (request.FinestOnly ? ExtentOf(request.Dataset) : null),
+            request.FinestOnly ? null : request.Spec,
+            request.FinestOnly ? null : request.Dataset,
+            cancellationToken).ConfigureAwait(false);
         var matched = new List<FeatureNameMatch>();
         var chartCells = request.FinestOnly ? ChartCells() : null;
 
@@ -221,14 +234,20 @@ public sealed class SearchFeaturesTool
 
         var hasMore = skip + take < totalCount;
 
-        return Task.FromResult(ToolResult<SearchFeaturesResult>.Ok(
+        return ToolResult<SearchFeaturesResult>.Ok(
             new SearchFeaturesResult(
                 pageBuilder,
                 page,
                 pageSize,
                 totalCount,
-                hasMore)));
+                hasMore)
+            { DatasetsNotRead = unread });
     }
+
+    private GeoQuery.Box? ExtentOf(DatasetId? id) =>
+        id is { } wanted && _catalog.Datasets.FirstOrDefault(d => d.Id == wanted)?.Bounds is { } b
+            ? new GeoQuery.Box(new GeoBoundingBox(b.SouthLatitude, b.WestLongitude, b.NorthLatitude, b.EastLongitude))
+            : null;
 
     // The loaded chart cells; their extents are built only where a hit needs them.
     private List<LoadedDataset> ChartCells() =>

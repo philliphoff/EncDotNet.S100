@@ -215,7 +215,17 @@ public sealed class CheckRouteTool
             AirDraft = airDraft is { } air ? Length.FromMetres(air) : null,
             RequiredAirGap = airGap is { } gap ? Length.FromMetres(gap) : null,
         };
-        var settings = BuildSettings(request, departure ?? _time.GetUtcNow());
+        // The host may not have read every chart on the route yet.
+        var limits = request.Limits;
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadWithStationsAsync(
+            RouteReadArea.Of(
+                legs,
+                limits?.CorridorHalfWidthMeters is { } corridor ? Length.FromMetres(corridor) : null,
+                limits?.NearbyDistanceMeters is { } nearby ? Length.FromMetres(nearby) : null),
+            _sources,
+            cancellationToken).ConfigureAwait(false);
+        var settings = BuildSettings(request, departure ?? _time.GetUtcNow(), reader.Unread);
 
         var options = request.Samples?.SpacingMeters is { } spacing
             ? RouteCheckOptions.Default with { Clearance = PassageCheckOptions.Default with { SampleSpacingMeters = spacing } }
@@ -236,7 +246,7 @@ public sealed class CheckRouteTool
 
     // The one mapping from a request to the settings: every host's
     // check_route reaches it through this tool.
-    private static RouteCheckSettings BuildSettings(CheckRouteRequest request, DateTimeOffset at)
+    private static RouteCheckSettings BuildSettings(CheckRouteRequest request, DateTimeOffset at, IReadOnlyList<string> unread)
     {
         var vessel = request.Vessel;
         var limits = request.Limits;
@@ -253,6 +263,7 @@ public sealed class CheckRouteTool
             NearbyDistance = limits?.NearbyDistanceMeters is { } nearby ? Length.FromMetres(nearby) : null,
             BerthRadius = limits?.BerthRadiusMeters is { } berth ? Length.FromMetres(berth) : null,
             AreaKindsOff = limits?.AreaKindsOff is { } off ? off.Select(name => RouteAreaKinds.Parse(name)!.Value).ToList() : [],
+            UnreadDatasets = unread,
             WeatherLimits = weather?.MaxWindKnots is null && weather?.MaxWaveHeightMeters is null ? null : new WeatherLimits
             {
                 MaxWind = weather.MaxWindKnots is { } wind ? Speed.FromKnots(wind) : null,

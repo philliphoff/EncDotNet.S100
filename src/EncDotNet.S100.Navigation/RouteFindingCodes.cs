@@ -53,6 +53,13 @@ public static class RouteFindingCodes
     public static RouteFindingCode OutsideChartCoverage { get; } = new("data.outside_chart_coverage", RouteFindingCategory.Data, RouteFindingGroup.Check);
 
     /// <summary>
+    /// The host has datasets on the route that it couldn't read
+    /// (<see cref="RouteCheckSettings.UnreadDatasets"/>), so what they chart
+    /// isn't checked. CHECK.
+    /// </summary>
+    public static RouteFindingCode DatasetsNotRead { get; } = new("data.datasets_not_read", RouteFindingCategory.Data, RouteFindingGroup.Check);
+
+    /// <summary>
     /// A charted danger (wreck, obstruction or rock) shallower than the
     /// threshold, or of unknown depth, inside the cross-track limits. MUST REVIEW.
     /// </summary>
@@ -283,7 +290,7 @@ public static class RouteFindingCodes
         WarningOnRoute, WarningNearRoute, WarningNotInForce, WarningCancelled,
         BelowSetting, TightOnPredicted,
         ChartedDepthFromS101, DatumUnconfirmed, WaterLevelPredicted,
-        OutsideChartCoverage, WaterLevelEnds, WaterLevelStartsLate, NoWaterLevelCoverage,
+        OutsideChartCoverage, DatasetsNotRead, WaterLevelEnds, WaterLevelStartsLate, NoWaterLevelCoverage,
         WaterLevelNoData, DatumMismatch, NoChartedDepth, NoCurrentCoverage,
         WindAboveLimit, WavesAboveLimit, WeatherForecastEnds, WeatherForecastStartsLate, NoWeatherCoverage, WeatherNoData,
         CycloneRadius34, CycloneRadius50, CycloneRadius64, CycloneCone, CycloneClosestApproach, CycloneBeyondForecast,
