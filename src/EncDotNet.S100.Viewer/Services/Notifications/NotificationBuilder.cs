@@ -93,6 +93,15 @@ internal sealed class NotificationBuilder : INotificationBuilder
     }
 
     /// <inheritdoc />
+    public INotificationBuilder WithActionMenu(string label, NotificationActionMenu menu)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(menu);
+        _actions.Add(new NotificationActionDescriptor(label, static () => { }, Menu: menu));
+        return this;
+    }
+
+    /// <inheritdoc />
     public INotificationBuilder WithCustomContent(object content)
     {
         ArgumentNullException.ThrowIfNull(content);

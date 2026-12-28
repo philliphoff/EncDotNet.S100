@@ -31,6 +31,7 @@ internal sealed class NotificationViewModel : ViewModelBase
     private object? _customContent;
     private bool _isExpanded;
     private bool _isMessageTruncated;
+    private bool _isInteractionHeld;
 
     /// <summary>Initializes a notification.</summary>
     /// <param name="id">Stable identity, shared with the notification handle.</param>
@@ -55,7 +56,11 @@ internal sealed class NotificationViewModel : ViewModelBase
         IsPersistent = isPersistent;
         CreatedUtc = DateTimeOffset.UtcNow;
         Actions = new ObservableCollection<NotificationActionViewModel>();
-        Actions.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasActions));
+        Actions.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasActions));
+            OnPropertyChanged(nameof(IsCompact));
+        };
         CloseCommand = new RelayCommand(RequestClose);
         ToggleExpandCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
     }
@@ -90,6 +95,7 @@ internal sealed class NotificationViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsSuccess));
                 OnPropertyChanged(nameof(IsWarning));
                 OnPropertyChanged(nameof(IsError));
+                OnPropertyChanged(nameof(IsCompact));
             }
         }
     }
@@ -98,7 +104,11 @@ internal sealed class NotificationViewModel : ViewModelBase
     public string Title
     {
         get => _title;
-        set => SetProperty(ref _title, value);
+        set
+        {
+            if (SetProperty(ref _title, value))
+                OnPropertyChanged(nameof(IsCompact));
+        }
     }
 
     /// <summary>Optional body text (caller-localized).</summary>
@@ -110,6 +120,7 @@ internal sealed class NotificationViewModel : ViewModelBase
             if (SetProperty(ref _message, value))
             {
                 OnPropertyChanged(nameof(HasMessage));
+                OnPropertyChanged(nameof(IsCompact));
                 // Re-evaluate on mutation: collapse and let the host recompute
                 // truncation against the new text on the next layout pass.
                 IsExpanded = false;
@@ -182,7 +193,11 @@ internal sealed class NotificationViewModel : ViewModelBase
     public bool HasProgress
     {
         get => _hasProgress;
-        set => SetProperty(ref _hasProgress, value);
+        set
+        {
+            if (SetProperty(ref _hasProgress, value))
+                OnPropertyChanged(nameof(IsCompact));
+        }
     }
 
     /// <summary>Progress value in the range 0..1 (ignored while indeterminate).</summary>
@@ -212,12 +227,50 @@ internal sealed class NotificationViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _customContent, value))
+            {
                 OnPropertyChanged(nameof(HasCustomContent));
+                OnPropertyChanged(nameof(IsCompact));
+            }
         }
     }
 
     /// <summary><see langword="true"/> when <see cref="CustomContent"/> is set.</summary>
     public bool HasCustomContent => _customContent is not null;
+
+    /// <summary>
+    /// <see langword="true"/> when the notification is a lightweight single-line
+    /// confirmation (ephemeral Info/Success, no body, no progress, no custom
+    /// content, at most one non-menu action, and a short title) that renders as
+    /// a compact pill rather than a full multi-row card.
+    /// </summary>
+    public bool IsCompact =>
+        !IsPersistent
+        && !HasMessage
+        && !HasProgress
+        && !HasCustomContent
+        && Severity is NotificationSeverity.Info or NotificationSeverity.Success
+        && Actions.Count <= 1
+        && (Actions.Count == 0 || !Actions[0].HasMenu)
+        && Title.Length <= 64;
+
+    /// <summary>
+    /// <see langword="true"/> while the user is hovering or focusing this card,
+    /// pausing any active auto-dismiss timer so actions don't vanish mid-click.
+    /// </summary>
+    public bool IsInteractionHeld => _isInteractionHeld;
+
+    /// <summary>
+    /// Raised when <see cref="IsInteractionHeld"/> changes so the owning
+    /// <see cref="NotificationService"/> can pause or resume auto-dismiss.
+    /// </summary>
+    public event EventHandler<bool>? InteractionHoldChanged;
+
+    /// <summary>Updates whether the user is interacting with this card.</summary>
+    public void SetInteractionHold(bool held)
+    {
+        if (SetProperty(ref _isInteractionHeld, held, nameof(IsInteractionHeld)))
+            InteractionHoldChanged?.Invoke(this, held);
+    }
 
     /// <summary><see langword="true"/> when <see cref="Severity"/> is <see cref="NotificationSeverity.Info"/>.</summary>
     public bool IsInfo => Severity == NotificationSeverity.Info;

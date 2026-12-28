@@ -54,6 +54,11 @@ internal interface INotificationBuilder
         bool isPrimary = false,
         bool dismissOnInvoke = true);
 
+    /// <summary>Adds an action button that opens a menu of choices.</summary>
+    /// <param name="label">The button caption (caller-localized).</param>
+    /// <param name="menu">The menu shown when the button is clicked.</param>
+    INotificationBuilder WithActionMenu(string label, NotificationActionMenu menu);
+
     /// <summary>Adds caller-supplied custom content rendered via data templates.</summary>
     INotificationBuilder WithCustomContent(object content);
 
