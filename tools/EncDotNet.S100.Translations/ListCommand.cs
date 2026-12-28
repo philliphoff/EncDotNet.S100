@@ -11,7 +11,7 @@ namespace EncDotNet.S100.Translations;
 /// <param name="Table">The table, such as <c>Strings</c>.</param>
 /// <param name="Key">The resource name in the translated file.</param>
 /// <param name="State">How far it is.</param>
-/// <param name="Safety">Whether it must be approved before it is added.</param>
+/// <param name="Safety">Whether a person should approve it, because a wrong translation could endanger a vessel.</param>
 /// <param name="English">The text to translate.</param>
 /// <param name="Comment">The note to translators, if there is one.</param>
 /// <param name="Translation">The translation there is, if there is one.</param>
@@ -44,6 +44,10 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
         [Description("Which entries: missing, outdated, machine or reviewed. Repeat it for more. Default: missing and outdated.")]
         public EntryState[] States { get; set; } = [];
 
+        [CommandOption("--safety")]
+        [Description("Only safety-relevant entries, whose translations a person should approve.")]
+        public bool Safety { get; set; }
+
         [CommandOption("--json")]
         [Description("Write JSON, with the English text, the note to translators and the translation there is.")]
         public bool Json { get; set; }
@@ -53,7 +57,7 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         var states = settings.States is { Length: > 0 } chosen ? chosen : [EntryState.Missing, EntryState.Outdated];
-        var entries = Find(settings.Tables(), settings.Language, states);
+        var entries = Find(settings.Tables(), settings.Language, states, settings.Safety);
         if (settings.Json)
         {
             Console.WriteLine(JsonSerializer.Serialize(entries, ListJson.Readable.IReadOnlyListListedEntry));
@@ -69,7 +73,8 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
     /// <param name="tables">The tables.</param>
     /// <param name="language">The language tag.</param>
     /// <param name="states">The states.</param>
-    internal static IReadOnlyList<ListedEntry> Find(IReadOnlyList<ResourceTable> tables, string language, IReadOnlyCollection<EntryState> states)
+    /// <param name="safetyOnly">Whether to leave out entries that aren't safety-relevant.</param>
+    internal static IReadOnlyList<ListedEntry> Find(IReadOnlyList<ResourceTable> tables, string language, IReadOnlyCollection<EntryState> states, bool safetyOnly)
         =>
         [
             .. from table in tables
@@ -79,7 +84,7 @@ internal sealed class ListCommand : Command<ListCommand.Settings>
                    file is null ? [] : ResourceFile.Load(file).Entries,
                    CultureInfo.GetCultureInfo(language))
                from entry in check.Entries
-               where states.Contains(entry.State)
+               where states.Contains(entry.State) && (entry.Source.IsSafety || !safetyOnly)
                select new ListedEntry(
                    table.Name, entry.Source.Key, entry.State, entry.Source.IsSafety,
                    entry.Source.English, entry.Source.Comment, entry.Translation?.Value),

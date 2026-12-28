@@ -306,6 +306,7 @@
   </data>
   <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
     <value>not for navigation</value>
+    <comment>Safety: Says that data isn't current, real or for navigation.</comment>
   </data>
   <data name="Library_StatusLine_Updates_one" xml:space="preserve">
     <value>{0:N0} update</value>
@@ -919,6 +920,7 @@
   </data>
   <data name="Aml_NoDepthChecks" xml:space="preserve">
     <value>AML depths aren't used for depth answers or route checks.</value>
+    <comment>Safety: Says that data isn't current, real or for navigation.</comment>
   </data>
   <data name="Library_Property_amlProductSpecification" xml:space="preserve">
     <value>AML product specification</value>
