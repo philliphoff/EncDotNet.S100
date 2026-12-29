@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-101 charts draw everything a feature repeats.** Only the first of an
+  S-101 feature's names, light sectors or seabed materials was drawn. All of
+  them are now, so names in the preferred language, every sector of a light and
+  seabeds such as `S Sh` appear. The colours of a topmark no longer count as the
+  mark's own: a north cardinal mark could be drawn with the black, yellow and
+  black bands of an east one. S-101 updates to nested attributes are applied as
+  S-100 Part 10a §10a-5.1.2 describes, and S-101 files written by
+  `s100 s57 convert` number repeated attributes. In the libraries,
+  `S101Attribute.Index` is the position among repeats, and
+  `S101FeatureView.ComplexAttributes`, which nothing used, is removed.
 - **National names on S-57 charts are drawn.** Choosing a language other than
   English in **Preferred Languages**, or with `--national-language`, now draws
   the national names of S-57 cells, such as Chinese ones; they stayed in

@@ -76,6 +76,68 @@ public class S101Edition21CompatibilityTests
         }
     }
 
+    /// <summary>
+    /// A north cardinal mark is black over yellow. Its topmark's black isn't a
+    /// third band, which would make it the black-yellow-black of an east mark.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task A_topmark_colour_is_not_a_band_of_the_mark(LuaEngineKind engine)
+    {
+        var dataset = Cell("CardinalBeacon", Geometry.Point,
+        [
+            ("beaconShape", 1, "5", 0),
+            ("categoryOfCardinalMark", 1, "1", 0),
+            ("colour", 1, "2", 0),
+            ("colour", 2, "6", 0),
+            ("topmark", 1, "", 0),
+            ("colour", 1, "2", 5),
+            ("topmarkDaymarkShape", 1, "13", 5),
+        ]);
+
+        foreach (var version in new[] { Edition20, Edition21 })
+        {
+            var instructions = Instructions(await PortrayAsync(dataset, version, MarinerSettings.Default, engine));
+            Assert.Contains("PointInstruction:BCNGEN22", instructions);
+            Assert.DoesNotContain("PointInstruction:BCNGEN23", instructions);
+        }
+    }
+
+    /// <summary>Repeats are numbered 1, 2, 3 in ATIX (S-100 Part 10a §10a-5.1.1); every sector is drawn.</summary>
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task Every_sector_of_a_light_is_drawn(LuaEngineKind engine)
+    {
+        var rows = new List<(string, ushort, string, ushort)>
+        {
+            ("height", 1, "25", 0),
+            ("sectorCharacteristics", 1, "", 0),
+            ("lightCharacteristic", 1, "1", 2),
+        };
+        ushort repeat = 0;
+        foreach (var (colour, from, to) in new[] { ("3", "10", "50"), ("1", "50", "90"), ("4", "90", "130") })
+        {
+            rows.Add(("lightSector", ++repeat, "", 2));
+            var sector = (ushort)rows.Count;
+            rows.Add(("colour", 1, colour, sector));
+            rows.Add(("valueOfNominalRange", 1, "8", sector));
+            rows.Add(("sectorLimit", 1, "", sector));
+            var limit = (ushort)rows.Count;
+            rows.Add(("sectorLimitOne", 1, "", limit));
+            rows.Add(("sectorBearing", 1, from, (ushort)rows.Count));
+            rows.Add(("sectorLimitTwo", 1, "", limit));
+            rows.Add(("sectorBearing", 1, to, (ushort)rows.Count));
+        }
+
+        var dataset = Cell("LightSectored", Geometry.Point, rows);
+
+        foreach (var version in new[] { Edition20, Edition21 })
+        {
+            var instructions = Instructions(await PortrayAsync(dataset, version, MarinerSettings.Default, engine));
+            Assert.All(new[] { "LITRD", "LITYW", "LITGN" }, colour => Assert.Contains(colour, instructions));
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Engines))]
     public async Task A_span_without_a_clearance_is_a_hazard_not_a_rule_failure_under_2_1(LuaEngineKind engine)

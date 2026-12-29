@@ -5549,7 +5549,9 @@ public sealed partial class S57ToS101Translator
             return candidate;
         }
 
-        // Returns rows with ParentIndex (PAIX) set from the Feature Catalogue:
+        // Returns rows with ParentIndex (PAIX) set from the Feature Catalogue,
+        // and Index (ATIX) numbering the repeats of a code under one parent
+        // (S-100 Part 10a §10a-5.1.1):
         // a row is a child of the innermost open complex row whose complex
         // binds it as a sub-attribute, otherwise it closes that complex and is
         // tried against the next one out, ending at the top level (PAIX 0). A
@@ -5561,6 +5563,7 @@ public sealed partial class S57ToS101Translator
         {
             var result = new List<S101Attribute>(rows.Count);
             var open = new List<(string Code, ushort Position)>();
+            var repeats = new Dictionary<(ushort Code, ushort Parent), ushort>();
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
@@ -5569,7 +5572,9 @@ public sealed partial class S57ToS101Translator
                     open.RemoveAt(open.Count - 1);
 
                 var parent = open.Count > 0 ? open[^1].Position : (ushort)0;
-                result.Add(row with { ParentIndex = parent });
+                var index = (ushort)(repeats.GetValueOrDefault((row.NumericCode, parent)) + 1);
+                repeats[(row.NumericCode, parent)] = index;
+                result.Add(row with { Index = index, ParentIndex = parent });
 
                 if (code is not null && _featureBindings.IsComplexAttribute(code))
                     open.Add((code, (ushort)(i + 1)));

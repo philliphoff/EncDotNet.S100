@@ -94,6 +94,8 @@ public static class S101PortrayalWorkarounds
     /// each such name as its later equivalent (<see cref="S101LegacyFeatureNames"/>).
     /// A data defect, not a catalogue one: it applies to every S-101 and S-401
     /// Lua catalogue, and changes only the features that carry a legacy name.
+    /// The view also finds the <c>orientationValue</c> of a stream where earlier
+    /// editions nest it.
     /// </summary>
     public static PortrayalWorkaround LegacyFeatureNames { get; } = new(
         "s101.legacy-feature-names",
