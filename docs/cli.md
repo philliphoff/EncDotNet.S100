@@ -91,8 +91,8 @@ sudo apt-get install -y fonts-noto-cjk
 
 `s100` looks for fonts in `/usr/share/fonts` and its subfolders. Fonts in
 `~/.local/share/fonts` or `/usr/local/share/fonts` aren't found. After you add
-a font, restart `s100` and render cached tiles again. For the container image,
-see [Draw Chinese, Japanese and Korean names](docker.md#draw-chinese-japanese-and-korean-names).
+a font, restart `s100` and render cached tiles again. The container image comes
+with a font for all three: see [Draw Chinese, Japanese and Korean names](docker.md#draw-chinese-japanese-and-korean-names).
 
 ### Nightly builds
 

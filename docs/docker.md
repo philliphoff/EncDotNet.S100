@@ -88,19 +88,18 @@ to write to it.
 
 ## Draw Chinese, Japanese and Korean names
 
-The image has no fonts besides the one built into `s100`, which lacks Chinese,
-Japanese and Korean characters. Their names are drawn as empty boxes until you
-mount a folder of fonts that has them on `/usr/share/fonts`. On a Linux host
-with a font package such as `fonts-noto-cjk` installed, mount the host's own
-folder:
+The image has a font with Chinese, Japanese and Korean characters, Noto Sans
+CJK. To draw a chart's names in one of those languages, choose it with
+`--national-language`:
 
 ```bash
-docker run --rm -p 8200:8200 -v path/to/charts:/data:ro -v /usr/share/fonts:/usr/share/fonts:ro ghcr.io/philliphoff/s100 tiles serve /data --national-language zho --host 0.0.0.0 --no-token
+docker run --rm -p 8200:8200 -v path/to/charts:/data:ro ghcr.io/philliphoff/s100 tiles serve /data --national-language zho --host 0.0.0.0 --no-token
 ```
 
-On macOS or Windows, mount a folder with the font's `.ttf`, `.otf` or `.ttc`
-files instead. If you keep tiles on `/cache`, use a new volume after you add
-fonts, because tiles already rendered keep their boxes.
+To use other fonts, mount a folder with their `.ttf`, `.otf` or `.ttc` files on
+`/usr/share/fonts`. It replaces the image's own font. If you keep tiles on
+`/cache`, use a new volume after you change fonts, because tiles already
+rendered keep the old ones.
 
 ## Run with Docker Compose
 

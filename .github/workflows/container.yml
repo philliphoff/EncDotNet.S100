@@ -160,6 +160,29 @@ jobs:
           curl -fsS http://127.0.0.1:8201/tiles.json | python3 -c 'import json, sys; t = json.load(sys.stdin); assert t["tiles"] and t["maxzoom"] == 12'
           docker stop smoke-prebuilt
 
+      - name: Smoke-test Chinese, Japanese and Korean text
+        # The same chart with Chinese names, drawn with the image's font and
+        # with its font folder hidden, which draws the names as empty boxes.
+        # The pictures are the same if the font is missing or isn't found.
+        run: |
+          set -euo pipefail
+          cp tests/datasets/S57/Synthetic/AA5ZHO01.000 smoke/
+          mkdir -p no-fonts
+          render=(render AA5ZHO01.000 --national-language zho)
+          docker run --rm -v "$PWD/smoke:/data:ro" -v smoke-text:/cache \
+            s100:smoke "${render[@]}" -o /cache/font.png
+          docker run --rm -v "$PWD/smoke:/data:ro" -v smoke-text:/cache -v "$PWD/no-fonts:/usr/share/fonts:ro" \
+            s100:smoke "${render[@]}" -o /cache/boxes.png
+          docker create --name smoke-text -v smoke-text:/cache s100:smoke
+          docker cp smoke-text:/cache/font.png .
+          docker cp smoke-text:/cache/boxes.png .
+          test -s font.png
+          test -s boxes.png
+          if cmp -s font.png boxes.png; then
+            echo "::error::The image's font isn't used for Chinese text."
+            exit 1
+          fi
+
       - name: Smoke-test MCP over HTTP
         # mcp serve --transport http answers its health check, refuses a
         # request without the bearer token, and accepts one with it.
