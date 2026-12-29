@@ -141,6 +141,21 @@ public sealed class TranslatorTests : IDisposable
     }
 
     [Theory]
+    [InlineData("de", true)]
+    [InlineData("fr", false)]
+    public async Task Every_question_says_how_to_write_the_language(string language, bool hasStyle)
+    {
+        Write("Strings.resx", "", [.. Enumerable.Range(0, Translator.StringsPerRequest + 1).Select(i => ($"Key{i}", $"Text {i}", (string?)null))]);
+        WriteGlossary("""{ "terms": [], "keep": [], "styles": { "de": "Address the user as \"Sie\"." } }""");
+        var service = new FakeService(t => t.Key);
+
+        await Run(service, language);
+
+        Assert.Equal(2, service.Requests.Count);
+        Assert.All(service.Requests, r => Assert.Equal(hasStyle, r.Instructions.Contains("\n- Address the user as \"Sie\".")));
+    }
+
+    [Theory]
     [InlineData(10)]
     [InlineData(95)]
     [InlineData(1000)]

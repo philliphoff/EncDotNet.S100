@@ -2832,7 +2832,8 @@ English.
 
 A regional form is shown in its main language (`fr-CA` in French). Norwegian
 systems set to `no` or Nynorsk (`nn`) are shown in Bokmål (`nb`), until there's
-a Nynorsk translation.
+a Nynorsk translation. Other Portuguese systems are shown in Brazilian
+Portuguese (`pt-BR`) in the same way.
 
 The setting doesn't change:
 

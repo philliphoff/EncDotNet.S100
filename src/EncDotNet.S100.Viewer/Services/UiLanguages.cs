@@ -29,11 +29,14 @@ internal sealed class UiLanguages
     /// The language to show when one isn't shipped and .NET knows no link
     /// between the two. Norwegian has two written forms, and readers of
     /// Nynorsk (<c>nn</c>) read Bokmål (<c>nb</c>); <c>no</c> is either.
+    /// Readers of European Portuguese, or of Portuguese with no region, read
+    /// Brazilian Portuguese (<c>pt-BR</c>).
     /// </summary>
     private static readonly Dictionary<string, string> ReadableInstead = new(StringComparer.OrdinalIgnoreCase)
     {
         ["nn"] = "nb",
         ["no"] = "nb",
+        ["pt"] = "pt-BR",
     };
 
     private static CultureInfo? _systemCulture;

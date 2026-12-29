@@ -226,7 +226,7 @@ internal sealed partial class Translator
             return;
 
         var answers = await AskAsync(
-            [.. questions.Select(q => new ServiceRequest(q.Key, Prompts.Strings(q.Value.Work.Culture), JsonSerializer.Serialize(
+            [.. questions.Select(q => new ServiceRequest(q.Key, Prompts.Strings(q.Value.Work.Culture, _glossary.Style(q.Value.Work.Language)), JsonSerializer.Serialize(
                 Question(q.Value.Work, q.Value.Texts), ServiceJson.Readable.StringQuestion)))],
             cancellationToken);
 
