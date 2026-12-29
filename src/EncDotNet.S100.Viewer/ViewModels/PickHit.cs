@@ -95,6 +95,12 @@ internal sealed class PickHit
     public IReadOnlyList<PickAttribute> Attributes { get; init; } = [];
 
     /// <summary>
+    /// The chart-text languages when the feature was picked: which of its names
+    /// <see cref="FeatureName"/> shows.
+    /// </summary>
+    public Pipelines.PreferredLanguages PreferredLanguages { get; init; } = Pipelines.PreferredLanguages.Empty;
+
+    /// <summary>
     /// xlink-style references this feature points to. Empty for products
     /// that do not model cross-references. Surfaced in the Object Info
     /// panel as clickable rows that re-open the panel on the target.
@@ -139,7 +145,7 @@ internal sealed class PickHit
     /// <see langword="null"/> when the feature carries no name attribute.
     /// </summary>
     public string? FeatureName =>
-        Sections.OfType<VesselSection>().FirstOrDefault()?.Name ?? ViewModels.FeatureName.Derive(Attributes);
+        Sections.OfType<VesselSection>().FirstOrDefault()?.Name ?? ViewModels.FeatureName.Derive(Attributes, PreferredLanguages);
 
     /// <summary>
     /// Primary line for the hit-list row and identity block: the instance

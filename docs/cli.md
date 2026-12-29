@@ -2641,6 +2641,7 @@ didn't.
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-101 or S-401 file to write. |
 | `--target <target>` | `auto` | `auto` writes S-401 for an inland ENC and S-101 otherwise. `s101` or `s401` forces that product. |
+| `--national-language <code>` | from the producing agency, else `und` | The ISO 639-2 language, such as `zho`, of the cell's national names and texts, which S-57 doesn't record. See [National names and texts](s57-to-s101.md#national-names-and-texts). |
 | `--report <path>` | off | Also writes the full translation diagnostics as JSON. |
 | `--no-updates` | off | Converts the base cell without its update files. |
 | `--strict-updates` | off | Exits with code `10` when an update file isn't applied or an update cancels the cell. The output and report are still written. |

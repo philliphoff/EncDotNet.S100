@@ -181,6 +181,13 @@ public static class S101LuaPortrayal
     /// single code). A name in a preferred language with <c>nameUsage</c> 1,
     /// 2 or absent wins; otherwise the first default-display name is used, as
     /// upstream does.
+    /// <para/>
+    /// A name labelled <c>und</c> (ISO 639-2 undetermined) is national text whose
+    /// language the producer didn't state, as in cells converted from S-57
+    /// (S-65 Annex B §14). It stands for any preferred language other than
+    /// English that no label matches. <c>GetInformationText</c> chooses its
+    /// text the same way. <see cref="EncDotNet.S100.Pipelines.PreferredLanguages.BestMatch"/> is the
+    /// same rule for hosts.
     /// </summary>
     internal const string FeatureNamePatch = """
         local function _preferredLanguages(contextParameters)
@@ -202,6 +209,36 @@ public static class S101LuaPortrayal
             return languages
         end
 
+        -- The first usable item in a preferred language. An item labelled 'und'
+        -- (undetermined) is national text, so it stands for a preferred
+        -- language other than English that no label matches, and comes before
+        -- an English item the mariner ranked lower.
+        local function _inPreferredLanguage(items, contextParameters, isUsable)
+            local function labelled(language)
+                for _, item in ipairs(items) do
+                    if item.language and string.lower(item.language) == language and isUsable(item) then
+                        return item
+                    end
+                end
+                return nil
+            end
+
+            local wantsNational = false
+            for _, language in ipairs(_preferredLanguages(contextParameters)) do
+                local item = nil
+                if language == 'eng' and wantsNational then
+                    item = labelled('und')
+                end
+                item = item or labelled(language)
+                if item then
+                    return item
+                end
+                wantsNational = wantsNational or language ~= 'eng'
+            end
+
+            return wantsNational and labelled('und') or nil
+        end
+
         function GetFeatureName(feature, contextParameters)
             -- Match upstream featurePortrayal:GetFeatureName side effect so
             -- main.lua's fallback PortrayFeatureName guard sees this call and
@@ -214,14 +251,12 @@ public static class S101LuaPortrayal
                 return nil
             end
 
-            for _, language in ipairs(_preferredLanguages(contextParameters)) do
-                for _, featureName in ipairs(feature.featureName) do
-                    local nameUsage = featureName.nameUsage
-                    if featureName.name and featureName.language == language
-                        and (nameUsage == nil or nameUsage == 1 or nameUsage == 2) then
-                        return featureName.name
-                    end
-                end
+            local preferred = _inPreferredLanguage(feature.featureName, contextParameters, function(featureName)
+                local nameUsage = featureName.nameUsage
+                return featureName.name and (nameUsage == nil or nameUsage == 1 or nameUsage == 2)
+            end)
+            if preferred then
+                return preferred.name
             end
 
             for _, featureName in ipairs(feature.featureName) do
@@ -241,6 +276,18 @@ public static class S101LuaPortrayal
                 featurePortrayal:AddInstructions(textStyle)
                 featurePortrayal:AddTextInstruction(EncodeString(name, '%s'), textViewingGroup, textPriority, viewingGroup, priority)
             end
+        end
+
+        local _upstreamGetInformationText = GetInformationText
+        function GetInformationText(information, contextParameters)
+            local preferred = information.information
+                and _inPreferredLanguage(information.information, contextParameters, function(item)
+                    return item.text and item.text ~= ''
+                end)
+            if preferred then
+                return preferred.text
+            end
+            return _upstreamGetInformationText(information, contextParameters)
         end
         """;
 

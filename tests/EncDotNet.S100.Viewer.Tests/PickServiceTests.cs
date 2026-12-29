@@ -1,6 +1,7 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Viewer.Services;
@@ -34,10 +35,17 @@ public class PickServiceTests
             new ViewerDatasetCatalog(loader),
             new EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache(new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory()),
             new NoWaterLevelSettings(),
-            sonar ?? new NoSonar());
+            sonar ?? new NoSonar(),
+            new DefaultMariner());
         Assert.True(LatePicks.TryGetValue(viewModel, out var late));
         late.Inner = service;
         return service;
+    }
+
+    private sealed class DefaultMariner : IMarinerSettingsProvider
+    {
+        public MarinerSettings Current { get; } = MarinerSettings.Default;
+        public event Action<MarinerSettings>? Changed { add { } remove { } }
     }
 
     /// <summary>A sonar that has seen nothing.</summary>

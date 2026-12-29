@@ -288,6 +288,9 @@ rules load, in order. The current workarounds are:
   default `1`, so area and point feature names (built-up areas, named sea
   areas, churches, and so on) are drawn. It matches languages in the order of
   `PreferredLanguage` (2.1.0) or, for a 2.0.0 catalogue, `NationalLanguage`.
+  A name labelled `und` (undetermined) is national text, so it's used for any
+  preferred language other than English that no name is labelled with.
+  `GetInformationText` chooses its text the same way.
 - **`SpanFixed` and `SpanOpening`** (`s101.span-clearance-guard`, H2,
   2.1.0): the rules read
   `verticalClearanceFixed.verticalClearanceValue` (and the closed and open

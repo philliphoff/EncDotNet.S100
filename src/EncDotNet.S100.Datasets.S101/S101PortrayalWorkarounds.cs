@@ -34,7 +34,8 @@ public static class S101PortrayalWorkarounds
     /// <c>nameUsage</c> on every <c>featureName</c>, which the S-101 Feature
     /// Catalogue binds <c>0..1</c>, so a name without it draws no label. The
     /// prelude reimplements it with a missing <c>nameUsage</c> read as 1
-    /// (default name display).
+    /// (default name display). It also reads names and texts labelled
+    /// <c>und</c> as national ones.
     /// </summary>
     public static PortrayalWorkaround FeatureNameUsage { get; } = new(
         "s101.feature-name-usage",
