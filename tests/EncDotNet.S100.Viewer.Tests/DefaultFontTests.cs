@@ -30,7 +30,7 @@ public sealed class DefaultFontTests
         var fallbacks = ViewerCommand.CreateFontOptions().FontFallbacks;
 
         if (EncDotNet.S100.Renderers.Skia.FontFallback.PlatformMatchesCharacters)
-            Assert.Null(fallbacks);
+            Assert.Equal(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "ja" or "ko" or "zh", fallbacks is not null);
         else
             Assert.NotNull(fallbacks);
 
@@ -38,6 +38,32 @@ public sealed class DefaultFontTests
         Assert.Equal(["Noto Sans CJK SC", "DejaVu Sans"], listed.Select(f => f.FontFamily.Name));
         Assert.All(listed, f => Assert.True(f.UnicodeRange.IsInRange('测')));
     }
+
+    /// <summary>
+    /// macOS gives Japanese text a Chinese font for its kanji and a Japanese one
+    /// for its kana (#2252).
+    /// </summary>
+    [Theory]
+    [InlineData("ja", HanStyle.Japanese)]
+    [InlineData("ko", HanStyle.Korean)]
+    [InlineData("zh-Hans", HanStyle.SimplifiedChinese)]
+    public void An_East_Asian_UI_lists_the_fonts_the_platform_has_for_it(string culture, HanStyle style)
+    {
+        var fallbacks = ViewerCommand.CreateEastAsianFallbacks(CultureInfo.GetCultureInfo(culture));
+
+        Assert.NotNull(fallbacks);
+        Assert.Equal(
+            EncDotNet.S100.Renderers.Skia.FontFallback.PreferredFamiliesFor(style), fallbacks.Select(f => f.FontFamily.Name));
+        Assert.All(fallbacks, f =>
+        {
+            Assert.True(f.UnicodeRange.IsInRange('海') && f.UnicodeRange.IsInRange('あ') && f.UnicodeRange.IsInRange('해'));
+            Assert.False(f.UnicodeRange.IsInRange('→') || f.UnicodeRange.IsInRange('A'));
+        });
+    }
+
+    [Fact]
+    public void Other_languages_leave_fonts_to_the_platform() =>
+        Assert.Null(ViewerCommand.CreateEastAsianFallbacks(CultureInfo.GetCultureInfo("nb")));
 
     [AvaloniaFact]
     public void The_UI_finds_an_installed_font_for_Chinese()

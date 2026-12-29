@@ -148,8 +148,9 @@ public static class LegendSheetRenderer
 
                     float textX = Padding + glyphWidth + GlyphGap;
                     float baseline = y + (rowHeight / 2) - ((label.Metrics.Ascent + label.Metrics.Descent) / 2);
-                    canvas?.DrawText(row.Label, textX, baseline, SKTextAlign.Left, label, ink);
-                    right = Math.Max(right, textX + label.MeasureText(row.Label));
+                    if (canvas is not null)
+                        FallbackText.Draw(canvas, row.Label, textX, baseline, SKTextAlign.Left, label, ink);
+                    right = Math.Max(right, textX + FallbackText.Measure(row.Label, label));
                     y += rowHeight + RowGap;
                 }
             }
@@ -162,8 +163,9 @@ public static class LegendSheetRenderer
         void Line(string text, SKFont font, SKPaint paint, float x)
         {
             float height = LineHeight(font);
-            canvas?.DrawText(text, x, y - font.Metrics.Ascent, SKTextAlign.Left, font, paint);
-            right = Math.Max(right, x + font.MeasureText(text));
+            if (canvas is not null)
+                FallbackText.Draw(canvas, text, x, y - font.Metrics.Ascent, SKTextAlign.Left, font, paint);
+            right = Math.Max(right, x + FallbackText.Measure(text, font));
             y += height + RowGap;
         }
     }

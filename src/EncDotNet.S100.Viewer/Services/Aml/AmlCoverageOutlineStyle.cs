@@ -1,3 +1,4 @@
+using EncDotNet.S100.Viewer.Tools;
 using Mapsui;
 using Mapsui.Extensions;
 using Mapsui.Layers;
@@ -207,8 +208,8 @@ internal sealed class AmlCoverageOutlineRenderer : ISkiaStyleRenderer
         using var subtitleFont = new SKFont(SKTypeface.Default, 10.5f);
         titleFont.Subpixel = subtitleFont.Subpixel = true;
 
-        var titleWidth = titleFont.MeasureText(outline.Title);
-        var subtitleWidth = subtitleFont.MeasureText(outline.Subtitle);
+        var titleWidth = OverlayText.Measure(outline.Title, titleFont);
+        var subtitleWidth = OverlayText.Measure(outline.Subtitle, subtitleFont);
         var width = Math.Max(titleWidth, subtitleWidth) + (CardPaddingX * 2);
         var titleHeight = titleFont.Size;
         var height = titleHeight + LineGap + subtitleFont.Size + (CardPaddingY * 2) + 2;
@@ -239,9 +240,9 @@ internal sealed class AmlCoverageOutlineRenderer : ISkiaStyleRenderer
 
         using var text = new SKPaint { IsAntialias = true, Color = ink };
         var baseline = y + CardPaddingY + titleHeight - 1;
-        canvas.DrawText(outline.Title, x + CardPaddingX, baseline, SKTextAlign.Left, titleFont, text);
+        OverlayText.Draw(canvas, outline.Title, x + CardPaddingX, baseline, SKTextAlign.Left, titleFont, text);
         text.Color = ink.WithAlpha((byte)(ink.Alpha * 0.8f));
-        canvas.DrawText(outline.Subtitle, x + CardPaddingX, baseline + LineGap + subtitleFont.Size, SKTextAlign.Left, subtitleFont, text);
+        OverlayText.Draw(canvas, outline.Subtitle, x + CardPaddingX, baseline + LineGap + subtitleFont.Size, SKTextAlign.Left, subtitleFont, text);
     }
 
     private static SKPoint[] ToScreen(LineString ring, Viewport viewport)

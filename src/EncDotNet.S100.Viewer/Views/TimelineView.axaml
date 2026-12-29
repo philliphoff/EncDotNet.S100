@@ -268,6 +268,7 @@
                                        Text="{Binding LayerTime}"
                                        FontFamily="{StaticResource MonoFontFamily}"
                                        FontSize="10.5"
+                                       LineHeight="14"
                                        TextTrimming="CharacterEllipsis" />
                         </Button>
                     </StackPanel>
@@ -786,11 +787,12 @@
                                                 <Border DockPanel.Dock="Left" Width="3" Margin="0,5,8,5" CornerRadius="1"
                                                         Background="{DynamicResource AccentBrush}" />
                                                 <StackPanel VerticalAlignment="Center" Spacing="1">
-                                                    <TextBlock Text="{x:Static loc:Strings.Timeline_PassageLane}" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{x:Static loc:Strings.Timeline_PassageLane}" FontSize="12" LineHeight="15" FontWeight="SemiBold" />
                                                     <TextBlock AutomationProperties.AutomationId="Timeline.PassageLane.Times"
                                                                Text="{Binding PassageSub}"
                                                                FontFamily="{StaticResource MonoFontFamily}"
                                                                FontSize="10.5"
+                                                               LineHeight="14"
                                                                Opacity="0.65"
                                                                TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
@@ -814,11 +816,12 @@
                                                 <Border DockPanel.Dock="Left" Width="3" Margin="0,5,8,5" CornerRadius="1"
                                                         Background="{DynamicResource SuccessColor}" />
                                                 <StackPanel VerticalAlignment="Center" Spacing="1">
-                                                    <TextBlock Text="{x:Static loc:Strings.Timeline_WindowLane}" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{x:Static loc:Strings.Timeline_WindowLane}" FontSize="12" LineHeight="15" FontWeight="SemiBold" />
                                                     <TextBlock AutomationProperties.AutomationId="Timeline.WindowLane.Windows"
                                                                Text="{Binding WindowSub}"
                                                                FontFamily="{StaticResource MonoFontFamily}"
                                                                FontSize="10.5"
+                                                               LineHeight="14"
                                                                Opacity="0.65"
                                                                TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
@@ -857,11 +860,12 @@
                                         <Border DockPanel.Dock="Left" Width="3" Margin="0,5,8,5" CornerRadius="1"
                                                 BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" />
                                         <StackPanel VerticalAlignment="Center" Spacing="1">
-                                            <TextBlock Text="{x:Static loc:Strings.TimelinePanel_TideLane}" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="{x:Static loc:Strings.TimelinePanel_TideLane}" FontSize="12" LineHeight="15" FontWeight="SemiBold" />
                                             <TextBlock AutomationProperties.AutomationId="Timeline.TideLane.Station"
                                                        Text="{Binding StationText}"
                                                        FontFamily="{StaticResource MonoFontFamily}"
                                                        FontSize="10.5"
+                                                       LineHeight="14"
                                                        Opacity="0.65"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
