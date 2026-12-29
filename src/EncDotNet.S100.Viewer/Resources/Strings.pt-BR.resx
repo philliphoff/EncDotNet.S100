@@ -653,7 +653,7 @@
     <comment>machine 501c4186</comment>
   </data>
   <data name="Feedback_DialogTitle" xml:space="preserve">
-    <value>Enviar comentários</value>
+    <value>Enviar feedback</value>
     <comment>machine 6a1e36cb</comment>
   </data>
   <data name="Feedback_DataDescription" xml:space="preserve">
@@ -1101,7 +1101,7 @@
     <comment>machine 3465daa0</comment>
   </data>
   <data name="NavWarnings_NotReceivedFormat" xml:space="preserve">
-    <value>Listadas em {0}, mas não recebidas: {1}</value>
+    <value>Listados em {0}, mas não recebidos: {1}</value>
     <comment>machine 4fd5f17a</comment>
   </data>
   <data name="Pick_Warning_ValidLabel" xml:space="preserve">
@@ -1117,7 +1117,7 @@
     <comment>machine 0221e487</comment>
   </data>
   <data name="Pick_Warning_ValidFrom" xml:space="preserve">
-    <value>De {0} até ser cancelada</value>
+    <value>De {0} até ser cancelado</value>
     <comment>machine 5019ecc2</comment>
   </data>
   <data name="Pick_Warning_ValidUntil" xml:space="preserve">
@@ -1125,7 +1125,7 @@
     <comment>machine d1ac0d86</comment>
   </data>
   <data name="Pick_Warning_ValidUntilCancelled" xml:space="preserve">
-    <value>Até ser cancelada</value>
+    <value>Até ser cancelado</value>
     <comment>machine 2e27e5cb</comment>
   </data>
   <data name="Pick_Warning_NoLocation" xml:space="preserve">
@@ -1193,23 +1193,23 @@
     <comment>machine d4a13c81</comment>
   </data>
   <data name="Tooltip_ZoomToWarning" xml:space="preserve">
-    <value>Aproximar da advertência</value>
+    <value>Aproximar do aviso</value>
     <comment>machine 7cb0c57e</comment>
   </data>
   <data name="Tooltip_OpenWarningCard" xml:space="preserve">
-    <value>Abrir esta advertência</value>
+    <value>Abrir este aviso</value>
     <comment>machine aaba17da</comment>
   </data>
   <data name="Pick_WarningCardsHeader_one" xml:space="preserve">
-    <value>{0} ADVERTÊNCIA NESTE PONTO</value>
+    <value>{0} AVISO-RÁDIO NESTE PONTO</value>
     <comment>machine f5625a92</comment>
   </data>
   <data name="Pick_WarningCardsHeader_other" xml:space="preserve">
-    <value>{0} ADVERTÊNCIAS NESTE PONTO</value>
+    <value>{0} AVISOS-RÁDIO NESTE PONTO</value>
     <comment>machine f8b9b581</comment>
   </data>
   <data name="Pick_WarningCards" xml:space="preserve">
-    <value>Advertências</value>
+    <value>Avisos-rádio náuticos</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Pick_OtherHits" xml:space="preserve">
@@ -3389,11 +3389,11 @@
     <comment>machine 48733cb3</comment>
   </data>
   <data name="DisplaySettings_ShowWarningsNotYetInForce" xml:space="preserve">
-    <value>Mostrar advertências que ainda não estão em vigor</value>
+    <value>Mostrar avisos que ainda não estão em vigor</value>
     <comment>machine cea53d45</comment>
   </data>
   <data name="Tooltip_ShowWarningsNotYetInForce" xml:space="preserve">
-    <value>Desenha também as advertências publicadas, mas que ainda não estão em vigor na hora de visualização. Advertências encerradas e canceladas nunca são desenhadas.</value>
+    <value>Desenha também os avisos publicados, mas que ainda não estão em vigor na hora de visualização. Avisos encerrados e cancelados nunca são desenhados.</value>
     <comment>machine e0c4503a</comment>
   </data>
   <data name="Segment_DisplayBase" xml:space="preserve">
@@ -5541,7 +5541,7 @@
     <comment>machine 8c31e6e7</comment>
   </data>
   <data name="Library_State_Online" xml:space="preserve">
-    <value>Online</value>
+    <value>On-line</value>
     <comment>machine 0d21bd52</comment>
   </data>
   <data name="Library_State_Updates" xml:space="preserve">
@@ -8512,7 +8512,7 @@
     <comment>machine 177e2d04</comment>
   </data>
   <data name="Check_ConfidenceDatumUnconfirmed" xml:space="preserve">
-    <value>Data verticais não confirmados: a profundidade e o nível da água podem não ter a mesma referência</value>
+    <value>Datums verticais não confirmados: a profundidade e o nível da água podem não ter a mesma referência</value>
     <comment>machine 04ad227b</comment>
   </data>
   <data name="Check_ConfidenceChartFormat" xml:space="preserve">
@@ -8880,11 +8880,11 @@
     <comment>machine cec3a9b8</comment>
   </data>
   <data name="Findings_BelowMinutesFormat" xml:space="preserve">
-    <value>Abaixo do seu ajuste de UKC durante {0} min</value>
+    <value>Abaixo da sua configuração de UKC durante {0} min</value>
     <comment>machine c2e27a0e</comment>
   </data>
   <data name="Findings_BelowDistanceFormat" xml:space="preserve">
-    <value>Abaixo do seu ajuste de UKC ao longo de {0:0.0} NM</value>
+    <value>Abaixo da sua configuração de UKC ao longo de {0:0.0} NM</value>
     <comment>machine b9209395</comment>
   </data>
   <data name="Findings_MinAtFormat" xml:space="preserve">
@@ -9048,7 +9048,7 @@
     <comment>machine 5e8fe832</comment>
   </data>
   <data name="Check_LegendTitle" xml:space="preserve">
-    <value>UKC NA ETA</value>
+    <value>UKC NO ETA</value>
     <comment>machine 139f0f0e</comment>
   </data>
   <data name="Check_LegendMeets" xml:space="preserve">
@@ -9112,7 +9112,7 @@
     <comment>machine 069d5397</comment>
   </data>
   <data name="Legend_RouteCheckUkc" xml:space="preserve">
-    <value>UKC na ETA</value>
+    <value>UKC no ETA</value>
     <comment>machine 0f02427a</comment>
   </data>
   <data name="Legend_RouteCheckFindings" xml:space="preserve">
@@ -9140,7 +9140,7 @@
     <comment>machine becab559</comment>
   </data>
   <data name="Tooltip_CheckLowConfidence" xml:space="preserve">
-    <value>Menor confiança: profundidade da carta obtida de uma carta náutica, e não de S-102, ou data verticais cuja concordância não pode ser confirmada. A cor ainda mostra a folga.</value>
+    <value>Menor confiança: profundidade da carta obtida de uma carta náutica, e não de S-102, ou datums verticais cuja concordância não pode ser confirmada. A cor ainda mostra a folga.</value>
     <comment>machine f7a446ce</comment>
   </data>
   <data name="Tooltip_ShowDockTabFormat" xml:space="preserve">
@@ -9276,7 +9276,7 @@
     <comment>machine 5bff763c</comment>
   </data>
   <data name="Clearance_SourcesDatums" xml:space="preserve">
-    <value>Data verticais</value>
+    <value>Datums verticais</value>
     <comment>machine 6a49dd71</comment>
   </data>
   <data name="Clearance_SourcesGaps" xml:space="preserve">
@@ -9432,7 +9432,7 @@
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>Terra, fundos que cobrem e descobrem, perigos, áreas e advertências verificados</value>
+    <value>Terra, fundos que cobrem e descobrem, perigos, áreas e avisos-rádio verificados</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9444,7 +9444,7 @@
     <comment>machine adc74704</comment>
   </data>
   <data name="Check_SummaryWarnings" xml:space="preserve">
-    <value>Advertências</value>
+    <value>Avisos-rádio</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Check_SummaryNotChecked" xml:space="preserve">
@@ -9468,7 +9468,7 @@
     <comment>machine 9f5cac3c</comment>
   </data>
   <data name="Check_SummaryNothingOnRoute" xml:space="preserve">
-    <value>Nenhuma na rota</value>
+    <value>Nenhum na rota</value>
     <comment>machine 6197b88d</comment>
   </data>
   <data name="Check_SummaryInForce_one" xml:space="preserve">
@@ -9644,11 +9644,11 @@
     <comment>machine a1106d0c</comment>
   </data>
   <data name="Label_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Advertências só com texto</value>
+    <value>Avisos só com texto</value>
     <comment>machine 1b7c4604</comment>
   </data>
   <data name="Tooltip_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Mostrar apenas as advertências sem localização. Clique novamente para mostrar todas.</value>
+    <value>Mostrar apenas os avisos sem localização. Clique novamente para mostrar todos.</value>
     <comment>machine cd919591</comment>
   </data>
   <data name="NavWarnings_SearchPlaceholder" xml:space="preserve">
@@ -9656,7 +9656,7 @@
     <comment>machine 60ef344e</comment>
   </data>
   <data name="Label_NavWarnings_Search" xml:space="preserve">
-    <value>Pesquisar advertências</value>
+    <value>Pesquisar avisos</value>
     <comment>machine 547fe0f9</comment>
   </data>
   <data name="Label_NavWarnings_ClearSearch" xml:space="preserve">
@@ -9664,7 +9664,7 @@
     <comment>machine 3b7ea517</comment>
   </data>
   <data name="Label_NavWarnings_Sort" xml:space="preserve">
-    <value>Ordenar advertências</value>
+    <value>Ordenar avisos</value>
     <comment>machine ff0d4a8a</comment>
   </data>
   <data name="NavWarnings_SortNumber" xml:space="preserve">
@@ -9696,15 +9696,15 @@
     <comment>machine fc45e76e</comment>
   </data>
   <data name="NavWarnings_NotInForceNotDrawn" xml:space="preserve">
-    <value>Não desenhadas na carta náutica</value>
+    <value>Não desenhados na carta náutica</value>
     <comment>machine be64902a</comment>
   </data>
   <data name="NavWarnings_NotInForceEndedNotDrawn" xml:space="preserve">
-    <value>As encerradas não são desenhadas</value>
+    <value>Os encerrados não são desenhados</value>
     <comment>machine 018e9d75</comment>
   </data>
   <data name="NavWarnings_Drawn" xml:space="preserve">
-    <value>Desenhada</value>
+    <value>Desenhado</value>
     <comment>machine 4329cb45</comment>
   </data>
   <data name="NavWarnings_NotInForceGroupNow" xml:space="preserve">
@@ -9736,7 +9736,7 @@
     <comment>machine 024dc204</comment>
   </data>
   <data name="NavWarnings_EndedFormat" xml:space="preserve">
-    <value>Encerrada em {0}</value>
+    <value>Encerrado em {0}</value>
     <comment>machine 1502bfcb</comment>
   </data>
   <data name="NavWarnings_StartsFormat" xml:space="preserve">
@@ -9752,15 +9752,15 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>Carregando advertências…</value>
+    <value>Carregando avisos…</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>Nenhuma advertência em vigor na hora de visualização.</value>
+    <value>Nenhum aviso em vigor na hora de visualização.</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>Nenhuma advertência em vigor agora.</value>
+    <value>Nenhum aviso em vigor agora.</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_one" xml:space="preserve">
@@ -9772,15 +9772,15 @@
     <comment>machine 6b22ccc9</comment>
   </data>
   <data name="Label_NavWarnings_ShowNotInForce" xml:space="preserve">
-    <value>Mostrar as fora de vigor</value>
+    <value>Mostrar os fora de vigor</value>
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>Nenhuma advertência carregada</value>
+    <value>Nenhum aviso carregado</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>Abra conjuntos de dados S-124 ou adicione um serviço SECOM na Biblioteca para receber advertências S-124.</value>
+    <value>Abra conjuntos de dados S-124 ou adicione um serviço SECOM na Biblioteca para receber avisos S-124.</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -9788,19 +9788,19 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>Nenhuma advertência nestes conjuntos de dados</value>
+    <value>Nenhum aviso nestes conjuntos de dados</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>Os conjuntos de dados S-124 carregados não contêm partes de advertência.</value>
+    <value>Os conjuntos de dados S-124 carregados não contêm partes de aviso.</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>Nenhuma advertência corresponde à pesquisa.</value>
+    <value>Nenhum aviso corresponde à pesquisa.</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
-    <value>{0} não tem localização, por isso nada é desenhado para essa advertência.</value>
+    <value>{0} não tem localização, por isso nada é desenhado para esse aviso.</value>
     <comment>machine 5dee8ac4</comment>
   </data>
   <data name="NavWarnings_MapNoteNotInForceViewTime" xml:space="preserve">
@@ -9812,35 +9812,35 @@
     <comment>machine b732d552</comment>
   </data>
   <data name="NavWarnings_New" xml:space="preserve">
-    <value>NOVA</value>
+    <value>NOVO</value>
     <comment>machine a253ff09</comment>
   </data>
   <data name="Tooltip_NavWarnings_New" xml:space="preserve">
-    <value>Recebida nas últimas 24 horas e ainda não aberta. Abrir o cartão remove a marca.</value>
+    <value>Recebido nas últimas 24 horas e ainda não aberto. Abrir o cartão remove a marca.</value>
     <comment>machine 7eac9dc4</comment>
   </data>
   <data name="NavWarnings_NewCount_one" xml:space="preserve">
-    <value>{0} nova</value>
+    <value>{0} novo</value>
     <comment>machine 459f58cb</comment>
   </data>
   <data name="NavWarnings_NewCount_other" xml:space="preserve">
-    <value>{0} novas</value>
+    <value>{0} novos</value>
     <comment>machine 459f58cb</comment>
   </data>
   <data name="Label_NavWarnings_NewOptions" xml:space="preserve">
-    <value>Opções de NOVA</value>
+    <value>Opções de NOVO</value>
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>Escolher quais advertências mostram NOVA ou marcar as recentes como novas outra vez.</value>
+    <value>Escolher quais avisos mostram NOVO ou marcar os recentes como novos outra vez.</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>Mostrar NOVA só para advertências</value>
+    <value>Mostrar NOVO só para avisos</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
-    <value>Recebidas nas últimas</value>
+    <value>Recebidos nas últimas</value>
     <comment>machine d4707bc0</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHoursValue" xml:space="preserve">
@@ -9864,7 +9864,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>Sem filtro, uma advertência mostra NOVA por 24 horas após ser recebida ou até você abri-la.</value>
+    <value>Sem filtro, um aviso mostra NOVO por 24 horas após ser recebido ou até você abri-lo.</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -9872,27 +9872,27 @@
     <comment>machine f7756e5d</comment>
   </data>
   <data name="Label_NavWarnings_MarkSince" xml:space="preserve">
-    <value>Marcar como novas desde</value>
+    <value>Marcar como novos desde</value>
     <comment>machine 5b30b06f</comment>
   </data>
   <data name="NavWarnings_MarkSinceHoursFormat" xml:space="preserve">
-    <value>{0} h atrás</value>
+    <value>há {0} h</value>
     <comment>machine 20d28271</comment>
   </data>
   <data name="Label_NavWarnings_MarkNew" xml:space="preserve">
-    <value>Marcar como novas</value>
+    <value>Marcar como novos</value>
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>Mostrar NOVA outra vez em todas as advertências recebidas desde então, pelas próximas 24 horas ou até serem abertas.</value>
+    <value>Mostrar NOVO outra vez em todos os avisos recebidos desde então, pelas próximas 24 horas ou até serem abertos.</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_one" xml:space="preserve">
-    <value>{0} nova após a passagem de serviço.</value>
+    <value>{0} novo após a passagem de serviço.</value>
     <comment>machine 46d7e9bf</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
-    <value>{0} novas após a passagem de serviço.</value>
+    <value>{0} novos após a passagem de serviço.</value>
     <comment>machine 46d7e9bf</comment>
   </data>
   <data name="Label_NavWarnings_Refresh" xml:space="preserve">
@@ -9900,7 +9900,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>Pedir atualizações aos serviços SECOM e feeds que forneceram estas advertências</value>
+    <value>Pedir atualizações aos serviços SECOM e feeds que forneceram estes avisos</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -9920,11 +9920,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0} não responde desde {1}. Você está vendo as advertências recebidas naquele momento.</value>
+    <value>{0} não responde desde {1}. Você está vendo os avisos recebidos naquele momento.</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0} não está respondendo. Você está vendo as advertências recebidas anteriormente.</value>
+    <value>{0} não está respondendo. Você está vendo os avisos recebidos anteriormente.</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -10812,7 +10812,7 @@
     <comment>machine 179aaf54</comment>
   </data>
   <data name="Tooltip_WarningRouteFinding" xml:space="preserve">
-    <value>Mostrar a constatação desta advertência na lista Constatações da rota verificada</value>
+    <value>Mostrar a constatação deste aviso na lista Constatações da rota verificada</value>
     <comment>machine 5ada5f0a</comment>
   </data>
   <data name="Library_StaleRun_one" xml:space="preserve">
@@ -12021,11 +12021,11 @@
     <comment>machine 5d28f13b</comment>
   </data>
   <data name="Pick_Depth_PredictionUncertainty" xml:space="preserve">
-    <value>Predição: incerteza não informada; o tempo pode alterar o nível em 0,5 m ou mais</value>
+    <value>Predição: incerteza não informada; a meteorologia pode alterar o nível em 0,5 m ou mais</value>
     <comment>machine 7623afb1</comment>
   </data>
   <data name="Pick_Depth_ChartedUncertaintyPredictedFormat" xml:space="preserve">
-    <value>Da carta ± {0}. Predição: incerteza não informada; o tempo pode alterar o nível em 0,5 m ou mais</value>
+    <value>Da carta ± {0}. Predição: incerteza não informada; a meteorologia pode alterar o nível em 0,5 m ou mais</value>
     <comment>machine f2006877</comment>
   </data>
   <data name="Pick_Depth_Refused_DifferentDatumPredicted" xml:space="preserve">
@@ -12073,7 +12073,7 @@
     <comment>machine 016e26f2</comment>
   </data>
   <data name="Findings_TightOnPredictedFormat" xml:space="preserve">
-    <value>Apertado com nível da água predito ao longo de {0:0.0} NM</value>
+    <value>Folga apertada com nível da água predito ao longo de {0:0.0} NM</value>
     <comment>machine 2cab08d8</comment>
   </data>
   <data name="Findings_PredictedStationsFormat" xml:space="preserve">
@@ -12729,7 +12729,7 @@
     <comment>machine ca0da2bd</comment>
   </data>
   <data name="Button_AddLiveFeed" xml:space="preserve">
-    <value>Adicionar feed em tempo real</value>
+    <value>Adicionar um feed em tempo real</value>
     <comment>machine 598e30bf</comment>
   </data>
   <data name="SourceStatus_LiveJustNow" xml:space="preserve">
@@ -13933,7 +13933,7 @@
     <comment>machine aa86409e</comment>
   </data>
   <data name="Reference_StylePaperChart" xml:space="preserve">
-    <value>Carta náutica de papel</value>
+    <value>Carta náutica em papel</value>
     <comment>machine 025946bb</comment>
   </data>
   <data name="Reference_NoValue" xml:space="preserve">
@@ -17172,7 +17172,7 @@ Clique para abrir Navio próprio.</value>
     <comment>machine 6cef8efc</comment>
   </data>
   <data name="OwnShipPanel_LiveWaiting" xml:space="preserve">
-    <value>Aguardando uma posição determinada</value>
+    <value>Aguardando a determinação da posição</value>
     <comment>machine 8d915851</comment>
   </data>
   <data name="OwnShipPanel_LiveNoEnabledInputs" xml:space="preserve">
@@ -18627,7 +18627,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine b8c85640</comment>
   </data>
   <data name="CrossSection_NoteDatumUnconfirmed" xml:space="preserve">
-    <value>Data verticais não confirmados</value>
+    <value>Datums verticais não confirmados</value>
     <comment>machine 31392fb4</comment>
   </data>
   <data name="CrossSection_NotePredicted" xml:space="preserve">
@@ -18799,7 +18799,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine aa7fdcc1</comment>
   </data>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
-    <value>Somar o nível da água às profundidades da carta náutica: define “Ajuste do nível da água” como “Na hora de visualização”</value>
+    <value>Somar o nível da água às profundidades da carta náutica: define “Ajuste pelo nível da água” como “Na hora de visualização”</value>
     <comment>machine 67535930</comment>
   </data>
   <data name="Pane_Sonar" xml:space="preserve">
@@ -19183,7 +19183,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0fcbd725</comment>
   </data>
   <data name="Pick_Sonar_MinutesAgo" xml:space="preserve">
-    <value>{0} min atrás</value>
+    <value>há {0} min</value>
     <comment>machine dcf6607f</comment>
   </data>
   <data name="Status_DepthBasis_SonarFull" xml:space="preserve">
@@ -20191,11 +20191,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 907683ec</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_one" xml:space="preserve">
-    <value>{0} nova advertência S-124</value>
+    <value>{0} novo aviso S-124</value>
     <comment>machine bbd1632b</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
-    <value>{0} novas advertências S-124</value>
+    <value>{0} novos avisos S-124</value>
     <comment>machine 18cda9b4</comment>
   </data>
   <data name="Voyage_Risk_NewFormat" xml:space="preserve">
@@ -20815,7 +20815,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Alertar quando novas advertências ou perigos surgirem pela proa em uma rota atribuída.</value>
+    <value>Alertar quando novos avisos-rádio ou perigos surgirem no restante de uma rota atribuída.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">
@@ -21251,7 +21251,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0a07f659</comment>
   </data>
   <data name="Findings_NoCurrentCoverage" xml:space="preserve">
-    <value>Sem dados de corrente na ETA</value>
+    <value>Sem dados de corrente no ETA</value>
     <comment>machine 12ee739e</comment>
   </data>
   <data name="Findings_SpeedOverGround" xml:space="preserve">

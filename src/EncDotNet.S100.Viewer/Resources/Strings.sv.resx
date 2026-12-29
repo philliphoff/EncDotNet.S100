@@ -157,7 +157,7 @@
     <comment>machine dfd64cdf</comment>
   </data>
   <data name="Tooltip_ReportFeedback" xml:space="preserve">
-    <value>Lämna feedback</value>
+    <value>Skicka feedback</value>
     <comment>machine 6a1e36cb</comment>
   </data>
   <data name="Tooltip_Settings" xml:space="preserve">
@@ -1085,7 +1085,7 @@
     <comment>machine 7cdc804e</comment>
   </data>
   <data name="Pick_Warning_EndedNotInBulletinFormat" xml:space="preserve">
-    <value>Upphävd – finns inte i gällande bulletin {0}</value>
+    <value>Upphävd – finns inte i bulletin {0} över gällande varningar</value>
     <comment>machine 270285f9</comment>
   </data>
   <data name="Pick_Warning_EndedReplacedFormat" xml:space="preserve">
@@ -3753,7 +3753,7 @@
     <comment>machine a4645483</comment>
   </data>
   <data name="SourceStatus_WatchOnlyDetail" xml:space="preserve">
-    <value>Följs för varningar om nära passage. Visa dataflödet och zooma in för att lägga till området i vyn.</value>
+    <value>Följs för larm om nära passage. Visa dataflödet och zooma in för att lägga till området i vyn.</value>
     <comment>machine d9c70325</comment>
   </data>
   <data name="TrafficAlert_TitleFormat" xml:space="preserve">
@@ -3929,7 +3929,7 @@
     <comment>machine 26cfaeef</comment>
   </data>
   <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
-    <value>varningar avstängda</value>
+    <value>larm avstängda</value>
     <comment>machine da1439b9</comment>
   </data>
   <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
@@ -3949,7 +3949,7 @@
     <comment>machine 39067a34</comment>
   </data>
   <data name="Tooltip_Traffic_AlertsOff" xml:space="preserve">
-    <value>Varningar för nära passage är avstängda.</value>
+    <value>Larm för nära passage är avstängda.</value>
     <comment>machine b57b6212</comment>
   </data>
   <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
@@ -3965,7 +3965,7 @@
     <comment>machine bcf3ca50</comment>
   </data>
   <data name="Traffic_TurnOnAlerts" xml:space="preserve">
-    <value>Slå på varningar</value>
+    <value>Slå på larm</value>
     <comment>machine d473b7ba</comment>
   </data>
   <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
@@ -3985,7 +3985,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Settings_CloseApproach_Section" xml:space="preserve">
-    <value>Varningar för nära passage</value>
+    <value>Larm för nära passage</value>
     <comment>machine 0e47bf6d</comment>
   </data>
   <data name="Settings_CloseApproach_Help" xml:space="preserve">
@@ -4001,7 +4001,7 @@
     <comment>machine ef669154</comment>
   </data>
   <data name="Settings_CloseApproach_Coastal" xml:space="preserve">
-    <value>Kustnära</value>
+    <value>Kust</value>
     <comment>machine e9659d5a</comment>
   </data>
   <data name="Settings_CloseApproach_Custom" xml:space="preserve">
@@ -4041,7 +4041,7 @@
     <comment>machine 4bf9046e</comment>
   </data>
   <data name="Settings_CloseApproach_CrossingAhead" xml:space="preserve">
-    <value>Ta med fartyg som korsar förut</value>
+    <value>Ta med fartyg som korsar för om eget fartyg</value>
     <comment>machine 06552ae4</comment>
   </data>
   <data name="Settings_CloseApproach_CrossingAheadHelpFormat" xml:space="preserve">
@@ -5049,7 +5049,7 @@
     <comment>machine dac53c33</comment>
   </data>
   <data name="About_DataCredits" xml:space="preserve">
-    <value>NOAA (NCEP GFS och GFS-Wave, NWS-varningar och marina zoner, NDBC-bojar): fritt från upphovsrätt (public domain). ECMWF Open Data: © ECMWF, CC BY 4.0. Copernicus Marine Service: E.U. Copernicus Marine Service Information. DWD öppna data: Källa: Deutscher Wetterdienst. Ange leverantören av alla data du läser in när du delar det som SoundCharts ritar utifrån dem. Väderdata är inte avsedda för navigering.</value>
+    <value>NOAA (NCEP GFS och GFS-Wave, NWS-varningar och marina zoner, NDBC-bojar): fritt från upphovsrätt (public domain). ECMWF Open Data: © ECMWF, CC BY 4.0. Copernicus Marine Service: E.U. Copernicus Marine Service Information. DWD öppna data: Källa: Deutscher Wetterdienst. Ange leverantören av alla data du läser in när du delar det som SoundCharts ritar utifrån dem. Väderdata får ej användas för navigation.</value>
     <comment>machine b677feed</comment>
   </data>
   <data name="About_VersionFormat" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Visa live</value>
+    <value>Gå live</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -7025,7 +7025,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Tooltip_TimelineActivePane" xml:space="preserve">
-    <value>Den aktiva kartrutan: skjutreglaget, stegen och Gå till live ställer in dess tid</value>
+    <value>Den aktiva kartrutan: skjutreglaget, stegen och Gå live ställer in dess tid</value>
     <comment>machine 1a76224d</comment>
   </data>
   <data name="Timeline_LaneDrawnInFormat" xml:space="preserve">
@@ -11108,7 +11108,7 @@
     <comment>machine 3e3b1c02</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Manage" xml:space="preserve">
-    <value>Öppna visningskontrollerna för att byta namn på och ta bort dina vyer</value>
+    <value>Öppna visningsinställningarna för att byta namn på och ta bort dina vyer</value>
     <comment>machine 37c66c71</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Rename" xml:space="preserve">
@@ -11244,7 +11244,7 @@
     <comment>machine ec84b8b6</comment>
   </data>
   <data name="Settings_RouteWeather_Help" xml:space="preserve">
-    <value>Kontrollera rutt jämför den inlästa GRIB2- eller NetCDF-prognosen längs rutten, vid varje ETA, med dessa gränser. Lämna en gräns tom om den inte ska kontrolleras; en RTZ-rutts egna gränser används där dessa är tomma. Data från prognosmodeller är inte avsedda för navigering.</value>
+    <value>Kontrollera rutt jämför den inlästa GRIB2- eller NetCDF-prognosen längs rutten, vid varje ETA, med dessa gränser. Lämna en gräns tom om den inte ska kontrolleras; en RTZ-rutts egna gränser används där dessa är tomma. Data från prognosmodeller får ej användas för navigation.</value>
     <comment>machine 2fee923e</comment>
   </data>
   <data name="Settings_RouteMaxWind" xml:space="preserve">
@@ -11300,7 +11300,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Ange gränser för vind och vågor i Inställningar › Sjökortsvisning › Navigatörsinställningar › Väder på en rutt.</value>
+    <value>Ange gränser för vind och vågor i Inställningar › Sjökortsvisning › Navigatörsinställningar › Väder längs en rutt.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -12021,11 +12021,11 @@
     <comment>machine 5d28f13b</comment>
   </data>
   <data name="Pick_Depth_PredictionUncertainty" xml:space="preserve">
-    <value>Beräkning: ingen angiven; vädret kan ändra vattenståndet med 0,5 m eller mer</value>
+    <value>Beräkning: osäkerhet ej angiven; vädret kan ändra vattenståndet med 0,5 m eller mer</value>
     <comment>machine 7623afb1</comment>
   </data>
   <data name="Pick_Depth_ChartedUncertaintyPredictedFormat" xml:space="preserve">
-    <value>Enligt sjökortet ± {0}. Beräkning: ingen angiven; vädret kan ändra vattenståndet med 0,5 m eller mer</value>
+    <value>Enligt sjökortet ± {0}. Beräkning: osäkerhet ej angiven; vädret kan ändra vattenståndet med 0,5 m eller mer</value>
     <comment>machine f2006877</comment>
   </data>
   <data name="Pick_Depth_Refused_DifferentDatumPredicted" xml:space="preserve">
@@ -12421,7 +12421,7 @@
     <comment>machine 43d28961</comment>
   </data>
   <data name="Tides_List_Download" xml:space="preserve">
-    <value>Hämta</value>
+    <value>Ladda ner</value>
     <comment>machine d6eafe82</comment>
   </data>
   <data name="Tides_List_Refresh" xml:space="preserve">
@@ -15585,7 +15585,7 @@
     <comment>machine 3055acfa</comment>
   </data>
   <data name="Addins_Capability_SonarProviderV1" xml:space="preserve">
-    <value>Källa för ekolodsdata</value>
+    <value>Källa för sonardata</value>
     <comment>machine 0c40c277</comment>
   </data>
   <data name="Addins_Capability_FleetProviderV1" xml:space="preserve">
@@ -15689,7 +15689,7 @@
     <comment>machine 9fc06688</comment>
   </data>
   <data name="Addins_HostService_EnvironmentV1" xml:space="preserve">
-    <value>Djup och vattenstånd från dina sjökort, tidvatten och ekolod</value>
+    <value>Djup och vattenstånd från dina sjökort, tidvatten och sonar</value>
     <comment>machine 537f5e60</comment>
   </data>
   <data name="Addins_HostService_ViewV1" xml:space="preserve">
@@ -16061,7 +16061,7 @@
     <comment>machine d640c742</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
-    <value>Återgå till den maskinorder du hade före STOP.</value>
+    <value>Återgå till den maskinorder du hade före STOPP.</value>
     <comment>machine f6159c7f</comment>
   </data>
   <data name="OwnShipPanel_TurnHeader" xml:space="preserve">
@@ -16648,7 +16648,7 @@ Klicka för att öppna Eget fartyg.</value>
     <comment>machine 69cf90bb</comment>
   </data>
   <data name="Tooltip_Watch_PickOnChart" xml:space="preserve">
-    <value>Slå på Peka ut, klicka sedan på ett VTS-område, ett rapporteringsområde eller en ankarplats och välj Övervaka det här området</value>
+    <value>Slå på Peka ut, klicka sedan på ett VTS-område, ett rapporteringsområde eller en ankarplats och välj Övervaka området</value>
     <comment>machine e2d234d7</comment>
   </data>
   <data name="Watch_Reports_EmptyTitle" xml:space="preserve">
@@ -16988,7 +16988,7 @@ Klicka för att öppna Eget fartyg.</value>
     <comment>machine e0133437</comment>
   </data>
   <data name="PositionInputs_AddRemote" xml:space="preserve">
-    <value>Lägg till fjärrserver</value>
+    <value>Lägg till fjärrslutpunkt</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="PositionInputs_FindAddins" xml:space="preserve">
@@ -18023,7 +18023,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 26d17c84</comment>
   </data>
   <data name="Watch_Anchor_Alert" xml:space="preserve">
-    <value>Varning</value>
+    <value>Larm</value>
     <comment>machine 44a57b22</comment>
   </data>
   <data name="Watch_Anchor_Notice" xml:space="preserve">
@@ -18887,7 +18887,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine ca7981b4</comment>
   </data>
   <data name="Tooltip_Sonar_Swath_Off" xml:space="preserve">
-    <value>Dölj stråket. Sonarn är fortfarande igång och kontrollerar fortfarande vattnet förut.</value>
+    <value>Dölj stråket. Sonarn är fortfarande igång och kontrollerar fortfarande vattnet framför fartyget.</value>
     <comment>machine dcef47e3</comment>
   </data>
   <data name="Sonar_Swath_DifferenceKey" xml:space="preserve">
@@ -18919,15 +18919,15 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 3ee3854a</comment>
   </data>
   <data name="Sonar_Header_Ahead" xml:space="preserve">
-    <value>VATTNET FÖRUT</value>
+    <value>VATTNET FRAMFÖR</value>
     <comment>machine 98c0abb1</comment>
   </data>
   <data name="Sonar_Ahead_Coverage" xml:space="preserve">
-    <value>Sonarn har sett {0} av de närmaste {1} förut</value>
+    <value>Sonarn har sett {0} av de närmaste {1} framför fartyget</value>
     <comment>machine 128e88cb</comment>
   </data>
   <data name="Sonar_Ahead_NoData" xml:space="preserve">
-    <value>Sonarn har inte bekräftat något av vattnet förut</value>
+    <value>Sonarn har inte bekräftat något av vattnet framför fartyget</value>
     <comment>machine 5d865c25</comment>
   </data>
   <data name="Sonar_Ahead_MinimumClearance" xml:space="preserve">
@@ -18979,11 +18979,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 902eac04</comment>
   </data>
   <data name="Sonar_Alert_Breach" xml:space="preserve">
-    <value>Sonar: för lite vatten förut</value>
+    <value>Sonar: för lite vatten framför fartyget</value>
     <comment>machine 5b4487db</comment>
   </data>
   <data name="Sonar_Alert_Discrepancy" xml:space="preserve">
-    <value>Sonar: grundare än sjökortet förut</value>
+    <value>Sonar: grundare än sjökortet framför fartyget</value>
     <comment>machine 2e7ae8c0</comment>
   </data>
   <data name="Sonar_Alert_SimulatedFormat" xml:space="preserve">
@@ -19011,15 +19011,15 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 7d2ae7dc</comment>
   </data>
   <data name="Tooltip_Sonar_Draught" xml:space="preserve">
-    <value>Eget fartygs djupgående, för klarningen under kölen förut</value>
+    <value>Eget fartygs djupgående, för klarningen under kölen framför fartyget</value>
     <comment>machine 588424f1</comment>
   </data>
   <data name="Sonar_Label_RequiredUkc" xml:space="preserve">
-    <value>Minsta klarning under kölen (m)</value>
+    <value>Krävd klarning under kölen (m)</value>
     <comment>machine 79c08089</comment>
   </data>
   <data name="Tooltip_Sonar_RequiredUkc" xml:space="preserve">
-    <value>Mindre klarning än så här förut utlöser ett larm</value>
+    <value>Mindre klarning än detta framför fartyget utlöser ett larm</value>
     <comment>machine 47b41db9</comment>
   </data>
   <data name="Sonar_Label_Aft" xml:space="preserve">
@@ -19067,7 +19067,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 33d02eb2</comment>
   </data>
   <data name="Sonar_AddShoal" xml:space="preserve">
-    <value>Lägg till grund förut</value>
+    <value>Lägg till grund framför fartyget</value>
     <comment>machine 674a87cb</comment>
   </data>
   <data name="Tooltip_Sonar_AddShoal" xml:space="preserve">
@@ -19495,15 +19495,15 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="Tooltip_SonarInputs_AddRemote" xml:space="preserve">
-    <value>Lägg till ett program på en annan dator som tillhandahåller ett ekolod på samma sätt som ett tillägg</value>
+    <value>Lägg till ett program på en annan dator som tillhandahåller en sonar på samma sätt som ett tillägg</value>
     <comment>machine 431bc3ff</comment>
   </data>
   <data name="Tooltip_SonarInputs_FindAddins" xml:space="preserve">
-    <value>Sök efter ekolodstillägg i tilläggsmappen</value>
+    <value>Sök efter sonartillägg i tilläggsmappen</value>
     <comment>machine 1c8d3e6f</comment>
   </data>
   <data name="SonarInputs_NoNewAddinsFormat" xml:space="preserve">
-    <value>Inga nya ekolodstillägg hittades i {0}.</value>
+    <value>Inga nya sonartillägg hittades i {0}.</value>
     <comment>machine 829cbff7</comment>
   </data>
   <data name="SonarInputs_Hint_Remote" xml:space="preserve">
@@ -19519,11 +19519,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine c307232c</comment>
   </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
-    <value>Ansluten: {0}. Det är en simulator: dess djup är påhittade, så den används för sig, utan andra ekolod.</value>
+    <value>Ansluten: {0}. Det är en simulator: dess djup är påhittade, så den används för sig, utan andra sonarer.</value>
     <comment>machine 8c951844</comment>
   </data>
   <data name="SonarInputs_Simulated" xml:space="preserve">
-    <value>Simulerad: djupen är påhittade, så den används för sig, utan andra ekolod</value>
+    <value>Simulerad: djupen är påhittade, så den används för sig, utan andra sonarer</value>
     <comment>machine 8d1a3a68</comment>
   </data>
   <data name="SonarInputs_ReviewName" xml:space="preserve">
@@ -19535,11 +19535,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 23e8c58b</comment>
   </data>
   <data name="FilePicker_SonarRecordingTitle" xml:space="preserve">
-    <value>Välj en ekolodsinspelning</value>
+    <value>Välj en sonarinspelning</value>
     <comment>machine 331ca242</comment>
   </data>
   <data name="FilePicker_SonarRecordingType" xml:space="preserve">
-    <value>Ekolodsinspelningar</value>
+    <value>Sonarinspelningar</value>
     <comment>machine f2234d0e</comment>
   </data>
   <data name="FilePicker_ExportFleetCsvTitle" xml:space="preserve">
@@ -20183,11 +20183,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 798764ab</comment>
   </data>
   <data name="Voyage_Risk_None" xml:space="preserve">
-    <value>Inget att granska förut i inlästa data</value>
+    <value>Inget att granska längs resten av rutten i inlästa data</value>
     <comment>machine 2f573544</comment>
   </data>
   <data name="Voyage_Risk_Failed" xml:space="preserve">
-    <value>Det gick inte att kontrollera rutten förut</value>
+    <value>Det gick inte att kontrollera resten av rutten</value>
     <comment>machine 907683ec</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
@@ -20815,7 +20815,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Larma när nya varningar eller faror dyker upp förut på en tilldelad rutt.</value>
+    <value>Larma när nya varningar eller faror dyker upp längre fram på en tilldelad rutt.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">
@@ -21163,11 +21163,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 806c79b2</comment>
   </data>
   <data name="NotLive_SonarSimulated" xml:space="preserve">
-    <value>Ekolod simulerat</value>
+    <value>Sonar simulerad</value>
     <comment>machine 5841b225</comment>
   </data>
   <data name="NotLive_SonarReplayed" xml:space="preserve">
-    <value>Ekolod inspelat</value>
+    <value>Sonar inspelad</value>
     <comment>machine bc10c072</comment>
   </data>
   <data name="NotLive_ClockTitle" xml:space="preserve">
@@ -21203,7 +21203,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 8200b2f1</comment>
   </data>
   <data name="NotLive_SonarTitleFormat" xml:space="preserve">
-    <value>Ekolod: {0}</value>
+    <value>Sonar: {0}</value>
     <comment>machine 7dbc7e39</comment>
   </data>
   <data name="Tooltip_NotLive" xml:space="preserve">
@@ -21211,7 +21211,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine c4a6c593</comment>
   </data>
   <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
-    <value>{0} på färdlinjen</value>
+    <value>{0} på ruttlinjen</value>
     <comment>machine 66117f0a</comment>
   </data>
   <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
@@ -21223,7 +21223,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine af09eaf7</comment>
   </data>
   <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
-    <value>{0} över färdlinjen</value>
+    <value>{0} över ruttlinjen</value>
     <comment>machine c41ca542</comment>
   </data>
   <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">
@@ -21323,7 +21323,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine afad95b8</comment>
   </data>
   <data name="InputSet_SonarAsideFormat" xml:space="preserve">
-    <value>{0} använder ett eget ekolod. Dina är avstängda tills det avslutas.</value>
+    <value>{0} använder en egen sonar. Dina är avstängda tills det avslutas.</value>
     <comment>machine d5ab90bc</comment>
   </data>
   <data name="InputSet_SummaryFormat" xml:space="preserve">

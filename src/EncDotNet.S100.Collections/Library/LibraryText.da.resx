@@ -1109,7 +1109,7 @@
     <comment>machine cd97b5c9</comment>
   </data>
   <data name="Aml_Field_Caveat" xml:space="preserve">
-    <value>Forbehold</value>
+    <value>Adgangsforbehold</value>
     <comment>machine 863b9343</comment>
   </data>
   <data name="Aml_Field_ScaleBand" xml:space="preserve">

@@ -1457,7 +1457,7 @@
     <comment>machine f77210a2</comment>
   </data>
   <data name="Pick_Depth_Source_DredgedAreaFormat" xml:space="preserve">
-    <value>{0}-uddybet område</value>
+    <value>Uddybet område i {0}</value>
     <comment>machine e45366d0</comment>
   </data>
   <data name="Pick_Depth_Source_DepthAreaFormat" xml:space="preserve">
@@ -3641,7 +3641,7 @@
     <comment>machine ba6f8330</comment>
   </data>
   <data name="Settings_ExaminerSection_Help" xml:space="preserve">
-    <value>Vis links fra aktiviteten Kataloger og fra Objektoplysninger, som åbner det udpegede objekt eller den udpegede attribut på webstedet S-100 Feature Catalogue eXaminer.</value>
+    <value>Vis links fra aktiviteten Kataloger og fra Objektinformation, som åbner det udpegede objekt eller den udpegede attribut på webstedet S-100 Feature Catalogue eXaminer.</value>
     <comment>machine 0232731b</comment>
   </data>
   <data name="Settings_ExaminerEnabled" xml:space="preserve">
@@ -3929,7 +3929,7 @@
     <comment>machine 26cfaeef</comment>
   </data>
   <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
-    <value>varsler slået fra</value>
+    <value>alarmer slået fra</value>
     <comment>machine da1439b9</comment>
   </data>
   <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
@@ -3949,7 +3949,7 @@
     <comment>machine 39067a34</comment>
   </data>
   <data name="Tooltip_Traffic_AlertsOff" xml:space="preserve">
-    <value>Varsler om tæt passage er slået fra.</value>
+    <value>Alarmer om tæt passage er slået fra.</value>
     <comment>machine b57b6212</comment>
   </data>
   <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
@@ -3965,7 +3965,7 @@
     <comment>machine bcf3ca50</comment>
   </data>
   <data name="Traffic_TurnOnAlerts" xml:space="preserve">
-    <value>Slå varsler til</value>
+    <value>Slå alarmer til</value>
     <comment>machine d473b7ba</comment>
   </data>
   <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
@@ -3985,7 +3985,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Settings_CloseApproach_Section" xml:space="preserve">
-    <value>Varsler om tæt passage</value>
+    <value>Alarmer om tæt passage</value>
     <comment>machine 0e47bf6d</comment>
   </data>
   <data name="Settings_CloseApproach_Help" xml:space="preserve">
@@ -4393,7 +4393,7 @@
     <comment>machine 6e1738c5</comment>
   </data>
   <data name="Vessels_InUnderAMinute" xml:space="preserve">
-    <value>om under 1 min</value>
+    <value>om mindre end 1 min</value>
     <comment>machine 7a24b555</comment>
   </data>
   <data name="Vessels_InMinutesFormat" xml:space="preserve">
@@ -4661,7 +4661,7 @@
     <comment>machine b07823ac</comment>
   </data>
   <data name="Vessels_NotWatched_AlertsOff" xml:space="preserve">
-    <value>Advarsler om tæt passage er slået fra i Indstillinger › Fartøjer.</value>
+    <value>Alarmer om tæt passage er slået fra i Indstillinger › Fartøjer.</value>
     <comment>machine efb830b7</comment>
   </data>
   <data name="Vessels_NotWatched_NoInput" xml:space="preserve">
@@ -4881,7 +4881,7 @@
     <comment>machine ef669154</comment>
   </data>
   <data name="Vessels_Preset_Coastal" xml:space="preserve">
-    <value>Kyst</value>
+    <value>Kystnært</value>
     <comment>machine e9659d5a</comment>
   </data>
   <data name="Vessels_Preset_Custom" xml:space="preserve">
@@ -5049,7 +5049,7 @@
     <comment>machine dac53c33</comment>
   </data>
   <data name="About_DataCredits" xml:space="preserve">
-    <value>NOAA (NCEP GFS og GFS-Wave, NWS-varsler og -havområder, NDBC-bøjer): offentligt domæne. ECMWF Open Data: © ECMWF, CC BY 4.0. Copernicus Marine Service: E.U. Copernicus Marine Service Information. Åbne data fra DWD: Kilde: Deutscher Wetterdienst. Angiv udbyderen af de data, du indlæser, når du deler det, SoundCharts tegner ud fra dem. Vejrdata er ikke til navigation.</value>
+    <value>NOAA (NCEP GFS og GFS-Wave, NWS-varsler og -havområder, NDBC-bøjer): offentligt domæne. ECMWF Open Data: © ECMWF, CC BY 4.0. Copernicus Marine Service: E.U. Copernicus Marine Service Information. Åbne data fra DWD: Kilde: Deutscher Wetterdienst. Angiv udbyderen af de data, du indlæser, når du deler det, SoundCharts tegner ud fra dem. Vejrdata må ikke anvendes til navigation.</value>
     <comment>machine b677feed</comment>
   </data>
   <data name="About_VersionFormat" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Skift til live</value>
+    <value>Gå live</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -7025,7 +7025,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Tooltip_TimelineActivePane" xml:space="preserve">
-    <value>Den aktive kortrude: Skyderen, trinnene og Gå til live indstiller dens tidspunkt</value>
+    <value>Den aktive kortrude: Skyderen, trinnene og Gå live indstiller dens tidspunkt</value>
     <comment>machine 1a76224d</comment>
   </data>
   <data name="Timeline_LaneDrawnInFormat" xml:space="preserve">
@@ -9216,7 +9216,7 @@
     <comment>machine 0ef4caa9</comment>
   </data>
   <data name="Clearance_SourceChartDredgedAreaFormat" xml:space="preserve">
-    <value>{0}-uddybet område · mindre pålidelig</value>
+    <value>Uddybet område i {0} · mindre pålidelig</value>
     <comment>machine f1c98433</comment>
   </data>
   <data name="Clearance_SourceChartDepthAreaFormat" xml:space="preserve">
@@ -9896,7 +9896,7 @@
     <comment>machine 46d7e9bf</comment>
   </data>
   <data name="Label_NavWarnings_Refresh" xml:space="preserve">
-    <value>Opdatér</value>
+    <value>Opdater</value>
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
@@ -11108,7 +11108,7 @@
     <comment>machine 3e3b1c02</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Manage" xml:space="preserve">
-    <value>Åbn Visningskontrol for at omdøbe og slette dine visninger</value>
+    <value>Åbn Visningsindstillinger for at omdøbe og slette dine visninger</value>
     <comment>machine 37c66c71</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Rename" xml:space="preserve">
@@ -11132,7 +11132,7 @@
     <comment>machine 69143c4e</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Læg S-104-vandstand til kortdybder, dybdeskravering og sikkerhedskurve samt til vertikale frigange, hvor deres datum er relateret til vandstanden. Uden for S-104-dækningen eller dens tidsrum forbliver søkortet som kortangivet. S-104 bruges stadig i dybdekortet og i rutekontroller, når dette er slået fra.</value>
+    <value>Læg S-104-vandstand til kortdybder, dybdefarvning og sikkerhedskurve samt til vertikale frigange, hvor deres datum er relateret til vandstanden. Uden for S-104-dækningen eller dens tidsrum forbliver søkortet som kortangivet. S-104 bruges stadig i dybdekortet og i rutekontroller, når dette er slået fra.</value>
     <comment>machine 7b4e0f50</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
@@ -11192,7 +11192,7 @@
     <comment>machine b3238944</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedBasisFormat" xml:space="preserve">
-    <value>Kortdybde + vandstand kl. {0}. Sikkerhedskurven og dybdeskraveringen bruger de justerede værdier.</value>
+    <value>Kortdybde + vandstand kl. {0}. Sikkerhedskurven og dybdefarvningen bruger de justerede værdier.</value>
     <comment>machine 5e40a9ea</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedDatumSame" xml:space="preserve">
@@ -11244,7 +11244,7 @@
     <comment>machine ec84b8b6</comment>
   </data>
   <data name="Settings_RouteWeather_Help" xml:space="preserve">
-    <value>Kontrollér rute sammenligner den indlæste GRIB2- eller NetCDF-prognose langs ruten, ved hver ETA, med disse grænser. Lad en grænse stå tom for ikke at kontrollere den; en RTZ-rutes egne grænser bruges, hvor disse er tomme. Prognosemodeldata er ikke til navigation.</value>
+    <value>Kontrollér rute sammenligner den indlæste GRIB2- eller NetCDF-prognose langs ruten, ved hver ETA, med disse grænser. Lad en grænse stå tom for ikke at kontrollere den; en RTZ-rutes egne grænser bruges, hvor disse er tomme. Prognosemodeldata må ikke anvendes til navigation.</value>
     <comment>machine 2fee923e</comment>
   </data>
   <data name="Settings_RouteMaxWind" xml:space="preserve">
@@ -12021,11 +12021,11 @@
     <comment>machine 5d28f13b</comment>
   </data>
   <data name="Pick_Depth_PredictionUncertainty" xml:space="preserve">
-    <value>Forudberegning: ingen angivet; vejret kan flytte vandstanden 0,5 m eller mere</value>
+    <value>Forudberegning: usikkerhed ikke angivet; vejret kan flytte vandstanden 0,5 m eller mere</value>
     <comment>machine 7623afb1</comment>
   </data>
   <data name="Pick_Depth_ChartedUncertaintyPredictedFormat" xml:space="preserve">
-    <value>Kortangivet ± {0}. Forudberegning: ingen angivet; vejret kan flytte vandstanden 0,5 m eller mere</value>
+    <value>Kortangivet ± {0}. Forudberegning: usikkerhed ikke angivet; vejret kan flytte vandstanden 0,5 m eller mere</value>
     <comment>machine f2006877</comment>
   </data>
   <data name="Pick_Depth_Refused_DifferentDatumPredicted" xml:space="preserve">
@@ -13297,7 +13297,7 @@
     <comment>machine aab5818f</comment>
   </data>
   <data name="Settings_AisMovedToLibrary" xml:space="preserve">
-    <value>AIS-mål er et live feed: Tilføj dem i Bibliotek (Tilføj › Live feeds), og vælg deres indgange der.</value>
+    <value>AIS-mål er et livefeed: Tilføj dem i Bibliotek (Tilføj › Livefeeds), og vælg deres indgange der.</value>
     <comment>machine 23b3dd6b</comment>
   </data>
   <data name="SourceGroup_Predictions" xml:space="preserve">
@@ -13313,11 +13313,11 @@
     <comment>machine 1dce7f17</comment>
   </data>
   <data name="SourceStatus_NeedsSettingsFormat" xml:space="preserve">
-    <value>Angiv {0} i feedets indstillinger i Bibliotek (Live feeds) for at starte det.</value>
+    <value>Angiv {0} i feedets indstillinger i Bibliotek (Livefeeds) for at starte det.</value>
     <comment>machine 229123ec</comment>
   </data>
   <data name="SourceStatus_NeedsSettingsOrEnvironmentFormat" xml:space="preserve">
-    <value>Angiv {0} i feedets indstillinger i Bibliotek (Live feeds), eller angiv miljøvariablen {1}, for at starte det.</value>
+    <value>Angiv {0} i feedets indstillinger i Bibliotek (Livefeeds), eller angiv miljøvariablen {1}, for at starte det.</value>
     <comment>machine cdefacba</comment>
   </data>
   <data name="Pane_ChartReference" xml:space="preserve">
@@ -16592,7 +16592,7 @@ Klik for at åbne Eget skib.</value>
     <comment>machine dacca3cb</comment>
   </data>
   <data name="Watch_Tab_Anchored" xml:space="preserve">
-    <value>Til ankers</value>
+    <value>For anker</value>
     <comment>machine 61d3700b</comment>
   </data>
   <data name="Watch_Tab_Areas" xml:space="preserve">
@@ -16660,7 +16660,7 @@ Klik for at åbne Eget skib.</value>
     <comment>machine cdf0e3e9</comment>
   </data>
   <data name="Watch_Anchored_EmptyBody" xml:space="preserve">
-    <value>Et fartøj vises her, når det rapporterer Til ankers eller holder sig under 0,5 kn i 5 min væk fra en kajplads.</value>
+    <value>Et fartøj vises her, når det rapporterer For anker eller holder sig under 0,5 kn i 5 min væk fra en kajplads.</value>
     <comment>machine 8daba8a6</comment>
   </data>
   <data name="Watch_AreasSummaryFormat" xml:space="preserve">
@@ -18799,7 +18799,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine aa7fdcc1</comment>
   </data>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
-    <value>Læg vandstanden til søkortets dybder: sætter Vandstandskorrektion til Ved visningstidspunkt</value>
+    <value>Læg vandstanden til søkortets dybder: sætter Vandstandsjustering til På visningstidspunktet</value>
     <comment>machine 67535930</comment>
   </data>
   <data name="Pane_Sonar" xml:space="preserve">
@@ -19491,7 +19491,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 439f063d</comment>
   </data>
   <data name="SonarInputs_AddRemote" xml:space="preserve">
-    <value>Tilføj fjernslutpunkt</value>
+    <value>Tilføj eksternt slutpunkt</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="Tooltip_SonarInputs_AddRemote" xml:space="preserve">
@@ -20675,11 +20675,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 3fb46ac6</comment>
   </data>
   <data name="FleetAlert_SeveralTitle_other" xml:space="preserve">
-    <value>{0} flådevarsler</value>
+    <value>{0} flådealarmer</value>
     <comment>machine 67b78ec0</comment>
   </data>
   <data name="FleetAlert_SeveralTitle_one" xml:space="preserve">
-    <value>{0} flådevarsel</value>
+    <value>{0} flådealarm</value>
     <comment>machine 38a1a457</comment>
   </data>
   <data name="FleetAlert_SingleTitleFormat" xml:space="preserve">
@@ -20767,7 +20767,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 5bb8814a</comment>
   </data>
   <data name="Settings_FleetAlerts_Section" xml:space="preserve">
-    <value>Flådevarsler</value>
+    <value>Flådealarmer</value>
     <comment>machine 8fe82878</comment>
   </data>
   <data name="Settings_FleetAlerts_VesselSilent" xml:space="preserve">
@@ -20887,7 +20887,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a97d9a64</comment>
   </data>
   <data name="FleetSources_AddRemote" xml:space="preserve">
-    <value>Tilføj eksternt endpoint</value>
+    <value>Tilføj eksternt slutpunkt</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="Tooltip_FleetSources_AddRemote" xml:space="preserve">
@@ -21027,7 +21027,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 5e504701</comment>
   </data>
   <data name="FleetSources_Edit" xml:space="preserve">
-    <value>Rediger</value>
+    <value>Redigér</value>
     <comment>machine 464c4ffd</comment>
   </data>
   <data name="FleetSources_EditNameFormat" xml:space="preserve">
@@ -21211,7 +21211,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine c4a6c593</comment>
   </data>
   <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
-    <value>{0} på kurslinjen</value>
+    <value>{0} på rutelinjen</value>
     <comment>machine 66117f0a</comment>
   </data>
   <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
@@ -21223,7 +21223,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine af09eaf7</comment>
   </data>
   <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
-    <value>{0} over kurslinjen</value>
+    <value>{0} over rutelinjen</value>
     <comment>machine c41ca542</comment>
   </data>
   <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">

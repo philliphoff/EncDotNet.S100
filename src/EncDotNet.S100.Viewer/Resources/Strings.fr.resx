@@ -2109,11 +2109,11 @@
     <comment>machine 842433d8</comment>
   </data>
   <data name="Settings_SafetyHeight_Help" xml:space="preserve">
-    <value>Les travées de pont dont la marge verticale est inférieure ou égale à cette valeur déclenchent une alerte de danger pour la navigation sur la carte marine. Indiquez votre tirant d’air plus une marge. Les vérifications d’itinéraire utilisent à la place le tirant d’air propre à chaque itinéraire. Utilisée par S-101 2.1.0 et versions ultérieures.</value>
+    <value>Les travées de pont dont la hauteur libre est inférieure ou égale à cette valeur déclenchent une alerte de danger pour la navigation sur la carte marine. Indiquez votre tirant d’air plus une marge. Les vérifications d’itinéraire utilisent à la place le tirant d’air propre à chaque itinéraire. Utilisée par S-101 2.1.0 et versions ultérieures.</value>
     <comment>machine d315f45e</comment>
   </data>
   <data name="Tooltip_SafetyHeight" xml:space="preserve">
-    <value>Sur la carte marine, une travée de pont dont la marge verticale est absente, ou inférieure ou égale à cette valeur, déclenche une alerte de danger pour la navigation (SafetyHeight du catalogue de représentation S-101 2.1.0). Les vérifications d’itinéraire utilisent le tirant d’air et la marge de tirant d’air de l’itinéraire. En mètres, ou en pieds si l’unité de profondeur n’est pas le mètre.</value>
+    <value>Sur la carte marine, une travée de pont dont la hauteur libre est absente, ou inférieure ou égale à cette valeur, déclenche une alerte de danger pour la navigation (SafetyHeight du catalogue de représentation S-101 2.1.0). Les vérifications d’itinéraire utilisent le tirant d’air et la marge de tirant d’air de l’itinéraire. En mètres, ou en pieds si l’unité de profondeur n’est pas le mètre.</value>
     <comment>machine a7e2022e</comment>
   </data>
   <data name="Settings_PreferredLanguages" xml:space="preserve">
@@ -2613,7 +2613,7 @@
     <comment>machine 378d6738</comment>
   </data>
   <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>le niveau de référence de la marge verticale n’est pas déclaré, la hauteur d’eau ne peut donc pas y être rapportée</value>
+    <value>le niveau de référence de la hauteur libre n’est pas déclaré, la hauteur d’eau ne peut donc pas y être rapportée</value>
     <comment>machine f107e779</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
@@ -2621,15 +2621,15 @@
     <comment>machine c58799c6</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>la carte marine n’indique pas la hauteur du niveau de référence des marges verticales au-dessus de celui des sondes</value>
+    <value>la carte marine n’indique pas la hauteur du niveau de référence des hauteurs libres au-dessus de celui des sondes</value>
     <comment>machine 6dcd75fc</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>la hauteur d’eau n’est rapportée ni au niveau de référence des marges verticales ni à celui des sondes</value>
+    <value>la hauteur d’eau n’est rapportée ni au niveau de référence des hauteurs libres ni à celui des sondes</value>
     <comment>machine 23a655e0</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>l’écart entre niveaux de référence indiqué par la carte marine place celui des marges verticales au-dessous de celui des sondes</value>
+    <value>l’écart entre niveaux de référence indiqué par la carte marine place celui des hauteurs libres au-dessous de celui des sondes</value>
     <comment>machine 7c02312b</comment>
   </data>
   <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
@@ -2637,11 +2637,11 @@
     <comment>machine 16cabb78</comment>
   </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
-    <value>Marges verticales</value>
+    <value>Hauteurs libres</value>
     <comment>machine 9f114002</comment>
   </data>
   <data name="Status_DepthBasisPopup_ClearancesAdjustedFormat" xml:space="preserve">
-    <value>Marge verticale portée sur la carte − hauteur d’eau à {0} pour {1} sur {2} dans la vue (repère ◆).</value>
+    <value>Hauteur libre portée sur la carte − hauteur d’eau à {0} pour {1} sur {2} dans la vue (repère ◆).</value>
     <comment>machine 5f5039b1</comment>
   </data>
   <data name="Status_DepthBasisPopup_ClearancesNotAdjustedFormat" xml:space="preserve">
@@ -5017,7 +5017,7 @@
     <comment>machine 43a5ed6b</comment>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Suivre l’itinéraire actif en mode Suivi de route.</value>
+    <value>Suivre l’itinéraire actif en mode Itinéraire.</value>
     <comment>machine a66076e8</comment>
   </data>
   <data name="Menu_About" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Suivre l’heure actuelle</value>
+    <value>Passer en direct</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -6837,7 +6837,7 @@
     <comment>machine 494ca78f</comment>
   </data>
   <data name="TimeHud_Live" xml:space="preserve">
-    <value>Heure actuelle</value>
+    <value>En direct</value>
     <comment>machine b64ac05f</comment>
   </data>
   <data name="Tooltip_TimeHudLive" xml:space="preserve">
@@ -8488,7 +8488,7 @@
     <comment>machine ac3e8b40</comment>
   </data>
   <data name="Check_VerdictWaterLevelEnds" xml:space="preserve">
-    <value>L’arrivée est postérieure à la fin des données de niveau d’eau</value>
+    <value>L’arrivée est postérieure à la fin des données de hauteur d’eau</value>
     <comment>machine e6b89992</comment>
   </data>
   <data name="Check_VerdictBelow_one" xml:space="preserve">
@@ -8588,7 +8588,7 @@
     <comment>machine 56dc0736</comment>
   </data>
   <data name="Findings_GroupMustReview" xml:space="preserve">
-    <value>À EXAMINER IMPÉRATIVEMENT</value>
+    <value>EXAMEN OBLIGATOIRE</value>
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
@@ -8680,15 +8680,15 @@
     <comment>machine bba4b108</comment>
   </data>
   <data name="RouteCheck_VerticalClearanceFormat" xml:space="preserve">
-    <value>marge verticale {0}</value>
+    <value>hauteur libre {0}</value>
     <comment>machine 68affbee</comment>
   </data>
   <data name="RouteCheck_NoVerticalClearance" xml:space="preserve">
-    <value>marge verticale non portée sur la carte</value>
+    <value>hauteur libre non portée sur la carte</value>
     <comment>machine 26867e35</comment>
   </data>
   <data name="RouteCheck_AdjustedClearanceFormat" xml:space="preserve">
-    <value>marge verticale {0} à {1} (portée sur la carte : {2})</value>
+    <value>hauteur libre {0} à {1} (portée sur la carte : {2})</value>
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
@@ -9080,7 +9080,7 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>À examiner impérativement</value>
+    <value>Examen obligatoire</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
@@ -10724,7 +10724,7 @@
     <comment>machine c8ca8ffb</comment>
   </data>
   <data name="NavWarnings_SwitchedOff" xml:space="preserve">
-    <value>Non tracés : les avertissements de navigation sont désactivés dans Commandes d’affichage</value>
+    <value>Non tracés : les avertissements de navigation sont désactivés dans Réglages d’affichage</value>
     <comment>machine 20219349</comment>
   </data>
   <data name="Label_NavWarnings_TurnOnDrawing" xml:space="preserve">
@@ -11108,7 +11108,7 @@
     <comment>machine 3e3b1c02</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Manage" xml:space="preserve">
-    <value>Ouvrir les commandes d’affichage pour renommer et supprimer vos vues</value>
+    <value>Ouvrir Réglages d’affichage pour renommer et supprimer vos vues</value>
     <comment>machine 37c66c71</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Rename" xml:space="preserve">
@@ -11128,11 +11128,11 @@
     <comment>machine bb5e6ee5</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment" xml:space="preserve">
-    <value>Correction de hauteur d’eau</value>
+    <value>Ajustement à la hauteur d’eau</value>
     <comment>machine 69143c4e</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Applique la hauteur d’eau S-104 aux profondeurs portées sur la carte, aux teintes de profondeur et à l’isobathe de sécurité, ainsi qu’aux marges verticales dont le niveau de référence est lié à la hauteur d’eau. Hors de la couverture S-104 ou de sa plage horaire, les valeurs restent celles portées sur la carte marine. Les données S-104 restent utilisées dans la fiche Profondeur et les vérifications de l’itinéraire lorsque cette option est désactivée.</value>
+    <value>Applique la hauteur d’eau S-104 aux profondeurs portées sur la carte, aux teintes de profondeur et à l’isobathe de sécurité, ainsi qu’aux hauteurs libres dont le niveau de référence est lié à la hauteur d’eau. Hors de la couverture S-104 ou de sa plage horaire, les valeurs restent celles portées sur la carte marine. Les données S-104 restent utilisées dans la fiche Profondeur et les vérifications de l’itinéraire lorsque cette option est désactivée.</value>
     <comment>machine 7b4e0f50</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
@@ -11156,7 +11156,7 @@
     <comment>machine b8cc37fa</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedFormat_Compact" xml:space="preserve">
-    <value>Corrigées {0}</value>
+    <value>Ajustées {0}</value>
     <comment>machine 3e5d6f2b</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedPartialFormat" xml:space="preserve">
@@ -11164,7 +11164,7 @@
     <comment>machine ee174958</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedPartialFormat_Short" xml:space="preserve">
-    <value>Certaines corrigées {0}</value>
+    <value>Certaines ajustées {0}</value>
     <comment>machine 2d7bc2ec</comment>
   </data>
   <data name="Status_DepthBasis_DatumUnconfirmedSuffix" xml:space="preserve">
@@ -11188,11 +11188,11 @@
     <comment>machine d7d63ad4</comment>
   </data>
   <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
-    <value>Portées sur la carte · {0} : non corrigé</value>
+    <value>Portées sur la carte · {0} : non ajusté</value>
     <comment>machine b3238944</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedBasisFormat" xml:space="preserve">
-    <value>Profondeur portée sur la carte + hauteur d’eau à {0}. L’isobathe de sécurité et les teintes de profondeur utilisent les valeurs corrigées.</value>
+    <value>Profondeur portée sur la carte + hauteur d’eau à {0}. L’isobathe de sécurité et les teintes de profondeur utilisent les valeurs ajustées.</value>
     <comment>machine 5e40a9ea</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedDatumSame" xml:space="preserve">
@@ -11204,7 +11204,7 @@
     <comment>machine 9ed8dc4f</comment>
   </data>
   <data name="Status_DepthBasisPopup_NotAdjustedFormat" xml:space="preserve">
-    <value>Non corrigé : référence verticale {1} pour {0}, {2} pour la hauteur d’eau.</value>
+    <value>Non ajusté : référence verticale {1} pour {0}, {2} pour la hauteur d’eau.</value>
     <comment>machine af11470f</comment>
   </data>
   <data name="Status_DepthBasisPopup_NoWaterLevelInViewNow" xml:space="preserve">
@@ -11216,15 +11216,15 @@
     <comment>machine 4ef9f810</comment>
   </data>
   <data name="Status_DepthBasisPopup_WhereChart" xml:space="preserve">
-    <value>La carte marine, à l’heure affichée de la Chronologie : profondeurs et marges verticales.</value>
+    <value>La carte marine, à l’heure affichée de la Chronologie : profondeurs et hauteurs libres.</value>
     <comment>machine a87fc756</comment>
   </data>
   <data name="Pick_Depth_ChartBasisAdjustedFormat" xml:space="preserve">
-    <value>La carte marine affiche les profondeurs corrigées de la hauteur d’eau à {0}</value>
+    <value>La carte marine affiche les profondeurs ajustées selon la hauteur d’eau à {0}</value>
     <comment>machine ac6873db</comment>
   </data>
   <data name="Map_WaterLevelAdjustmentBoundary" xml:space="preserve">
-    <value>Limite de la correction de hauteur d’eau</value>
+    <value>Limite de l’ajustement à la hauteur d’eau</value>
     <comment>machine 34e6cc14</comment>
   </data>
   <data name="Pick_Depth_DatumUnconfirmed" xml:space="preserve">
@@ -11236,7 +11236,7 @@
     <comment>machine 72cfea18</comment>
   </data>
   <data name="Status_DepthBasisPopup_NotAdjustedProductFormat" xml:space="preserve">
-    <value>Non corrigé : {0} (les profondeurs {1} sont affichées telles que portées sur la carte).</value>
+    <value>Non ajusté : {0} (les profondeurs {1} sont affichées telles que portées sur la carte).</value>
     <comment>machine 88f8cfeb</comment>
   </data>
   <data name="Settings_RouteWeather" xml:space="preserve">
@@ -13933,7 +13933,7 @@
     <comment>machine aa86409e</comment>
   </data>
   <data name="Reference_StylePaperChart" xml:space="preserve">
-    <value>Carte marine papier</value>
+    <value>Carte papier</value>
     <comment>machine 025946bb</comment>
   </data>
   <data name="Reference_NoValue" xml:space="preserve">
@@ -16204,7 +16204,7 @@ Cliquez pour ouvrir le panneau Navire porteur.</value>
     <comment>machine 6c12cdab</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_SteerBy_TrackNone" xml:space="preserve">
-    <value>Activez un itinéraire pour le suivre en mode Suivi.</value>
+    <value>Activez un itinéraire pour le suivre en mode Itinéraire.</value>
     <comment>machine 25d59e43</comment>
   </data>
   <data name="OwnShipPanel_FollowingFormat" xml:space="preserve">
@@ -16244,7 +16244,7 @@ Cliquez pour ouvrir le panneau Navire porteur.</value>
     <comment>machine de8f20ce</comment>
   </data>
   <data name="OwnShipPanel_LeverLocked" xml:space="preserve">
-    <value>Vitesse verrouillée sur celle du tronçon en mode Suivi. Choisissez Cap pour reprendre la main.</value>
+    <value>Vitesse verrouillée sur celle du tronçon en mode Itinéraire. Choisissez Cap pour reprendre la main.</value>
     <comment>machine 45e39b38</comment>
   </data>
   <data name="OwnShipPanel_JoinPromptFormat" xml:space="preserve">
@@ -16988,7 +16988,7 @@ Cliquez pour ouvrir le panneau Navire porteur.</value>
     <comment>machine e0133437</comment>
   </data>
   <data name="PositionInputs_AddRemote" xml:space="preserve">
-    <value>Ajouter un serveur distant</value>
+    <value>Ajouter un point d’accès distant</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="PositionInputs_FindAddins" xml:space="preserve">
@@ -18591,7 +18591,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 7ef8c8f9</comment>
   </data>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
-    <value>Pas de profondeur sur une partie de la ligne. Un tronçon s’arrête à cet endroit.</value>
+    <value>Pas de profondeur sur une partie de la ligne. Un segment s’arrête à cet endroit.</value>
     <comment>machine d236c70a</comment>
   </data>
   <data name="CrossSection_NoteNotRead_one" xml:space="preserve">
@@ -20815,7 +20815,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Alerter lorsque de nouveaux avertissements ou dangers apparaissent sur l’avant, sur un itinéraire attribué.</value>
+    <value>Alerter lorsque de nouveaux avertissements ou dangers apparaissent sur la suite d’un itinéraire attribué.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">
@@ -21211,7 +21211,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine c4a6c593</comment>
   </data>
   <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
-    <value>{0} sur la trajectoire</value>
+    <value>{0} sur le tracé de la route</value>
     <comment>machine 66117f0a</comment>
   </data>
   <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
@@ -21223,7 +21223,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine af09eaf7</comment>
   </data>
   <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
-    <value>{0} au-dessus de la trajectoire</value>
+    <value>{0} au-dessus du tracé de la route</value>
     <comment>machine c41ca542</comment>
   </data>
   <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">

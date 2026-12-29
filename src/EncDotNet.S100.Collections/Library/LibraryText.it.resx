@@ -1109,7 +1109,7 @@
     <comment>machine cd97b5c9</comment>
   </data>
   <data name="Aml_Field_Caveat" xml:space="preserve">
-    <value>Restrizione</value>
+    <value>Restrizione di accesso</value>
     <comment>machine 863b9343</comment>
   </data>
   <data name="Aml_Field_ScaleBand" xml:space="preserve">
@@ -1157,7 +1157,7 @@
     <comment>machine 7e8cd205</comment>
   </data>
   <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
-    <value>Classifica di sicurezza</value>
+    <value>Marcatura di protezione</value>
     <comment>machine 37ab6f81</comment>
   </data>
   <data name="Library_Property_amlMarkingSource" xml:space="preserve">
@@ -1177,7 +1177,7 @@
     <comment>machine 863b9343</comment>
   </data>
   <data name="Library_Property_amlScaleBand" xml:space="preserve">
-    <value>Fascia di scala</value>
+    <value>Banda di scala</value>
     <comment>machine 97872502</comment>
   </data>
   <data name="Library_Property_amlUpdate" xml:space="preserve">

@@ -1157,7 +1157,7 @@
     <comment>machine 7e8cd205</comment>
   </data>
   <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
-    <value>Beveiligingsmarkering</value>
+    <value>Beschermingsmarkering</value>
     <comment>machine 37ab6f81</comment>
   </data>
   <data name="Library_Property_amlMarkingSource" xml:space="preserve">
@@ -1177,7 +1177,7 @@
     <comment>machine 863b9343</comment>
   </data>
   <data name="Library_Property_amlScaleBand" xml:space="preserve">
-    <value>Schaalbereik</value>
+    <value>Schaalband</value>
     <comment>machine 97872502</comment>
   </data>
   <data name="Library_Property_amlUpdate" xml:space="preserve">

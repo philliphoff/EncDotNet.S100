@@ -1177,7 +1177,7 @@
     <comment>machine 863b9343</comment>
   </data>
   <data name="Library_Property_amlScaleBand" xml:space="preserve">
-    <value>Skalområde</value>
+    <value>Skalband</value>
     <comment>machine 97872502</comment>
   </data>
   <data name="Library_Property_amlUpdate" xml:space="preserve">

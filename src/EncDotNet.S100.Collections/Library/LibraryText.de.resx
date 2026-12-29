@@ -1109,7 +1109,7 @@
     <comment>machine cd97b5c9</comment>
   </data>
   <data name="Aml_Field_Caveat" xml:space="preserve">
-    <value>Zugangsbeschränkung</value>
+    <value>Weitergabebeschränkung</value>
     <comment>machine 863b9343</comment>
   </data>
   <data name="Aml_Field_ScaleBand" xml:space="preserve">
@@ -1189,7 +1189,7 @@
     <comment>machine 3dbbfc0e</comment>
   </data>
   <data name="Aml_Field_Producer" xml:space="preserve">
-    <value>Hersteller</value>
+    <value>Produzent</value>
     <comment>machine 98ee4021</comment>
   </data>
   <data name="Aml_FromName_MatchesFormat" xml:space="preserve">

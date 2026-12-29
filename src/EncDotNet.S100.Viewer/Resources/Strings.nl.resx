@@ -557,7 +557,7 @@
     <comment>machine b4499293</comment>
   </data>
   <data name="Tooltip_AddDataSource" xml:space="preserve">
-    <value>Een live feed toevoegen</value>
+    <value>Livefeed toevoegen</value>
     <comment>machine 598e30bf</comment>
   </data>
   <data name="Label_DataSourceAlreadyAddedFormat" xml:space="preserve">
@@ -2857,7 +2857,7 @@
     <comment>machine 923f9316</comment>
   </data>
   <data name="Measure_Reverse" xml:space="preserve">
-    <value>Omgekeerd</value>
+    <value>Tegenpeiling</value>
     <comment>machine fae1c6f1</comment>
   </data>
   <data name="Measure_Total" xml:space="preserve">
@@ -3753,7 +3753,7 @@
     <comment>machine a4645483</comment>
   </data>
   <data name="SourceStatus_WatchOnlyDetail" xml:space="preserve">
-    <value>Gevolgd voor waarschuwingen over nabije passages. Toon de feed en zoom in om het zichtbare gebied toe te voegen.</value>
+    <value>Gevolgd voor alarmen over nabije passages. Toon de feed en zoom in om het zichtbare gebied toe te voegen.</value>
     <comment>machine d9c70325</comment>
   </data>
   <data name="TrafficAlert_TitleFormat" xml:space="preserve">
@@ -3929,7 +3929,7 @@
     <comment>machine 26cfaeef</comment>
   </data>
   <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
-    <value>waarschuwingen uitgeschakeld</value>
+    <value>alarmen uitgeschakeld</value>
     <comment>machine da1439b9</comment>
   </data>
   <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
@@ -3949,7 +3949,7 @@
     <comment>machine 39067a34</comment>
   </data>
   <data name="Tooltip_Traffic_AlertsOff" xml:space="preserve">
-    <value>Waarschuwingen voor nabije passages zijn uitgeschakeld.</value>
+    <value>Alarmen voor nabije passages zijn uitgeschakeld.</value>
     <comment>machine b57b6212</comment>
   </data>
   <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
@@ -3965,7 +3965,7 @@
     <comment>machine bcf3ca50</comment>
   </data>
   <data name="Traffic_TurnOnAlerts" xml:space="preserve">
-    <value>Waarschuwingen inschakelen</value>
+    <value>Alarmen inschakelen</value>
     <comment>machine d473b7ba</comment>
   </data>
   <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
@@ -3985,7 +3985,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Settings_CloseApproach_Section" xml:space="preserve">
-    <value>Waarschuwingen voor nabije passages</value>
+    <value>Alarmen voor nabije passages</value>
     <comment>machine 0e47bf6d</comment>
   </data>
   <data name="Settings_CloseApproach_Help" xml:space="preserve">
@@ -4061,19 +4061,19 @@
     <comment>machine 219c8b5f</comment>
   </data>
   <data name="Settings_CloseApproach_ClearsFormat" xml:space="preserve">
-    <value>Een waarschuwing begint na {0:0} s binnen deze limieten en vervalt boven {1:0.##} NM of {2:0.##} min.</value>
+    <value>Een alarm begint na {0:0} s binnen deze limieten en vervalt boven {1:0.##} NM of {2:0.##} min.</value>
     <comment>machine 796331ad</comment>
   </data>
   <data name="Settings_CloseApproach_CurrentNone" xml:space="preserve">
-    <value>Het huidige verkeer geeft geen waarschuwingen.</value>
+    <value>Het huidige verkeer geeft geen alarmen.</value>
     <comment>machine 278e3513</comment>
   </data>
   <data name="Settings_CloseApproach_Current_other" xml:space="preserve">
-    <value>Het huidige verkeer geeft {0} waarschuwingen.</value>
+    <value>Het huidige verkeer geeft {0} alarmen.</value>
     <comment>machine e7b7ff55</comment>
   </data>
   <data name="Settings_CloseApproach_Current_one" xml:space="preserve">
-    <value>Het huidige verkeer geeft {0} waarschuwing.</value>
+    <value>Het huidige verkeer geeft {0} alarm.</value>
     <comment>machine 9445e4bb</comment>
   </data>
   <data name="Settings_CloseApproach_Disclaimer" xml:space="preserve">
@@ -4097,7 +4097,7 @@
     <comment>machine 7b80f12b</comment>
   </data>
   <data name="Vessels_Empty_DisabledDescription" xml:space="preserve">
-    <value>Voeg AIS-doelen toe met Live feed toevoegen in het paneel Datasets om schepen in de buurt weer te geven.</value>
+    <value>Voeg AIS-doelen toe met Livefeed toevoegen in het paneel Datasets om schepen in de buurt weer te geven.</value>
     <comment>machine c737da3f</comment>
   </data>
   <data name="Vessels_Empty_NoDataTitle" xml:space="preserve">
@@ -4145,7 +4145,7 @@
     <comment>machine 29c325b9</comment>
   </data>
   <data name="Tooltip_VesselShadow" xml:space="preserve">
-    <value>Eigen schip ligt op de positie van dit schip en beweegt mee met elk bericht ervan, tot u het loslaat. Het schip en de waarschuwingen ervoor zijn verborgen zolang het wordt nagevolgd.</value>
+    <value>Eigen schip ligt op de positie van dit schip en beweegt mee met elk bericht ervan, tot u het loslaat. Het schip en de alarmen ervoor zijn verborgen zolang het wordt nagevolgd.</value>
     <comment>machine 18b1b053</comment>
   </data>
   <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
@@ -4269,7 +4269,7 @@
     <comment>machine 914182d5</comment>
   </data>
   <data name="Vessels_Label_CallSign" xml:space="preserve">
-    <value>Roepletters</value>
+    <value>Roepnaam</value>
     <comment>machine 427533cf</comment>
   </data>
   <data name="Vessels_Label_Mmsi" xml:space="preserve">
@@ -4661,7 +4661,7 @@
     <comment>machine b07823ac</comment>
   </data>
   <data name="Vessels_NotWatched_AlertsOff" xml:space="preserve">
-    <value>Waarschuwingen voor nabije passages staan uit in Instellingen › Schepen.</value>
+    <value>Alarmen voor nabije passages staan uit in Instellingen › Schepen.</value>
     <comment>machine efb830b7</comment>
   </data>
   <data name="Vessels_NotWatched_NoInput" xml:space="preserve">
@@ -4777,7 +4777,7 @@
     <comment>machine ea0352ba</comment>
   </data>
   <data name="Vessels_CloserThanAcknowledged" xml:space="preserve">
-    <value>De voorspelde afstand is gehalveerd sinds u de waarschuwing hebt bevestigd.</value>
+    <value>De voorspelde afstand is gehalveerd sinds u het alarm hebt bevestigd.</value>
     <comment>machine d317a6b1</comment>
   </data>
   <data name="Vessels_MutedUntilFormat" xml:space="preserve">
@@ -6645,7 +6645,7 @@
     <comment>machine 97bfc0d9</comment>
   </data>
   <data name="Tooltip_TimelineNow" xml:space="preserve">
-    <value>Naar live: het huidige moment tonen en blijven volgen</value>
+    <value>Ga live: het huidige moment tonen en blijven volgen</value>
     <comment>machine 916be574</comment>
   </data>
   <data name="TimelinePanel_HoursFormat" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Live volgen</value>
+    <value>Ga live</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -8756,7 +8756,7 @@
     <comment>machine 6e3bfa8b</comment>
   </data>
   <data name="RouteCheck_SafetyContourAlert" xml:space="preserve">
-    <value>waarschuwing veiligheidscontour</value>
+    <value>alarm veiligheidscontour</value>
     <comment>machine 815e6e2d</comment>
   </data>
   <data name="RouteCheck_DepartureBerthStructures" xml:space="preserve">
@@ -8960,11 +8960,11 @@
     <comment>machine d353a99e</comment>
   </data>
   <data name="Findings_WarningNotInBulletinFormat" xml:space="preserve">
-    <value>Navigatiewaarschuwing {0} niet in bulletin van kracht zijnde waarschuwingen {1}</value>
+    <value>Navigatiewaarschuwing {0} niet in bulletin {1} met van kracht zijnde waarschuwingen</value>
     <comment>machine c30d642f</comment>
   </data>
   <data name="Findings_WarningNotInBulletin" xml:space="preserve">
-    <value>Ingetrokken – niet in bulletin van kracht zijnde waarschuwingen {0}</value>
+    <value>Ingetrokken – niet in bulletin {0} met van kracht zijnde waarschuwingen</value>
     <comment>machine 270285f9</comment>
   </data>
   <data name="Findings_WarningRangeFormat" xml:space="preserve">
@@ -9080,7 +9080,7 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>Moet worden beoordeeld</value>
+    <value>Moet beoordeeld worden</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
@@ -11128,11 +11128,11 @@
     <comment>machine bb5e6ee5</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment" xml:space="preserve">
-    <value>Waterstandscorrectie</value>
+    <value>Waterstandsaanpassing</value>
     <comment>machine 69143c4e</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Tel de S-104-waterstand op bij de kaartdiepten, de dieptekleuring en de veiligheidscontour, en verwerk deze in de verticale vrije ruimte waar het referentievlak daarvan aan de waterstand is gerelateerd. Buiten de S-104-dekking of het tijdbereik daarvan blijft de zeekaart de kaartdiepten tonen, zonder waterstand. Als dit uit staat, wordt S-104 nog wel gebruikt in het dieptepaneel en bij routecontroles.</value>
+    <value>Tel de S-104-waterstand op bij de kaartdiepten, de dieptekleuring en de veiligheidscontour, en verwerk deze in de verticale vrije ruimte waar het referentievlak daarvan aan de waterstand is gerelateerd. Buiten de S-104-dekking of het tijdbereik daarvan blijft de zeekaart de kaartdiepten tonen, zonder waterstand. Als dit uit staat, wordt S-104 nog wel gebruikt in het blok Diepte en bij routecontroles.</value>
     <comment>machine 7b4e0f50</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
@@ -11156,7 +11156,7 @@
     <comment>machine b8cc37fa</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedFormat_Compact" xml:space="preserve">
-    <value>Gecorrigeerd {0}</value>
+    <value>Aangepast {0}</value>
     <comment>machine 3e5d6f2b</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedPartialFormat" xml:space="preserve">
@@ -11164,7 +11164,7 @@
     <comment>machine ee174958</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedPartialFormat_Short" xml:space="preserve">
-    <value>Deels gecorrigeerd {0}</value>
+    <value>Deels aangepast {0}</value>
     <comment>machine 2d7bc2ec</comment>
   </data>
   <data name="Status_DepthBasis_DatumUnconfirmedSuffix" xml:space="preserve">
@@ -11188,11 +11188,11 @@
     <comment>machine d7d63ad4</comment>
   </data>
   <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
-    <value>Volgens de kaart · {0} niet gecorrigeerd</value>
+    <value>Volgens de kaart · {0} niet aangepast</value>
     <comment>machine b3238944</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedBasisFormat" xml:space="preserve">
-    <value>Kaartdiepte + waterstand om {0}. De veiligheidscontour en dieptekleuring gebruiken de gecorrigeerde waarden.</value>
+    <value>Kaartdiepte + waterstand om {0}. De veiligheidscontour en dieptekleuring gebruiken de aangepaste waarden.</value>
     <comment>machine 5e40a9ea</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedDatumSame" xml:space="preserve">
@@ -11204,7 +11204,7 @@
     <comment>machine 9ed8dc4f</comment>
   </data>
   <data name="Status_DepthBasisPopup_NotAdjustedFormat" xml:space="preserve">
-    <value>Niet gecorrigeerd: {0} t.o.v. {1}, waterstand t.o.v. {2}.</value>
+    <value>Niet aangepast: {0} t.o.v. {1}, waterstand t.o.v. {2}.</value>
     <comment>machine af11470f</comment>
   </data>
   <data name="Status_DepthBasisPopup_NoWaterLevelInViewNow" xml:space="preserve">
@@ -11220,11 +11220,11 @@
     <comment>machine a87fc756</comment>
   </data>
   <data name="Pick_Depth_ChartBasisAdjustedFormat" xml:space="preserve">
-    <value>De zeekaart toont gecorrigeerde diepten om {0}</value>
+    <value>De zeekaart toont aangepaste diepten om {0}</value>
     <comment>machine ac6873db</comment>
   </data>
   <data name="Map_WaterLevelAdjustmentBoundary" xml:space="preserve">
-    <value>Grens van waterstandscorrectie</value>
+    <value>Grens van waterstandsaanpassing</value>
     <comment>machine 34e6cc14</comment>
   </data>
   <data name="Pick_Depth_DatumUnconfirmed" xml:space="preserve">
@@ -11236,7 +11236,7 @@
     <comment>machine 72cfea18</comment>
   </data>
   <data name="Status_DepthBasisPopup_NotAdjustedProductFormat" xml:space="preserve">
-    <value>Niet gecorrigeerd: {0} ({1}-diepten worden volgens de kaart getekend).</value>
+    <value>Niet aangepast: {0} ({1}-diepten worden volgens de kaart getekend).</value>
     <comment>machine 88f8cfeb</comment>
   </data>
   <data name="Settings_RouteWeather" xml:space="preserve">
@@ -11260,11 +11260,11 @@
     <comment>machine ca7981b4</comment>
   </data>
   <data name="Tooltip_RouteMaxWind" xml:space="preserve">
-    <value>De hoogste windsnelheid op 10 m hoogte die het schip accepteert, in knopen. Trajecten van de route waar de verwachting bij de ETA hoger is, zijn bevindingen om te controleren. Leeg: wind wordt niet gecontroleerd, tenzij de route een limiet instelt.</value>
+    <value>De hoogste windsnelheid op 10 m hoogte die het schip accepteert, in knopen. Gedeelten van de route waar de verwachting bij de ETA hoger is, zijn bevindingen om te controleren. Leeg: wind wordt niet gecontroleerd, tenzij de route een limiet instelt.</value>
     <comment>machine db2f8b57</comment>
   </data>
   <data name="Tooltip_RouteMaxWave" xml:space="preserve">
-    <value>De hoogste significante golfhoogte die het schip accepteert. Trajecten van de route waar de verwachting bij de ETA hoger is, zijn bevindingen om te controleren. Leeg: golven worden niet gecontroleerd, tenzij de route een limiet instelt.</value>
+    <value>De hoogste significante golfhoogte die het schip accepteert. Gedeelten van de route waar de verwachting bij de ETA hoger is, zijn bevindingen om te controleren. Leeg: golven worden niet gecontroleerd, tenzij de route een limiet instelt.</value>
     <comment>machine fef33999</comment>
   </data>
   <data name="Check_SummaryWeather" xml:space="preserve">
@@ -11416,7 +11416,7 @@
     <comment>machine d2a8fac9</comment>
   </data>
   <data name="Settings_CycloneMustReviewInside" xml:space="preserve">
-    <value>Beoordeling vereist binnen</value>
+    <value>Moet beoordeeld worden binnen</value>
     <comment>machine 433c6e18</comment>
   </data>
   <data name="Settings_CycloneRadiusFormat" xml:space="preserve">
@@ -11436,11 +11436,11 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>Stralen met deze windsterkte of hoger krijgen Beoordeling vereist. Stralen met zwakkere wind en de onzekerheidskegel krijgen Controleren.</value>
+    <value>Stralen met deze windsterkte of hoger vallen onder ‘Moet beoordeeld worden’. Stralen met zwakkere wind en de onzekerheidskegel vallen onder ‘Controleren’.</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
-    <value>Binnen de {0}: Beoordeling vereist. {1}: Controleren.</value>
+    <value>Binnen de {0}: Moet beoordeeld worden. {1}: Controleren.</value>
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
@@ -11468,19 +11468,19 @@
     <comment>machine 3dee797f</comment>
   </data>
   <data name="Check_CycloneSettingsFormat" xml:space="preserve">
-    <value>Windstraal van {0} kt en onzekerheidskegel · Verplicht beoordelen binnen windstraal van {1} kt</value>
+    <value>Windstraal van {0} kt en onzekerheidskegel · Moet beoordeeld worden binnen windstraal van {1} kt</value>
     <comment>machine a852a76d</comment>
   </data>
   <data name="Check_CycloneSettingsNeverFormat" xml:space="preserve">
-    <value>Windstraal van {0} kt en onzekerheidskegel · Verplicht beoordelen: nooit</value>
+    <value>Windstraal van {0} kt en onzekerheidskegel · Moet beoordeeld worden: nooit</value>
     <comment>machine 3c2bc363</comment>
   </data>
   <data name="Check_SummaryWeatherMustReview_other" xml:space="preserve">
-    <value>{0} verplicht te beoordelen</value>
+    <value>{0} te beoordelen</value>
     <comment>machine 66f3a13a</comment>
   </data>
   <data name="Check_SummaryWeatherMustReview_one" xml:space="preserve">
-    <value>{0} verplicht te beoordelen</value>
+    <value>{0} te beoordelen</value>
     <comment>machine 66f3a13a</comment>
   </data>
   <data name="Check_SummaryWeatherToCheck_other" xml:space="preserve">
@@ -11993,7 +11993,7 @@
     <comment>machine e7be27e6</comment>
   </data>
   <data name="Settings_UseTidePredictions_Help" xml:space="preserve">
-    <value>Harmonische voorspellingen uit de lokaal opgeslagen lijst met getijstations: alleen het astronomisch getij, geen verwachting. De dieptekaart, de routecontrole en de aanpassing van de zeekaart gebruiken ze waar geen S-104-dekking is. Door wind, luchtdruk en rivierafvoer kan de werkelijke waterstand 0,5 m of meer afwijken.</value>
+    <value>Harmonische voorspellingen uit de lokaal opgeslagen lijst met getijstations: alleen het astronomisch getij, geen verwachting. Het blok Diepte, de routecontrole en de aanpassing van de zeekaart gebruiken ze waar geen S-104-dekking is. Door wind, luchtdruk en rivierafvoer kan de werkelijke waterstand 0,5 m of meer afwijken.</value>
     <comment>machine 88243bb2</comment>
   </data>
   <data name="Pick_Depth_Label_DepthNowPredicted" xml:space="preserve">
@@ -12021,11 +12021,11 @@
     <comment>machine 5d28f13b</comment>
   </data>
   <data name="Pick_Depth_PredictionUncertainty" xml:space="preserve">
-    <value>Voorspelling: geen opgegeven; door het weer kan de waterstand 0,5 m of meer afwijken</value>
+    <value>Voorspelling: geen opgave; door het weer kan de waterstand 0,5 m of meer afwijken</value>
     <comment>machine 7623afb1</comment>
   </data>
   <data name="Pick_Depth_ChartedUncertaintyPredictedFormat" xml:space="preserve">
-    <value>Volgens de kaart ± {0}. Voorspelling: geen opgegeven; door het weer kan de waterstand 0,5 m of meer afwijken</value>
+    <value>Volgens de kaart ± {0}. Voorspelling: geen opgave; door het weer kan de waterstand 0,5 m of meer afwijken</value>
     <comment>machine f2006877</comment>
   </data>
   <data name="Pick_Depth_Refused_DifferentDatumPredicted" xml:space="preserve">
@@ -13297,7 +13297,7 @@
     <comment>machine aab5818f</comment>
   </data>
   <data name="Settings_AisMovedToLibrary" xml:space="preserve">
-    <value>AIS-doelen zijn een live feed: voeg ze toe in de Bibliotheek (Toevoegen › Live feeds) en kies daar hun invoerbronnen.</value>
+    <value>AIS-doelen zijn een livefeed: voeg ze toe in de Bibliotheek (Toevoegen › Livefeeds) en kies daar hun invoerbronnen.</value>
     <comment>machine 23b3dd6b</comment>
   </data>
   <data name="SourceGroup_Predictions" xml:space="preserve">
@@ -13313,11 +13313,11 @@
     <comment>machine 1dce7f17</comment>
   </data>
   <data name="SourceStatus_NeedsSettingsFormat" xml:space="preserve">
-    <value>Stel {0} in bij de instellingen in de Bibliotheek (Live feeds) om de feed te starten.</value>
+    <value>Stel {0} in bij de instellingen in de Bibliotheek (Livefeeds) om de feed te starten.</value>
     <comment>machine 229123ec</comment>
   </data>
   <data name="SourceStatus_NeedsSettingsOrEnvironmentFormat" xml:space="preserve">
-    <value>Stel {0} in bij de instellingen in de Bibliotheek (Live feeds), of stel de omgevingsvariabele {1} in, om de feed te starten.</value>
+    <value>Stel {0} in bij de instellingen in de Bibliotheek (Livefeeds), of stel de omgevingsvariabele {1} in, om de feed te starten.</value>
     <comment>machine cdefacba</comment>
   </data>
   <data name="Pane_ChartReference" xml:space="preserve">
@@ -15697,7 +15697,7 @@
     <comment>machine bbc7796c</comment>
   </data>
   <data name="Addins_HostService_FleetV1" xml:space="preserve">
-    <value>Uw beheerde vloten, schepen, reizen en vlootmeldingen</value>
+    <value>Uw beheerde vloten, schepen, reizen en vlootalarmen</value>
     <comment>machine c87e02d1</comment>
   </data>
   <data name="Addins_HostService_UnknownFormat" xml:space="preserve">
@@ -15901,11 +15901,11 @@
     <comment>machine 42776915</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Source_Ais" xml:space="preserve">
-    <value>Eigen schip is gestart vanaf een AIS-schip of volgt een AIS-schip na. Kies ‘Starten vanaf dit schip’ of ‘Dit schip navolgen’ op de infokaart van een schip.</value>
+    <value>Eigen schip is gestart vanaf een AIS-schip of volgt een AIS-schip na. Kies ‘Vanaf dit schip starten’ of ‘Dit schip navolgen’ op de infokaart van een schip.</value>
     <comment>machine b17cb7d6</comment>
   </data>
   <data name="OwnShipPanel_NoPositionInput" xml:space="preserve">
-    <value>Geen positie-invoerbron. Voeg er een toe in Bibliotheek › Live feeds.</value>
+    <value>Geen positie-invoerbron. Voeg er een toe in Bibliotheek › Livefeeds.</value>
     <comment>machine 3ba87c3f</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
@@ -16628,7 +16628,7 @@ Klik om Eigen schip te openen.</value>
     <comment>machine e3bcb02f</comment>
   </data>
   <data name="Watch_Empty_Hint" xml:space="preserve">
-    <value>U kunt ook met rechts op de kaart klikken en Hier bewakingsgebied tekenen kiezen.</value>
+    <value>U kunt ook met rechts op de kaart klikken en Bewakingsgebied hier tekenen kiezen.</value>
     <comment>machine bbfbfcab</comment>
   </data>
   <data name="Watch_NewArea" xml:space="preserve">
@@ -16736,7 +16736,7 @@ Klik om Eigen schip te openen.</value>
     <comment>machine ef669154</comment>
   </data>
   <data name="Watch_Limits_Coastal" xml:space="preserve">
-    <value>Kustwater</value>
+    <value>Kust</value>
     <comment>machine e9659d5a</comment>
   </data>
   <data name="Watch_Limits_Custom" xml:space="preserve">
@@ -18591,7 +18591,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 7ef8c8f9</comment>
   </data>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
-    <value>Geen diepte op een deel van de lijn. Een traject stopt daar.</value>
+    <value>Geen diepte op een deel van de lijn. Een stuk stopt daar.</value>
     <comment>machine d236c70a</comment>
   </data>
   <data name="CrossSection_NoteNotRead_other" xml:space="preserve">
@@ -18799,7 +18799,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine aa7fdcc1</comment>
   </data>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
-    <value>De waterstand optellen bij de diepten op de zeekaart: zet ‘Waterstandcorrectie’ op ‘Op weergavetijd’</value>
+    <value>De waterstand optellen bij de diepten op de zeekaart: zet ‘Waterstandsaanpassing’ op ‘Op weergavetijd’</value>
     <comment>machine 67535930</comment>
   </data>
   <data name="Pane_Sonar" xml:space="preserve">
@@ -19019,7 +19019,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 79c08089</comment>
   </data>
   <data name="Tooltip_Sonar_RequiredUkc" xml:space="preserve">
-    <value>Bij minder kielspeling dan dit voor het schip volgt een waarschuwing</value>
+    <value>Bij minder kielspeling dan dit voor het schip volgt een alarm</value>
     <comment>machine 47b41db9</comment>
   </data>
   <data name="Sonar_Label_Aft" xml:space="preserve">
@@ -20611,11 +20611,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 5a3c0e21</comment>
   </data>
   <data name="FleetAlert_AnnounceSeveral_other" xml:space="preserve">
-    <value>{0} nieuwe vlootmeldingen. Meest urgent: {1}. {2}</value>
+    <value>{0} nieuwe vlootalarmen. Meest urgent: {1}. {2}</value>
     <comment>machine 60e5271d</comment>
   </data>
   <data name="FleetAlert_AnnounceSeveral_one" xml:space="preserve">
-    <value>{0} nieuwe vlootmelding. Meest urgent: {1}. {2}</value>
+    <value>{0} nieuw vlootalarm. Meest urgent: {1}. {2}</value>
     <comment>machine 0b0a0c0e</comment>
   </data>
   <data name="FleetAlert_AnnounceSingleFormat" xml:space="preserve">
@@ -20623,11 +20623,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 3f4f403e</comment>
   </data>
   <data name="FleetAlert_Badge_other" xml:space="preserve">
-    <value>{0} nieuwe vlootmeldingen</value>
+    <value>{0} nieuwe vlootalarmen</value>
     <comment>machine 910f5a10</comment>
   </data>
   <data name="FleetAlert_Badge_one" xml:space="preserve">
-    <value>{0} nieuwe vlootmelding</value>
+    <value>{0} nieuw vlootalarm</value>
     <comment>machine 157292c6</comment>
   </data>
   <data name="FleetAlert_Kind_DraftDiscrepancy" xml:space="preserve">
@@ -20675,11 +20675,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 3fb46ac6</comment>
   </data>
   <data name="FleetAlert_SeveralTitle_other" xml:space="preserve">
-    <value>{0} vlootmeldingen</value>
+    <value>{0} vlootalarmen</value>
     <comment>machine 67b78ec0</comment>
   </data>
   <data name="FleetAlert_SeveralTitle_one" xml:space="preserve">
-    <value>{0} vlootmelding</value>
+    <value>{0} vlootalarm</value>
     <comment>machine 38a1a457</comment>
   </data>
   <data name="FleetAlert_SingleTitleFormat" xml:space="preserve">
@@ -20755,7 +20755,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine d80b06d8</comment>
   </data>
   <data name="Settings_FleetAlerts_Help" xml:space="preserve">
-    <value>Proactieve meldingen voor beheerde vlootschepen, toegewezen reizen en gewijzigde risico's op de zeereis.</value>
+    <value>Proactieve alarmen voor beheerde vlootschepen, toegewezen reizen en gewijzigde risico's op de zeereis.</value>
     <comment>machine c5fe4d2e</comment>
   </data>
   <data name="Settings_FleetAlerts_MmsiRebound" xml:space="preserve">
@@ -20767,7 +20767,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 5bb8814a</comment>
   </data>
   <data name="Settings_FleetAlerts_Section" xml:space="preserve">
-    <value>Vlootmeldingen</value>
+    <value>Vlootalarmen</value>
     <comment>machine 8fe82878</comment>
   </data>
   <data name="Settings_FleetAlerts_VesselSilent" xml:space="preserve">
@@ -20887,7 +20887,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a97d9a64</comment>
   </data>
   <data name="FleetSources_AddRemote" xml:space="preserve">
-    <value>Extern endpoint toevoegen</value>
+    <value>Extern eindpunt toevoegen</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="Tooltip_FleetSources_AddRemote" xml:space="preserve">
@@ -21151,7 +21151,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 6e4979b1</comment>
   </data>
   <data name="NotLive_AisReplayed" xml:space="preserve">
-    <value>AIS opgenomen</value>
+    <value>AIS uit opname</value>
     <comment>machine 225b6680</comment>
   </data>
   <data name="NotLive_OwnShipSimulated" xml:space="preserve">
@@ -21159,7 +21159,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a273229d</comment>
   </data>
   <data name="NotLive_OwnShipReplayed" xml:space="preserve">
-    <value>Eigen schip opgenomen</value>
+    <value>Eigen schip uit opname</value>
     <comment>machine 806c79b2</comment>
   </data>
   <data name="NotLive_SonarSimulated" xml:space="preserve">
@@ -21167,7 +21167,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 5841b225</comment>
   </data>
   <data name="NotLive_SonarReplayed" xml:space="preserve">
-    <value>Sonar opgenomen</value>
+    <value>Sonar uit opname</value>
     <comment>machine bc10c072</comment>
   </data>
   <data name="NotLive_ClockTitle" xml:space="preserve">
@@ -21211,7 +21211,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine c4a6c593</comment>
   </data>
   <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
-    <value>{0} op de koerslijn</value>
+    <value>{0} op de routelijn</value>
     <comment>machine 66117f0a</comment>
   </data>
   <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
@@ -21223,7 +21223,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine af09eaf7</comment>
   </data>
   <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
-    <value>{0} boven de koerslijn</value>
+    <value>{0} boven de routelijn</value>
     <comment>machine c41ca542</comment>
   </data>
   <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">
@@ -21251,7 +21251,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0a07f659</comment>
   </data>
   <data name="Findings_NoCurrentCoverage" xml:space="preserve">
-    <value>Geen stroom op de ETA</value>
+    <value>Geen stroomgegevens op de ETA</value>
     <comment>machine 12ee739e</comment>
   </data>
   <data name="Findings_SpeedOverGround" xml:space="preserve">

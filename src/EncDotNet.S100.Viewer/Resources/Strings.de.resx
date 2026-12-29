@@ -1461,7 +1461,7 @@
     <comment>machine e45366d0</comment>
   </data>
   <data name="Pick_Depth_Source_DepthAreaFormat" xml:space="preserve">
-    <value>{0}-Tiefengebiet</value>
+    <value>{0}-Tiefenbereich</value>
     <comment>machine f9dcb019</comment>
   </data>
   <data name="Pick_Depth_Source_SoundingFormat" xml:space="preserve">
@@ -2133,7 +2133,7 @@
     <comment>machine 9862cddb</comment>
   </data>
   <data name="Settings_PreferredLanguages_AddWatermark" xml:space="preserve">
-    <value>Sprache hinzufügen …</value>
+    <value>Sprache hinzufügen…</value>
     <comment>machine b0f9cb33</comment>
   </data>
   <data name="Label_PreferredLanguagesAdd" xml:space="preserve">
@@ -2225,7 +2225,7 @@
     <comment>machine d7b3af9d</comment>
   </data>
   <data name="Status_LoadingFile" xml:space="preserve">
-    <value>{0} wird geladen …</value>
+    <value>{0} wird geladen…</value>
     <comment>machine 2bab0f6b</comment>
   </data>
   <data name="Status_FeatureRefNotFound" xml:space="preserve">
@@ -3857,7 +3857,7 @@
     <comment>machine 820487d4</comment>
   </data>
   <data name="TrafficAlert_Mute" xml:space="preserve">
-    <value>Stummschalten …</value>
+    <value>Stummschalten…</value>
     <comment>machine 1310e2f7</comment>
   </data>
   <data name="TrafficAlert_MuteHeaderFormat" xml:space="preserve">
@@ -3929,7 +3929,7 @@
     <comment>machine 26cfaeef</comment>
   </data>
   <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
-    <value>Warnungen ausgeschaltet</value>
+    <value>Alarme ausgeschaltet</value>
     <comment>machine da1439b9</comment>
   </data>
   <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
@@ -3949,7 +3949,7 @@
     <comment>machine 39067a34</comment>
   </data>
   <data name="Tooltip_Traffic_AlertsOff" xml:space="preserve">
-    <value>Warnungen bei dichter Annäherung sind ausgeschaltet.</value>
+    <value>Alarme bei dichter Annäherung sind ausgeschaltet.</value>
     <comment>machine b57b6212</comment>
   </data>
   <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
@@ -3965,7 +3965,7 @@
     <comment>machine bcf3ca50</comment>
   </data>
   <data name="Traffic_TurnOnAlerts" xml:space="preserve">
-    <value>Warnungen einschalten</value>
+    <value>Alarme einschalten</value>
     <comment>machine d473b7ba</comment>
   </data>
   <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
@@ -3985,7 +3985,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Settings_CloseApproach_Section" xml:space="preserve">
-    <value>Warnungen bei dichter Annäherung</value>
+    <value>Alarme bei dichter Annäherung</value>
     <comment>machine 0e47bf6d</comment>
   </data>
   <data name="Settings_CloseApproach_Help" xml:space="preserve">
@@ -4061,19 +4061,19 @@
     <comment>machine 219c8b5f</comment>
   </data>
   <data name="Settings_CloseApproach_ClearsFormat" xml:space="preserve">
-    <value>Eine Warnung beginnt nach {0:0} s innerhalb dieser Grenzwerte und erlischt bei mehr als {1:0.##} NM oder {2:0.##} min.</value>
+    <value>Ein Alarm beginnt nach {0:0} s innerhalb dieser Grenzwerte und erlischt bei mehr als {1:0.##} NM oder {2:0.##} min.</value>
     <comment>machine 796331ad</comment>
   </data>
   <data name="Settings_CloseApproach_CurrentNone" xml:space="preserve">
-    <value>Der aktuelle Verkehr löst keine Warnungen aus.</value>
+    <value>Der aktuelle Verkehr löst keine Alarme aus.</value>
     <comment>machine 278e3513</comment>
   </data>
   <data name="Settings_CloseApproach_Current_other" xml:space="preserve">
-    <value>Der aktuelle Verkehr löst {0} Warnungen aus.</value>
+    <value>Der aktuelle Verkehr löst {0} Alarme aus.</value>
     <comment>machine e7b7ff55</comment>
   </data>
   <data name="Settings_CloseApproach_Current_one" xml:space="preserve">
-    <value>Der aktuelle Verkehr löst {0} Warnung aus.</value>
+    <value>Der aktuelle Verkehr löst {0} Alarm aus.</value>
     <comment>machine 9445e4bb</comment>
   </data>
   <data name="Settings_CloseApproach_Disclaimer" xml:space="preserve">
@@ -4145,7 +4145,7 @@
     <comment>machine 29c325b9</comment>
   </data>
   <data name="Tooltip_VesselShadow" xml:space="preserve">
-    <value>Das Eigenschiff liegt auf der Position dieses Schiffs und bewegt sich mit jeder seiner Meldungen, bis Sie das Schiff freigeben. Das Schiff und seine Warnungen sind ausgeblendet, solange ihm nachgefahren wird.</value>
+    <value>Das Eigenschiff liegt auf der Position dieses Schiffs und bewegt sich mit jeder seiner Meldungen, bis Sie das Schiff freigeben. Das Schiff und seine Alarme sind ausgeblendet, solange ihm nachgefahren wird.</value>
     <comment>machine 18b1b053</comment>
   </data>
   <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
@@ -4393,7 +4393,7 @@
     <comment>machine 6e1738c5</comment>
   </data>
   <data name="Vessels_InUnderAMinute" xml:space="preserve">
-    <value>in unter 1 min</value>
+    <value>in weniger als 1 min</value>
     <comment>machine 7a24b555</comment>
   </data>
   <data name="Vessels_InMinutesFormat" xml:space="preserve">
@@ -4661,7 +4661,7 @@
     <comment>machine b07823ac</comment>
   </data>
   <data name="Vessels_NotWatched_AlertsOff" xml:space="preserve">
-    <value>Warnungen bei dichter Annäherung sind unter Einstellungen › Schiffe ausgeschaltet.</value>
+    <value>Alarme bei dichter Annäherung sind unter Einstellungen › Schiffe ausgeschaltet.</value>
     <comment>machine efb830b7</comment>
   </data>
   <data name="Vessels_NotWatched_NoInput" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Auf live schalten</value>
+    <value>Live gehen</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -7134,7 +7134,7 @@
     <comment>machine 08f44cef</comment>
   </data>
   <data name="LayerTime_Drawing" xml:space="preserve">
-    <value>wird gezeichnet …</value>
+    <value>wird gezeichnet…</value>
     <comment>machine 2710e953</comment>
   </data>
   <data name="LayerTime_ForecastHourFormat" xml:space="preserve">
@@ -8524,7 +8524,7 @@
     <comment>machine fdf9d90b</comment>
   </data>
   <data name="Check_MinutesBelowFormat" xml:space="preserve">
-    <value>{0} min unterschritten</value>
+    <value>{0} min lang unterschritten</value>
     <comment>machine f209c034</comment>
   </data>
   <data name="Check_FooterFormat" xml:space="preserve">
@@ -8588,7 +8588,7 @@
     <comment>machine 56dc0736</comment>
   </data>
   <data name="Findings_GroupMustReview" xml:space="preserve">
-    <value>MUSS GEPRÜFT WERDEN</value>
+    <value>UNBEDINGT PRÜFEN</value>
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
@@ -8964,7 +8964,7 @@
     <comment>machine c30d642f</comment>
   </data>
   <data name="Findings_WarningNotInBulletin" xml:space="preserve">
-    <value>Aufgehoben – nicht im In-Kraft-Bulletin {0}</value>
+    <value>Aufgehoben – nicht im Bulletin {0} der in Kraft befindlichen Warnnachrichten</value>
     <comment>machine 270285f9</comment>
   </data>
   <data name="Findings_WarningRangeFormat" xml:space="preserve">
@@ -9080,7 +9080,7 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>Muss geprüft werden</value>
+    <value>Unbedingt prüfen</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
@@ -9396,11 +9396,11 @@
     <comment>machine 0f52461d</comment>
   </data>
   <data name="Check_ToReview_other" xml:space="preserve">
-    <value>{0} zu klären</value>
+    <value>{0} unbedingt zu prüfen</value>
     <comment>machine 17f7c04b</comment>
   </data>
   <data name="Check_ToReview_one" xml:space="preserve">
-    <value>{0} zu klären</value>
+    <value>{0} unbedingt zu prüfen</value>
     <comment>machine 17f7c04b</comment>
   </data>
   <data name="Check_ToCheck_other" xml:space="preserve">
@@ -9424,11 +9424,11 @@
     <comment>machine 6944c646</comment>
   </data>
   <data name="Check_AndMoreToReview_other" xml:space="preserve">
-    <value>{1} · und {0} weitere zu klären</value>
+    <value>{1} · und {0} weitere unbedingt zu prüfen</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_AndMoreToReview_one" xml:space="preserve">
-    <value>{1} · und {0} weiterer zu klären</value>
+    <value>{1} · und {0} weiterer unbedingt zu prüfen</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
@@ -10388,7 +10388,7 @@
     <comment>machine 5d494249</comment>
   </data>
   <data name="RouteTraffic_OwnShipOff" xml:space="preserve">
-    <value>Das Eigenschiff ist ausgeblendet.</value>
+    <value>Das Eigenschiff ist ausgeschaltet.</value>
     <comment>machine b07823ac</comment>
   </data>
   <data name="RouteTraffic_OwnShipOffText" xml:space="preserve">
@@ -10724,7 +10724,7 @@
     <comment>machine c8ca8ffb</comment>
   </data>
   <data name="NavWarnings_SwitchedOff" xml:space="preserve">
-    <value>Nicht gezeichnet: Nautische Warnnachrichten sind in der Anzeigesteuerung ausgeschaltet</value>
+    <value>Nicht gezeichnet: Nautische Warnnachrichten sind in den Anzeigeeinstellungen ausgeschaltet</value>
     <comment>machine 20219349</comment>
   </data>
   <data name="Label_NavWarnings_TurnOnDrawing" xml:space="preserve">
@@ -10908,7 +10908,7 @@
     <comment>machine 4d93c348</comment>
   </data>
   <data name="DisplayCombination_ChartedBathymetry_Description" xml:space="preserve">
-    <value>Ergänzt hochauflösende Bathymetrie; ersetzt in deren Abdeckungsbereich die Tiefenfärbung der Seekarte.</value>
+    <value>Ergänzt hochauflösende Bathymetrie; ersetzt in deren Abdeckungsbereich die Tiefeneinfärbung der Seekarte.</value>
     <comment>machine e0eeddab</comment>
   </data>
   <data name="DisplayCombination_Pilotage" xml:space="preserve">
@@ -11108,7 +11108,7 @@
     <comment>machine 3e3b1c02</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Manage" xml:space="preserve">
-    <value>Anzeigesteuerung öffnen, um eigene Ansichten umzubenennen und zu löschen</value>
+    <value>Anzeigeeinstellungen öffnen, um eigene Ansichten umzubenennen und zu löschen</value>
     <comment>machine 37c66c71</comment>
   </data>
   <data name="Tooltip_DisplayCombination_Rename" xml:space="preserve">
@@ -11132,7 +11132,7 @@
     <comment>machine 69143c4e</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Berücksichtigt den S-104-Wasserstand bei Kartentiefen, Tiefenschattierung und Sicherheitskontur sowie bei vertikalen Freiräumen, deren Bezugsniveau mit dem Wasserstand zusammenhängt. Außerhalb der S-104-Abdeckung oder des zugehörigen Zeitraums zeigt die Seekarte weiterhin die Werte laut Seekarte. Im Feld „Tiefe“ und bei Routenprüfungen wird S-104 auch dann verwendet, wenn diese Einstellung aus ist.</value>
+    <value>Berücksichtigt den S-104-Wasserstand bei Kartentiefen, Tiefeneinfärbung und Sicherheitskontur sowie bei vertikalen Freiräumen, deren Bezugsniveau mit dem Wasserstand zusammenhängt. Außerhalb der S-104-Abdeckung oder des zugehörigen Zeitraums zeigt die Seekarte weiterhin die Werte laut Seekarte. Im Feld „Tiefe“ und bei Routenprüfungen wird S-104 auch dann verwendet, wenn diese Einstellung aus ist.</value>
     <comment>machine 7b4e0f50</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
@@ -11192,7 +11192,7 @@
     <comment>machine b3238944</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedBasisFormat" xml:space="preserve">
-    <value>Kartentiefe + Wasserstand um {0}. Sicherheitskontur und Tiefenschattierung verwenden die angepassten Werte.</value>
+    <value>Kartentiefe + Wasserstand um {0}. Sicherheitskontur und Tiefeneinfärbung verwenden die angepassten Werte.</value>
     <comment>machine 5e40a9ea</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedDatumSame" xml:space="preserve">
@@ -11260,11 +11260,11 @@
     <comment>machine ca7981b4</comment>
   </data>
   <data name="Tooltip_RouteMaxWind" xml:space="preserve">
-    <value>Höchste für das Schiff akzeptable Windgeschwindigkeit in 10 m Höhe, in Knoten. Routenabschnitte, auf denen die Vorhersage zur ETA darüber liegt, sind zu prüfende Befunde. Leer: Wind wird nicht geprüft, sofern die Route keinen Grenzwert vorgibt.</value>
+    <value>Höchste für das Schiff akzeptable Windgeschwindigkeit in 10 m Höhe, in Knoten. Teilstrecken, auf denen die Vorhersage zur ETA darüber liegt, sind zu prüfende Befunde. Leer: Wind wird nicht geprüft, sofern die Route keinen Grenzwert vorgibt.</value>
     <comment>machine db2f8b57</comment>
   </data>
   <data name="Tooltip_RouteMaxWave" xml:space="preserve">
-    <value>Höchste für das Schiff akzeptable signifikante Wellenhöhe. Routenabschnitte, auf denen die Vorhersage zur ETA darüber liegt, sind zu prüfende Befunde. Leer: Wellen werden nicht geprüft, sofern die Route keinen Grenzwert vorgibt.</value>
+    <value>Höchste für das Schiff akzeptable signifikante Wellenhöhe. Teilstrecken, auf denen die Vorhersage zur ETA darüber liegt, sind zu prüfende Befunde. Leer: Wellen werden nicht geprüft, sofern die Route keinen Grenzwert vorgibt.</value>
     <comment>machine fef33999</comment>
   </data>
   <data name="Check_SummaryWeather" xml:space="preserve">
@@ -11652,7 +11652,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Aml_Row_Opening" xml:space="preserve">
-    <value>Wird geöffnet …</value>
+    <value>Wird geöffnet…</value>
     <comment>machine c926c2c5</comment>
   </data>
   <data name="Aml_Row_Drawn_other" xml:space="preserve">
@@ -11993,7 +11993,7 @@
     <comment>machine e7be27e6</comment>
   </data>
   <data name="Settings_UseTidePredictions_Help" xml:space="preserve">
-    <value>Harmonische Vorausberechnungen aus der zwischengespeicherten Liste der Gezeitenstationen: nur die astronomische Gezeit, keine Vorhersage. Der Bereich „Tiefe“, die Routenprüfung und die Anpassung der Seekarte verwenden sie, wo keine S-104-Abdeckung besteht. Wind, Luftdruck und Flussabfluss können den tatsächlichen Wasserstand um 0,5 m oder mehr verändern.</value>
+    <value>Harmonische Vorausberechnungen aus der zwischengespeicherten Liste der Gezeitenstationen: nur die astronomische Gezeit, keine Vorhersage. Das Feld „Tiefe“, die Routenprüfung und die Anpassung der Seekarte verwenden sie, wo keine S-104-Abdeckung besteht. Wind, Luftdruck und Flussabfluss können den tatsächlichen Wasserstand um 0,5 m oder mehr verändern.</value>
     <comment>machine 88243bb2</comment>
   </data>
   <data name="Pick_Depth_Label_DepthNowPredicted" xml:space="preserve">
@@ -13769,7 +13769,7 @@
     <comment>machine 328c3606</comment>
   </data>
   <data name="Reference_Variants_Working" xml:space="preserve">
-    <value>Varianten werden ermittelt …</value>
+    <value>Varianten werden ermittelt…</value>
     <comment>machine 05c0cf03</comment>
   </data>
   <data name="Reference_Variants_Partial_other" xml:space="preserve">
@@ -15697,7 +15697,7 @@
     <comment>machine bbc7796c</comment>
   </data>
   <data name="Addins_HostService_FleetV1" xml:space="preserve">
-    <value>Ihre verwalteten Flotten, Schiffe, Reisen und Flottenmeldungen</value>
+    <value>Ihre verwalteten Flotten, Schiffe, Reisen und Flottenalarme</value>
     <comment>machine c87e02d1</comment>
   </data>
   <data name="Addins_HostService_UnknownFormat" xml:space="preserve">
@@ -15901,7 +15901,7 @@
     <comment>machine 42776915</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Source_Ais" xml:space="preserve">
-    <value>Das Eigenschiff ist von einem AIS-Schiff gestartet oder fährt ihm nach. Wählen Sie „Von diesem Schiff starten“ oder „Diesem Schiff nachfahren“ auf der Infokarte eines Schiffs.</value>
+    <value>Das Eigenschiff ist von einem AIS-Schiff gestartet oder fährt ihm nach. Wählen Sie „Von diesem Schiff aus starten“ oder „Diesem Schiff nachfahren“ auf der Infokarte eines Schiffs.</value>
     <comment>machine b17cb7d6</comment>
   </data>
   <data name="OwnShipPanel_NoPositionInput" xml:space="preserve">
@@ -16061,7 +16061,7 @@
     <comment>machine d640c742</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
-    <value>Zum Maschinenkommando zurückkehren, das vor STOP eingestellt war.</value>
+    <value>Zum Maschinenkommando zurückkehren, das vor STOPP eingestellt war.</value>
     <comment>machine f6159c7f</comment>
   </data>
   <data name="OwnShipPanel_TurnHeader" xml:space="preserve">
@@ -17036,7 +17036,7 @@ Klicken, um „Eigenschiff“ zu öffnen.</value>
     <comment>machine 19766ed6</comment>
   </data>
   <data name="PositionInputs_ProbeTesting" xml:space="preserve">
-    <value>Verbindung wird getestet …</value>
+    <value>Verbindung wird getestet…</value>
     <comment>machine 402734e5</comment>
   </data>
   <data name="PositionInputs_ProbeSuccessFormat" xml:space="preserve">
@@ -17088,11 +17088,11 @@ Klicken, um „Eigenschiff“ zu öffnen.</value>
     <comment>machine 4619b941</comment>
   </data>
   <data name="PositionInputs_State_Connecting" xml:space="preserve">
-    <value>Verbindung wird hergestellt …</value>
+    <value>Verbindung wird hergestellt…</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="PositionInputs_State_AcquiringFix" xml:space="preserve">
-    <value>Positionsbestimmung läuft …</value>
+    <value>Positionsbestimmung läuft…</value>
     <comment>machine 9da01ac2</comment>
   </data>
   <data name="PositionInputs_State_Receiving" xml:space="preserve">
@@ -17112,11 +17112,11 @@ Klicken, um „Eigenschiff“ zu öffnen.</value>
     <comment>machine ca184496</comment>
   </data>
   <data name="PositionInputs_State_Retrying" xml:space="preserve">
-    <value>Neuer Versuch …</value>
+    <value>Neuer Versuch…</value>
     <comment>machine a16c8b1c</comment>
   </data>
   <data name="PositionInputs_State_Restarting" xml:space="preserve">
-    <value>Add-in wird neu gestartet …</value>
+    <value>Add-in wird neu gestartet…</value>
     <comment>machine eceda4b9</comment>
   </data>
   <data name="PositionInputs_State_Stopped" xml:space="preserve">
@@ -17156,7 +17156,7 @@ Klicken, um „Eigenschiff“ zu öffnen.</value>
     <comment>machine a7536f10</comment>
   </data>
   <data name="OwnShipPanel_ConfigurePositionInputs" xml:space="preserve">
-    <value>Positionseingänge konfigurieren …</value>
+    <value>Positionseingänge konfigurieren…</value>
     <comment>machine e90c7200</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_ConfigurePositionInputs" xml:space="preserve">
@@ -17164,7 +17164,7 @@ Klicken, um „Eigenschiff“ zu öffnen.</value>
     <comment>machine b7d7aaf0</comment>
   </data>
   <data name="OwnShipPanel_ManagePositionInputs" xml:space="preserve">
-    <value>Positionseingänge …</value>
+    <value>Positionseingänge…</value>
     <comment>machine 10d53941</comment>
   </data>
   <data name="OwnShipPanel_LiveFromFormat" xml:space="preserve">
@@ -17683,7 +17683,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 81d1490e</comment>
   </data>
   <data name="Watch_Log_Export" xml:space="preserve">
-    <value>CSV exportieren …</value>
+    <value>CSV exportieren…</value>
     <comment>machine 433ee32f</comment>
   </data>
   <data name="Tooltip_Watch_ExportLog" xml:space="preserve">
@@ -18443,7 +18443,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine b0b51cdc</comment>
   </data>
   <data name="CrossSection_Changed" xml:space="preserve">
-    <value>Für diesen Querschnitt geändert</value>
+    <value>Für diesen Vertikalschnitt geändert</value>
     <comment>machine 6353ff69</comment>
   </data>
   <data name="CrossSection_Reset" xml:space="preserve">
@@ -18487,7 +18487,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine e22dcdf4</comment>
   </data>
   <data name="CrossSection_Plot" xml:space="preserve">
-    <value>Querschnitt von A nach B</value>
+    <value>Vertikalschnitt von A nach B</value>
     <comment>machine 4af455ee</comment>
   </data>
   <data name="CrossSection_PlotHelp" xml:space="preserve">
@@ -18559,7 +18559,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine d9b18125</comment>
   </data>
   <data name="CrossSection_ReadoutAreaFormat" xml:space="preserve">
-    <value>{0}, der kleinste Wert einer Tiefenfläche</value>
+    <value>{0}, der kleinste Wert eines Tiefenbereichs</value>
     <comment>machine 864a3bc0</comment>
   </data>
   <data name="CrossSection_ReadoutNoDepth" xml:space="preserve">
@@ -18587,7 +18587,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 6119c01c</comment>
   </data>
   <data name="CrossSection_NoteDepthAreas" xml:space="preserve">
-    <value>Aus Tiefenflächen · geringere Verlässlichkeit</value>
+    <value>Aus Tiefenbereichen · geringere Verlässlichkeit</value>
     <comment>machine 7ef8c8f9</comment>
   </data>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
@@ -18595,11 +18595,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine d236c70a</comment>
   </data>
   <data name="CrossSection_NoteNotRead_other" xml:space="preserve">
-    <value>{0} Datensätze auf der Linie wurden nicht gelesen und fehlen daher im Querschnitt.</value>
+    <value>{0} Datensätze auf der Linie wurden nicht gelesen und fehlen daher im Vertikalschnitt.</value>
     <comment>machine 8513492d</comment>
   </data>
   <data name="CrossSection_NoteNotRead_one" xml:space="preserve">
-    <value>{0} Datensatz auf der Linie wurde nicht gelesen und fehlt daher im Querschnitt.</value>
+    <value>{0} Datensatz auf der Linie wurde nicht gelesen und fehlt daher im Vertikalschnitt.</value>
     <comment>machine 4a5a8b7b</comment>
   </data>
   <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
@@ -18663,11 +18663,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 76f998fd</comment>
   </data>
   <data name="CrossSection_NoteErrorFormat" xml:space="preserve">
-    <value>Der Querschnitt konnte nicht berechnet werden: {0}</value>
+    <value>Der Vertikalschnitt konnte nicht berechnet werden: {0}</value>
     <comment>machine 6f4c929a</comment>
   </data>
   <data name="CrossSection_Building" xml:space="preserve">
-    <value>Querschnitt wird berechnet…</value>
+    <value>Vertikalschnitt wird berechnet…</value>
     <comment>machine 5d28b025</comment>
   </data>
   <data name="CrossSection_SourceDepthFormat" xml:space="preserve">
@@ -18783,7 +18783,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine dadba85e</comment>
   </data>
   <data name="CrossSection_ChartNotAdjusted" xml:space="preserve">
-    <value>Der Querschnitt berücksichtigt den Wasserstand, die Seekarte nicht</value>
+    <value>Der Vertikalschnitt berücksichtigt den Wasserstand, die Seekarte nicht</value>
     <comment>machine fa3b6e15</comment>
   </data>
   <data name="CrossSection_ChartProductFormat" xml:space="preserve">
@@ -18799,7 +18799,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine aa7fdcc1</comment>
   </data>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
-    <value>Wasserstand zu den Tiefen der Seekarte addieren: setzt die Wasserstandskorrektur auf „Zur Anzeigezeit“</value>
+    <value>Wasserstand zu den Tiefen der Seekarte addieren: setzt die Wasserstandsanpassung auf „Zur Anzeigezeit“</value>
     <comment>machine 67535930</comment>
   </data>
   <data name="Pane_Sonar" xml:space="preserve">
@@ -18935,7 +18935,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine afa1d51c</comment>
   </data>
   <data name="Sonar_Ahead_NotCompared" xml:space="preserve">
-    <value>Nicht mit der Seekarte verglichen: Hier fehlt ein Tiefengebiet in der Seekarte oder der Wasserstand</value>
+    <value>Nicht mit der Seekarte verglichen: Hier fehlt ein Tiefenbereich in der Seekarte oder der Wasserstand</value>
     <comment>machine 927fe12a</comment>
   </data>
   <data name="Sonar_Ahead_NoFindings" xml:space="preserve">
@@ -19467,7 +19467,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine cb05bec8</comment>
   </data>
   <data name="SonarInputs_State_Connecting" xml:space="preserve">
-    <value>Wird verbunden…</value>
+    <value>Verbindung wird hergestellt…</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="SonarInputs_State_Waiting" xml:space="preserve">
@@ -20535,7 +20535,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 70cab233</comment>
   </data>
   <data name="Keys_AddPermit_ChooseSignature" xml:space="preserve">
-    <value>PERMIT.SIGN auswählen …</value>
+    <value>PERMIT.SIGN auswählen…</value>
     <comment>machine 2eb43e14</comment>
   </data>
   <data name="Keys_AddPermit_ChooseSignature_Help" xml:space="preserve">
@@ -21291,7 +21291,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>Die Sprache der eigenen Texte von SoundCharts. Für Seekartentexte gibt es eine eigene Liste unter „Seekartenanzeige“. Zahlen und Datumsangaben richten sich nach Ihrem System.</value>
+    <value>Die Sprache der eigenen Texte von SoundCharts. Für Seekartentexte gibt es eine eigene Liste unter „Seekartendarstellung“. Zahlen und Datumsangaben richten sich nach Ihrem System.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">

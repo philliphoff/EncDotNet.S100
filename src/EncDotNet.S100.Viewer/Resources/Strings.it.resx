@@ -113,7 +113,7 @@
     <comment>machine 653ad847</comment>
   </data>
   <data name="LayerStack_Plane_EcdisAlerts" xml:space="preserve">
-    <value>Allarmi ECDIS</value>
+    <value>Avvisi ECDIS</value>
     <comment>machine c7eb4428</comment>
   </data>
   <data name="Search_Placeholder" xml:space="preserve">
@@ -1193,23 +1193,23 @@
     <comment>machine d4a13c81</comment>
   </data>
   <data name="Tooltip_ZoomToWarning" xml:space="preserve">
-    <value>Zoom sull’avvertimento</value>
+    <value>Zoom sull’avviso</value>
     <comment>machine 7cb0c57e</comment>
   </data>
   <data name="Tooltip_OpenWarningCard" xml:space="preserve">
-    <value>Apri questo avvertimento</value>
+    <value>Apri questo avviso</value>
     <comment>machine aaba17da</comment>
   </data>
   <data name="Pick_WarningCardsHeader_other" xml:space="preserve">
-    <value>{0} AVVERTIMENTI IN QUESTO PUNTO</value>
+    <value>{0} AVVISI IN QUESTO PUNTO</value>
     <comment>machine f8b9b581</comment>
   </data>
   <data name="Pick_WarningCardsHeader_one" xml:space="preserve">
-    <value>{0} AVVERTIMENTO IN QUESTO PUNTO</value>
+    <value>{0} AVVISO IN QUESTO PUNTO</value>
     <comment>machine f5625a92</comment>
   </data>
   <data name="Pick_WarningCards" xml:space="preserve">
-    <value>Avvertimenti</value>
+    <value>Avvisi</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Pick_OtherHits" xml:space="preserve">
@@ -2109,11 +2109,11 @@
     <comment>machine 842433d8</comment>
   </data>
   <data name="Settings_SafetyHeight_Help" xml:space="preserve">
-    <value>Le campate dei ponti con un franco verticale pari o inferiore a questo valore generano un’allerta di pericolo per la navigazione sulla carta nautica. Imposta il tuo tirante d’aria più un margine. Le verifiche della rotta usano invece il tirante d’aria di ciascuna rotta pianificata. Usata da S-101 2.1.0 e successive.</value>
+    <value>Le campate dei ponti con un’altezza libera pari o inferiore a questo valore generano un’allerta di pericolo per la navigazione sulla carta nautica. Imposta il tuo tirante d’aria più un margine. Le verifiche della rotta usano invece il tirante d’aria di ciascuna rotta pianificata. Usata da S-101 2.1.0 e successive.</value>
     <comment>machine d315f45e</comment>
   </data>
   <data name="Tooltip_SafetyHeight" xml:space="preserve">
-    <value>Sulla carta nautica, la campata di un ponte il cui franco verticale non è indicato oppure è pari o inferiore a questo valore genera un’allerta di pericolo per la navigazione (SafetyHeight del PC S-101 2.1.0). Le verifiche della rotta usano il tirante d’aria e il franco verticale della rotta pianificata. In metri, o in piedi se l’unità di profondità non è il metro.</value>
+    <value>Sulla carta nautica, la campata di un ponte la cui altezza libera non è indicata oppure è pari o inferiore a questo valore genera un’allerta di pericolo per la navigazione (SafetyHeight del PC S-101 2.1.0). Le verifiche della rotta usano il tirante d’aria e il margine di tirante d’aria della rotta pianificata. In metri, o in piedi se l’unità di profondità non è il metro.</value>
     <comment>machine a7e2022e</comment>
   </data>
   <data name="Settings_PreferredLanguages" xml:space="preserve">
@@ -2613,7 +2613,7 @@
     <comment>machine 378d6738</comment>
   </data>
   <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>il datum del franco non è dichiarato, quindi non è possibile riferirvi il livello dell’acqua</value>
+    <value>il datum dell’altezza libera non è dichiarato, quindi non è possibile riferirvi il livello dell’acqua</value>
     <comment>machine f107e779</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
@@ -2621,15 +2621,15 @@
     <comment>machine c58799c6</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>la carta nautica non indica l’altezza del datum del franco sopra il datum degli scandagli</value>
+    <value>la carta nautica non indica l’altezza del datum delle altezze libere sopra il datum degli scandagli</value>
     <comment>machine 6dcd75fc</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>il livello dell’acqua non è riferito né al datum del franco né al datum degli scandagli</value>
+    <value>il livello dell’acqua non è riferito né al datum delle altezze libere né al datum degli scandagli</value>
     <comment>machine 23a655e0</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>la separazione tra i datum indicata dalla carta nautica pone il datum del franco sotto il datum degli scandagli</value>
+    <value>la separazione tra i datum indicata dalla carta nautica pone il datum delle altezze libere sotto il datum degli scandagli</value>
     <comment>machine 7c02312b</comment>
   </data>
   <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
@@ -2637,15 +2637,15 @@
     <comment>machine 16cabb78</comment>
   </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
-    <value>Franchi</value>
+    <value>Altezze libere</value>
     <comment>machine 9f114002</comment>
   </data>
   <data name="Status_DepthBasisPopup_ClearancesAdjustedFormat" xml:space="preserve">
-    <value>Franco da carta − livello dell’acqua alle {0} per {1} su {2} in vista (contrassegno ◆).</value>
+    <value>Altezza libera da carta − livello dell’acqua alle {0} per {1} su {2} in vista (contrassegno ◆).</value>
     <comment>machine 5f5039b1</comment>
   </data>
   <data name="Status_DepthBasisPopup_ClearancesNotAdjustedFormat" xml:space="preserve">
-    <value>Senza correzione: {0}, {1}.</value>
+    <value>Senza rettifica: {0}, {1}.</value>
     <comment>machine 71ba5ccb</comment>
   </data>
   <data name="Status_DepthBasisPopup_SourcesLabel" xml:space="preserve">
@@ -4061,19 +4061,19 @@
     <comment>machine 219c8b5f</comment>
   </data>
   <data name="Settings_CloseApproach_ClearsFormat" xml:space="preserve">
-    <value>Un allarme si attiva dopo {0:0} s entro questi limiti e cessa oltre {1:0.##} NM o {2:0.##} min.</value>
+    <value>Un avviso si attiva dopo {0:0} s entro questi limiti e cessa oltre {1:0.##} NM o {2:0.##} min.</value>
     <comment>machine 796331ad</comment>
   </data>
   <data name="Settings_CloseApproach_CurrentNone" xml:space="preserve">
-    <value>Il traffico attuale non genera allarmi.</value>
+    <value>Il traffico attuale non genera avvisi.</value>
     <comment>machine 278e3513</comment>
   </data>
   <data name="Settings_CloseApproach_Current_other" xml:space="preserve">
-    <value>Il traffico attuale genera {0} allarmi.</value>
+    <value>Il traffico attuale genera {0} avvisi.</value>
     <comment>machine e7b7ff55</comment>
   </data>
   <data name="Settings_CloseApproach_Current_one" xml:space="preserve">
-    <value>Il traffico attuale genera {0} allarme.</value>
+    <value>Il traffico attuale genera {0} avviso.</value>
     <comment>machine 9445e4bb</comment>
   </data>
   <data name="Settings_CloseApproach_Disclaimer" xml:space="preserve">
@@ -4145,7 +4145,7 @@
     <comment>machine 29c325b9</comment>
   </data>
   <data name="Tooltip_VesselShadow" xml:space="preserve">
-    <value>La nave propria si posiziona su questa nave e si sposta a ogni suo rapporto finché non la rilasci. La nave e i suoi allarmi sono nascosti mentre viene ricalcata.</value>
+    <value>La nave propria si posiziona su questa nave e si sposta a ogni suo rapporto finché non la rilasci. La nave e i suoi avvisi sono nascosti mentre viene ricalcata.</value>
     <comment>machine 18b1b053</comment>
   </data>
   <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
@@ -6645,7 +6645,7 @@
     <comment>machine 97bfc0d9</comment>
   </data>
   <data name="Tooltip_TimelineNow" xml:space="preserve">
-    <value>Passa al tempo reale: mostra il momento attuale e continua a seguirlo</value>
+    <value>Vai al tempo reale: mostra il momento attuale e continua a seguirlo</value>
     <comment>machine 916be574</comment>
   </data>
   <data name="TimelinePanel_HoursFormat" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Vai all’ora attuale</value>
+    <value>Vai al tempo reale</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -7082,7 +7082,7 @@
     <comment>machine 56508756</comment>
   </data>
   <data name="TimelinePanel_ProductS412" xml:space="preserve">
-    <value>Avvertimenti meteo</value>
+    <value>Avvisi meteo</value>
     <comment>machine 0797463b</comment>
   </data>
   <data name="TimelinePanel_ProductS413" xml:space="preserve">
@@ -7244,7 +7244,7 @@
     <comment>machine 4027bd85</comment>
   </data>
   <data name="Tooltip_ChartReferenceOpenPage" xml:space="preserve">
-    <value>Apri Riferimento carta nautica come pagina sopra la mappa, per lo studio</value>
+    <value>Apri Guida alla carta nautica come pagina sopra la mappa, per lo studio</value>
     <comment>machine 989b6dec</comment>
   </data>
   <data name="ChartReference_Header_SourceFormat" xml:space="preserve">
@@ -7280,7 +7280,7 @@
     <comment>machine dc908ed1</comment>
   </data>
   <data name="Tooltip_ChartReferenceClosePage" xml:space="preserve">
-    <value>Torna a Riferimento carta nautica</value>
+    <value>Torna a Guida alla carta nautica</value>
     <comment>machine d2366fa9</comment>
   </data>
   <data name="ChartReferencePage_ProductsName" xml:space="preserve">
@@ -8348,7 +8348,7 @@
     <comment>machine 989fda7c</comment>
   </data>
   <data name="Routes_PassageRequiredAirGap" xml:space="preserve">
-    <value>Franco verticale richiesto</value>
+    <value>Margine di tirante d’aria richiesto</value>
     <comment>machine 09dda3d3</comment>
   </data>
   <data name="Routes_SummaryAirDraftFormat" xml:space="preserve">
@@ -8368,7 +8368,7 @@
     <comment>machine d4e6e20e</comment>
   </data>
   <data name="Routes_PassageHelp" xml:space="preserve">
-    <value>Il pescaggio attiva il controllo del franco. La velocità fornisce gli ETA. Tutto il resto è facoltativo.</value>
+    <value>Il pescaggio attiva il controllo del franco. La velocità fornisce le ETA. Tutto il resto è facoltativo.</value>
     <comment>machine ce74f23a</comment>
   </data>
   <data name="Routes_PassagePrompt" xml:space="preserve">
@@ -8592,7 +8592,7 @@
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
-    <value>DA VERIFICARE</value>
+    <value>DA CONTROLLARE</value>
     <comment>machine 2c12824b</comment>
   </data>
   <data name="Findings_GroupInfo" xml:space="preserve">
@@ -8680,15 +8680,15 @@
     <comment>machine bba4b108</comment>
   </data>
   <data name="RouteCheck_VerticalClearanceFormat" xml:space="preserve">
-    <value>franco {0}</value>
+    <value>altezza libera {0}</value>
     <comment>machine 68affbee</comment>
   </data>
   <data name="RouteCheck_NoVerticalClearance" xml:space="preserve">
-    <value>franco da carta non indicato</value>
+    <value>altezza libera da carta non indicata</value>
     <comment>machine 26867e35</comment>
   </data>
   <data name="RouteCheck_AdjustedClearanceFormat" xml:space="preserve">
-    <value>franco {0} alle {1} (da carta {2})</value>
+    <value>altezza libera {0} alle {1} (da carta {2})</value>
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
@@ -9080,7 +9080,7 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>Da esaminare obbligatoriamente</value>
+    <value>Esame obbligatorio</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
@@ -9432,7 +9432,7 @@
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>Controllati: terra, fondali che coprono e scoprono, pericoli, aree e avvertimenti</value>
+    <value>Controllati: terra, fondali che coprono e scoprono, pericoli, aree e avvisi</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9444,7 +9444,7 @@
     <comment>machine adc74704</comment>
   </data>
   <data name="Check_SummaryWarnings" xml:space="preserve">
-    <value>Avvertimenti</value>
+    <value>Avvisi</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Check_SummaryNotChecked" xml:space="preserve">
@@ -9644,11 +9644,11 @@
     <comment>machine a1106d0c</comment>
   </data>
   <data name="Label_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Avvertimenti solo testo</value>
+    <value>Avvisi solo testo</value>
     <comment>machine 1b7c4604</comment>
   </data>
   <data name="Tooltip_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Mostra solo gli avvertimenti senza posizione. Fai di nuovo clic per mostrarli tutti.</value>
+    <value>Mostra solo gli avvisi senza posizione. Fai di nuovo clic per mostrarli tutti.</value>
     <comment>machine cd919591</comment>
   </data>
   <data name="NavWarnings_SearchPlaceholder" xml:space="preserve">
@@ -9656,7 +9656,7 @@
     <comment>machine 60ef344e</comment>
   </data>
   <data name="Label_NavWarnings_Search" xml:space="preserve">
-    <value>Cerca avvertimenti</value>
+    <value>Cerca avvisi</value>
     <comment>machine 547fe0f9</comment>
   </data>
   <data name="Label_NavWarnings_ClearSearch" xml:space="preserve">
@@ -9664,7 +9664,7 @@
     <comment>machine 3b7ea517</comment>
   </data>
   <data name="Label_NavWarnings_Sort" xml:space="preserve">
-    <value>Ordina avvertimenti</value>
+    <value>Ordina avvisi</value>
     <comment>machine ff0d4a8a</comment>
   </data>
   <data name="NavWarnings_SortNumber" xml:space="preserve">
@@ -9684,11 +9684,11 @@
     <comment>machine 37f3215c</comment>
   </data>
   <data name="Tooltip_NavWarnings_FilterNow" xml:space="preserve">
-    <value>Mostra gli avvertimenti in vigore adesso</value>
+    <value>Mostra gli avvisi in vigore adesso</value>
     <comment>machine da75f241</comment>
   </data>
   <data name="Tooltip_NavWarnings_FilterViewTime" xml:space="preserve">
-    <value>Mostra gli avvertimenti in vigore all’ora visualizzata sulla carta nautica</value>
+    <value>Mostra gli avvisi in vigore all’ora visualizzata sulla carta nautica</value>
     <comment>machine 304709cb</comment>
   </data>
   <data name="NavWarnings_NotInForceGroupViewTime" xml:space="preserve">
@@ -9752,15 +9752,15 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>Caricamento avvertimenti…</value>
+    <value>Caricamento avvisi…</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>Nessun avvertimento in vigore all’ora visualizzata.</value>
+    <value>Nessun avviso in vigore all’ora visualizzata.</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>Nessun avvertimento in vigore adesso.</value>
+    <value>Nessun avviso in vigore adesso.</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
@@ -9776,11 +9776,11 @@
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>Nessun avvertimento caricato</value>
+    <value>Nessun avviso caricato</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>Apri dataset S-124 o aggiungi un servizio SECOM nella Libreria per ricevere avvertimenti S-124.</value>
+    <value>Apri dataset S-124 o aggiungi un servizio SECOM nella Libreria per ricevere avvisi S-124.</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -9788,19 +9788,19 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>Nessun avvertimento in questi dataset</value>
+    <value>Nessun avviso in questi dataset</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>I dataset S-124 caricati non contengono parti di avvertimento.</value>
+    <value>I dataset S-124 caricati non contengono parti di avviso.</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>Nessun avvertimento corrisponde alla ricerca.</value>
+    <value>Nessun avviso corrisponde alla ricerca.</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
-    <value>{0} non ha una posizione, quindi non viene disegnato nulla per questo avvertimento.</value>
+    <value>{0} non ha una posizione, quindi non viene disegnato nulla per questo avviso.</value>
     <comment>machine 5dee8ac4</comment>
   </data>
   <data name="NavWarnings_MapNoteNotInForceViewTime" xml:space="preserve">
@@ -9832,11 +9832,11 @@
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>Scegli quali avvertimenti mostrano NUOVO o segna di nuovo come nuovi quelli recenti.</value>
+    <value>Scegli quali avvisi mostrano NUOVO o segna di nuovo come nuovi quelli recenti.</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>Mostra NUOVO solo per gli avvertimenti</value>
+    <value>Mostra NUOVO solo per gli avvisi</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
@@ -9864,7 +9864,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>Senza filtri, un avvertimento mostra NUOVO per 24 ore dalla ricezione o finché non lo apri.</value>
+    <value>Senza filtri, un avviso mostra NUOVO per 24 ore dalla ricezione o finché non lo apri.</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -9884,7 +9884,7 @@
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>Mostra di nuovo NUOVO su ogni avvertimento ricevuto da allora, per le prossime 24 ore o fino all’apertura.</value>
+    <value>Mostra di nuovo NUOVO su ogni avviso ricevuto da allora, per le prossime 24 ore o fino all’apertura.</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
@@ -9900,7 +9900,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>Chiedi aggiornamenti ai servizi SECOM e ai feed che hanno fornito questi avvertimenti</value>
+    <value>Chiedi aggiornamenti ai servizi SECOM e ai feed che hanno fornito questi avvisi</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -9920,11 +9920,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0} non risponde più (ultima risposta: {1}). Stai vedendo gli avvertimenti ricevuti in quel momento.</value>
+    <value>{0} non risponde più (ultima risposta: {1}). Stai vedendo gli avvisi ricevuti in quel momento.</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0} non risponde. Stai vedendo gli avvertimenti ricevuti in precedenza.</value>
+    <value>{0} non risponde. Stai vedendo gli avvisi ricevuti in precedenza.</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -10812,7 +10812,7 @@
     <comment>machine 179aaf54</comment>
   </data>
   <data name="Tooltip_WarningRouteFinding" xml:space="preserve">
-    <value>Mostra il riscontro di questo avvertimento nell’elenco Riscontri della rotta pianificata verificata</value>
+    <value>Mostra il riscontro di questo avviso nell’elenco Riscontri della rotta pianificata verificata</value>
     <comment>machine 5ada5f0a</comment>
   </data>
   <data name="Library_StaleRun_other" xml:space="preserve">
@@ -10916,7 +10916,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>Aggiunge stazioni del livello dell’acqua, correnti, avvertimenti e segnalamenti marittimi.</value>
+    <value>Aggiunge stazioni del livello dell’acqua, correnti, avvisi e segnalamenti marittimi.</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -11128,11 +11128,11 @@
     <comment>machine bb5e6ee5</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment" xml:space="preserve">
-    <value>Correzione per il livello dell’acqua</value>
+    <value>Rettifica per il livello dell’acqua</value>
     <comment>machine 69143c4e</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Aggiunge il livello dell’acqua S-104 alle profondità da carta, alla colorazione delle profondità e all’isobata di sicurezza, e ai franchi verticali quando il loro datum è legato al livello dell’acqua. Fuori dalla copertura S-104 o dal suo intervallo di tempo, la carta nautica continua a mostrare le profondità da carta. Quando questa opzione è disattivata, S-104 è comunque usato nella scheda Profondità e nelle verifiche della rotta.</value>
+    <value>Aggiunge il livello dell’acqua S-104 alle profondità da carta, alla colorazione delle profondità e all’isobata di sicurezza, e alle altezze libere quando il loro datum è legato al livello dell’acqua. Fuori dalla copertura S-104 o dal suo intervallo di tempo, la carta nautica continua a mostrare le profondità da carta. Quando questa opzione è disattivata, S-104 è comunque usato nella scheda Profondità e nelle verifiche della rotta.</value>
     <comment>machine 7b4e0f50</comment>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
@@ -11156,7 +11156,7 @@
     <comment>machine b8cc37fa</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedFormat_Compact" xml:space="preserve">
-    <value>Con correzione {0}</value>
+    <value>Rettificate {0}</value>
     <comment>machine 3e5d6f2b</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedPartialFormat" xml:space="preserve">
@@ -11164,7 +11164,7 @@
     <comment>machine ee174958</comment>
   </data>
   <data name="Status_DepthBasis_AdjustedPartialFormat_Short" xml:space="preserve">
-    <value>In parte con correzione {0}</value>
+    <value>In parte rettificate {0}</value>
     <comment>machine 2d7bc2ec</comment>
   </data>
   <data name="Status_DepthBasis_DatumUnconfirmedSuffix" xml:space="preserve">
@@ -11188,11 +11188,11 @@
     <comment>machine d7d63ad4</comment>
   </data>
   <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
-    <value>Da carta · {0} senza correzione</value>
+    <value>Da carta · {0} non rettificato</value>
     <comment>machine b3238944</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedBasisFormat" xml:space="preserve">
-    <value>Profondità da carta + livello dell’acqua alle {0}. L’isobata di sicurezza e la colorazione delle profondità usano i valori con correzione.</value>
+    <value>Profondità da carta + livello dell’acqua alle {0}. L’isobata di sicurezza e la colorazione delle profondità usano i valori rettificati.</value>
     <comment>machine 5e40a9ea</comment>
   </data>
   <data name="Status_DepthBasisPopup_AdjustedDatumSame" xml:space="preserve">
@@ -11204,7 +11204,7 @@
     <comment>machine 9ed8dc4f</comment>
   </data>
   <data name="Status_DepthBasisPopup_NotAdjustedFormat" xml:space="preserve">
-    <value>Senza correzione: {0} è riferito a {1}, il livello dell’acqua a {2}.</value>
+    <value>Non rettificato: {0} è riferito a {1}, il livello dell’acqua a {2}.</value>
     <comment>machine af11470f</comment>
   </data>
   <data name="Status_DepthBasisPopup_NoWaterLevelInViewNow" xml:space="preserve">
@@ -11216,15 +11216,15 @@
     <comment>machine 4ef9f810</comment>
   </data>
   <data name="Status_DepthBasisPopup_WhereChart" xml:space="preserve">
-    <value>La carta nautica, all’ora visualizzata della Linea temporale: profondità e franchi verticali.</value>
+    <value>La carta nautica, all’ora visualizzata della Linea temporale: profondità e altezze libere.</value>
     <comment>machine a87fc756</comment>
   </data>
   <data name="Pick_Depth_ChartBasisAdjustedFormat" xml:space="preserve">
-    <value>La carta nautica mostra le profondità con correzione per il livello dell’acqua delle {0}</value>
+    <value>La carta nautica mostra le profondità rettificate per il livello dell’acqua delle {0}</value>
     <comment>machine ac6873db</comment>
   </data>
   <data name="Map_WaterLevelAdjustmentBoundary" xml:space="preserve">
-    <value>Limite della correzione per il livello dell’acqua</value>
+    <value>Limite della rettifica per il livello dell’acqua</value>
     <comment>machine 34e6cc14</comment>
   </data>
   <data name="Pick_Depth_DatumUnconfirmed" xml:space="preserve">
@@ -11236,7 +11236,7 @@
     <comment>machine 72cfea18</comment>
   </data>
   <data name="Status_DepthBasisPopup_NotAdjustedProductFormat" xml:space="preserve">
-    <value>Senza correzione: {0} (le profondità {1} sono disegnate come da carta).</value>
+    <value>Non rettificato: {0} (le profondità {1} sono disegnate come da carta).</value>
     <comment>machine 88f8cfeb</comment>
   </data>
   <data name="Settings_RouteWeather" xml:space="preserve">
@@ -11300,7 +11300,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Imposta i limiti di vento e onde in Impostazioni › Visualizzazione carta nautica › Impostazioni del navigante › Meteo su una rotta pianificata.</value>
+    <value>Imposta i limiti di vento e onde in Impostazioni › Visualizzazione carte nautiche › Impostazioni del navigante › Meteo su una rotta pianificata.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -11800,11 +11800,11 @@
     <comment>machine e997ece3</comment>
   </data>
   <data name="Legend_ShowAllInChartReference" xml:space="preserve">
-    <value>Mostra tutti in Guida ai simboli</value>
+    <value>Mostra tutti in Guida alla carta nautica</value>
     <comment>machine e0e7f3e8</comment>
   </data>
   <data name="Tooltip_LegendShowAllInChartReference" xml:space="preserve">
-    <value>Apri Guida ai simboli ai simboli di questo prodotto, solo quelli tracciati nella vista</value>
+    <value>Apri Guida alla carta nautica ai simboli di questo prodotto, solo quelli tracciati nella vista</value>
     <comment>machine 0c40d521</comment>
   </data>
   <data name="ChartReference_InView" xml:space="preserve">
@@ -13645,15 +13645,15 @@
     <comment>machine 8a1a1c67</comment>
   </data>
   <data name="Reference_EmptyDescription" xml:space="preserve">
-    <value>Scegli un tipo di oggetto o un simbolo in Riferimento carta nautica (Ctrl+Maiusc+K) per leggerne qui la voce: che cosa significa e come viene disegnato sulla carta nautica.</value>
+    <value>Scegli un tipo di oggetto o un simbolo in Guida alla carta nautica (Ctrl+Maiusc+K) per leggerne qui la voce: che cosa significa e come viene disegnato sulla carta nautica.</value>
     <comment>machine 2955faea</comment>
   </data>
   <data name="Reference_OpenChartReference" xml:space="preserve">
-    <value>Apri Riferimento carta nautica</value>
+    <value>Apri Guida alla carta nautica</value>
     <comment>machine 523a128b</comment>
   </data>
   <data name="Tooltip_ReferenceOpenChartReference" xml:space="preserve">
-    <value>Apri l’attività Riferimento carta nautica per scegliere una voce</value>
+    <value>Apri l’attività Guida alla carta nautica per scegliere una voce</value>
     <comment>machine e58f2e59</comment>
   </data>
   <data name="Reference_Back" xml:space="preserve">
@@ -13789,7 +13789,7 @@
     <comment>machine aa86409e</comment>
   </data>
   <data name="Reference_Variants_PaperChart" xml:space="preserve">
-    <value>Carta tradizionale</value>
+    <value>Carta nautica cartacea</value>
     <comment>machine 025946bb</comment>
   </data>
   <data name="Tooltip_ReferenceVariantsStyle" xml:space="preserve">
@@ -16061,7 +16061,7 @@
     <comment>machine d640c742</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
-    <value>Torna all’ordine di macchina attivo prima dello STOP.</value>
+    <value>Torna all’ordine di macchina attivo prima di FERMA.</value>
     <comment>machine f6159c7f</comment>
   </data>
   <data name="OwnShipPanel_TurnHeader" xml:space="preserve">
@@ -16204,7 +16204,7 @@ Fai clic per aprire Nave propria.</value>
     <comment>machine 6c12cdab</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_SteerBy_TrackNone" xml:space="preserve">
-    <value>Attiva una rotta pianificata per seguirla in modalità Rotta.</value>
+    <value>Attiva una rotta pianificata per seguirla in modalità Traccia.</value>
     <comment>machine 25d59e43</comment>
   </data>
   <data name="OwnShipPanel_FollowingFormat" xml:space="preserve">
@@ -16244,7 +16244,7 @@ Fai clic per aprire Nave propria.</value>
     <comment>machine de8f20ce</comment>
   </data>
   <data name="OwnShipPanel_LeverLocked" xml:space="preserve">
-    <value>Bloccata sulla velocità della tratta in modalità Rotta. Scegli Prora per prendere il controllo.</value>
+    <value>Bloccata sulla velocità della tratta in modalità Traccia. Scegli Prora per prendere il controllo.</value>
     <comment>machine 45e39b38</comment>
   </data>
   <data name="OwnShipPanel_JoinPromptFormat" xml:space="preserve">
@@ -16752,7 +16752,7 @@ Fai clic per aprire Nave propria.</value>
     <comment>machine 2c0de05f</comment>
   </data>
   <data name="Tooltip_Watch_Cpa" xml:space="preserve">
-    <value>Distanza al punto di massimo avvicinamento per l’allarme, in miglia nautiche</value>
+    <value>Distanza al punto di massimo avvicinamento per l’avviso, in miglia nautiche</value>
     <comment>machine 883c21a9</comment>
   </data>
   <data name="Label_Watch_Tcpa" xml:space="preserve">
@@ -16760,7 +16760,7 @@ Fai clic per aprire Nave propria.</value>
     <comment>machine 5849c296</comment>
   </data>
   <data name="Tooltip_Watch_Tcpa" xml:space="preserve">
-    <value>Tempo al punto di massimo avvicinamento entro cui dare l’allarme, in minuti</value>
+    <value>Tempo al punto di massimo avvicinamento entro cui dare l’avviso, in minuti</value>
     <comment>machine 8e5bdda3</comment>
   </data>
   <data name="Watch_MySectorsHeader" xml:space="preserve">
@@ -16776,7 +16776,7 @@ Fai clic per aprire Nave propria.</value>
     <comment>machine 6d947149</comment>
   </data>
   <data name="Watch_SectorCounted" xml:space="preserve">
-    <value>Contato e con allarmi</value>
+    <value>Contato e con avvisi</value>
     <comment>machine 70b04ac0</comment>
   </data>
   <data name="Watch_SectorNotCounted" xml:space="preserve">
@@ -17088,7 +17088,7 @@ Fai clic per aprire Nave propria.</value>
     <comment>machine 4619b941</comment>
   </data>
   <data name="PositionInputs_State_Connecting" xml:space="preserve">
-    <value>Connessione…</value>
+    <value>Connessione in corso…</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="PositionInputs_State_AcquiringFix" xml:space="preserve">
@@ -18187,7 +18187,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 751f6c00</comment>
   </data>
   <data name="AnchorAlert_LostTitleFormat" xml:space="preserve">
-    <value>{0} non trasmette più all’ancora</value>
+    <value>{0}, all’ancora, non invia più rapporti</value>
     <comment>machine 5dd3948e</comment>
   </data>
   <data name="AnchorAlert_DraggingDetailFormat" xml:space="preserve">
@@ -18207,19 +18207,19 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a1cef8b0</comment>
   </data>
   <data name="AnchorAlert_SeveralTitle_other" xml:space="preserve">
-    <value>{0} allarmi ancoraggio</value>
+    <value>{0} avvisi di ancoraggio</value>
     <comment>machine 9801f4af</comment>
   </data>
   <data name="AnchorAlert_SeveralTitle_one" xml:space="preserve">
-    <value>{0} allarme ancoraggio</value>
+    <value>{0} avviso di ancoraggio</value>
     <comment>machine 9ca89738</comment>
   </data>
   <data name="AnchorAlert_MixedTitle_other" xml:space="preserve">
-    <value>{0} allarmi traffico</value>
+    <value>{0} avvisi di traffico</value>
     <comment>machine f43fa890</comment>
   </data>
   <data name="AnchorAlert_MixedTitle_one" xml:space="preserve">
-    <value>{0} allarme traffico</value>
+    <value>{0} avviso di traffico</value>
     <comment>machine 28b8bc89</comment>
   </data>
   <data name="AnchorAlert_DraggingFirst" xml:space="preserve">
@@ -18231,11 +18231,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine f27b29b4</comment>
   </data>
   <data name="AnchorAlert_AnnounceSeveral_other" xml:space="preserve">
-    <value>{0} nuovi allarmi traffico. {1}</value>
+    <value>{0} nuovi avvisi di traffico. {1}</value>
     <comment>machine 88e62f49</comment>
   </data>
   <data name="AnchorAlert_AnnounceSeveral_one" xml:space="preserve">
-    <value>{0} nuovo allarme traffico. {1}</value>
+    <value>{0} nuovo avviso di traffico. {1}</value>
     <comment>machine 5d51fcc6</comment>
   </data>
   <data name="Traffic_Dragging_other" xml:space="preserve">
@@ -18799,7 +18799,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine aa7fdcc1</comment>
   </data>
   <data name="Tooltip_CrossSectionShowOnChart" xml:space="preserve">
-    <value>Aggiungi il livello dell’acqua alle profondità della carta nautica: imposta «Correzione del livello dell’acqua» su «All’ora visualizzata»</value>
+    <value>Aggiungi il livello dell’acqua alle profondità della carta nautica: imposta «Rettifica per il livello dell’acqua» su «All’ora visualizzata»</value>
     <comment>machine 67535930</comment>
   </data>
   <data name="Pane_Sonar" xml:space="preserve">
@@ -18811,7 +18811,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 58f5938c</comment>
   </data>
   <data name="Tooltip_Sonar" xml:space="preserve">
-    <value>Sonar: il fondale di prua alla nave propria</value>
+    <value>Sonar: il fondale a prua della nave propria</value>
     <comment>machine 6665f216</comment>
   </data>
   <data name="Sonar_Label_On" xml:space="preserve">
@@ -19019,7 +19019,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 79c08089</comment>
   </data>
   <data name="Tooltip_Sonar_RequiredUkc" xml:space="preserve">
-    <value>Un franco inferiore a questo di prua genera un allarme</value>
+    <value>Un franco inferiore a questo di prua genera un avviso</value>
     <comment>machine 47b41db9</comment>
   </data>
   <data name="Sonar_Label_Aft" xml:space="preserve">
@@ -19287,7 +19287,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 7c76ae1f</comment>
   </data>
   <data name="Sonar_Status_Recording" xml:space="preserve">
-    <value>Registrazione: misure precedenti, non attuali. Le acque di prua alla nave propria non vengono controllate.</value>
+    <value>Registrazione: misure precedenti, non attuali. Le acque a prua della nave propria non vengono controllate.</value>
     <comment>machine 11cf7e1a</comment>
   </data>
   <data name="Sonar_Header_Inputs" xml:space="preserve">
@@ -19467,7 +19467,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine cb05bec8</comment>
   </data>
   <data name="SonarInputs_State_Connecting" xml:space="preserve">
-    <value>Connessione…</value>
+    <value>Connessione in corso…</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="SonarInputs_State_Waiting" xml:space="preserve">
@@ -19739,7 +19739,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 6d031af1</comment>
   </data>
   <data name="Fleet_Label_RequiredAirGap" xml:space="preserve">
-    <value>Franco verticale richiesto</value>
+    <value>Margine di tirante d’aria richiesto</value>
     <comment>machine 09dda3d3</comment>
   </data>
   <data name="Fleet_Label_RequiredUkc" xml:space="preserve">
@@ -19803,7 +19803,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine febbf534</comment>
   </data>
   <data name="Fleet_Profile_CallSign" xml:space="preserve">
-    <value>Nominativo di chiamata</value>
+    <value>Nominativo</value>
     <comment>machine 427533cf</comment>
   </data>
   <data name="Fleet_Profile_Fleets" xml:space="preserve">
@@ -20183,19 +20183,19 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 798764ab</comment>
   </data>
   <data name="Voyage_Risk_None" xml:space="preserve">
-    <value>Niente da esaminare di prua nei dati caricati</value>
+    <value>Niente da esaminare sul resto della rotta nei dati caricati</value>
     <comment>machine 2f573544</comment>
   </data>
   <data name="Voyage_Risk_Failed" xml:space="preserve">
-    <value>Impossibile verificare la rotta pianificata di prua</value>
+    <value>Impossibile verificare il resto della rotta pianificata</value>
     <comment>machine 907683ec</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
-    <value>{0} nuovi avvertimenti S-124</value>
+    <value>{0} nuovi avvisi S-124</value>
     <comment>machine 18cda9b4</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_one" xml:space="preserve">
-    <value>{0} nuovo avvertimento S-124</value>
+    <value>{0} nuovo avviso S-124</value>
     <comment>machine bbd1632b</comment>
   </data>
   <data name="Voyage_Risk_NewFormat" xml:space="preserve">
@@ -20815,7 +20815,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Avvisa quando compaiono nuovi avvertimenti o pericoli più avanti su una rotta pianificata assegnata.</value>
+    <value>Avvisa quando compaiono nuovi avvisi o pericoli più avanti su una rotta pianificata assegnata.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">
@@ -21059,7 +21059,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 04dfac36</comment>
   </data>
   <data name="FleetSources_State_Connecting" xml:space="preserve">
-    <value>Connessione…</value>
+    <value>Connessione in corso…</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="FleetSources_State_Syncing" xml:space="preserve">
@@ -21211,7 +21211,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine c4a6c593</comment>
   </data>
   <data name="RouteCheck_HazardOnTrackFormat" xml:space="preserve">
-    <value>{0} sulla traccia</value>
+    <value>{0} sulla linea della rotta</value>
     <comment>machine 66117f0a</comment>
   </data>
   <data name="RouteCheck_HazardInCorridorFormat" xml:space="preserve">
@@ -21223,7 +21223,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine af09eaf7</comment>
   </data>
   <data name="RouteCheck_OverheadOverTrackFormat" xml:space="preserve">
-    <value>{0} sopra la traccia</value>
+    <value>{0} sopra la linea della rotta</value>
     <comment>machine c41ca542</comment>
   </data>
   <data name="RouteCheck_DangerSafetyContourFormat" xml:space="preserve">
@@ -21291,7 +21291,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>La lingua dei testi propri di SoundCharts. I testi della carta nautica hanno un elenco a parte in Visualizzazione carta nautica; numeri e date seguono il sistema.</value>
+    <value>La lingua dei testi propri di SoundCharts. I testi della carta nautica hanno un elenco a parte in Visualizzazione carte nautiche; numeri e date seguono il sistema.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">
