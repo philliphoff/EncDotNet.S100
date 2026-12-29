@@ -696,8 +696,8 @@ Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.3082578,-70.2810511
 Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.3033588,-70.2809552
 Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2857801,-70.2806113
-Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2857801,-70.2806113
-Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2857801,-70.2806113
+Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2857801,-70.2806113
+Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2857801,-70.2806113
 Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.3115788,-70.2804949
 Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.3115788,-70.2804949
 Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.3068599,-70.2804025
@@ -780,287 +780,287 @@ Point "146" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2855095,-70.3078808
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2855095,-70.3078808
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2691168,-70.3077923
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2691168,-70.3077923
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2691168,-70.3077923
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2691168,-70.3077923
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2691168,-70.3077923
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2731163,-70.3077766
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2731163,-70.3077766
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2731163,-70.3077766
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2731163,-70.3077766
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2731163,-70.3077766
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.265626,-70.3074361
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.265626,-70.3074361
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.265626,-70.3074361
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.265626,-70.3074361
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.265626,-70.3074361
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2886166,-70.3071307
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2886166,-70.3071307
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2813767,-70.3069385
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2813767,-70.3069385
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2813767,-70.3069385
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2813767,-70.3069385
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2813767,-70.3069385
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2918268,-70.3068127
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2918268,-70.3068127
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.276094,-70.3057346
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.276094,-70.3057346
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.276094,-70.3057346
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.276094,-70.3057346
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.276094,-70.3057346
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2868323,-70.3056143
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2790161,-70.3054108
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2790161,-70.3054108
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2790161,-70.3054108
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2790161,-70.3054108
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2790161,-70.3054108
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.290663,-70.304592
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.290663,-70.304592
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2839259,-70.3045533
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2839259,-70.3045533
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2526158,-70.3045508
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2526158,-70.3045508
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2526158,-70.3045508
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2526158,-70.3045508
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2526158,-70.3045508
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.273193,-70.3041963
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.273193,-70.3041963
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.273193,-70.3041963
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.273193,-70.3041963
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.273193,-70.3041963
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2927981,-70.3037746
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2927981,-70.3037746
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.288876,-70.3033144
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.288876,-70.3033144
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2618537,-70.3033022
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2618537,-70.3033022
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2618537,-70.3033022
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2618537,-70.3033022
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2618537,-70.3033022
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2574692,-70.3023078
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2574692,-70.3023078
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2574692,-70.3023078
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2574692,-70.3023078
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2574692,-70.3023078
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2756313,-70.3020479
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2756313,-70.3020479
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2756313,-70.3020479
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2756313,-70.3020479
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2756313,-70.3020479
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2869449,-70.302034
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2869449,-70.302034
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2695796,-70.3019277
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2695796,-70.3019277
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2695796,-70.3019277
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2695796,-70.3019277
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2695796,-70.3019277
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2658328,-70.301901
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2658328,-70.301901
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2658328,-70.301901
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2658328,-70.301901
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2658328,-70.301901
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2803239,-70.3012815
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2803239,-70.3012815
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2803239,-70.3012815
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2803239,-70.3012815
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2803239,-70.3012815
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2829949,-70.3008569
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2829949,-70.3008569
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2829949,-70.3008569
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2829949,-70.3008569
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2829949,-70.3008569
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2854509,-70.3003325
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2854509,-70.3003325
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2854509,-70.3003325
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2854509,-70.3003325
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2854509,-70.3003325
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2730228,-70.3001335
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2730228,-70.3001335
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2730228,-70.3001335
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2730228,-70.3001335
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2730228,-70.3001335
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.288052,-70.2997154
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.288052,-70.2997154
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2539343,-70.2994685
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2539343,-70.2994685
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2539343,-70.2994685
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2539343,-70.2994685
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2539343,-70.2994685
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2911537,-70.2994425
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2781487,-70.29928
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2781487,-70.29928
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2781487,-70.29928
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2781487,-70.29928
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2781487,-70.29928
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2605323,-70.299074
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS07" at=41.2605323,-70.299074
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2815041,-70.298869
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2815041,-70.298869
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2815041,-70.298869
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2815041,-70.298869
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2815041,-70.298869
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.267748,-70.2982142
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.267748,-70.2982142
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.267748,-70.2982142
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.267748,-70.2982142
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.267748,-70.2982142
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2500951,-70.2980556
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2500951,-70.2980556
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2500951,-70.2980556
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2500951,-70.2980556
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2500951,-70.2980556
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2866665,-70.2979682
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2866665,-70.2979682
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2866665,-70.2979682
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2866665,-70.2979682
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2866665,-70.2979682
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2638249,-70.29785
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2638249,-70.29785
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2638249,-70.29785
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2638249,-70.29785
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2638249,-70.29785
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2844375,-70.2975419
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2844375,-70.2975419
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2844375,-70.2975419
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2844375,-70.2975419
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2844375,-70.2975419
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2891246,-70.2972526
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2891246,-70.2972526
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2708309,-70.2964128
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2708309,-70.2964128
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2708309,-70.2964128
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2708309,-70.2964128
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2708309,-70.2964128
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2765245,-70.2963345
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2765245,-70.2963345
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2765245,-70.2963345
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2765245,-70.2963345
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2765245,-70.2963345
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2569963,-70.2963302
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2569963,-70.2963302
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2569963,-70.2963302
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2569963,-70.2963302
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2569963,-70.2963302
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2734261,-70.2963209
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2734261,-70.2963209
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2734261,-70.2963209
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2734261,-70.2963209
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2734261,-70.2963209
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2874467,-70.2958819
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2874467,-70.2958819
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2790885,-70.295812
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2790885,-70.295812
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2790885,-70.295812
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2790885,-70.295812
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2790885,-70.295812
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2815799,-70.2953359
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2815799,-70.2953359
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2815799,-70.2953359
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2815799,-70.2953359
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2815799,-70.2953359
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2528661,-70.2951504
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2528661,-70.2951504
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2528661,-70.2951504
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2528661,-70.2951504
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2528661,-70.2951504
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2644404,-70.2943764
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2644404,-70.2943764
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2644404,-70.2943764
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2644404,-70.2943764
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2644404,-70.2943764
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2859144,-70.2943708
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2859144,-70.2943708
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2859144,-70.2943708
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2859144,-70.2943708
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2859144,-70.2943708
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2613845,-70.2937908
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2613845,-70.2937908
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2613845,-70.2937908
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2613845,-70.2937908
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2613845,-70.2937908
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2710147,-70.2928825
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS07" at=41.2710147,-70.2928825
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2842746,-70.2928099
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2842746,-70.2928099
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2842746,-70.2928099
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2842746,-70.2928099
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2842746,-70.2928099
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2673415,-70.2927145
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS07" at=41.2673415,-70.2927145
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2550601,-70.2922814
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2550601,-70.2922814
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2550601,-70.2922814
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2550601,-70.2922814
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2550601,-70.2922814
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2778707,-70.2919671
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2778707,-70.2919671
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2778707,-70.2919671
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2778707,-70.2919671
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2778707,-70.2919671
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2810804,-70.291696
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2810804,-70.291696
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2810804,-70.291696
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2810804,-70.291696
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2810804,-70.291696
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2582773,-70.2913421
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2582773,-70.2913421
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2582773,-70.2913421
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2582773,-70.2913421
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2582773,-70.2913421
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2848729,-70.2908633
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2848729,-70.2908633
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2743921,-70.2905135
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2743921,-70.2905135
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2743921,-70.2905135
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2743921,-70.2905135
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2743921,-70.2905135
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.263657,-70.2903498
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.263657,-70.2903498
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.263657,-70.2903498
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.263657,-70.2903498
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.263657,-70.2903498
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2506191,-70.2899022
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2506191,-70.2899022
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2506191,-70.2899022
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2506191,-70.2899022
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2506191,-70.2899022
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2790958,-70.2887434
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2790958,-70.2887434
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2790958,-70.2887434
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2790958,-70.2887434
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2790958,-70.2887434
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2864884,-70.2881724
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2864884,-70.2881724
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2718967,-70.2881242
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2718967,-70.2881242
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2718967,-70.2881242
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2718967,-70.2881242
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2718967,-70.2881242
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2546029,-70.2880709
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2546029,-70.2880709
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2546029,-70.2880709
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2546029,-70.2880709
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2546029,-70.2880709
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.261738,-70.2879723
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.261738,-70.2879723
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.261738,-70.2879723
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.261738,-70.2879723
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.261738,-70.2879723
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2581718,-70.2879022
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2581718,-70.2879022
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2581718,-70.2879022
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2581718,-70.2879022
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2581718,-70.2879022
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2671074,-70.2878868
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2671074,-70.2878868
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2671074,-70.2878868
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2671074,-70.2878868
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2671074,-70.2878868
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2766199,-70.287835
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2766199,-70.287835
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2766199,-70.287835
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2766199,-70.287835
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2766199,-70.287835
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2841157,-70.2876958
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2812038,-70.2871132
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2812038,-70.2871132
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2812038,-70.2871132
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2812038,-70.2871132
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2812038,-70.2871132
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2642395,-70.2865889
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2642395,-70.2865889
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2642395,-70.2865889
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2642395,-70.2865889
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2642395,-70.2865889
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2853661,-70.2854276
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2853661,-70.2854276
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2853661,-70.2854276
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2853661,-70.2854276
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2853661,-70.2854276
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2760046,-70.2848618
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2760046,-70.2848618
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2760046,-70.2848618
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2760046,-70.2848618
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2760046,-70.2848618
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2508918,-70.284847
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2508918,-70.284847
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2546063,-70.2845379
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2546063,-70.2845379
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2546063,-70.2845379
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2546063,-70.2845379
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2546063,-70.2845379
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.279396,-70.2844507
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.279396,-70.2844507
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.279396,-70.2844507
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.279396,-70.2844507
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.279396,-70.2844507
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.261422,-70.2840029
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.261422,-70.2840029
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.261422,-70.2840029
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.261422,-70.2840029
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.261422,-70.2840029
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2829352,-70.2837081
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2829352,-70.2837081
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2829352,-70.2837081
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2829352,-70.2837081
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2829352,-70.2837081
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2729576,-70.2834649
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2729576,-70.2834649
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2729576,-70.2834649
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2729576,-70.2834649
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2729576,-70.2834649
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2673387,-70.283307
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2673387,-70.283307
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2673387,-70.283307
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2673387,-70.283307
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2673387,-70.283307
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2587649,-70.2831869
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2587649,-70.2831869
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2587649,-70.2831869
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2587649,-70.2831869
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2587649,-70.2831869
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2851782,-70.2828923
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2851782,-70.2828923
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2704923,-70.2816018
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2704923,-70.2816018
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2704923,-70.2816018
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2704923,-70.2816018
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2704923,-70.2816018
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2648384,-70.281348
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2648384,-70.281348
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2648384,-70.281348
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2648384,-70.281348
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2648384,-70.281348
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2772348,-70.2811606
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2772348,-70.2811606
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2772348,-70.2811606
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2772348,-70.2811606
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2772348,-70.2811606
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2503601,-70.2808263
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2503601,-70.2808263
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2503601,-70.2808263
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2503601,-70.2808263
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2503601,-70.2808263
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2802311,-70.2806461
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2802311,-70.2806461
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2802311,-70.2806461
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2802311,-70.2806461
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2802311,-70.2806461
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2563795,-70.2806097
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2563795,-70.2806097
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2563795,-70.2806097
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2563795,-70.2806097
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2563795,-70.2806097
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2620727,-70.2805777
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2620727,-70.2805777
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2620727,-70.2805777
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2620727,-70.2805777
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2620727,-70.2805777
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2830842,-70.2800331
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2830842,-70.2800331
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2830842,-70.2800331
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2830842,-70.2800331
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2830842,-70.2800331
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2670565,-70.279529
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2670565,-70.279529
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2670565,-70.279529
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2670565,-70.279529
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2670565,-70.279529
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2525405,-70.2791502
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2525405,-70.2791502
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2525405,-70.2791502
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2525405,-70.2791502
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2525405,-70.2791502
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2735167,-70.2785567
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2735167,-70.2785567
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2735167,-70.2785567
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2735167,-70.2785567
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2735167,-70.2785567
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2766887,-70.2784276
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2766887,-70.2784276
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2766887,-70.2784276
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2766887,-70.2784276
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2766887,-70.2784276
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2596862,-70.2780959
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2596862,-70.2780959
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2596862,-70.2780959
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2596862,-70.2780959
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2596862,-70.2780959
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2639427,-70.2776537
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS03" at=41.2639427,-70.2776537
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2705438,-70.2769705
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2705438,-70.2769705
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2705438,-70.2769705
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2705438,-70.2769705
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2705438,-70.2769705
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2619027,-70.2764202
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2619027,-70.2764202
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2619027,-70.2764202
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2619027,-70.2764202
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2619027,-70.2764202
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2682489,-70.2759707
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2682489,-70.2759707
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2682489,-70.2759707
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2682489,-70.2759707
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2682489,-70.2759707
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2540175,-70.2759324
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2540175,-70.2759324
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2540175,-70.2759324
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2540175,-70.2759324
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2540175,-70.2759324
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2502399,-70.2754293
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2502399,-70.2754293
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2502399,-70.2754293
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2502399,-70.2754293
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2502399,-70.2754293
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2654106,-70.2752469
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2654106,-70.2752469
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2654106,-70.2752469
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2654106,-70.2752469
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2654106,-70.2752469
 Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2816974,-70.2751341
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2816974,-70.2751341
-Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2816974,-70.2751341
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2816974,-70.2751341
+Point "147" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2816974,-70.2751341
 Point "148" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.3248603,-70.3448485
 Point "148" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.3248603,-70.3448485
 Point "148" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.3188995,-70.3307232
@@ -1086,8 +1086,8 @@ Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.324013,-70.349515
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.324013,-70.349515
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2766347,-70.3494459
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2766347,-70.3494459
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2766347,-70.3494459
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2766347,-70.3494459
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2766347,-70.3494459
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.3200164,-70.3492891
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.3200164,-70.3492891
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.3147236,-70.3489888
@@ -1097,8 +1097,8 @@ Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.3183684,-70.3484905
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.3160636,-70.3483952
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2787008,-70.34839
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2787008,-70.34839
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2787008,-70.34839
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2787008,-70.34839
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2787008,-70.34839
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.322047,-70.348184
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.322047,-70.348184
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2950611,-70.3481536
@@ -1126,8 +1126,8 @@ Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2967483,-70.3456085
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2967483,-70.3456085
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2771522,-70.3452536
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2771522,-70.3452536
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2771522,-70.3452536
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2771522,-70.3452536
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2771522,-70.3452536
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2793196,-70.3447728
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2793196,-70.3447728
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.3036777,-70.3446042
@@ -1154,8 +1154,8 @@ Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.3159932,-70.3420856
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.3159932,-70.3420856
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2759642,-70.3420771
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2759642,-70.3420771
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2759642,-70.3420771
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2759642,-70.3420771
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2759642,-70.3420771
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.30706,-70.3419024
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.3103058,-70.3416344
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.3103058,-70.3416344
@@ -1202,8 +1202,8 @@ Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2871593,-70.3367655
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2871593,-70.3367655
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2767142,-70.3364568
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2767142,-70.3364568
-Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2767142,-70.3364568
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2767142,-70.3364568
+Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2767142,-70.3364568
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2848262,-70.3360014
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2848262,-70.3360014
 Point "149" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.3074908,-70.3358428
@@ -1384,8 +1384,8 @@ Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.324091,-70.332752
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.324091,-70.332752
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.259663,-70.331714
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.259663,-70.331714
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.259663,-70.331714
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.259663,-70.331714
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.259663,-70.331714
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.3004324,-70.3310888
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.3004324,-70.3310888
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.316458,-70.3303963
@@ -1409,8 +1409,8 @@ Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.315145,-70.324316
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.315145,-70.324316
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2626042,-70.3242903
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2626042,-70.3242903
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2626042,-70.3242903
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2626042,-70.3242903
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2626042,-70.3242903
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.322344,-70.322428
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.322344,-70.322428
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.3142657,-70.3185748
@@ -1428,8 +1428,8 @@ Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.301183,-70.313391
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.301183,-70.313391
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.262517,-70.311766
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.262517,-70.311766
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.262517,-70.311766
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.262517,-70.311766
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.262517,-70.311766
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.282338,-70.310171
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.282338,-70.310171
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.317696,-70.309963
@@ -1516,82 +1516,82 @@ Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.297835,-70.278976
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.297835,-70.278976
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.269104,-70.278611
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.269104,-70.278611
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.269104,-70.278611
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.269104,-70.278611
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.269104,-70.278611
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.306931,-70.277956
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.306931,-70.277956
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.294533,-70.2777881
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.294533,-70.2777881
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.283867,-70.277034
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.283867,-70.277034
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.283867,-70.277034
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.283867,-70.277034
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.283867,-70.277034
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.279425,-70.276846
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.279425,-70.276846
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.279425,-70.276846
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.279425,-70.276846
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.279425,-70.276846
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.291346,-70.275963
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.291346,-70.275963
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.274799,-70.275922
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.274799,-70.275922
-Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.274799,-70.275922
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.274799,-70.275922
+Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.274799,-70.275922
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.295783,-70.275178
 Point "150" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.295783,-70.275178
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2738982,-70.349294
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2738982,-70.349294
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2738982,-70.349294
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2738982,-70.349294
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2738982,-70.349294
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.270909,-70.3491847
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.270909,-70.3491847
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.270909,-70.3491847
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.270909,-70.3491847
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.270909,-70.3491847
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2678472,-70.3491217
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2678472,-70.3491217
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2678472,-70.3491217
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2678472,-70.3491217
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2678472,-70.3491217
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2624817,-70.348868
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2624817,-70.348868
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2624817,-70.348868
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2624817,-70.348868
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2624817,-70.348868
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2827363,-70.3483775
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2827363,-70.3483775
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2855172,-70.3478138
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2855172,-70.3478138
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2649091,-70.3477241
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2649091,-70.3477241
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2649091,-70.3477241
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2649091,-70.3477241
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2649091,-70.3477241
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2808018,-70.3474302
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2808018,-70.3474302
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2808018,-70.3474302
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2808018,-70.3474302
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2808018,-70.3474302
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2907902,-70.3467281
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2907902,-70.3467281
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2835179,-70.3462442
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2835179,-70.3462442
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2713505,-70.3453255
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2713505,-70.3453255
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2713505,-70.3453255
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2713505,-70.3453255
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2713505,-70.3453255
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2744134,-70.3452929
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2744134,-70.3452929
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2744134,-70.3452929
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2744134,-70.3452929
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2744134,-70.3452929
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2682887,-70.3452627
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2682887,-70.3452627
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2682887,-70.3452627
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2682887,-70.3452627
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2682887,-70.3452627
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2818078,-70.344585
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2818078,-70.344585
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2850193,-70.3441733
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2850193,-70.3441733
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2652503,-70.3431947
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2652503,-70.3431947
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2652503,-70.3431947
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2652503,-70.3431947
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2652503,-70.3431947
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2892837,-70.3430666
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2892837,-70.3430666
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2620826,-70.3429388
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2620826,-70.3429388
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2620826,-70.3429388
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2620826,-70.3429388
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2620826,-70.3429388
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2914866,-70.3426341
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2914866,-70.3426341
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2830937,-70.342462
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2830937,-70.342462
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.27298,-70.3415384
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.27298,-70.3415384
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.27298,-70.3415384
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.27298,-70.3415384
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.27298,-70.3415384
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2699537,-70.3415242
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2699537,-70.3415242
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2699537,-70.3415242
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2699537,-70.3415242
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2699537,-70.3415242
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2793614,-70.3411915
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2793614,-70.3411915
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2847313,-70.3410626
@@ -1601,54 +1601,54 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2972463,-70.3399813
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2972463,-70.3399813
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2746975,-70.3394722
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2746975,-70.3394722
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2746975,-70.3394722
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2746975,-70.3394722
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2746975,-70.3394722
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2672039,-70.3394145
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2672039,-70.3394145
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2672039,-70.3394145
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2672039,-70.3394145
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2672039,-70.3394145
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2639986,-70.3393013
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2639986,-70.3393013
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2639986,-70.3393013
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2639986,-70.3393013
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2639986,-70.3393013
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2837888,-70.338464
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2926168,-70.3384056
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2926168,-70.3384056
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2708981,-70.3377708
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2708981,-70.3377708
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2708981,-70.3377708
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2708981,-70.3377708
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2708981,-70.3377708
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2786871,-70.3372135
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2786871,-70.3372135
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2811038,-70.3369762
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2811038,-70.3369762
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2739843,-70.3357325
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2739843,-70.3357325
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2739843,-70.3357325
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2739843,-70.3357325
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2739843,-70.3357325
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2682558,-70.3357112
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2682558,-70.3357112
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2682558,-70.3357112
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2682558,-70.3357112
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2682558,-70.3357112
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2650505,-70.3355981
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2650505,-70.3355981
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2650505,-70.3355981
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2650505,-70.3355981
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2650505,-70.3355981
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.282967,-70.3347693
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2717742,-70.3336816
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2717742,-70.3336816
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2717742,-70.3336816
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2717742,-70.3336816
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2717742,-70.3336816
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2801018,-70.333278
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2801018,-70.333278
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2843623,-70.332505
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2843623,-70.332505
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2628902,-70.3323548
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2628902,-70.3323548
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2628902,-70.3323548
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=41.2628902,-70.3323548
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2628902,-70.3323548
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2968695,-70.3320907
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.273813,-70.3318606
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.273813,-70.3318606
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.273813,-70.3318606
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.273813,-70.3318606
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.273813,-70.3318606
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2678329,-70.3317868
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2678329,-70.3317868
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2678329,-70.3317868
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2678329,-70.3317868
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2678329,-70.3317868
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2777078,-70.3315577
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2777078,-70.3315577
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2777078,-70.3315577
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2777078,-70.3315577
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2777078,-70.3315577
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2899256,-70.3312329
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2899256,-70.3312329
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2817848,-70.3310674
@@ -1656,32 +1656,32 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2868765,-70.3300722
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2868765,-70.3300722
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2707361,-70.3299833
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2707361,-70.3299833
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2707361,-70.3299833
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2707361,-70.3299833
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2707361,-70.3299833
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2801056,-70.3298392
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2801056,-70.3298392
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2801056,-70.3298392
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2801056,-70.3298392
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2801056,-70.3298392
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2759986,-70.3298036
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2759986,-70.3298036
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2759986,-70.3298036
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2759986,-70.3298036
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2759986,-70.3298036
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2911769,-70.3289653
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2911769,-70.3289653
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2838645,-70.3288169
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2838645,-70.3288169
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2683453,-70.3279769
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2683453,-70.3279769
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2683453,-70.3279769
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2683453,-70.3279769
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2683453,-70.3279769
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2647426,-70.3279516
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2647426,-70.3279516
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2647426,-70.3279516
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2647426,-70.3279516
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2647426,-70.3279516
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2879842,-70.3277541
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2879842,-70.3277541
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2735401,-70.3274136
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2735401,-70.3274136
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2735401,-70.3274136
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2735401,-70.3274136
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2735401,-70.3274136
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.261326,-70.3274049
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.261326,-70.3274049
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.261326,-70.3274049
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.261326,-70.3274049
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.261326,-70.3274049
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2820461,-70.3271561
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2851151,-70.3265973
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2851151,-70.3265973
@@ -1690,34 +1690,34 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2898744,-70.3263115
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2898744,-70.3263115
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2771964,-70.3259115
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2771964,-70.3259115
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2771964,-70.3259115
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2771964,-70.3259115
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2771964,-70.3259115
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2883076,-70.3247034
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2883076,-70.3247034
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2819716,-70.3242409
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2819716,-70.3242409
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2704425,-70.3241989
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2704425,-70.3241989
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2704425,-70.3241989
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2704425,-70.3241989
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2704425,-70.3241989
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2730372,-70.3241559
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2730372,-70.3241559
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2730372,-70.3241559
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2730372,-70.3241559
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2730372,-70.3241559
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2795277,-70.3237139
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2795277,-70.3237139
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2795277,-70.3237139
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2795277,-70.3237139
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2795277,-70.3237139
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2847524,-70.3236762
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2754938,-70.3235846
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2754938,-70.3235846
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2754938,-70.3235846
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2754938,-70.3235846
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2754938,-70.3235846
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.266847,-70.3235532
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.266847,-70.3235532
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.266847,-70.3235532
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.266847,-70.3235532
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.266847,-70.3235532
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2598244,-70.3232682
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2598244,-70.3232682
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2598244,-70.3232682
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2598244,-70.3232682
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2598244,-70.3232682
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2776377,-70.3220041
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2776377,-70.3220041
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2776377,-70.3220041
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2776377,-70.3220041
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2776377,-70.3220041
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2860744,-70.3215056
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2860744,-70.3215056
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2818959,-70.3214213
@@ -1725,31 +1725,31 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.288316,-70.3208344
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.288316,-70.3208344
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2656933,-70.3204738
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2656933,-70.3204738
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2656933,-70.3204738
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2656933,-70.3204738
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2656933,-70.3204738
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.261481,-70.3201979
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.261481,-70.3201979
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.261481,-70.3201979
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.261481,-70.3201979
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.261481,-70.3201979
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2838581,-70.3199802
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2838581,-70.3199802
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2784194,-70.3198228
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2784194,-70.3198228
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2784194,-70.3198228
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2784194,-70.3198228
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=41.2784194,-70.3198228
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2813781,-70.3194526
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2813781,-70.3194526
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2813781,-70.3194526
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2813781,-70.3194526
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2813781,-70.3194526
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2689495,-70.3192978
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2689495,-70.3192978
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2689495,-70.3192978
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2689495,-70.3192978
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2689495,-70.3192978
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2718744,-70.3187359
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2718744,-70.3187359
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2718744,-70.3187359
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2718744,-70.3187359
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2718744,-70.3187359
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2744025,-70.3182136
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2744025,-70.3182136
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2744025,-70.3182136
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2744025,-70.3182136
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2744025,-70.3182136
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2771063,-70.318077
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2771063,-70.318077
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2771063,-70.318077
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2771063,-70.318077
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2771063,-70.318077
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2803526,-70.3177602
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2803526,-70.3177602
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.290085,-70.3173828
@@ -1758,17 +1758,17 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2863824,-70.3166396
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2863824,-70.3166396
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2668565,-70.3164382
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2668565,-70.3164382
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2668565,-70.3164382
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=41.2668565,-70.3164382
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2668565,-70.3164382
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2639414,-70.3161409
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2639414,-70.3161409
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2639414,-70.3161409
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=41.2639414,-70.3161409
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2639414,-70.3161409
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2794362,-70.3159746
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2794362,-70.3159746
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2794362,-70.3159746
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2794362,-70.3159746
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2794362,-70.3159746
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2606667,-70.3157887
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2606667,-70.3157887
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2606667,-70.3157887
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2606667,-70.3157887
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2606667,-70.3157887
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.281853,-70.3157366
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.281853,-70.3157366
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2914064,-70.3152597
@@ -1776,11 +1776,11 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2938569,-70.3152134
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.2938569,-70.3152134
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2561749,-70.3147436
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2561749,-70.3147436
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2561749,-70.3147436
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2561749,-70.3147436
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2561749,-70.3147436
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2755961,-70.3146557
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2755961,-70.3146557
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2755961,-70.3146557
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2755961,-70.3146557
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2755961,-70.3146557
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2708074,-70.3143686
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS03" at=41.2708074,-70.3143686
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.2961012,-70.314303
@@ -1793,51 +1793,51 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2833222,-70.3132823
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2833222,-70.3132823
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2569897,-70.3128024
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2569897,-70.3128024
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2569897,-70.3128024
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2569897,-70.3128024
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2569897,-70.3128024
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2732045,-70.3126974
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2732045,-70.3126974
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2732045,-70.3126974
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2732045,-70.3126974
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2732045,-70.3126974
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.292553,-70.3126553
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS59" at=41.292553,-70.3126553
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2678383,-70.3124944
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2678383,-70.3124944
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2678383,-70.3124944
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2678383,-70.3124944
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2678383,-70.3124944
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2776389,-70.3124519
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2776389,-70.3124519
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2776389,-70.3124519
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2776389,-70.3124519
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2776389,-70.3124519
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2600259,-70.311956
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2600259,-70.311956
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2600259,-70.311956
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2600259,-70.311956
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2600259,-70.311956
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2805272,-70.3119366
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2805272,-70.3119366
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2805272,-70.3119366
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2805272,-70.3119366
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2805272,-70.3119366
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2647841,-70.3117647
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.2647841,-70.3117647
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2647841,-70.3117647
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=41.2647841,-70.3117647
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2647841,-70.3117647
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS16" at=41.295665,-70.3114756
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.295665,-70.3114756
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2852597,-70.3108373
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2852597,-70.3108373
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.270488,-70.3107805
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.270488,-70.3107805
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.270488,-70.3107805
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.270488,-70.3107805
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.270488,-70.3107805
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2909576,-70.3103781
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2909576,-70.3103781
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2878974,-70.3101736
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2878974,-70.3101736
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2585375,-70.3097776
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2585375,-70.3097776
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2585375,-70.3097776
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2585375,-70.3097776
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2585375,-70.3097776
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2755211,-70.3085888
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2755211,-70.3085888
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2755211,-70.3085888
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2755211,-70.3085888
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2755211,-70.3085888
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2788018,-70.3084155
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2788018,-70.3084155
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2788018,-70.3084155
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2788018,-70.3084155
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2788018,-70.3084155
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.262014,-70.3082235
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.262014,-70.3082235
-Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.262014,-70.3082235
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.262014,-70.3082235
+Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.262014,-70.3082235
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS17" at=41.2941187,-70.3080527
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2941187,-70.3080527
 Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2837138,-70.3073672
@@ -1845,57 +1845,57 @@ Point "151" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUN
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2591856,-70.3472722
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2591856,-70.3472722
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2541024,-70.3444464
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2541024,-70.3444464
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2541024,-70.3444464
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2541024,-70.3444464
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2541024,-70.3444464
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2501046,-70.3443166
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" at=41.2501046,-70.3443166
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2501046,-70.3443166
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=41.2501046,-70.3443166
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2501046,-70.3443166
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2582777,-70.3417149
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2582777,-70.3417149
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2598124,-70.3367806
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2598124,-70.3367806
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" at=41.2598124,-70.3367806
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2598124,-70.3367806
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS51" offsetX=1.6 at=41.2598124,-70.3367806
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2560318,-70.3365603
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2560318,-70.3365603
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2560318,-70.3365603
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2560318,-70.3365603
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2560318,-70.3365603
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2510104,-70.334596
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2510104,-70.334596
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2510104,-70.334596
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" offsetX=1.6 at=41.2510104,-70.334596
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" offsetX=1.6 at=41.2510104,-70.334596
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2578742,-70.3299133
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2578742,-70.3299133
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2578742,-70.3299133
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2578742,-70.3299133
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2578742,-70.3299133
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2537345,-70.3295906
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2537345,-70.3295906
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2537345,-70.3295906
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2537345,-70.3295906
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2537345,-70.3295906
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2566968,-70.3257833
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2566968,-70.3257833
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2566968,-70.3257833
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2566968,-70.3257833
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2566968,-70.3257833
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2535063,-70.324382
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" at=41.2535063,-70.324382
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" at=41.2535063,-70.324382
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS11" offsetX=1.6 at=41.2535063,-70.324382
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS52" offsetX=1.6 at=41.2535063,-70.324382
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2512005,-70.3212322
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2512005,-70.3212322
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" at=41.2512005,-70.3212322
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2512005,-70.3212322
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=41.2512005,-70.3212322
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2580251,-70.3199373
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2580251,-70.3199373
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.2580251,-70.3199373
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2580251,-70.3199373
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.2580251,-70.3199373
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS22" offsetX=1.6 at=41.2546893,-70.3186288
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" at=41.2546893,-70.3186288
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" at=41.2546893,-70.3186288
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS10" offsetX=1.6 at=41.2546893,-70.3186288
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS53" offsetX=1.6 at=41.2546893,-70.3186288
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS12" at=41.2500523,-70.3176762
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS00" at=41.2500523,-70.3176762
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2506352,-70.3139641
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.2506352,-70.3139641
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" at=41.2506352,-70.3139641
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.2506352,-70.3139641
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=41.2506352,-70.3139641
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.252815,-70.3123846
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.252815,-70.3123846
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.252815,-70.3123846
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.252815,-70.3123846
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.252815,-70.3123846
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.251524,-70.3086826
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" at=41.251524,-70.3086826
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" at=41.251524,-70.3086826
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=41.251524,-70.3086826
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=41.251524,-70.3086826
 Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=41.2545886,-70.3085051
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" at=41.2545886,-70.3085051
-Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" at=41.2545886,-70.3085051
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=41.2545886,-70.3085051
+Point "152" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS55" offsetX=1.6 at=41.2545886,-70.3085051
 Point "153" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS14" at=41.2978523,-70.3497877
 Point "153" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS58" at=41.2978523,-70.3497877
 Point "153" vg=33010 priority=18 scaleMin=21999 alert="NavHazard",, symbol="SOUNDS15" at=41.3085916,-70.3434151
@@ -1936,13 +1936,13 @@ Line "9" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordina
 Line "9" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="41.3077801,-70.2753201;41.3074891,-70.2750154;41.3074744,-70.275"
 Point "1" vg=31020 vgMore="90021" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "11" vg=26150 vgMore="90020" priority=24 scaleMin=59999 alert="ProhAre",53017,53017 symbol="INFORM01" rotation=0 linePosition=0.5
-Point "11" vg=26150 vgMore="90021" priority=24 scaleMin=59999 alert="ProhAre",53017,53017 symbol="INFORM01" linePosition=0.5
+Point "11" vg=26150 vgMore="90021" priority=24 scaleMin=59999 alert="ProhAre",53017,53017 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "12" vg=26150 vgMore="90020" priority=24 scaleMin=59999 alert="ProhAre",53017,53017 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "13" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
 Point "16" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
 Point "139" vg=26220 vgMore="90020" priority=24 scaleMin=29999 alert="ProhAre",53023,53023 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "140" vg=26010 vgMore="90020" priority=24 scaleMin=44999 alert="ProhAre",53014,53014 symbol="INFORM01" rotation=0 linePosition=0.5
-Point "140" vg=26010 vgMore="90021" priority=24 scaleMin=44999 alert="ProhAre",53014,53014 symbol="INFORM01" linePosition=0.5
+Point "140" vg=26010 vgMore="90021" priority=24 scaleMin=44999 alert="ProhAre",53014,53014 symbol="INFORM01" rotation=0 linePosition=0.5
 Text "134" vg=26 vgMore="12010" priority=24 alert="SafetyContour",, text="Tuckernuck Island" offsetX=-3.51 offsetY=3.51
 Text "135" vg=26 vgMore="21060" priority=24 scaleMin=21999 text="Tuckernuck Bank"
 Text "136" vg=26 vgMore="21060" priority=24 scaleMin=21999 text="Nantucket Sound"

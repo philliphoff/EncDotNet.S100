@@ -36,20 +36,28 @@ public class S101DrawingInstructionParserTests
     }
 
     [Fact]
-    public void TextInstruction_AlignmentStateResetsBetweenInstructions()
+    public void TextInstruction_AlignmentAndOffsetApplyUntilChanged()
     {
-        // Two labels in one stream — the second deliberately specifies no
-        // alignment, so it must not inherit "End" from the first.
+        // S-100 Part 9a §9a-11.2.2: state set for one drawing command stays set
+        // for the ones that follow.
         const string s =
-            "TextAlignHorizontal:End;TextInstruction:FIRST;" +
-            "TextInstruction:SECOND";
+            "LocalOffset:3.51,0;TextAlignHorizontal:End;TextAlignVertical:Top;TextInstruction:FIRST;" +
+            "TextInstruction:SECOND;" +
+            "LocalOffset:0,0;TextAlignHorizontal:Start;TextInstruction:THIRD";
 
         var parsed = DrawingInstructionParser.Parse("F1", s);
 
         var texts = parsed.OfType<TextInstruction>().ToList();
-        Assert.Equal(2, texts.Count);
-        Assert.Equal(TextHorizontalAlignment.End, texts[0].HorizontalAlignment);
-        Assert.Equal(TextHorizontalAlignment.Center, texts[1].HorizontalAlignment);
+        Assert.Equal(3, texts.Count);
+        Assert.All(texts.Take(2), t =>
+        {
+            Assert.Equal(TextHorizontalAlignment.End, t.HorizontalAlignment);
+            Assert.Equal(TextVerticalAlignment.Top, t.VerticalAlignment);
+            Assert.Equal(3.51, t.OffsetX);
+        });
+        Assert.Equal(TextHorizontalAlignment.Start, texts[2].HorizontalAlignment);
+        Assert.Equal(TextVerticalAlignment.Top, texts[2].VerticalAlignment);
+        Assert.Null(texts[2].OffsetX);
     }
 
     [Fact]
@@ -124,19 +132,43 @@ public class S101DrawingInstructionParserTests
     }
 
     [Fact]
-    public void PointInstruction_KeepsTheRotationCrs_ForThatInstructionOnly()
+    public void PointInstruction_TransformsApplyUntilChanged()
     {
-        // S-101 CurrentNonGravitational: an orientation arrow is north-relative;
-        // the symbol after it, with no Rotation of its own, is upright on screen.
+        // S-100 Part 9a §9a-11.2.2. S-101 CurrentNonGravitational relies on it:
+        // it sets a north-relative rotation for the arrow, then sets
+        // Rotation:PortrayalCRS,0 itself for what follows.
         const string s =
-            "Rotation:GeographicCRS,135;PointInstruction:CURENT01;PointInstruction:CURDEF01";
+            "LocalOffset:1.6,-0.5;ScaleFactor:1.5;Rotation:GeographicCRS,135;" +
+            "PointInstruction:CURENT01;PointInstruction:CURENT01;" +
+            "LocalOffset:0,0;ScaleFactor:1;Rotation:PortrayalCRS,0;PointInstruction:CURDEF01";
 
         var points = DrawingInstructionParser.Parse("F1", s).OfType<PointInstruction>().ToList();
 
-        Assert.Equal(135, points[0].Rotation);
-        Assert.Equal(SymbolRotationCrs.Geographic, points[0].RotationCrs);
-        Assert.Null(points[1].Rotation);
-        Assert.Equal(SymbolRotationCrs.Portrayal, points[1].RotationCrs);
+        Assert.Equal(3, points.Count);
+        Assert.All(points.Take(2), p =>
+        {
+            Assert.Equal(1.6, p.LocalOffsetX);
+            Assert.Equal(-0.5, p.LocalOffsetY);
+            Assert.Equal(1.5, p.SymbolScale);
+            Assert.Equal(135, p.Rotation);
+            Assert.Equal(SymbolRotationCrs.Geographic, p.RotationCrs);
+        });
+        Assert.Equal(0, points[2].LocalOffsetX);
+        Assert.Equal(0, points[2].LocalOffsetY);
+        Assert.Equal(1.0, points[2].SymbolScale);
+        Assert.Equal(0, points[2].Rotation);
+        Assert.Equal(SymbolRotationCrs.Portrayal, points[2].RotationCrs);
+    }
+
+    [Fact]
+    public void State_DoesNotCarryOverToAnotherFeature()
+    {
+        DrawingInstructionParser.Parse("F1", "LocalOffset:1.6,0;Rotation:GeographicCRS,90;PointInstruction:A");
+
+        var point = Assert.Single(DrawingInstructionParser.Parse("F2", "PointInstruction:B").OfType<PointInstruction>());
+
+        Assert.Equal(0, point.LocalOffsetX);
+        Assert.Null(point.Rotation);
     }
 
     [Fact]

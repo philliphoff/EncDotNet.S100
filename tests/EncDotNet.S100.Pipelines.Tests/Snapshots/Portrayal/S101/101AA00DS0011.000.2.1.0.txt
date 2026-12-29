@@ -229,31 +229,31 @@ Text "192" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosit
 Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS11" at=-32.3078747,61.8454656
 Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS01" at=-32.3078747,61.8454656
 Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3071247,61.8467087
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS13" at=-32.3071247,61.8467087
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS56" at=-32.3071247,61.8467087
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS13" offsetX=1.6 at=-32.3071247,61.8467087
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=-32.3071247,61.8467087
 Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3059638,61.8500429
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS15" at=-32.3059638,61.8500429
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS57" at=-32.3059638,61.8500429
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS15" offsetX=1.6 at=-32.3059638,61.8500429
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=-32.3059638,61.8500429
 Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3044656,61.8466982
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS17" at=-32.3044656,61.8466982
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS54" at=-32.3044656,61.8466982
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS17" offsetX=1.6 at=-32.3044656,61.8466982
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=-32.3044656,61.8466982
 Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3086156,61.8481703
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS19" at=-32.3086156,61.8481703
-Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS59" at=-32.3086156,61.8481703
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=-32.3086156,61.8481703
+Point "6" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=-32.3086156,61.8481703
 Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS11" at=-32.3080063,61.86269
 Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS02" at=-32.3080063,61.86269
 Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3104754,61.8640004
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS14" at=-32.3104754,61.8640004
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS56" at=-32.3104754,61.8640004
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS14" offsetX=1.6 at=-32.3104754,61.8640004
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS56" offsetX=1.6 at=-32.3104754,61.8640004
 Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3102895,61.8625779
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS16" at=-32.3102895,61.8625779
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS57" at=-32.3102895,61.8625779
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS16" offsetX=1.6 at=-32.3102895,61.8625779
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS57" offsetX=1.6 at=-32.3102895,61.8625779
 Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3060647,61.8643256
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS18" at=-32.3060647,61.8643256
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS54" at=-32.3060647,61.8643256
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS18" offsetX=1.6 at=-32.3060647,61.8643256
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS54" offsetX=1.6 at=-32.3060647,61.8643256
 Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS21" offsetX=1.6 at=-32.3064244,61.8666532
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS19" at=-32.3064244,61.8666532
-Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS59" at=-32.3064244,61.8666532
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS19" offsetX=1.6 at=-32.3064244,61.8666532
+Point "8" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS59" offsetX=1.6 at=-32.3064244,61.8666532
 Point "10" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDSC3" at=-32.3089293,61.8795001
 Point "10" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS11" at=-32.3089293,61.8795001
 Point "10" vg=33010 priority=18 alert="NavHazard",, symbol="SOUNDS55" at=-32.3089293,61.8795001

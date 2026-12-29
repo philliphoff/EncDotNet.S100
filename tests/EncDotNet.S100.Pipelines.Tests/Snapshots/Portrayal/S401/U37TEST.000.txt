@@ -1986,13 +1986,13 @@ Line "9" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordina
 Line "9" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="41.3077801,-70.2753201;41.3074891,-70.2750154;41.3074744,-70.275"
 Point "1" vg=31020 vgMore="90021" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "11" vg=26150 vgMore="90020" priority=24 scaleMin=59999 symbol="INFORM01" rotation=0 linePosition=0.5
-Point "11" vg=26150 vgMore="90021" priority=24 scaleMin=59999 symbol="INFORM01" linePosition=0.5
+Point "11" vg=26150 vgMore="90021" priority=24 scaleMin=59999 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "12" vg=26150 vgMore="90020" priority=24 scaleMin=59999 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "13" vg=24020 priority=24 symbol="ISODGR01"
 Point "16" vg=24020 priority=24 symbol="ISODGR01"
 Point "139" vg=26220 vgMore="90020" priority=24 scaleMin=29999 alert="ProhAre",53023,53023 symbol="INFORM01" rotation=0 linePosition=0.5
 Point "140" vg=26010 vgMore="90020" priority=24 scaleMin=44999 alert="ProhAre",53014,53014 symbol="INFORM01" rotation=0 linePosition=0.5
-Point "140" vg=26010 vgMore="90021" priority=24 scaleMin=44999 alert="ProhAre",53014,53014 symbol="INFORM01" linePosition=0.5
+Point "140" vg=26010 vgMore="90021" priority=24 scaleMin=44999 alert="ProhAre",53014,53014 symbol="INFORM01" rotation=0 linePosition=0.5
 Text "134" vg=26 vgMore="12010" priority=24 text="Tuckernuck Island" offsetX=-3.51 offsetY=3.51
 Text "135" vg=26 vgMore="21060" priority=24 scaleMin=21999 text="Tuckernuck Bank"
 Text "136" vg=26 vgMore="21060" priority=24 scaleMin=21999 text="Nantucket Sound"

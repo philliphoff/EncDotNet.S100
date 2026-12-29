@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Three-digit soundings are readable again.** With the S-101 2.1.0 catalogue,
+  added in 0.32.0, soundings such as 10.3 m and 123 m were drawn with the first
+  digit on top of the second, so 10.3 could be read as 8.3. This affected S-101
+  and S-57 charts. `DrawingInstructionParser` now keeps `LocalOffset`,
+  `Rotation`, `ScaleFactor` and text alignment until a rule changes them, as
+  S-100 Part 9a §9a-11.2.2 requires. A few other symbols and labels that follow
+  an offset label in the same feature move with it.
 - **`open_dataset` opens large S-57 exchange sets.** In SoundCharts, the MCP
   tool reported an exchange set of more than 50 cells as failed, although it had
   opened. It now succeeds: `deferred` counts the cells still to be read, and

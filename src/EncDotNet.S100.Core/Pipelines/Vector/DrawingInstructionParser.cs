@@ -13,7 +13,9 @@ namespace EncDotNet.S100.Pipelines.Vector;
 /// The instruction string is a stateful sequence: property-setting commands
 /// (ViewingGroup, DrawingPriority, DisplayPlane, font/style settings) establish
 /// state that applies to subsequent rendering commands (PointInstruction,
-/// LineInstruction, AreaFillReference, ColorFill, TextInstruction, etc.).
+/// LineInstruction, AreaFillReference, ColorFill, TextInstruction, etc.) until
+/// another command changes it, or the feature's instructions end (S-100 Part 9a
+/// §9a-11.2.2).
 /// Geometry is NOT encoded in the string — the renderer resolves it from the
 /// feature's spatial associations using the instruction's
 /// <see cref="DrawingInstruction.FeatureReference"/>.
@@ -264,20 +266,12 @@ public static class DrawingInstructionParser
                         TimeValid = timeValid,
                         AlertReference = alertReference,
                     });
-                    // Reset per-instruction style state. The augmented anchor is
-                    // a spatial-geometry context (S-100 Part 9 §11.5), not a
-                    // per-instruction style: it persists across every following
-                    // point/text instruction until the next AugmentedPoint
-                    // overwrites it or ClearGeometry clears it. Multipoint
-                    // features (e.g. an S-101 multi-digit sounding array) emit a
-                    // single AugmentedPoint followed by several PointInstructions
-                    // for that point's glyphs, so resetting it here would strand
-                    // every glyph but the first on the feature's primary geometry.
-                    rotation = null;
-                    rotationCrs = SymbolRotationCrs.Portrayal;
-                    scaleFactor = 1.0;
-                    localOffsetX = 0;
-                    localOffsetY = 0;
+                    // Nothing is reset: LocalOffset, Rotation and ScaleFactor
+                    // apply to every following drawing command until changed
+                    // (S-100 Part 9a §9a-11.2.2), and so does the augmented
+                    // anchor until ClearGeometry. S-101 SOUNDG03 relies on it:
+                    // it sets the anchor and offset once per sounding, then
+                    // emits one PointInstruction per digit.
                     break;
 
                 case "LineInstruction":
@@ -403,14 +397,8 @@ public static class DrawingInstructionParser
                         TimeValid = timeValid,
                         AlertReference = alertReference,
                     });
-                    // Reset per-instruction text state so the next label
-                    // doesn't inherit alignment / offset from this one. The
-                    // augmented anchor is a spatial-geometry context (see the
-                    // PointInstruction case) and intentionally persists.
-                    textHAlign = TextHorizontalAlignment.Center;
-                    textVAlign = TextVerticalAlignment.Center;
-                    localOffsetX = 0;
-                    localOffsetY = 0;
+                    // Alignment and offset stay set for the drawing commands
+                    // that follow, as for PointInstruction.
                     break;
 
                 case "NullInstruction":
