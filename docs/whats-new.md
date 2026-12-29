@@ -10,7 +10,8 @@ month. For package versions and release assets, see
   characters installed, such as `fonts-noto-cjk`, chart labels and SoundCharts'
   own text use it; they were drawn as empty boxes. On every platform, labels
   drawn in such a font are now centred and spaced by their real size. In the
-  libraries, see `FontFallback`. See
+  libraries, see `FontFallback`. The `s100` container image includes such a
+  font, Noto Sans CJK, which adds about 19 MB to it. See
   [Fonts for Chinese, Japanese and Korean text](cli.md#fonts-for-chinese-japanese-and-korean-text).
 - **S-101 charts draw everything a feature repeats.** Only the first of an
   S-101 feature's names, light sectors or seabed materials was drawn. All of
