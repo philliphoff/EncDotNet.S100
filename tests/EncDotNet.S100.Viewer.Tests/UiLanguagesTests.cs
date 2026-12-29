@@ -33,7 +33,8 @@ public sealed class UiLanguagesTests : IDisposable
     [InlineData("fr-CA", "fr")]
     [InlineData("pt-BR", "pt-BR")]
     [InlineData("en-GB", "en")]
-    [InlineData("pt", null)]
+    [InlineData("pt", "pt-BR")]
+    [InlineData("pt-PT", "pt-BR")]
     [InlineData("nb", null)]
     [InlineData("not a language", null)]
     [InlineData("", null)]
@@ -58,6 +59,17 @@ public sealed class UiLanguagesTests : IDisposable
     [InlineData("da-DK", "en")]
     public void Norwegian_systems_get_Bokmal(string system, string expected)
         => Assert.Equal(expected, Languages(system, "fr", "nb").Resolve(null).Name);
+
+    [Fact]
+    public void A_European_Portuguese_translation_comes_before_Brazilian()
+        => Assert.Equal("pt-PT", Languages("pt-PT", "pt-BR", "pt-PT").Resolve(null).Name);
+
+    [Theory]
+    [InlineData("pt-PT", "pt-BR")]
+    [InlineData("pt-AO", "pt-BR")]
+    [InlineData("pt-BR", null)]
+    public void Startup_switches_other_Portuguese_systems_to_Brazilian(string system, string? expected)
+        => Assert.Equal(expected, Languages(system, "fr", "pt-BR").SwitchFor(null)?.Name);
 
     [Fact]
     public void A_Nynorsk_translation_comes_before_Bokmal()

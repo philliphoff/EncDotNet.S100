@@ -1,4 +1,15 @@
 {
+  "styles": {
+    "da": "Address the user as \"du\", never \"De\". Write commands, such as on buttons and in menus, in the imperative: \"Åbn\", \"Gem\".",
+    "de": "Address the user as \"Sie\", never \"du\". Write commands, such as on buttons and in menus, in the infinitive: \"Öffnen\", \"Datei speichern\".",
+    "es": "Address the user as \"usted\", never \"tú\" or \"vos\". Use words that are understood in both Spain and Latin America. Write commands, such as on buttons and in menus, in the infinitive: \"Abrir\", \"Guardar\".",
+    "fr": "Address the user as \"vous\", never \"tu\". Write commands, such as on buttons and in menus, in the infinitive: \"Ouvrir\", \"Enregistrer\".",
+    "it": "Address the user as \"tu\", never \"Lei\" or \"voi\". Write commands, such as on buttons and in menus, in the imperative: \"Apri\", \"Salva\".",
+    "nb": "Address the user as \"du\", never \"De\". Write commands, such as on buttons and in menus, in the imperative: \"Åpne\", \"Lagre\".",
+    "nl": "Address the user as \"u\", never \"je\" or \"jij\". Write commands, such as on buttons and in menus, in the infinitive: \"Openen\", \"Opslaan\".",
+    "pt-BR": "Address the user as \"você\", never \"tu\" or \"o senhor\". Write commands, such as on buttons and in menus, in the infinitive: \"Abrir\", \"Salvar\".",
+    "sv": "Address the user as \"du\", never \"ni\". Write commands, such as on buttons and in menus, in the imperative: \"Öppna\", \"Spara\"."
+  },
   "terms": [
     {"term": "acknowledge", "meaning": "Say that an alert has been seen. The alert stays; it stops asking for attention.", "forms": ["acknowledged"]},
     {"term": "add-in", "meaning": "A separate program that SoundCharts runs to get data from, such as an AIS receiver."},
