@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace EncDotNet.S100.Translations;
@@ -85,7 +86,7 @@ internal sealed record TranslatorResult(IReadOnlyList<LanguageResult> Languages,
 /// Translates what is missing or outdated: first the glossary terms that have
 /// no translation yet, so that every string uses the same ones, then the strings.
 /// </summary>
-internal sealed class Translator
+internal sealed partial class Translator
 {
     /// <summary>How many strings are in one question.</summary>
     internal const int StringsPerRequest = 40;
@@ -238,7 +239,7 @@ internal sealed class Translator
                 var problem = error ?? "It wasn't in the answer.";
                 if (translations.GetValueOrDefault(i) is { } text)
                 {
-                    var translation = WithEdgesOf(source.English, text);
+                    var translation = WithSpacedDots(WithEdgesOf(source.English, text), w.Culture);
                     problem = Problem(source, translation);
                     if (problem is null)
                     {
@@ -383,6 +384,15 @@ internal sealed class Translator
         var end = english[english.TrimEnd().Length..];
         return start + translation.ReplaceLineEndings("\n").Trim() + end;
     }
+
+    // Norwegian has a space before dots that stand for left-out words, as in
+    // "Laster inn …". Answers to separate questions differ in this.
+    private static string WithSpacedDots(string translation, CultureInfo culture)
+        => culture.TwoLetterISOLanguageName is "nb" or "nn" or "no" ? UnspacedDots().Replace(translation, " …") : translation;
+
+    // Not the dots of a shortened address, "https://…".
+    [GeneratedRegex(@"(?<=[\p{L}\p{N}}])…")]
+    private static partial Regex UnspacedDots();
 
     /// <summary>A string that needs translating.</summary>
     private sealed record WaitingText(TableWork Table, int Index, TranslationEntry Entry);
