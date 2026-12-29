@@ -16,17 +16,669 @@
     <value>Elektronische Seekarte</value>
     <comment>machine cbd402b1</comment>
   </data>
+  <data name="SpecName_S102" xml:space="preserve">
+    <value>Bathymetrische Oberfläche</value>
+    <comment>machine 3b8d5ce1</comment>
+  </data>
+  <data name="SpecName_S104" xml:space="preserve">
+    <value>Wasserstandsinformationen für die Überwassernavigation</value>
+    <comment>machine ffe313c5</comment>
+  </data>
+  <data name="SpecName_S111" xml:space="preserve">
+    <value>Oberflächenströmungen</value>
+    <comment>machine 3d7c1867</comment>
+  </data>
+  <data name="SpecName_S122" xml:space="preserve">
+    <value>Meeresschutzgebiete</value>
+    <comment>machine a23664a3</comment>
+  </data>
+  <data name="SpecName_S124" xml:space="preserve">
+    <value>Nautische Warnnachrichten</value>
+    <comment>machine 95bf4e60</comment>
+  </data>
+  <data name="SpecName_S125" xml:space="preserve">
+    <value>Schifffahrtszeichen auf See</value>
+    <comment>machine 8c4120ba</comment>
+  </data>
+  <data name="SpecName_S127" xml:space="preserve">
+    <value>Maritime Ressourcen und Dienste</value>
+    <comment>machine 8e0a3b64</comment>
+  </data>
+  <data name="SpecName_S128" xml:space="preserve">
+    <value>Katalog nautischer Produkte</value>
+    <comment>machine 79753585</comment>
+  </data>
+  <data name="SpecName_S129" xml:space="preserve">
+    <value>Management der Kielfreiheit</value>
+    <comment>machine f1e1f085</comment>
+  </data>
+  <data name="SpecName_S131" xml:space="preserve">
+    <value>Seehafeninfrastruktur</value>
+    <comment>machine ed0a07e5</comment>
+  </data>
+  <data name="SpecName_S201" xml:space="preserve">
+    <value>Informationen zu Schifffahrtszeichen</value>
+    <comment>machine e1f9d62b</comment>
+  </data>
+  <data name="SpecName_S401" xml:space="preserve">
+    <value>Elektronische Binnenschifffahrtskarte</value>
+    <comment>machine 7a5df943</comment>
+  </data>
+  <data name="SpecName_S411" xml:space="preserve">
+    <value>Meereisinformationen</value>
+    <comment>machine 84d514c4</comment>
+  </data>
+  <data name="SpecName_S412" xml:space="preserve">
+    <value>Seewetterwarnungen</value>
+    <comment>machine 10f04534</comment>
+  </data>
+  <data name="SpecName_S421" xml:space="preserve">
+    <value>Routenplan</value>
+    <comment>machine a9dcd466</comment>
+  </data>
+  <data name="Library_Field_Band" xml:space="preserve">
+    <value>Nutzungsbereich</value>
+    <comment>machine b3852c56</comment>
+  </data>
+  <data name="Library_Field_CompilationScale" xml:space="preserve">
+    <value>Kompilationsmaßstab</value>
+    <comment>machine 67a7b189</comment>
+  </data>
+  <data name="Library_Field_DisplayScales" xml:space="preserve">
+    <value>Anzeigemaßstäbe</value>
+    <comment>machine c7530ea6</comment>
+  </data>
+  <data name="Library_Field_Download" xml:space="preserve">
+    <value>Download</value>
+    <comment>machine d6eafe82</comment>
+  </data>
+  <data name="Library_Field_Edition" xml:space="preserve">
+    <value>Ausgabe</value>
+    <comment>machine f37695a2</comment>
+  </data>
+  <data name="Library_Field_Issued" xml:space="preserve">
+    <value>Herausgegeben</value>
+    <comment>machine 0221e487</comment>
+  </data>
+  <data name="Library_Field_Location" xml:space="preserve">
+    <value>Speicherort</value>
+    <comment>machine 15b61974</comment>
+  </data>
+  <data name="Library_Field_NorthEast" xml:space="preserve">
+    <value>Nordost</value>
+    <comment>machine f97c4a48</comment>
+  </data>
+  <data name="Library_Field_Size" xml:space="preserve">
+    <value>Größe</value>
+    <comment>machine 1af85190</comment>
+  </data>
+  <data name="Library_Field_SouthWest" xml:space="preserve">
+    <value>Südwest</value>
+    <comment>machine 13bd56b6</comment>
+  </data>
+  <data name="Library_Field_Spec" xml:space="preserve">
+    <value>Produkt</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Field_Status" xml:space="preserve">
+    <value>Status</value>
+    <comment>machine 920e413c</comment>
+  </data>
+  <data name="Library_ItemStatus_Active" xml:space="preserve">
+    <value>Aktiv</value>
+    <comment>machine 92340695</comment>
+  </data>
+  <data name="Library_ItemStatus_Superseded" xml:space="preserve">
+    <value>Ersetzt</value>
+    <comment>machine e5830d26</comment>
+  </data>
+  <data name="Library_ItemStatus_Cancelled" xml:space="preserve">
+    <value>Aufgehoben</value>
+    <comment>machine d353a99e</comment>
+  </data>
+  <data name="Library_ItemStatus_Planned" xml:space="preserve">
+    <value>Geplant</value>
+    <comment>machine fb6f7c93</comment>
+  </data>
+  <data name="Library_Field_UpdateApplied" xml:space="preserve">
+    <value>Updates bis</value>
+    <comment>machine 16cfd6c8</comment>
+  </data>
+  <data name="Library_Field_Updates" xml:space="preserve">
+    <value>Update-Dateien</value>
+    <comment>machine 05411797</comment>
+  </data>
+  <data name="Library_NoaaFeed" xml:space="preserve">
+    <value>NOAA ENC</value>
+    <comment>machine 693fcd62</comment>
+  </data>
+  <data name="Library_Status_Indexing" xml:space="preserve">
+    <value>Wird indiziert…</value>
+    <comment>machine 740c08d6</comment>
+  </data>
+  <data name="Library_Availability_Deferred" xml:space="preserve">
+    <value>Beim Verschieben</value>
+    <comment>machine bcaaf395</comment>
+  </data>
   <data name="Library_Availability_Loaded" xml:space="preserve">
     <value>Geladen</value>
     <comment>machine d01476df</comment>
+  </data>
+  <data name="Library_Availability_Outdated" xml:space="preserve">
+    <value>Update verfügbar</value>
+    <comment>machine ff8b555d</comment>
+  </data>
+  <data name="Library_UsaceFeed" xml:space="preserve">
+    <value>USACE Inland ENC</value>
+    <comment>machine 6cec6ec4</comment>
+  </data>
+  <data name="Library_Tag_EditionAvailableFormat" xml:space="preserve">
+    <value>Ausg. {0} verfügbar</value>
+    <comment>machine 45c6339a</comment>
+  </data>
+  <data name="Library_Tag_EditionUpdateAvailableFormat" xml:space="preserve">
+    <value>Ausg. {0} Upd. {1} verfügbar</value>
+    <comment>machine 7f232231</comment>
+  </data>
+  <data name="Library_Tag_Queued" xml:space="preserve">
+    <value>In Warteschlange</value>
+    <comment>machine 661ff40a</comment>
+  </data>
+  <data name="Library_Tag_FailedRetry" xml:space="preserve">
+    <value>Fehlgeschlagen · Wiederholen</value>
+    <comment>machine e9413fd0</comment>
+  </data>
+  <data name="Library_Tag_Package" xml:space="preserve">
+    <value>Paket</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Group_Product" xml:space="preserve">
+    <value>Produkt</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Group_Coverage" xml:space="preserve">
+    <value>Abdeckung</value>
+    <comment>machine 523487a5</comment>
+  </data>
+  <data name="Library_Group_Source" xml:space="preserve">
+    <value>Quelle</value>
+    <comment>machine 0e570ca6</comment>
+  </data>
+  <data name="Library_Field_Collection" xml:space="preserve">
+    <value>Sammlung</value>
+    <comment>machine 7b790708</comment>
+  </data>
+  <data name="Library_Product_S57" xml:space="preserve">
+    <value>ENC-Zelle</value>
+    <comment>machine f86310de</comment>
+  </data>
+  <data name="Library_EditionUpdateLongFormat" xml:space="preserve">
+    <value>Ausg. {0} · Update {1}</value>
+    <comment>machine 0e9105f0</comment>
+  </data>
+  <data name="Library_EditionLongFormat" xml:space="preserve">
+    <value>Ausg. {0}</value>
+    <comment>machine 5442e9a2</comment>
+  </data>
+  <data name="Library_Property_river" xml:space="preserve">
+    <value>Fluss</value>
+    <comment>machine 07f18967</comment>
+  </data>
+  <data name="Library_Property_riverMiles" xml:space="preserve">
+    <value>Flussmeilen</value>
+    <comment>machine cecf31c7</comment>
+  </data>
+  <data name="Library_Property_states" xml:space="preserve">
+    <value>Bundesstaaten</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_Property_coastGuardDistricts" xml:space="preserve">
+    <value>Coast-Guard-Distrikte</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_Property_regions" xml:space="preserve">
+    <value>Regionen</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_Property_producingAgency" xml:space="preserve">
+    <value>Herstellende Stelle</value>
+    <comment>machine 8f18b27a</comment>
+  </data>
+  <data name="Library_Property_intendedUsage" xml:space="preserve">
+    <value>Verwendungszweck</value>
+    <comment>machine 0a634626</comment>
+  </data>
+  <data name="Library_Property_package" xml:space="preserve">
+    <value>Paket</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Property_packageTitle" xml:space="preserve">
+    <value>Pakettitel</value>
+    <comment>machine 062aa445</comment>
+  </data>
+  <data name="Library_Property_gridResolution" xml:space="preserve">
+    <value>Gitterauflösung (m)</value>
+    <comment>machine f241e512</comment>
+  </data>
+  <data name="Library_Property_encodingFormat" xml:space="preserve">
+    <value>Kodierungsformat</value>
+    <comment>machine 604a3968</comment>
+  </data>
+  <data name="Library_Property_purpose" xml:space="preserve">
+    <value>Zweck</value>
+    <comment>machine d4e8830a</comment>
+  </data>
+  <data name="Library_Property_timeStart" xml:space="preserve">
+    <value>Gültig ab</value>
+    <comment>machine 9a56d91b</comment>
+  </data>
+  <data name="Library_Property_timeEnd" xml:space="preserve">
+    <value>Gültig bis</value>
+    <comment>machine 70f9699f</comment>
+  </data>
+  <data name="Library_Property_classification" xml:space="preserve">
+    <value>Geheimhaltungsgrad</value>
+    <comment>machine 72f04995</comment>
+  </data>
+  <data name="Library_Property_dataProtection" xml:space="preserve">
+    <value>Verschlüsselung</value>
+    <comment>machine b8c21e4a</comment>
+  </data>
+  <data name="Library_Property_distributionStatus" xml:space="preserve">
+    <value>Vertriebsstatus</value>
+    <comment>machine 7ca0adc3</comment>
+  </data>
+  <data name="Library_Property_serviceStatus" xml:space="preserve">
+    <value>Dienststatus</value>
+    <comment>machine cce5eda3</comment>
+  </data>
+  <data name="Library_StatusLine_FailedFormat" xml:space="preserve">
+    <value>Fehlgeschlagen · {0}</value>
+    <comment>machine 406cd823</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_other" xml:space="preserve">
+    <value>{0:N0} Probleme</value>
+    <comment>machine 289303e3</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_one" xml:space="preserve">
+    <value>{0:N0} Problem</value>
+    <comment>machine f53e4d5c</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsCertificate" xml:space="preserve">
+    <value>Zertifikat erforderlich</value>
+    <comment>machine b5760c41</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsSignedRequest" xml:space="preserve">
+    <value>Signierte Anfrage erforderlich</value>
+    <comment>machine e9a4c37c</comment>
+  </data>
+  <data name="Library_StatusLine_SecomCertificateRefused" xml:space="preserve">
+    <value>Ihr Zertifikat wurde abgelehnt</value>
+    <comment>machine 343d50a6</comment>
   </data>
   <data name="Library_StatusLine_SecomServerUntrusted" xml:space="preserve">
     <value>Serverzertifikat nicht vertrauenswürdig</value>
     <comment>machine bd973d0f</comment>
   </data>
+  <data name="Library_StatusLine_SecomStaleFormat" xml:space="preserve">
+    <value>{0} · letzte Liste wird angezeigt</value>
+    <comment>machine 557a6c6b</comment>
+  </data>
+  <data name="Library_StatusLine_Session" xml:space="preserve">
+    <value>Temporär · Zum Behalten anheften</value>
+    <comment>machine aa32fb97</comment>
+  </data>
+  <data name="Library_StatusLine_ReachableFormat" xml:space="preserve">
+    <value>Erreichbar · {0}</value>
+    <comment>machine 2e4da6ae</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableFormat" xml:space="preserve">
+    <value>Nicht erreichbar seit {0:t} · Index aus Cache, {1} alt</value>
+    <comment>machine 8526b426</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableNoCopyFormat" xml:space="preserve">
+    <value>Nicht erreichbar · {0}</value>
+    <comment>machine 59d2276b</comment>
+  </data>
+  <data name="Library_StatusLine_AccessDenied" xml:space="preserve">
+    <value>Zugriff verweigert · Neue, vom Server ausgegebene URL einfügen</value>
+    <comment>machine fb4e0258</comment>
+  </data>
+  <data name="Library_StatusLine_DownloadingFormat" xml:space="preserve">
+    <value>{0:N0} von {1:N0} wird heruntergeladen · noch {2}</value>
+    <comment>machine 3cb1ca62</comment>
+  </data>
+  <data name="Library_AgeMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>machine 96d15cf8</comment>
+  </data>
+  <data name="Library_AgeHoursFormat" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>machine 477a1b5f</comment>
+  </data>
+  <data name="Library_AgeDays_other" xml:space="preserve">
+    <value>{0} Tage</value>
+    <comment>machine af78beb0</comment>
+  </data>
+  <data name="Library_AgeDays_one" xml:space="preserve">
+    <value>{0} Tag</value>
+    <comment>machine c77c42f3</comment>
+  </data>
+  <data name="Library_Field_LastDownload" xml:space="preserve">
+    <value>Letzter Download</value>
+    <comment>machine fa5a02ca</comment>
+  </data>
+  <data name="Library_LastDownloadFailedFormat" xml:space="preserve">
+    <value>Fehlgeschlagen: {0}</value>
+    <comment>machine 03154105</comment>
+  </data>
+  <data name="Library_StatusLine_SyncedFormat" xml:space="preserve">
+    <value>{0:N0} von {1:N0} synchronisiert · {2}</value>
+    <comment>machine 66b7b6ea</comment>
+  </data>
+  <data name="Library_StatusLine_SyncFailedFormat" xml:space="preserve">
+    <value>{0:N0} von {1:N0} synchronisiert · {2:N0} fehlgeschlagen</value>
+    <comment>machine 4c9dd03d</comment>
+  </data>
+  <data name="Library_StatusLine_SyncTooLargeFormat" xml:space="preserve">
+    <value>Nicht synchronisiert: benötigt {0}, über dem Downloadlimit – weniger auswählen</value>
+    <comment>machine d43eb7f8</comment>
+  </data>
+  <data name="Library_StatusLine_PathNotFound" xml:space="preserve">
+    <value>Pfad nicht gefunden</value>
+    <comment>machine cce25f6e</comment>
+  </data>
+  <data name="Library_Detail_Group" xml:space="preserve">
+    <value>Gruppe</value>
+    <comment>machine 34ca0e76</comment>
+  </data>
+  <data name="Library_GroupValueFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueFormat" xml:space="preserve">
+    <value>Katalog: {0}</value>
+    <comment>machine 1d8d3678</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueOfflineFormat" xml:space="preserve">
+    <value>Offline · Katalog zwischengespeichert: {0}</value>
+    <comment>machine 66d8da31</comment>
+  </data>
+  <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
+    <value>nicht für navigatorische Zwecke</value>
+    <comment>machine bf5464c8</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_other" xml:space="preserve">
+    <value>{0:N0} Updates</value>
+    <comment>machine 36f62e1d</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_one" xml:space="preserve">
+    <value>{0:N0} Update</value>
+    <comment>machine 1b48d395</comment>
+  </data>
+  <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
+    <value>nichts lokal</value>
+    <comment>machine 296fc70c</comment>
+  </data>
+  <data name="Library_StatusLine_SomeLocalFormat" xml:space="preserve">
+    <value>{0:N0} von {1:N0} lokal</value>
+    <comment>machine dda4de23</comment>
+  </data>
+  <data name="Library_StatusLine_AllLocalFormat" xml:space="preserve">
+    <value>alle {0:N0} lokal</value>
+    <comment>machine a31dc16e</comment>
+  </data>
+  <data name="Library_StatusLine_LocalFormat" xml:space="preserve">
+    <value>{0:N0} lokal</value>
+    <comment>machine ae0a9fdf</comment>
+  </data>
+  <data name="Library_Forecast_HoursFormat" xml:space="preserve">
+    <value>{0:N0} h</value>
+    <comment>machine 2c6f70da</comment>
+  </data>
+  <data name="Library_Forecast_DaysFormat" xml:space="preserve">
+    <value>{0:N0} d</value>
+    <comment>machine 9a9f225e</comment>
+  </data>
+  <data name="Library_Forecast_LeftFormat" xml:space="preserve">
+    <value>Noch {0}</value>
+    <comment>machine 7a07638d</comment>
+  </data>
+  <data name="Library_Forecast_EndedFormat" xml:space="preserve">
+    <value>Vor {0} abgelaufen</value>
+    <comment>machine 4bd61277</comment>
+  </data>
+  <data name="Library_Tag_NewRun" xml:space="preserve">
+    <value>Neuer Modelllauf</value>
+    <comment>machine dcb34ce2</comment>
+  </data>
+  <data name="Library_Tag_Expired" xml:space="preserve">
+    <value>Abgelaufen</value>
+    <comment>machine 424a2551</comment>
+  </data>
+  <data name="Library_Field_Run" xml:space="preserve">
+    <value>Modelllauf</value>
+    <comment>machine 00d60e31</comment>
+  </data>
+  <data name="Library_Field_Valid" xml:space="preserve">
+    <value>Gültig</value>
+    <comment>machine f5162206</comment>
+  </data>
+  <data name="Library_Field_NewerRun" xml:space="preserve">
+    <value>Neuerer Modelllauf</value>
+    <comment>machine 309ec78f</comment>
+  </data>
+  <data name="Library_NewerRunOnlineFormat" xml:space="preserve">
+    <value>{0} online</value>
+    <comment>machine 71d40935</comment>
+  </data>
+  <data name="Library_NewerRunNoneFormat" xml:space="preserve">
+    <value>Keiner (Stand: {0})</value>
+    <comment>machine 5412cc89</comment>
+  </data>
   <data name="Library_Group_Forecast" xml:space="preserve">
     <value>Vorhersage</value>
     <comment>machine 75205de8</comment>
+  </data>
+  <data name="Library_StatusLine_ForecastOfflineFormat" xml:space="preserve">
+    <value>Offline · zwischengespeichert: {0}</value>
+    <comment>machine e74f832d</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
+    <value>{0:N0} Modellläufe auf Datenträger</value>
+    <comment>machine 5a59c183</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_one" xml:space="preserve">
+    <value>{0:N0} Modelllauf auf Datenträger</value>
+    <comment>machine 5ffe7f56</comment>
+  </data>
+  <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
+    <value>Geprüft: {0}</value>
+    <comment>machine 2d5f61dd</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
+    <value>neuere Modellläufe für {0:N0} Modelle</value>
+    <comment>machine 1f268e5b</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_one" xml:space="preserve">
+    <value>neuerer Modelllauf für {0:N0} Modell</value>
+    <comment>machine 434d422a</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
+    <value>{0:N0} Modellläufe abgelaufen</value>
+    <comment>machine a61208e5</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_one" xml:space="preserve">
+    <value>{0:N0} Modelllauf abgelaufen</value>
+    <comment>machine 28bffd97</comment>
+  </data>
+  <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
+    <value>Aktualisieren, um nach neuen Modellläufen zu suchen</value>
+    <comment>machine 8da665d5</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
+    <value>{1:N0} von {0:N0} Modellläufen lokal</value>
+    <comment>machine 8110ddf3</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_one" xml:space="preserve">
+    <value>{1:N0} von {0:N0} Modelllauf lokal</value>
+    <comment>machine 1bfa2906</comment>
+  </data>
+  <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
+    <value>Neueste Modellläufe {0}</value>
+    <comment>machine 4a9b301d</comment>
+  </data>
+  <data name="Library_FacetDetail_other" xml:space="preserve">
+    <value>{0:N0} Datensätze · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FacetDetail_one" xml:space="preserve">
+    <value>{0:N0} Datensatz · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_AddTitle" xml:space="preserve">
+    <value>Zur Bibliothek hinzufügen</value>
+    <comment>machine b95ee050</comment>
+  </data>
+  <data name="Library_AddNoaaTitle" xml:space="preserve">
+    <value>NOAA-ENC-Datenfeed hinzufügen</value>
+    <comment>machine ad77d108</comment>
+  </data>
+  <data name="Library_AndMoreFormat" xml:space="preserve">
+    <value>{0} und {1} weitere</value>
+    <comment>machine 531d105a</comment>
+  </data>
+  <data name="Library_DistrictFormat" xml:space="preserve">
+    <value>Distrikt {0}</value>
+    <comment>machine 06b10230</comment>
+  </data>
+  <data name="Library_NoaaDistricts" xml:space="preserve">
+    <value>Küstenwachdistrikte</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_NoaaRegions" xml:space="preserve">
+    <value>Regionen</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_other" xml:space="preserve">
+    <value>Alle {0:N0} Datensätze · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} Datensatz · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_NoaaSelection_other" xml:space="preserve">
+    <value>{0:N0} Datensätze · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_NoaaSelection_one" xml:space="preserve">
+    <value>{0:N0} Datensatz · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_NoaaStates" xml:space="preserve">
+    <value>Bundesstaaten</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_RegionFormat" xml:space="preserve">
+    <value>Region {0}</value>
+    <comment>machine e0f09718</comment>
+  </data>
+  <data name="Library_UsaceRivers" xml:space="preserve">
+    <value>Flüsse</value>
+    <comment>machine 2e996c75</comment>
+  </data>
+  <data name="Library_AddUsaceTitle" xml:space="preserve">
+    <value>USACE-Inland-ENC-Datenfeed hinzufügen</value>
+    <comment>machine 9b361d63</comment>
+  </data>
+  <data name="Wizard_TickAtLeastOne" xml:space="preserve">
+    <value>Haken Sie mindestens einen Eintrag an oder wählen Sie „Alles“.</value>
+    <comment>machine 3f726c1a</comment>
+  </data>
+  <data name="Wizard_KeptPicks_other" xml:space="preserve">
+    <value>Alles ist enthalten; Ihre {0:N0} ausgewählten Einträge bleiben erhalten, falls Sie zurückwechseln</value>
+    <comment>machine 753c4cef</comment>
+  </data>
+  <data name="Wizard_KeptPicks_one" xml:space="preserve">
+    <value>Alles ist enthalten; Ihr {0:N0} ausgewählter Eintrag bleibt erhalten, falls Sie zurückwechseln</value>
+    <comment>machine 569744ea</comment>
+  </data>
+  <data name="Wizard_EverythingCells_other" xml:space="preserve">
+    <value>{0:N0} Zellen · {1}</value>
+    <comment>machine 9c1b74a2</comment>
+  </data>
+  <data name="Wizard_EverythingCells_one" xml:space="preserve">
+    <value>{0:N0} Zelle · {1}</value>
+    <comment>machine 3fbcacbf</comment>
+  </data>
+  <data name="Wizard_DatedFormat" xml:space="preserve">
+    <value>{0} · Katalog vom {1}</value>
+    <comment>machine cbd4bbae</comment>
+  </data>
+  <data name="Manifest_DialogTitle" xml:space="preserve">
+    <value>Sammlungsmanifest hinzufügen</value>
+    <comment>machine 780b9b29</comment>
+  </data>
+  <data name="Manifest_ChooseGroupsTitle" xml:space="preserve">
+    <value>Gruppen auswählen</value>
+    <comment>machine e6074939</comment>
+  </data>
+  <data name="Wizard_NothingDownloadsFormat" xml:space="preserve">
+    <value>{0} · noch kein Download</value>
+    <comment>machine 046b7d82</comment>
+  </data>
+  <data name="Library_CommunityCharts" xml:space="preserve">
+    <value>Pakete</value>
+    <comment>machine 40a20853</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
+    <value>Alle {0:N0} Pakete · Größen unbekannt</value>
+    <comment>machine 836116a8</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_one" xml:space="preserve">
+    <value>{0:N0} Paket · Größe unbekannt</value>
+    <comment>machine c94b0463</comment>
+  </data>
+  <data name="Library_CommunitySelection_other" xml:space="preserve">
+    <value>{0:N0} Pakete · Größen unbekannt</value>
+    <comment>machine 686d5925</comment>
+  </data>
+  <data name="Library_CommunitySelection_one" xml:space="preserve">
+    <value>{0:N0} Paket · Größe unbekannt</value>
+    <comment>machine c94b0463</comment>
+  </data>
+  <data name="Library_PublishedFormat" xml:space="preserve">
+    <value>Veröffentlicht am {0}</value>
+    <comment>machine 4d645c3d</comment>
+  </data>
+  <data name="Library_FeedProducts" xml:space="preserve">
+    <value>Produkte</value>
+    <comment>machine 4edc8bfa</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_other" xml:space="preserve">
+    <value>Alle {0:N0} Datensätze · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} Datensatz · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_FeedSelection_other" xml:space="preserve">
+    <value>{0:N0} Datensätze · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FeedSelection_one" xml:space="preserve">
+    <value>{0:N0} Datensatz · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_other" xml:space="preserve">
+    <value>{0:N0} Datensätze · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} Datensatz · {1}</value>
+    <comment>machine d90c417f</comment>
   </data>
   <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
     <value>{0:N0} Downloads · Größen unbekannt</value>
@@ -36,12 +688,536 @@
     <value>{0:N0} Download · Größe unbekannt</value>
     <comment>machine f0354125</comment>
   </data>
+  <data name="Manifest_GroupsTitle" xml:space="preserve">
+    <value>Gruppen</value>
+    <comment>machine 39bbb719</comment>
+  </data>
+  <data name="Manifest_MorePathsFormat" xml:space="preserve">
+    <value>+{0}</value>
+    <comment>machine e6f36eec</comment>
+  </data>
+  <data name="Manifest_Everything_other" xml:space="preserve">
+    <value>{0} Gruppen · folgt der Datei</value>
+    <comment>machine b16b867e</comment>
+  </data>
+  <data name="Manifest_Everything_one" xml:space="preserve">
+    <value>{0} Gruppe · folgt der Datei</value>
+    <comment>machine cead561b</comment>
+  </data>
+  <data name="Manifest_SelectionOf_other" xml:space="preserve">
+    <value>{1} von {0} Gruppen</value>
+    <comment>machine 3addf080</comment>
+  </data>
+  <data name="Manifest_SelectionOf_one" xml:space="preserve">
+    <value>{1} von {0} Gruppe</value>
+    <comment>machine aea7d594</comment>
+  </data>
+  <data name="Manifest_SummaryEverything" xml:space="preserve">
+    <value>Alles ist enthalten, auch Gruppen, die der Datei später hinzugefügt werden.</value>
+    <comment>machine 4cc04fac</comment>
+  </data>
+  <data name="Manifest_SummaryNothing" xml:space="preserve">
+    <value>Nichts ausgewählt. Wählen Sie mindestens eine Gruppe aus.</value>
+    <comment>machine b40f020a</comment>
+  </data>
+  <data name="Manifest_SummaryMissing_other" xml:space="preserve">
+    <value>{1} nicht auf dem Datenträger gefunden. Sie erscheinen, sobald der Pfad vorhanden ist.</value>
+    <comment>machine 4d9eeb74</comment>
+  </data>
+  <data name="Manifest_SummaryMissing_one" xml:space="preserve">
+    <value>{1} nicht auf dem Datenträger gefunden. Die Gruppe erscheint, sobald der Pfad vorhanden ist.</value>
+    <comment>machine 11287213</comment>
+  </data>
+  <data name="Manifest_Summary_other" xml:space="preserve">
+    <value>{0} Gruppen · {1}</value>
+    <comment>machine 228cbd06</comment>
+  </data>
+  <data name="Manifest_Summary_one" xml:space="preserve">
+    <value>{0} Gruppe · {1}</value>
+    <comment>machine fd385cd3</comment>
+  </data>
+  <data name="Manifest_ErrorLineFormat" xml:space="preserve">
+    <value>Zeile {0} · {1}</value>
+    <comment>machine 67e67b02</comment>
+  </data>
+  <data name="Manifest_TwoFormat" xml:space="preserve">
+    <value>{0} und {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Manifest_AndMoreFormat" xml:space="preserve">
+    <value>{0}, {1} und {2} weitere</value>
+    <comment>machine 256dccb9</comment>
+  </data>
+  <data name="Wizard_ResolutionAll" xml:space="preserve">
+    <value>Alle Auflösungen</value>
+    <comment>machine e3ac586b</comment>
+  </data>
+  <data name="Wizard_JoinAndFormat" xml:space="preserve">
+    <value>{0} und {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Wizard_PurposeResolutionFormat" xml:space="preserve">
+    <value>{0} {1:0.##} m</value>
+    <comment>machine 3088b9b9</comment>
+  </data>
+  <data name="Wizard_Tiles_other" xml:space="preserve">
+    <value>{0:N0} Kacheln</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="Wizard_Tiles_one" xml:space="preserve">
+    <value>{0:N0} Kachel</value>
+    <comment>machine 0cd1cc74</comment>
+  </data>
+  <data name="Wizard_TilesSize_other" xml:space="preserve">
+    <value>{0:N0} Kacheln · {1}</value>
+    <comment>machine f0c5e3aa</comment>
+  </data>
+  <data name="Wizard_TilesSize_one" xml:space="preserve">
+    <value>{0:N0} Kachel · {1}</value>
+    <comment>machine ff968b68</comment>
+  </data>
+  <data name="Wizard_TilesSizing_other" xml:space="preserve">
+    <value>{0:N0} Kacheln · Größe wird ermittelt…</value>
+    <comment>machine 44cc288c</comment>
+  </data>
+  <data name="Wizard_TilesSizing_one" xml:space="preserve">
+    <value>{0:N0} Kachel · Größe wird ermittelt…</value>
+    <comment>machine 87cab4e9</comment>
+  </data>
+  <data name="Wizard_TilesOnline_other" xml:space="preserve">
+    <value>{0:N0} Kacheln · {1} online</value>
+    <comment>machine 38799748</comment>
+  </data>
+  <data name="Wizard_TilesOnline_one" xml:space="preserve">
+    <value>{0:N0} Kachel · {1} online</value>
+    <comment>machine 7385960a</comment>
+  </data>
+  <data name="Wizard_AreasTiles_other" xml:space="preserve">
+    <value>{0:N0} Gebiete · {1}</value>
+    <comment>machine 7f96eb65</comment>
+  </data>
+  <data name="Wizard_AreasTiles_one" xml:space="preserve">
+    <value>{0:N0} Gebiet · {1}</value>
+    <comment>machine 1b14116d</comment>
+  </data>
+  <data name="Library_SecomSyncSizeFormat" xml:space="preserve">
+    <value>Lädt jetzt {0} herunter</value>
+    <comment>machine f885539c</comment>
+  </data>
+  <data name="Library_SecomSyncTooLargeFormat" xml:space="preserve">
+    <value>{0} – zu viel zum Synchronisieren; auf den Kartenausschnitt eingrenzen</value>
+    <comment>machine 51c9b31b</comment>
+  </data>
+  <data name="Library_SecomSyncTruncated" xml:space="preserve">
+    <value>Der Dienst bietet mehr an, als aufgelistet werden kann; auf den Kartenausschnitt eingrenzen</value>
+    <comment>machine e091055f</comment>
+  </data>
+  <data name="Library_SecomAreaNameFormat" xml:space="preserve">
+    <value>{0} (Kartenausschnitt)</value>
+    <comment>machine c2e0571a</comment>
+  </data>
+  <data name="Library_SecomMapArea" xml:space="preserve">
+    <value>Kartenausschnitt</value>
+    <comment>machine d673dfa1</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_other" xml:space="preserve">
+    <value>{0:N0} Objekte · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} Objekt · {1}</value>
+    <comment>machine c41b95d0</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_other" xml:space="preserve">
+    <value>Alle {0:N0} Objekte · {1}</value>
+    <comment>machine f4831ea2</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} Objekt · {1}</value>
+    <comment>machine c41b95d0</comment>
+  </data>
+  <data name="Library_SecomSelection_other" xml:space="preserve">
+    <value>{0:N0} Objekte · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomSelection_one" xml:space="preserve">
+    <value>{0:N0} Objekt · {1}</value>
+    <comment>machine c41b95d0</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_other" xml:space="preserve">
+    <value>Erste {1:N0} von {0:N0} Objekten · {2} – für die übrigen auf ein Gebiet eingrenzen</value>
+    <comment>machine 28757722</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_one" xml:space="preserve">
+    <value>Erste {1:N0} von {0:N0} Objekt · {2} – für die übrigen auf ein Gebiet eingrenzen</value>
+    <comment>machine e4749930</comment>
+  </data>
+  <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
+    <value>Modelle</value>
+    <comment>machine d17d2d78</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTiles" xml:space="preserve">
+    <value>Kacheln</value>
+    <comment>machine 4da22a36</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegional" xml:space="preserve">
+    <value>Eine Datei pro Modell</value>
+    <comment>machine 626a786a</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTilesHint" xml:space="preserve">
+    <value>Kacheln nutzen das S-102-Gitter und können beim Verschieben der Karte geladen werden</value>
+    <comment>machine 8e99c8e1</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegionalHint" xml:space="preserve">
+    <value>Eine Datei deckt das gesamte Gewässer des Modells ab</value>
+    <comment>machine e518b073</comment>
+  </data>
+  <data name="Wizard_OverlapsFormat" xml:space="preserve">
+    <value>Überschneidet sich mit {0}</value>
+    <comment>machine 607d023d</comment>
+  </data>
+  <data name="Wizard_ModelUnavailableFormat" xml:space="preserve">
+    <value>{0} · Katalog nicht verfügbar</value>
+    <comment>machine 6f2a25cd</comment>
+  </data>
+  <data name="Wizard_CadenceDaily" xml:space="preserve">
+    <value>täglich</value>
+    <comment>machine 6f31304c</comment>
+  </data>
+  <data name="Wizard_CadenceHoursFormat" xml:space="preserve">
+    <value>alle {0:N0} h</value>
+    <comment>machine 5e7bbcf0</comment>
+  </data>
   <data name="Wizard_OneFile" xml:space="preserve">
     <value>eine Datei</value>
     <comment>machine 5a62d4db</comment>
   </data>
+  <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
+    <value>{0:N0} Modelle · {1} pro Modelllauf</value>
+    <comment>machine 0e42aa61</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_one" xml:space="preserve">
+    <value>{0:N0} Modell · {1} pro Modelllauf</value>
+    <comment>machine 0156c39e</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
+    <value>{0:N0} Modelle · {1} pro Runde von Modellläufen</value>
+    <comment>machine 9bc0f76a</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_one" xml:space="preserve">
+    <value>{0:N0} Modell · {1} pro Runde von Modellläufen</value>
+    <comment>machine 6effc195</comment>
+  </data>
+  <data name="Wizard_ForecastEndedFormat" xml:space="preserve">
+    <value>Vorhersage endete am {0}; kein neuerer Modelllauf veröffentlicht. Nach dem Herunterladen wird sie als „Abgelaufen“ angezeigt, bis NOAA einen neuen Modelllauf veröffentlicht, der dann über „Aktualisieren“ gefunden wird.</value>
+    <comment>machine 15839cee</comment>
+  </data>
+  <data name="Library_SecomWaitingDetail" xml:space="preserve">
+    <value>Wird aufgelistet, sobald der Dienst gelesen werden kann</value>
+    <comment>machine 83c41f50</comment>
+  </data>
+  <data name="Library_SecomWaitingSummary" xml:space="preserve">
+    <value>Noch keine Datensätze · Auflistung, sobald lesbar</value>
+    <comment>machine c9c98021</comment>
+  </data>
+  <data name="Library_SecomWaitingSyncHint" xml:space="preserve">
+    <value>Größe unbekannt, bis lesbar</value>
+    <comment>machine 2b7938b0</comment>
+  </data>
+  <data name="Weather_LatestRunFormat" xml:space="preserve">
+    <value>Neuester Modelllauf {0}</value>
+    <comment>machine 0f580a98</comment>
+  </data>
+  <data name="Weather_AreaFormat" xml:space="preserve">
+    <value>Gebiet {0}</value>
+    <comment>machine 699a245a</comment>
+  </data>
+  <data name="Weather_WholeGlobe" xml:space="preserve">
+    <value>Gesamte Erde</value>
+    <comment>machine fb2afe61</comment>
+  </data>
+  <data name="Weather_AllMarineZones" xml:space="preserve">
+    <value>Alle Seegebiete</value>
+    <comment>machine 8cc80826</comment>
+  </data>
+  <data name="Weather_Zones_other" xml:space="preserve">
+    <value>{0} Seegebiete im Kartenausschnitt</value>
+    <comment>machine 436c905a</comment>
+  </data>
+  <data name="Weather_Zones_one" xml:space="preserve">
+    <value>{0} Seegebiet im Kartenausschnitt</value>
+    <comment>machine eee608ed</comment>
+  </data>
+  <data name="Weather_ParametersTitle" xml:space="preserve">
+    <value>Parameter</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Weather_DatasetsTitle" xml:space="preserve">
+    <value>Datensätze</value>
+    <comment>machine e9faf7b7</comment>
+  </data>
+  <data name="Weather_DaysTitle" xml:space="preserve">
+    <value>Vorhersagetage</value>
+    <comment>machine 0e4d802d</comment>
+  </data>
+  <data name="Weather_DayFormat" xml:space="preserve">
+    <value>Tag {0}</value>
+    <comment>machine 24e4ff69</comment>
+  </data>
+  <data name="Weather_DayHoursFormat" xml:space="preserve">
+    <value>{0}–{1} h</value>
+    <comment>machine f01116ad</comment>
+  </data>
+  <data name="Weather_Parameters_other" xml:space="preserve">
+    <value>{0} Parameter</value>
+    <comment>machine 6e18eedb</comment>
+  </data>
+  <data name="Weather_Parameters_one" xml:space="preserve">
+    <value>{0} Parameter</value>
+    <comment>machine baac702a</comment>
+  </data>
+  <data name="Weather_Datasets_other" xml:space="preserve">
+    <value>{0} Datensätze</value>
+    <comment>machine f1957a10</comment>
+  </data>
+  <data name="Weather_Datasets_one" xml:space="preserve">
+    <value>{0} Datensatz</value>
+    <comment>machine 7e70ee7e</comment>
+  </data>
+  <data name="Weather_Hours_other" xml:space="preserve">
+    <value>{0} Vorhersagestunden bis +{1} h</value>
+    <comment>machine 2aaebfc5</comment>
+  </data>
+  <data name="Weather_Hours_one" xml:space="preserve">
+    <value>{0} Vorhersagestunde bis +{1} h</value>
+    <comment>machine c327e501</comment>
+  </data>
+  <data name="Weather_AlertsInForce_other" xml:space="preserve">
+    <value>{0} Warnungen in Kraft</value>
+    <comment>machine 75b8f89d</comment>
+  </data>
+  <data name="Weather_AlertsInForce_one" xml:space="preserve">
+    <value>{0} Warnung in Kraft</value>
+    <comment>machine 61331467</comment>
+  </data>
+  <data name="Library_Property_licence" xml:space="preserve">
+    <value>Lizenz</value>
+    <comment>machine f3ec8e88</comment>
+  </data>
+  <data name="Library_Property_attribution" xml:space="preserve">
+    <value>Quellenangabe</value>
+    <comment>machine a902dcce</comment>
+  </data>
+  <data name="Library_Property_parameters" xml:space="preserve">
+    <value>Parameter</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Library_Property_hours" xml:space="preserve">
+    <value>Vorhersagestunden</value>
+    <comment>machine 67917add</comment>
+  </data>
+  <data name="Library_Property_variables" xml:space="preserve">
+    <value>Variablen</value>
+    <comment>machine 02db55ba</comment>
+  </data>
+  <data name="Library_Property_zones" xml:space="preserve">
+    <value>Seegebiete</value>
+    <comment>machine f61467ea</comment>
+  </data>
+  <data name="Library_Property_alerts" xml:space="preserve">
+    <value>Warnungen in Kraft</value>
+    <comment>machine 73504e55</comment>
+  </data>
+  <data name="Library_Tag_Pinned" xml:space="preserve">
+    <value>Angeheftet</value>
+    <comment>machine f20c8794</comment>
+  </data>
+  <data name="Library_Tag_Stale" xml:space="preserve">
+    <value>Veraltet</value>
+    <comment>machine 40c9e59c</comment>
+  </data>
+  <data name="Weather_StormTitleFormat" xml:space="preserve">
+    <value>{0} ({1}), Bulletin {2}</value>
+    <comment>machine fa03aadc</comment>
+  </data>
+  <data name="Weather_NhcBasins" xml:space="preserve">
+    <value>Atlantik, Ost- und Zentralpazifik</value>
+    <comment>machine b7296c86</comment>
+  </data>
+  <data name="Weather_NoActiveStorms" xml:space="preserve">
+    <value>Keine aktiven Stürme</value>
+    <comment>machine 193ab7c8</comment>
+  </data>
+  <data name="Weather_ActiveStorms_other" xml:space="preserve">
+    <value>{0} aktiv</value>
+    <comment>machine b1f5ab35</comment>
+  </data>
+  <data name="Weather_ActiveStorms_one" xml:space="preserve">
+    <value>{0} aktiv</value>
+    <comment>machine b1f5ab35</comment>
+  </data>
+  <data name="Weather_WpcDomain" xml:space="preserve">
+    <value>Nordamerika und angrenzende Gewässer</value>
+    <comment>machine efdf4320</comment>
+  </data>
+  <data name="Weather_BulletinsTitle" xml:space="preserve">
+    <value>Bulletins</value>
+    <comment>machine b56c2156</comment>
+  </data>
+  <data name="SpecName_AML" xml:space="preserve">
+    <value>Additional Military Layers</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_Chip" xml:space="preserve">
+    <value>AML</value>
+    <comment>machine 55c849d9</comment>
+  </data>
   <data name="Aml_Heading" xml:space="preserve">
     <value>Additional Military Layers</value>
     <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_ProtectiveMarking" xml:space="preserve">
+    <value>Schutzkennzeichnung</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Aml_MarkingPill" xml:space="preserve">
+    <value>KENNZEICHNUNG</value>
+    <comment>machine 9ebd9ed7</comment>
+  </data>
+  <data name="Aml_State_RecognisedNotDrawn" xml:space="preserve">
+    <value>Erkannt, nicht dargestellt</value>
+    <comment>machine d79a0a20</comment>
+  </data>
+  <data name="Aml_ItemNote" xml:space="preserve">
+    <value>Militärische Overlay-Daten, keine Seekarte. SoundCharts zeigt, wo sie liegen, stellt sie aber nicht dar.</value>
+    <comment>machine 81c07045</comment>
+  </data>
+  <data name="Aml_Field_Product" xml:space="preserve">
+    <value>Produkt</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Aml_Field_Version" xml:space="preserve">
+    <value>Version</value>
+    <comment>machine dd167905</comment>
+  </data>
+  <data name="Aml_Field_IdoStatus" xml:space="preserve">
+    <value>IDO-Status</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Aml_Field_OwnerAuthority" xml:space="preserve">
+    <value>Eigentümerbehörde</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Aml_Field_Caveat" xml:space="preserve">
+    <value>Zugangsbeschränkung</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Aml_Field_ScaleBand" xml:space="preserve">
+    <value>Maßstabsbereich</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Aml_ScaleBandFormat" xml:space="preserve">
+    <value>Bereich {0}</value>
+    <comment>machine e0e0ef7a</comment>
+  </data>
+  <data name="Aml_VersionFormat" xml:space="preserve">
+    <value>AML {0}</value>
+    <comment>machine e866a700</comment>
+  </data>
+  <data name="Aml_FromCellName" xml:space="preserve">
+    <value>Aus dem Zellennamen</value>
+    <comment>machine 0bc7a289</comment>
+  </data>
+  <data name="Aml_MarkingFromCellNameFormat" xml:space="preserve">
+    <value>{0} (aus Zellennamen)</value>
+    <comment>machine 0a07637d</comment>
+  </data>
+  <data name="Aml_NoDepthChecks" xml:space="preserve">
+    <value>AML-Tiefen werden nicht für Tiefenauskünfte oder Routenprüfungen verwendet.</value>
+    <comment>machine 7d6e6fc2</comment>
+  </data>
+  <data name="Library_Property_amlProductSpecification" xml:space="preserve">
+    <value>AML-Produktspezifikation</value>
+    <comment>machine 60ea1664</comment>
+  </data>
+  <data name="Library_Property_amlProduct" xml:space="preserve">
+    <value>AML-Produkt</value>
+    <comment>machine 179d1911</comment>
+  </data>
+  <data name="Library_Property_amlProductName" xml:space="preserve">
+    <value>AML-Produktname</value>
+    <comment>machine c27d5017</comment>
+  </data>
+  <data name="Library_Property_amlVersion" xml:space="preserve">
+    <value>AML-Version</value>
+    <comment>machine 23fe7bbd</comment>
+  </data>
+  <data name="Library_Property_amlTitle" xml:space="preserve">
+    <value>Titel</value>
+    <comment>machine 7e8cd205</comment>
+  </data>
+  <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
+    <value>Schutzkennzeichnung</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Library_Property_amlMarkingSource" xml:space="preserve">
+    <value>Kennzeichnung aus</value>
+    <comment>machine bf986d6d</comment>
+  </data>
+  <data name="Library_Property_amlIdoStatus" xml:space="preserve">
+    <value>IDO-Status</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Library_Property_amlOwnerAuthority" xml:space="preserve">
+    <value>Eigentümerbehörde</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Library_Property_amlCaveat" xml:space="preserve">
+    <value>Weitergabebeschränkung</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Library_Property_amlScaleBand" xml:space="preserve">
+    <value>Maßstabsbereich</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Library_Property_amlUpdate" xml:space="preserve">
+    <value>AML-Update-Zelle</value>
+    <comment>machine e2a58927</comment>
+  </data>
+  <data name="Aml_ItemNoteDrawn" xml:space="preserve">
+    <value>Militärische Overlay-Daten, keine Seekarte.</value>
+    <comment>machine 3dbbfc0e</comment>
+  </data>
+  <data name="Aml_Field_Producer" xml:space="preserve">
+    <value>Hersteller</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Aml_FromName_MatchesFormat" xml:space="preserve">
+    <value>{0} · stimmt mit dem Header überein</value>
+    <comment>machine 007ac140</comment>
+  </data>
+  <data name="Aml_FromName_HeaderWinsFormat" xml:space="preserve">
+    <value>{0} · der Header gibt {1} an und hat Vorrang</value>
+    <comment>machine a9354d6d</comment>
+  </data>
+  <data name="Aml_FromName_UsedFormat" xml:space="preserve">
+    <value>{0} · verwendet, da die Zelle keine Angabe enthält</value>
+    <comment>machine 04b1b49f</comment>
+  </data>
+  <data name="Aml_Filter_AllProducts" xml:space="preserve">
+    <value>Alle Produkte</value>
+    <comment>machine 718622df</comment>
+  </data>
+  <data name="Aml_Filter_Clear" xml:space="preserve">
+    <value>Alle Daten anzeigen</value>
+    <comment>machine 66637898</comment>
+  </data>
+  <data name="Aml_Filter_ToolTip" xml:space="preserve">
+    <value>Nur Zellen der Additional Military Layers anzeigen, nach Produkt</value>
+    <comment>machine 7d3d9822</comment>
+  </data>
+  <data name="Aml_Field_Cells" xml:space="preserve">
+    <value>Zellen</value>
+    <comment>machine 6e0aea05</comment>
   </data>
 </root>
