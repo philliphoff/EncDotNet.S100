@@ -57,7 +57,7 @@
     <comment>machine e3579046</comment>
   </data>
   <data name="Settings_ShallowContour" xml:space="preserve">
-    <value>천해 등심선</value>
+    <value>얕은 등심선</value>
     <comment>machine 7c6872ea</comment>
   </data>
   <data name="Settings_TileDiskCacheEnabled" xml:space="preserve">
@@ -165,7 +165,7 @@
     <comment>machine edc82d69</comment>
   </data>
   <data name="Label_NextStep" xml:space="preserve">
-    <value>다음 단계</value>
+    <value>다음 시점</value>
     <comment>machine 298a9207</comment>
   </data>
   <data name="Wizard_NothingSelected" xml:space="preserve">
@@ -277,7 +277,7 @@
     <comment>machine 404314b1</comment>
   </data>
   <data name="Routes_PassageCheckSettings" xml:space="preserve">
-    <value>내 검사 설정</value>
+    <value>내 점검 설정</value>
     <comment>machine f8d6fb82</comment>
   </data>
   <data name="FilePicker_ExportRouteTitle" xml:space="preserve">
@@ -509,7 +509,7 @@
     <comment>machine cd1eb805</comment>
   </data>
   <data name="CrossSection_SourceStationFormat" xml:space="preserve">
-    <value>{0} 관측소 {1}</value>
+    <value>{0} 지점 {1}</value>
     <comment>machine 93fa78a9</comment>
   </data>
   <data name="Sonar_Status_NoPosition" xml:space="preserve">

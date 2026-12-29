@@ -165,7 +165,7 @@
     <comment>machine edc82d69</comment>
   </data>
   <data name="Label_NextStep" xml:space="preserve">
-    <value>下一步长</value>
+    <value>下一时间步</value>
     <comment>machine 298a9207</comment>
   </data>
   <data name="Wizard_NothingSelected" xml:space="preserve">
@@ -197,7 +197,7 @@
     <comment>machine c402f4f2</comment>
   </data>
   <data name="Timeline_LinkOffsetHoursMinutesFormat" xml:space="preserve">
-    <value>{0}{1}h{2}m</value>
+    <value>{0}{1} h {2} m</value>
     <comment>machine dbf725e5</comment>
   </data>
   <data name="LayerTime_NoData" xml:space="preserve">
@@ -329,7 +329,7 @@
     <comment>machine 1f116ac6</comment>
   </data>
   <data name="Settings_UseTidePredictions_Help" xml:space="preserve">
-    <value>根据已缓存的潮汐站列表进行的调和预测：仅含天文潮，不是预报。在没有S-104覆盖的地方，水深卡片、航线检查和海图水深调整会使用这些预测。风、气压和河流径流可使实际水位变化0.5m或更多。</value>
+    <value>根据已缓存的潮汐站列表进行的调和预测：仅含天文潮，不是预报。在没有S-104覆盖的地方，水深卡片、航线检查和海图水深调整会使用这些预测。风、气压和河流径流可使实际水位变化0.5 m或更多。</value>
     <comment>machine 88243bb2</comment>
   </data>
   <data name="Tides_LegendTimeFormat" xml:space="preserve">
@@ -385,7 +385,7 @@
     <comment>machine ae390bf9</comment>
   </data>
   <data name="Tooltip_SearchOpenInReferenceFormat" xml:space="preserve">
-    <value>在“参考”标签页中打开{0}</value>
+    <value>在“参考”选项卡中打开{0}</value>
     <comment>machine 48869f19</comment>
   </data>
   <data name="Catalogues_Details_DrawnWithCommandLine" xml:space="preserve">
@@ -505,7 +505,7 @@
     <comment>machine 735ecb30</comment>
   </data>
   <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
-    <value>距A点{0}m · {1}</value>
+    <value>距A点{0} m · {1}</value>
     <comment>machine cd1eb805</comment>
   </data>
   <data name="CrossSection_SourceStationFormat" xml:space="preserve">

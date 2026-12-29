@@ -197,7 +197,7 @@
     <comment>machine c402f4f2</comment>
   </data>
   <data name="Timeline_LinkOffsetHoursMinutesFormat" xml:space="preserve">
-    <value>{0}{1}h{2}m</value>
+    <value>{0}{1} h {2} m</value>
     <comment>machine dbf725e5</comment>
   </data>
   <data name="LayerTime_NoData" xml:space="preserve">
@@ -397,7 +397,7 @@
     <comment>machine 5c329bcc</comment>
   </data>
   <data name="About_Catalogues_Product" xml:space="preserve">
-    <value>プロダクト</value>
+    <value>製品</value>
     <comment>machine fb9ef894</comment>
   </data>
   <data name="Keys_Copy_Help" xml:space="preserve">
@@ -505,11 +505,11 @@
     <comment>machine 735ecb30</comment>
   </data>
   <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
-    <value>Aから{0}m · {1}</value>
+    <value>Aから{0} m · {1}</value>
     <comment>machine cd1eb805</comment>
   </data>
   <data name="CrossSection_SourceStationFormat" xml:space="preserve">
-    <value>{0} 観測点{1}</value>
+    <value>{0} 地点{1}</value>
     <comment>machine 93fa78a9</comment>
   </data>
   <data name="Sonar_Status_NoPosition" xml:space="preserve">
