@@ -39,7 +39,9 @@ public static class S101DocumentWriter
     private const byte RcnmSurface = 130;
     private const byte RcnmInformation = 150;
 
-    private static readonly Iso8211WriterOptions Options = Iso8211WriterOptions.Default;
+    // S-100 Part 10a character data is UTF-8; the writer's default is ASCII.
+    private static readonly Iso8211WriterOptions Options = new() { Encoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false) };
+
     /// <summary>
     /// Serializes the supplied document to an in-memory ISO 8211 byte buffer.
     /// </summary>

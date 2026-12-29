@@ -61,7 +61,6 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
     private const byte TopologyEnd = 2;
     private const byte RingUsageExterior = 1;
 
-    private static readonly HashSet<ushort> NoComplexCodes = [];
 
     private readonly S101Document _doc;
     private readonly FeatureCatalogue _fc;
@@ -79,7 +78,6 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
     private Dictionary<uint, int>? _informationHandleByRecordId;
     private Dictionary<string, ushort>? _attributeCodeByName;
     private HashSet<ushort>? _complexAttributeCodes;
-    private Dictionary<ushort, HashSet<ushort>>? _nestedComplexCodes;
     private Dictionary<SpatialId, int[]>? _featuresBySpatial;
     private readonly PortrayalAssociation[]?[] _associations;
     private readonly ConcurrentDictionary<string, PathStep[]?> _paths = new(StringComparer.Ordinal);
@@ -198,17 +196,17 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
     {
         ArgumentNullException.ThrowIfNull(attributeCode);
         var attributes = Attributes(handle);
-        if (!TryResolveScope(attributes, attributePath, out var start, out var end)
+        if (!TryResolveParent(attributes, attributePath, out var parent)
             || !AttributeCodeByName().TryGetValue(attributeCode, out var code))
         {
             return [];
         }
 
         List<string>? values = null;
-        for (var i = start; i < end; i++)
+        for (var i = parent; i < attributes.Count; i++)
         {
             var attribute = attributes[i];
-            if (attribute.NumericCode == code && attribute.Value.Length > 0)
+            if (attribute.NumericCode == code && attribute.ParentIndex == parent && attribute.Value.Length > 0)
                 (values ??= []).Add(attribute.Value);
         }
 
@@ -221,16 +219,16 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
     {
         ArgumentNullException.ThrowIfNull(attributeCode);
         var attributes = Attributes(handle);
-        if (!TryResolveScope(attributes, attributePath, out var start, out var end)
+        if (!TryResolveParent(attributes, attributePath, out var parent)
             || !AttributeCodeByName().TryGetValue(attributeCode, out var code))
         {
             return 0;
         }
 
         var count = 0;
-        for (var i = start; i < end; i++)
+        for (var i = parent; i < attributes.Count; i++)
         {
-            if (attributes[i].NumericCode == code && attributes[i].Index == 1)
+            if (attributes[i].NumericCode == code && attributes[i].ParentIndex == parent)
                 count++;
         }
 
@@ -480,17 +478,18 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
     // they are compiled optimized at once rather than tiering up from tier 0,
     // and each distinct path is parsed once.
 
-    // Narrows [start, end) of the flat ATTR list to the run an attribute path
-    // addresses. A path step "code:n" selects the attributes after the n-th
-    // instance marker (index 1) of "code", up to the next marker of the same
-    // code or of a complex attribute the FC doesn't nest inside "code".
-    // Returns false when the path is malformed, names an unknown code, or
-    // addresses no instance.
+    // Finds the instance an attribute path addresses, as the value its
+    // sub-attributes carry in PAIX: its 1-based position in the ATTR field, or
+    // 0 for no path (the top level). A step "code:n" is the n-th attribute of
+    // that code under the instance found so far. ATIX isn't used: it numbers
+    // the repeats of a code (S-100 Part 10a §10a-5.1.1), which their order
+    // already gives. A parent is stored before its children, so each scan
+    // starts after it. Returns false when the path is malformed, names an
+    // unknown code, or addresses no instance.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private bool TryResolveScope(IReadOnlyList<S101Attribute> attributes, string? attributePath, out int start, out int end)
+    private bool TryResolveParent(IReadOnlyList<S101Attribute> attributes, string? attributePath, out int parent)
     {
-        start = 0;
-        end = attributes.Count;
+        parent = 0;
         if (string.IsNullOrEmpty(attributePath))
             return true;
 
@@ -499,44 +498,23 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
         if (steps is null)
             return false;
 
-        var complexCodes = ComplexAttributeCodes();
         foreach (var step in steps)
         {
-            int found = 0, runStart = -1, runEnd = end;
-            for (var i = start; i < end; i++)
+            int found = 0, position = 0;
+            for (var i = parent; i < attributes.Count; i++)
             {
                 var attribute = attributes[i];
-                if (attribute.NumericCode == step.Code && attribute.Index == 1)
+                if (attribute.NumericCode == step.Code && attribute.ParentIndex == parent && ++found == step.Instance)
                 {
-                    found++;
-                    if (found == step.Instance)
-                    {
-                        runStart = i + 1;
-                        continue;
-                    }
-
-                    if (runStart >= 0)
-                    {
-                        runEnd = i;
-                        break;
-                    }
-                }
-                else if (runStart >= 0
-                    && attribute.Index == 1
-                    && complexCodes.Contains(attribute.NumericCode)
-                    && !step.Nested.Contains(attribute.NumericCode))
-                {
-                    // A sibling complex attribute starts: the instance ends here.
-                    runEnd = i;
+                    position = i + 1;
                     break;
                 }
             }
 
-            if (runStart < 0)
+            if (position == 0)
                 return false;
 
-            start = runStart;
-            end = runEnd;
+            parent = position;
         }
 
         return true;
@@ -561,15 +539,14 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
                 return null;
             }
 
-            steps[i] = new PathStep(code, instance, NestedComplexCodes(code));
+            steps[i] = new PathStep(code, instance);
         }
 
         return steps;
     }
 
-    // One "code:index" step of an attribute path, with the complex attributes
-    // the FC nests inside "code".
-    private readonly record struct PathStep(ushort Code, int Instance, HashSet<ushort> Nested);
+    // One "code:index" step of an attribute path.
+    private readonly record struct PathStep(ushort Code, int Instance);
 
     // Attribute name → numeric code; the first catalogue entry wins.
     private Dictionary<string, ushort> AttributeCodeByName() =>
@@ -595,60 +572,6 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
 
             return set;
         });
-
-    // The complex attributes the FC nests, at any depth, inside a complex attribute.
-    private HashSet<ushort> NestedComplexCodes(ushort parent) =>
-        (_nestedComplexCodes ?? LazyInitializer.EnsureInitialized(ref _nestedComplexCodes, BuildNestedComplexCodes))
-            .TryGetValue(parent, out var set) ? set : NoComplexCodes;
-
-    private Dictionary<ushort, HashSet<ushort>> BuildNestedComplexCodes()
-    {
-        var complexByCode = new Dictionary<string, ComplexAttribute>(StringComparer.OrdinalIgnoreCase);
-        foreach (var attribute in _fc.ComplexAttributes)
-            complexByCode.TryAdd(attribute.Code, attribute);
-        var complexCodes = ComplexAttributeCodes();
-        var codeByName = AttributeCodeByName();
-
-        var direct = new Dictionary<ushort, HashSet<ushort>>();
-        foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-        {
-            if (!complexByCode.TryGetValue(name, out var complex))
-                continue;
-
-            var children = new HashSet<ushort>();
-            foreach (var binding in complex.SubAttributeBindings)
-            {
-                if (codeByName.TryGetValue(binding.AttributeRef, out var child) && complexCodes.Contains(child))
-                    children.Add(child);
-            }
-
-            if (children.Count > 0)
-                direct[code] = children;
-        }
-
-        // Transitive closure, guarding against cycles in a malformed FC.
-        var map = new Dictionary<ushort, HashSet<ushort>>();
-        foreach (var parent in direct.Keys)
-        {
-            var closure = new HashSet<ushort>();
-            var stack = new Stack<ushort>(direct[parent]);
-            while (stack.Count > 0)
-            {
-                var current = stack.Pop();
-                if (!closure.Add(current))
-                    continue;
-                if (direct.TryGetValue(current, out var grandchildren))
-                {
-                    foreach (var grandchild in grandchildren)
-                        stack.Push(grandchild);
-                }
-            }
-
-            map[parent] = closure;
-        }
-
-        return map;
-    }
 
     // ── Features using a spatial record ─────────────────────────────────
 

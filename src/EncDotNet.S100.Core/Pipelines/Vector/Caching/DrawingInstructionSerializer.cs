@@ -47,8 +47,12 @@ public static class DrawingInstructionSerializer
     /// v10: same frame; v9 lists have offsets, rotations and alignments that
     /// were dropped after the first instruction they applied to (sounding
     /// digits drawn over each other), so they are rebuilt.
+    /// v11: same frame; v10 lists of S-101 cells leave out repeated names,
+    /// light sectors and seabed materials, count a topmark's colours as the
+    /// mark's, and ignore national names labelled <c>und</c>, so they are
+    /// rebuilt.
     /// </remarks>
-    public const int FormatVersion = 10;
+    public const int FormatVersion = 11;
 
     private const byte TagPoint = 1;
     private const byte TagLine = 2;

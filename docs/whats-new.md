@@ -6,6 +6,27 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-101 charts draw everything a feature repeats.** Only the first of an
+  S-101 feature's names, light sectors or seabed materials was drawn. All of
+  them are now, so names in the preferred language, every sector of a light and
+  seabeds such as `S Sh` appear. The colours of a topmark no longer count as the
+  mark's own: a north cardinal mark could be drawn with the black, yellow and
+  black bands of an east one. S-101 updates to nested attributes are applied as
+  S-100 Part 10a §10a-5.1.2 describes, and S-101 files written by
+  `s100 s57 convert` number repeated attributes. In the libraries,
+  `S101Attribute.Index` is the position among repeats, and
+  `S101FeatureView.ComplexAttributes`, which nothing used, is removed.
+- **National names on S-57 charts are drawn.** Choosing a language other than
+  English in **Preferred Languages**, or with `--national-language`, now draws
+  the national names of S-57 cells, such as Chinese ones; they stayed in
+  English. S-57 doesn't record the language, so it's inferred from the producing
+  agency where that settles it. Otherwise the name is used for any language
+  other than English. S-101 text labelled `und` is treated the same way. Object
+  Information lists both names and leads with the one you prefer, and now shows
+  an S-57 feature's notes. `s100 s57 convert` has a new `--national-language`,
+  and S-101 files it writes keep text outside ASCII, which became `?`. In the
+  libraries, see `S57NationalLanguage` and `PreferredLanguages.BestMatch`. See
+  [National names and texts](s57-to-s101.md#national-names-and-texts).
 - **Three-digit soundings are readable again.** With the S-101 2.1.0 catalogue,
   added in 0.32.0, soundings such as 10.3 m and 123 m were drawn with the first
   digit on top of the second, so 10.3 could be read as 8.3. This affected S-101
