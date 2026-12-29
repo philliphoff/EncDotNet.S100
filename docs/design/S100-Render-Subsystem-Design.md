@@ -1340,14 +1340,14 @@ face lacks (no shaping/fallback) — the residual "tofu-label" cause from §B.3/
 `DrawText` now keeps the fast path when the primary face has all glyphs;
 otherwise `SegmentRuns` splits the string into runs
 by resolved face and `DrawRunsWithFallback` draws each run with the primary face
-or a `SKFontManager.MatchCharacter`-resolved fallback, advancing the pen by the
+or a fallback from `FontFallback.Match`, advancing the pen by the
 measured run width. The all-glyphs probe (`Typeface.ContainsGlyphs`, which
-allocates a `ushort[]` and runs a full glyph-mapping pass) is **memoised
-per (face, text)** in a process-wide cache, so a stable frame re-scans nothing on
-the common all-ASCII path. Resolved fallback faces and their fonts are likewise
-held in **process-wide, app-lifetime** caches (keyed by codepoint and by
-(face, size)) — `SKFontManager.MatchCharacter` is an expensive platform
-font-enumeration and must not re-run per frame. `SegmentRuns` is codepoint-aware
+allocates a `ushort[]` and runs a full glyph-mapping pass) and the resulting
+runs are **memoised per (face, text)** in a process-wide cache, so a stable frame
+re-scans nothing on the common all-ASCII path. Resolved fallback faces and their
+fonts are likewise held in **process-wide, app-lifetime** caches (keyed by
+codepoint and by (face, size)) — finding one is an expensive font enumeration and
+must not re-run per frame. `LayoutText` measures the same runs. `SegmentRuns` is codepoint-aware
 (handles surrogate pairs) and pure for deterministic testing.
 
 ### G.4 Where it plugs in

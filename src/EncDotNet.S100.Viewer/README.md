@@ -77,6 +77,7 @@ instead of `libicu74`, such as `libicu72` or `libicu70`.
 |---|---|---|
 | Globalization | `libicu` | .NET needs ICU at startup. Without it, the app stops with `Couldn't find a valid ICU package`. |
 | Fonts | `fontconfig` and a font package, such as `fonts-dejavu-core` | Text and labels. Skia loads without fontconfig, but with no fonts installed, labels are blank. |
+| Chinese, Japanese and Korean text | `fonts-noto-cjk` | Optional. Without a font that has them, these characters are drawn as empty boxes. Skia looks in `/usr/share/fonts` only. |
 | Windowing (X11) | `libx11-6 libice6 libsm6 libxext6 libxrender1 libxi6 libxcursor1 libxrandr2` | Avalonia creates its window through X11. |
 | GPU / GL | `libgl1 libegl1` | OpenGL and EGL acceleration. SoundCharts falls back to software rendering if they don't work, but the loader still resolves them. |
 
