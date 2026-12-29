@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SpecName_S101" xml:space="preserve">
+    <value>電子海図</value>
+    <comment>machine cbd402b1</comment>
+  </data>
+  <data name="Library_Status_Indexing" xml:space="preserve">
+    <value>索引を作成中…</value>
+    <comment>machine 740c08d6</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_other" xml:space="preserve">
+    <value>問題{0:N0}件</value>
+    <comment>machine 289303e3</comment>
+  </data>
+  <data name="Library_Tag_Expired" xml:space="preserve">
+    <value>期限切れ</value>
+    <comment>machine 424a2551</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
+    <value>全{0:N0}パッケージ · サイズ不明</value>
+    <comment>machine 836116a8</comment>
+  </data>
+  <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
+    <value>モデル</value>
+    <comment>machine d17d2d78</comment>
+  </data>
+  <data name="Library_Property_alerts" xml:space="preserve">
+    <value>有効なアラート</value>
+    <comment>machine 73504e55</comment>
+  </data>
+  <data name="Library_Property_amlCaveat" xml:space="preserve">
+    <value>取扱制限</value>
+    <comment>machine 863b9343</comment>
+  </data>
+</root>

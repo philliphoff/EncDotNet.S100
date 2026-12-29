@@ -1,0 +1,583 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="LayerStack_Plane_Vessels" xml:space="preserve">
+    <value>船舶</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="SubLayer_Weather_Visibility" xml:space="preserve">
+    <value>視程</value>
+    <comment>machine 7448611d</comment>
+  </data>
+  <data name="Datasets_Toolbar_GroupBySource" xml:space="preserve">
+    <value>ソース別</value>
+    <comment>machine 9504fd56</comment>
+  </data>
+  <data name="Menu_OpenExchangeSetZip" xml:space="preserve">
+    <value>交換セット（ZIP）を開く…</value>
+    <comment>machine 6270afba</comment>
+  </data>
+  <data name="Tooltip_Logs" xml:space="preserve">
+    <value>ビューアーが記録した最近のメッセージ</value>
+    <comment>machine 90f138fe</comment>
+  </data>
+  <data name="Label_LogsCloseDetails" xml:space="preserve">
+    <value>詳細を閉じる</value>
+    <comment>machine edc82d69</comment>
+  </data>
+  <data name="Feedback_RawLogsHeader" xml:space="preserve">
+    <value>最近のログ（logs.txt）</value>
+    <comment>machine 5ae832bc</comment>
+  </data>
+  <data name="Pick_NotForNavigation" xml:space="preserve">
+    <value>航海用に使用しないこと</value>
+    <comment>machine 40c240f4</comment>
+  </data>
+  <data name="Pick_Why_Fallback" xml:space="preserve">
+    <value>ルール内のほかの条件に一致しなかったため、カタログの代替記号が描画されています</value>
+    <comment>machine bd52d765</comment>
+  </data>
+  <data name="Pick_Depth_Label_Tide" xml:space="preserve">
+    <value>水位</value>
+    <comment>machine 4951b492</comment>
+  </data>
+  <data name="Pick_EggCode_Role_SnowDepth" xml:space="preserve">
+    <value>積雪深（cm）</value>
+    <comment>machine e3579046</comment>
+  </data>
+  <data name="Settings_ShallowContour" xml:space="preserve">
+    <value>浅水等深線</value>
+    <comment>machine 7c6872ea</comment>
+  </data>
+  <data name="Settings_TileDiskCacheEnabled" xml:space="preserve">
+    <value>ウォームディスクキャッシュ</value>
+    <comment>machine 7a37f05e</comment>
+  </data>
+  <data name="Settings_ResetAll_ConfirmMessage" xml:space="preserve">
+    <value>ビューアーをインストール直後の初期状態に戻します。すべての設定と最近開いたファイルの履歴がリセットされ、インポートしたクライアント証明書とその秘密鍵、およびディスク上のすべてのキャッシュが削除されます。ビューアーは再起動します。この操作は元に戻せません。</value>
+    <comment>machine e16a9a92</comment>
+  </data>
+  <data name="Palette_Day" xml:space="preserve">
+    <value>昼間</value>
+    <comment>machine 8f2364e1</comment>
+  </data>
+  <data name="ProtectedData_WrongKeyFormat" xml:space="preserve">
+    <value>パーミットの鍵ではこのデータを開けません。{0}として保存されているシステムIDが間違っている可能性があります。</value>
+    <comment>machine b84333f0</comment>
+  </data>
+  <data name="PositionLegend_NoChart" xml:space="preserve">
+    <value>表示中心に海図がありません</value>
+    <comment>machine 631d82e9</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_NoWaterLevelInView" xml:space="preserve">
+    <value>表示範囲内にS-104の水位がありません。</value>
+    <comment>machine b33e4b3f</comment>
+  </data>
+  <data name="Status_MeasureLegLabel" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>machine cd55a9d9</comment>
+  </data>
+  <data name="MapCard_ShowDetails" xml:space="preserve">
+    <value>詳細</value>
+    <comment>machine 45989de4</comment>
+  </data>
+  <data name="RangeBearing_BearingLock" xml:space="preserve">
+    <value>方位の固定を解除</value>
+    <comment>machine f425b6c5</comment>
+  </data>
+  <data name="Menu_DeleteWaypoint" xml:space="preserve">
+    <value>ウェイポイントを削除</value>
+    <comment>machine 3ff5fed0</comment>
+  </data>
+  <data name="Segment_DisplayBase" xml:space="preserve">
+    <value>ベース</value>
+    <comment>machine 7b47361a</comment>
+  </data>
+  <data name="Toast_UpdateAvailableBodyFormat" xml:space="preserve">
+    <value>バージョン{0}をGitHubからダウンロードできます。</value>
+    <comment>machine 98700fa5</comment>
+  </data>
+  <data name="OwnShip_Description" xml:space="preserve">
+    <value>自船の位置（v1では合成データ）。</value>
+    <comment>machine f2005f91</comment>
+  </data>
+  <data name="TrafficAlert_OvertakingOwnShip" xml:space="preserve">
+    <value>他船が自船を追い越し中</value>
+    <comment>machine 69a3cc6a</comment>
+  </data>
+  <data name="Settings_CloseApproach_Coastal" xml:space="preserve">
+    <value>沿岸</value>
+    <comment>machine e9659d5a</comment>
+  </data>
+  <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
+    <value>{0}に追従中</value>
+    <comment>machine 14745084</comment>
+  </data>
+  <data name="Vessels_Label_Eta" xml:space="preserve">
+    <value>ETA</value>
+    <comment>machine 4703fd70</comment>
+  </data>
+  <data name="Vessels_RangeBearingTrueFormat" xml:space="preserve">
+    <value>{0} @ {1:000}°T</value>
+    <comment>machine 219c5e2f</comment>
+  </data>
+  <data name="Tooltip_VesselSort" xml:space="preserve">
+    <value>リストの並び順を変更します。</value>
+    <comment>machine 8fd724c5</comment>
+  </data>
+  <data name="Vessels_Note_Assumes" xml:space="preserve">
+    <value>両船が針路と速力を保持すると仮定した予測です。</value>
+    <comment>machine 0399d248</comment>
+  </data>
+  <data name="Vessels_Preset_Custom" xml:space="preserve">
+    <value>カスタム</value>
+    <comment>machine 494ca78f</comment>
+  </data>
+  <data name="About_ProductName" xml:space="preserve">
+    <value>SoundCharts</value>
+    <comment>machine 55e41501</comment>
+  </data>
+  <data name="About_Time_MinutesAgo_other" xml:space="preserve">
+    <value>{0}分前</value>
+    <comment>machine e33faefc</comment>
+  </data>
+  <data name="Library_NoaaClearSelection" xml:space="preserve">
+    <value>選択を解除</value>
+    <comment>machine 83b12c22</comment>
+  </data>
+  <data name="Tooltip_LibraryMore" xml:space="preserve">
+    <value>その他の操作</value>
+    <comment>machine f8d46c25</comment>
+  </data>
+  <data name="Label_CloseDetails" xml:space="preserve">
+    <value>詳細を閉じる</value>
+    <comment>machine edc82d69</comment>
+  </data>
+  <data name="Label_NextStep" xml:space="preserve">
+    <value>次のステップ</value>
+    <comment>machine 298a9207</comment>
+  </data>
+  <data name="Wizard_NothingSelected" xml:space="preserve">
+    <value>まだ何も選択されていません</value>
+    <comment>machine 09245a71</comment>
+  </data>
+  <data name="Library_DirectoryRemove" xml:space="preserve">
+    <value>削除</value>
+    <comment>machine c3812fc4</comment>
+  </data>
+  <data name="Menu_LibraryKeepDownloaded" xml:space="preserve">
+    <value>常にダウンロードしておく</value>
+    <comment>machine 2f0a7594</comment>
+  </data>
+  <data name="Button_Back" xml:space="preserve">
+    <value>戻る</value>
+    <comment>machine 76900f1b</comment>
+  </data>
+  <data name="Wizard_ResolutionTitle" xml:space="preserve">
+    <value>解像度</value>
+    <comment>machine d4055faf</comment>
+  </data>
+  <data name="TimelinePanel_GoLive" xml:space="preserve">
+    <value>ライブにする</value>
+    <comment>machine a9f69016</comment>
+  </data>
+  <data name="TimeHud_ReadingLiveFormat" xml:space="preserve">
+    <value>{0}、ライブ</value>
+    <comment>machine c402f4f2</comment>
+  </data>
+  <data name="Timeline_LinkOffsetHoursMinutesFormat" xml:space="preserve">
+    <value>{0}{1}h{2}m</value>
+    <comment>machine dbf725e5</comment>
+  </data>
+  <data name="LayerTime_NoData" xml:space="preserve">
+    <value>データなし</value>
+    <comment>machine 492b95ab</comment>
+  </data>
+  <data name="ChartReferencePage_Simplified" xml:space="preserve">
+    <value>簡略</value>
+    <comment>machine aa86409e</comment>
+  </data>
+  <data name="Keys_Revoked_TitleFormat" xml:space="preserve">
+    <value>{0}の証明書が失効しました</value>
+    <comment>machine 69b5df69</comment>
+  </data>
+  <data name="Keys_Authorities_Note" xml:space="preserve">
+    <value>自己署名のサンプルデータは引き続き開けます。バッジには「署名済み · 信頼されていない提供元」と表示されます。S-100海図データのルート証明書は「スキーム管理者」タブにあります。</value>
+    <comment>machine d1709d6b</comment>
+  </data>
+  <data name="Keys_Import_ImportedFormat" xml:space="preserve">
+    <value>{0}をインポートしました</value>
+    <comment>machine bd4f9262</comment>
+  </data>
+  <data name="FilePicker_CertificateType" xml:space="preserve">
+    <value>証明書（PEM）</value>
+    <comment>machine 487787f0</comment>
+  </data>
+  <data name="Secom_Block_ReadableBody" xml:space="preserve">
+    <value>このサービスは証明書を要求しないため、クライアント証明書の設定にかかわらず、SoundChartsは匿名で接続します。</value>
+    <comment>machine d65c25bc</comment>
+  </data>
+  <data name="Secom_Presented_Stopped" xml:space="preserve">
+    <value>クライアント証明書を提示する前に停止しました</value>
+    <comment>machine 7b8211ed</comment>
+  </data>
+  <data name="Routes_PassageRequiredUkc" xml:space="preserve">
+    <value>必要UKC</value>
+    <comment>machine b0b51cdc</comment>
+  </data>
+  <data name="Tooltip_WaypointEta" xml:space="preserve">
+    <value>ETA {0}</value>
+    <comment>machine 4742a0c5</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_other" xml:space="preserve">
+    <value>ルート上の{0}件のデータセットを読み取れませんでした</value>
+    <comment>machine f554445d</comment>
+  </data>
+  <data name="RouteCheck_BelowSafetyDepthFormat" xml:space="preserve">
+    <value>安全水深{0}より浅い</value>
+    <comment>machine 500d5c50</comment>
+  </data>
+  <data name="Findings_WarningInsideFormat" xml:space="preserve">
+    <value>航行警報{0}の区域内</value>
+    <comment>machine 77828f84</comment>
+  </data>
+  <data name="Map_LegendChip" xml:space="preserve">
+    <value>凡例</value>
+    <comment>machine 7482e374</comment>
+  </data>
+  <data name="Clearance_SourceChartDredgedAreaFormat" xml:space="preserve">
+    <value>{0}の浚渫区域 · 信頼度低</value>
+    <comment>machine f1c98433</comment>
+  </data>
+  <data name="Check_WindowRangeFormat" xml:space="preserve">
+    <value>{0}～{1}</value>
+    <comment>machine a293e93f</comment>
+  </data>
+  <data name="Findings_FilterRouteFormat" xml:space="preserve">
+    <value>ルート {0}</value>
+    <comment>machine fb5b5ad8</comment>
+  </data>
+  <data name="NavWarnings_NotInForceNotDrawn" xml:space="preserve">
+    <value>海図に表示されません</value>
+    <comment>machine be64902a</comment>
+  </data>
+  <data name="NavWarnings_HoursUnit" xml:space="preserve">
+    <value>時間</value>
+    <comment>machine 404314b1</comment>
+  </data>
+  <data name="Routes_PassageCheckSettings" xml:space="preserve">
+    <value>チェックの設定</value>
+    <comment>machine f8d6fb82</comment>
+  </data>
+  <data name="FilePicker_ExportRouteTitle" xml:space="preserve">
+    <value>ルートをエクスポート</value>
+    <comment>machine f0d4676c</comment>
+  </data>
+  <data name="RouteTraffic_Live" xml:space="preserve">
+    <value>ライブ</value>
+    <comment>machine b64ac05f</comment>
+  </data>
+  <data name="Export_RtzAudience" xml:space="preserve">
+    <value>ECDISとルート計画ツール向けです。</value>
+    <comment>machine 6bea8c34</comment>
+  </data>
+  <data name="EcdisPanel_Weather_Isobars" xml:space="preserve">
+    <value>等圧線</value>
+    <comment>machine 116db104</comment>
+  </data>
+  <data name="Tooltip_NavWarnings_ClassOffChart" xml:space="preserve">
+    <value>海図外：ルートに関係なし。海図に表示されませんが、一覧には残ります</value>
+    <comment>machine 7271fe06</comment>
+  </data>
+  <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
+    <value>航海計画</value>
+    <comment>machine b1d204b2</comment>
+  </data>
+  <data name="DisplayCombination_SavedSubLayersFormat" xml:space="preserve">
+    <value>{0}：{1}</value>
+    <comment>machine fb62fe2a</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_OutsideTimeRangeFormat" xml:space="preserve">
+    <value>未適用：{0}の水位がありません。</value>
+    <comment>machine 4ef9f810</comment>
+  </data>
+  <data name="Findings_NoWeatherCoverageFormat" xml:space="preserve">
+    <value>{0}は未チェック：予報のカバー範囲外</value>
+    <comment>machine 598b149c</comment>
+  </data>
+  <data name="Findings_CycloneBeyondFormat" xml:space="preserve">
+    <value>{0}は未チェック：予報の範囲外</value>
+    <comment>machine 23b0ce14</comment>
+  </data>
+  <data name="Aml_Header_HighestOfFormat" xml:space="preserve">
+    <value>{0}件中の最高</value>
+    <comment>machine 95259a1d</comment>
+  </data>
+  <data name="Legend_ProductS129" xml:space="preserve">
+    <value>余裕水深管理</value>
+    <comment>machine 1f116ac6</comment>
+  </data>
+  <data name="Settings_UseTidePredictions_Help" xml:space="preserve">
+    <value>キャッシュ済みの潮汐地点リストに基づく調和定数方式の推算です。天文潮のみで、予報ではありません。S-104のカバー範囲外で、水深カード、ルートチェック、海図の補正に使用されます。風、気圧、河川流量により、実際の水位は0.5 m以上変わることがあります。</value>
+    <comment>machine 88243bb2</comment>
+  </data>
+  <data name="Tides_LegendTimeFormat" xml:space="preserve">
+    <value>{0} · 推算</value>
+    <comment>machine a715eb71</comment>
+  </data>
+  <data name="Tides_Card_ReferenceStation" xml:space="preserve">
+    <value>地点</value>
+    <comment>machine 115ccf96</comment>
+  </data>
+  <data name="Tides_List_UpToDate" xml:space="preserve">
+    <value>地点リストは最新です。</value>
+    <comment>machine e09b6fa0</comment>
+  </data>
+  <data name="Tides_Currents_DepthUnknown" xml:space="preserve">
+    <value>記載なし</value>
+    <comment>machine be71c562</comment>
+  </data>
+  <data name="SourceGroup_Vessels" xml:space="preserve">
+    <value>船舶</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="AisInputs_OrderHelp" xml:space="preserve">
+    <value>オンになっているすべての入力が使用されます。2つの入力が3秒以内に同じ船舶を報告した場合は、上にある入力が使用されます。</value>
+    <comment>machine 778f4afe</comment>
+  </data>
+  <data name="AisInputs_Kind_Remote" xml:space="preserve">
+    <value>リモートエンドポイント</value>
+    <comment>machine 26f00de1</comment>
+  </data>
+  <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
+    <value>{0}は応答しましたが、SoundChartsにAISを提供していません。</value>
+    <comment>machine b2c4fd3f</comment>
+  </data>
+  <data name="SourceStatus_NeedsSettingsFormat" xml:space="preserve">
+    <value>開始するには、ライブラリ（ライブフィード）の設定で{0}を設定してください。</value>
+    <comment>machine 229123ec</comment>
+  </data>
+  <data name="ChartReference_Tag_Other" xml:space="preserve">
+    <value>その他</value>
+    <comment>machine f97e9da0</comment>
+  </data>
+  <data name="Catalogues_Origin_CustomSession" xml:space="preserve">
+    <value>カスタム、このセッションのみ</value>
+    <comment>machine e33c6dce</comment>
+  </data>
+  <data name="Reference_HowItIsDrawn" xml:space="preserve">
+    <value>描画方法</value>
+    <comment>machine 328c3606</comment>
+  </data>
+  <data name="Reference_ChangesFeatureTypes" xml:space="preserve">
+    <value>影響を受ける地物型</value>
+    <comment>machine ae390bf9</comment>
+  </data>
+  <data name="Tooltip_SearchOpenInReferenceFormat" xml:space="preserve">
+    <value>リファレンスタブで{0}を開く</value>
+    <comment>machine 48869f19</comment>
+  </data>
+  <data name="Catalogues_Details_DrawnWithCommandLine" xml:space="preserve">
+    <value>コマンドライン指定のカタログで描画</value>
+    <comment>machine 54acd67a</comment>
+  </data>
+  <data name="Catalogues_Toast_ReloadedFormat" xml:space="preserve">
+    <value>{0}のカタログを再読み込みしました。</value>
+    <comment>machine 5c329bcc</comment>
+  </data>
+  <data name="About_Catalogues_Product" xml:space="preserve">
+    <value>プロダクト</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Keys_Copy_Help" xml:space="preserve">
+    <value>SHA-256フィンガープリント全体をコピーします</value>
+    <comment>machine 55ac3f28</comment>
+  </data>
+  <data name="SplitMap_DatasetCount_other" xml:space="preserve">
+    <value>{1}/{0}データセット</value>
+    <comment>machine e392b05e</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextLowWater" xml:space="preserve">
+    <value>次の干潮</value>
+    <comment>machine 89f0f6df</comment>
+  </data>
+  <data name="Catalogues_Tag_Matches" xml:space="preserve">
+    <value>海図に一致</value>
+    <comment>machine 246b1f70</comment>
+  </data>
+  <data name="Tooltip_ValidationClearFilters" xml:space="preserve">
+    <value>すべての重大度をオンに戻し、検索をクリアします</value>
+    <comment>machine ba0a7ec2</comment>
+  </data>
+  <data name="Validation_Count_Critical_other" xml:space="preserve">
+    <value>重大{0}件</value>
+    <comment>machine c7313ab7</comment>
+  </data>
+  <data name="AddinAlert_MessageFormat" xml:space="preserve">
+    <value>{0} {1}からの通知です。</value>
+    <comment>machine 3055acfa</comment>
+  </data>
+  <data name="AddinReview_OptionSecretTag" xml:space="preserve">
+    <value>機密</value>
+    <comment>machine 2bb80d53</comment>
+  </data>
+  <data name="Label_OwnShipPanel_More" xml:space="preserve">
+    <value>その他の操作</value>
+    <comment>machine d47d7cb0</comment>
+  </data>
+  <data name="OwnShipPanel_EngineHeader" xml:space="preserve">
+    <value>機関</value>
+    <comment>machine 8215b59c</comment>
+  </data>
+  <data name="OwnShipStatus_TagSimulated" xml:space="preserve">
+    <value>模擬</value>
+    <comment>machine bc5e446a</comment>
+  </data>
+  <data name="OwnShipCard_Sentence" xml:space="preserve">
+    <value>距離と最接近はここから計測されます。</value>
+    <comment>machine 46080cb7</comment>
+  </data>
+  <data name="Tooltip_VesselTagCancel" xml:space="preserve">
+    <value>タグとメモを変更せずに閉じます</value>
+    <comment>machine 3acf91cf</comment>
+  </data>
+  <data name="Watch_Tab_Reports" xml:space="preserve">
+    <value>通報</value>
+    <comment>machine dacca3cb</comment>
+  </data>
+  <data name="Watch_Limits_Standard" xml:space="preserve">
+    <value>標準</value>
+    <comment>machine ef669154</comment>
+  </data>
+  <data name="Watch_Draw_Done" xml:space="preserve">
+    <value>完了</value>
+    <comment>machine 11a6767d</comment>
+  </data>
+  <data name="PositionInputs_RemoteWatermark" xml:space="preserve">
+    <value>https://host:port</value>
+    <comment>machine 9074535e</comment>
+  </data>
+  <data name="OwnShipPanel_ManagePositionInputs" xml:space="preserve">
+    <value>位置入力…</value>
+    <comment>machine 10d53941</comment>
+  </data>
+  <data name="OwnShipCard_FixQuality" xml:space="preserve">
+    <value>測位品質</value>
+    <comment>machine 7f26b199</comment>
+  </data>
+  <data name="Watch_PairSpokenFormat" xml:space="preserve">
+    <value>{0}と{1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Label_Watch_StopIgnoringFormat" xml:space="preserve">
+    <value>{0}の無視を解除</value>
+    <comment>machine 7152b4a1</comment>
+  </data>
+  <data name="Watch_ReportsOverdue_other" xml:space="preserve">
+    <value>報告遅延{0}件</value>
+    <comment>machine f2246f4c</comment>
+  </data>
+  <data name="Label_Watch_LineSettingsFormat" xml:space="preserve">
+    <value>{0}の設定</value>
+    <comment>machine 927cd286</comment>
+  </data>
+  <data name="Watch_Anchor_NoAnchorage" xml:space="preserve">
+    <value>海図記載のどの錨地からも外れています</value>
+    <comment>machine 2bc4d962</comment>
+  </data>
+  <data name="Traffic_Dragging_other" xml:space="preserve">
+    <value>走錨{0}隻</value>
+    <comment>machine ebaca158</comment>
+  </data>
+  <data name="CrossSection_NeedCrossedLegFormat" xml:space="preserve">
+    <value>アクティブなルートのレグ{0}から</value>
+    <comment>machine 735ecb30</comment>
+  </data>
+  <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
+    <value>Aから{0}m · {1}</value>
+    <comment>machine cd1eb805</comment>
+  </data>
+  <data name="CrossSection_SourceStationFormat" xml:space="preserve">
+    <value>{0} 観測点{1}</value>
+    <comment>machine 93fa78a9</comment>
+  </data>
+  <data name="Sonar_Status_NoPosition" xml:space="preserve">
+    <value>待機中：現在の位置と船首方位がありません</value>
+    <comment>machine d576f73b</comment>
+  </data>
+  <data name="Sonar_Finding_DatumUnconfirmed" xml:space="preserve">
+    <value>基準面が明示されていないため、比較は不確実です。</value>
+    <comment>machine 902eac04</comment>
+  </data>
+  <data name="Pick_Sonar_NoWaterLevel" xml:space="preserve">
+    <value>比較なし：海図の基準面を水面に換算するための水位がありません。</value>
+    <comment>machine f069ad74</comment>
+  </data>
+  <data name="Sonar_Reference_DatumUndeclared" xml:space="preserve">
+    <value>不明示の基準面より下</value>
+    <comment>machine 63cf6fba</comment>
+  </data>
+  <data name="SonarInputs_Hint_PingAddress" xml:space="preserve">
+    <value>受信待ちはudp:10120、接続はtcp://192.168.1.50:10120</value>
+    <comment>machine b28c3403</comment>
+  </data>
+  <data name="FilePicker_FleetType" xml:space="preserve">
+    <value>船隊ファイル（JSON、CSV）</value>
+    <comment>machine 6d53fea0</comment>
+  </data>
+  <data name="Fleet_Empty_NoVesselsDescription" xml:space="preserve">
+    <value>IMOまたはMMSIで船舶を追加するか、船隊リストをインポートしてください。</value>
+    <comment>machine 63c9f5cc</comment>
+  </data>
+  <data name="Fleet_Profile_Save" xml:space="preserve">
+    <value>保存</value>
+    <comment>machine 1509f561</comment>
+  </data>
+  <data name="Tooltip_FleetNew" xml:space="preserve">
+    <value>新しい管理船隊を作成</value>
+    <comment>machine e11cd12b</comment>
+  </data>
+  <data name="Tooltip_Voyage_AssignRoute" xml:space="preserve">
+    <value>この船舶がたどるルートを、開いているルートから選択</value>
+    <comment>machine 8de8e775</comment>
+  </data>
+  <data name="Keys_System_Rename" xml:space="preserve">
+    <value>名前を変更…</value>
+    <comment>machine 6fa62b3d</comment>
+  </data>
+  <data name="Keys_AddSystem_HardwareId_Help" xml:space="preserve">
+    <value>16進数32桁</value>
+    <comment>machine 2e0bdf63</comment>
+  </data>
+  <data name="Keys_PermitDetails_Filter_Placeholder" xml:space="preserve">
+    <value>名前または製品で絞り込み</value>
+    <comment>machine 354eb50c</comment>
+  </data>
+  <data name="Settings_FleetAlerts_DraftDiscrepancy_Help" xml:space="preserve">
+    <value>AISで報告された喫水が、船舶の保存済みプロファイルと異なる場合にアラートを出します。</value>
+    <comment>machine d80b06d8</comment>
+  </data>
+  <data name="FleetSources_FindAddins" xml:space="preserve">
+    <value>アドインを検索</value>
+    <comment>machine 6a2765ba</comment>
+  </data>
+  <data name="FleetSources_Remove" xml:space="preserve">
+    <value>削除</value>
+    <comment>machine c3812fc4</comment>
+  </data>
+  <data name="NotLive_OwnShipTitle" xml:space="preserve">
+    <value>自船</value>
+    <comment>machine 65d07a89</comment>
+  </data>
+</root>

@@ -1,0 +1,583 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="LayerStack_Plane_Vessels" xml:space="preserve">
+    <value>船舶</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="SubLayer_Weather_Visibility" xml:space="preserve">
+    <value>能见度</value>
+    <comment>machine 7448611d</comment>
+  </data>
+  <data name="Datasets_Toolbar_GroupBySource" xml:space="preserve">
+    <value>按来源</value>
+    <comment>machine 9504fd56</comment>
+  </data>
+  <data name="Menu_OpenExchangeSetZip" xml:space="preserve">
+    <value>打开交换集（ZIP）…</value>
+    <comment>machine 6270afba</comment>
+  </data>
+  <data name="Tooltip_Logs" xml:space="preserve">
+    <value>查看器最近记录的消息</value>
+    <comment>machine 90f138fe</comment>
+  </data>
+  <data name="Label_LogsCloseDetails" xml:space="preserve">
+    <value>关闭详细信息</value>
+    <comment>machine edc82d69</comment>
+  </data>
+  <data name="Feedback_RawLogsHeader" xml:space="preserve">
+    <value>最近的日志（logs.txt）</value>
+    <comment>machine 5ae832bc</comment>
+  </data>
+  <data name="Pick_NotForNavigation" xml:space="preserve">
+    <value>不得用于航海</value>
+    <comment>machine 40c240f4</comment>
+  </data>
+  <data name="Pick_Why_Fallback" xml:space="preserve">
+    <value>规则中没有其他匹配项，因此绘制目录的后备符号</value>
+    <comment>machine bd52d765</comment>
+  </data>
+  <data name="Pick_Depth_Label_Tide" xml:space="preserve">
+    <value>水位</value>
+    <comment>machine 4951b492</comment>
+  </data>
+  <data name="Pick_EggCode_Role_SnowDepth" xml:space="preserve">
+    <value>雪深（cm）</value>
+    <comment>machine e3579046</comment>
+  </data>
+  <data name="Settings_ShallowContour" xml:space="preserve">
+    <value>浅水等深线</value>
+    <comment>machine 7c6872ea</comment>
+  </data>
+  <data name="Settings_TileDiskCacheEnabled" xml:space="preserve">
+    <value>磁盘预热缓存</value>
+    <comment>machine 7a37f05e</comment>
+  </data>
+  <data name="Settings_ResetAll_ConfirmMessage" xml:space="preserve">
+    <value>此操作会将查看器恢复到刚安装时的初始状态。所有设置和最近打开的文件记录都将重置，已导入的身份凭证及其私钥将被删除，所有磁盘缓存也将被删除。查看器将重新启动。此操作无法撤销。</value>
+    <comment>machine e16a9a92</comment>
+  </data>
+  <data name="Palette_Day" xml:space="preserve">
+    <value>白天</value>
+    <comment>machine 8f2364e1</comment>
+  </data>
+  <data name="ProtectedData_WrongKeyFormat" xml:space="preserve">
+    <value>许可证的密钥无法打开此数据。保存为“{0}”的系统ID可能有误。</value>
+    <comment>machine b84333f0</comment>
+  </data>
+  <data name="PositionLegend_NoChart" xml:space="preserve">
+    <value>视图中心无海图</value>
+    <comment>machine 631d82e9</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_NoWaterLevelInView" xml:space="preserve">
+    <value>视图范围内无S-104水位。</value>
+    <comment>machine b33e4b3f</comment>
+  </data>
+  <data name="Status_MeasureLegLabel" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>machine cd55a9d9</comment>
+  </data>
+  <data name="MapCard_ShowDetails" xml:space="preserve">
+    <value>详情</value>
+    <comment>machine 45989de4</comment>
+  </data>
+  <data name="RangeBearing_BearingLock" xml:space="preserve">
+    <value>解锁方位</value>
+    <comment>machine f425b6c5</comment>
+  </data>
+  <data name="Menu_DeleteWaypoint" xml:space="preserve">
+    <value>删除航路点</value>
+    <comment>machine 3ff5fed0</comment>
+  </data>
+  <data name="Segment_DisplayBase" xml:space="preserve">
+    <value>基础</value>
+    <comment>machine 7b47361a</comment>
+  </data>
+  <data name="Toast_UpdateAvailableBodyFormat" xml:space="preserve">
+    <value>版本{0}现已可从GitHub下载。</value>
+    <comment>machine 98700fa5</comment>
+  </data>
+  <data name="OwnShip_Description" xml:space="preserve">
+    <value>本船的船位（v1中为模拟数据）。</value>
+    <comment>machine f2005f91</comment>
+  </data>
+  <data name="TrafficAlert_OvertakingOwnShip" xml:space="preserve">
+    <value>正在追越本船</value>
+    <comment>machine 69a3cc6a</comment>
+  </data>
+  <data name="Settings_CloseApproach_Coastal" xml:space="preserve">
+    <value>沿岸</value>
+    <comment>machine e9659d5a</comment>
+  </data>
+  <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
+    <value>正在同步跟随{0}</value>
+    <comment>machine 14745084</comment>
+  </data>
+  <data name="Vessels_Label_Eta" xml:space="preserve">
+    <value>ETA</value>
+    <comment>machine 4703fd70</comment>
+  </data>
+  <data name="Vessels_RangeBearingTrueFormat" xml:space="preserve">
+    <value>{0} @ {1:000}°T</value>
+    <comment>machine 219c5e2f</comment>
+  </data>
+  <data name="Tooltip_VesselSort" xml:space="preserve">
+    <value>更改列表的排序方式。</value>
+    <comment>machine 8fd724c5</comment>
+  </data>
+  <data name="Vessels_Note_Assumes" xml:space="preserve">
+    <value>假定两船均保持航向和航速。</value>
+    <comment>machine 0399d248</comment>
+  </data>
+  <data name="Vessels_Preset_Custom" xml:space="preserve">
+    <value>自定义</value>
+    <comment>machine 494ca78f</comment>
+  </data>
+  <data name="About_ProductName" xml:space="preserve">
+    <value>SoundCharts</value>
+    <comment>machine 55e41501</comment>
+  </data>
+  <data name="About_Time_MinutesAgo_other" xml:space="preserve">
+    <value>{0}分钟前</value>
+    <comment>machine e33faefc</comment>
+  </data>
+  <data name="Library_NoaaClearSelection" xml:space="preserve">
+    <value>清除</value>
+    <comment>machine 83b12c22</comment>
+  </data>
+  <data name="Tooltip_LibraryMore" xml:space="preserve">
+    <value>更多操作</value>
+    <comment>machine f8d46c25</comment>
+  </data>
+  <data name="Label_CloseDetails" xml:space="preserve">
+    <value>关闭详细信息</value>
+    <comment>machine edc82d69</comment>
+  </data>
+  <data name="Label_NextStep" xml:space="preserve">
+    <value>下一步长</value>
+    <comment>machine 298a9207</comment>
+  </data>
+  <data name="Wizard_NothingSelected" xml:space="preserve">
+    <value>尚未选择任何内容</value>
+    <comment>machine 09245a71</comment>
+  </data>
+  <data name="Library_DirectoryRemove" xml:space="preserve">
+    <value>移除</value>
+    <comment>machine c3812fc4</comment>
+  </data>
+  <data name="Menu_LibraryKeepDownloaded" xml:space="preserve">
+    <value>始终保持已下载</value>
+    <comment>machine 2f0a7594</comment>
+  </data>
+  <data name="Button_Back" xml:space="preserve">
+    <value>上一步</value>
+    <comment>machine 76900f1b</comment>
+  </data>
+  <data name="Wizard_ResolutionTitle" xml:space="preserve">
+    <value>分辨率</value>
+    <comment>machine d4055faf</comment>
+  </data>
+  <data name="TimelinePanel_GoLive" xml:space="preserve">
+    <value>切换到实时</value>
+    <comment>machine a9f69016</comment>
+  </data>
+  <data name="TimeHud_ReadingLiveFormat" xml:space="preserve">
+    <value>{0}，实时</value>
+    <comment>machine c402f4f2</comment>
+  </data>
+  <data name="Timeline_LinkOffsetHoursMinutesFormat" xml:space="preserve">
+    <value>{0}{1}h{2}m</value>
+    <comment>machine dbf725e5</comment>
+  </data>
+  <data name="LayerTime_NoData" xml:space="preserve">
+    <value>无数据</value>
+    <comment>machine 492b95ab</comment>
+  </data>
+  <data name="ChartReferencePage_Simplified" xml:space="preserve">
+    <value>简化</value>
+    <comment>machine aa86409e</comment>
+  </data>
+  <data name="Keys_Revoked_TitleFormat" xml:space="preserve">
+    <value>{0}的证书已被吊销</value>
+    <comment>machine 69b5df69</comment>
+  </data>
+  <data name="Keys_Authorities_Note" xml:space="preserve">
+    <value>自签名的示例数据仍可打开，其标记显示为“已签名 · 来源不受信任”。S-100海图数据的根证书位于“方案管理机构”选项卡。</value>
+    <comment>machine d1709d6b</comment>
+  </data>
+  <data name="Keys_Import_ImportedFormat" xml:space="preserve">
+    <value>已导入{0}</value>
+    <comment>machine bd4f9262</comment>
+  </data>
+  <data name="FilePicker_CertificateType" xml:space="preserve">
+    <value>证书（PEM）</value>
+    <comment>machine 487787f0</comment>
+  </data>
+  <data name="Secom_Block_ReadableBody" xml:space="preserve">
+    <value>此服务不要求提供证书，因此无论“身份凭证”如何设置，SoundCharts都会匿名连接。</value>
+    <comment>machine d65c25bc</comment>
+  </data>
+  <data name="Secom_Presented_Stopped" xml:space="preserve">
+    <value>在出示身份凭证前已停止</value>
+    <comment>machine 7b8211ed</comment>
+  </data>
+  <data name="Routes_PassageRequiredUkc" xml:space="preserve">
+    <value>要求UKC</value>
+    <comment>machine b0b51cdc</comment>
+  </data>
+  <data name="Tooltip_WaypointEta" xml:space="preserve">
+    <value>ETA {0}</value>
+    <comment>machine 4742a0c5</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_other" xml:space="preserve">
+    <value>航线上有{0}个数据集未能读取</value>
+    <comment>machine f554445d</comment>
+  </data>
+  <data name="RouteCheck_BelowSafetyDepthFormat" xml:space="preserve">
+    <value>浅于安全水深{0}</value>
+    <comment>machine 500d5c50</comment>
+  </data>
+  <data name="Findings_WarningInsideFormat" xml:space="preserve">
+    <value>位于航行警告{0}区域内</value>
+    <comment>machine 77828f84</comment>
+  </data>
+  <data name="Map_LegendChip" xml:space="preserve">
+    <value>图例</value>
+    <comment>machine 7482e374</comment>
+  </data>
+  <data name="Clearance_SourceChartDredgedAreaFormat" xml:space="preserve">
+    <value>{0}疏浚区 · 可信度较低</value>
+    <comment>machine f1c98433</comment>
+  </data>
+  <data name="Check_WindowRangeFormat" xml:space="preserve">
+    <value>{0}–{1}</value>
+    <comment>machine a293e93f</comment>
+  </data>
+  <data name="Findings_FilterRouteFormat" xml:space="preserve">
+    <value>航线 {0}</value>
+    <comment>machine fb5b5ad8</comment>
+  </data>
+  <data name="NavWarnings_NotInForceNotDrawn" xml:space="preserve">
+    <value>未在海图上绘制</value>
+    <comment>machine be64902a</comment>
+  </data>
+  <data name="NavWarnings_HoursUnit" xml:space="preserve">
+    <value>小时</value>
+    <comment>machine 404314b1</comment>
+  </data>
+  <data name="Routes_PassageCheckSettings" xml:space="preserve">
+    <value>您的检查设置</value>
+    <comment>machine f8d6fb82</comment>
+  </data>
+  <data name="FilePicker_ExportRouteTitle" xml:space="preserve">
+    <value>导出航线</value>
+    <comment>machine f0d4676c</comment>
+  </data>
+  <data name="RouteTraffic_Live" xml:space="preserve">
+    <value>实时</value>
+    <comment>machine b64ac05f</comment>
+  </data>
+  <data name="Export_RtzAudience" xml:space="preserve">
+    <value>适用于ECDIS和航线规划工具。</value>
+    <comment>machine 6bea8c34</comment>
+  </data>
+  <data name="EcdisPanel_Weather_Isobars" xml:space="preserve">
+    <value>等压线</value>
+    <comment>machine 116db104</comment>
+  </data>
+  <data name="Tooltip_NavWarnings_ClassOffChart" xml:space="preserve">
+    <value>不在海图上显示：与航线无关，不绘制；仍列在列表中</value>
+    <comment>machine 7271fe06</comment>
+  </data>
+  <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
+    <value>航行计划制定</value>
+    <comment>machine b1d204b2</comment>
+  </data>
+  <data name="DisplayCombination_SavedSubLayersFormat" xml:space="preserve">
+    <value>{0}：{1}</value>
+    <comment>machine fb62fe2a</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_OutsideTimeRangeFormat" xml:space="preserve">
+    <value>未应用：{0}无水位数据。</value>
+    <comment>machine 4ef9f810</comment>
+  </data>
+  <data name="Findings_NoWeatherCoverageFormat" xml:space="preserve">
+    <value>{0}未检查：超出预报覆盖范围</value>
+    <comment>machine 598b149c</comment>
+  </data>
+  <data name="Findings_CycloneBeyondFormat" xml:space="preserve">
+    <value>{0}未检查：超出预报范围</value>
+    <comment>machine 23b0ce14</comment>
+  </data>
+  <data name="Aml_Header_HighestOfFormat" xml:space="preserve">
+    <value>{0}个中的最高级别</value>
+    <comment>machine 95259a1d</comment>
+  </data>
+  <data name="Legend_ProductS129" xml:space="preserve">
+    <value>富余水深管理</value>
+    <comment>machine 1f116ac6</comment>
+  </data>
+  <data name="Settings_UseTidePredictions_Help" xml:space="preserve">
+    <value>根据已缓存的潮汐站列表进行的调和预测：仅含天文潮，不是预报。在没有S-104覆盖的地方，水深卡片、航线检查和海图水深调整会使用这些预测。风、气压和河流径流可使实际水位变化0.5m或更多。</value>
+    <comment>machine 88243bb2</comment>
+  </data>
+  <data name="Tides_LegendTimeFormat" xml:space="preserve">
+    <value>{0} · 预测</value>
+    <comment>machine a715eb71</comment>
+  </data>
+  <data name="Tides_Card_ReferenceStation" xml:space="preserve">
+    <value>站点</value>
+    <comment>machine 115ccf96</comment>
+  </data>
+  <data name="Tides_List_UpToDate" xml:space="preserve">
+    <value>站点列表已是最新。</value>
+    <comment>machine e09b6fa0</comment>
+  </data>
+  <data name="Tides_Currents_DepthUnknown" xml:space="preserve">
+    <value>未提供</value>
+    <comment>machine be71c562</comment>
+  </data>
+  <data name="SourceGroup_Vessels" xml:space="preserve">
+    <value>船舶</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="AisInputs_OrderHelp" xml:space="preserve">
+    <value>所有已开启的输入源都会提供数据。当两个输入源在3秒内报告同一船舶时，使用排序靠前的输入源。</value>
+    <comment>machine 778f4afe</comment>
+  </data>
+  <data name="AisInputs_Kind_Remote" xml:space="preserve">
+    <value>远程端点</value>
+    <comment>machine 26f00de1</comment>
+  </data>
+  <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
+    <value>{0}有应答，但不向SoundCharts提供AIS数据。</value>
+    <comment>machine b2c4fd3f</comment>
+  </data>
+  <data name="SourceStatus_NeedsSettingsFormat" xml:space="preserve">
+    <value>要启动它，请在资料库（实时在线数据源）中的相应设置里设定{0}。</value>
+    <comment>machine 229123ec</comment>
+  </data>
+  <data name="ChartReference_Tag_Other" xml:space="preserve">
+    <value>其他</value>
+    <comment>machine f97e9da0</comment>
+  </data>
+  <data name="Catalogues_Origin_CustomSession" xml:space="preserve">
+    <value>自定义，仅本次会话</value>
+    <comment>machine e33c6dce</comment>
+  </data>
+  <data name="Reference_HowItIsDrawn" xml:space="preserve">
+    <value>绘制方式</value>
+    <comment>machine 328c3606</comment>
+  </data>
+  <data name="Reference_ChangesFeatureTypes" xml:space="preserve">
+    <value>受其影响的要素类型</value>
+    <comment>machine ae390bf9</comment>
+  </data>
+  <data name="Tooltip_SearchOpenInReferenceFormat" xml:space="preserve">
+    <value>在“参考”标签页中打开{0}</value>
+    <comment>machine 48869f19</comment>
+  </data>
+  <data name="Catalogues_Details_DrawnWithCommandLine" xml:space="preserve">
+    <value>使用命令行指定的目录绘制</value>
+    <comment>machine 54acd67a</comment>
+  </data>
+  <data name="Catalogues_Toast_ReloadedFormat" xml:space="preserve">
+    <value>已重新读取{0}的目录。</value>
+    <comment>machine 5c329bcc</comment>
+  </data>
+  <data name="About_Catalogues_Product" xml:space="preserve">
+    <value>产品</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Keys_Copy_Help" xml:space="preserve">
+    <value>复制完整的SHA-256指纹</value>
+    <comment>machine 55ac3f28</comment>
+  </data>
+  <data name="SplitMap_DatasetCount_other" xml:space="preserve">
+    <value>{1}/{0}个数据集</value>
+    <comment>machine e392b05e</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextLowWater" xml:space="preserve">
+    <value>下次低潮</value>
+    <comment>machine 89f0f6df</comment>
+  </data>
+  <data name="Catalogues_Tag_Matches" xml:space="preserve">
+    <value>匹配海图</value>
+    <comment>machine 246b1f70</comment>
+  </data>
+  <data name="Tooltip_ValidationClearFilters" xml:space="preserve">
+    <value>重新开启所有严重级别并清除搜索</value>
+    <comment>machine ba0a7ec2</comment>
+  </data>
+  <data name="Validation_Count_Critical_other" xml:space="preserve">
+    <value>{0}个严重问题</value>
+    <comment>machine c7313ab7</comment>
+  </data>
+  <data name="AddinAlert_MessageFormat" xml:space="preserve">
+    <value>{0}来自{1}。</value>
+    <comment>machine 3055acfa</comment>
+  </data>
+  <data name="AddinReview_OptionSecretTag" xml:space="preserve">
+    <value>机密</value>
+    <comment>machine 2bb80d53</comment>
+  </data>
+  <data name="Label_OwnShipPanel_More" xml:space="preserve">
+    <value>更多</value>
+    <comment>machine d47d7cb0</comment>
+  </data>
+  <data name="OwnShipPanel_EngineHeader" xml:space="preserve">
+    <value>主机</value>
+    <comment>machine 8215b59c</comment>
+  </data>
+  <data name="OwnShipStatus_TagSimulated" xml:space="preserve">
+    <value>模拟</value>
+    <comment>machine bc5e446a</comment>
+  </data>
+  <data name="OwnShipCard_Sentence" xml:space="preserve">
+    <value>距离和最近会遇均从此处测量。</value>
+    <comment>machine 46080cb7</comment>
+  </data>
+  <data name="Tooltip_VesselTagCancel" xml:space="preserve">
+    <value>关闭而不更改标签或备注</value>
+    <comment>machine 3acf91cf</comment>
+  </data>
+  <data name="Watch_Tab_Reports" xml:space="preserve">
+    <value>报告</value>
+    <comment>machine dacca3cb</comment>
+  </data>
+  <data name="Watch_Limits_Standard" xml:space="preserve">
+    <value>标准</value>
+    <comment>machine ef669154</comment>
+  </data>
+  <data name="Watch_Draw_Done" xml:space="preserve">
+    <value>完成</value>
+    <comment>machine 11a6767d</comment>
+  </data>
+  <data name="PositionInputs_RemoteWatermark" xml:space="preserve">
+    <value>https://host:port</value>
+    <comment>machine 9074535e</comment>
+  </data>
+  <data name="OwnShipPanel_ManagePositionInputs" xml:space="preserve">
+    <value>位置输入源…</value>
+    <comment>machine 10d53941</comment>
+  </data>
+  <data name="OwnShipCard_FixQuality" xml:space="preserve">
+    <value>定位质量</value>
+    <comment>machine 7f26b199</comment>
+  </data>
+  <data name="Watch_PairSpokenFormat" xml:space="preserve">
+    <value>{0}和{1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Label_Watch_StopIgnoringFormat" xml:space="preserve">
+    <value>停止忽略{0}</value>
+    <comment>machine 7152b4a1</comment>
+  </data>
+  <data name="Watch_ReportsOverdue_other" xml:space="preserve">
+    <value>{0}份报告逾期未报</value>
+    <comment>machine f2246f4c</comment>
+  </data>
+  <data name="Label_Watch_LineSettingsFormat" xml:space="preserve">
+    <value>{0}的设置</value>
+    <comment>machine 927cd286</comment>
+  </data>
+  <data name="Watch_Anchor_NoAnchorage" xml:space="preserve">
+    <value>不在任何海图标注的锚地内</value>
+    <comment>machine 2bc4d962</comment>
+  </data>
+  <data name="Traffic_Dragging_other" xml:space="preserve">
+    <value>{0}艘走锚</value>
+    <comment>machine ebaca158</comment>
+  </data>
+  <data name="CrossSection_NeedCrossedLegFormat" xml:space="preserve">
+    <value>来自当前航线的航段{0}</value>
+    <comment>machine 735ecb30</comment>
+  </data>
+  <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
+    <value>距A点{0}m · {1}</value>
+    <comment>machine cd1eb805</comment>
+  </data>
+  <data name="CrossSection_SourceStationFormat" xml:space="preserve">
+    <value>{0}站点{1}</value>
+    <comment>machine 93fa78a9</comment>
+  </data>
+  <data name="Sonar_Status_NoPosition" xml:space="preserve">
+    <value>正在等待：无当前有效的位置和船首向</value>
+    <comment>machine d576f73b</comment>
+  </data>
+  <data name="Sonar_Finding_DatumUnconfirmed" xml:space="preserve">
+    <value>有基准面未声明，因此比较结果不确定。</value>
+    <comment>machine 902eac04</comment>
+  </data>
+  <data name="Pick_Sonar_NoWaterLevel" xml:space="preserve">
+    <value>未比较：没有水位数据可将海图基准面换算到水面。</value>
+    <comment>machine f069ad74</comment>
+  </data>
+  <data name="Sonar_Reference_DatumUndeclared" xml:space="preserve">
+    <value>从未声明的基准面向下计算</value>
+    <comment>machine 63cf6fba</comment>
+  </data>
+  <data name="SonarInputs_Hint_PingAddress" xml:space="preserve">
+    <value>udp:10120用于监听，或tcp://192.168.1.50:10120用于连接</value>
+    <comment>machine b28c3403</comment>
+  </data>
+  <data name="FilePicker_FleetType" xml:space="preserve">
+    <value>船队文件（JSON、CSV）</value>
+    <comment>machine 6d53fea0</comment>
+  </data>
+  <data name="Fleet_Empty_NoVesselsDescription" xml:space="preserve">
+    <value>通过IMO或MMSI添加船舶，或导入船队列表。</value>
+    <comment>machine 63c9f5cc</comment>
+  </data>
+  <data name="Fleet_Profile_Save" xml:space="preserve">
+    <value>保存</value>
+    <comment>machine 1509f561</comment>
+  </data>
+  <data name="Tooltip_FleetNew" xml:space="preserve">
+    <value>新建管理船队</value>
+    <comment>machine e11cd12b</comment>
+  </data>
+  <data name="Tooltip_Voyage_AssignRoute" xml:space="preserve">
+    <value>选择一条已打开的航线供此船舶跟随</value>
+    <comment>machine 8de8e775</comment>
+  </data>
+  <data name="Keys_System_Rename" xml:space="preserve">
+    <value>重命名…</value>
+    <comment>machine 6fa62b3d</comment>
+  </data>
+  <data name="Keys_AddSystem_HardwareId_Help" xml:space="preserve">
+    <value>32位十六进制数字</value>
+    <comment>machine 2e0bdf63</comment>
+  </data>
+  <data name="Keys_PermitDetails_Filter_Placeholder" xml:space="preserve">
+    <value>按名称或产品筛选</value>
+    <comment>machine 354eb50c</comment>
+  </data>
+  <data name="Settings_FleetAlerts_DraftDiscrepancy_Help" xml:space="preserve">
+    <value>当AIS报告的吃水与船舶已保存的资料不符时发出警报。</value>
+    <comment>machine d80b06d8</comment>
+  </data>
+  <data name="FleetSources_FindAddins" xml:space="preserve">
+    <value>查找加载项</value>
+    <comment>machine 6a2765ba</comment>
+  </data>
+  <data name="FleetSources_Remove" xml:space="preserve">
+    <value>移除</value>
+    <comment>machine c3812fc4</comment>
+  </data>
+  <data name="NotLive_OwnShipTitle" xml:space="preserve">
+    <value>本船</value>
+    <comment>machine 65d07a89</comment>
+  </data>
+</root>

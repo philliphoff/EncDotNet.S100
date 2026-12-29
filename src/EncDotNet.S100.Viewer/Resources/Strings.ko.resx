@@ -1,0 +1,583 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="LayerStack_Plane_Vessels" xml:space="preserve">
+    <value>선박</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="SubLayer_Weather_Visibility" xml:space="preserve">
+    <value>시정</value>
+    <comment>machine 7448611d</comment>
+  </data>
+  <data name="Datasets_Toolbar_GroupBySource" xml:space="preserve">
+    <value>출처별</value>
+    <comment>machine 9504fd56</comment>
+  </data>
+  <data name="Menu_OpenExchangeSetZip" xml:space="preserve">
+    <value>교환 세트(ZIP) 열기...</value>
+    <comment>machine 6270afba</comment>
+  </data>
+  <data name="Tooltip_Logs" xml:space="preserve">
+    <value>뷰어가 기록한 최근 메시지</value>
+    <comment>machine 90f138fe</comment>
+  </data>
+  <data name="Label_LogsCloseDetails" xml:space="preserve">
+    <value>세부 정보 닫기</value>
+    <comment>machine edc82d69</comment>
+  </data>
+  <data name="Feedback_RawLogsHeader" xml:space="preserve">
+    <value>최근 로그(logs.txt)</value>
+    <comment>machine 5ae832bc</comment>
+  </data>
+  <data name="Pick_NotForNavigation" xml:space="preserve">
+    <value>항해용으로 사용할 수 없음</value>
+    <comment>machine 40c240f4</comment>
+  </data>
+  <data name="Pick_Why_Fallback" xml:space="preserve">
+    <value>규칙에서 일치하는 다른 항목이 없어 카탈로그의 대체 기호를 표시합니다</value>
+    <comment>machine bd52d765</comment>
+  </data>
+  <data name="Pick_Depth_Label_Tide" xml:space="preserve">
+    <value>수위</value>
+    <comment>machine 4951b492</comment>
+  </data>
+  <data name="Pick_EggCode_Role_SnowDepth" xml:space="preserve">
+    <value>적설 깊이(cm)</value>
+    <comment>machine e3579046</comment>
+  </data>
+  <data name="Settings_ShallowContour" xml:space="preserve">
+    <value>천해 등심선</value>
+    <comment>machine 7c6872ea</comment>
+  </data>
+  <data name="Settings_TileDiskCacheEnabled" xml:space="preserve">
+    <value>즉시 사용 가능한 디스크 캐시</value>
+    <comment>machine 7a37f05e</comment>
+  </data>
+  <data name="Settings_ResetAll_ConfirmMessage" xml:space="preserve">
+    <value>뷰어를 설치 직후의 초기 상태로 되돌립니다. 모든 설정과 최근에 연 파일 목록이 초기화되고, 가져온 신원 인증서와 해당 개인 키가 삭제되며, 디스크의 모든 캐시가 삭제됩니다. 뷰어가 다시 시작됩니다. 이 작업은 취소할 수 없습니다.</value>
+    <comment>machine e16a9a92</comment>
+  </data>
+  <data name="Palette_Day" xml:space="preserve">
+    <value>주간</value>
+    <comment>machine 8f2364e1</comment>
+  </data>
+  <data name="ProtectedData_WrongKeyFormat" xml:space="preserve">
+    <value>퍼밋의 키로 이 데이터를 열 수 없습니다. {0}(으)로 저장된 시스템 ID가 잘못되었을 가능성이 큽니다.</value>
+    <comment>machine b84333f0</comment>
+  </data>
+  <data name="PositionLegend_NoChart" xml:space="preserve">
+    <value>화면 중심에 해도 없음</value>
+    <comment>machine 631d82e9</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_NoWaterLevelInView" xml:space="preserve">
+    <value>화면 범위 내에 S-104 수위가 없습니다.</value>
+    <comment>machine b33e4b3f</comment>
+  </data>
+  <data name="Status_MeasureLegLabel" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>machine cd55a9d9</comment>
+  </data>
+  <data name="MapCard_ShowDetails" xml:space="preserve">
+    <value>자세히</value>
+    <comment>machine 45989de4</comment>
+  </data>
+  <data name="RangeBearing_BearingLock" xml:space="preserve">
+    <value>방위 잠금 해제</value>
+    <comment>machine f425b6c5</comment>
+  </data>
+  <data name="Menu_DeleteWaypoint" xml:space="preserve">
+    <value>변침점 삭제</value>
+    <comment>machine 3ff5fed0</comment>
+  </data>
+  <data name="Segment_DisplayBase" xml:space="preserve">
+    <value>기본</value>
+    <comment>machine 7b47361a</comment>
+  </data>
+  <data name="Toast_UpdateAvailableBodyFormat" xml:space="preserve">
+    <value>GitHub에서 버전 {0}을(를) 다운로드할 수 있습니다.</value>
+    <comment>machine 98700fa5</comment>
+  </data>
+  <data name="OwnShip_Description" xml:space="preserve">
+    <value>자선의 위치입니다(v1에서는 모의 위치).</value>
+    <comment>machine f2005f91</comment>
+  </data>
+  <data name="TrafficAlert_OvertakingOwnShip" xml:space="preserve">
+    <value>상대 선박이 자선을 추월 중</value>
+    <comment>machine 69a3cc6a</comment>
+  </data>
+  <data name="Settings_CloseApproach_Coastal" xml:space="preserve">
+    <value>연안</value>
+    <comment>machine e9659d5a</comment>
+  </data>
+  <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
+    <value>{0} 추종 중</value>
+    <comment>machine 14745084</comment>
+  </data>
+  <data name="Vessels_Label_Eta" xml:space="preserve">
+    <value>ETA</value>
+    <comment>machine 4703fd70</comment>
+  </data>
+  <data name="Vessels_RangeBearingTrueFormat" xml:space="preserve">
+    <value>{0} @ {1:000}°T</value>
+    <comment>machine 219c5e2f</comment>
+  </data>
+  <data name="Tooltip_VesselSort" xml:space="preserve">
+    <value>목록의 정렬 순서를 변경합니다.</value>
+    <comment>machine 8fd724c5</comment>
+  </data>
+  <data name="Vessels_Note_Assumes" xml:space="preserve">
+    <value>두 선박이 모두 침로와 속력을 유지한다고 가정한 값입니다.</value>
+    <comment>machine 0399d248</comment>
+  </data>
+  <data name="Vessels_Preset_Custom" xml:space="preserve">
+    <value>사용자 지정</value>
+    <comment>machine 494ca78f</comment>
+  </data>
+  <data name="About_ProductName" xml:space="preserve">
+    <value>SoundCharts</value>
+    <comment>machine 55e41501</comment>
+  </data>
+  <data name="About_Time_MinutesAgo_other" xml:space="preserve">
+    <value>{0}분 전</value>
+    <comment>machine e33faefc</comment>
+  </data>
+  <data name="Library_NoaaClearSelection" xml:space="preserve">
+    <value>선택 해제</value>
+    <comment>machine 83b12c22</comment>
+  </data>
+  <data name="Tooltip_LibraryMore" xml:space="preserve">
+    <value>추가 작업</value>
+    <comment>machine f8d46c25</comment>
+  </data>
+  <data name="Label_CloseDetails" xml:space="preserve">
+    <value>세부 정보 닫기</value>
+    <comment>machine edc82d69</comment>
+  </data>
+  <data name="Label_NextStep" xml:space="preserve">
+    <value>다음 단계</value>
+    <comment>machine 298a9207</comment>
+  </data>
+  <data name="Wizard_NothingSelected" xml:space="preserve">
+    <value>아직 선택한 항목 없음</value>
+    <comment>machine 09245a71</comment>
+  </data>
+  <data name="Library_DirectoryRemove" xml:space="preserve">
+    <value>제거</value>
+    <comment>machine c3812fc4</comment>
+  </data>
+  <data name="Menu_LibraryKeepDownloaded" xml:space="preserve">
+    <value>다운로드 상태로 유지</value>
+    <comment>machine 2f0a7594</comment>
+  </data>
+  <data name="Button_Back" xml:space="preserve">
+    <value>뒤로</value>
+    <comment>machine 76900f1b</comment>
+  </data>
+  <data name="Wizard_ResolutionTitle" xml:space="preserve">
+    <value>해상도</value>
+    <comment>machine d4055faf</comment>
+  </data>
+  <data name="TimelinePanel_GoLive" xml:space="preserve">
+    <value>실시간으로 전환</value>
+    <comment>machine a9f69016</comment>
+  </data>
+  <data name="TimeHud_ReadingLiveFormat" xml:space="preserve">
+    <value>{0}, 실시간</value>
+    <comment>machine c402f4f2</comment>
+  </data>
+  <data name="Timeline_LinkOffsetHoursMinutesFormat" xml:space="preserve">
+    <value>{0}{1} h {2} m</value>
+    <comment>machine dbf725e5</comment>
+  </data>
+  <data name="LayerTime_NoData" xml:space="preserve">
+    <value>데이터 없음</value>
+    <comment>machine 492b95ab</comment>
+  </data>
+  <data name="ChartReferencePage_Simplified" xml:space="preserve">
+    <value>단순화</value>
+    <comment>machine aa86409e</comment>
+  </data>
+  <data name="Keys_Revoked_TitleFormat" xml:space="preserve">
+    <value>{0}의 인증서가 해지되었습니다</value>
+    <comment>machine 69b5df69</comment>
+  </data>
+  <data name="Keys_Authorities_Note" xml:space="preserve">
+    <value>자체 서명된 샘플 데이터는 계속 열립니다. 배지에는 "서명됨 · 신뢰할 수 없는 출처"로 표시됩니다. S-100 해도 데이터의 루트 인증서는 체계 관리기관 탭에 있습니다.</value>
+    <comment>machine d1709d6b</comment>
+  </data>
+  <data name="Keys_Import_ImportedFormat" xml:space="preserve">
+    <value>{0}을(를) 가져왔습니다</value>
+    <comment>machine bd4f9262</comment>
+  </data>
+  <data name="FilePicker_CertificateType" xml:space="preserve">
+    <value>인증서(PEM)</value>
+    <comment>machine 487787f0</comment>
+  </data>
+  <data name="Secom_Block_ReadableBody" xml:space="preserve">
+    <value>이 서비스는 인증서를 요구하지 않으므로 신원 인증서 설정과 관계없이 SoundCharts는 익명으로 연결합니다.</value>
+    <comment>machine d65c25bc</comment>
+  </data>
+  <data name="Secom_Presented_Stopped" xml:space="preserve">
+    <value>신원 인증서를 제시하기 전에 중단됨</value>
+    <comment>machine 7b8211ed</comment>
+  </data>
+  <data name="Routes_PassageRequiredUkc" xml:space="preserve">
+    <value>요구 UKC</value>
+    <comment>machine b0b51cdc</comment>
+  </data>
+  <data name="Tooltip_WaypointEta" xml:space="preserve">
+    <value>ETA {0}</value>
+    <comment>machine 4742a0c5</comment>
+  </data>
+  <data name="RouteCheck_DatasetsNotRead_other" xml:space="preserve">
+    <value>항로상의 데이터셋 {0}개를 읽지 못했습니다</value>
+    <comment>machine f554445d</comment>
+  </data>
+  <data name="RouteCheck_BelowSafetyDepthFormat" xml:space="preserve">
+    <value>안전 수심 {0}보다 얕음</value>
+    <comment>machine 500d5c50</comment>
+  </data>
+  <data name="Findings_WarningInsideFormat" xml:space="preserve">
+    <value>항행경보 {0} 구역 안</value>
+    <comment>machine 77828f84</comment>
+  </data>
+  <data name="Map_LegendChip" xml:space="preserve">
+    <value>범례</value>
+    <comment>machine 7482e374</comment>
+  </data>
+  <data name="Clearance_SourceChartDredgedAreaFormat" xml:space="preserve">
+    <value>{0} 준설 구역 · 신뢰도 낮음</value>
+    <comment>machine f1c98433</comment>
+  </data>
+  <data name="Check_WindowRangeFormat" xml:space="preserve">
+    <value>{0}–{1}</value>
+    <comment>machine a293e93f</comment>
+  </data>
+  <data name="Findings_FilterRouteFormat" xml:space="preserve">
+    <value>항로 {0}</value>
+    <comment>machine fb5b5ad8</comment>
+  </data>
+  <data name="NavWarnings_NotInForceNotDrawn" xml:space="preserve">
+    <value>해도에 표시되지 않음</value>
+    <comment>machine be64902a</comment>
+  </data>
+  <data name="NavWarnings_HoursUnit" xml:space="preserve">
+    <value>시간</value>
+    <comment>machine 404314b1</comment>
+  </data>
+  <data name="Routes_PassageCheckSettings" xml:space="preserve">
+    <value>내 검사 설정</value>
+    <comment>machine f8d6fb82</comment>
+  </data>
+  <data name="FilePicker_ExportRouteTitle" xml:space="preserve">
+    <value>항로 내보내기</value>
+    <comment>machine f0d4676c</comment>
+  </data>
+  <data name="RouteTraffic_Live" xml:space="preserve">
+    <value>실시간</value>
+    <comment>machine b64ac05f</comment>
+  </data>
+  <data name="Export_RtzAudience" xml:space="preserve">
+    <value>ECDIS 및 항로 계획 도구용입니다.</value>
+    <comment>machine 6bea8c34</comment>
+  </data>
+  <data name="EcdisPanel_Weather_Isobars" xml:space="preserve">
+    <value>등압선</value>
+    <comment>machine 116db104</comment>
+  </data>
+  <data name="Tooltip_NavWarnings_ClassOffChart" xml:space="preserve">
+    <value>해도에서 제외: 항로와 관련 없음, 해도에 표시되지 않음, 목록에는 계속 표시됨</value>
+    <comment>machine 7271fe06</comment>
+  </data>
+  <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
+    <value>항해 계획</value>
+    <comment>machine b1d204b2</comment>
+  </data>
+  <data name="DisplayCombination_SavedSubLayersFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>machine fb62fe2a</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_OutsideTimeRangeFormat" xml:space="preserve">
+    <value>적용 안 됨: {0}의 수위 데이터가 없습니다.</value>
+    <comment>machine 4ef9f810</comment>
+  </data>
+  <data name="Findings_NoWeatherCoverageFormat" xml:space="preserve">
+    <value>{0} 점검 안 됨: 예보 제공 범위 밖</value>
+    <comment>machine 598b149c</comment>
+  </data>
+  <data name="Findings_CycloneBeyondFormat" xml:space="preserve">
+    <value>{0} 점검 안 됨: 예보 범위를 벗어남</value>
+    <comment>machine 23b0ce14</comment>
+  </data>
+  <data name="Aml_Header_HighestOfFormat" xml:space="preserve">
+    <value>{0}개 중 최고 등급</value>
+    <comment>machine 95259a1d</comment>
+  </data>
+  <data name="Legend_ProductS129" xml:space="preserve">
+    <value>선저여유수심 관리</value>
+    <comment>machine 1f116ac6</comment>
+  </data>
+  <data name="Settings_UseTidePredictions_Help" xml:space="preserve">
+    <value>캐시된 조석 지점 목록에서 계산한 조화상수 기반 예측입니다. 천문조만 포함하며 예보가 아닙니다. S-104 제공 범위가 아닌 곳에서 수심 카드, 항로 점검, 해도 보정에 사용됩니다. 바람, 기압, 하천 유량에 따라 실제 수위는 0.5 m 이상 달라질 수 있습니다.</value>
+    <comment>machine 88243bb2</comment>
+  </data>
+  <data name="Tides_LegendTimeFormat" xml:space="preserve">
+    <value>{0} · 예측</value>
+    <comment>machine a715eb71</comment>
+  </data>
+  <data name="Tides_Card_ReferenceStation" xml:space="preserve">
+    <value>지점</value>
+    <comment>machine 115ccf96</comment>
+  </data>
+  <data name="Tides_List_UpToDate" xml:space="preserve">
+    <value>지점 목록이 최신 상태입니다.</value>
+    <comment>machine e09b6fa0</comment>
+  </data>
+  <data name="Tides_Currents_DepthUnknown" xml:space="preserve">
+    <value>정보 없음</value>
+    <comment>machine be71c562</comment>
+  </data>
+  <data name="SourceGroup_Vessels" xml:space="preserve">
+    <value>선박</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="AisInputs_OrderHelp" xml:space="preserve">
+    <value>켜져 있는 모든 입력이 사용됩니다. 두 입력이 3초 이내에 같은 선박을 보고하면 위에 있는 입력을 사용합니다.</value>
+    <comment>machine 778f4afe</comment>
+  </data>
+  <data name="AisInputs_Kind_Remote" xml:space="preserve">
+    <value>원격 엔드포인트</value>
+    <comment>machine 26f00de1</comment>
+  </data>
+  <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
+    <value>{0}이(가) 응답했지만 SoundCharts에 AIS를 제공하지 않습니다.</value>
+    <comment>machine b2c4fd3f</comment>
+  </data>
+  <data name="SourceStatus_NeedsSettingsFormat" xml:space="preserve">
+    <value>시작하려면 라이브러리(실시간 피드)의 해당 설정에서 {0}을(를) 지정하세요.</value>
+    <comment>machine 229123ec</comment>
+  </data>
+  <data name="ChartReference_Tag_Other" xml:space="preserve">
+    <value>기타</value>
+    <comment>machine f97e9da0</comment>
+  </data>
+  <data name="Catalogues_Origin_CustomSession" xml:space="preserve">
+    <value>사용자 지정, 이번 세션</value>
+    <comment>machine e33c6dce</comment>
+  </data>
+  <data name="Reference_HowItIsDrawn" xml:space="preserve">
+    <value>표시 방식</value>
+    <comment>machine 328c3606</comment>
+  </data>
+  <data name="Reference_ChangesFeatureTypes" xml:space="preserve">
+    <value>영향을 받는 피처 유형</value>
+    <comment>machine ae390bf9</comment>
+  </data>
+  <data name="Tooltip_SearchOpenInReferenceFormat" xml:space="preserve">
+    <value>참조 탭에서 {0} 열기</value>
+    <comment>machine 48869f19</comment>
+  </data>
+  <data name="Catalogues_Details_DrawnWithCommandLine" xml:space="preserve">
+    <value>명령줄 카탈로그로 표시됨</value>
+    <comment>machine 54acd67a</comment>
+  </data>
+  <data name="Catalogues_Toast_ReloadedFormat" xml:space="preserve">
+    <value>{0}의 카탈로그를 다시 읽었습니다.</value>
+    <comment>machine 5c329bcc</comment>
+  </data>
+  <data name="About_Catalogues_Product" xml:space="preserve">
+    <value>제품</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Keys_Copy_Help" xml:space="preserve">
+    <value>전체 SHA-256 지문을 복사합니다</value>
+    <comment>machine 55ac3f28</comment>
+  </data>
+  <data name="SplitMap_DatasetCount_other" xml:space="preserve">
+    <value>데이터셋 {0}개 중 {1}개</value>
+    <comment>machine e392b05e</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextLowWater" xml:space="preserve">
+    <value>다음 저조</value>
+    <comment>machine 89f0f6df</comment>
+  </data>
+  <data name="Catalogues_Tag_Matches" xml:space="preserve">
+    <value>해도와 일치</value>
+    <comment>machine 246b1f70</comment>
+  </data>
+  <data name="Tooltip_ValidationClearFilters" xml:space="preserve">
+    <value>모든 심각도를 다시 켜고 검색을 지웁니다</value>
+    <comment>machine ba0a7ec2</comment>
+  </data>
+  <data name="Validation_Count_Critical_other" xml:space="preserve">
+    <value>심각 {0}개</value>
+    <comment>machine c7313ab7</comment>
+  </data>
+  <data name="AddinAlert_MessageFormat" xml:space="preserve">
+    <value>{0} 출처: {1}.</value>
+    <comment>machine 3055acfa</comment>
+  </data>
+  <data name="AddinReview_OptionSecretTag" xml:space="preserve">
+    <value>비밀</value>
+    <comment>machine 2bb80d53</comment>
+  </data>
+  <data name="Label_OwnShipPanel_More" xml:space="preserve">
+    <value>더 보기</value>
+    <comment>machine d47d7cb0</comment>
+  </data>
+  <data name="OwnShipPanel_EngineHeader" xml:space="preserve">
+    <value>기관</value>
+    <comment>machine 8215b59c</comment>
+  </data>
+  <data name="OwnShipStatus_TagSimulated" xml:space="preserve">
+    <value>모의</value>
+    <comment>machine bc5e446a</comment>
+  </data>
+  <data name="OwnShipCard_Sentence" xml:space="preserve">
+    <value>거리와 최근접점은 여기를 기준으로 측정됩니다.</value>
+    <comment>machine 46080cb7</comment>
+  </data>
+  <data name="Tooltip_VesselTagCancel" xml:space="preserve">
+    <value>태그나 메모를 변경하지 않고 닫습니다</value>
+    <comment>machine 3acf91cf</comment>
+  </data>
+  <data name="Watch_Tab_Reports" xml:space="preserve">
+    <value>보고</value>
+    <comment>machine dacca3cb</comment>
+  </data>
+  <data name="Watch_Limits_Standard" xml:space="preserve">
+    <value>표준</value>
+    <comment>machine ef669154</comment>
+  </data>
+  <data name="Watch_Draw_Done" xml:space="preserve">
+    <value>완료</value>
+    <comment>machine 11a6767d</comment>
+  </data>
+  <data name="PositionInputs_RemoteWatermark" xml:space="preserve">
+    <value>https://host:port</value>
+    <comment>machine 9074535e</comment>
+  </data>
+  <data name="OwnShipPanel_ManagePositionInputs" xml:space="preserve">
+    <value>위치 입력…</value>
+    <comment>machine 10d53941</comment>
+  </data>
+  <data name="OwnShipCard_FixQuality" xml:space="preserve">
+    <value>실측 선위 품질</value>
+    <comment>machine 7f26b199</comment>
+  </data>
+  <data name="Watch_PairSpokenFormat" xml:space="preserve">
+    <value>{0} 및 {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Label_Watch_StopIgnoringFormat" xml:space="preserve">
+    <value>{0} 무시 중지</value>
+    <comment>machine 7152b4a1</comment>
+  </data>
+  <data name="Watch_ReportsOverdue_other" xml:space="preserve">
+    <value>보고 지연 {0}건</value>
+    <comment>machine f2246f4c</comment>
+  </data>
+  <data name="Label_Watch_LineSettingsFormat" xml:space="preserve">
+    <value>{0} 설정</value>
+    <comment>machine 927cd286</comment>
+  </data>
+  <data name="Watch_Anchor_NoAnchorage" xml:space="preserve">
+    <value>해도에 표기된 모든 정박지의 바깥</value>
+    <comment>machine 2bc4d962</comment>
+  </data>
+  <data name="Traffic_Dragging_other" xml:space="preserve">
+    <value>주묘 {0}척</value>
+    <comment>machine ebaca158</comment>
+  </data>
+  <data name="CrossSection_NeedCrossedLegFormat" xml:space="preserve">
+    <value>활성 항로의 구간 {0} 기준</value>
+    <comment>machine 735ecb30</comment>
+  </data>
+  <data name="CrossSection_ReadoutAtFormat" xml:space="preserve">
+    <value>A에서 {0} m · {1}</value>
+    <comment>machine cd1eb805</comment>
+  </data>
+  <data name="CrossSection_SourceStationFormat" xml:space="preserve">
+    <value>{0} 관측소 {1}</value>
+    <comment>machine 93fa78a9</comment>
+  </data>
+  <data name="Sonar_Status_NoPosition" xml:space="preserve">
+    <value>대기 중: 현재 위치 및 선수방위 없음</value>
+    <comment>machine d576f73b</comment>
+  </data>
+  <data name="Sonar_Finding_DatumUnconfirmed" xml:space="preserve">
+    <value>선언되지 않은 기준면이 있어 비교 결과가 불확실합니다.</value>
+    <comment>machine 902eac04</comment>
+  </data>
+  <data name="Pick_Sonar_NoWaterLevel" xml:space="preserve">
+    <value>비교 안 함: 해도의 기준면을 수면에 맞출 수위 정보가 없습니다.</value>
+    <comment>machine f069ad74</comment>
+  </data>
+  <data name="Sonar_Reference_DatumUndeclared" xml:space="preserve">
+    <value>선언되지 않은 기준면 아래</value>
+    <comment>machine 63cf6fba</comment>
+  </data>
+  <data name="SonarInputs_Hint_PingAddress" xml:space="preserve">
+    <value>수신 대기는 udp:10120, 연결은 tcp://192.168.1.50:10120</value>
+    <comment>machine b28c3403</comment>
+  </data>
+  <data name="FilePicker_FleetType" xml:space="preserve">
+    <value>선대 파일(JSON, CSV)</value>
+    <comment>machine 6d53fea0</comment>
+  </data>
+  <data name="Fleet_Empty_NoVesselsDescription" xml:space="preserve">
+    <value>IMO 또는 MMSI로 선박을 추가하거나 선대 목록을 가져오세요.</value>
+    <comment>machine 63c9f5cc</comment>
+  </data>
+  <data name="Fleet_Profile_Save" xml:space="preserve">
+    <value>저장</value>
+    <comment>machine 1509f561</comment>
+  </data>
+  <data name="Tooltip_FleetNew" xml:space="preserve">
+    <value>새 관리 선대 만들기</value>
+    <comment>machine e11cd12b</comment>
+  </data>
+  <data name="Tooltip_Voyage_AssignRoute" xml:space="preserve">
+    <value>이 선박이 따라갈 열린 항로 선택</value>
+    <comment>machine 8de8e775</comment>
+  </data>
+  <data name="Keys_System_Rename" xml:space="preserve">
+    <value>이름 바꾸기…</value>
+    <comment>machine 6fa62b3d</comment>
+  </data>
+  <data name="Keys_AddSystem_HardwareId_Help" xml:space="preserve">
+    <value>16진수 32자리</value>
+    <comment>machine 2e0bdf63</comment>
+  </data>
+  <data name="Keys_PermitDetails_Filter_Placeholder" xml:space="preserve">
+    <value>이름 또는 제품으로 필터링</value>
+    <comment>machine 354eb50c</comment>
+  </data>
+  <data name="Settings_FleetAlerts_DraftDiscrepancy_Help" xml:space="preserve">
+    <value>AIS로 보고된 흘수가 선박의 저장된 프로파일과 다르면 경보를 표시합니다.</value>
+    <comment>machine d80b06d8</comment>
+  </data>
+  <data name="FleetSources_FindAddins" xml:space="preserve">
+    <value>애드인 찾기</value>
+    <comment>machine 6a2765ba</comment>
+  </data>
+  <data name="FleetSources_Remove" xml:space="preserve">
+    <value>제거</value>
+    <comment>machine c3812fc4</comment>
+  </data>
+  <data name="NotLive_OwnShipTitle" xml:space="preserve">
+    <value>자선</value>
+    <comment>machine 65d07a89</comment>
+  </data>
+</root>
