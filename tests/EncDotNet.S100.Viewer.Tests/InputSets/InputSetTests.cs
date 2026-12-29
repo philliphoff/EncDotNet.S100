@@ -38,7 +38,7 @@ public sealed class InputSetTests
         await using var rig = await InputSetRig.StartAsync();
         Assert.Equal(UsersInputs, rig.Connected);
         var bow = rig.UserSonars["bow"];
-        Assert.True(bow.IsConnected);
+        await bow.WaitUntilConnectedAsync();
         rig.Sonar.State.Update(c => c with { Draught = 4 });
         var before = rig.Ais.SettingsText;
         var changes = 0;
@@ -49,7 +49,8 @@ public sealed class InputSetTests
         Assert.Equal(("Harbour recording", 1), (rig.Sets.Current?.Name, changes));
         Assert.Equal(SetsInputs, rig.Connected);
         Assert.False(bow.IsConnected);
-        Assert.Equal((true, true, true), (_ais.IsConnected, _position.IsConnected, _sonar.IsConnected));
+        Assert.Equal((true, true), (_ais.IsConnected, _position.IsConnected));
+        await _sonar.WaitUntilConnectedAsync();
         Assert.Equal([AisInputState.Held, AisInputState.Off], rig.Ais.Service.Inputs.Select(static i => i.State));
         Assert.Equal([PositionInputState.Held, PositionInputState.Off], rig.Position.Inputs.Select(static i => i.State));
         Assert.Equal(("bow", 3), (Assert.Single(rig.Sonar.State.Current.InputsOn).Id, Assert.Single(rig.Sonar.State.InUse.InputsOn).TransducerDepth));
@@ -97,7 +98,7 @@ public sealed class InputSetTests
         var handle = await rig.Sets.ApplyAsync(Set(InputSetMode.Add), Cancel);
 
         Assert.Equal([.. SetsInputs.Concat(UsersInputs).Order(StringComparer.Ordinal)], rig.Connected.Order(StringComparer.Ordinal));
-        Assert.True(rig.UserSonars["bow"].IsConnected);
+        await rig.UserSonars["bow"].WaitUntilConnectedAsync();
         Assert.Equal(["vhf", "input-set:a"], rig.Layer.ProviderStatuses.OrderByDescending(static s => s.Priority).Select(static s => s.ProviderId));
         Assert.Equal("gps", rig.Fixes.ProviderStatuses.MaxBy(static s => s.Priority)?.ProviderId);
         Assert.Equal(["vhf", "input-set:a"], rig.Monitor.Inputs.Select(static i => i.ProviderId));
@@ -147,7 +148,7 @@ public sealed class InputSetTests
 
         rig.Sonar.Run(1);
         Assert.Equal("bow", Assert.Single(rig.Sonar.State.InUse.InputsOn).Id);
-        Assert.True(rig.UserSonars["bow"].IsConnected);
+        await rig.UserSonars["bow"].WaitUntilConnectedAsync();
     }
 
     [Theory]
