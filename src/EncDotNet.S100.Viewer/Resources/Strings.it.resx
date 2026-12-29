@@ -53,7 +53,7 @@
     <comment>machine 2e7f856c</comment>
   </data>
   <data name="Pick_EggCode_HoverHint" xml:space="preserve">
-    <value>Passa il puntatore su un valore dell'uovo per vederne la definizione.</value>
+    <value>Passa il puntatore su un valore dell’uovo per vederne la definizione.</value>
     <comment>machine 914da124</comment>
   </data>
   <data name="Settings_SafetyContour" xml:space="preserve">
@@ -81,7 +81,7 @@
     <comment>machine 5bc8fbfb</comment>
   </data>
   <data name="Status_DepthBasisPopup_WhereHeader" xml:space="preserve">
-    <value>Dove è applicato il livello dell'acqua</value>
+    <value>Dove è applicato il livello dell’acqua</value>
     <comment>machine 8f9ad823</comment>
   </data>
   <data name="Measure_Distance" xml:space="preserve">
@@ -213,11 +213,11 @@
     <comment>machine 8d4d8fef</comment>
   </data>
   <data name="Keys_UnknownIssuer" xml:space="preserve">
-    <value>un'autorità sconosciuta</value>
+    <value>un’autorità sconosciuta</value>
     <comment>machine 8ea24e1d</comment>
   </data>
   <data name="Keys_Import_FileMissing" xml:space="preserve">
-    <value>Il file non c'è più. Sceglilo di nuovo.</value>
+    <value>Il file non c’è più. Sceglilo di nuovo.</value>
     <comment>machine 123a2848</comment>
   </data>
   <data name="Keys_AddAuthority_Name" xml:space="preserve">
@@ -257,7 +257,7 @@
     <comment>machine 02f94807</comment>
   </data>
   <data name="Clearance_TideDatumMismatch" xml:space="preserve">
-    <value>S-104 riferito a un altro datum · livello dell'acqua non applicato</value>
+    <value>S-104 riferito a un altro datum · livello dell’acqua non applicato</value>
     <comment>machine 1549f772</comment>
   </data>
   <data name="Check_ToCheck_other" xml:space="preserve">
@@ -277,7 +277,7 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_SourceStaleFormat" xml:space="preserve">
-    <value>{0} · {1}, obsoleti</value>
+    <value>{0} · {1}, non aggiornati</value>
     <comment>machine 6e9d3f9e</comment>
   </data>
   <data name="Copy_KeepsInfo" xml:space="preserve">
@@ -285,7 +285,7 @@
     <comment>machine b7bbb201</comment>
   </data>
   <data name="ExportDialog_IncludeCheckSettings" xml:space="preserve">
-    <value>Scrivi anche le mie impostazioni di controllo</value>
+    <value>Scrivi anche le mie impostazioni di verifica</value>
     <comment>machine e264c3bd</comment>
   </data>
   <data name="RouteTraffic_NotOnRoute" xml:space="preserve">
@@ -297,7 +297,7 @@
     <comment>machine 05a13601</comment>
   </data>
   <data name="Tooltip_EcdisPanel_Weather_ForecastTimes" xml:space="preserve">
-    <value>Scrivi l'ora e l'intensità accanto ai punti di previsione di ogni ciclone tropicale. Attivo per impostazione predefinita.</value>
+    <value>Scrivi l’ora e l’intensità accanto ai punti di previsione di ogni ciclone tropicale. Attivo per impostazione predefinita.</value>
     <comment>machine 7349ae48</comment>
   </data>
   <data name="Library_UnpinRun" xml:space="preserve">
@@ -321,7 +321,7 @@
     <comment>machine cbab2576</comment>
   </data>
   <data name="Aml_Row_NotDrawnIconToolTip" xml:space="preserve">
-    <value>Riconosciuto, non disegnato. L'occhio mostra o nasconde il contorno della copertura.</value>
+    <value>Riconosciuto, non disegnato. L’occhio mostra o nasconde il contorno della copertura.</value>
     <comment>machine f25b80ac</comment>
   </data>
   <data name="Legend_ProductAml" xml:space="preserve">
@@ -341,7 +341,7 @@
     <comment>machine dd612f50</comment>
   </data>
   <data name="Status_DepthBasis_PredictedFormat" xml:space="preserve">
-    <value>+ livello dell'acqua {0} · predetto</value>
+    <value>+ livello dell’acqua {0} · predetto</value>
     <comment>machine d601e371</comment>
   </data>
   <data name="Tides_Currents_KnotsFormat" xml:space="preserve">
@@ -425,7 +425,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Bloccato · non eseguire</value>
+    <value>Bloccato · non viene eseguito</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
@@ -433,7 +433,7 @@
     <comment>machine 70a6c4a8</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
-    <value>Torna all'ordine di macchina attivo prima dello STOP.</value>
+    <value>Torna all’ordine di macchina attivo prima dello STOP.</value>
     <comment>machine f6159c7f</comment>
   </data>
   <data name="OwnShipPanel_XteFormat" xml:space="preserve">
@@ -453,7 +453,7 @@
     <comment>machine 2f09b604</comment>
   </data>
   <data name="Watch_CannotWatchTitle" xml:space="preserve">
-    <value>Impossibile sorvegliare quest'area</value>
+    <value>Impossibile sorvegliare quest’area</value>
     <comment>machine d8adffbe</comment>
   </data>
   <data name="PositionInputs_EmptyTitle" xml:space="preserve">
@@ -465,7 +465,7 @@
     <comment>machine 1a4f630a</comment>
   </data>
   <data name="OwnShipStatus_TagStale" xml:space="preserve">
-    <value>OBSOLETA</value>
+    <value>NON AGGIORNATA</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="Traffic_WatchCountFormat" xml:space="preserve">

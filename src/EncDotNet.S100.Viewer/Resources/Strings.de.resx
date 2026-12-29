@@ -21,7 +21,7 @@
     <comment>machine 5a982cf9</comment>
   </data>
   <data name="Pane_ExchangeSetField_Producer" xml:space="preserve">
-    <value>Hersteller</value>
+    <value>Produzent</value>
     <comment>machine 98ee4021</comment>
   </data>
   <data name="Pane_Validation_Severity_Warning" xml:space="preserve">
@@ -101,7 +101,7 @@
     <comment>machine 58d30d05</comment>
   </data>
   <data name="Tooltip_DisplayMode_StageOfDevelopment" xml:space="preserve">
-    <value>Meereis nach Entwicklungsstadium darstellen (Dicken-/Altersskala des WMO-Eier-Codes).</value>
+    <value>Meereis nach Entwicklungsstadium darstellen (Dicken-/Altersskala des WMO-Egg-Codes).</value>
     <comment>machine 93071d4b</comment>
   </data>
   <data name="Toast_McpPortConflictTitle" xml:space="preserve">
@@ -425,7 +425,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Blockiert · nicht ausführen</value>
+    <value>Blockiert · wird nicht ausgeführt</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">

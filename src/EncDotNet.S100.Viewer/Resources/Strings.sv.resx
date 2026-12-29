@@ -173,7 +173,7 @@
     <comment>machine bc70d11a</comment>
   </data>
   <data name="Library_Reachability_Checking" xml:space="preserve">
-    <value>Kontrollerar…</value>
+    <value>Kontrollerar …</value>
     <comment>machine ec963ffc</comment>
   </data>
   <data name="Manifest_NotFound" xml:space="preserve">
@@ -365,7 +365,7 @@
     <comment>machine baf8fb00</comment>
   </data>
   <data name="ChartReference_LoadingTitle" xml:space="preserve">
-    <value>Läser katalogerna…</value>
+    <value>Läser katalogerna …</value>
     <comment>machine b9f9fd47</comment>
   </data>
   <data name="ChartReference_Condition_Off" xml:space="preserve">
@@ -389,7 +389,7 @@
     <comment>machine e1537e77</comment>
   </data>
   <data name="Catalogues_Menu_ReplacePortrayal" xml:space="preserve">
-    <value>Ersätt presentationskatalog…</value>
+    <value>Ersätt presentationskatalog …</value>
     <comment>machine ca1270b5</comment>
   </data>
   <data name="Catalogues_DrawnWith_OriginFormat" xml:space="preserve">
@@ -401,7 +401,7 @@
     <comment>machine 7ae339db</comment>
   </data>
   <data name="SplitMap_Rename" xml:space="preserve">
-    <value>Byt namn på kartan…</value>
+    <value>Byt namn på kartan …</value>
     <comment>machine bc55b8b5</comment>
   </data>
   <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
@@ -525,7 +525,7 @@
     <comment>machine 80e8dd1a</comment>
   </data>
   <data name="SonarInputs_State_Connecting" xml:space="preserve">
-    <value>Ansluter…</value>
+    <value>Ansluter …</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="Fleet_Colour_Blue" xml:space="preserve">
@@ -533,7 +533,7 @@
     <comment>machine ec7d56a0</comment>
   </data>
   <data name="Fleet_Manage_Import" xml:space="preserve">
-    <value>Importera CSV eller JSON…</value>
+    <value>Importera CSV eller JSON …</value>
     <comment>machine 5353281f</comment>
   </data>
   <data name="Fleet_Validation_FleetRequired" xml:space="preserve">
@@ -553,7 +553,7 @@
     <comment>machine 21a71f3e</comment>
   </data>
   <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
-    <value>Det finns ingen PERMIT.SIGN bredvid denna permit. Utan sin signatur kan en permit inte användas.</value>
+    <value>Det finns ingen PERMIT.SIGN bredvid detta permit. Utan sin signatur kan ett permit inte användas.</value>
     <comment>machine 903c7fc3</comment>
   </data>
   <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">

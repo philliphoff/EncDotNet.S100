@@ -425,7 +425,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Geblokkeerd · niet starten</value>
+    <value>Geblokkeerd · wordt niet gestart</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">

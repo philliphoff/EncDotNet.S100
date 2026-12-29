@@ -121,7 +121,7 @@
     <comment>machine 7b80f12b</comment>
   </data>
   <data name="Vessels_State_Moving" xml:space="preserve">
-    <value>Let</value>
+    <value>Undervejs</value>
     <comment>machine 488f4603</comment>
   </data>
   <data name="Vessels_InUnderAMinute" xml:space="preserve">
@@ -173,7 +173,7 @@
     <comment>machine bc70d11a</comment>
   </data>
   <data name="Library_Reachability_Checking" xml:space="preserve">
-    <value>Kontrollerer…</value>
+    <value>Kontrollerer …</value>
     <comment>machine ec963ffc</comment>
   </data>
   <data name="Manifest_NotFound" xml:space="preserve">
@@ -365,7 +365,7 @@
     <comment>machine baf8fb00</comment>
   </data>
   <data name="ChartReference_LoadingTitle" xml:space="preserve">
-    <value>Læser katalogerne…</value>
+    <value>Læser katalogerne …</value>
     <comment>machine b9f9fd47</comment>
   </data>
   <data name="ChartReference_Condition_Off" xml:space="preserve">
@@ -389,7 +389,7 @@
     <comment>machine e1537e77</comment>
   </data>
   <data name="Catalogues_Menu_ReplacePortrayal" xml:space="preserve">
-    <value>Erstat præsentationskatalog…</value>
+    <value>Erstat præsentationskatalog …</value>
     <comment>machine ca1270b5</comment>
   </data>
   <data name="Catalogues_DrawnWith_OriginFormat" xml:space="preserve">
@@ -401,7 +401,7 @@
     <comment>machine 7ae339db</comment>
   </data>
   <data name="SplitMap_Rename" xml:space="preserve">
-    <value>Omdøb kort…</value>
+    <value>Omdøb kort …</value>
     <comment>machine bc55b8b5</comment>
   </data>
   <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
@@ -425,7 +425,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Blokeret · kør ikke</value>
+    <value>Blokeret · køres ikke</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
@@ -525,7 +525,7 @@
     <comment>machine 80e8dd1a</comment>
   </data>
   <data name="SonarInputs_State_Connecting" xml:space="preserve">
-    <value>Opretter forbindelse…</value>
+    <value>Opretter forbindelse …</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="Fleet_Colour_Blue" xml:space="preserve">
@@ -533,7 +533,7 @@
     <comment>machine ec7d56a0</comment>
   </data>
   <data name="Fleet_Manage_Import" xml:space="preserve">
-    <value>Importér CSV eller JSON…</value>
+    <value>Importér CSV eller JSON …</value>
     <comment>machine 5353281f</comment>
   </data>
   <data name="Fleet_Validation_FleetRequired" xml:space="preserve">
@@ -553,7 +553,7 @@
     <comment>machine 21a71f3e</comment>
   </data>
   <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
-    <value>Der er ingen PERMIT.SIGN ved siden af denne permit. Uden sin signatur kan en permit ikke bruges.</value>
+    <value>Der er ingen PERMIT.SIGN ved siden af dette permit. Uden sin signatur kan et permit ikke bruges.</value>
     <comment>machine 903c7fc3</comment>
   </data>
   <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">

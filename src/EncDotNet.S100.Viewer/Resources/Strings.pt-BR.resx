@@ -309,7 +309,7 @@
     <comment>machine ee163f14</comment>
   </data>
   <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
-    <value>Cartografadas · {0} sem ajuste</value>
+    <value>Da carta · {0} sem ajuste</value>
     <comment>machine b3238944</comment>
   </data>
   <data name="Findings_WindNoun" xml:space="preserve">
@@ -325,7 +325,7 @@
     <comment>machine f25b80ac</comment>
   </data>
   <data name="Legend_ProductAml" xml:space="preserve">
-    <value>Camadas Militares Adicionais</value>
+    <value>Additional Military Layers</value>
     <comment>machine d936d8f8</comment>
   </data>
   <data name="Pick_Depth_PredictedSourceFormat" xml:space="preserve">
@@ -425,7 +425,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Bloqueado · não executar</value>
+    <value>Bloqueado · não é executado</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
@@ -501,7 +501,7 @@
     <comment>machine f897927e</comment>
   </data>
   <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
-    <value>prof. cartografada {0}</value>
+    <value>prof. da carta {0}</value>
     <comment>machine d9b18125</comment>
   </data>
   <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">

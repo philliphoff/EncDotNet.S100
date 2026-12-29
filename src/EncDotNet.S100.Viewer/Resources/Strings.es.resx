@@ -277,7 +277,7 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_SourceStaleFormat" xml:space="preserve">
-    <value>{0} · {1}, obsoletos</value>
+    <value>{0} · {1}, desactualizados</value>
     <comment>machine 6e9d3f9e</comment>
   </data>
   <data name="Copy_KeepsInfo" xml:space="preserve">
@@ -425,7 +425,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Bloqueado · no ejecutar</value>
+    <value>Bloqueado · no se ejecuta</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
@@ -465,7 +465,7 @@
     <comment>machine 1a4f630a</comment>
   </data>
   <data name="OwnShipStatus_TagStale" xml:space="preserve">
-    <value>OBSOLETA</value>
+    <value>DESACTUALIZADA</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="Traffic_WatchCountFormat" xml:space="preserve">
