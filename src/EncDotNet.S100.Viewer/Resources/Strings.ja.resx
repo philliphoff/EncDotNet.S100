@@ -1033,11 +1033,11 @@
     <comment>machine 7cdc804e</comment>
   </data>
   <data name="Pick_Warning_EndedNotInBulletinFormat" xml:space="preserve">
-    <value>取消し：有効警報の告示{0}に記載なし</value>
+    <value>取消し：有効警報一覧{0}に記載なし</value>
     <comment>machine 270285f9</comment>
   </data>
   <data name="Pick_Warning_EndedReplacedFormat" xml:space="preserve">
-    <value>有効警報の告示{0}により置換え</value>
+    <value>有効警報一覧{0}により置換え</value>
     <comment>machine 54382eb6</comment>
   </data>
   <data name="Pick_Warning_EndedCancelledByFormat" xml:space="preserve">
@@ -1045,7 +1045,7 @@
     <comment>machine 6785a605</comment>
   </data>
   <data name="NavWarnings_NotInBulletinFormat" xml:space="preserve">
-    <value>告示{0}に記載なし</value>
+    <value>有効警報一覧{0}に記載なし</value>
     <comment>machine 3465daa0</comment>
   </data>
   <data name="NavWarnings_NotReceivedFormat" xml:space="preserve">
@@ -2509,7 +2509,7 @@
     <comment>machine c58799c6</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>水深の基準面からクリアランスの基準面までの高さが海図に示されていない</value>
+    <value>水深の基準面から可航高の基準面までの高さが海図に示されていない</value>
     <comment>machine 6dcd75fc</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
@@ -2517,7 +2517,7 @@
     <comment>machine 23a655e0</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>海図の基準面間の高低差では、クリアランスの基準面が水深の基準面より低くなる</value>
+    <value>海図の基準面間の高低差では、可航高の基準面が水深の基準面より低くなる</value>
     <comment>machine 7c02312b</comment>
   </data>
   <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
@@ -8275,11 +8275,11 @@
     <comment>machine 56dc0736</comment>
   </data>
   <data name="Findings_GroupMustReview" xml:space="preserve">
-    <value>要確認（必須）</value>
+    <value>確認必須</value>
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
-    <value>チェック</value>
+    <value>要チェック</value>
     <comment>machine 2c12824b</comment>
   </data>
   <data name="Findings_GroupInfo" xml:space="preserve">
@@ -8755,11 +8755,11 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>要確認</value>
+    <value>確認必須</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
-    <value>注意</value>
+    <value>要チェック</value>
     <comment>machine 9d60841e</comment>
   </data>
   <data name="Map_LegendInfo" xml:space="preserve">
@@ -9071,11 +9071,11 @@
     <comment>machine 0f52461d</comment>
   </data>
   <data name="Check_ToReview_other" xml:space="preserve">
-    <value>要精査{0}件</value>
+    <value>確認必須{0}件</value>
     <comment>machine 17f7c04b</comment>
   </data>
   <data name="Check_ToCheck_other" xml:space="preserve">
-    <value>要確認{0}件</value>
+    <value>要チェック{0}件</value>
     <comment>machine a410c1dc</comment>
   </data>
   <data name="Check_MoreFormat" xml:space="preserve">
@@ -9083,15 +9083,15 @@
     <comment>machine 938c3a14</comment>
   </data>
   <data name="Check_VerdictCheck_other" xml:space="preserve">
-    <value>設定を満たしています · 要確認{0}件</value>
+    <value>設定を満たしています · 要チェック{0}件</value>
     <comment>machine 6944c646</comment>
   </data>
   <data name="Check_AndMoreToReview_other" xml:space="preserve">
-    <value>{1} · 他に要精査{0}件</value>
+    <value>{1} · 他に確認必須{0}件</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>陸地、干出、危険物、区域、警告をチェック済み</value>
+    <value>陸地、干出、危険物、区域、航行警報をチェック済み</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9335,11 +9335,11 @@
     <comment>machine 4329cb45</comment>
   </data>
   <data name="NavWarnings_NotInForceGroupNow" xml:space="preserve">
-    <value>現在有効でない警告</value>
+    <value>現在有効でない航行警報</value>
     <comment>machine 34dfc5cc</comment>
   </data>
   <data name="Label_NavWarnings_NotInForce" xml:space="preserve">
-    <value>有効でない警告</value>
+    <value>有効でない航行警報</value>
     <comment>machine 91977b95</comment>
   </data>
   <data name="NavWarnings_NoSeries" xml:space="preserve">
@@ -9379,15 +9379,15 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>警告を読み込み中…</value>
+    <value>航行警報を読み込み中…</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>表示時刻に有効な警告はありません。</value>
+    <value>表示時刻に有効な航行警報はありません。</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>現在有効な警告はありません。</value>
+    <value>現在有効な航行警報はありません。</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
@@ -9395,15 +9395,15 @@
     <comment>machine 6b22ccc9</comment>
   </data>
   <data name="Label_NavWarnings_ShowNotInForce" xml:space="preserve">
-    <value>有効でない警告を表示</value>
+    <value>有効でない航行警報を表示</value>
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>警告が読み込まれていません</value>
+    <value>航行警報が読み込まれていません</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>S-124データセットを開くか、ライブラリでSECOMサービスを追加してS-124警告を受信してください。</value>
+    <value>S-124データセットを開くか、ライブラリでSECOMサービスを追加してS-124航行警報を受信してください。</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -9411,15 +9411,15 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>これらのデータセットに警告はありません</value>
+    <value>これらのデータセットに航行警報はありません</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>読み込んだS-124データセットには警告パートが含まれていません。</value>
+    <value>読み込んだS-124データセットには航行警報パートが含まれていません。</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>検索に一致する警告はありません。</value>
+    <value>検索に一致する航行警報はありません。</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
@@ -9439,7 +9439,7 @@
     <comment>machine a253ff09</comment>
   </data>
   <data name="Tooltip_NavWarnings_New" xml:space="preserve">
-    <value>過去24時間以内に受信し、まだ開いていない警告です。カードを開くとこの表示は消えます。</value>
+    <value>過去24時間以内に受信し、まだ開いていない航行警報です。カードを開くとこの表示は消えます。</value>
     <comment>machine 7eac9dc4</comment>
   </data>
   <data name="NavWarnings_NewCount_other" xml:space="preserve">
@@ -9451,11 +9451,11 @@
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>NEWを表示する警告を選択するか、最近の警告に再びNEWを付けます。</value>
+    <value>NEWを表示する航行警報を選択するか、最近の航行警報に再びNEWを付けます。</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>次の警告にのみNEWを表示</value>
+    <value>次の航行警報にのみNEWを表示</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
@@ -9483,7 +9483,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>フィルターなしの場合、警告には受信後24時間、または開くまでNEWが表示されます。</value>
+    <value>フィルターなしの場合、航行警報には受信後24時間、または開くまでNEWが表示されます。</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -9503,7 +9503,7 @@
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>この時点以降に受信したすべての警告に、24時間、または開くまで、NEWを再表示します。</value>
+    <value>この時点以降に受信したすべての航行警報に、24時間、または開くまで、NEWを再表示します。</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
@@ -9515,7 +9515,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>これらの警告の提供元であるSECOMサービスとフィードに更新を問い合わせます</value>
+    <value>これらの航行警報の提供元であるSECOMサービスとフィードに更新を問い合わせます</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -9535,11 +9535,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0}は{1}から応答していません。表示中の警告はその時点で受信したものです。</value>
+    <value>{0}は{1}から応答していません。表示中の航行警報はその時点で受信したものです。</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0}が応答していません。表示中の警告は以前に受信したものです。</value>
+    <value>{0}が応答していません。表示中の航行警報は以前に受信したものです。</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -10467,7 +10467,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>水位地点、海潮流、警告、航路標識を追加します。</value>
+    <value>水位地点、海潮流、航行警報、航路標識を追加します。</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -10955,7 +10955,7 @@
     <comment>machine d2a8fac9</comment>
   </data>
   <data name="Settings_CycloneMustReviewInside" xml:space="preserve">
-    <value>「要確認」とする範囲</value>
+    <value>「確認必須」とする範囲</value>
     <comment>machine 433c6e18</comment>
   </data>
   <data name="Settings_CycloneRadiusFormat" xml:space="preserve">
@@ -10975,7 +10975,7 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>この風速以上の半径は「要確認」になります。これより弱い風速の半径と進路予報範囲は「確認」になります。</value>
+    <value>この風速以上の半径は「確認必須」になります。これより弱い風速の半径と進路予報範囲は「要チェック」になります。</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
@@ -11363,11 +11363,11 @@
     <comment>machine bbded2b3</comment>
   </data>
   <data name="Legend_ScopeInView" xml:space="preserve">
-    <value>表示範囲内</value>
+    <value>表示中</value>
     <comment>machine b77da98c</comment>
   </data>
   <data name="Legend_ScopeAllLoaded" xml:space="preserve">
-    <value>読み込み済みすべて</value>
+    <value>すべて</value>
     <comment>machine e7615eb4</comment>
   </data>
   <data name="Tooltip_LegendScopeInView" xml:space="preserve">
@@ -17570,7 +17570,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 43e4f1dd</comment>
   </data>
   <data name="Label_NavWarnings_ClearArea" xml:space="preserve">
-    <value>すべての区域の警告を表示</value>
+    <value>すべての区域の航行警報を表示</value>
     <comment>machine 8ebe4c4c</comment>
   </data>
   <data name="CrossSection_Title" xml:space="preserve">

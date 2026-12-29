@@ -353,7 +353,7 @@
     <comment>machine 477a1b5f</comment>
   </data>
   <data name="Library_AgeDays_other" xml:space="preserve">
-    <value>{0} 天</value>
+    <value>{0}天</value>
     <comment>machine af78beb0</comment>
   </data>
   <data name="Library_Field_LastDownload" xml:space="preserve">
@@ -365,15 +365,15 @@
     <comment>machine 03154105</comment>
   </data>
   <data name="Library_StatusLine_SyncedFormat" xml:space="preserve">
-    <value>已同步 {0:N0}/{1:N0} · {2}</value>
+    <value>已同步{0:N0}/{1:N0} · {2}</value>
     <comment>machine 66b7b6ea</comment>
   </data>
   <data name="Library_StatusLine_SyncFailedFormat" xml:space="preserve">
-    <value>已同步 {0:N0}/{1:N0} · {2:N0} 个失败</value>
+    <value>已同步{0:N0}/{1:N0} · {2:N0}个失败</value>
     <comment>machine 4c9dd03d</comment>
   </data>
   <data name="Library_StatusLine_SyncTooLargeFormat" xml:space="preserve">
-    <value>未同步：需要 {0}，超出下载限制，请减少所选内容</value>
+    <value>未同步：需要{0}，超出下载限制，请减少所选内容</value>
     <comment>machine d43eb7f8</comment>
   </data>
   <data name="Library_StatusLine_PathNotFound" xml:space="preserve">
@@ -393,7 +393,7 @@
     <comment>machine 1d8d3678</comment>
   </data>
   <data name="Library_StatusLine_CatalogueOfflineFormat" xml:space="preserve">
-    <value>离线 · 目录缓存于 {0}</value>
+    <value>离线 · 目录缓存于{0}</value>
     <comment>machine 66d8da31</comment>
   </data>
   <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
@@ -401,7 +401,7 @@
     <comment>machine bf5464c8</comment>
   </data>
   <data name="Library_StatusLine_Updates_other" xml:space="preserve">
-    <value>{0:N0} 个更新</value>
+    <value>{0:N0}个更新</value>
     <comment>machine 36f62e1d</comment>
   </data>
   <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
@@ -409,15 +409,15 @@
     <comment>machine 296fc70c</comment>
   </data>
   <data name="Library_StatusLine_SomeLocalFormat" xml:space="preserve">
-    <value>本地有 {0:N0}/{1:N0} 个</value>
+    <value>本地有{0:N0}/{1:N0}个</value>
     <comment>machine dda4de23</comment>
   </data>
   <data name="Library_StatusLine_AllLocalFormat" xml:space="preserve">
-    <value>全部 {0:N0} 个均在本地</value>
+    <value>全部{0:N0}个均在本地</value>
     <comment>machine a31dc16e</comment>
   </data>
   <data name="Library_StatusLine_LocalFormat" xml:space="preserve">
-    <value>本地有 {0:N0} 个</value>
+    <value>本地有{0:N0}个</value>
     <comment>machine ae0a9fdf</comment>
   </data>
   <data name="Library_Forecast_HoursFormat" xml:space="preserve">
@@ -425,15 +425,15 @@
     <comment>machine 2c6f70da</comment>
   </data>
   <data name="Library_Forecast_DaysFormat" xml:space="preserve">
-    <value>{0:N0} 天</value>
+    <value>{0:N0}天</value>
     <comment>machine 9a9f225e</comment>
   </data>
   <data name="Library_Forecast_LeftFormat" xml:space="preserve">
-    <value>剩余 {0}</value>
+    <value>剩余{0}</value>
     <comment>machine 7a07638d</comment>
   </data>
   <data name="Library_Forecast_EndedFormat" xml:space="preserve">
-    <value>已结束 {0}</value>
+    <value>已结束{0}</value>
     <comment>machine 4bd61277</comment>
   </data>
   <data name="Library_Tag_NewRun" xml:space="preserve">
@@ -457,11 +457,11 @@
     <comment>machine 309ec78f</comment>
   </data>
   <data name="Library_NewerRunOnlineFormat" xml:space="preserve">
-    <value>{0} 批次已上线</value>
+    <value>{0}批次已上线</value>
     <comment>machine 71d40935</comment>
   </data>
   <data name="Library_NewerRunNoneFormat" xml:space="preserve">
-    <value>截至 {0} 无</value>
+    <value>截至{0}无</value>
     <comment>machine 5412cc89</comment>
   </data>
   <data name="Library_Group_Forecast" xml:space="preserve">
@@ -469,11 +469,11 @@
     <comment>machine 75205de8</comment>
   </data>
   <data name="Library_StatusLine_ForecastOfflineFormat" xml:space="preserve">
-    <value>离线 · 缓存于 {0}</value>
+    <value>离线 · 缓存于{0}</value>
     <comment>machine e74f832d</comment>
   </data>
   <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
-    <value>磁盘上有 {0:N0} 个预报批次</value>
+    <value>磁盘上有{0:N0}个预报批次</value>
     <comment>machine 5a59c183</comment>
   </data>
   <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
@@ -481,11 +481,11 @@
     <comment>machine 2d5f61dd</comment>
   </data>
   <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
-    <value>{0:N0} 个模式有较新批次</value>
+    <value>{0:N0}个模式有较新批次</value>
     <comment>machine 1f268e5b</comment>
   </data>
   <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
-    <value>{0:N0} 个预报批次已过期</value>
+    <value>{0:N0}个预报批次已过期</value>
     <comment>machine a61208e5</comment>
   </data>
   <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
@@ -493,7 +493,7 @@
     <comment>machine 8da665d5</comment>
   </data>
   <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
-    <value>本地有 {1:N0}/{0:N0} 个预报批次</value>
+    <value>本地有{1:N0}/{0:N0}个预报批次</value>
     <comment>machine 8110ddf3</comment>
   </data>
   <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
@@ -501,7 +501,7 @@
     <comment>machine 4a9b301d</comment>
   </data>
   <data name="Library_FacetDetail_other" xml:space="preserve">
-    <value>{0:N0} 个数据集 · {1}</value>
+    <value>{0:N0}个数据集 · {1}</value>
     <comment>machine a8774fd5</comment>
   </data>
   <data name="Library_AddTitle" xml:space="preserve">
@@ -729,7 +729,7 @@
     <comment>machine 28757722</comment>
   </data>
   <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
-    <value>模型</value>
+    <value>预报模式</value>
     <comment>machine d17d2d78</comment>
   </data>
   <data name="Wizard_ForecastShapeTiles" xml:space="preserve">
@@ -737,7 +737,7 @@
     <comment>machine 4da22a36</comment>
   </data>
   <data name="Wizard_ForecastShapeRegional" xml:space="preserve">
-    <value>每个模型一个文件</value>
+    <value>每个模式一个文件</value>
     <comment>machine 626a786a</comment>
   </data>
   <data name="Wizard_ForecastShapeTilesHint" xml:space="preserve">
@@ -745,7 +745,7 @@
     <comment>machine 8e99c8e1</comment>
   </data>
   <data name="Wizard_ForecastShapeRegionalHint" xml:space="preserve">
-    <value>一个文件覆盖模型的整个水域</value>
+    <value>一个文件覆盖模式的整个水域</value>
     <comment>machine e518b073</comment>
   </data>
   <data name="Wizard_OverlapsFormat" xml:space="preserve">
@@ -769,11 +769,11 @@
     <comment>machine 5a62d4db</comment>
   </data>
   <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
-    <value>{0:N0}个模型 · 每个预报批次{1}</value>
+    <value>{0:N0}个模式 · 每个预报批次{1}</value>
     <comment>machine 0e42aa61</comment>
   </data>
   <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
-    <value>{0:N0}个模型 · 每轮预报批次{1}</value>
+    <value>{0:N0}个模式 · 每轮预报批次{1}</value>
     <comment>machine 9bc0f76a</comment>
   </data>
   <data name="Wizard_ForecastEndedFormat" xml:space="preserve">

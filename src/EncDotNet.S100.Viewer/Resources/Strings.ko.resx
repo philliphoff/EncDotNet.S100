@@ -2509,7 +2509,7 @@
     <comment>machine c58799c6</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>측심점 기준면에서 여유 간격 기준면까지의 높이가 해도에 없음</value>
+    <value>수심 기준면에서 통과 높이 기준면까지의 높이가 해도에 없음</value>
     <comment>machine 6dcd75fc</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
@@ -2517,7 +2517,7 @@
     <comment>machine 23a655e0</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>해도의 기준면 간 높이차에 따르면 여유 간격 기준면이 측심점 기준면보다 낮음</value>
+    <value>해도의 기준면 간 높이차에 따르면 통과 높이 기준면이 수심 기준면보다 낮음</value>
     <comment>machine 7c02312b</comment>
   </data>
   <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
@@ -6441,7 +6441,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>실시간으로 전환</value>
+    <value>실시간 전환</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -8275,7 +8275,7 @@
     <comment>machine 56dc0736</comment>
   </data>
   <data name="Findings_GroupMustReview" xml:space="preserve">
-    <value>필수 검토</value>
+    <value>검토 필수</value>
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
@@ -8759,7 +8759,7 @@
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
-    <value>확인</value>
+    <value>확인 필요</value>
     <comment>machine 9d60841e</comment>
   </data>
   <data name="Map_LegendInfo" xml:space="preserve">
@@ -9071,7 +9071,7 @@
     <comment>machine 0f52461d</comment>
   </data>
   <data name="Check_ToReview_other" xml:space="preserve">
-    <value>검토 필요 {0}건</value>
+    <value>검토 필수 {0}건</value>
     <comment>machine 17f7c04b</comment>
   </data>
   <data name="Check_ToCheck_other" xml:space="preserve">
@@ -9087,11 +9087,11 @@
     <comment>machine 6944c646</comment>
   </data>
   <data name="Check_AndMoreToReview_other" xml:space="preserve">
-    <value>{1} · 그 외 검토 필요 {0}건</value>
+    <value>{1} · 그 외 검토 필수 {0}건</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>육지, 간출, 위험물, 구역, 경고 점검함</value>
+    <value>육지, 간출, 위험물, 구역, 항행경보 점검함</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9379,31 +9379,31 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>경고 불러오는 중…</value>
+    <value>항행경보 불러오는 중…</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>표시 시각에 발효 중인 경고가 없습니다.</value>
+    <value>표시 시각에 발효 중인 항행경보가 없습니다.</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>현재 발효 중인 경고가 없습니다.</value>
+    <value>현재 발효 중인 항행경보가 없습니다.</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
-    <value>발효 중이 아닌 경고 {0}건 표시</value>
+    <value>발효 중이 아닌 항행경보 {0}건 표시</value>
     <comment>machine 6b22ccc9</comment>
   </data>
   <data name="Label_NavWarnings_ShowNotInForce" xml:space="preserve">
-    <value>발효 중이 아닌 경고 표시</value>
+    <value>발효 중이 아닌 항행경보 표시</value>
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>불러온 경고 없음</value>
+    <value>불러온 항행경보 없음</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>S-124 데이터셋을 열거나, 라이브러리에서 SECOM 서비스를 추가하여 S-124 경고를 수신하세요.</value>
+    <value>S-124 데이터셋을 열거나, 라이브러리에서 SECOM 서비스를 추가하여 S-124 항행경보를 수신하세요.</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -9411,15 +9411,15 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>이 데이터셋에 경고 없음</value>
+    <value>이 데이터셋에 항행경보 없음</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>불러온 S-124 데이터셋에 경고 파트가 없습니다.</value>
+    <value>불러온 S-124 데이터셋에 항행경보 파트가 없습니다.</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>검색과 일치하는 경고가 없습니다.</value>
+    <value>검색과 일치하는 항행경보가 없습니다.</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
@@ -9439,7 +9439,7 @@
     <comment>machine a253ff09</comment>
   </data>
   <data name="Tooltip_NavWarnings_New" xml:space="preserve">
-    <value>최근 24시간 이내에 수신되었고 아직 열지 않은 경고입니다. 카드를 열면 표시가 사라집니다.</value>
+    <value>최근 24시간 이내에 수신되었고 아직 열지 않은 항행경보입니다. 카드를 열면 표시가 사라집니다.</value>
     <comment>machine 7eac9dc4</comment>
   </data>
   <data name="NavWarnings_NewCount_other" xml:space="preserve">
@@ -9451,11 +9451,11 @@
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>신규로 표시할 경고를 선택하거나 최근 경고를 다시 신규로 표시합니다.</value>
+    <value>신규로 표시할 항행경보를 선택하거나 최근 항행경보를 다시 신규로 표시합니다.</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>다음 경고에만 신규 표시</value>
+    <value>다음 항행경보에만 신규 표시</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
@@ -9483,7 +9483,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>필터가 없으면 경고는 수신 후 24시간 동안 또는 열 때까지 신규로 표시됩니다.</value>
+    <value>필터가 없으면 항행경보는 수신 후 24시간 동안 또는 열 때까지 신규로 표시됩니다.</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -9499,15 +9499,15 @@
     <comment>machine 20d28271</comment>
   </data>
   <data name="Label_NavWarnings_MarkNew" xml:space="preserve">
-    <value>새 경고로 표시</value>
+    <value>새 항행경보로 표시</value>
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>선택한 시각 이후 수신한 모든 경고에 NEW를 다시 표시합니다. 24시간 동안 또는 열 때까지 유지됩니다.</value>
+    <value>선택한 시각 이후 수신한 모든 항행경보에 NEW를 다시 표시합니다. 24시간 동안 또는 열 때까지 유지됩니다.</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
-    <value>인계 후 새 경고 {0}건.</value>
+    <value>인계 후 새 항행경보 {0}건.</value>
     <comment>machine 46d7e9bf</comment>
   </data>
   <data name="Label_NavWarnings_Refresh" xml:space="preserve">
@@ -9515,7 +9515,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>이 경고를 제공한 SECOM 서비스와 피드에 업데이트를 요청합니다</value>
+    <value>이 항행경보를 제공한 SECOM 서비스와 피드에 업데이트를 요청합니다</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -9535,11 +9535,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0}이(가) {1} 이후 응답하지 않습니다. 그때 수신한 경고가 표시되고 있습니다.</value>
+    <value>{0}이(가) {1} 이후 응답하지 않습니다. 그때 수신한 항행경보가 표시되고 있습니다.</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0}이(가) 응답하지 않습니다. 이전에 수신한 경고가 표시되고 있습니다.</value>
+    <value>{0}이(가) 응답하지 않습니다. 이전에 수신한 항행경보가 표시되고 있습니다.</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -10467,7 +10467,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>수위 지점, 해·조류, 경고, 항로표지를 추가합니다.</value>
+    <value>수위 지점, 해·조류, 항행경보, 항로표지를 추가합니다.</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -10975,7 +10975,7 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>이 풍속 이상의 반경은 '검토 필수'입니다. 더 약한 풍속의 반경과 예상 진로 범위는 '확인'입니다.</value>
+    <value>이 풍속 이상의 반경은 '검토 필수'입니다. 더 약한 풍속의 반경과 예상 진로 범위는 '확인 필요'입니다.</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
@@ -17570,7 +17570,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 43e4f1dd</comment>
   </data>
   <data name="Label_NavWarnings_ClearArea" xml:space="preserve">
-    <value>모든 구역의 경고 표시</value>
+    <value>모든 구역의 항행경보 표시</value>
     <comment>machine 8ebe4c4c</comment>
   </data>
   <data name="CrossSection_Title" xml:space="preserve">
@@ -18290,11 +18290,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 588424f1</comment>
   </data>
   <data name="Sonar_Label_RequiredUkc" xml:space="preserve">
-    <value>필요 선저여유수심(m)</value>
+    <value>요구 선저여유수심(m)</value>
     <comment>machine 79c08089</comment>
   </data>
   <data name="Tooltip_Sonar_RequiredUkc" xml:space="preserve">
-    <value>전방의 여유 간격이 이 값보다 작으면 경보 발생</value>
+    <value>전방의 선저여유수심이 이 값보다 작으면 경보 발생</value>
     <comment>machine 47b41db9</comment>
   </data>
   <data name="Sonar_Label_Aft" xml:space="preserve">

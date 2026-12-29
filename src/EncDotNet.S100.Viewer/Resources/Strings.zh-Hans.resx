@@ -1033,11 +1033,11 @@
     <comment>machine 7cdc804e</comment>
   </data>
   <data name="Pick_Warning_EndedNotInBulletinFormat" xml:space="preserve">
-    <value>已取消：未列入现行有效警告通报{0}</value>
+    <value>已取消：未列入生效中警告通报{0}</value>
     <comment>machine 270285f9</comment>
   </data>
   <data name="Pick_Warning_EndedReplacedFormat" xml:space="preserve">
-    <value>已被现行有效警告通报{0}取代</value>
+    <value>已被生效中警告通报{0}取代</value>
     <comment>machine 54382eb6</comment>
   </data>
   <data name="Pick_Warning_EndedCancelledByFormat" xml:space="preserve">
@@ -2509,7 +2509,7 @@
     <comment>machine c58799c6</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>海图未给出富余量基准面在深度基准面以上的高度</value>
+    <value>海图未给出净空高度基准面在深度基准面以上的高度</value>
     <comment>machine 6dcd75fc</comment>
   </data>
   <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
@@ -2517,7 +2517,7 @@
     <comment>machine 23a655e0</comment>
   </data>
   <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>按海图给出的基准面间距，富余量基准面低于深度基准面</value>
+    <value>按海图给出的基准面间距，净空高度基准面低于深度基准面</value>
     <comment>machine 7c02312b</comment>
   </data>
   <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
@@ -3753,7 +3753,7 @@
     <comment>machine 39067a34</comment>
   </data>
   <data name="TrafficAlert_AnnounceSeveral_other" xml:space="preserve">
-    <value>{0}个新的可能近距离会遇。最早:{1},{2},{3}。</value>
+    <value>{0}个新的可能近距离会遇。最早：{1}，{2}，{3}。</value>
     <comment>machine f3271caf</comment>
   </data>
   <data name="Traffic_Label" xml:space="preserve">
@@ -3761,7 +3761,7 @@
     <comment>machine 20463940</comment>
   </data>
   <data name="Traffic_AccessibleNameFormat" xml:space="preserve">
-    <value>交通:{0}</value>
+    <value>交通：{0}</value>
     <comment>machine 461dc9d9</comment>
   </data>
   <data name="Traffic_CloseApproaches_other" xml:space="preserve">
@@ -3781,7 +3781,7 @@
     <comment>machine 14b1a716</comment>
   </data>
   <data name="Traffic_NotWatchingFormat" xml:space="preserve">
-    <value>未在监视:{0}</value>
+    <value>未在监视：{0}</value>
     <comment>machine 26cfaeef</comment>
   </data>
   <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
@@ -3809,7 +3809,7 @@
     <comment>machine b57b6212</comment>
   </data>
   <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
-    <value>近距离会遇以本船为基准测算,而本船已关闭。本船船位是模拟的。</value>
+    <value>近距离会遇以本船为基准测算，而本船已关闭。本船船位是模拟的。</value>
     <comment>machine 09dde04e</comment>
   </data>
   <data name="Tooltip_Traffic_NoInput" xml:space="preserve">
@@ -3861,7 +3861,7 @@
     <comment>machine 494ca78f</comment>
   </data>
   <data name="Settings_CloseApproach_PresetTooltipFormat" xml:space="preserve">
-    <value>未来{1:0.##} min内,距离{0:0.##} NM以内</value>
+    <value>未来{1:0.##} min内，距离{0:0.##} NM以内</value>
     <comment>machine 19e58276</comment>
   </data>
   <data name="Settings_CloseApproach_Distance" xml:space="preserve">
@@ -3873,7 +3873,7 @@
     <comment>machine b8ba3534</comment>
   </data>
   <data name="Settings_CloseApproach_DistanceName" xml:space="preserve">
-    <value>预测通过距离小于,海里</value>
+    <value>预测通过距离小于，海里</value>
     <comment>machine 134013be</comment>
   </data>
   <data name="Settings_CloseApproach_Time" xml:space="preserve">
@@ -3885,7 +3885,7 @@
     <comment>machine 1f6fa6f6</comment>
   </data>
   <data name="Settings_CloseApproach_TimeName" xml:space="preserve">
-    <value>未来,分钟</value>
+    <value>未来，分钟</value>
     <comment>machine c1ebb645</comment>
   </data>
   <data name="Settings_CloseApproach_NumberTooltip" xml:space="preserve">
@@ -4585,15 +4585,15 @@
     <comment>machine 1310e2f7</comment>
   </data>
   <data name="Vessels_Mute_HalfHour" xml:space="preserve">
-    <value>30 分钟</value>
+    <value>30分钟</value>
     <comment>machine f01a042b</comment>
   </data>
   <data name="Vessels_Mute_Hour" xml:space="preserve">
-    <value>1 小时</value>
+    <value>1小时</value>
     <comment>machine f8b8883f</comment>
   </data>
   <data name="Vessels_Mute_TwoHours" xml:space="preserve">
-    <value>2 小时</value>
+    <value>2小时</value>
     <comment>machine 9808e0ec</comment>
   </data>
   <data name="Vessels_Unmute" xml:space="preserve">
@@ -4729,7 +4729,7 @@
     <comment>machine d5261b17</comment>
   </data>
   <data name="OwnShip_PlacedUndo" xml:space="preserve">
-    <value>撤消</value>
+    <value>撤销</value>
     <comment>machine a8283ade</comment>
   </data>
   <data name="Label_OwnShipButton" xml:space="preserve">
@@ -5381,7 +5381,7 @@
     <comment>machine 083e2126</comment>
   </data>
   <data name="Library_LocationHits_other" xml:space="preserve">
-    <value>{0:N0} 个数据集覆盖此点</value>
+    <value>{0:N0}个数据集覆盖此点</value>
     <comment>machine c7d8b980</comment>
   </data>
   <data name="Library_LocationIndexFormat" xml:space="preserve">
@@ -5393,7 +5393,7 @@
     <comment>machine 868d1670</comment>
   </data>
   <data name="Library_BulkToDownloadFormat" xml:space="preserve">
-    <value>{0:N0} 个待下载 · {1}</value>
+    <value>{0:N0}个待下载 · {1}</value>
     <comment>machine ce9c68dd</comment>
   </data>
   <data name="Library_BulkNothing" xml:space="preserve">
@@ -5401,7 +5401,7 @@
     <comment>machine 05acc99f</comment>
   </data>
   <data name="Library_BulkListed_other" xml:space="preserve">
-    <value>已列出 {0:N0} 个数据集</value>
+    <value>已列出{0:N0}个数据集</value>
     <comment>machine 5b8de0f6</comment>
   </data>
   <data name="Library_BulkScopeFiltered" xml:space="preserve">
@@ -5413,11 +5413,11 @@
     <comment>machine f7c77eda</comment>
   </data>
   <data name="Library_BulkAlreadyLocalFormat" xml:space="preserve">
-    <value>{0} · {1:N0} 个已在本地</value>
+    <value>{0} · {1:N0}个已在本地</value>
     <comment>machine 62025e9b</comment>
   </data>
   <data name="Library_BulkDownloadingFormat" xml:space="preserve">
-    <value>正在下载第 {0:N0} 个，共 {1:N0} 个 · {2:P0}</value>
+    <value>正在下载第{0:N0}个，共{1:N0}个 · {2:P0}</value>
     <comment>machine 269a21b4</comment>
   </data>
   <data name="Library_BulkOnPan" xml:space="preserve">
@@ -5461,11 +5461,11 @@
     <comment>machine 4027be53</comment>
   </data>
   <data name="Library_PackagePublishedFormat" xml:space="preserve">
-    <value>{0} · 发布于 {1}</value>
+    <value>{0} · 发布于{1}</value>
     <comment>machine 6d15384c</comment>
   </data>
   <data name="Library_PackageGroup_other" xml:space="preserve">
-    <value>{0:N0} 个数据集 · 发布于 {1}</value>
+    <value>{0:N0}个数据集 · 发布于{1}</value>
     <comment>machine 8daac19e</comment>
   </data>
   <data name="Toast_LibraryUnpackedTitle" xml:space="preserve">
@@ -5473,11 +5473,11 @@
     <comment>machine 0f01c9bc</comment>
   </data>
   <data name="Toast_LibraryUnpacked_other" xml:space="preserve">
-    <value>数据包已解包为 {0:N0} 个数据集。</value>
+    <value>数据包已解包为{0:N0}个数据集。</value>
     <comment>machine 054d363a</comment>
   </data>
   <data name="Toast_LibraryUnpackedMany_other" xml:space="preserve">
-    <value>已解包 {1:N0} 个数据包，共 {0:N0} 个数据集。</value>
+    <value>已解包{1:N0}个数据包，共{0:N0}个数据集。</value>
     <comment>machine cb3bf283</comment>
   </data>
   <data name="Library_Field_Datasets" xml:space="preserve">
@@ -6401,7 +6401,7 @@
     <comment>machine 2c6f70da</comment>
   </data>
   <data name="TimelinePanel_DaysFormat" xml:space="preserve">
-    <value>{0:N0} 天</value>
+    <value>{0:N0}天</value>
     <comment>machine 9a9f225e</comment>
   </data>
   <data name="TimelinePanel_MinutesFormat" xml:space="preserve">
@@ -6461,7 +6461,7 @@
     <comment>machine 4d727da9</comment>
   </data>
   <data name="TimelinePanel_DaysHoursFormat" xml:space="preserve">
-    <value>{0:N0} 天 {1:N0} h</value>
+    <value>{0:N0}天{1:N0} h</value>
     <comment>machine 8d1ff1f5</comment>
   </data>
   <data name="TimelinePanel_EveryForecastEndedFormat" xml:space="preserve">
@@ -6497,11 +6497,11 @@
     <comment>machine ea5257be</comment>
   </data>
   <data name="TimelinePanel_WeeksFormat" xml:space="preserve">
-    <value>{0:N0} 周</value>
+    <value>{0:N0}周</value>
     <comment>machine e7f22d69</comment>
   </data>
   <data name="TimelinePanel_MonthsFormat" xml:space="preserve">
-    <value>{0:N0} 个月</value>
+    <value>{0:N0}个月</value>
     <comment>machine 41a75f9c</comment>
   </data>
   <data name="TimelinePanel_StepByTime" xml:space="preserve">
@@ -6525,7 +6525,7 @@
     <comment>machine 56a627fb</comment>
   </data>
   <data name="TimelinePanel_Step1Day" xml:space="preserve">
-    <value>1 天</value>
+    <value>1天</value>
     <comment>machine fa665d95</comment>
   </data>
   <data name="TimelinePanel_StepSampleOf" xml:space="preserve">
@@ -8275,11 +8275,11 @@
     <comment>machine 56dc0736</comment>
   </data>
   <data name="Findings_GroupMustReview" xml:space="preserve">
-    <value>必须查看</value>
+    <value>必须复核</value>
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
-    <value>检查</value>
+    <value>待检查</value>
     <comment>machine 2c12824b</comment>
   </data>
   <data name="Findings_GroupInfo" xml:space="preserve">
@@ -8755,11 +8755,11 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>必须查看</value>
+    <value>必须复核</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
-    <value>请检查</value>
+    <value>待检查</value>
     <comment>machine 9d60841e</comment>
   </data>
   <data name="Map_LegendInfo" xml:space="preserve">
@@ -9071,7 +9071,7 @@
     <comment>machine 0f52461d</comment>
   </data>
   <data name="Check_ToReview_other" xml:space="preserve">
-    <value>{0}项须审查</value>
+    <value>{0}项必须复核</value>
     <comment>machine 17f7c04b</comment>
   </data>
   <data name="Check_ToCheck_other" xml:space="preserve">
@@ -9087,11 +9087,11 @@
     <comment>machine 6944c646</comment>
   </data>
   <data name="Check_AndMoreToReview_other" xml:space="preserve">
-    <value>{1} · 另有{0}项须审查</value>
+    <value>{1} · 另有{0}项必须复核</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>已检查陆地、干出、危险物、区域和警告</value>
+    <value>已检查陆地、干出、危险物、区域和航行警告</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9195,11 +9195,11 @@
     <comment>machine 55d2898f</comment>
   </data>
   <data name="Findings_MergedStretches_other" xml:space="preserve">
-    <value>{0} 段</value>
+    <value>{0}段</value>
     <comment>machine 31ea855c</comment>
   </data>
   <data name="Findings_MergedPlaces_other" xml:space="preserve">
-    <value>{0} 处</value>
+    <value>{0}处</value>
     <comment>machine 6ba81aa2</comment>
   </data>
   <data name="Tooltip_FindingMerged" xml:space="preserve">
@@ -9263,11 +9263,11 @@
     <comment>machine d30728cd</comment>
   </data>
   <data name="NavWarnings_InForce_other" xml:space="preserve">
-    <value>{0} 条生效中</value>
+    <value>{0}条生效中</value>
     <comment>machine 87829f4c</comment>
   </data>
   <data name="NavWarnings_TextOnly_other" xml:space="preserve">
-    <value>{0} 条仅文本</value>
+    <value>{0}条仅文本</value>
     <comment>machine a1106d0c</comment>
   </data>
   <data name="Label_NavWarnings_TextOnly" xml:space="preserve">
@@ -10467,7 +10467,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>添加水位站、水流、警告和助航标志。</value>
+    <value>添加水位站、水流、航行警告和助航标志。</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -10975,15 +10975,15 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>达到或高于此风速的风圈为“必须复核”。风速较低的风圈和预报锥区为“检查”。</value>
+    <value>达到或高于此风速的风圈为“必须复核”。风速较低的风圈和预报锥区为“待检查”。</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
-    <value>{0}内：必须复核。{1}：检查。</value>
+    <value>{0}内：必须复核。{1}：待检查。</value>
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
-    <value>所有半径和预报锥区：检查。</value>
+    <value>所有半径和预报锥区：待检查。</value>
     <comment>machine f004540f</comment>
   </data>
   <data name="Settings_CycloneOneRadiusFormat" xml:space="preserve">
@@ -11976,7 +11976,7 @@
     <comment>machine b0921583</comment>
   </data>
   <data name="Status_DepthBasisPopup_PredictedRow_other" xml:space="preserve">
-    <value>预测 · {0} 个NOAA潮汐站 · {1}</value>
+    <value>预测 · {0}个NOAA潮汐站 · {1}</value>
     <comment>machine 636d0da6</comment>
   </data>
   <data name="Status_DepthBasisPopup_PredictedMoreFormat" xml:space="preserve">
@@ -12060,7 +12060,7 @@
     <comment>machine be71c562</comment>
   </data>
   <data name="Tides_Card_NowAtFormat" xml:space="preserve">
-    <value>{0} 的预测</value>
+    <value>{0}的预测</value>
     <comment>machine 65b171d8</comment>
   </data>
   <data name="Tides_Currents_Slack" xml:space="preserve">
@@ -20298,11 +20298,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 5da22fe4</comment>
   </data>
   <data name="FleetSources_CountFleets_other" xml:space="preserve">
-    <value>{0} 个船队</value>
+    <value>{0}个船队</value>
     <comment>machine f4600631</comment>
   </data>
   <data name="FleetSources_CountVessels_other" xml:space="preserve">
-    <value>{0} 艘船舶</value>
+    <value>{0}艘船舶</value>
     <comment>machine 3035b080</comment>
   </data>
   <data name="FleetSources_State_Error" xml:space="preserve">
