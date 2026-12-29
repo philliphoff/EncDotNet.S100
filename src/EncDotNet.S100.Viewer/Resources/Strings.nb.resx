@@ -4537,7 +4537,7 @@
     <comment>machine 4cd66cd9</comment>
   </data>
   <data name="Vessels_Filter_CloseFormat" xml:space="preserve">
-    <value>Nærpassering {0}</value>
+    <value>Nær {0}</value>
     <comment>machine 59546c79</comment>
   </data>
   <data name="Vessels_Filter_CountUnknown" xml:space="preserve">
@@ -5917,7 +5917,7 @@
     <comment>machine 0e570ca6</comment>
   </data>
   <data name="Wizard_StepInclude" xml:space="preserve">
-    <value>Hva som skal tas med</value>
+    <value>Velg innhold</value>
     <comment>machine e53ffc0d</comment>
   </data>
   <data name="Wizard_StepAddTo" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Gå til direkte</value>
+    <value>Til direkte</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -6705,7 +6705,7 @@
     <comment>machine 6b74890f</comment>
   </data>
   <data name="TimelinePanel_AgoFormat" xml:space="preserve">
-    <value>for {0} siden</value>
+    <value>{0} siden</value>
     <comment>machine cace2682</comment>
   </data>
   <data name="TimelinePanel_HoursMinutesFormat" xml:space="preserve">
@@ -8372,7 +8372,7 @@
     <comment>machine ce74f23a</comment>
   </data>
   <data name="Routes_PassagePrompt" xml:space="preserve">
-    <value>Legg til dypgående og fart for å kontrollere klaring</value>
+    <value>Angi dypgående og fart for klaring</value>
     <comment>machine badaf150</comment>
   </data>
   <data name="Routes_DraftSquatFormat" xml:space="preserve">
@@ -9052,7 +9052,7 @@
     <comment>machine 139f0f0e</comment>
   </data>
   <data name="Check_LegendMeets" xml:space="preserve">
-    <value>Oppfyller innstillingene dine</value>
+    <value>Oppfyller innstillingene</value>
     <comment>machine 177e2d04</comment>
   </data>
   <data name="Check_LegendTight" xml:space="preserve">
@@ -14117,7 +14117,7 @@
     <comment>machine a52ace42</comment>
   </data>
   <data name="Catalogues_Pill_Loaded" xml:space="preserve">
-    <value>Lastet inn</value>
+    <value>Lastet</value>
     <comment>machine d01476df</comment>
   </data>
   <data name="Catalogues_Pill_Changed" xml:space="preserve">
@@ -16592,7 +16592,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine dacca3cb</comment>
   </data>
   <data name="Watch_Tab_Anchored" xml:space="preserve">
-    <value>Til ankers</value>
+    <value>Ankret</value>
     <comment>machine 61d3700b</comment>
   </data>
   <data name="Watch_Tab_Areas" xml:space="preserve">
