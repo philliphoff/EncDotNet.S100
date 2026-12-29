@@ -1,0 +1,575 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Pane_Datasets" xml:space="preserve">
+    <value>DATAMÄNGDER</value>
+    <comment>machine 0595cd3f</comment>
+  </data>
+  <data name="Tooltip_ZoomIn" xml:space="preserve">
+    <value>Zooma in</value>
+    <comment>machine 5a982cf9</comment>
+  </data>
+  <data name="Pane_ExchangeSetField_Producer" xml:space="preserve">
+    <value>Producent</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Pane_Validation_Severity_Warning" xml:space="preserve">
+    <value>Varning</value>
+    <comment>machine e981ddae</comment>
+  </data>
+  <data name="Feedback_DataDescription" xml:space="preserve">
+    <value>Rapporten innehåller de tekniska uppgifterna nedan, programmets senaste loggmeddelanden samt din skärmbild och feedback om du lägger till dem. Inget filinnehåll samlas in, och din hemmapp visas som ~ i sökvägar. Expandera ”Visa data som skickas” om du vill granska allt först.</value>
+    <comment>machine 2e5042da</comment>
+  </data>
+  <data name="Logs_Clear" xml:space="preserve">
+    <value>Rensa</value>
+    <comment>machine 83b12c22</comment>
+  </data>
+  <data name="LogArea_Commands" xml:space="preserve">
+    <value>Kommandon</value>
+    <comment>machine b269dc4e</comment>
+  </data>
+  <data name="Pick_Warning_ValidUntilCancelled" xml:space="preserve">
+    <value>Tills den upphävs</value>
+    <comment>machine 2e27e5cb</comment>
+  </data>
+  <data name="Pick_DrawnAs_PartNameFormat" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>machine 3f4f403e</comment>
+  </data>
+  <data name="Pick_Depth_CompactAdjusted" xml:space="preserve">
+    <value>Justerat</value>
+    <comment>machine 2e7f856c</comment>
+  </data>
+  <data name="Pick_EggCode_HoverHint" xml:space="preserve">
+    <value>Håll pekaren över ett värde i ägget för att se vad det betyder.</value>
+    <comment>machine 914da124</comment>
+  </data>
+  <data name="Settings_SafetyContour" xml:space="preserve">
+    <value>Säkerhetskontur</value>
+    <comment>machine fc3902d4</comment>
+  </data>
+  <data name="Tooltip_TileMetatileEnabled" xml:space="preserve">
+    <value>Rastrera intilliggande rutor som inte finns i cachen tillsammans och dela sedan upp dem i vanliga cacheposter. Den här experimentella optimeringen är avstängd som standard tills mätningar med verkliga data visar en konsekvent förbättring.</value>
+    <comment>machine 21e5f4f9</comment>
+  </data>
+  <data name="Settings_ResetAll_ConfirmTitle" xml:space="preserve">
+    <value>Återställa alla inställningar?</value>
+    <comment>machine 868285dc</comment>
+  </data>
+  <data name="Palette_Dusk" xml:space="preserve">
+    <value>Skymning</value>
+    <comment>machine abd7160c</comment>
+  </data>
+  <data name="ProtectedData_ExpiringFormat" xml:space="preserve">
+    <value>Permitet från {0} går ut {1}. Data som ges ut därefter kräver ett förnyat permit.</value>
+    <comment>machine 23e2723f</comment>
+  </data>
+  <data name="PositionLegend_ShownFormat" xml:space="preserve">
+    <value>visas i {0}</value>
+    <comment>machine 5bc8fbfb</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_WhereHeader" xml:space="preserve">
+    <value>Där vattenstånd tillämpas</value>
+    <comment>machine 8f9ad823</comment>
+  </data>
+  <data name="Measure_Distance" xml:space="preserve">
+    <value>Distans</value>
+    <comment>machine b7bdf7a2</comment>
+  </data>
+  <data name="Menu_RouteEditMode" xml:space="preserve">
+    <value>Ruttredigeringsläge</value>
+    <comment>machine d1a89258</comment>
+  </data>
+  <data name="RangeBearing_ValueName" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>machine 10866a9d</comment>
+  </data>
+  <data name="Label_ZoomToRoute" xml:space="preserve">
+    <value>Zooma till rutten</value>
+    <comment>machine 58d30d05</comment>
+  </data>
+  <data name="Tooltip_DisplayMode_StageOfDevelopment" xml:space="preserve">
+    <value>Visa havsis efter utvecklingsstadium (färgskala för tjocklek/ålder enligt WMO:s äggkod).</value>
+    <comment>machine 93071d4b</comment>
+  </data>
+  <data name="Toast_McpPortConflictTitle" xml:space="preserve">
+    <value>MCP-serverns port är inte tillgänglig</value>
+    <comment>machine 4b34d883</comment>
+  </data>
+  <data name="TrafficAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0} har slutat rapportera</value>
+    <comment>machine c1015bf1</comment>
+  </data>
+  <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
+    <value>eget fartyg avstängt</value>
+    <comment>machine ab92f9f7</comment>
+  </data>
+  <data name="Vessels_Empty_DisabledTitle" xml:space="preserve">
+    <value>AIS-mål har inte lagts till</value>
+    <comment>machine 7b80f12b</comment>
+  </data>
+  <data name="Vessels_State_Moving" xml:space="preserve">
+    <value>Under gång</value>
+    <comment>machine 488f4603</comment>
+  </data>
+  <data name="Vessels_InUnderAMinute" xml:space="preserve">
+    <value>om mindre än 1 min</value>
+    <comment>machine 7a24b555</comment>
+  </data>
+  <data name="Vessels_Sort" xml:space="preserve">
+    <value>Sortera</value>
+    <comment>machine bec69036</comment>
+  </data>
+  <data name="Vessels_Label_Time" xml:space="preserve">
+    <value>Tid</value>
+    <comment>machine 33b93476</comment>
+  </data>
+  <data name="Vessels_Display_ChoiceNameFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>machine fb62fe2a</comment>
+  </data>
+  <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
+    <value>Följ den aktiva rutten med spårstyrning.</value>
+    <comment>machine a66076e8</comment>
+  </data>
+  <data name="About_Time_JustNow" xml:space="preserve">
+    <value>just nu</value>
+    <comment>machine 7ddb44d8</comment>
+  </data>
+  <data name="Library_NotForNavigation" xml:space="preserve">
+    <value>Får ej användas för navigation</value>
+    <comment>machine e15b6bda</comment>
+  </data>
+  <data name="Library_SharedFeedDescription" xml:space="preserve">
+    <value>Använd datamängder från en annan dator. Kör detta på den datorn:</value>
+    <comment>machine fbfd3631</comment>
+  </data>
+  <data name="Library_Tag_Unpacked" xml:space="preserve">
+    <value>Uppackat</value>
+    <comment>machine 5eaae020</comment>
+  </data>
+  <data name="Label_PreviousStep" xml:space="preserve">
+    <value>Föregående steg</value>
+    <comment>machine 318c1da8</comment>
+  </data>
+  <data name="Wizard_TryAgain" xml:space="preserve">
+    <value>Försök igen</value>
+    <comment>machine d8b8392e</comment>
+  </data>
+  <data name="Library_DirectoryNoSources" xml:space="preserve">
+    <value>Inget har lagts till än.</value>
+    <comment>machine bc70d11a</comment>
+  </data>
+  <data name="Library_Reachability_Checking" xml:space="preserve">
+    <value>Kontrollerar…</value>
+    <comment>machine ec963ffc</comment>
+  </data>
+  <data name="Manifest_NotFound" xml:space="preserve">
+    <value>Hittades inte</value>
+    <comment>machine e3ebaa16</comment>
+  </data>
+  <data name="Library_Forecast_Tiles_other" xml:space="preserve">
+    <value>{0:N0} rutor</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="Library_Forecast_Tiles_one" xml:space="preserve">
+    <value>{0:N0} ruta</value>
+    <comment>machine 0cd1cc74</comment>
+  </data>
+  <data name="TimelinePanel_StepByTime" xml:space="preserve">
+    <value>EFTER TID</value>
+    <comment>machine 80fcd0a3</comment>
+  </data>
+  <data name="TimelinePanel_LaneTiles_other" xml:space="preserve">
+    <value>{0} rutor</value>
+    <comment>machine 28d83626</comment>
+  </data>
+  <data name="TimelinePanel_LaneTiles_one" xml:space="preserve">
+    <value>{0} ruta</value>
+    <comment>machine 138e3070</comment>
+  </data>
+  <data name="TimelinePanel_ProductS412" xml:space="preserve">
+    <value>Vädervarningar</value>
+    <comment>machine 0797463b</comment>
+  </data>
+  <data name="ChartReference_OpenPage" xml:space="preserve">
+    <value>Öppna som sida</value>
+    <comment>machine 4027bd85</comment>
+  </data>
+  <data name="Keys_Tab_Identities" xml:space="preserve">
+    <value>Identiteter</value>
+    <comment>machine 8d4d8fef</comment>
+  </data>
+  <data name="Keys_UnknownIssuer" xml:space="preserve">
+    <value>en okänd utfärdare</value>
+    <comment>machine 8ea24e1d</comment>
+  </data>
+  <data name="Keys_Import_FileMissing" xml:space="preserve">
+    <value>Filen finns inte längre kvar. Välj den igen.</value>
+    <comment>machine 123a2848</comment>
+  </data>
+  <data name="Keys_AddAuthority_Name" xml:space="preserve">
+    <value>Namn</value>
+    <comment>machine dcd1d522</comment>
+  </data>
+  <data name="Secom_State_Readable" xml:space="preserve">
+    <value>Läsbar</value>
+    <comment>machine bf56ee2f</comment>
+  </data>
+  <data name="Secom_Details_SettingFormat" xml:space="preserve">
+    <value>identitet: {0}</value>
+    <comment>machine 13af5ed7</comment>
+  </data>
+  <data name="Routes_PassageViewTime" xml:space="preserve">
+    <value>Visad tid</value>
+    <comment>machine 37f3215c</comment>
+  </data>
+  <data name="Routes_DetailEtasStopFormat" xml:space="preserve">
+    <value>{0} WP · {1:0.0} NM · ETA slutar vid ruttben {2} → {3}: fart saknas</value>
+    <comment>machine bdedb53a</comment>
+  </data>
+  <data name="RouteCheck_LengthFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>machine 6e1738c5</comment>
+  </data>
+  <data name="RouteCheck_Separator" xml:space="preserve">
+    <value> · </value>
+    <comment>machine 588da410</comment>
+  </data>
+  <data name="Findings_WarningCancelledFormat" xml:space="preserve">
+    <value>Navigationsvarning {0} upphävd</value>
+    <comment>machine 731c330c</comment>
+  </data>
+  <data name="Map_LegendCorridor" xml:space="preserve">
+    <value>Ruttkorridor</value>
+    <comment>machine 02f94807</comment>
+  </data>
+  <data name="Clearance_TideDatumMismatch" xml:space="preserve">
+    <value>S-104 har annan referensnivå · vattenstånd ej tillämpat</value>
+    <comment>machine 1549f772</comment>
+  </data>
+  <data name="Check_ToCheck_other" xml:space="preserve">
+    <value>{0} att kontrollera</value>
+    <comment>machine a410c1dc</comment>
+  </data>
+  <data name="Check_ToCheck_one" xml:space="preserve">
+    <value>{0} att kontrollera</value>
+    <comment>machine a410c1dc</comment>
+  </data>
+  <data name="Tooltip_DepartureBand" xml:space="preserve">
+    <value>Dra, eller tryck på vänster- eller högerpil, för att ställa in avgången. Gröna avgångar uppfyller dina inställningar, röda gör det inte och skrafferade ankommer efter att S-104-data har tagit slut.</value>
+    <comment>machine 6e1edc27</comment>
+  </data>
+  <data name="NavWarnings_UntilCancelled" xml:space="preserve">
+    <value>tills den upphävs</value>
+    <comment>machine 2a584388</comment>
+  </data>
+  <data name="NavWarnings_SourceStaleFormat" xml:space="preserve">
+    <value>{0} · {1}, föråldrade</value>
+    <comment>machine 6e9d3f9e</comment>
+  </data>
+  <data name="Copy_KeepsInfo" xml:space="preserve">
+    <value>Namn, författare, beskrivning, hamnar och giltighet → ruttinfo</value>
+    <comment>machine b7bbb201</comment>
+  </data>
+  <data name="ExportDialog_IncludeCheckSettings" xml:space="preserve">
+    <value>Ta även med mina kontrollinställningar</value>
+    <comment>machine e264c3bd</comment>
+  </data>
+  <data name="RouteTraffic_NotOnRoute" xml:space="preserve">
+    <value>Eget fartyg är inte på den här rutten.</value>
+    <comment>machine 3485a790</comment>
+  </data>
+  <data name="Findings_OpenInWarnings" xml:space="preserve">
+    <value>Öppna i Navigationsvarningar</value>
+    <comment>machine 05a13601</comment>
+  </data>
+  <data name="Tooltip_EcdisPanel_Weather_ForecastTimes" xml:space="preserve">
+    <value>Visa tid och intensitet vid prognospunkterna för varje tropisk cyklon. På som standard.</value>
+    <comment>machine 7349ae48</comment>
+  </data>
+  <data name="Library_UnpinRun" xml:space="preserve">
+    <value>Lossa den här prognoskörningen</value>
+    <comment>machine ee4b6ca6</comment>
+  </data>
+  <data name="DisplayCombination_DefaultNameFormat" xml:space="preserve">
+    <value>Min vy {0}</value>
+    <comment>machine ee163f14</comment>
+  </data>
+  <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
+    <value>Enligt sjökortet · {0} justeras inte</value>
+    <comment>machine b3238944</comment>
+  </data>
+  <data name="Findings_WindNoun" xml:space="preserve">
+    <value>Vind</value>
+    <comment>machine d151346f</comment>
+  </data>
+  <data name="Findings_CycloneRadiusFormat" xml:space="preserve">
+    <value>Inom {0} kt-radien</value>
+    <comment>machine cbab2576</comment>
+  </data>
+  <data name="Aml_Row_NotDrawnIconToolTip" xml:space="preserve">
+    <value>Igenkänd, ritas inte. Ögat visar eller döljer täckningens kontur.</value>
+    <comment>machine f25b80ac</comment>
+  </data>
+  <data name="Legend_ProductAml" xml:space="preserve">
+    <value>Additional Military Layers</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Pick_Depth_PredictedSourceFormat" xml:space="preserve">
+    <value>Beräknat · {0}</value>
+    <comment>machine 4f05ff4d</comment>
+  </data>
+  <data name="Tides_Trend_Turning" xml:space="preserve">
+    <value>vänder</value>
+    <comment>machine 2ab62cfe</comment>
+  </data>
+  <data name="Tides_Card_HeightDifferenceFormat" xml:space="preserve">
+    <value>höjd {0:+0.00;−0.00;0.00} m</value>
+    <comment>machine dd612f50</comment>
+  </data>
+  <data name="Status_DepthBasis_PredictedFormat" xml:space="preserve">
+    <value>+ vattenstånd {0} · beräknat</value>
+    <comment>machine d601e371</comment>
+  </data>
+  <data name="Tides_Currents_KnotsFormat" xml:space="preserve">
+    <value>{0:0.0} kn</value>
+    <comment>machine be0a12eb</comment>
+  </data>
+  <data name="LiveFeed_UnknownFormat" xml:space="preserve">
+    <value>Den här versionen av SoundCharts har inte dataflödet {0}.</value>
+    <comment>machine 49093a35</comment>
+  </data>
+  <data name="AisInputs_ShowFolderTooltip" xml:space="preserve">
+    <value>Öppna tilläggsmappen</value>
+    <comment>machine f2e82d5b</comment>
+  </data>
+  <data name="AisInputs_State_Receiving" xml:space="preserve">
+    <value>Tar emot</value>
+    <comment>machine fa816286</comment>
+  </data>
+  <data name="AisInputDialog_TestStop" xml:space="preserve">
+    <value>Stoppa testet</value>
+    <comment>machine baf8fb00</comment>
+  </data>
+  <data name="ChartReference_LoadingTitle" xml:space="preserve">
+    <value>Läser katalogerna…</value>
+    <comment>machine b9f9fd47</comment>
+  </data>
+  <data name="ChartReference_Condition_Off" xml:space="preserve">
+    <value>{0} är av</value>
+    <comment>machine b555a106</comment>
+  </data>
+  <data name="Reference_Kind_AreaFill" xml:space="preserve">
+    <value>Ytfyllning</value>
+    <comment>machine a5ad5e24</comment>
+  </data>
+  <data name="Reference_NewIn" xml:space="preserve">
+    <value>Nytt i {0}</value>
+    <comment>machine 029e2a75</comment>
+  </data>
+  <data name="Reference_TermDescription" xml:space="preserve">
+    <value>{0}, {1}: {2}</value>
+    <comment>machine dad6f9cd</comment>
+  </data>
+  <data name="Catalogues_Row_DrawnBySoundCharts" xml:space="preserve">
+    <value>Ritas av SoundCharts</value>
+    <comment>machine e1537e77</comment>
+  </data>
+  <data name="Catalogues_Menu_ReplacePortrayal" xml:space="preserve">
+    <value>Ersätt presentationskatalog…</value>
+    <comment>machine ca1270b5</comment>
+  </data>
+  <data name="Catalogues_DrawnWith_OriginFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Keys_AddSchemeAdmin_Add" xml:space="preserve">
+    <value>Lägg till schemaadministratör</value>
+    <comment>machine 7ae339db</comment>
+  </data>
+  <data name="SplitMap_Rename" xml:space="preserve">
+    <value>Byt namn på kartan…</value>
+    <comment>machine bc55b8b5</comment>
+  </data>
+  <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
+    <value>Samma tid som {0}</value>
+    <comment>machine 2a6e574b</comment>
+  </data>
+  <data name="Catalogues_Tag_PinUnavailable" xml:space="preserve">
+    <value>Fäst version saknas</value>
+    <comment>machine 19d97d8c</comment>
+  </data>
+  <data name="Validation_ShowFindings" xml:space="preserve">
+    <value>Visa anmärkningar</value>
+    <comment>machine df90f1c6</comment>
+  </data>
+  <data name="Validation_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>machine 0a07f659</comment>
+  </data>
+  <data name="Addins_State_Changed" xml:space="preserve">
+    <value>Filer ändrade · granska igen</value>
+    <comment>machine 3af1f694</comment>
+  </data>
+  <data name="AisInputs_State_Blocked" xml:space="preserve">
+    <value>Blockerat · körs inte</value>
+    <comment>machine 76e571c1</comment>
+  </data>
+  <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
+    <value>Startade från {0}</value>
+    <comment>machine 70a6c4a8</comment>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
+    <value>Återgå till den maskinorder du hade före STOP.</value>
+    <comment>machine f6159c7f</comment>
+  </data>
+  <data name="OwnShipPanel_XteFormat" xml:space="preserve">
+    <value>XTE {0:0.00} NM {1}</value>
+    <comment>machine e3b19087</comment>
+  </data>
+  <data name="Settings_OwnVessel_TurnRates" xml:space="preserve">
+    <value>Girhastigheter</value>
+    <comment>machine a0a4895e</comment>
+  </data>
+  <data name="VesselTag_Expires_TwelveHours" xml:space="preserve">
+    <value>12 timmar</value>
+    <comment>machine ff627200</comment>
+  </data>
+  <data name="Watch_AreasSummaryFormat" xml:space="preserve">
+    <value>Övervakade områden: {0}</value>
+    <comment>machine 2f09b604</comment>
+  </data>
+  <data name="Watch_CannotWatchTitle" xml:space="preserve">
+    <value>Kan inte övervaka området</value>
+    <comment>machine d8adffbe</comment>
+  </data>
+  <data name="PositionInputs_EmptyTitle" xml:space="preserve">
+    <value>Inga indatakällor för position konfigurerade</value>
+    <comment>machine e5e4ca95</comment>
+  </data>
+  <data name="PositionInputs_State_Stopped" xml:space="preserve">
+    <value>Stoppad</value>
+    <comment>machine 1a4f630a</comment>
+  </data>
+  <data name="OwnShipStatus_TagStale" xml:space="preserve">
+    <value>FÖRÅLDRAD</value>
+    <comment>machine 4db5905d</comment>
+  </data>
+  <data name="Traffic_WatchCountFormat" xml:space="preserve">
+    <value>Övervakning {0}</value>
+    <comment>machine 453e48bf</comment>
+  </data>
+  <data name="Watch_QuietPairs_Hide" xml:space="preserve">
+    <value>Dölj</value>
+    <comment>machine ac20a57b</comment>
+  </data>
+  <data name="Label_Watch_ReportedFormat" xml:space="preserve">
+    <value>{0} har rapporterat</value>
+    <comment>machine b3d43210</comment>
+  </data>
+  <data name="Label_Watch_MinimumLength" xml:space="preserve">
+    <value>Från längd (m)</value>
+    <comment>machine f985eef3</comment>
+  </data>
+  <data name="Watch_Anchor_UnnamedAnchorage" xml:space="preserve">
+    <value>Namnlös ankarplats</value>
+    <comment>machine 7e482b17</comment>
+  </data>
+  <data name="Traffic_InFairway_other" xml:space="preserve">
+    <value>{0} ankrade i en farled</value>
+    <comment>machine 7a4bb45c</comment>
+  </data>
+  <data name="Traffic_InFairway_one" xml:space="preserve">
+    <value>{0} ankrat i en farled</value>
+    <comment>machine 7a4bb45c</comment>
+  </data>
+  <data name="CrossSection_OtherFormat" xml:space="preserve">
+    <value>Även {0}, {1}–{2} m från A</value>
+    <comment>machine f897927e</comment>
+  </data>
+  <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
+    <value>enligt sjökortet {0}</value>
+    <comment>machine d9b18125</comment>
+  </data>
+  <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">
+    <value>Aldrig {0} eller mer den här dagen</value>
+    <comment>machine f8797b07</comment>
+  </data>
+  <data name="Sonar_Swath_Name" xml:space="preserve">
+    <value>Stråket visar</value>
+    <comment>machine 6c2e07d2</comment>
+  </data>
+  <data name="Tooltip_Sonar_Draught" xml:space="preserve">
+    <value>Eget fartygs djupgående, för klarningen under kölen förut</value>
+    <comment>machine 588424f1</comment>
+  </data>
+  <data name="Pick_Sonar_Shallower" xml:space="preserve">
+    <value>{0} grundare än sjökortet</value>
+    <comment>machine e42c6a5a</comment>
+  </data>
+  <data name="Pick_Sonar_Recording" xml:space="preserve">
+    <value>Inspelning</value>
+    <comment>machine 80e8dd1a</comment>
+  </data>
+  <data name="SonarInputs_State_Connecting" xml:space="preserve">
+    <value>Ansluter…</value>
+    <comment>machine 72021eb7</comment>
+  </data>
+  <data name="Fleet_Colour_Blue" xml:space="preserve">
+    <value>Blå</value>
+    <comment>machine ec7d56a0</comment>
+  </data>
+  <data name="Fleet_Manage_Import" xml:space="preserve">
+    <value>Importera CSV eller JSON…</value>
+    <comment>machine 5353281f</comment>
+  </data>
+  <data name="Fleet_Validation_FleetRequired" xml:space="preserve">
+    <value>Välj minst en flotta eller ange ett nytt flottnamn.</value>
+    <comment>machine 4b395474</comment>
+  </data>
+  <data name="Voyage_OffFormat" xml:space="preserve">
+    <value>{0:0.0} NM {1}</value>
+    <comment>machine 3cc18a79</comment>
+  </data>
+  <data name="Keys_ProtectedData_EmptyBody" xml:space="preserve">
+    <value>Permit får du från din sjökortsleverantör, och de görs för ett visst system-ID. SoundCharts kan inte skapa detta ID: leverantörerna godtar bara ID:n från tillverkare som är registrerade hos schemaadministratören.</value>
+    <comment>machine 272e6804</comment>
+  </data>
+  <data name="Keys_Permit_FieldOpens" xml:space="preserve">
+    <value>Öppnar</value>
+    <comment>machine 21a71f3e</comment>
+  </data>
+  <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
+    <value>Det finns ingen PERMIT.SIGN bredvid denna permit. Utan sin signatur kan en permit inte användas.</value>
+    <comment>machine 903c7fc3</comment>
+  </data>
+  <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">
+    <value>Förlorad signal för {0} på {1}, för {2} sedan</value>
+    <comment>machine ea38fbc3</comment>
+  </data>
+  <data name="FleetSources_Title" xml:space="preserve">
+    <value>Flottkällor</value>
+    <comment>machine 5864a5aa</comment>
+  </data>
+  <data name="Tooltip_FleetSources_Review" xml:space="preserve">
+    <value>Granska och tillåt eller neka detta lokala tillägg</value>
+    <comment>machine 5e504701</comment>
+  </data>
+  <data name="NotLive_ClockMovedFormat" xml:space="preserve">
+    <value>Avviker från verklig tid med {0}</value>
+    <comment>machine 02341838</comment>
+  </data>
+</root>

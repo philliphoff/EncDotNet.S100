@@ -1,0 +1,575 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Pane_Datasets" xml:space="preserve">
+    <value>CONJUNTOS DE DADOS</value>
+    <comment>machine 0595cd3f</comment>
+  </data>
+  <data name="Tooltip_ZoomIn" xml:space="preserve">
+    <value>Ampliar</value>
+    <comment>machine 5a982cf9</comment>
+  </data>
+  <data name="Pane_ExchangeSetField_Producer" xml:space="preserve">
+    <value>Produtor</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Pane_Validation_Severity_Warning" xml:space="preserve">
+    <value>Advertência</value>
+    <comment>machine e981ddae</comment>
+  </data>
+  <data name="Feedback_DataDescription" xml:space="preserve">
+    <value>Este relatório inclui os detalhes técnicos abaixo, as mensagens de log recentes do visualizador e, opcionalmente, sua captura de tela e seus comentários. Nenhum conteúdo de arquivo é coletado, e sua pasta pessoal aparece como ~ nos caminhos. Expanda “Mostrar dados que serão enviados” para revisar tudo antes.</value>
+    <comment>machine 2e5042da</comment>
+  </data>
+  <data name="Logs_Clear" xml:space="preserve">
+    <value>Limpar</value>
+    <comment>machine 83b12c22</comment>
+  </data>
+  <data name="LogArea_Commands" xml:space="preserve">
+    <value>Comandos</value>
+    <comment>machine b269dc4e</comment>
+  </data>
+  <data name="Pick_Warning_ValidUntilCancelled" xml:space="preserve">
+    <value>Até ser cancelada</value>
+    <comment>machine 2e27e5cb</comment>
+  </data>
+  <data name="Pick_DrawnAs_PartNameFormat" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>machine 3f4f403e</comment>
+  </data>
+  <data name="Pick_Depth_CompactAdjusted" xml:space="preserve">
+    <value>Ajustada</value>
+    <comment>machine 2e7f856c</comment>
+  </data>
+  <data name="Pick_EggCode_HoverHint" xml:space="preserve">
+    <value>Passe o mouse sobre um valor do ovo para ver sua definição.</value>
+    <comment>machine 914da124</comment>
+  </data>
+  <data name="Settings_SafetyContour" xml:space="preserve">
+    <value>Contorno de segurança</value>
+    <comment>machine fc3902d4</comment>
+  </data>
+  <data name="Tooltip_TileMetatileEnabled" xml:space="preserve">
+    <value>Rasteriza juntos os blocos adjacentes que ainda não estão em cache e depois os divide em entradas de cache normais. Esta otimização experimental fica desativada por padrão até que medições com dados reais mostrem um ganho consistente.</value>
+    <comment>machine 21e5f4f9</comment>
+  </data>
+  <data name="Settings_ResetAll_ConfirmTitle" xml:space="preserve">
+    <value>Redefinir todas as configurações?</value>
+    <comment>machine 868285dc</comment>
+  </data>
+  <data name="Palette_Dusk" xml:space="preserve">
+    <value>Crepúsculo</value>
+    <comment>machine abd7160c</comment>
+  </data>
+  <data name="ProtectedData_ExpiringFormat" xml:space="preserve">
+    <value>A permissão de {0} expira em {1}. Dados emitidos depois disso exigem uma permissão renovada.</value>
+    <comment>machine 23e2723f</comment>
+  </data>
+  <data name="PositionLegend_ShownFormat" xml:space="preserve">
+    <value>exibida em {0}</value>
+    <comment>machine 5bc8fbfb</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_WhereHeader" xml:space="preserve">
+    <value>Onde o nível da água é aplicado</value>
+    <comment>machine 8f9ad823</comment>
+  </data>
+  <data name="Measure_Distance" xml:space="preserve">
+    <value>Distância</value>
+    <comment>machine b7bdf7a2</comment>
+  </data>
+  <data name="Menu_RouteEditMode" xml:space="preserve">
+    <value>Modo de edição de rota</value>
+    <comment>machine d1a89258</comment>
+  </data>
+  <data name="RangeBearing_ValueName" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>machine 10866a9d</comment>
+  </data>
+  <data name="Label_ZoomToRoute" xml:space="preserve">
+    <value>Zoom na rota</value>
+    <comment>machine 58d30d05</comment>
+  </data>
+  <data name="Tooltip_DisplayMode_StageOfDevelopment" xml:space="preserve">
+    <value>Representa o gelo marinho por estágio de desenvolvimento (escala de cores de espessura/idade do código do ovo da WMO).</value>
+    <comment>machine 93071d4b</comment>
+  </data>
+  <data name="Toast_McpPortConflictTitle" xml:space="preserve">
+    <value>Porta do servidor MCP indisponível</value>
+    <comment>machine 4b34d883</comment>
+  </data>
+  <data name="TrafficAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0} parou de transmitir informações</value>
+    <comment>machine c1015bf1</comment>
+  </data>
+  <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
+    <value>navio próprio desativado</value>
+    <comment>machine ab92f9f7</comment>
+  </data>
+  <data name="Vessels_Empty_DisabledTitle" xml:space="preserve">
+    <value>Os alvos AIS não foram adicionados</value>
+    <comment>machine 7b80f12b</comment>
+  </data>
+  <data name="Vessels_State_Moving" xml:space="preserve">
+    <value>Em movimento</value>
+    <comment>machine 488f4603</comment>
+  </data>
+  <data name="Vessels_InUnderAMinute" xml:space="preserve">
+    <value>em menos de 1 min</value>
+    <comment>machine 7a24b555</comment>
+  </data>
+  <data name="Vessels_Sort" xml:space="preserve">
+    <value>Ordenar</value>
+    <comment>machine bec69036</comment>
+  </data>
+  <data name="Vessels_Label_Time" xml:space="preserve">
+    <value>Tempo</value>
+    <comment>machine 33b93476</comment>
+  </data>
+  <data name="Vessels_Display_ChoiceNameFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>machine fb62fe2a</comment>
+  </data>
+  <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
+    <value>Seguir a rota ativa pelo modo Track.</value>
+    <comment>machine a66076e8</comment>
+  </data>
+  <data name="About_Time_JustNow" xml:space="preserve">
+    <value>agora mesmo</value>
+    <comment>machine 7ddb44d8</comment>
+  </data>
+  <data name="Library_NotForNavigation" xml:space="preserve">
+    <value>Não usar para navegação</value>
+    <comment>machine e15b6bda</comment>
+  </data>
+  <data name="Library_SharedFeedDescription" xml:space="preserve">
+    <value>Use conjuntos de dados fornecidos por outro computador. Nesse computador, execute:</value>
+    <comment>machine fbfd3631</comment>
+  </data>
+  <data name="Library_Tag_Unpacked" xml:space="preserve">
+    <value>Descompactado</value>
+    <comment>machine 5eaae020</comment>
+  </data>
+  <data name="Label_PreviousStep" xml:space="preserve">
+    <value>Passo anterior</value>
+    <comment>machine 318c1da8</comment>
+  </data>
+  <data name="Wizard_TryAgain" xml:space="preserve">
+    <value>Tentar novamente</value>
+    <comment>machine d8b8392e</comment>
+  </data>
+  <data name="Library_DirectoryNoSources" xml:space="preserve">
+    <value>Nada adicionado ainda.</value>
+    <comment>machine bc70d11a</comment>
+  </data>
+  <data name="Library_Reachability_Checking" xml:space="preserve">
+    <value>Verificando…</value>
+    <comment>machine ec963ffc</comment>
+  </data>
+  <data name="Manifest_NotFound" xml:space="preserve">
+    <value>Não encontrada</value>
+    <comment>machine e3ebaa16</comment>
+  </data>
+  <data name="Library_Forecast_Tiles_one" xml:space="preserve">
+    <value>{0:N0} bloco</value>
+    <comment>machine 0cd1cc74</comment>
+  </data>
+  <data name="Library_Forecast_Tiles_other" xml:space="preserve">
+    <value>{0:N0} blocos</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="TimelinePanel_StepByTime" xml:space="preserve">
+    <value>POR TEMPO</value>
+    <comment>machine 80fcd0a3</comment>
+  </data>
+  <data name="TimelinePanel_LaneTiles_one" xml:space="preserve">
+    <value>{0} bloco</value>
+    <comment>machine 138e3070</comment>
+  </data>
+  <data name="TimelinePanel_LaneTiles_other" xml:space="preserve">
+    <value>{0} blocos</value>
+    <comment>machine 28d83626</comment>
+  </data>
+  <data name="TimelinePanel_ProductS412" xml:space="preserve">
+    <value>Advertências meteorológicas</value>
+    <comment>machine 0797463b</comment>
+  </data>
+  <data name="ChartReference_OpenPage" xml:space="preserve">
+    <value>Abrir como página</value>
+    <comment>machine 4027bd85</comment>
+  </data>
+  <data name="Keys_Tab_Identities" xml:space="preserve">
+    <value>Identidades</value>
+    <comment>machine 8d4d8fef</comment>
+  </data>
+  <data name="Keys_UnknownIssuer" xml:space="preserve">
+    <value>uma autoridade desconhecida</value>
+    <comment>machine 8ea24e1d</comment>
+  </data>
+  <data name="Keys_Import_FileMissing" xml:space="preserve">
+    <value>O arquivo não está mais lá. Escolha-o novamente.</value>
+    <comment>machine 123a2848</comment>
+  </data>
+  <data name="Keys_AddAuthority_Name" xml:space="preserve">
+    <value>Nome</value>
+    <comment>machine dcd1d522</comment>
+  </data>
+  <data name="Secom_State_Readable" xml:space="preserve">
+    <value>Legível</value>
+    <comment>machine bf56ee2f</comment>
+  </data>
+  <data name="Secom_Details_SettingFormat" xml:space="preserve">
+    <value>identidade: {0}</value>
+    <comment>machine 13af5ed7</comment>
+  </data>
+  <data name="Routes_PassageViewTime" xml:space="preserve">
+    <value>Hora de visualização</value>
+    <comment>machine 37f3215c</comment>
+  </data>
+  <data name="Routes_DetailEtasStopFormat" xml:space="preserve">
+    <value>{0} WP · {1:0.0} NM · ETAs param na pernada {2} → {3}: sem velocidade</value>
+    <comment>machine bdedb53a</comment>
+  </data>
+  <data name="RouteCheck_LengthFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>machine 6e1738c5</comment>
+  </data>
+  <data name="RouteCheck_Separator" xml:space="preserve">
+    <value> · </value>
+    <comment>machine 588da410</comment>
+  </data>
+  <data name="Findings_WarningCancelledFormat" xml:space="preserve">
+    <value>Aviso-rádio náutico {0} cancelado</value>
+    <comment>machine 731c330c</comment>
+  </data>
+  <data name="Map_LegendCorridor" xml:space="preserve">
+    <value>Corredor de afastamento transversal</value>
+    <comment>machine 02f94807</comment>
+  </data>
+  <data name="Clearance_TideDatumMismatch" xml:space="preserve">
+    <value>S-104 em outro datum · nível da água não aplicado</value>
+    <comment>machine 1549f772</comment>
+  </data>
+  <data name="Check_ToCheck_one" xml:space="preserve">
+    <value>{0} a verificar</value>
+    <comment>machine a410c1dc</comment>
+  </data>
+  <data name="Check_ToCheck_other" xml:space="preserve">
+    <value>{0} a verificar</value>
+    <comment>machine a410c1dc</comment>
+  </data>
+  <data name="Tooltip_DepartureBand" xml:space="preserve">
+    <value>Arraste ou pressione as setas Esquerda e Direita para definir a partida. Partidas em verde atendem às suas configurações; em vermelho, não; as hachuradas chegam após o fim dos dados S-104.</value>
+    <comment>machine 6e1edc27</comment>
+  </data>
+  <data name="NavWarnings_UntilCancelled" xml:space="preserve">
+    <value>até ser cancelado</value>
+    <comment>machine 2a584388</comment>
+  </data>
+  <data name="NavWarnings_SourceStaleFormat" xml:space="preserve">
+    <value>{0} · {1}, desatualizado</value>
+    <comment>machine 6e9d3f9e</comment>
+  </data>
+  <data name="Copy_KeepsInfo" xml:space="preserve">
+    <value>Nome, autor, descrição, portos e validade → informações da rota</value>
+    <comment>machine b7bbb201</comment>
+  </data>
+  <data name="ExportDialog_IncludeCheckSettings" xml:space="preserve">
+    <value>Gravar também minhas configurações de verificação</value>
+    <comment>machine e264c3bd</comment>
+  </data>
+  <data name="RouteTraffic_NotOnRoute" xml:space="preserve">
+    <value>O navio próprio não está nesta rota.</value>
+    <comment>machine 3485a790</comment>
+  </data>
+  <data name="Findings_OpenInWarnings" xml:space="preserve">
+    <value>Abrir em Avisos-rádio náuticos</value>
+    <comment>machine 05a13601</comment>
+  </data>
+  <data name="Tooltip_EcdisPanel_Weather_ForecastTimes" xml:space="preserve">
+    <value>Escrever a hora e a intensidade ao lado dos pontos de previsão de cada ciclone tropical. Ativado por padrão.</value>
+    <comment>machine 7349ae48</comment>
+  </data>
+  <data name="Library_UnpinRun" xml:space="preserve">
+    <value>Desafixar esta rodada</value>
+    <comment>machine ee4b6ca6</comment>
+  </data>
+  <data name="DisplayCombination_DefaultNameFormat" xml:space="preserve">
+    <value>Minha visualização {0}</value>
+    <comment>machine ee163f14</comment>
+  </data>
+  <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
+    <value>Cartografadas · {0} sem ajuste</value>
+    <comment>machine b3238944</comment>
+  </data>
+  <data name="Findings_WindNoun" xml:space="preserve">
+    <value>Vento</value>
+    <comment>machine d151346f</comment>
+  </data>
+  <data name="Findings_CycloneRadiusFormat" xml:space="preserve">
+    <value>Dentro do raio de {0} kt</value>
+    <comment>machine cbab2576</comment>
+  </data>
+  <data name="Aml_Row_NotDrawnIconToolTip" xml:space="preserve">
+    <value>Reconhecida, não desenhada. O olho mostra ou oculta o contorno da cobertura.</value>
+    <comment>machine f25b80ac</comment>
+  </data>
+  <data name="Legend_ProductAml" xml:space="preserve">
+    <value>Camadas Militares Adicionais</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Pick_Depth_PredictedSourceFormat" xml:space="preserve">
+    <value>Predito · {0}</value>
+    <comment>machine 4f05ff4d</comment>
+  </data>
+  <data name="Tides_Trend_Turning" xml:space="preserve">
+    <value>virando</value>
+    <comment>machine 2ab62cfe</comment>
+  </data>
+  <data name="Tides_Card_HeightDifferenceFormat" xml:space="preserve">
+    <value>altura {0:+0.00;−0.00;0.00} m</value>
+    <comment>machine dd612f50</comment>
+  </data>
+  <data name="Status_DepthBasis_PredictedFormat" xml:space="preserve">
+    <value>+ nível da água {0} · predito</value>
+    <comment>machine d601e371</comment>
+  </data>
+  <data name="Tides_Currents_KnotsFormat" xml:space="preserve">
+    <value>{0:0.0} kn</value>
+    <comment>machine be0a12eb</comment>
+  </data>
+  <data name="LiveFeed_UnknownFormat" xml:space="preserve">
+    <value>Esta versão do SoundCharts não tem o feed {0}.</value>
+    <comment>machine 49093a35</comment>
+  </data>
+  <data name="AisInputs_ShowFolderTooltip" xml:space="preserve">
+    <value>Abrir a pasta de suplementos</value>
+    <comment>machine f2e82d5b</comment>
+  </data>
+  <data name="AisInputs_State_Receiving" xml:space="preserve">
+    <value>Recebendo</value>
+    <comment>machine fa816286</comment>
+  </data>
+  <data name="AisInputDialog_TestStop" xml:space="preserve">
+    <value>Parar teste</value>
+    <comment>machine baf8fb00</comment>
+  </data>
+  <data name="ChartReference_LoadingTitle" xml:space="preserve">
+    <value>Lendo os catálogos…</value>
+    <comment>machine b9f9fd47</comment>
+  </data>
+  <data name="ChartReference_Condition_Off" xml:space="preserve">
+    <value>{0}: desativado</value>
+    <comment>machine b555a106</comment>
+  </data>
+  <data name="Reference_Kind_AreaFill" xml:space="preserve">
+    <value>Preenchimento de área</value>
+    <comment>machine a5ad5e24</comment>
+  </data>
+  <data name="Reference_NewIn" xml:space="preserve">
+    <value>Novo em {0}</value>
+    <comment>machine 029e2a75</comment>
+  </data>
+  <data name="Reference_TermDescription" xml:space="preserve">
+    <value>{0}, {1}: {2}</value>
+    <comment>machine dad6f9cd</comment>
+  </data>
+  <data name="Catalogues_Row_DrawnBySoundCharts" xml:space="preserve">
+    <value>Desenhado pelo SoundCharts</value>
+    <comment>machine e1537e77</comment>
+  </data>
+  <data name="Catalogues_Menu_ReplacePortrayal" xml:space="preserve">
+    <value>Substituir catálogo de representação…</value>
+    <comment>machine ca1270b5</comment>
+  </data>
+  <data name="Catalogues_DrawnWith_OriginFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Keys_AddSchemeAdmin_Add" xml:space="preserve">
+    <value>Adicionar administrador do esquema</value>
+    <comment>machine 7ae339db</comment>
+  </data>
+  <data name="SplitMap_Rename" xml:space="preserve">
+    <value>Renomear mapa…</value>
+    <comment>machine bc55b8b5</comment>
+  </data>
+  <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
+    <value>Mesmo horário de {0}</value>
+    <comment>machine 2a6e574b</comment>
+  </data>
+  <data name="Catalogues_Tag_PinUnavailable" xml:space="preserve">
+    <value>Versão fixada indisponível</value>
+    <comment>machine 19d97d8c</comment>
+  </data>
+  <data name="Validation_ShowFindings" xml:space="preserve">
+    <value>Mostrar constatações</value>
+    <comment>machine df90f1c6</comment>
+  </data>
+  <data name="Validation_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>machine 0a07f659</comment>
+  </data>
+  <data name="Addins_State_Changed" xml:space="preserve">
+    <value>Arquivos alterados · revisar novamente</value>
+    <comment>machine 3af1f694</comment>
+  </data>
+  <data name="AisInputs_State_Blocked" xml:space="preserve">
+    <value>Bloqueado · não executar</value>
+    <comment>machine 76e571c1</comment>
+  </data>
+  <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
+    <value>Iniciado a partir de {0}</value>
+    <comment>machine 70a6c4a8</comment>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
+    <value>Voltar à ordem de máquinas que estava em uso antes de PARAR.</value>
+    <comment>machine f6159c7f</comment>
+  </data>
+  <data name="OwnShipPanel_XteFormat" xml:space="preserve">
+    <value>XTE {0:0.00} NM {1}</value>
+    <comment>machine e3b19087</comment>
+  </data>
+  <data name="Settings_OwnVessel_TurnRates" xml:space="preserve">
+    <value>Taxas de guinada</value>
+    <comment>machine a0a4895e</comment>
+  </data>
+  <data name="VesselTag_Expires_TwelveHours" xml:space="preserve">
+    <value>12 horas</value>
+    <comment>machine ff627200</comment>
+  </data>
+  <data name="Watch_AreasSummaryFormat" xml:space="preserve">
+    <value>Áreas monitoradas: {0}</value>
+    <comment>machine 2f09b604</comment>
+  </data>
+  <data name="Watch_CannotWatchTitle" xml:space="preserve">
+    <value>Não é possível monitorar esta área</value>
+    <comment>machine d8adffbe</comment>
+  </data>
+  <data name="PositionInputs_EmptyTitle" xml:space="preserve">
+    <value>Nenhuma entrada de posição configurada</value>
+    <comment>machine e5e4ca95</comment>
+  </data>
+  <data name="PositionInputs_State_Stopped" xml:space="preserve">
+    <value>Parada</value>
+    <comment>machine 1a4f630a</comment>
+  </data>
+  <data name="OwnShipStatus_TagStale" xml:space="preserve">
+    <value>DESATUALIZADA</value>
+    <comment>machine 4db5905d</comment>
+  </data>
+  <data name="Traffic_WatchCountFormat" xml:space="preserve">
+    <value>Monitoramento {0}</value>
+    <comment>machine 453e48bf</comment>
+  </data>
+  <data name="Watch_QuietPairs_Hide" xml:space="preserve">
+    <value>Ocultar</value>
+    <comment>machine ac20a57b</comment>
+  </data>
+  <data name="Label_Watch_ReportedFormat" xml:space="preserve">
+    <value>{0} reportou</value>
+    <comment>machine b3d43210</comment>
+  </data>
+  <data name="Label_Watch_MinimumLength" xml:space="preserve">
+    <value>Comprimento mínimo (m)</value>
+    <comment>machine f985eef3</comment>
+  </data>
+  <data name="Watch_Anchor_UnnamedAnchorage" xml:space="preserve">
+    <value>Fundeadouro sem nome</value>
+    <comment>machine 7e482b17</comment>
+  </data>
+  <data name="Traffic_InFairway_one" xml:space="preserve">
+    <value>{0} fundeado em canal de navegação</value>
+    <comment>machine 7a4bb45c</comment>
+  </data>
+  <data name="Traffic_InFairway_other" xml:space="preserve">
+    <value>{0} fundeados em canal de navegação</value>
+    <comment>machine 7a4bb45c</comment>
+  </data>
+  <data name="CrossSection_OtherFormat" xml:space="preserve">
+    <value>Também {0}, a {1}–{2} m de A</value>
+    <comment>machine f897927e</comment>
+  </data>
+  <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
+    <value>prof. cartografada {0}</value>
+    <comment>machine d9b18125</comment>
+  </data>
+  <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">
+    <value>Nunca {0} ou mais neste dia</value>
+    <comment>machine f8797b07</comment>
+  </data>
+  <data name="Sonar_Swath_Name" xml:space="preserve">
+    <value>A faixa de varredura mostra</value>
+    <comment>machine 6c2e07d2</comment>
+  </data>
+  <data name="Tooltip_Sonar_Draught" xml:space="preserve">
+    <value>Calado do navio próprio, para a folga abaixo da quilha pela proa</value>
+    <comment>machine 588424f1</comment>
+  </data>
+  <data name="Pick_Sonar_Shallower" xml:space="preserve">
+    <value>{0} mais raso que na carta náutica</value>
+    <comment>machine e42c6a5a</comment>
+  </data>
+  <data name="Pick_Sonar_Recording" xml:space="preserve">
+    <value>De gravação</value>
+    <comment>machine 80e8dd1a</comment>
+  </data>
+  <data name="SonarInputs_State_Connecting" xml:space="preserve">
+    <value>Conectando…</value>
+    <comment>machine 72021eb7</comment>
+  </data>
+  <data name="Fleet_Colour_Blue" xml:space="preserve">
+    <value>Azul</value>
+    <comment>machine ec7d56a0</comment>
+  </data>
+  <data name="Fleet_Manage_Import" xml:space="preserve">
+    <value>Importar CSV ou JSON…</value>
+    <comment>machine 5353281f</comment>
+  </data>
+  <data name="Fleet_Validation_FleetRequired" xml:space="preserve">
+    <value>Selecione pelo menos uma frota ou digite o nome de uma nova frota.</value>
+    <comment>machine 4b395474</comment>
+  </data>
+  <data name="Voyage_OffFormat" xml:space="preserve">
+    <value>{0:0.0} NM a {1}</value>
+    <comment>machine 3cc18a79</comment>
+  </data>
+  <data name="Keys_ProtectedData_EmptyBody" xml:space="preserve">
+    <value>As permissões vêm do seu fornecedor de cartas náuticas e são feitas para um único ID de sistema. O SoundCharts não pode criar esse ID: os fornecedores só aceitam IDs de fabricantes registrados junto ao administrador do esquema.</value>
+    <comment>machine 272e6804</comment>
+  </data>
+  <data name="Keys_Permit_FieldOpens" xml:space="preserve">
+    <value>Abre</value>
+    <comment>machine 21a71f3e</comment>
+  </data>
+  <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
+    <value>Não há um PERMIT.SIGN junto a esta permissão. Sem a assinatura, não é possível usar uma permissão.</value>
+    <comment>machine 903c7fc3</comment>
+  </data>
+  <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">
+    <value>Sinal perdido de {0} na rota {1} há {2}</value>
+    <comment>machine ea38fbc3</comment>
+  </data>
+  <data name="FleetSources_Title" xml:space="preserve">
+    <value>Fontes de frotas</value>
+    <comment>machine 5864a5aa</comment>
+  </data>
+  <data name="Tooltip_FleetSources_Review" xml:space="preserve">
+    <value>Analisar e permitir ou negar este suplemento local</value>
+    <comment>machine 5e504701</comment>
+  </data>
+  <data name="NotLive_ClockMovedFormat" xml:space="preserve">
+    <value>Deslocado {0} em relação à hora real</value>
+    <comment>machine 02341838</comment>
+  </data>
+</root>

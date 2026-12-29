@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SpecName_S101" xml:space="preserve">
+    <value>Elektroniskt navigationssjökort</value>
+    <comment>machine cbd402b1</comment>
+  </data>
+  <data name="Library_Availability_Loaded" xml:space="preserve">
+    <value>Inläst</value>
+    <comment>machine d01476df</comment>
+  </data>
+  <data name="Library_StatusLine_SecomServerUntrusted" xml:space="preserve">
+    <value>Servercertifikatet är inte betrott</value>
+    <comment>machine bd973d0f</comment>
+  </data>
+  <data name="Library_Group_Forecast" xml:space="preserve">
+    <value>Prognos</value>
+    <comment>machine 75205de8</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
+    <value>{0:N0} nedladdningar · okända storlekar</value>
+    <comment>machine caa28c48</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_one" xml:space="preserve">
+    <value>{0:N0} nedladdning · okänd storlek</value>
+    <comment>machine f0354125</comment>
+  </data>
+  <data name="Wizard_OneFile" xml:space="preserve">
+    <value>en fil</value>
+    <comment>machine 5a62d4db</comment>
+  </data>
+  <data name="Aml_Heading" xml:space="preserve">
+    <value>Additional Military Layers</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+</root>
