@@ -24,6 +24,8 @@
     <UseSkiaSharpLinuxNoDependencies>true</UseSkiaSharpLinuxNoDependencies>
     <!-- See Directory.Build.targets: ship the tide station snapshot when the build is given one (#1674). -->
     <ShipTideStationsSnapshot>true</ShipTideStationsSnapshot>
+    <!-- See Directory.Build.targets: ship the third-party licences with the download. -->
+    <ShipThirdPartyNotices>true</ShipThirdPartyNotices>
     <!-- Trim analyzers run on every build (issue #764): reflection they cannot
          follow is an error, as in the libraries. The app is not published trimmed. -->
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
