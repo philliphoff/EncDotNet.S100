@@ -113,11 +113,17 @@
                        LetterSpacing="1"
                        Opacity="0.7" />
             <ItemsControl ItemsSource="{Binding Extremes}"
+                          Grid.IsSharedSizeScope="True"
                           AutomationProperties.AutomationId="Pick.TideStation.Extremes">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TideExtremeRow">
-                        <Grid ColumnDefinitions="56,*,Auto" Opacity="{Binding Opacity}" Margin="0,1">
-                            <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="12" FontWeight="SemiBold" />
+                        <Grid Opacity="{Binding Opacity}" Margin="0,1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="56" SharedSizeGroup="ExtremeKind" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Margin="0,0,8,0" Text="{Binding Kind}" FontSize="12" FontWeight="SemiBold" />
                             <TextBlock Grid.Column="1" Text="{Binding When}" FontSize="12" />
                             <TextBlock Grid.Column="2" Text="{Binding Height}" FontSize="12" FontWeight="SemiBold" />
                         </Grid>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
              xmlns:conv="using:EncDotNet.S100.Viewer"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
@@ -78,26 +79,23 @@
         <StackPanel Spacing="4">
             <TextBlock Text="{x:Static loc:Strings.VesselTag_Expires}" FontSize="12" FontWeight="SemiBold" />
             <Border Classes="segmentTrack">
-                <Grid ColumnDefinitions="*,*,*">
-                    <RadioButton Grid.Column="0"
-                                 Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
+                <views:SegmentPanel>
+                    <RadioButton Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
                                  IsChecked="{Binding IsEndOfShift, Mode=TwoWay}"
                                  Content="{x:Static loc:Strings.VesselTag_Expires_EndOfShift}"
                                  AutomationProperties.AutomationId="Tags.Editor.Expires.EndOfShift"
                                  AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Expires_EndOfShift}" />
-                    <RadioButton Grid.Column="1"
-                                 Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
+                    <RadioButton Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
                                  IsChecked="{Binding IsTwelveHours, Mode=TwoWay}"
                                  Content="{x:Static loc:Strings.VesselTag_Expires_TwelveHours}"
                                  AutomationProperties.AutomationId="Tags.Editor.Expires.TwelveHours"
                                  AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Expires_TwelveHours}" />
-                    <RadioButton Grid.Column="2"
-                                 Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
+                    <RadioButton Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
                                  IsChecked="{Binding IsNever, Mode=TwoWay}"
                                  Content="{x:Static loc:Strings.VesselTag_Expires_Never}"
                                  AutomationProperties.AutomationId="Tags.Editor.Expires.Never"
                                  AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Expires_Never}" />
-                </Grid>
+                </views:SegmentPanel>
             </Border>
         </StackPanel>
 

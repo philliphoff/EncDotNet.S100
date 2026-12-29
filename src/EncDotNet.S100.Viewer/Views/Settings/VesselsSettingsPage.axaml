@@ -190,8 +190,8 @@
             <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left"
                         IsEnabled="{Binding CloseApproachAlertsEnabled}">
                 <Border Classes="segmentTrack">
-                    <Grid ColumnDefinitions="*,*,*,*">
-                        <RadioButton Grid.Column="0" Classes="segment" GroupName="CloseApproachPreset"
+                    <views:SegmentPanel>
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
                                      IsChecked="{Binding IsHarbourPreset, Mode=TwoWay}"
@@ -199,7 +199,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
                                      AutomationProperties.HelpText="{Binding HarbourTooltip}"
                                      ToolTip.Tip="{Binding HarbourTooltip}" />
-                        <RadioButton Grid.Column="1" Classes="segment" GroupName="CloseApproachPreset"
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
                                      IsChecked="{Binding IsStandardPreset, Mode=TwoWay}"
@@ -207,7 +207,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
                                      AutomationProperties.HelpText="{Binding StandardTooltip}"
                                      ToolTip.Tip="{Binding StandardTooltip}" />
-                        <RadioButton Grid.Column="2" Classes="segment" GroupName="CloseApproachPreset"
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
                                      IsChecked="{Binding IsCoastalPreset, Mode=TwoWay}"
@@ -215,7 +215,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
                                      AutomationProperties.HelpText="{Binding CoastalTooltip}"
                                      ToolTip.Tip="{Binding CoastalTooltip}" />
-                        <RadioButton Grid.Column="3" Classes="segment" GroupName="CloseApproachPreset"
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
                                      IsChecked="{Binding IsCustomPreset, Mode=TwoWay}"
@@ -223,7 +223,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
                                      AutomationProperties.HelpText="{Binding CustomTooltip}"
                                      ToolTip.Tip="{Binding CustomTooltip}" />
-                    </Grid>
+                    </views:SegmentPanel>
                 </Border>
                 <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
                     <TextBlock Text="{x:Static loc:Strings.Settings_CloseApproach_Distance}" VerticalAlignment="Center" />

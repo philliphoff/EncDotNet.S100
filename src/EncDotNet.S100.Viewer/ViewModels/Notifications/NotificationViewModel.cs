@@ -155,8 +155,14 @@ internal sealed class NotificationViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Maximum body lines: two while collapsed, unlimited while expanded.</summary>
-    public int BodyMaxLines => _isExpanded ? 0 : 2;
+    /// <summary>
+    /// Whether the body is always shown whole, for alerts whose text must not be
+    /// cut off in any language.
+    /// </summary>
+    public bool ShowsWholeMessage { get; init; }
+
+    /// <summary>Maximum body lines: two while collapsed, unlimited while expanded or when it is always shown whole.</summary>
+    public int BodyMaxLines => _isExpanded || ShowsWholeMessage ? 0 : 2;
 
     /// <summary>
     /// <see langword="true"/> when the expand/collapse link should be shown —
