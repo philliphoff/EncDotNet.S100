@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Chinese, Japanese and Korean text shows on Linux.** With a font that has the
+  characters installed, such as `fonts-noto-cjk`, chart labels and SoundCharts'
+  own text use it; they were drawn as empty boxes. On every platform, labels
+  drawn in such a font are now centred and spaced by their real size. In the
+  libraries, see `FontFallback`. See
+  [Fonts for Chinese, Japanese and Korean text](cli.md#fonts-for-chinese-japanese-and-korean-text).
 - **S-101 charts draw everything a feature repeats.** Only the first of an
   S-101 feature's names, light sectors or seabed materials was drawn. All of
   them are now, so names in the preferred language, every sector of a light and

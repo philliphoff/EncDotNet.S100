@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
+using Avalonia.Media;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Renderers.Skia;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
@@ -411,10 +413,28 @@ internal sealed class ViewerCommand : Command<ViewerCommandSettings>
     /// macOS and Segoe UI on Windows, but on Linux it is Skia's fontconfig
     /// fallback for an unnamed family, which is often a serif (DejaVu Serif)
     /// even when the desktop's sans-serif is set. Glyphs Inter lacks still
-    /// fall back to the system's fonts.
+    /// fall back to the system's fonts. The Linux build of Skia can't look those
+    /// up by character, so there every installed family is listed as a fallback.
     /// </remarks>
-    internal static Avalonia.Media.FontManagerOptions CreateFontOptions() => new()
+    internal static FontManagerOptions CreateFontOptions() => new()
     {
         DefaultFamilyName = DefaultFontFamilyName,
+        FontFallbacks = Renderers.Skia.FontFallback.PlatformMatchesCharacters
+            ? null
+            : CreateFontFallbacks(Renderers.Skia.FontFallback.FamiliesFor(HanStyleFor(CultureInfo.CurrentUICulture))),
+    };
+
+    /// <summary>One fallback, for any character, per family in <paramref name="families"/>.</summary>
+    internal static IReadOnlyList<Avalonia.Media.FontFallback> CreateFontFallbacks(IEnumerable<string> families) =>
+        [.. families.Select(family => new Avalonia.Media.FontFallback { FontFamily = new FontFamily(family) })];
+
+    /// <summary>The regional forms of Han characters a UI in <paramref name="culture"/> uses.</summary>
+    internal static HanStyle HanStyleFor(CultureInfo culture) => culture.TwoLetterISOLanguageName switch
+    {
+        "ja" => HanStyle.Japanese,
+        "ko" => HanStyle.Korean,
+        "zh" when culture.Name.Contains("Hant", StringComparison.OrdinalIgnoreCase)
+            || culture.Name is "zh-TW" or "zh-HK" or "zh-MO" => HanStyle.TraditionalChinese,
+        _ => HanStyle.SimplifiedChinese,
     };
 }

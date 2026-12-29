@@ -79,6 +79,21 @@ optional. Install `fontconfig` and a font package such as `fonts-dejavu-core`
 if you want labels in a system font, or to silence the `Fontconfig error:
 Cannot load default config file` warning.
 
+#### Fonts for Chinese, Japanese and Korean text
+
+The built-in font has no Chinese, Japanese or Korean characters, so names in
+those languages are drawn as empty boxes until a font that has them is
+installed. On Debian or Ubuntu:
+
+```bash
+sudo apt-get install -y fonts-noto-cjk
+```
+
+`s100` looks for fonts in `/usr/share/fonts` and its subfolders. Fonts in
+`~/.local/share/fonts` or `/usr/local/share/fonts` aren't found. After you add
+a font, restart `s100` and render cached tiles again. For the container image,
+see [Draw Chinese, Japanese and Korean names](docker.md#draw-chinese-japanese-and-korean-names).
+
 ### Nightly builds
 
 Nightly builds of `s100` are published from `main` to the

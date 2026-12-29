@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Renderers.Skia;
 using Mapsui;
 using Mapsui.Extensions;
 using Mapsui.Layers;
@@ -789,6 +790,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
         var runs = new List<(string, SKFont, float)>();
         var start = 0;
         SKTypeface? current = null;
+        var style = FontFallback.StyleOf(text);
         void Flush(int end)
         {
             if (end <= start)
@@ -801,7 +803,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
         for (var i = 0; i < text.Length; i += char.IsSurrogatePair(text, i) ? 2 : 1)
         {
             var cp = char.ConvertToUtf32(text, i);
-            var face = font.Typeface.ContainsGlyph(cp) ? null : SKFontManager.Default.MatchCharacter(cp);
+            var face = font.Typeface.ContainsGlyph(cp) ? null : FontFallback.Match(cp, style);
             if (!ReferenceEquals(face, current) && (face is null || current is null || face.FamilyName != current.FamilyName))
             {
                 Flush(i);

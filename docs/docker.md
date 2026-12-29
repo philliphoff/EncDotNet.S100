@@ -86,6 +86,22 @@ A named volume takes the folder's owner from the image. If you mount a folder
 from your computer on `/cache` or `/state` instead, user ID 1654 must be able
 to write to it.
 
+## Draw Chinese, Japanese and Korean names
+
+The image has no fonts besides the one built into `s100`, which lacks Chinese,
+Japanese and Korean characters. Their names are drawn as empty boxes until you
+mount a folder of fonts that has them on `/usr/share/fonts`. On a Linux host
+with a font package such as `fonts-noto-cjk` installed, mount the host's own
+folder:
+
+```bash
+docker run --rm -p 8200:8200 -v path/to/charts:/data:ro -v /usr/share/fonts:/usr/share/fonts:ro ghcr.io/philliphoff/s100 tiles serve /data --national-language zho --host 0.0.0.0 --no-token
+```
+
+On macOS or Windows, mount a folder with the font's `.ttf`, `.otf` or `.ttc`
+files instead. If you keep tiles on `/cache`, use a new volume after you add
+fonts, because tiles already rendered keep their boxes.
+
 ## Run with Docker Compose
 
 This `compose.yaml` serves an exchange set, keeps its tiles, restarts the
