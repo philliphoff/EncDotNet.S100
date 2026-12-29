@@ -14949,6 +14949,7 @@
   </data>
   <data name="Addins_State_Denied" xml:space="preserve">
     <value>Blocked · don't run</value>
+    <comment>State of an add-in: the user chose "Don't run" for it, so it isn't run. Says what happens; not an instruction.</comment>
   </data>
   <data name="Addins_State_Invalid" xml:space="preserve">
     <value>Invalid manifest</value>
@@ -15085,6 +15086,7 @@
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Blocked · don't run</value>
+    <comment>State of an add-in: the user chose "Don't run" for it, so it isn't run. Says what happens; not an instruction.</comment>
   </data>
   <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
     <value>This add-in has not been reviewed yet. Review and allow it before SoundCharts can start it.</value>
@@ -15362,6 +15364,7 @@
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
     <value>Return to the engine order you left at STOP.</value>
+    <comment>Tooltip of a button. STOP is the engine order in OwnShip_Order_Stop: use its translation.</comment>
   </data>
   <data name="OwnShipPanel_TurnHeader" xml:space="preserve">
     <value>TURN</value>
