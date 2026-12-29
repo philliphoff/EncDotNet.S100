@@ -390,6 +390,21 @@ public sealed class CrossSectionTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_plot_makes_room_for_long_level_labels()
+    {
+        double? Room(string label)
+        {
+            var plot = new CrossSectionPlotControl { Plot = new() { Length = 100, Points = [], SurfaceLabel = label } };
+            using var host = ViewHost.Show(plot, width: 600, height: 300);
+            return plot.LabelRoom;
+        }
+
+        Assert.Equal(104, Room("Level +0.5 m"));
+        Assert.True(Room("Vannstand i sentrum +0.5 m") > 104);
+        Assert.Equal(240, Room(new string('W', 200)));
+    }
+
+    [AvaloniaFact]
     public void A_typed_draft_is_marked_and_reset_goes_back_to_the_routes()
     {
         using var fixture = new Fixture();

@@ -27,7 +27,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="keys:KeysField">
                             <Grid ColumnDefinitions="96,*" ColumnSpacing="12">
-                                <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.65" />
+                                <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
                                 <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
                             </Grid>
                         </DataTemplate>

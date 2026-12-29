@@ -118,7 +118,11 @@
                 </StackPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderColor}" />
-                <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="84" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock Grid.Row="0" Classes="label" IsVisible="{Binding HasDraft}"
                                Text="{x:Static loc:Strings.CrossSection_Draft}" />
                     <TextBox Grid.Row="0" Grid.Column="1" x:Name="DraftBox" Classes="field" IsVisible="{Binding HasDraft}"
@@ -208,7 +212,7 @@
                 <!-- The marked point's depth, and the time; they wrap apart in a narrow window. -->
                 <WrapPanel Margin="4,0,0,2">
                     <TextBlock Classes="mono" Margin="0,0,20,0"
-                               AutomationProperties.AutomationId="CrossSection.Readout" Text="{Binding Readout}" />
+                               AutomationProperties.AutomationId="CrossSection.Readout" Text="{Binding Readout}" TextWrapping="Wrap" />
                     <!-- Which map of a split this is (D3). -->
                     <TextBlock Classes="mono" Margin="0,0,10,0" FontWeight="SemiBold"
                                AutomationProperties.AutomationId="CrossSection.Map"

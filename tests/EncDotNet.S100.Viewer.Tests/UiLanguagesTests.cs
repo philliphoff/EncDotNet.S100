@@ -50,6 +50,30 @@ public sealed class UiLanguagesTests : IDisposable
     public void The_setting_falls_back_to_the_system_then_English(string? tag, string system, string expected)
         => Assert.Equal(expected, Languages(system).Resolve(tag).Name);
 
+    [Theory]
+    [InlineData("nb-NO", "nb")]
+    [InlineData("no", "nb")]
+    [InlineData("nn", "nb")]
+    [InlineData("nn-NO", "nb")]
+    [InlineData("da-DK", "en")]
+    public void Norwegian_systems_get_Bokmal(string system, string expected)
+        => Assert.Equal(expected, Languages(system, "fr", "nb").Resolve(null).Name);
+
+    [Fact]
+    public void A_Nynorsk_translation_comes_before_Bokmal()
+        => Assert.Equal("nn", Languages("nn-NO", "nb", "nn").Resolve(null).Name);
+
+    [Theory]
+    [InlineData(null, "nn-NO", "nb")]
+    [InlineData(null, "no", "nb")]
+    [InlineData("fr", "nn-NO", "fr")]
+    [InlineData("nn", "fr-FR", "nb")]
+    [InlineData(null, "nb-NO", null)]
+    [InlineData(null, "fr-CA", null)]
+    [InlineData(null, "da-DK", null)]
+    public void Startup_switches_only_when_dotnet_would_not_find_the_strings(string? tag, string system, string? expected)
+        => Assert.Equal(expected, Languages(system, "fr", "nb").SwitchFor(tag)?.Name);
+
     [Fact]
     public void Every_translation_file_is_a_shipped_language()
     {

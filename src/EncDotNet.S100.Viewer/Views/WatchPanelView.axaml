@@ -60,6 +60,12 @@
                     IsEnabled="{Binding HasAreas}"
                     AutomationProperties.AutomationId="Watch.Tabs"
                     SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+            <!-- Four tabs with counts in a narrow panel: less padding leaves room for longer languages. -->
+            <TabControl.Styles>
+                <Style Selector="TabControl.segmentTabs.compact > TabItem">
+                    <Setter Property="Padding" Value="4,0" />
+                </Style>
+            </TabControl.Styles>
             <!-- Equal widths would cut off the longer tabs and their counts. -->
             <TabControl.ItemsPanel>
                 <ItemsPanelTemplate>

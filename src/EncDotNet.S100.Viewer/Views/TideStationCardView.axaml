@@ -80,7 +80,7 @@
 
         <!-- ±12 h round the view time. -->
         <StackPanel Spacing="2">
-            <TextBlock FontSize="10" LetterSpacing="1" Opacity="0.7">
+            <TextBlock FontSize="10" LetterSpacing="1" Opacity="0.7" TextWrapping="Wrap">
                 <Run Text="{Binding CurveTitle}" FontWeight="SemiBold" />
                 <Run Text="  " />
                 <Run Text="{Binding CurveDatum}" />
@@ -147,7 +147,11 @@
         </StackPanel>
 
         <!-- Datum, MHHW, Used for depths, Station list. -->
-        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="102" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Tides_Card_Datum}" FontSize="12" Opacity="0.7" />
             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DatumText}" FontSize="12" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Tides_Card_Mhhw}" FontSize="12" Opacity="0.7" IsVisible="{Binding HasMhhw}" />

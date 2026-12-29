@@ -25,6 +25,17 @@ internal sealed class UiLanguages
     /// <summary>The language of the strings in the main assembly, shown where a translation is missing.</summary>
     internal static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
 
+    /// <summary>
+    /// The language to show when one isn't shipped and .NET knows no link
+    /// between the two. Norwegian has two written forms, and readers of
+    /// Nynorsk (<c>nn</c>) read Bokmål (<c>nb</c>); <c>no</c> is either.
+    /// </summary>
+    private static readonly Dictionary<string, string> ReadableInstead = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["nn"] = "nb",
+        ["no"] = "nb",
+    };
+
     private static CultureInfo? _systemCulture;
 
     /// <summary>Creates the list of languages.</summary>
@@ -56,7 +67,8 @@ internal sealed class UiLanguages
 
     /// <summary>
     /// The shipped language for <paramref name="tag"/>: that language, or the
-    /// one it is a regional form of (<c>fr-CA</c> is shown in <c>fr</c>).
+    /// one it is a regional form of (<c>fr-CA</c> is shown in <c>fr</c>), or
+    /// one its readers also read (<c>nn</c> is shown in <c>nb</c>).
     /// </summary>
     /// <param name="tag">A language tag such as <c>fr</c> or <c>pt-BR</c>.</param>
     /// <returns>The language, or <see langword="null"/> when none is shipped for it.</returns>
@@ -108,9 +120,19 @@ internal sealed class UiLanguages
     }
 
     /// <summary>
+    /// The language to switch to at startup for the setting <paramref name="tag"/>,
+    /// or <see langword="null"/> to stay in the system's. .NET finds the strings
+    /// of the system's own language and of the one it is a regional form of, so
+    /// those need no switch.
+    /// </summary>
+    /// <param name="tag">The asked-for language, or <see langword="null"/> for the system's.</param>
+    /// <returns>A shipped language, or <see langword="null"/>.</returns>
+    public CultureInfo? SwitchFor(string? tag) => Find(tag) ?? (FindSelfOrParent(System) is null ? Find(System) : null);
+
+    /// <summary>
     /// Shows the UI in the language this run asks for: the made-up one, the
     /// command line's, or the saved one. With none of them, or one that isn't
-    /// shipped, it stays the system's.
+    /// shipped, it is the system's.
     /// </summary>
     /// <param name="options">The command line.</param>
     public static void UseFor(ViewerCommandSettings options)
@@ -118,12 +140,18 @@ internal sealed class UiLanguages
         ArgumentNullException.ThrowIfNull(options);
         var culture = options.UsePseudoLanguage
             ? CultureInfo.GetCultureInfo(PseudoLanguage.CultureName)
-            : Installed.Find(options.Language ?? StartupSettingsFactory.Create(options).UiLanguage);
+            : Installed.SwitchFor(options.Language ?? StartupSettingsFactory.Create(options).UiLanguage);
         if (culture is not null)
             Use(culture);
     }
 
     private CultureInfo? Find(CultureInfo culture)
+        => FindSelfOrParent(culture)
+            ?? (ReadableInstead.TryGetValue(culture.TwoLetterISOLanguageName, out var other)
+                ? FindSelfOrParent(CultureInfo.GetCultureInfo(other))
+                : null);
+
+    private CultureInfo? FindSelfOrParent(CultureInfo culture)
     {
         for (var c = culture; c.Name.Length > 0; c = c.Parent)
         {
