@@ -242,6 +242,8 @@ public sealed class TranslationTests : IDisposable
         Assert.All(glossary.Content.Keep, k => Assert.True(k.Words is { Count: > 0 } ^ k.Pattern is not null, k.Reason));
         Assert.Equal(["SoundCharts", "S-101", "NM", "UKC"], glossary.FindKept("SoundCharts: S-101, {0:0.0} NM, UKC"));
         Assert.Equal(["draft", "own ship"], glossary.FindTerms("Draught of own ship", "fr").Select(t => t.Term));
+        Assert.Equal(["tide station"], glossary.FindTerms("The station list is up to date.", "fr").Select(t => t.Term));
+        Assert.Equal(["route check"], glossary.FindTerms("Your check settings", "fr").Select(t => t.Term));
     }
 
     [Fact]

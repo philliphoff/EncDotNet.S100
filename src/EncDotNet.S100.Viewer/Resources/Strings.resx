@@ -5584,7 +5584,7 @@
   </data>
   <data name="Label_NextStep" xml:space="preserve">
     <value>Next step</value>
-    <comment>Button in the Timeline: go one time step forward.</comment>
+    <comment>Button in the Timeline: go one step forward in time, such as an hour. Not the next page of a wizard.</comment>
   </data>
   <data name="Label_OpenInExaminer" xml:space="preserve">
     <value>Open in eXaminer</value>
@@ -5608,7 +5608,7 @@
   </data>
   <data name="Label_PreviousStep" xml:space="preserve">
     <value>Previous step</value>
-    <comment>Button in the Timeline: go one time step back.</comment>
+    <comment>Button in the Timeline: go one step back in time, such as an hour. Not the page before in a wizard.</comment>
   </data>
   <data name="Label_PromoteMeasurement" xml:space="preserve">
     <value>Route from measurement</value>
