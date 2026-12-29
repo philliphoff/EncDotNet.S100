@@ -14,13 +14,20 @@ namespace EncDotNet.S100.Renderers.Skia;
 /// fonts under <c>/usr/share/fonts</c>, but its <c>MatchCharacter</c> always
 /// returns nothing. There, the installed families are searched in the order
 /// <see cref="OrderFamilies"/> gives.
+/// <para>
+/// On macOS that lookup ignores the language, and gives Japanese text a Chinese
+/// font for its kanji and a Japanese one for its kana. Chinese, Japanese and
+/// Korean characters are therefore looked for in the platform's own fonts for
+/// the language first (<see cref="PreferredFamiliesFor"/>).
+/// </para>
 /// </remarks>
 public static class FontFallback
 {
     private static readonly Lazy<bool> LazyPlatformMatches = new(
-        () => TryMatchCharacter('A') is not null);
+        () => TryMatchCharacter('A', HanStyle.SimplifiedChinese) is not null);
 
     private static readonly ConcurrentDictionary<HanStyle, string[]> InstalledFamilies = new();
+    private static readonly ConcurrentDictionary<HanStyle, string[]> PreferredFamilies = new();
     private static readonly ConcurrentDictionary<string, SKTypeface?> InstalledFaces = new();
     private static readonly ConcurrentDictionary<(int Codepoint, HanStyle Style), SKTypeface?> Matches = new();
 
@@ -36,11 +43,26 @@ public static class FontFallback
     /// life of the process, so the typeface must not be disposed.
     /// </summary>
     /// <param name="codepoint">The Unicode code point to draw.</param>
-    /// <param name="style">The regional forms to prefer for Han characters when the installed families are searched.</param>
+    /// <param name="style">The language whose fonts and Han character forms to prefer.</param>
     public static SKTypeface? Match(int codepoint, HanStyle style = HanStyle.SimplifiedChinese) =>
         Matches.GetOrAdd((codepoint, style), static key =>
-            TryMatchCharacter(key.Codepoint)
-            ?? (PlatformMatchesCharacters ? null : Search(FamiliesFor(key.Style), Open, key.Codepoint)));
+            PlatformMatchesCharacters
+                ? (IsEastAsian(key.Codepoint) ? Search(PreferredFamiliesFor(key.Style), Open, key.Codepoint) : null)
+                    ?? TryMatchCharacter(key.Codepoint, key.Style)
+                : Search(FamiliesFor(key.Style), Open, key.Codepoint));
+
+    /// <summary>
+    /// The sans-serif families macOS and Windows supply for
+    /// <paramref name="style"/> that are installed, best first. Empty on Linux,
+    /// where <see cref="FamiliesFor"/> orders whatever is installed.
+    /// </summary>
+    /// <param name="style">The language to find fonts for.</param>
+    public static IReadOnlyList<string> PreferredFamiliesFor(HanStyle style) =>
+        PreferredFamilies.GetOrAdd(style, static s =>
+        {
+            var installed = SKFontManager.Default.FontFamilies.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return [.. PlatformFamilies(s).Where(installed.Contains)];
+        });
 
     /// <summary>
     /// The installed families in the order they are searched for
@@ -53,11 +75,15 @@ public static class FontFallback
     /// <summary>
     /// The regional forms <paramref name="text"/> calls for. Japanese and Korean
     /// text is recognised by its kana and hangul; anything else is taken as
-    /// Simplified Chinese, whose fonts usually have the traditional characters too.
+    /// <paramref name="otherwise"/>.
     /// </summary>
     /// <param name="text">The text to draw.</param>
+    /// <param name="otherwise">
+    /// The forms for text that doesn't settle it, such as a name in Han characters
+    /// only. Simplified Chinese fonts usually have the traditional characters too.
+    /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
-    public static HanStyle StyleOf(string text)
+    public static HanStyle StyleOf(string text, HanStyle otherwise = HanStyle.SimplifiedChinese)
     {
         ArgumentNullException.ThrowIfNull(text);
 
@@ -69,7 +95,7 @@ public static class FontFallback
                 return HanStyle.Korean;
         }
 
-        return HanStyle.SimplifiedChinese;
+        return otherwise;
     }
 
     /// <summary>
@@ -99,6 +125,37 @@ public static class FontFallback
 
         return null;
     }
+
+    /// <summary>
+    /// Whether <paramref name="codepoint"/> is a Han character, kana, hangul, or
+    /// the punctuation and full-width forms used with them.
+    /// </summary>
+    internal static bool IsEastAsian(int codepoint) => codepoint
+        is (>= 0x1100 and <= 0x11FF)
+        or (>= 0x2E80 and <= 0x9FFF)
+        or (>= 0xA960 and <= 0xA97F)
+        or (>= 0xAC00 and <= 0xD7FF)
+        or (>= 0xF900 and <= 0xFAFF)
+        or (>= 0xFE30 and <= 0xFE4F)
+        or (>= 0xFF00 and <= 0xFFEF)
+        or (>= 0x20000 and <= 0x3FFFF);
+
+    // macOS's family, then Windows's.
+    private static string[] PlatformFamilies(HanStyle style) => style switch
+    {
+        HanStyle.Japanese => ["Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo UI", "Meiryo"],
+        HanStyle.Korean => ["Apple SD Gothic Neo", "Malgun Gothic"],
+        HanStyle.TraditionalChinese => ["PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei"],
+        _ => ["PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei"],
+    };
+
+    private static string LanguageTag(HanStyle style) => style switch
+    {
+        HanStyle.Japanese => "ja",
+        HanStyle.Korean => "ko",
+        HanStyle.TraditionalChinese => "zh-Hant",
+        _ => "zh-Hans",
+    };
 
     private static int RegionRank(string family, HanStyle style) =>
         RegionOf(family) is not { } region ? 1 : region == style ? 0 : 2;
@@ -130,11 +187,13 @@ public static class FontFallback
     private static SKTypeface? Open(string family) =>
         InstalledFaces.GetOrAdd(family, static f => SKFontManager.Default.MatchFamily(f, SKFontStyle.Normal));
 
-    private static SKTypeface? TryMatchCharacter(int codepoint)
+    private static SKTypeface? TryMatchCharacter(int codepoint, HanStyle style)
     {
         try
         {
-            return SKFontManager.Default.MatchCharacter(codepoint);
+            return IsEastAsian(codepoint)
+                ? SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [LanguageTag(style)], codepoint)
+                : SKFontManager.Default.MatchCharacter(codepoint);
         }
         catch (Exception)
         {

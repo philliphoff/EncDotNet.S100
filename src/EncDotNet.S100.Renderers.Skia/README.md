@@ -222,7 +222,10 @@ as the Mapsui tiled renderer does for its symbol overlay.
 - **Missing glyphs.** `DrawText` falls back per run of text: characters the
   primary typeface lacks are drawn with a face from `FontFallback.Match` instead
   of `.notdef` boxes, and labels are measured with the faces that draw them.
-  `FontFallback` asks `SKFontManager.MatchCharacter` first. The `NoDependencies`
+  For Chinese, Japanese and Korean, `FontFallback` tries the platform's own fonts
+  for the language first, so that macOS doesn't draw kanji and kana in different
+  fonts. Then it asks `SKFontManager.MatchCharacter`. The `NoDependencies`
   native library always answers that with nothing, so there it searches the
   families installed under `/usr/share/fonts`, preferring the Han forms that
-  suit the text (`HanStyle`).
+  suit the text (`HanStyle`). `FallbackText` measures and draws other single
+  lines of text this way.
