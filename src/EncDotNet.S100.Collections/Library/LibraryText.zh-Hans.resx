@@ -16,32 +16,1052 @@
     <value>电子航海图</value>
     <comment>machine cbd402b1</comment>
   </data>
+  <data name="SpecName_S102" xml:space="preserve">
+    <value>水深表面</value>
+    <comment>machine 3b8d5ce1</comment>
+  </data>
+  <data name="SpecName_S104" xml:space="preserve">
+    <value>水面航行水位信息</value>
+    <comment>machine ffe313c5</comment>
+  </data>
+  <data name="SpecName_S111" xml:space="preserve">
+    <value>表层水流</value>
+    <comment>machine 3d7c1867</comment>
+  </data>
+  <data name="SpecName_S122" xml:space="preserve">
+    <value>海洋保护区</value>
+    <comment>machine a23664a3</comment>
+  </data>
+  <data name="SpecName_S124" xml:space="preserve">
+    <value>航行警告</value>
+    <comment>machine 95bf4e60</comment>
+  </data>
+  <data name="SpecName_S125" xml:space="preserve">
+    <value>海上助航标志</value>
+    <comment>machine 8c4120ba</comment>
+  </data>
+  <data name="SpecName_S127" xml:space="preserve">
+    <value>海洋资源与服务</value>
+    <comment>machine 8e0a3b64</comment>
+  </data>
+  <data name="SpecName_S128" xml:space="preserve">
+    <value>航海产品目录</value>
+    <comment>machine 79753585</comment>
+  </data>
+  <data name="SpecName_S129" xml:space="preserve">
+    <value>富余水深管理</value>
+    <comment>machine f1e1f085</comment>
+  </data>
+  <data name="SpecName_S131" xml:space="preserve">
+    <value>海港基础设施</value>
+    <comment>machine ed0a07e5</comment>
+  </data>
+  <data name="SpecName_S201" xml:space="preserve">
+    <value>助航标志信息</value>
+    <comment>machine e1f9d62b</comment>
+  </data>
+  <data name="SpecName_S401" xml:space="preserve">
+    <value>内河电子航行图</value>
+    <comment>machine 7a5df943</comment>
+  </data>
+  <data name="SpecName_S411" xml:space="preserve">
+    <value>海冰信息</value>
+    <comment>machine 84d514c4</comment>
+  </data>
+  <data name="SpecName_S412" xml:space="preserve">
+    <value>海洋气象警告</value>
+    <comment>machine 10f04534</comment>
+  </data>
+  <data name="SpecName_S421" xml:space="preserve">
+    <value>航线计划</value>
+    <comment>machine a9dcd466</comment>
+  </data>
+  <data name="Library_Field_Band" xml:space="preserve">
+    <value>用途级别</value>
+    <comment>machine b3852c56</comment>
+  </data>
+  <data name="Library_Field_CompilationScale" xml:space="preserve">
+    <value>编绘比例尺</value>
+    <comment>machine 67a7b189</comment>
+  </data>
+  <data name="Library_Field_DisplayScales" xml:space="preserve">
+    <value>显示比例尺</value>
+    <comment>machine c7530ea6</comment>
+  </data>
+  <data name="Library_Field_Download" xml:space="preserve">
+    <value>下载地址</value>
+    <comment>machine d6eafe82</comment>
+  </data>
+  <data name="Library_Field_Edition" xml:space="preserve">
+    <value>版次</value>
+    <comment>machine f37695a2</comment>
+  </data>
+  <data name="Library_Field_Issued" xml:space="preserve">
+    <value>发布日期</value>
+    <comment>machine 0221e487</comment>
+  </data>
+  <data name="Library_Field_Location" xml:space="preserve">
+    <value>文件位置</value>
+    <comment>machine 15b61974</comment>
+  </data>
+  <data name="Library_Field_NorthEast" xml:space="preserve">
+    <value>东北角</value>
+    <comment>machine f97c4a48</comment>
+  </data>
+  <data name="Library_Field_Size" xml:space="preserve">
+    <value>大小</value>
+    <comment>machine 1af85190</comment>
+  </data>
+  <data name="Library_Field_SouthWest" xml:space="preserve">
+    <value>西南角</value>
+    <comment>machine 13bd56b6</comment>
+  </data>
+  <data name="Library_Field_Spec" xml:space="preserve">
+    <value>产品</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Field_Status" xml:space="preserve">
+    <value>状态</value>
+    <comment>machine 920e413c</comment>
+  </data>
+  <data name="Library_ItemStatus_Active" xml:space="preserve">
+    <value>现行有效</value>
+    <comment>machine 92340695</comment>
+  </data>
+  <data name="Library_ItemStatus_Superseded" xml:space="preserve">
+    <value>已被取代</value>
+    <comment>machine e5830d26</comment>
+  </data>
+  <data name="Library_ItemStatus_Cancelled" xml:space="preserve">
+    <value>已取消</value>
+    <comment>machine d353a99e</comment>
+  </data>
+  <data name="Library_ItemStatus_Planned" xml:space="preserve">
+    <value>计划中</value>
+    <comment>machine fb6f7c93</comment>
+  </data>
+  <data name="Library_Field_UpdateApplied" xml:space="preserve">
+    <value>更新截至</value>
+    <comment>machine 16cfd6c8</comment>
+  </data>
+  <data name="Library_Field_Updates" xml:space="preserve">
+    <value>更新文件</value>
+    <comment>machine 05411797</comment>
+  </data>
+  <data name="Library_NoaaFeed" xml:space="preserve">
+    <value>NOAA ENC</value>
+    <comment>machine 693fcd62</comment>
+  </data>
   <data name="Library_Status_Indexing" xml:space="preserve">
     <value>正在编制索引…</value>
     <comment>machine 740c08d6</comment>
+  </data>
+  <data name="Library_Availability_Deferred" xml:space="preserve">
+    <value>移至时加载</value>
+    <comment>machine bcaaf395</comment>
+  </data>
+  <data name="Library_Availability_Loaded" xml:space="preserve">
+    <value>已加载</value>
+    <comment>machine d01476df</comment>
+  </data>
+  <data name="Library_Availability_Outdated" xml:space="preserve">
+    <value>有更新</value>
+    <comment>machine ff8b555d</comment>
+  </data>
+  <data name="Library_UsaceFeed" xml:space="preserve">
+    <value>USACE内河ENC</value>
+    <comment>machine 6cec6ec4</comment>
+  </data>
+  <data name="Library_Tag_EditionAvailableFormat" xml:space="preserve">
+    <value>第{0}版可用</value>
+    <comment>machine 45c6339a</comment>
+  </data>
+  <data name="Library_Tag_EditionUpdateAvailableFormat" xml:space="preserve">
+    <value>第{0}版更新{1}可用</value>
+    <comment>machine 7f232231</comment>
+  </data>
+  <data name="Library_Tag_Queued" xml:space="preserve">
+    <value>排队中</value>
+    <comment>machine 661ff40a</comment>
+  </data>
+  <data name="Library_Tag_FailedRetry" xml:space="preserve">
+    <value>失败 · 重试</value>
+    <comment>machine e9413fd0</comment>
+  </data>
+  <data name="Library_Tag_Package" xml:space="preserve">
+    <value>数据包</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Group_Product" xml:space="preserve">
+    <value>产品</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Group_Coverage" xml:space="preserve">
+    <value>覆盖范围</value>
+    <comment>machine 523487a5</comment>
+  </data>
+  <data name="Library_Group_Source" xml:space="preserve">
+    <value>来源</value>
+    <comment>machine 0e570ca6</comment>
+  </data>
+  <data name="Library_Field_Collection" xml:space="preserve">
+    <value>资料集合</value>
+    <comment>machine 7b790708</comment>
+  </data>
+  <data name="Library_Product_S57" xml:space="preserve">
+    <value>ENC海图单元</value>
+    <comment>machine f86310de</comment>
+  </data>
+  <data name="Library_EditionUpdateLongFormat" xml:space="preserve">
+    <value>第{0}版 · 更新{1}</value>
+    <comment>machine 0e9105f0</comment>
+  </data>
+  <data name="Library_EditionLongFormat" xml:space="preserve">
+    <value>第{0}版</value>
+    <comment>machine 5442e9a2</comment>
+  </data>
+  <data name="Library_Property_river" xml:space="preserve">
+    <value>河流</value>
+    <comment>machine 07f18967</comment>
+  </data>
+  <data name="Library_Property_riverMiles" xml:space="preserve">
+    <value>河流里程（英里）</value>
+    <comment>machine cecf31c7</comment>
+  </data>
+  <data name="Library_Property_states" xml:space="preserve">
+    <value>州</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_Property_coastGuardDistricts" xml:space="preserve">
+    <value>海岸警卫队辖区</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_Property_regions" xml:space="preserve">
+    <value>区域</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_Property_producingAgency" xml:space="preserve">
+    <value>制作机构</value>
+    <comment>machine 8f18b27a</comment>
+  </data>
+  <data name="Library_Property_intendedUsage" xml:space="preserve">
+    <value>预期用途</value>
+    <comment>machine 0a634626</comment>
+  </data>
+  <data name="Library_Property_package" xml:space="preserve">
+    <value>数据包</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Property_packageTitle" xml:space="preserve">
+    <value>数据包标题</value>
+    <comment>machine 062aa445</comment>
+  </data>
+  <data name="Library_Property_gridResolution" xml:space="preserve">
+    <value>网格分辨率（m）</value>
+    <comment>machine f241e512</comment>
+  </data>
+  <data name="Library_Property_encodingFormat" xml:space="preserve">
+    <value>编码格式</value>
+    <comment>machine 604a3968</comment>
+  </data>
+  <data name="Library_Property_purpose" xml:space="preserve">
+    <value>发布目的</value>
+    <comment>machine d4e8830a</comment>
+  </data>
+  <data name="Library_Property_timeStart" xml:space="preserve">
+    <value>有效期自</value>
+    <comment>machine 9a56d91b</comment>
+  </data>
+  <data name="Library_Property_timeEnd" xml:space="preserve">
+    <value>有效期至</value>
+    <comment>machine 70f9699f</comment>
+  </data>
+  <data name="Library_Property_classification" xml:space="preserve">
+    <value>密级</value>
+    <comment>machine 72f04995</comment>
+  </data>
+  <data name="Library_Property_dataProtection" xml:space="preserve">
+    <value>数据保护</value>
+    <comment>machine b8c21e4a</comment>
+  </data>
+  <data name="Library_Property_distributionStatus" xml:space="preserve">
+    <value>分发状态</value>
+    <comment>machine 7ca0adc3</comment>
+  </data>
+  <data name="Library_Property_serviceStatus" xml:space="preserve">
+    <value>服务状态</value>
+    <comment>machine cce5eda3</comment>
+  </data>
+  <data name="Library_StatusLine_FailedFormat" xml:space="preserve">
+    <value>失败 · {0}</value>
+    <comment>machine 406cd823</comment>
   </data>
   <data name="Library_StatusLine_Problems_other" xml:space="preserve">
     <value>{0:N0}个问题</value>
     <comment>machine 289303e3</comment>
   </data>
+  <data name="Library_StatusLine_SecomNeedsCertificate" xml:space="preserve">
+    <value>需要证书</value>
+    <comment>machine b5760c41</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsSignedRequest" xml:space="preserve">
+    <value>需要已签名的请求</value>
+    <comment>machine e9a4c37c</comment>
+  </data>
+  <data name="Library_StatusLine_SecomCertificateRefused" xml:space="preserve">
+    <value>您的证书被拒绝</value>
+    <comment>machine 343d50a6</comment>
+  </data>
+  <data name="Library_StatusLine_SecomServerUntrusted" xml:space="preserve">
+    <value>服务器证书不受信任</value>
+    <comment>machine bd973d0f</comment>
+  </data>
+  <data name="Library_StatusLine_SecomStaleFormat" xml:space="preserve">
+    <value>{0} · 显示的是上次的列表</value>
+    <comment>machine 557a6c6b</comment>
+  </data>
+  <data name="Library_StatusLine_Session" xml:space="preserve">
+    <value>临时 · 固定以保留</value>
+    <comment>machine aa32fb97</comment>
+  </data>
+  <data name="Library_StatusLine_ReachableFormat" xml:space="preserve">
+    <value>可连接 · {0}</value>
+    <comment>machine 2e4da6ae</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableFormat" xml:space="preserve">
+    <value>自{0:t}起无法连接 · 缓存索引，{1}前</value>
+    <comment>machine 8526b426</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableNoCopyFormat" xml:space="preserve">
+    <value>无法连接 · {0}</value>
+    <comment>machine 59d2276b</comment>
+  </data>
+  <data name="Library_StatusLine_AccessDenied" xml:space="preserve">
+    <value>访问被拒绝 · 请粘贴服务器输出的新URL</value>
+    <comment>machine fb4e0258</comment>
+  </data>
+  <data name="Library_StatusLine_DownloadingFormat" xml:space="preserve">
+    <value>正在下载第{0:N0}个，共{1:N0}个 · 剩余{2}</value>
+    <comment>machine 3cb1ca62</comment>
+  </data>
+  <data name="Library_AgeMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>machine 96d15cf8</comment>
+  </data>
+  <data name="Library_AgeHoursFormat" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>machine 477a1b5f</comment>
+  </data>
+  <data name="Library_AgeDays_other" xml:space="preserve">
+    <value>{0} 天</value>
+    <comment>machine af78beb0</comment>
+  </data>
+  <data name="Library_Field_LastDownload" xml:space="preserve">
+    <value>上次下载</value>
+    <comment>machine fa5a02ca</comment>
+  </data>
+  <data name="Library_LastDownloadFailedFormat" xml:space="preserve">
+    <value>失败：{0}</value>
+    <comment>machine 03154105</comment>
+  </data>
+  <data name="Library_StatusLine_SyncedFormat" xml:space="preserve">
+    <value>已同步 {0:N0}/{1:N0} · {2}</value>
+    <comment>machine 66b7b6ea</comment>
+  </data>
+  <data name="Library_StatusLine_SyncFailedFormat" xml:space="preserve">
+    <value>已同步 {0:N0}/{1:N0} · {2:N0} 个失败</value>
+    <comment>machine 4c9dd03d</comment>
+  </data>
+  <data name="Library_StatusLine_SyncTooLargeFormat" xml:space="preserve">
+    <value>未同步：需要 {0}，超出下载限制，请减少所选内容</value>
+    <comment>machine d43eb7f8</comment>
+  </data>
+  <data name="Library_StatusLine_PathNotFound" xml:space="preserve">
+    <value>找不到路径</value>
+    <comment>machine cce25f6e</comment>
+  </data>
+  <data name="Library_Detail_Group" xml:space="preserve">
+    <value>组</value>
+    <comment>machine 34ca0e76</comment>
+  </data>
+  <data name="Library_GroupValueFormat" xml:space="preserve">
+    <value>{0}（{1}）</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueFormat" xml:space="preserve">
+    <value>目录日期：{0}</value>
+    <comment>machine 1d8d3678</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueOfflineFormat" xml:space="preserve">
+    <value>离线 · 目录缓存于 {0}</value>
+    <comment>machine 66d8da31</comment>
+  </data>
+  <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
+    <value>不得用于航海</value>
+    <comment>machine bf5464c8</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_other" xml:space="preserve">
+    <value>{0:N0} 个更新</value>
+    <comment>machine 36f62e1d</comment>
+  </data>
+  <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
+    <value>本地无数据</value>
+    <comment>machine 296fc70c</comment>
+  </data>
+  <data name="Library_StatusLine_SomeLocalFormat" xml:space="preserve">
+    <value>本地有 {0:N0}/{1:N0} 个</value>
+    <comment>machine dda4de23</comment>
+  </data>
+  <data name="Library_StatusLine_AllLocalFormat" xml:space="preserve">
+    <value>全部 {0:N0} 个均在本地</value>
+    <comment>machine a31dc16e</comment>
+  </data>
+  <data name="Library_StatusLine_LocalFormat" xml:space="preserve">
+    <value>本地有 {0:N0} 个</value>
+    <comment>machine ae0a9fdf</comment>
+  </data>
+  <data name="Library_Forecast_HoursFormat" xml:space="preserve">
+    <value>{0:N0} h</value>
+    <comment>machine 2c6f70da</comment>
+  </data>
+  <data name="Library_Forecast_DaysFormat" xml:space="preserve">
+    <value>{0:N0} 天</value>
+    <comment>machine 9a9f225e</comment>
+  </data>
+  <data name="Library_Forecast_LeftFormat" xml:space="preserve">
+    <value>剩余 {0}</value>
+    <comment>machine 7a07638d</comment>
+  </data>
+  <data name="Library_Forecast_EndedFormat" xml:space="preserve">
+    <value>已结束 {0}</value>
+    <comment>machine 4bd61277</comment>
+  </data>
+  <data name="Library_Tag_NewRun" xml:space="preserve">
+    <value>有新批次</value>
+    <comment>machine dcb34ce2</comment>
+  </data>
   <data name="Library_Tag_Expired" xml:space="preserve">
     <value>已过期</value>
     <comment>machine 424a2551</comment>
+  </data>
+  <data name="Library_Field_Run" xml:space="preserve">
+    <value>预报批次</value>
+    <comment>machine 00d60e31</comment>
+  </data>
+  <data name="Library_Field_Valid" xml:space="preserve">
+    <value>有效期</value>
+    <comment>machine f5162206</comment>
+  </data>
+  <data name="Library_Field_NewerRun" xml:space="preserve">
+    <value>更新的批次</value>
+    <comment>machine 309ec78f</comment>
+  </data>
+  <data name="Library_NewerRunOnlineFormat" xml:space="preserve">
+    <value>{0} 批次已上线</value>
+    <comment>machine 71d40935</comment>
+  </data>
+  <data name="Library_NewerRunNoneFormat" xml:space="preserve">
+    <value>截至 {0} 无</value>
+    <comment>machine 5412cc89</comment>
+  </data>
+  <data name="Library_Group_Forecast" xml:space="preserve">
+    <value>预报</value>
+    <comment>machine 75205de8</comment>
+  </data>
+  <data name="Library_StatusLine_ForecastOfflineFormat" xml:space="preserve">
+    <value>离线 · 缓存于 {0}</value>
+    <comment>machine e74f832d</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
+    <value>磁盘上有 {0:N0} 个预报批次</value>
+    <comment>machine 5a59c183</comment>
+  </data>
+  <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
+    <value>检查时间：{0}</value>
+    <comment>machine 2d5f61dd</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
+    <value>{0:N0} 个模式有较新批次</value>
+    <comment>machine 1f268e5b</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
+    <value>{0:N0} 个预报批次已过期</value>
+    <comment>machine a61208e5</comment>
+  </data>
+  <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
+    <value>刷新以查找新的预报批次</value>
+    <comment>machine 8da665d5</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
+    <value>本地有 {1:N0}/{0:N0} 个预报批次</value>
+    <comment>machine 8110ddf3</comment>
+  </data>
+  <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
+    <value>最新预报批次：{0}</value>
+    <comment>machine 4a9b301d</comment>
+  </data>
+  <data name="Library_FacetDetail_other" xml:space="preserve">
+    <value>{0:N0} 个数据集 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_AddTitle" xml:space="preserve">
+    <value>添加到资料库</value>
+    <comment>machine b95ee050</comment>
+  </data>
+  <data name="Library_AddNoaaTitle" xml:space="preserve">
+    <value>添加NOAA ENC在线数据源</value>
+    <comment>machine ad77d108</comment>
+  </data>
+  <data name="Library_AndMoreFormat" xml:space="preserve">
+    <value>{0}及另外{1}个</value>
+    <comment>machine 531d105a</comment>
+  </data>
+  <data name="Library_DistrictFormat" xml:space="preserve">
+    <value>第{0}辖区</value>
+    <comment>machine 06b10230</comment>
+  </data>
+  <data name="Library_NoaaDistricts" xml:space="preserve">
+    <value>海岸警卫队辖区</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_NoaaRegions" xml:space="preserve">
+    <value>区域</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_other" xml:space="preserve">
+    <value>全部{0:N0}个数据集 · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_NoaaSelection_other" xml:space="preserve">
+    <value>{0:N0}个数据集 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_NoaaStates" xml:space="preserve">
+    <value>州</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_RegionFormat" xml:space="preserve">
+    <value>区域{0}</value>
+    <comment>machine e0f09718</comment>
+  </data>
+  <data name="Library_UsaceRivers" xml:space="preserve">
+    <value>河流</value>
+    <comment>machine 2e996c75</comment>
+  </data>
+  <data name="Library_AddUsaceTitle" xml:space="preserve">
+    <value>添加USACE内河ENC在线数据源</value>
+    <comment>machine 9b361d63</comment>
+  </data>
+  <data name="Wizard_TickAtLeastOne" xml:space="preserve">
+    <value>请至少勾选一项，或选择“全部”。</value>
+    <comment>machine 3f726c1a</comment>
+  </data>
+  <data name="Wizard_KeptPicks_other" xml:space="preserve">
+    <value>已包含全部内容；您勾选的{0:N0}项会保留，切换回来即可恢复</value>
+    <comment>machine 753c4cef</comment>
+  </data>
+  <data name="Wizard_EverythingCells_other" xml:space="preserve">
+    <value>{0:N0}个海图单元 · {1}</value>
+    <comment>machine 9c1b74a2</comment>
+  </data>
+  <data name="Wizard_DatedFormat" xml:space="preserve">
+    <value>{0} · 目录日期：{1}</value>
+    <comment>machine cbd4bbae</comment>
+  </data>
+  <data name="Manifest_DialogTitle" xml:space="preserve">
+    <value>添加资料集合清单</value>
+    <comment>machine 780b9b29</comment>
+  </data>
+  <data name="Manifest_ChooseGroupsTitle" xml:space="preserve">
+    <value>选择组</value>
+    <comment>machine e6074939</comment>
+  </data>
+  <data name="Wizard_NothingDownloadsFormat" xml:space="preserve">
+    <value>{0} · 暂不下载任何内容</value>
+    <comment>machine 046b7d82</comment>
+  </data>
+  <data name="Library_CommunityCharts" xml:space="preserve">
+    <value>数据包</value>
+    <comment>machine 40a20853</comment>
   </data>
   <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
     <value>全部{0:N0}个数据包 · 大小未知</value>
     <comment>machine 836116a8</comment>
   </data>
+  <data name="Library_CommunitySelection_other" xml:space="preserve">
+    <value>{0:N0}个数据包 · 大小未知</value>
+    <comment>machine 686d5925</comment>
+  </data>
+  <data name="Library_PublishedFormat" xml:space="preserve">
+    <value>发布于{0}</value>
+    <comment>machine 4d645c3d</comment>
+  </data>
+  <data name="Library_FeedProducts" xml:space="preserve">
+    <value>产品</value>
+    <comment>machine 4edc8bfa</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_other" xml:space="preserve">
+    <value>全部{0:N0}个数据集 · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_FeedSelection_other" xml:space="preserve">
+    <value>{0:N0}个数据集 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_other" xml:space="preserve">
+    <value>{0:N0}个数据集 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
+    <value>{0:N0}个下载项 · 大小未知</value>
+    <comment>machine caa28c48</comment>
+  </data>
+  <data name="Manifest_GroupsTitle" xml:space="preserve">
+    <value>组</value>
+    <comment>machine 39bbb719</comment>
+  </data>
+  <data name="Manifest_MorePathsFormat" xml:space="preserve">
+    <value>+{0}</value>
+    <comment>machine e6f36eec</comment>
+  </data>
+  <data name="Manifest_Everything_other" xml:space="preserve">
+    <value>{0}个组 · 随文件更新</value>
+    <comment>machine b16b867e</comment>
+  </data>
+  <data name="Manifest_SelectionOf_other" xml:space="preserve">
+    <value>已选{1}个组，共{0}个</value>
+    <comment>machine 3addf080</comment>
+  </data>
+  <data name="Manifest_SummaryEverything" xml:space="preserve">
+    <value>已包含全部内容，以后添加到文件中的组也会包含在内。</value>
+    <comment>machine 4cc04fac</comment>
+  </data>
+  <data name="Manifest_SummaryNothing" xml:space="preserve">
+    <value>未选择任何内容。请至少勾选一个组。</value>
+    <comment>machine b40f020a</comment>
+  </data>
+  <data name="Manifest_SummaryMissing_other" xml:space="preserve">
+    <value>在磁盘上未找到{1}。路径存在后，它们就会显示。</value>
+    <comment>machine 4d9eeb74</comment>
+  </data>
+  <data name="Manifest_Summary_other" xml:space="preserve">
+    <value>{0}个组 · {1}</value>
+    <comment>machine 228cbd06</comment>
+  </data>
+  <data name="Manifest_ErrorLineFormat" xml:space="preserve">
+    <value>第{0}行 · {1}</value>
+    <comment>machine 67e67b02</comment>
+  </data>
+  <data name="Manifest_TwoFormat" xml:space="preserve">
+    <value>{0}和{1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Manifest_AndMoreFormat" xml:space="preserve">
+    <value>{0}、{1}及另外{2}个</value>
+    <comment>machine 256dccb9</comment>
+  </data>
+  <data name="Wizard_ResolutionAll" xml:space="preserve">
+    <value>所有分辨率</value>
+    <comment>machine e3ac586b</comment>
+  </data>
+  <data name="Wizard_JoinAndFormat" xml:space="preserve">
+    <value>{0}和{1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Wizard_PurposeResolutionFormat" xml:space="preserve">
+    <value>{0} {1:0.##} m</value>
+    <comment>machine 3088b9b9</comment>
+  </data>
+  <data name="Wizard_Tiles_other" xml:space="preserve">
+    <value>{0:N0}个图块</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="Wizard_TilesSize_other" xml:space="preserve">
+    <value>{0:N0}个图块 · {1}</value>
+    <comment>machine f0c5e3aa</comment>
+  </data>
+  <data name="Wizard_TilesSizing_other" xml:space="preserve">
+    <value>{0:N0}个图块 · 正在获取大小…</value>
+    <comment>machine 44cc288c</comment>
+  </data>
+  <data name="Wizard_TilesOnline_other" xml:space="preserve">
+    <value>{0:N0}个图块 · 在线共{1}</value>
+    <comment>machine 38799748</comment>
+  </data>
+  <data name="Wizard_AreasTiles_other" xml:space="preserve">
+    <value>{0:N0}个区域 · {1}</value>
+    <comment>machine 7f96eb65</comment>
+  </data>
+  <data name="Library_SecomSyncSizeFormat" xml:space="preserve">
+    <value>现在将下载{0}</value>
+    <comment>machine f885539c</comment>
+  </data>
+  <data name="Library_SecomSyncTooLargeFormat" xml:space="preserve">
+    <value>{0}，数据量过大，无法同步；请将范围缩小到地图视图</value>
+    <comment>machine 51c9b31b</comment>
+  </data>
+  <data name="Library_SecomSyncTruncated" xml:space="preserve">
+    <value>该服务提供的数据过多，无法全部列出；请将范围缩小到地图视图</value>
+    <comment>machine e091055f</comment>
+  </data>
+  <data name="Library_SecomAreaNameFormat" xml:space="preserve">
+    <value>{0}（地图区域）</value>
+    <comment>machine c2e0571a</comment>
+  </data>
+  <data name="Library_SecomMapArea" xml:space="preserve">
+    <value>地图区域</value>
+    <comment>machine d673dfa1</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_other" xml:space="preserve">
+    <value>{0:N0}个对象 · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_other" xml:space="preserve">
+    <value>全部{0:N0}个对象 · {1}</value>
+    <comment>machine f4831ea2</comment>
+  </data>
+  <data name="Library_SecomSelection_other" xml:space="preserve">
+    <value>{0:N0}个对象 · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_other" xml:space="preserve">
+    <value>前{1:N0}个对象，共{0:N0}个 · {2}；请缩小到某个区域以查看其余对象</value>
+    <comment>machine 28757722</comment>
+  </data>
   <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
     <value>模型</value>
     <comment>machine d17d2d78</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTiles" xml:space="preserve">
+    <value>图块</value>
+    <comment>machine 4da22a36</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegional" xml:space="preserve">
+    <value>每个模型一个文件</value>
+    <comment>machine 626a786a</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTilesHint" xml:space="preserve">
+    <value>图块采用S-102网格，可在平移时加载</value>
+    <comment>machine 8e99c8e1</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegionalHint" xml:space="preserve">
+    <value>一个文件覆盖模型的整个水域</value>
+    <comment>machine e518b073</comment>
+  </data>
+  <data name="Wizard_OverlapsFormat" xml:space="preserve">
+    <value>与{0}重叠</value>
+    <comment>machine 607d023d</comment>
+  </data>
+  <data name="Wizard_ModelUnavailableFormat" xml:space="preserve">
+    <value>{0} · 目录不可用</value>
+    <comment>machine 6f2a25cd</comment>
+  </data>
+  <data name="Wizard_CadenceDaily" xml:space="preserve">
+    <value>每天</value>
+    <comment>machine 6f31304c</comment>
+  </data>
+  <data name="Wizard_CadenceHoursFormat" xml:space="preserve">
+    <value>每{0:N0} h</value>
+    <comment>machine 5e7bbcf0</comment>
+  </data>
+  <data name="Wizard_OneFile" xml:space="preserve">
+    <value>单个文件</value>
+    <comment>machine 5a62d4db</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
+    <value>{0:N0}个模型 · 每个预报批次{1}</value>
+    <comment>machine 0e42aa61</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
+    <value>{0:N0}个模型 · 每轮预报批次{1}</value>
+    <comment>machine 9bc0f76a</comment>
+  </data>
+  <data name="Wizard_ForecastEndedFormat" xml:space="preserve">
+    <value>预报已于{0}结束；尚未发布更新的预报批次。下载后将显示为“已过期”，直到NOAA发布新的预报批次，届时可通过“刷新”找到。</value>
+    <comment>machine 15839cee</comment>
+  </data>
+  <data name="Library_SecomWaitingDetail" xml:space="preserve">
+    <value>服务可读取后列出</value>
+    <comment>machine 83c41f50</comment>
+  </data>
+  <data name="Library_SecomWaitingSummary" xml:space="preserve">
+    <value>尚无数据集 · 可读取后列出</value>
+    <comment>machine c9c98021</comment>
+  </data>
+  <data name="Library_SecomWaitingSyncHint" xml:space="preserve">
+    <value>可读取前大小未知</value>
+    <comment>machine 2b7938b0</comment>
+  </data>
+  <data name="Weather_LatestRunFormat" xml:space="preserve">
+    <value>最新预报批次：{0}</value>
+    <comment>machine 0f580a98</comment>
+  </data>
+  <data name="Weather_AreaFormat" xml:space="preserve">
+    <value>区域：{0}</value>
+    <comment>machine 699a245a</comment>
+  </data>
+  <data name="Weather_WholeGlobe" xml:space="preserve">
+    <value>全球</value>
+    <comment>machine fb2afe61</comment>
+  </data>
+  <data name="Weather_AllMarineZones" xml:space="preserve">
+    <value>所有海洋分区</value>
+    <comment>machine 8cc80826</comment>
+  </data>
+  <data name="Weather_Zones_other" xml:space="preserve">
+    <value>视图内有{0}个海洋分区</value>
+    <comment>machine 436c905a</comment>
+  </data>
+  <data name="Weather_ParametersTitle" xml:space="preserve">
+    <value>参数</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Weather_DatasetsTitle" xml:space="preserve">
+    <value>数据集</value>
+    <comment>machine e9faf7b7</comment>
+  </data>
+  <data name="Weather_DaysTitle" xml:space="preserve">
+    <value>预报天数</value>
+    <comment>machine 0e4d802d</comment>
+  </data>
+  <data name="Weather_DayFormat" xml:space="preserve">
+    <value>第{0}天</value>
+    <comment>machine 24e4ff69</comment>
+  </data>
+  <data name="Weather_DayHoursFormat" xml:space="preserve">
+    <value>{0}–{1} h</value>
+    <comment>machine f01116ad</comment>
+  </data>
+  <data name="Weather_Parameters_other" xml:space="preserve">
+    <value>{0}个参数</value>
+    <comment>machine 6e18eedb</comment>
+  </data>
+  <data name="Weather_Datasets_other" xml:space="preserve">
+    <value>{0}个数据集</value>
+    <comment>machine f1957a10</comment>
+  </data>
+  <data name="Weather_Hours_other" xml:space="preserve">
+    <value>{0}个预报时次，至+{1} h</value>
+    <comment>machine 2aaebfc5</comment>
+  </data>
+  <data name="Weather_AlertsInForce_other" xml:space="preserve">
+    <value>{0}条生效中的警报</value>
+    <comment>machine 75b8f89d</comment>
+  </data>
+  <data name="Library_Property_licence" xml:space="preserve">
+    <value>许可</value>
+    <comment>machine f3ec8e88</comment>
+  </data>
+  <data name="Library_Property_attribution" xml:space="preserve">
+    <value>署名</value>
+    <comment>machine a902dcce</comment>
+  </data>
+  <data name="Library_Property_parameters" xml:space="preserve">
+    <value>参数</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Library_Property_hours" xml:space="preserve">
+    <value>预报时效</value>
+    <comment>machine 67917add</comment>
+  </data>
+  <data name="Library_Property_variables" xml:space="preserve">
+    <value>变量</value>
+    <comment>machine 02db55ba</comment>
+  </data>
+  <data name="Library_Property_zones" xml:space="preserve">
+    <value>海区</value>
+    <comment>machine f61467ea</comment>
   </data>
   <data name="Library_Property_alerts" xml:space="preserve">
     <value>生效中的警报</value>
     <comment>machine 73504e55</comment>
   </data>
+  <data name="Library_Tag_Pinned" xml:space="preserve">
+    <value>已固定</value>
+    <comment>machine f20c8794</comment>
+  </data>
+  <data name="Library_Tag_Stale" xml:space="preserve">
+    <value>数据陈旧</value>
+    <comment>machine 40c9e59c</comment>
+  </data>
+  <data name="Weather_StormTitleFormat" xml:space="preserve">
+    <value>{0}（{1}），第{2}号通报</value>
+    <comment>machine fa03aadc</comment>
+  </data>
+  <data name="Weather_NhcBasins" xml:space="preserve">
+    <value>大西洋、东太平洋和中太平洋</value>
+    <comment>machine b7296c86</comment>
+  </data>
+  <data name="Weather_NoActiveStorms" xml:space="preserve">
+    <value>无活跃风暴</value>
+    <comment>machine 193ab7c8</comment>
+  </data>
+  <data name="Weather_ActiveStorms_other" xml:space="preserve">
+    <value>{0}个活跃</value>
+    <comment>machine b1f5ab35</comment>
+  </data>
+  <data name="Weather_WpcDomain" xml:space="preserve">
+    <value>北美及邻近海域</value>
+    <comment>machine efdf4320</comment>
+  </data>
+  <data name="Weather_BulletinsTitle" xml:space="preserve">
+    <value>公报</value>
+    <comment>machine b56c2156</comment>
+  </data>
+  <data name="SpecName_AML" xml:space="preserve">
+    <value>附加军事图层</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_Chip" xml:space="preserve">
+    <value>AML</value>
+    <comment>machine 55c849d9</comment>
+  </data>
+  <data name="Aml_Heading" xml:space="preserve">
+    <value>附加军事图层</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_ProtectiveMarking" xml:space="preserve">
+    <value>保护性标记</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Aml_MarkingPill" xml:space="preserve">
+    <value>标记</value>
+    <comment>machine 9ebd9ed7</comment>
+  </data>
+  <data name="Aml_State_RecognisedNotDrawn" xml:space="preserve">
+    <value>已识别，未绘制</value>
+    <comment>machine d79a0a20</comment>
+  </data>
+  <data name="Aml_ItemNote" xml:space="preserve">
+    <value>军事叠加层数据，不是海图。SoundCharts会显示其位置，但不绘制其内容。</value>
+    <comment>machine 81c07045</comment>
+  </data>
+  <data name="Aml_Field_Product" xml:space="preserve">
+    <value>产品</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Aml_Field_Version" xml:space="preserve">
+    <value>版本</value>
+    <comment>machine dd167905</comment>
+  </data>
+  <data name="Aml_Field_IdoStatus" xml:space="preserve">
+    <value>IDO状态</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Aml_Field_OwnerAuthority" xml:space="preserve">
+    <value>所有权机构</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Aml_Field_Caveat" xml:space="preserve">
+    <value>限制说明</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Aml_Field_ScaleBand" xml:space="preserve">
+    <value>比例尺分级</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Aml_ScaleBandFormat" xml:space="preserve">
+    <value>{0}级</value>
+    <comment>machine e0e0ef7a</comment>
+  </data>
+  <data name="Aml_VersionFormat" xml:space="preserve">
+    <value>AML {0}</value>
+    <comment>machine e866a700</comment>
+  </data>
+  <data name="Aml_FromCellName" xml:space="preserve">
+    <value>来自海图单元名称</value>
+    <comment>machine 0bc7a289</comment>
+  </data>
+  <data name="Aml_MarkingFromCellNameFormat" xml:space="preserve">
+    <value>{0}（来自海图单元名称）</value>
+    <comment>machine 0a07637d</comment>
+  </data>
+  <data name="Aml_NoDepthChecks" xml:space="preserve">
+    <value>AML水深不用于水深查询结果或航线检查。</value>
+    <comment>machine 7d6e6fc2</comment>
+  </data>
+  <data name="Library_Property_amlProductSpecification" xml:space="preserve">
+    <value>AML产品规范</value>
+    <comment>machine 60ea1664</comment>
+  </data>
+  <data name="Library_Property_amlProduct" xml:space="preserve">
+    <value>AML产品</value>
+    <comment>machine 179d1911</comment>
+  </data>
+  <data name="Library_Property_amlProductName" xml:space="preserve">
+    <value>AML产品名称</value>
+    <comment>machine c27d5017</comment>
+  </data>
+  <data name="Library_Property_amlVersion" xml:space="preserve">
+    <value>AML版本</value>
+    <comment>machine 23fe7bbd</comment>
+  </data>
+  <data name="Library_Property_amlTitle" xml:space="preserve">
+    <value>标题</value>
+    <comment>machine 7e8cd205</comment>
+  </data>
+  <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
+    <value>保护性标记</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Library_Property_amlMarkingSource" xml:space="preserve">
+    <value>标记来源</value>
+    <comment>machine bf986d6d</comment>
+  </data>
+  <data name="Library_Property_amlIdoStatus" xml:space="preserve">
+    <value>IDO状态</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Library_Property_amlOwnerAuthority" xml:space="preserve">
+    <value>所有者机构</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
   <data name="Library_Property_amlCaveat" xml:space="preserve">
     <value>限制说明</value>
     <comment>machine 863b9343</comment>
+  </data>
+  <data name="Library_Property_amlScaleBand" xml:space="preserve">
+    <value>比例尺分级</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Library_Property_amlUpdate" xml:space="preserve">
+    <value>AML更新海图单元</value>
+    <comment>machine e2a58927</comment>
+  </data>
+  <data name="Aml_ItemNoteDrawn" xml:space="preserve">
+    <value>军事叠加层数据，并非海图。</value>
+    <comment>machine 3dbbfc0e</comment>
+  </data>
+  <data name="Aml_Field_Producer" xml:space="preserve">
+    <value>生产方</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Aml_FromName_MatchesFormat" xml:space="preserve">
+    <value>{0} · 与文件头一致</value>
+    <comment>machine 007ac140</comment>
+  </data>
+  <data name="Aml_FromName_HeaderWinsFormat" xml:space="preserve">
+    <value>{0} · 文件头为{1}，以文件头为准</value>
+    <comment>machine a9354d6d</comment>
+  </data>
+  <data name="Aml_FromName_UsedFormat" xml:space="preserve">
+    <value>{0} · 已采用，因海图单元未提供标记</value>
+    <comment>machine 04b1b49f</comment>
+  </data>
+  <data name="Aml_Filter_AllProducts" xml:space="preserve">
+    <value>所有产品</value>
+    <comment>machine 718622df</comment>
+  </data>
+  <data name="Aml_Filter_Clear" xml:space="preserve">
+    <value>显示所有数据</value>
+    <comment>machine 66637898</comment>
+  </data>
+  <data name="Aml_Filter_ToolTip" xml:space="preserve">
+    <value>按产品筛选，仅显示附加军事图层海图单元</value>
+    <comment>machine 7d3d9822</comment>
+  </data>
+  <data name="Aml_Field_Cells" xml:space="preserve">
+    <value>海图单元</value>
+    <comment>machine 6e0aea05</comment>
   </data>
 </root>
