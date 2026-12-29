@@ -544,6 +544,14 @@ internal sealed class PassageCheckService : IDisposable
         // resampling, so no debounce.
         var delay = _lastInput is { } previous && previous.SameLegs(input) && Error is null ? TimeSpan.Zero : Debounce;
         _lastInput = input;
+        // Before the running check is cancelled: WhenIdle would otherwise see it
+        // finish with nothing after it, and return without a report.
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_gate)
+        {
+            _idle = finished.Task;
+        }
+
         CancelPending();
         if (!input.HasDraft)
         {
@@ -560,10 +568,18 @@ internal sealed class PassageCheckService : IDisposable
         IsStale = Report is not null;
         Changed?.Invoke(this, EventArgs.Empty);
 
-        var task = RunAsync(input, delay, cts.Token);
-        lock (_gate)
+        _ = RunToEndAsync();
+
+        async Task RunToEndAsync()
         {
-            _idle = task;
+            try
+            {
+                await RunAsync(input, delay, cts.Token).ConfigureAwait(false);
+            }
+            finally
+            {
+                finished.SetResult();
+            }
         }
     }
 
