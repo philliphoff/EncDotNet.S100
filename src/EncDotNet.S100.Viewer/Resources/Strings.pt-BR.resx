@@ -7400,7 +7400,7 @@
     <comment>machine 6ae2ae66</comment>
   </data>
   <data name="Label_KeysTabs" xml:space="preserve">
-    <value>Guias de chaves e certificados</value>
+    <value>Abas de chaves e certificados</value>
     <comment>machine f09d0d05</comment>
   </data>
   <data name="Keys_Identities_Intro" xml:space="preserve">
@@ -15273,7 +15273,7 @@
     <comment>machine df90f1c6</comment>
   </data>
   <data name="Tooltip_ValidationShowFindings" xml:space="preserve">
-    <value>Mostrar as constatações deste conjunto de dados na guia Validação</value>
+    <value>Mostrar as constatações deste conjunto de dados na aba Validação</value>
     <comment>machine ece08269</comment>
   </data>
   <data name="Validation_WidenWindow" xml:space="preserve">
@@ -17667,7 +17667,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 9aa01293</comment>
   </data>
   <data name="Watch_Reports_NoLines" xml:space="preserve">
-    <value>Suas áreas não têm linhas de notificação. Adicione-as na guia Áreas.</value>
+    <value>Suas áreas não têm linhas de notificação. Adicione-as na aba Áreas.</value>
     <comment>machine b6fe280b</comment>
   </data>
   <data name="Watch_DueHeader" xml:space="preserve">
