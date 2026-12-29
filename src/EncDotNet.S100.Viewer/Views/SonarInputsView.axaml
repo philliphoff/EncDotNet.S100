@@ -51,7 +51,7 @@
                     AutomationProperties.AutomationId="SonarInputs.FindAddins"
                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_FindAddins}" />
             <Button Classes="Outline" Margin="0,0,6,6"
-                    Content="{x:Static loc:Strings.Addins_OpenFolder}"
+                    Content="{x:Static loc:Strings.Addins_OpenFolder}" Padding="10,0"
                     Command="{Binding OpenFolderCommand}"
                     AutomationProperties.AutomationId="SonarInputs.OpenAddinsFolder"
                     ToolTip.Tip="{x:Static loc:Strings.Addins_OpenFolderTooltip}" />

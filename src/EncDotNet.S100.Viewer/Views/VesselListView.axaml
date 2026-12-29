@@ -357,26 +357,23 @@
             </Grid>
 
             <Border Classes="segmentTrack">
-                <Grid ColumnDefinitions="*,1.3*,*">
-                    <RadioButton Grid.Column="0"
-                                 Classes="segment" GroupName="VesselsFilter" Padding="4,0"
+                <views:SegmentPanel>
+                    <RadioButton Classes="segment" GroupName="VesselsFilter" Padding="4,0"
                                  IsChecked="{Binding IsAllChosen, Mode=TwoWay}"
                                  AutomationProperties.AutomationId="Vessels.Filter.All"
                                  AutomationProperties.Name="{Binding AllText}"
                                  Content="{Binding AllText}" />
-                    <RadioButton Grid.Column="1"
-                                 Classes="segment" GroupName="VesselsFilter" Padding="4,0"
+                    <RadioButton Classes="segment" GroupName="VesselsFilter" Padding="4,0"
                                  IsChecked="{Binding IsUnderWayChosen, Mode=TwoWay}"
                                  AutomationProperties.AutomationId="Vessels.Filter.UnderWay"
                                  AutomationProperties.Name="{Binding UnderWayText}"
                                  Content="{Binding UnderWayText}" />
-                    <RadioButton Grid.Column="2"
-                                 Classes="segment" GroupName="VesselsFilter" Padding="4,0"
+                    <RadioButton Classes="segment" GroupName="VesselsFilter" Padding="4,0"
                                  IsChecked="{Binding IsCloseChosen, Mode=TwoWay}"
                                  AutomationProperties.AutomationId="Vessels.Filter.Close"
                                  AutomationProperties.Name="{Binding CloseText}"
                                  Content="{Binding CloseText}" />
-                </Grid>
+                </views:SegmentPanel>
             </Border>
 
             <Grid ColumnDefinitions="Auto,*,Auto" Height="24">
@@ -562,7 +559,8 @@
                                 <TextBlock Text="{Binding PendingMovesText}"
                                            AutomationProperties.AutomationId="Vessels.PendingMoves"
                                            FontSize="12"
-                                           TextTrimming="CharacterEllipsis"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,8,0"
                                            VerticalAlignment="Center" />
                                 <Button Grid.Column="1"
                                         Classes="Outline small"
@@ -667,6 +665,7 @@
                                                        Classes.warning="{Binding IsRiskUrgent}"
                                                        AutomationProperties.AutomationId="Vessels.Row.Risk"
                                                        Text="{Binding RiskText}"
+                                                       ToolTip.Tip="{Binding RiskText}"
                                                        IsVisible="{Binding RiskText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="3" Margin="8,0,12,0" Spacing="1" VerticalAlignment="Center">

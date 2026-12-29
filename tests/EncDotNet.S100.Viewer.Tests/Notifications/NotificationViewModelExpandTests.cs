@@ -37,6 +37,18 @@ public class NotificationViewModelExpandTests
     }
 
     [Fact]
+    public void WholeMessage_HasNoLineLimit()
+    {
+        var vm = new NotificationViewModel(Guid.NewGuid(), NotificationSeverity.Warning, "Title", "a long alert", isPersistent: true)
+        {
+            ShowsWholeMessage = true,
+        };
+
+        Assert.Equal(0, vm.BodyMaxLines);
+        Assert.False(vm.ShowExpandToggle);
+    }
+
+    [Fact]
     public void Toggle_ExpandsAndCollapses()
     {
         var vm = Create("a long body that the host has reported as clipped");

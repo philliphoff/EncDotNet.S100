@@ -202,13 +202,13 @@
                                                 <ItemsControl ItemsSource="{Binding Rows}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="vm:TrafficAlertRow">
-                                                            <Grid ColumnDefinitions="*,Auto,76" Margin="0,4" ColumnSpacing="8">
+                                                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4" ColumnSpacing="8">
                                                                 <!-- Two vessels' names can need two lines. -->
                                                                 <TextBlock Text="{Binding Name}" FontSize="13"
                                                                            TextWrapping="Wrap" />
                                                                 <TextBlock Grid.Column="1" Text="{Binding Distance}" FontSize="13"
                                                                            FontWeight="SemiBold" FontFeatures="+tnum" />
-                                                                <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="13"
+                                                                <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="13" MinWidth="76"
                                                                            FontFeatures="+tnum" TextAlignment="Right" />
                                                             </Grid>
                                                         </DataTemplate>

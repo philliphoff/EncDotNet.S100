@@ -3,7 +3,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Views;
 
@@ -17,7 +19,7 @@ namespace EncDotNet.S100.Viewer.Views;
 /// </summary>
 public partial class TimeHudView : UserControl
 {
-    /// <summary>Below this map width the offset is dropped.</summary>
+    /// <summary>Below this map width the offset is dropped; more where the labels are longer than in English.</summary>
     internal const double CompactWidth = 640;
 
     /// <summary>Below this map width Go live is shortened to an icon too.</summary>
@@ -98,6 +100,41 @@ public partial class TimeHudView : UserControl
         set => SetValue(MapWidthProperty, value);
     }
 
+    /// <summary>
+    /// Gives the offset the room its longest text needs, and returns how much
+    /// more map the HUD needs than in English. The controls stay centred, so
+    /// both sides grow.
+    /// </summary>
+    private double FitLongerLabels()
+    {
+        // The widths of the English slots, and the text that fits in Go live's.
+        const double usualOffset = 84;
+        const double usualGoLive = 50;
+        // Beyond these the slots are full to the edge, so the row gets some air.
+        const double air = 8;
+        var goLive = TextWidth(Strings.TimelinePanel_GoLive, this.FindControl<Button>("LiveToggle")?.FontFamily ?? FontFamily, FontWeight.Medium);
+        var extra = Math.Max(0, goLive - usualGoLive);
+        if (this.FindControl<TextBlock>("Offset") is { } offset)
+        {
+            // Cut off, "12 months ago" could be read as 12 minutes.
+            var year = TimeSpan.FromDays(366);
+            var longest = Math.Max(
+                TextWidth(TimelineViewModel.Offset(year), offset.FontFamily, offset.FontWeight),
+                TextWidth(TimelineViewModel.Offset(-year), offset.FontFamily, offset.FontWeight));
+            offset.MaxWidth = Math.Max(usualOffset, Math.Ceiling(longest));
+            extra += offset.MaxWidth - usualOffset;
+        }
+
+        return extra > 0 ? 2 * (extra + air) : 0;
+    }
+
+    private static double TextWidth(string text, FontFamily font, FontWeight weight)
+    {
+        var block = new TextBlock { Text = text, FontFamily = font, FontSize = 12, FontWeight = weight };
+        block.Measure(Size.Infinity);
+        return block.DesiredSize.Width;
+    }
+
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -106,8 +143,9 @@ public partial class TimeHudView : UserControl
             UpdateDockToggle();
         if (change.Property == MapWidthProperty)
         {
-            Classes.Set("compact", MapWidth < CompactWidth);
-            Classes.Set("tiny", MapWidth < TinyWidth);
+            var extra = FitLongerLabels();
+            Classes.Set("compact", MapWidth < CompactWidth + extra);
+            Classes.Set("tiny", MapWidth < TinyWidth + extra);
         }
     }
 }

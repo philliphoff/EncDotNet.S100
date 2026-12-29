@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:EncDotNet.S100.Viewer.Views">
 
     <!--
       Sizes the side panels share, so a tag, a filter row or a glyph is the
@@ -16,7 +17,8 @@
 
       Two forms share it:
         * Border.segmentTrack holding RadioButton.segment (one choice) or
-          ToggleButton.segment (independent toggles);
+          ToggleButton.segment (independent toggles), laid out with a
+          SegmentPanel: equal widths, unless a longer label needs more;
         * TabControl.segmentTabs, a TabControl whose tab strip is the track.
           Header-only tabs leave the content empty; tabs with content show
           it under the track, Padding apart.
@@ -94,7 +96,7 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
-                <UniformGrid Rows="1" />
+                <views:SegmentPanel />
             </ItemsPanelTemplate>
         </Setter>
         <Setter Property="Template">
@@ -192,6 +194,30 @@
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <!--
+      A button whose text wraps to the room there is. The theme's button template
+      gives its content unlimited width, so text in it can only be cut off. Also
+      set Height="NaN" on the button, so that it grows.
+    -->
+    <Style Selector="Button.wrapping">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.Outline.wrapping:pointerover">
+        <Setter Property="Background" Value="{DynamicResource MutedBackgroundColor}" />
     </Style>
     <Style Selector="Button.panelLink :is(TextBlock)">
         <Setter Property="TextDecorations" Value="Underline" />

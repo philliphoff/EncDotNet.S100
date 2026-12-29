@@ -193,4 +193,34 @@ public sealed class TimelineViewTests
         Assert.True(timeline.IsLive);
         Assert.Equal(live, Bounds());
     }
+
+    [AvaloniaFact]
+    public void Go_live_and_the_presets_wrap_instead_of_being_cut_off_on_a_narrow_map()
+    {
+        // Longer languages run out of room sooner than English does.
+        var service = new TestTime();
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5)))), null, action => action(), refresher: null, progress: null, scope: null, library: null);
+        var samples = Enumerable.Range(0, 49).Select(h => Run.AddHours(h)).ToArray();
+        service.ApplySnapshot(new MapsuiMapTimeSnapshot
+        {
+            Minimum = samples[0],
+            Maximum = samples[^1],
+            Current = samples[0],
+            Samples = samples,
+            CoverageSegments = [new MapsuiMapTimeSegment(samples[0], samples[^1])],
+            Datasets = [new MapsuiMapTimedDataset("111US00_CBOFS_20261002T00Z_US4MD1DD", samples[0], samples[^1]) { ProductSpec = "S-111", Samples = samples }],
+        });
+        timeline.NowCommand.Execute(null);
+        timeline.StepKind = TimelineStepKind.Hour;
+        using var host = Headless.ViewHost.Show(new TimelineView { DataContext = timeline }, width: 420, height: 320);
+        host.Settle();
+
+        foreach (var id in new[] { "Timeline.PreviousData", "Timeline.StepMenu", "Timeline.GoLive", "Timeline.Preset" })
+        {
+            var button = host.Find<Button>(id);
+            var left = button.TranslatePoint(default, host.Window)!.Value.X;
+            Assert.InRange(left, 0, 420);
+            Assert.InRange(left + button.Bounds.Width, 0, 420);
+        }
+    }
 }
