@@ -5,10 +5,13 @@
     "es": "Address the user as \"usted\", never \"tú\" or \"vos\". Use words that are understood in both Spain and Latin America. Write commands, such as on buttons and in menus, in the infinitive: \"Abrir\", \"Guardar\".",
     "fr": "Address the user as \"vous\", never \"tu\". Write commands, such as on buttons and in menus, in the infinitive: \"Ouvrir\", \"Enregistrer\".",
     "it": "Address the user as \"tu\", never \"Lei\" or \"voi\". Write commands, such as on buttons and in menus, in the imperative: \"Apri\", \"Salva\".",
+    "ja": "Write sentences in the polite form, \"です\" and \"ます\", and don't address the user directly: leave out \"あなた\". Write commands, such as on buttons and in menus, as a noun or in the dictionary form: \"保存\", \"開く\". Ask for an action with \"してください\". Use full-width punctuation, \"、\", \"。\", \"：\" and \"（）\", but \"…\" once for left-out words. Write digits, units and Latin letters half-width, with no space between them and Japanese text. Keep the long vowel mark at the end of loanwords: \"レーダー\", \"ユーザー\".",
+    "ko": "Write sentences in the formal polite form, \"합니다\", and ask for an action with \"하세요\". Don't address the user directly: leave out \"당신\". Write commands, such as on buttons and in menus, as a noun or in the \"-기\" form: \"저장\", \"열기\". Where a particle after a placeholder depends on its last sound, write both: \"{0}을(를)\", \"{0}이(가)\". Use half-width punctuation, and the word spacing of standard Korean.",
     "nb": "Address the user as \"du\", never \"De\". Write commands, such as on buttons and in menus, in the imperative: \"Åpne\", \"Lagre\".",
     "nl": "Address the user as \"u\", never \"je\" or \"jij\". Write commands, such as on buttons and in menus, in the infinitive: \"Openen\", \"Opslaan\".",
     "pt-BR": "Address the user as \"você\", never \"tu\" or \"o senhor\". Write commands, such as on buttons and in menus, in the infinitive: \"Abrir\", \"Salvar\".",
-    "sv": "Address the user as \"du\", never \"ni\". Write commands, such as on buttons and in menus, in the imperative: \"Öppna\", \"Spara\". \"Permit\" is neuter: \"ett permit\", \"detta permit\"."
+    "sv": "Address the user as \"du\", never \"ni\". Write commands, such as on buttons and in menus, in the imperative: \"Öppna\", \"Spara\". \"Permit\" is neuter: \"ett permit\", \"detta permit\".",
+    "zh-Hans": "Use Simplified characters and the terms of mainland China. Address the user as \"您\", never \"你\", and leave it out where the sentence is clear without it. Write commands, such as on buttons and in menus, as a verb: \"打开\", \"保存\". Use full-width punctuation, \"，\", \"。\", \"：\" and \"（）\", but \"…\" once for left-out words. Write digits, units and Latin letters half-width, with no space between them and Chinese text."
   },
   "terms": [
     {"term": "acknowledge", "meaning": "Say that an alert has been seen. The alert stays; it stops asking for attention.", "forms": ["acknowledged"]},
