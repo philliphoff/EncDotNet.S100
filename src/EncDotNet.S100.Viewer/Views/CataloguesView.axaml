@@ -215,28 +215,28 @@
                     </TextBox>
                     <Border Classes="segmentTrack">
                         <UniformGrid Rows="1">
-                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsAllPill}"
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" Padding="4,0" IsChecked="{Binding IsAllPill}"
                                          AutomationProperties.AutomationId="Catalogues.Pill.All" AutomationProperties.Name="{Binding AllPillName}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_All}" />
                                     <TextBlock Text="{Binding AllCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsLoadedPill}"
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" Padding="4,0" IsChecked="{Binding IsLoadedPill}"
                                          AutomationProperties.AutomationId="Catalogues.Pill.Loaded" AutomationProperties.Name="{Binding LoadedPillName}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Loaded}" />
                                     <TextBlock Text="{Binding LoadedCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsChangedPill}"
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" Padding="4,0" IsChecked="{Binding IsChangedPill}"
                                          AutomationProperties.AutomationId="Catalogues.Pill.Changed" AutomationProperties.Name="{Binding ChangedPillName}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{x:Static loc:Strings.Catalogues_Pill_Changed}" />
                                     <TextBlock Text="{Binding ChangedCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton Classes="segment" GroupName="CataloguesPill" IsChecked="{Binding IsProblemsPill}"
+                            <RadioButton Classes="segment" GroupName="CataloguesPill" Padding="4,0" IsChecked="{Binding IsProblemsPill}"
                                          IsVisible="{Binding HasProblems}"
                                          AutomationProperties.AutomationId="Catalogues.Pill.Problems" AutomationProperties.Name="{Binding ProblemsPillName}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">

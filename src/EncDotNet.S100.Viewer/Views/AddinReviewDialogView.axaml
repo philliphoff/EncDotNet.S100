@@ -64,7 +64,11 @@
                            TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}" />
 
                 <!-- Core identity metadata -->
-                <Grid ColumnDefinitions="115,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" MinWidth="115" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock Grid.Row="0" Classes="fieldLabel" Text="{x:Static loc:Strings.AddinReview_PublisherLabel}" />
                     <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="fieldValue" Text="{Binding Publisher}"
                                          AutomationProperties.AutomationId="AddinReview.Publisher" />

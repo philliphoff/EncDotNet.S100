@@ -2830,6 +2830,10 @@ SoundCharts is translated into a language other than English. A change applies
 after a restart, which **Restart now** does. Text with no translation is in
 English.
 
+A regional form is shown in its main language (`fr-CA` in French). Norwegian
+systems set to `no` or Nynorsk (`nn`) are shown in Bokmål (`nb`), until there's
+a Nynorsk translation.
+
 The setting doesn't change:
 
 - chart text, which follows **Settings** > **Chart display** >
