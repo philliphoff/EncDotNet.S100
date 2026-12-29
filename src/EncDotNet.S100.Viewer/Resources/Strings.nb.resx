@@ -1085,7 +1085,7 @@
     <comment>machine 7cdc804e</comment>
   </data>
   <data name="Pick_Warning_EndedNotInBulletinFormat" xml:space="preserve">
-    <value>Opphevet – ikke i bulletinen over varsler i kraft, {0}</value>
+    <value>Opphevet – ikke i bulletin {0} over varsler i kraft</value>
     <comment>machine 270285f9</comment>
   </data>
   <data name="Pick_Warning_EndedReplacedFormat" xml:space="preserve">
@@ -1193,23 +1193,23 @@
     <comment>machine d4a13c81</comment>
   </data>
   <data name="Tooltip_ZoomToWarning" xml:space="preserve">
-    <value>Zoom til advarsel</value>
+    <value>Zoom til varsel</value>
     <comment>machine 7cb0c57e</comment>
   </data>
   <data name="Tooltip_OpenWarningCard" xml:space="preserve">
-    <value>Åpne denne advarselen</value>
+    <value>Åpne dette varselet</value>
     <comment>machine aaba17da</comment>
   </data>
   <data name="Pick_WarningCardsHeader_other" xml:space="preserve">
-    <value>{0} ADVARSLER PÅ DETTE PUNKTET</value>
+    <value>{0} VARSLER PÅ DETTE PUNKTET</value>
     <comment>machine f8b9b581</comment>
   </data>
   <data name="Pick_WarningCardsHeader_one" xml:space="preserve">
-    <value>{0} ADVARSEL PÅ DETTE PUNKTET</value>
+    <value>{0} VARSEL PÅ DETTE PUNKTET</value>
     <comment>machine f5625a92</comment>
   </data>
   <data name="Pick_WarningCards" xml:space="preserve">
-    <value>Advarsler</value>
+    <value>Varsler</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Pick_OtherHits" xml:space="preserve">
@@ -2569,19 +2569,19 @@
     <comment>machine 3077a915</comment>
   </data>
   <data name="Status_DepthBasis_Charted" xml:space="preserve">
-    <value>Ifølge sjøkartet</value>
+    <value>Kartdybde</value>
     <comment>machine 7e610af7</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied" xml:space="preserve">
-    <value>Ifølge sjøkartet · vannstand ikke brukt</value>
+    <value>Kartdybde · vannstand ikke medregnet</value>
     <comment>machine 47c73b79</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied_Short" xml:space="preserve">
-    <value>Ifølge sjøkartet · uten vannstand</value>
+    <value>Kartdybde · uten vannstand</value>
     <comment>machine d9f5fc01</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied_Compact" xml:space="preserve">
-    <value>Ifølge sjøkartet</value>
+    <value>Kartdybde</value>
     <comment>machine 7e610af7</comment>
   </data>
   <data name="Status_DepthBasisPopup_DepthsHeader" xml:space="preserve">
@@ -2721,11 +2721,11 @@
     <comment>machine 6d44fcc7</comment>
   </data>
   <data name="Pane_EcdisDisplay" xml:space="preserve">
-    <value>VISNINGSVALG</value>
+    <value>VISNINGSKONTROLLER</value>
     <comment>machine aa5ccf72</comment>
   </data>
   <data name="Tooltip_EcdisDisplay" xml:space="preserve">
-    <value>Visningsvalg: hva sjøkartet viser</value>
+    <value>Visningskontroller: hva sjøkartet viser</value>
     <comment>machine 8cfdb86a</comment>
   </data>
   <data name="Toolbar_DisplayFormat" xml:space="preserve">
@@ -2857,7 +2857,7 @@
     <comment>machine 923f9316</comment>
   </data>
   <data name="Measure_Reverse" xml:space="preserve">
-    <value>Returpeiling</value>
+    <value>Motpeiling</value>
     <comment>machine fae1c6f1</comment>
   </data>
   <data name="Measure_Total" xml:space="preserve">
@@ -3373,7 +3373,7 @@
     <comment>machine 53aa4a9c</comment>
   </data>
   <data name="DisplaySettings_DisplayBaseHeader" xml:space="preserve">
-    <value>Visningsgrunnlag</value>
+    <value>Basisvisning</value>
     <comment>machine cf38a366</comment>
   </data>
   <data name="DisplaySettings_TextHeader" xml:space="preserve">
@@ -3389,11 +3389,11 @@
     <comment>machine 48733cb3</comment>
   </data>
   <data name="DisplaySettings_ShowWarningsNotYetInForce" xml:space="preserve">
-    <value>Vis advarsler som ennå ikke er i kraft</value>
+    <value>Vis varsler som ennå ikke er i kraft</value>
     <comment>machine cea53d45</comment>
   </data>
   <data name="Tooltip_ShowWarningsNotYetInForce" xml:space="preserve">
-    <value>Tegn også advarsler som er publisert, men ennå ikke i kraft på visningstidspunktet. Utløpte og opphevede advarsler tegnes aldri.</value>
+    <value>Tegn også varsler som er publisert, men ennå ikke i kraft på visningstidspunktet. Utløpte og opphevede varsler tegnes aldri.</value>
     <comment>machine e0c4503a</comment>
   </data>
   <data name="Segment_DisplayBase" xml:space="preserve">
@@ -3845,7 +3845,7 @@
     <comment>machine 69a3cc6a</comment>
   </data>
   <data name="TrafficAlert_MoreFormat" xml:space="preserve">
-    <value>+{0} til i Fartøy</value>
+    <value>+{0} til i Fartøyer</value>
     <comment>machine 3fb46ac6</comment>
   </data>
   <data name="TrafficAlert_Acknowledge" xml:space="preserve">
@@ -4561,7 +4561,7 @@
     <comment>machine dcd1d522</comment>
   </data>
   <data name="Vessels_List_Name" xml:space="preserve">
-    <value>Fartøy</value>
+    <value>Fartøyer</value>
     <comment>machine 653ad847</comment>
   </data>
   <data name="Vessels_OrderHeld" xml:space="preserve">
@@ -4597,7 +4597,7 @@
     <comment>machine 0e362182</comment>
   </data>
   <data name="Tooltip_VesselInputs" xml:space="preserve">
-    <value>Åpne AIS-inngangene i Biblioteket.</value>
+    <value>Åpne AIS-kildene i Biblioteket.</value>
     <comment>machine bfccd79d</comment>
   </data>
   <data name="Vessels_CloseLimitsFormat" xml:space="preserve">
@@ -4661,47 +4661,47 @@
     <comment>machine b07823ac</comment>
   </data>
   <data name="Vessels_NotWatched_AlertsOff" xml:space="preserve">
-    <value>Varsler om nærpassering er slått av i Innstillinger › Fartøy.</value>
+    <value>Varsler om nærpassering er slått av i Innstillinger › Fartøyer.</value>
     <comment>machine efb830b7</comment>
   </data>
   <data name="Vessels_NotWatched_NoInput" xml:space="preserve">
-    <value>Ingen AIS-inngang mottar data.</value>
+    <value>Ingen AIS-kilde mottar data.</value>
     <comment>machine 73ce0ce7</comment>
   </data>
   <data name="Vessels_NotWatched_OutsideArea" xml:space="preserve">
-    <value>AIS-inngangene dekker ikke farvannet rundt eget skip.</value>
+    <value>AIS-kildene dekker ikke farvannet rundt eget skip.</value>
     <comment>machine b6711dcd</comment>
   </data>
   <data name="Vessels_Inputs_Receiving_other" xml:space="preserve">
-    <value>{0} innganger mottar data</value>
+    <value>{0} kilder mottar data</value>
     <comment>machine f7cd953d</comment>
   </data>
   <data name="Vessels_Inputs_Receiving_one" xml:space="preserve">
-    <value>{0} inngang mottar data</value>
+    <value>{0} kilde mottar data</value>
     <comment>machine 3c0b3465</comment>
   </data>
   <data name="Vessels_Inputs_NoneReceiving" xml:space="preserve">
-    <value>Ingen inngang mottar data</value>
+    <value>Ingen kilde mottar data</value>
     <comment>machine 9477a907</comment>
   </data>
   <data name="Vessels_Inputs_NoneOn" xml:space="preserve">
-    <value>Ingen AIS-inngang er slått på</value>
+    <value>Ingen AIS-kilde er slått på</value>
     <comment>machine 852fe1a3</comment>
   </data>
   <data name="Vessels_Inputs_Failing_other" xml:space="preserve">
-    <value>{1} får ikke koblet til. {2} av {0} innganger mottar data</value>
+    <value>{1} får ikke koblet til. {2} av {0} kilder mottar data</value>
     <comment>machine e365f1ad</comment>
   </data>
   <data name="Vessels_Inputs_Failing_one" xml:space="preserve">
-    <value>{1} får ikke koblet til. {2} av {0} inngang mottar data</value>
+    <value>{1} får ikke koblet til. {2} av {0} kilde mottar data</value>
     <comment>machine 7d13ef1e</comment>
   </data>
   <data name="Vessels_Inputs" xml:space="preserve">
-    <value>Innganger</value>
+    <value>Kilder</value>
     <comment>machine 7abc49df</comment>
   </data>
   <data name="Vessels_Inputs_Show" xml:space="preserve">
-    <value>Vis innganger</value>
+    <value>Vis kilder</value>
     <comment>machine 3c6b5370</comment>
   </data>
   <data name="Vessels_Detail_Encounter" xml:space="preserve">
@@ -4869,7 +4869,7 @@
     <comment>machine fb62fe2a</comment>
   </data>
   <data name="Tooltip_VesselEditLimits" xml:space="preserve">
-    <value>Åpne Innstillinger › Fartøy.</value>
+    <value>Åpne Innstillinger › Fartøyer.</value>
     <comment>machine 90677bd3</comment>
   </data>
   <data name="Vessels_Preset_Harbour" xml:space="preserve">
@@ -5465,11 +5465,11 @@
     <comment>machine 9fd728c6</comment>
   </data>
   <data name="Menu_LibraryRefresh" xml:space="preserve">
-    <value>Oppdater</value>
+    <value>Oppfrisk</value>
     <comment>machine 0e916101</comment>
   </data>
   <data name="Menu_LibraryRefreshAll" xml:space="preserve">
-    <value>Oppdater alle</value>
+    <value>Oppfrisk alle</value>
     <comment>machine 3c128b54</comment>
   </data>
   <data name="Menu_LibraryRename" xml:space="preserve">
@@ -6489,7 +6489,7 @@
     <comment>machine 9f7476a5</comment>
   </data>
   <data name="Menu_LibraryRefreshSource" xml:space="preserve">
-    <value>Oppdater kilde</value>
+    <value>Oppfrisk kilde</value>
     <comment>machine 68449650</comment>
   </data>
   <data name="Menu_LibraryChooseGroups" xml:space="preserve">
@@ -6633,11 +6633,11 @@
     <comment>machine 6efe87ef</comment>
   </data>
   <data name="Wizard_Review_UpdatesForecast" xml:space="preserve">
-    <value>Manuelt. Oppfrisk ser etter en nyere modellkjøring, og Oppdater laster den ned og erstatter den du har. Modellkjøringer som er forbi varselperioden, merkes Utløpt.</value>
+    <value>Manuelt. Oppfrisk ser etter en nyere modellkjøring, og Oppdater laster den ned og erstatter den du har. Modellkjøringer som er forbi prognoseperioden, merkes Utløpt.</value>
     <comment>machine 63820ac9</comment>
   </data>
   <data name="Library_Format_S100Forecast" xml:space="preserve">
-    <value>S-100-varsel</value>
+    <value>S-100-prognose</value>
     <comment>machine 60c4c9fc</comment>
   </data>
   <data name="TimelinePanel_NowLabel" xml:space="preserve">
@@ -7182,17 +7182,17 @@
     <comment>machine d0de7ba8</comment>
   </data>
   <data name="TimelinePanel_LaneCycloneTooltip_other" xml:space="preserve">
-    <value>{1}: {0} varselpunkter fra {2} til {3}
+    <value>{1}: {0} prognosepunkter fra {2} til {3}
 ◆ utstedt {4} · ◇ neste bulletin ventes {5}</value>
     <comment>machine aad9a2f8</comment>
   </data>
   <data name="TimelinePanel_LaneCycloneTooltip_one" xml:space="preserve">
-    <value>{1}: {0} varselpunkt fra {2} til {3}
+    <value>{1}: {0} prognosepunkt fra {2} til {3}
 ◆ utstedt {4} · ◇ neste bulletin ventes {5}</value>
     <comment>machine 6ec6c1f6</comment>
   </data>
   <data name="Tooltip_TimelineLaneMarks" xml:space="preserve">
-    <value>Varselpunkter (streker), tidspunktet bulletinen ble utstedt (◆), og når neste bulletin ventes (◇)</value>
+    <value>Prognosepunkter (streker), tidspunktet bulletinen ble utstedt (◆), og når neste bulletin ventes (◇)</value>
     <comment>machine c919b9d6</comment>
   </data>
   <data name="LayerTime_Superseded" xml:space="preserve">
@@ -9084,7 +9084,7 @@
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
-    <value>Sjekk</value>
+    <value>Kontroller</value>
     <comment>machine 9d60841e</comment>
   </data>
   <data name="Map_LegendInfo" xml:space="preserve">
@@ -9424,15 +9424,15 @@
     <comment>machine 6944c646</comment>
   </data>
   <data name="Check_AndMoreToReview_other" xml:space="preserve">
-    <value>{1} · og {0} til må gjennomgås</value>
+    <value>{1} · og {0} til som må gjennomgås</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_AndMoreToReview_one" xml:space="preserve">
-    <value>{1} · og {0} til må gjennomgås</value>
+    <value>{1} · og {0} til som må gjennomgås</value>
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>Land, tørrfallende grunn, farer, områder og advarsler kontrollert</value>
+    <value>Land, tørrfallende grunn, farer, områder og navigasjonsvarsler kontrollert</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9444,7 +9444,7 @@
     <comment>machine adc74704</comment>
   </data>
   <data name="Check_SummaryWarnings" xml:space="preserve">
-    <value>Advarsler</value>
+    <value>Varsler</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Check_SummaryNotChecked" xml:space="preserve">
@@ -9644,11 +9644,11 @@
     <comment>machine a1106d0c</comment>
   </data>
   <data name="Label_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Advarsler med kun tekst</value>
+    <value>Varsler med kun tekst</value>
     <comment>machine 1b7c4604</comment>
   </data>
   <data name="Tooltip_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Vis bare advarslene uten posisjon. Klikk igjen for å vise alle.</value>
+    <value>Vis bare varslene uten posisjon. Klikk igjen for å vise alle.</value>
     <comment>machine cd919591</comment>
   </data>
   <data name="NavWarnings_SearchPlaceholder" xml:space="preserve">
@@ -9656,7 +9656,7 @@
     <comment>machine 60ef344e</comment>
   </data>
   <data name="Label_NavWarnings_Search" xml:space="preserve">
-    <value>Søk i advarsler</value>
+    <value>Søk i varsler</value>
     <comment>machine 547fe0f9</comment>
   </data>
   <data name="Label_NavWarnings_ClearSearch" xml:space="preserve">
@@ -9664,7 +9664,7 @@
     <comment>machine 3b7ea517</comment>
   </data>
   <data name="Label_NavWarnings_Sort" xml:space="preserve">
-    <value>Sorter advarsler</value>
+    <value>Sorter varsler</value>
     <comment>machine ff0d4a8a</comment>
   </data>
   <data name="NavWarnings_SortNumber" xml:space="preserve">
@@ -9752,15 +9752,15 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>Laster inn advarsler …</value>
+    <value>Laster inn varsler …</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>Ingen advarsler i kraft på visningstidspunktet.</value>
+    <value>Ingen varsler i kraft på visningstidspunktet.</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>Ingen advarsler i kraft nå.</value>
+    <value>Ingen varsler i kraft nå.</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
@@ -9776,11 +9776,11 @@
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>Ingen advarsler lastet inn</value>
+    <value>Ingen varsler lastet inn</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>Åpne S-124-datasett, eller legg til en SECOM-tjeneste i Bibliotek for å motta S-124-advarsler.</value>
+    <value>Åpne S-124-datasett, eller legg til en SECOM-tjeneste i Bibliotek for å motta S-124-varsler.</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -9788,15 +9788,15 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>Ingen advarsler i disse datasettene</value>
+    <value>Ingen varsler i disse datasettene</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>De innlastede S-124-datasettene inneholder ingen advarselsdeler.</value>
+    <value>De innlastede S-124-datasettene inneholder ingen varseldeler.</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>Ingen advarsler samsvarer med søket.</value>
+    <value>Ingen varsler samsvarer med søket.</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
@@ -9832,11 +9832,11 @@
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>Velg hvilke advarsler som vises med NY, eller merk nylig mottatte som nye igjen.</value>
+    <value>Velg hvilke varsler som vises med NY, eller merk nylig mottatte som nye igjen.</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>Vis NY bare for advarsler</value>
+    <value>Vis NY bare for varsler</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
@@ -9864,7 +9864,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>Uten filter vises NY på en advarsel i 24 timer etter at den er mottatt, eller til du åpner den.</value>
+    <value>Uten filter vises NY på et varsel i 24 timer etter at det er mottatt, eller til du åpner det.</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -9884,7 +9884,7 @@
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>Vis NY igjen på alle advarsler mottatt siden da, i de neste 24 timene eller til de åpnes.</value>
+    <value>Vis NY igjen på alle varsler mottatt siden da, i de neste 24 timene eller til de åpnes.</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
@@ -9900,7 +9900,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>Be SECOM-tjenestene og datastrømmene som leverte disse advarslene, om oppdateringer</value>
+    <value>Be SECOM-tjenestene og datastrømmene som leverte disse varslene, om oppdateringer</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -9920,11 +9920,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0} har ikke svart siden {1}. Du ser advarslene som ble mottatt da.</value>
+    <value>{0} har ikke svart siden {1}. Du ser varslene som ble mottatt da.</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0} svarer ikke. Du ser advarslene som ble mottatt tidligere.</value>
+    <value>{0} svarer ikke. Du ser varslene som ble mottatt tidligere.</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -10400,7 +10400,7 @@
     <comment>machine 3485a790</comment>
   </data>
   <data name="RouteTraffic_NotReceiving" xml:space="preserve">
-    <value>Ingen AIS-inngang mottar data.</value>
+    <value>Ingen AIS-kilde mottar data.</value>
     <comment>machine 73ce0ce7</comment>
   </data>
   <data name="RouteTraffic_LastReportFormat" xml:space="preserve">
@@ -10412,7 +10412,7 @@
     <comment>machine 9847ac4b</comment>
   </data>
   <data name="RouteTraffic_ShowInputs" xml:space="preserve">
-    <value>Vis innganger</value>
+    <value>Vis kilder</value>
     <comment>machine 3c6b5370</comment>
   </data>
   <data name="Tooltip_RouteTrafficShowOwnShip" xml:space="preserve">
@@ -10420,7 +10420,7 @@
     <comment>machine 44929455</comment>
   </data>
   <data name="Tooltip_RouteTrafficShowInputs" xml:space="preserve">
-    <value>Vis AIS-inngangene i Bibliotek</value>
+    <value>Vis AIS-kildene i Bibliotek</value>
     <comment>machine 9800f0b7</comment>
   </data>
   <data name="Tooltip_RouteTrafficVessel" xml:space="preserve">
@@ -10680,7 +10680,7 @@
     <comment>machine b0849fc0</comment>
   </data>
   <data name="Tooltip_EcdisPanel_Weather_ThunderstormRisk" xml:space="preserve">
-    <value>Skyggelegg områder der atmosfæren er ustabil nok for tordenvær og kraftige vindbyger: konvektiv tilgjengelig potensiell energi (CAPE) fra 1000 J/kg, i klassene moderat, høy og ekstrem. En risiko, ikke et varsel om uvær. Av som standard.</value>
+    <value>Skyggelegg områder der atmosfæren er ustabil nok for tordenvær og kraftige vindbyger: konvektiv tilgjengelig potensiell energi (CAPE) fra 1000 J/kg, i klassene moderat, høy og ekstrem. En risiko, ikke en prognose om uvær. Av som standard.</value>
     <comment>machine 26c4ba0b</comment>
   </data>
   <data name="EcdisPanel_Weather_CloudCover" xml:space="preserve">
@@ -10696,7 +10696,7 @@
     <comment>machine 07bdae95</comment>
   </data>
   <data name="Tooltip_EcdisPanel_Weather_WindRadii" xml:space="preserve">
-    <value>Vis vindradiene for 34, 50 og 64 knop for hver tropiske syklon. Usikkerhetskjeglen og den varslede banen vises alltid. På som standard.</value>
+    <value>Vis vindradiene for 34, 50 og 64 knop for hver tropiske syklon. Usikkerhetskjeglen og den prognostiserte banen vises alltid. På som standard.</value>
     <comment>machine 51857af6</comment>
   </data>
   <data name="EcdisPanel_Weather_PastTrack" xml:space="preserve">
@@ -10812,7 +10812,7 @@
     <comment>machine 179aaf54</comment>
   </data>
   <data name="Tooltip_WarningRouteFinding" xml:space="preserve">
-    <value>Vis funnet for denne advarselen i funnlisten for den kontrollerte ruten</value>
+    <value>Vis funnet for dette varselet i funnlisten for den kontrollerte ruten</value>
     <comment>machine 5ada5f0a</comment>
   </data>
   <data name="Library_StaleRun_other" xml:space="preserve">
@@ -10916,7 +10916,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>Legger til vannstandsstasjoner, strøm, advarsler og navigasjonsinnretninger.</value>
+    <value>Legger til vannstandsstasjoner, strøm, navigasjonsvarsler og navigasjonsinnretninger.</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -11244,7 +11244,7 @@
     <comment>machine ec84b8b6</comment>
   </data>
   <data name="Settings_RouteWeather_Help" xml:space="preserve">
-    <value>«Kontroller rute» sammenligner det innlastede GRIB2- eller NetCDF-varselet langs ruten, ved hver ETA, med disse grensene. La en grense stå tom for ikke å kontrollere den. Grensene i en RTZ-rute brukes der disse er tomme. Data fra varslingsmodeller er ikke til navigasjon.</value>
+    <value>«Kontroller rute» sammenligner den innlastede GRIB2- eller NetCDF-prognosen langs ruten, ved hver ETA, med disse grensene. La en grense stå tom for ikke å kontrollere den. Grensene i en RTZ-rute brukes der disse er tomme. Data fra prognosemodeller er ikke til navigasjon.</value>
     <comment>machine 2fee923e</comment>
   </data>
   <data name="Settings_RouteMaxWind" xml:space="preserve">
@@ -11260,11 +11260,11 @@
     <comment>machine ca7981b4</comment>
   </data>
   <data name="Tooltip_RouteMaxWind" xml:space="preserve">
-    <value>Den høyeste vindhastigheten i 10 m høyde som fartøyet godtar, i knop. Strekninger av ruten der varselet er høyere ved ETA, er funn som må kontrolleres. Tomt: Vind kontrolleres ikke med mindre ruten angir en grense.</value>
+    <value>Den høyeste vindhastigheten i 10 m høyde som fartøyet godtar, i knop. Strekninger av ruten der prognosen er høyere ved ETA, er funn som må kontrolleres. Tomt: Vind kontrolleres ikke med mindre ruten angir en grense.</value>
     <comment>machine db2f8b57</comment>
   </data>
   <data name="Tooltip_RouteMaxWave" xml:space="preserve">
-    <value>Den høyeste signifikante bølgehøyden fartøyet godtar. Strekninger av ruten der varselet er høyere ved ETA, er funn som må kontrolleres. Tomt: Bølger kontrolleres ikke med mindre ruten angir en grense.</value>
+    <value>Den høyeste signifikante bølgehøyden fartøyet godtar. Strekninger av ruten der prognosen er høyere ved ETA, er funn som må kontrolleres. Tomt: Bølger kontrolleres ikke med mindre ruten angir en grense.</value>
     <comment>machine fef33999</comment>
   </data>
   <data name="Check_SummaryWeather" xml:space="preserve">
@@ -11296,7 +11296,7 @@
     <comment>machine 3824827e</comment>
   </data>
   <data name="Check_SummaryWeatherForecastEnds" xml:space="preserve">
-    <value>Værvarselet slutter før ankomst</value>
+    <value>Prognosen slutter før ankomst</value>
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
@@ -11304,7 +11304,7 @@
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
-    <value>{0}. Data fra værvarslingsmodell, skal ikke brukes til navigasjon. ETA-er tar ikke hensyn til strømmens retning og fart.</value>
+    <value>{0}. Data fra prognosemodell, skal ikke brukes til navigasjon. ETA-er tar ikke hensyn til strømmens retning og fart.</value>
     <comment>machine 43cb3dce</comment>
   </data>
   <data name="Check_WeatherLimitWindFormat" xml:space="preserve">
@@ -11324,7 +11324,7 @@
     <comment>machine 8a84e406</comment>
   </data>
   <data name="Check_FooterWeather" xml:space="preserve">
-    <value>værvarsel</value>
+    <value>værprognose</value>
     <comment>machine 92729e62</comment>
   </data>
   <data name="Findings_FilterWeatherFormat" xml:space="preserve">
@@ -11356,19 +11356,19 @@
     <comment>machine ad5b8321</comment>
   </data>
   <data name="Findings_WeatherForecastEndsFormat" xml:space="preserve">
-    <value>{0} ikke kontrollert: værvarselet slutter før ankomst</value>
+    <value>{0} ikke kontrollert: prognosen slutter før ankomst</value>
     <comment>machine e1a6dba2</comment>
   </data>
   <data name="Findings_WeatherForecastStartsLateFormat" xml:space="preserve">
-    <value>{0} ikke kontrollert: værvarselet starter senere</value>
+    <value>{0} ikke kontrollert: prognosen starter senere</value>
     <comment>machine f37764a5</comment>
   </data>
   <data name="Findings_NoWeatherCoverageFormat" xml:space="preserve">
-    <value>{0} ikke kontrollert: utenfor værvarselets dekning</value>
+    <value>{0} ikke kontrollert: utenfor prognosens dekning</value>
     <comment>machine 598b149c</comment>
   </data>
   <data name="Findings_WeatherNoDataFormat" xml:space="preserve">
-    <value>{0} ikke kontrollert: ingen verdi i værvarselet</value>
+    <value>{0} ikke kontrollert: ingen verdi i prognosen</value>
     <comment>machine 073e8b31</comment>
   </data>
   <data name="Findings_WeatherMaxAtFormat" xml:space="preserve">
@@ -11384,11 +11384,11 @@
     <comment>machine a293e93f</comment>
   </data>
   <data name="Findings_ForecastEndsAtFormat" xml:space="preserve">
-    <value>værvarselet slutter {0}</value>
+    <value>prognosen slutter {0}</value>
     <comment>machine 73af7898</comment>
   </data>
   <data name="Findings_ForecastStartsAtFormat" xml:space="preserve">
-    <value>værvarselet starter {0}</value>
+    <value>prognosen starter {0}</value>
     <comment>machine efa2095d</comment>
   </data>
   <data name="Findings_MinutesFormat" xml:space="preserve">
@@ -11508,7 +11508,7 @@
     <comment>machine cbab2576</comment>
   </data>
   <data name="Findings_CycloneConeTitle" xml:space="preserve">
-    <value>Innenfor usikkerhetskjeglen i varselet</value>
+    <value>Innenfor usikkerhetskjeglen i prognosen</value>
     <comment>machine 9dc9fe5f</comment>
   </data>
   <data name="Findings_CycloneClosestFormat" xml:space="preserve">
@@ -11516,7 +11516,7 @@
     <comment>machine b38b2f84</comment>
   </data>
   <data name="Findings_CycloneBeyondFormat" xml:space="preserve">
-    <value>{0} ikke kontrollert: utenfor varselet</value>
+    <value>{0} ikke kontrollert: utenfor prognosen</value>
     <comment>machine 23b0ce14</comment>
   </data>
   <data name="Findings_CycloneStormFormat" xml:space="preserve">
@@ -12025,7 +12025,7 @@
     <comment>machine 7623afb1</comment>
   </data>
   <data name="Pick_Depth_ChartedUncertaintyPredictedFormat" xml:space="preserve">
-    <value>Ifølge sjøkartet ± {0}. Beregning: ingen oppgitt; været kan endre vannstanden med 0,5 m eller mer</value>
+    <value>Kartdybde ± {0}. Beregning: ingen oppgitt; været kan endre vannstanden med 0,5 m eller mer</value>
     <comment>machine f2006877</comment>
   </data>
   <data name="Pick_Depth_Refused_DifferentDatumPredicted" xml:space="preserve">
@@ -12517,7 +12517,7 @@
     <comment>machine 2c2d3de5</comment>
   </data>
   <data name="Status_DepthBasisPopup_OfferBody" xml:space="preserve">
-    <value>Ingen S-104 dekker dette utsnittet, men NOAA-tidevannsstasjoner er innen rekkevidde. Beregningene er bare astronomisk tidevann, ikke et varsel.</value>
+    <value>Ingen S-104 dekker dette utsnittet, men NOAA-tidevannsstasjoner er innen rekkevidde. Beregningene er bare astronomisk tidevann, ikke en prognose.</value>
     <comment>machine b510a775</comment>
   </data>
   <data name="Status_DepthBasisPopup_StaleFormat" xml:space="preserve">
@@ -12533,7 +12533,7 @@
     <comment>machine f9df6bb9</comment>
   </data>
   <data name="Tides_CurrentsLayer_Description" xml:space="preserve">
-    <value>Beregnet tidevannsstrøm fra NOAA: fart og retning fra harmoniske konstanter, ikke et varsel. Vises i målestokk 1:500 000 og større; ikke der S-111 dekker.</value>
+    <value>Beregnet tidevannsstrøm fra NOAA: fart og retning fra harmoniske konstanter, ikke en prognose. Vises i målestokk 1:500 000 og større; ikke der S-111 dekker.</value>
     <comment>machine e84f8f94</comment>
   </data>
   <data name="Tides_Currents_LegendSpec" xml:space="preserve">
@@ -12845,11 +12845,11 @@
     <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
-    <value>INNGANGER</value>
+    <value>KILDER</value>
     <comment>machine 430b3e6d</comment>
   </data>
   <data name="AisInputs_ListName" xml:space="preserve">
-    <value>AIS-innganger</value>
+    <value>AIS-kilder</value>
     <comment>machine 5c241878</comment>
   </data>
   <data name="AisInputs_OnCountFormat" xml:space="preserve">
@@ -12857,7 +12857,7 @@
     <comment>machine 6a813231</comment>
   </data>
   <data name="AisInputs_Add" xml:space="preserve">
-    <value>Legg til inngang</value>
+    <value>Legg til kilde</value>
     <comment>machine fa516e16</comment>
   </data>
   <data name="AisInputs_AddTooltip" xml:space="preserve">
@@ -12865,7 +12865,7 @@
     <comment>machine 1a4c6965</comment>
   </data>
   <data name="AisInputs_OrderHelp" xml:space="preserve">
-    <value>Alle innganger som er på, bidrar. Når to rapporterer samme fartøy innen 3 sekunder, brukes den som står høyest.</value>
+    <value>Alle kilder som er på, bidrar. Når to rapporterer samme fartøy innen 3 sekunder, brukes den som står høyest.</value>
     <comment>machine 778f4afe</comment>
   </data>
   <data name="AisInputs_FirstRunTitle" xml:space="preserve">
@@ -13265,7 +13265,7 @@
     <comment>machine 895eb170</comment>
   </data>
   <data name="AisInputDialog_Use" xml:space="preserve">
-    <value>Bruk denne inngangen</value>
+    <value>Bruk denne kilden</value>
     <comment>machine e817d808</comment>
   </data>
   <data name="AisInputDialog_UseHint" xml:space="preserve">
@@ -13277,7 +13277,7 @@
     <comment>machine 9fd728c6</comment>
   </data>
   <data name="AisInputDialog_Restarts" xml:space="preserve">
-    <value>Lagring starter bare denne inngangen på nytt.</value>
+    <value>Lagring starter bare denne kilden på nytt.</value>
     <comment>machine d806abb0</comment>
   </data>
   <data name="AisInputDialog_NotAcceptedFormat" xml:space="preserve">
@@ -13297,7 +13297,7 @@
     <comment>machine aab5818f</comment>
   </data>
   <data name="Settings_AisMovedToLibrary" xml:space="preserve">
-    <value>AIS-mål er en direkte datastrøm: Legg dem til i Bibliotek (Legg til › Direkte datastrømmer), og velg inngangene deres der.</value>
+    <value>AIS-mål er en direkte datastrøm: Legg dem til i Bibliotek (Legg til › Direkte datastrømmer), og velg kildene deres der.</value>
     <comment>machine 23b3dd6b</comment>
   </data>
   <data name="SourceGroup_Predictions" xml:space="preserve">
@@ -15893,7 +15893,7 @@
     <comment>machine efa6aaf2</comment>
   </data>
   <data name="OwnShipPanel_Source_Input" xml:space="preserve">
-    <value>Posisjonsinngang</value>
+    <value>Posisjonskilde</value>
     <comment>machine 254400d0</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Source_Simulated" xml:space="preserve">
@@ -15905,7 +15905,7 @@
     <comment>machine b17cb7d6</comment>
   </data>
   <data name="OwnShipPanel_NoPositionInput" xml:space="preserve">
-    <value>Ingen posisjonsinngang. Legg til en i Bibliotek › Direkte datastrømmer.</value>
+    <value>Ingen posisjonskilde. Legg til en i Bibliotek › Direkte datastrømmer.</value>
     <comment>machine 3ba87c3f</comment>
   </data>
   <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
@@ -16916,7 +16916,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 61b05ccb</comment>
   </data>
   <data name="Settings_PositionInputs_Help" xml:space="preserve">
-    <value>GPS- og GNSS-kilder for eget skip i prioritert rekkefølge. Den aktiverte kilden som har høyest prioritet og en gyldig posisjonsbestemmelse, gir posisjonen til eget skip når direkte posisjonsdata er aktivt. Kilder med lavere prioritet tar automatisk over ved bortfall.</value>
+    <value>GPS- og GNSS-kilder for eget skip i prioritert rekkefølge. Den aktiverte kilden som har høyest prioritet og en gyldig posisjon, gir posisjonen til eget skip når direkte posisjonsdata er aktivt. Kilder med lavere prioritet tar automatisk over ved bortfall.</value>
     <comment>machine 17d618b9</comment>
   </data>
   <data name="PositionInput_DefaultNmeaName" xml:space="preserve">
@@ -17092,15 +17092,15 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 72021eb7</comment>
   </data>
   <data name="PositionInputs_State_AcquiringFix" xml:space="preserve">
-    <value>Innhenter posisjonsbestemmelse …</value>
+    <value>Henter posisjon …</value>
     <comment>machine 9da01ac2</comment>
   </data>
   <data name="PositionInputs_State_Receiving" xml:space="preserve">
-    <value>Mottar posisjonsbestemmelse</value>
+    <value>Mottar posisjon</value>
     <comment>machine d20f7d33</comment>
   </data>
   <data name="PositionInputs_State_NoFix" xml:space="preserve">
-    <value>Ingen posisjonsbestemmelse</value>
+    <value>Ingen posisjon</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="PositionInputs_State_PermissionDenied" xml:space="preserve">
@@ -17144,7 +17144,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShip_NoFixChip" xml:space="preserve">
-    <value>INGEN POSISJONSBESTEMMELSE</value>
+    <value>INGEN POSISJON</value>
     <comment>machine 2a6feca5</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Live" xml:space="preserve">
@@ -17160,7 +17160,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine e90c7200</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_ConfigurePositionInputs" xml:space="preserve">
-    <value>Åpne Innstillinger › Fartøy for å legge til eller slå på en posisjonskilde</value>
+    <value>Åpne Innstillinger › Fartøyer for å legge til eller slå på en posisjonskilde</value>
     <comment>machine b7d7aaf0</comment>
   </data>
   <data name="OwnShipPanel_ManagePositionInputs" xml:space="preserve">
@@ -17172,7 +17172,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 6cef8efc</comment>
   </data>
   <data name="OwnShipPanel_LiveWaiting" xml:space="preserve">
-    <value>Venter på posisjonsbestemmelse</value>
+    <value>Venter på posisjon</value>
     <comment>machine 8d915851</comment>
   </data>
   <data name="OwnShipPanel_LiveNoEnabledInputs" xml:space="preserve">
@@ -17188,7 +17188,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine f2eab9cf</comment>
   </data>
   <data name="OwnShipPanel_LiveStatusStale" xml:space="preserve">
-    <value>Utdatert · fryst ved siste kjente posisjonsbestemmelse</value>
+    <value>Utdatert · frosset ved siste kjente posisjon</value>
     <comment>machine 8bf514c8</comment>
   </data>
   <data name="OwnShipPanel_FixAgeJustNow" xml:space="preserve">
@@ -17260,7 +17260,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 31fe293b</comment>
   </data>
   <data name="OwnShip_Quality_NoFix" xml:space="preserve">
-    <value>Ingen posisjonsbestemmelse</value>
+    <value>Ingen posisjon</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="OwnShipStatus_TagGps" xml:space="preserve">
@@ -17268,7 +17268,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 176c7866</comment>
   </data>
   <data name="OwnShipStatus_TagNoFix" xml:space="preserve">
-    <value>INGEN POSISJONSBESTEMMELSE</value>
+    <value>INGEN POSISJON</value>
     <comment>machine 2a6feca5</comment>
   </data>
   <data name="OwnShipStatus_TagStale" xml:space="preserve">
@@ -17276,7 +17276,7 @@ Klikk for å åpne Eget skip.</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShipStatus_NoFixText" xml:space="preserve">
-    <value>Ingen posisjonsbestemmelse</value>
+    <value>Ingen posisjon</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="OwnShipStatus_TooltipLiveFormat" xml:space="preserve">
@@ -17303,7 +17303,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 96f0368a</comment>
   </data>
   <data name="OwnShipCard_StaleSourceFormat" xml:space="preserve">
-    <value>Utdatert posisjonsbestemmelse fra {0}</value>
+    <value>Utdatert posisjon fra {0}</value>
     <comment>machine ffd72ca0</comment>
   </data>
   <data name="OwnShipCard_LiveSourceDefault" xml:space="preserve">
@@ -17311,11 +17311,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 2f93a3a1</comment>
   </data>
   <data name="OwnShipCard_StaleSourceDefault" xml:space="preserve">
-    <value>Utdatert posisjonsbestemmelse</value>
+    <value>Utdatert posisjon</value>
     <comment>machine 74f6fbd5</comment>
   </data>
   <data name="OwnShipCard_FixQuality" xml:space="preserve">
-    <value>Posisjonsbestemmelsens kvalitet</value>
+    <value>Posisjonskvalitet</value>
     <comment>machine 7f26b199</comment>
   </data>
   <data name="OwnShipCard_Accuracy" xml:space="preserve">
@@ -17323,7 +17323,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine ac991dd3</comment>
   </data>
   <data name="OwnShipCard_FixAge" xml:space="preserve">
-    <value>Posisjonsbestemmelsens alder</value>
+    <value>Posisjonens alder</value>
     <comment>machine 52b25ed1</comment>
   </data>
   <data name="OwnShipCard_Satellites" xml:space="preserve">
@@ -17355,7 +17355,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine e601be73</comment>
   </data>
   <data name="OwnShip_LocationUnavailableMessage" xml:space="preserve">
-    <value>Ingen posisjonsbestemmelse ble mottatt fra de aktiverte posisjonsinngangene dine.</value>
+    <value>Ingen posisjon ble mottatt fra de aktiverte posisjonskildene dine.</value>
     <comment>machine b029dd48</comment>
   </data>
   <data name="Pane_DatasetField_Workarounds" xml:space="preserve">
@@ -18499,7 +18499,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine f5e474ec</comment>
   </data>
   <data name="CrossSection_ChartDatumAxis" xml:space="preserve">
-    <value>CD</value>
+    <value>SKN</value>
     <comment>machine 90ec5812</comment>
   </data>
   <data name="CrossSection_SurfaceFormat" xml:space="preserve">
@@ -18559,7 +18559,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine d9b18125</comment>
   </data>
   <data name="CrossSection_ReadoutAreaFormat" xml:space="preserve">
-    <value>{0}, minste dybde i et dybdeareal</value>
+    <value>{0}, minste dybde i et dybdeområde</value>
     <comment>machine 864a3bc0</comment>
   </data>
   <data name="CrossSection_ReadoutNoDepth" xml:space="preserve">
@@ -18587,7 +18587,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 6119c01c</comment>
   </data>
   <data name="CrossSection_NoteDepthAreas" xml:space="preserve">
-    <value>Fra dybdearealer · lavere pålitelighet</value>
+    <value>Fra dybdeområder · lavere pålitelighet</value>
     <comment>machine 7ef8c8f9</comment>
   </data>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
@@ -19135,7 +19135,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 9298c8f4</comment>
   </data>
   <data name="Pick_Sonar_Row_Charted" xml:space="preserve">
-    <value>Ifølge sjøkartet</value>
+    <value>Kartdybde</value>
     <comment>machine 7e610af7</comment>
   </data>
   <data name="Pick_Sonar_Row_Adjusted" xml:space="preserve">
@@ -19147,7 +19147,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 4d280a45</comment>
   </data>
   <data name="Pick_Sonar_Row_Confidence" xml:space="preserve">
-    <value>Konfidens</value>
+    <value>Pålitelighet</value>
     <comment>machine 6422e3e7</comment>
   </data>
   <data name="Pick_Sonar_Row_Age" xml:space="preserve">
@@ -19259,7 +19259,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine e3068bb6</comment>
   </data>
   <data name="Sonar_Finding_ChartedNoDatum" xml:space="preserve">
-    <value>Ifølge sjøkartet {0}.</value>
+    <value>Kartdybde {0}.</value>
     <comment>machine 89f690b3</comment>
   </data>
   <data name="Sonar_Reference_DatumUndeclared" xml:space="preserve">
@@ -20191,11 +20191,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 907683ec</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
-    <value>{0} nye S-124-advarsler</value>
+    <value>{0} nye S-124-varsler</value>
     <comment>machine 18cda9b4</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_one" xml:space="preserve">
-    <value>{0} ny S-124-advarsel</value>
+    <value>{0} nytt S-124-varsel</value>
     <comment>machine bbd1632b</comment>
   </data>
   <data name="Voyage_Risk_NewFormat" xml:space="preserve">
@@ -20771,7 +20771,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 8fe82878</comment>
   </data>
   <data name="Settings_FleetAlerts_VesselSilent" xml:space="preserve">
-    <value>Fartøy rapporterer ikke</value>
+    <value>Fartøy sender ikke</value>
     <comment>machine 1b7dcbc8</comment>
   </data>
   <data name="Settings_FleetAlerts_VesselSilent_Help" xml:space="preserve">
@@ -20815,7 +20815,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Varsle når nye advarsler eller farer dukker opp forut på en tilordnet rute.</value>
+    <value>Varsle når nye navigasjonsvarsler eller farer dukker opp forut på en tilordnet rute.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">
@@ -21315,11 +21315,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine fbd854d3</comment>
   </data>
   <data name="InputSet_ReplacesFormat" xml:space="preserve">
-    <value>{0} har erstattet inngangene dine. De er frakoblet til den avsluttes. Du kan fortsatt endre dem her.</value>
+    <value>{0} har erstattet kildene dine. De er frakoblet til den avsluttes. Du kan fortsatt endre dem her.</value>
     <comment>machine 8662025e</comment>
   </data>
   <data name="InputSet_AddsFormat" xml:space="preserve">
-    <value>{0} har lagt til egne innganger i tillegg til dine.</value>
+    <value>{0} har lagt til egne kilder i tillegg til dine.</value>
     <comment>machine afad95b8</comment>
   </data>
   <data name="InputSet_SonarAsideFormat" xml:space="preserve">

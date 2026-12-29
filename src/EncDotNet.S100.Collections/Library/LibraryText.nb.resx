@@ -69,7 +69,7 @@
     <comment>machine 84d514c4</comment>
   </data>
   <data name="SpecName_S412" xml:space="preserve">
-    <value>Marine værvarsler om fare</value>
+    <value>Marine væradvarsler</value>
     <comment>machine 10f04534</comment>
   </data>
   <data name="SpecName_S421" xml:space="preserve">
@@ -513,7 +513,7 @@
     <comment>machine 28bffd97</comment>
   </data>
   <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
-    <value>Oppdater for å se etter nye modellkjøringer</value>
+    <value>Oppfrisk for å se etter nye modellkjøringer</value>
     <comment>machine 8da665d5</comment>
   </data>
   <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
@@ -909,7 +909,7 @@
     <comment>machine 6effc195</comment>
   </data>
   <data name="Wizard_ForecastEndedFormat" xml:space="preserve">
-    <value>Varselet utløp {0}; ingen nyere modellkjøring er publisert. Etter nedlasting vises det som Utløpt til NOAA publiserer en ny modellkjøring, som Oppdater vil finne.</value>
+    <value>Prognosen utløp {0}; ingen nyere modellkjøring er publisert. Etter nedlasting vises den som Utløpt til NOAA publiserer en ny modellkjøring, som Oppfrisk vil finne.</value>
     <comment>machine 15839cee</comment>
   </data>
   <data name="Library_SecomWaitingDetail" xml:space="preserve">
@@ -957,7 +957,7 @@
     <comment>machine e9faf7b7</comment>
   </data>
   <data name="Weather_DaysTitle" xml:space="preserve">
-    <value>Varseldager</value>
+    <value>Prognosedager</value>
     <comment>machine 0e4d802d</comment>
   </data>
   <data name="Weather_DayFormat" xml:space="preserve">
@@ -985,11 +985,11 @@
     <comment>machine 7e70ee7e</comment>
   </data>
   <data name="Weather_Hours_other" xml:space="preserve">
-    <value>{0} varseltimer til +{1} h</value>
+    <value>{0} prognosetimer til +{1} h</value>
     <comment>machine 2aaebfc5</comment>
   </data>
   <data name="Weather_Hours_one" xml:space="preserve">
-    <value>{0} varseltime til +{1} h</value>
+    <value>{0} prognosetime til +{1} h</value>
     <comment>machine c327e501</comment>
   </data>
   <data name="Weather_AlertsInForce_other" xml:space="preserve">
@@ -1013,7 +1013,7 @@
     <comment>machine e68b36b1</comment>
   </data>
   <data name="Library_Property_hours" xml:space="preserve">
-    <value>Varseltimer</value>
+    <value>Prognosetimer</value>
     <comment>machine 67917add</comment>
   </data>
   <data name="Library_Property_variables" xml:space="preserve">
@@ -1157,7 +1157,7 @@
     <comment>machine 7e8cd205</comment>
   </data>
   <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
-    <value>Sikkerhetsmerking</value>
+    <value>Beskyttelsesmerking</value>
     <comment>machine 37ab6f81</comment>
   </data>
   <data name="Library_Property_amlMarkingSource" xml:space="preserve">
@@ -1173,11 +1173,11 @@
     <comment>machine cd97b5c9</comment>
   </data>
   <data name="Library_Property_amlCaveat" xml:space="preserve">
-    <value>Tilgangsbegrensning</value>
+    <value>Forbehold</value>
     <comment>machine 863b9343</comment>
   </data>
   <data name="Library_Property_amlScaleBand" xml:space="preserve">
-    <value>Målestokkområde</value>
+    <value>Målestokksbånd</value>
     <comment>machine 97872502</comment>
   </data>
   <data name="Library_Property_amlUpdate" xml:space="preserve">
