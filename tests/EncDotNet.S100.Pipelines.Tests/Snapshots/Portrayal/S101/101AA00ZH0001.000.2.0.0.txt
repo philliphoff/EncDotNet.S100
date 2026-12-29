@@ -1,0 +1,13 @@
+# fixture: S101/Synthetic/101AA00ZH0001.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=2
+Area "2" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "2" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=4
+Point "12" vg=21060 priority=12 symbol="POSGEN04"
+Text "10" vg=26 vgMore="21060" priority=24 text="Test Harbour"
+Text "11" vg=26 vgMore="21060" priority=24 text="North Bay"
+Text "12" vg=26 vgMore="21060" priority=24 text="Lantern Island" offsetY=3.51

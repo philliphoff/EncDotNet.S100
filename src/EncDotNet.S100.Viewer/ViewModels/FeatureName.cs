@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -33,10 +34,17 @@ internal static class FeatureName
     /// attributes are present or all are blank.
     /// </summary>
     /// <param name="attributes">The feature's decoded attribute rows.</param>
-    public static string? Derive(IReadOnlyList<PickAttribute>? attributes)
+    /// <param name="languages">
+    /// The chart-text languages: a <c>featureName</c> is chosen by them as the
+    /// chart's label is, and is the default name when none matches.
+    /// </param>
+    public static string? Derive(IReadOnlyList<PickAttribute>? attributes, PreferredLanguages languages)
     {
         if (attributes is null || attributes.Count == 0)
             return null;
+
+        if (DisplayName(attributes, languages) is { } displayName)
+            return displayName;
 
         foreach (var code in NameCodes)
         {
@@ -52,6 +60,29 @@ internal static class FeatureName
         }
 
         return null;
+    }
+
+    // The name the S-101 rules label the feature with: a displayable one
+    // (nameUsage 1, 2 or absent, S-101 DCEG 2.5.8) in a preferred language,
+    // else the default name (1 or absent).
+    private static string? DisplayName(IReadOnlyList<PickAttribute> attributes, PreferredLanguages languages)
+    {
+        var names = attributes
+            .Where(a => string.Equals(a.Code, "featureName", StringComparison.OrdinalIgnoreCase))
+            .Select(a => (Name: ValueOf(a)?.Trim(), Language: ChildValue(a, "language"), Usage: ChildValue(a, "nameUsage")))
+            .Where(n => !string.IsNullOrEmpty(n.Name) && n.Usage is null or "1" or "2")
+            .ToList();
+        var match = languages.BestMatch([.. names.Select(n => n.Language)]);
+        return match >= 0
+            ? names[match].Name
+            : names.FirstOrDefault(n => n.Usage is null or "1").Name;
+    }
+
+    private static string? ChildValue(PickAttribute attribute, string code)
+    {
+        var value = attribute.Children
+            .FirstOrDefault(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase))?.RawValue;
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     /// <summary>

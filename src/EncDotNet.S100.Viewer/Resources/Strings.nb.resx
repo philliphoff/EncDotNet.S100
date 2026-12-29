@@ -15609,7 +15609,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="Addins_State_Denied" xml:space="preserve">
-    <value>Blokkert · ikke kjør</value>
+    <value>Blokkert · kjøres ikke</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="Addins_State_Invalid" xml:space="preserve">
@@ -15757,7 +15757,7 @@
     <comment>machine 3af1f694</comment>
   </data>
   <data name="AisInputs_State_Blocked" xml:space="preserve">
-    <value>Blokkert · ikke kjør</value>
+    <value>Blokkert · kjøres ikke</value>
     <comment>machine 76e571c1</comment>
   </data>
   <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
@@ -16061,7 +16061,7 @@
     <comment>machine d640c742</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
-    <value>Gå tilbake til maskinordren du forlot ved STOP.</value>
+    <value>Gå tilbake til maskinordren du forlot ved STOPP.</value>
     <comment>machine f6159c7f</comment>
   </data>
   <data name="OwnShipPanel_TurnHeader" xml:space="preserve">

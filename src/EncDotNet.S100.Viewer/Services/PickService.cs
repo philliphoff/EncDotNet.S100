@@ -39,6 +39,7 @@ internal sealed class PickService : IPickService
     private readonly EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache _routeSources;
     private readonly EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentSettings _waterLevelSettings;
     private readonly EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths _sonar;
+    private readonly IMarinerSettingsProvider _mariner;
 
     /// <summary>Creates the pick service.</summary>
     /// <param name="loader">The loaded datasets, their processors and the engine pick.</param>
@@ -49,6 +50,7 @@ internal sealed class PickService : IPickService
     /// <param name="routeSources">The passage check's sources, so the depth card and Check passage agree (#1132).</param>
     /// <param name="waterLevelSettings">Whether water level applies when the datum is not declared.</param>
     /// <param name="sonar">The live sonar, whose swath can be picked where no chart is.</param>
+    /// <param name="mariner">The chart settings, whose preferred languages choose the name a feature shows.</param>
     public PickService(
         IDatasetLoaderService loader,
         INotificationService notifications,
@@ -57,7 +59,8 @@ internal sealed class PickService : IPickService
         ViewerDatasetCatalog catalog,
         EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache routeSources,
         EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentSettings waterLevelSettings,
-        EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths sonar)
+        EncDotNet.S100.Viewer.Services.Sonar.ISonarDepths sonar,
+        IMarinerSettingsProvider mariner)
     {
         ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(notifications);
@@ -67,6 +70,7 @@ internal sealed class PickService : IPickService
         ArgumentNullException.ThrowIfNull(routeSources);
         ArgumentNullException.ThrowIfNull(waterLevelSettings);
         ArgumentNullException.ThrowIfNull(sonar);
+        ArgumentNullException.ThrowIfNull(mariner);
         _loader = loader;
         _notifications = notifications;
         _selection = selection;
@@ -75,6 +79,7 @@ internal sealed class PickService : IPickService
         _routeSources = routeSources;
         _waterLevelSettings = waterLevelSettings;
         _sonar = sonar;
+        _mariner = mariner;
     }
 
     /// <inheritdoc />
@@ -341,6 +346,7 @@ internal sealed class PickService : IPickService
             DatasetFileName = datasetFileName,
             ProductSpec = processor.Spec.Name,
             Attributes = info.Attributes,
+            PreferredLanguages = _mariner.Current.PreferredLanguages,
             References = info.References,
             DrawingPriority = info.DrawingPriority,
             Geometry = info.Geometry,

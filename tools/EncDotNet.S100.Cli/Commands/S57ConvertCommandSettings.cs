@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Pipelines;
 using Spectre.Console.Cli;
 
 namespace EncDotNet.S100.Cli.Commands;
@@ -23,6 +24,10 @@ internal sealed class S57ConvertCommandSettings : CliSettings, IDebugSettings
     [Description("The S-100 product to write: auto (default) writes S-401 for an inland ENC (DSID PRSP = 10) and S-101 otherwise; s101 or s401 forces that product. Forcing s101 on an inland cell drops its inland features; forcing s401 on a maritime cell is allowed but warns.")]
     [DefaultValue("auto")]
     public string Target { get; init; } = "auto";
+
+    [CommandOption("--national-language <CODE>")]
+    [Description("The ISO 639-2 language, such as zho, of the cell's national names and texts (NOBJNM, NINFOM, NTXTDS), which S-57 doesn't record. By default it follows from the producing agency where that settles it, and is und (undetermined) otherwise.")]
+    public string? NationalLanguage { get; init; }
 
     [CommandOption("--report <report>")]
     [Description("Write a machine-readable (JSON) translation diagnostics report to this path.")]
@@ -51,6 +56,10 @@ internal sealed class S57ConvertCommandSettings : CliSettings, IDebugSettings
         if (!TryParseTarget(Target, out _))
             return Spectre.Console.ValidationResult.Error(
                 $"Invalid --target value '{Target}'. Use auto, s101 or s401.");
+
+        if (!string.IsNullOrWhiteSpace(NationalLanguage) && !LanguageCodes.TryNormalize(NationalLanguage, out _))
+            return Spectre.Console.ValidationResult.Error(
+                $"Invalid --national-language '{NationalLanguage}'. Use a three-letter ISO 639-2 code, e.g. zho, fra or deu.");
 
         if (string.IsNullOrWhiteSpace(OutputPath))
             return Spectre.Console.ValidationResult.Error("An output path is required (-o|--output).");

@@ -1,6 +1,6 @@
 {
   "styles": {
-    "da": "Address the user as \"du\", never \"De\". Write commands, such as on buttons and in menus, in the imperative: \"Åbn\", \"Gem\".",
+    "da": "Address the user as \"du\", never \"De\". Write commands, such as on buttons and in menus, in the imperative: \"Åbn\", \"Gem\". \"Permit\" is neuter: \"et permit\", \"dette permit\".",
     "de": "Address the user as \"Sie\", never \"du\". Write commands, such as on buttons and in menus, in the infinitive: \"Öffnen\", \"Datei speichern\".",
     "es": "Address the user as \"usted\", never \"tú\" or \"vos\". Use words that are understood in both Spain and Latin America. Write commands, such as on buttons and in menus, in the infinitive: \"Abrir\", \"Guardar\".",
     "fr": "Address the user as \"vous\", never \"tu\". Write commands, such as on buttons and in menus, in the infinitive: \"Ouvrir\", \"Enregistrer\".",
@@ -8,7 +8,7 @@
     "nb": "Address the user as \"du\", never \"De\". Write commands, such as on buttons and in menus, in the imperative: \"Åpne\", \"Lagre\".",
     "nl": "Address the user as \"u\", never \"je\" or \"jij\". Write commands, such as on buttons and in menus, in the infinitive: \"Openen\", \"Opslaan\".",
     "pt-BR": "Address the user as \"você\", never \"tu\" or \"o senhor\". Write commands, such as on buttons and in menus, in the infinitive: \"Abrir\", \"Salvar\".",
-    "sv": "Address the user as \"du\", never \"ni\". Write commands, such as on buttons and in menus, in the imperative: \"Öppna\", \"Spara\"."
+    "sv": "Address the user as \"du\", never \"ni\". Write commands, such as on buttons and in menus, in the imperative: \"Öppna\", \"Spara\". \"Permit\" is neuter: \"ett permit\", \"detta permit\"."
   },
   "terms": [
     {"term": "acknowledge", "meaning": "Say that an alert has been seen. The alert stays; it stops asking for attention.", "forms": ["acknowledged"]},
@@ -38,7 +38,7 @@
     {"term": "charted", "meaning": "As the chart gives it, without the water level. Alone, as in \"Charted · not applied\" or \"charted 9.6 m\", it is short for \"charted depth\". Not \"mapped\" or \"surveyed\"."},
     {"term": "charted depth", "meaning": "Depth printed on the chart, below chart datum. The real depth also has the water level added."},
     {"term": "clearance", "meaning": "Vertical space left under the keel or under a bridge. Not permission."},
-    {"term": "close approach", "meaning": "Another vessel predicted to pass nearer than the limits the user set.", "forms": ["close approaches"]},
+    {"term": "close approach", "meaning": "Another vessel predicted to pass nearer than the limits the user set. Don't add that it is critical or dangerous.", "forms": ["close approaches"]},
     {"term": "closest approach", "meaning": "The moment, or the distance, at which two vessels are nearest each other.", "forms": ["closest point of approach"]},
     {"term": "collection", "meaning": "A named group of charts and other data in the Library."},
     {"term": "collection manifest", "meaning": "A file that lists the folders and sources of a collection."},
@@ -152,7 +152,7 @@
     {"term": "sounding", "meaning": "A single measured depth on the chart. Not a noise."},
     {"term": "span", "meaning": "The part of a bridge between two supports. \"Viewport span\" is the width of the map view.", "forms": ["bridge span"]},
     {"term": "squat", "meaning": "How much deeper a ship sits because it is moving. Not a posture."},
-    {"term": "stale", "meaning": "Too old to rely on. It is a warning, not a comment on freshness."},
+    {"term": "stale", "meaning": "Too old to rely on. It is a warning, not a comment on freshness. Not \"obsolete\" or \"replaced\"."},
     {"term": "starboard", "meaning": "Right side of the ship, looking forward.", "forms": ["stbd"]},
     {"term": "stern", "meaning": "Back of a ship."},
     {"term": "subordinate", "meaning": "Said of a tide station whose predictions are derived from another station."},

@@ -35,6 +35,39 @@ public sealed class S57ConvertCommandTests : IDisposable
         Assert.True(new FileInfo(output).Length > 0, "Converted dataset should not be empty.");
     }
 
+    [Theory]
+    [InlineData(null, "und")]
+    [InlineData("chi", "zho")]
+    public void Convert_reports_the_national_language(string? option, string expected)
+    {
+        var source = FixturePath("US5MA1BO.000");
+        Assert.SkipUnless(File.Exists(source), $"Fixture not found: {source}");
+
+        var output = Path.Combine(_outputDir, "converted.000");
+        var report = Path.Combine(_outputDir, "report.json");
+        string[] arguments = ["s57", "convert", "-o", output, "--report", report, source];
+
+        int exit = CliApp.Build().Run(
+            option is null ? arguments : [.. arguments, "--national-language", option], TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exit);
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(report));
+        Assert.Equal(expected, json.RootElement.GetProperty("nationalLanguage").GetString());
+    }
+
+    [Fact]
+    public void Convert_rejects_a_two_letter_national_language()
+    {
+        var source = FixturePath("US5MA1BO.000");
+        Assert.SkipUnless(File.Exists(source), $"Fixture not found: {source}");
+        var output = Path.Combine(_outputDir, "converted.000");
+
+        int exit = CliApp.Build().Run(["s57", "convert", "-o", output, "--national-language", "zh", source], TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(0, exit);
+        Assert.False(File.Exists(output));
+    }
+
     [Fact]
     public void Convert_missing_source_returns_validation_error()
     {
