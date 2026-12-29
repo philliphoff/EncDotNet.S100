@@ -84,7 +84,7 @@
                                 <TextBlock Text="{Binding DisplayLabel}"
                                            FontSize="12.5"
                                            FontWeight="Medium"
-                                           TextTrimming="CharacterEllipsis" />
+                                           TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding Description}"
                                            IsVisible="{Binding HasDescription}"
                                            FontSize="11"
@@ -165,7 +165,7 @@
                        FontSize="13"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
+                       TextWrapping="Wrap" />
             <Button Grid.Column="1"
                     Classes="Outline"
                     Padding="8,2"

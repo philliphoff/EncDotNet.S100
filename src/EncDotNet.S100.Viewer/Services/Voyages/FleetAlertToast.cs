@@ -74,6 +74,7 @@ internal sealed class FleetAlertToast : IDisposable
                 return; // The user closed it without acknowledging.
             _card = _notifications.Create(Title(current))
                 .WithSeverity(SeverityOf(current))
+                .WithWholeMessage()
                 .Persistent()
                 .Show();
             _card.Dismissed += OnDismissed;

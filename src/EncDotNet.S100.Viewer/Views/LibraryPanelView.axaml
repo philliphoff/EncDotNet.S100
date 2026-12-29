@@ -667,7 +667,7 @@
                     </Grid>
                     <!-- Contextual state segments: hidden when all items are in one bucket; Updates hides at 0. -->
                     <Border Classes="segmentTrack" IsVisible="{Binding List.ShowStateSegments}">
-                        <UniformGrid Rows="1">
+                        <views:SegmentPanel>
                             <RadioButton Classes="segment" GroupName="LibraryState" IsChecked="{Binding List.IsStateAll}" AutomationProperties.AutomationId="Library.State.All" AutomationProperties.Name="{x:Static loc:Strings.Library_State_All}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{x:Static loc:Strings.Library_State_All}" />
@@ -692,7 +692,7 @@
                                     <TextBlock Text="{Binding List.UpdatesCount, StringFormat={}{0:N0}}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                        </UniformGrid>
+                        </views:SegmentPanel>
                     </Border>
                     <!-- The AML chip and its product menu, while the list holds AML cells (#1370).
                          On a line of its own, so the segments keep their width in a narrow panel. -->
@@ -1149,7 +1149,7 @@
                                    AutomationProperties.AutomationId="Library.LiveFeedSettings.Message"
                                    AutomationProperties.LiveSetting="Polite"
                                    AutomationProperties.Name="{Binding Message}" />
-                        <TextBlock Text="{x:Static loc:Strings.LiveFeed_NoOptions}" IsVisible="{Binding HasNoOptions}"
+                        <TextBlock Text="{x:Static loc:Strings.LiveFeed_NoOptions}" IsVisible="{Binding HasNoOptions}" TextWrapping="Wrap"
                                    FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
                         <StackPanel Spacing="8" IsVisible="{Binding HasOptions}">
                             <TextBlock Text="{x:Static loc:Strings.LiveFeed_SettingsHeader}" Classes="libraryGroupHeader" />

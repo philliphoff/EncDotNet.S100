@@ -35,8 +35,9 @@
             <Setter Property="LetterSpacing" Value="0.6" />
             <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         </Style>
+        <!-- Wider when a language's labels need it; the texts that wrap keep the usual width. -->
         <Style Selector="StackPanel.legendBody.open">
-            <Setter Property="Width" Value="168" />
+            <Setter Property="MinWidth" Value="168" />
         </Style>
         <!-- Folded: a 28 px "Legend" chip. -->
         <Style Selector="TextBlock.sectionTitle.chip">
@@ -169,6 +170,7 @@
                         <TextBlock Classes="row" Text="{x:Static loc:Strings.Map_LegendCorridor}" />
                     </StackPanel>
                     <TextBlock FontSize="10" Margin="0,2,0,0"
+                               MaxWidth="168" HorizontalAlignment="Left"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource MutedColor}"
                                IsVisible="{Binding IsNoDraft}"
@@ -187,6 +189,7 @@
                             <TextBlock Classes="glyph" Text="H" Foreground="{Binding InkBrush}" />
                         </Panel>
                         <TextBlock Grid.Column="1" Classes="row" TextWrapping="Wrap" Margin="0,1,0,0"
+                                   MaxWidth="138" HorizontalAlignment="Left"
                                    Text="{x:Static loc:Strings.Legend_StormAtEta}" />
                     </Grid>
                 </StackPanel>

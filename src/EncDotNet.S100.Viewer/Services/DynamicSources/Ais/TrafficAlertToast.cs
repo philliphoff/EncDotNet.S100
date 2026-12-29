@@ -85,7 +85,7 @@ internal sealed class TrafficAlertToast : IDisposable
         {
             if (added.Length == 0)
                 return; // The user closed it.
-            _card = _notifications.Create(Title(current)).WithSeverity(NotificationSeverity.Warning).Persistent().Show();
+            _card = _notifications.Create(Title(current)).WithSeverity(NotificationSeverity.Warning).WithWholeMessage().Persistent().Show();
             _card.Dismissed += OnDismissed;
         }
 

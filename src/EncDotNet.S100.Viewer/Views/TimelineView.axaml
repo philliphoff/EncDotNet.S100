@@ -17,16 +17,16 @@
         <Style Selector="TextBlock#ReadoutOffset.live">
             <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         </Style>
-        <!-- Go live (time-overlays D13, as the Time HUD's D5): always there, always 64 px.
-             Min and max too: ShadUI's button classes size their buttons themselves. -->
+        <!-- Go live (time-overlays D13, as the Time HUD's D5): always there, always the
+             same size: 64 px, or more when a language needs it.
+             Width and max too: ShadUI's button classes size their buttons themselves. -->
         <Style Selector="Button#GoLiveButton">
-            <Setter Property="Width" Value="64" />
             <Setter Property="MinWidth" Value="64" />
-            <Setter Property="MaxWidth" Value="64" />
+            <Setter Property="MaxWidth" Value="Infinity" />
             <Setter Property="Height" Value="28" />
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="MaxHeight" Value="28" />
-            <Setter Property="Padding" Value="0" />
+            <Setter Property="Padding" Value="6,0" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -373,7 +373,7 @@
                      The time and offset have fixed slots, so Follow passage doesn't
                      move as the time changes. -->
                 <Grid DockPanel.Dock="Top"
-                      ColumnDefinitions="Auto,Auto,Auto,*,Auto"
+                      ColumnDefinitions="Auto,Auto,Auto,Auto,*"
                       Margin="0,0,0,4">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <!-- While split, the active pane the readout, the steps and Go live
@@ -417,7 +417,7 @@
                     <TextBlock x:Name="ReadoutOffset"
                                Grid.Column="2"
                                Classes.live="{Binding IsLive}"
-                               Width="84"
+                               MinWidth="84" MaxWidth="140"
                                Text="{Binding OffsetText}"
                                ToolTip.Tip="{Binding OffsetText}"
                                TextTrimming="CharacterEllipsis"
@@ -442,11 +442,15 @@
                             <TextBlock Text="{x:Static loc:Strings.Timeline_FollowPassage}" VerticalAlignment="Center" />
                         </StackPanel>
                     </ToggleButton>
-                    <StackPanel Grid.Column="4"
-                                Orientation="Horizontal"
-                                Spacing="2"
-                                VerticalAlignment="Center"
-                                IsVisible="{Binding AreStepButtonsVisible}">
+                    <!-- Go live and the presets go on a second line where there is no room for them,
+                         such as a narrow map in a language with longer labels. -->
+                    <WrapPanel Grid.Column="4"
+                               ItemSpacing="2"
+                               LineSpacing="4"
+                               ItemsAlignment="End"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding AreStepButtonsVisible}">
                         <!-- Link times (split map D23): while split; with two panes at an
                              offset it reads "Link times · +6 h 12 m". -->
                         <ToggleButton AutomationProperties.AutomationId="Timeline.LinkTimes"
@@ -526,6 +530,7 @@
                              Live: quiet, with a green dot; clicking it does nothing. Pinned:
                              outlined "Go live". -->
                         <Button x:Name="GoLiveButton"
+                                Width="NaN"
                                 Classes="Icon"
                                 Classes.pinned="{Binding !IsLive}"
                                 AutomationProperties.AutomationId="Timeline.GoLive"
@@ -533,11 +538,20 @@
                                 Command="{Binding LiveToggleCommand}"
                                 Margin="6,0,0,0"
                                 ToolTip.Tip="{Binding LiveToggleTooltip}">
-                            <StackPanel Orientation="Horizontal" Spacing="5">
-                                <Ellipse Width="7" Height="7" IsVisible="{Binding IsLive}"
-                                         Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding LiveToggleText}" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <Panel>
+                                <!-- Invisible sizers: both labels, so going live doesn't change the width. -->
+                                <TextBlock Text="{x:Static loc:Strings.TimeHud_Live}" Margin="12,0,0,0"
+                                           Opacity="0" IsHitTestVisible="False"
+                                           AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock Text="{x:Static loc:Strings.TimelinePanel_GoLive}"
+                                           Opacity="0" IsHitTestVisible="False"
+                                           AutomationProperties.AccessibilityView="Raw" />
+                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" IsVisible="{Binding IsLive}"
+                                             Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding LiveToggleText}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Panel>
                         </Button>
                         <!-- C5: the window presets. -->
                         <Button x:Name="PresetMenuButton"
@@ -562,7 +576,7 @@
                                 <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="10" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                    </StackPanel>
+                    </WrapPanel>
                 </Grid>
 
                 <!-- Body: the slider, coverage band and status line. -->
