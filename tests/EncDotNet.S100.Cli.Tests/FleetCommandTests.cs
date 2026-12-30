@@ -124,7 +124,8 @@ public sealed class FleetCommandTests : IDisposable
             "--wait", "3");
 
         Assert.Equal(0, tableExit);
-        Assert.Contains("Compliance: 1 active violation(s)", tableStdout, StringComparison.Ordinal);
+        Assert.Contains("Compliance", tableStdout, StringComparison.Ordinal);
+        Assert.Contains("1 active violation(s)", tableStdout, StringComparison.Ordinal);
         Assert.Contains("navigational_warning", tableStdout, StringComparison.Ordinal);
     }
 

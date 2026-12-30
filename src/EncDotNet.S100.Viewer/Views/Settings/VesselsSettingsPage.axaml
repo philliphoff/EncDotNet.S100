@@ -358,6 +358,65 @@
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived_Help}" />
             </StackPanel>
 
+            <!-- Shore watch design note P6: automatic tags and when End of shift is. -->
+            <StackPanel Spacing="10" IsVisible="{Binding HasTags}">
+                <Separator Margin="0,8,0,0" />
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_Tags_Section}" />
+                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_Help}" />
+                <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left">
+                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo}"
+                              IsChecked="{Binding AutomaticDangerousCargo}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo_Help}"
+                              AutomationProperties.AutomationId="Settings.Tags.AutomaticDangerousCargo"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo_Help}" />
+                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught}"
+                              IsChecked="{Binding AutomaticDeepDraught}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}"
+                              AutomationProperties.AutomationId="Settings.Tags.AutomaticDeepDraught"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}" />
+                    <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
+                          IsEnabled="{Binding AutomaticDeepDraught}">
+                        <TextBlock Text="{x:Static loc:Strings.Settings_Tags_DeepDraught}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1"
+                                       Value="{Binding DeepDraughtMetres}"
+                                       Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinDeepDraughtMetres}"
+                                       Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxDeepDraughtMetres}"
+                                       Increment="0.5"
+                                       FormatString="0.#"
+                                       Width="130"
+                                       AutomationProperties.AutomationId="Settings.Tags.DeepDraught"
+                                       AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_DeepDraught}"
+                                       ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}" />
+                        <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Tags_MetresUnit}"
+                                   Opacity="0.7" VerticalAlignment="Center" />
+                    </Grid>
+                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticTow}"
+                              IsChecked="{Binding AutomaticTow}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticTow_Help}"
+                              AutomationProperties.AutomationId="Settings.Tags.AutomaticTow"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticTow}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticTow_Help}" />
+                    <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
+                        <TextBlock Text="{x:Static loc:Strings.Settings_Tags_ShiftChange}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1"
+                                       Value="{Binding ShiftChangeHour}"
+                                       Minimum="0"
+                                       Maximum="23"
+                                       Increment="1"
+                                       FormatString="00"
+                                       Width="130"
+                                       AutomationProperties.AutomationId="Settings.Tags.ShiftChange"
+                                       AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_ShiftChange}"
+                                       ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
+                        <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Tags_HourUnit}"
+                                   Opacity="0.7" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
+                </StackPanel>
+            </StackPanel>
+
             <!-- Chart-driven compliance monitoring (#2220). -->
             <Separator Margin="0,8,0,0" />
             <Grid ColumnDefinitions="*,Auto">
@@ -487,65 +546,6 @@
                           AutomationProperties.AutomationId="Settings.Compliance.ExemptServiceCraft"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft_Help}" />
-            </StackPanel>
-
-            <!-- Shore watch design note P6: automatic tags and when End of shift is. -->
-            <StackPanel Spacing="10" IsVisible="{Binding HasTags}">
-                <Separator Margin="0,8,0,0" />
-                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_Tags_Section}" />
-                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_Help}" />
-                <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left">
-                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo}"
-                              IsChecked="{Binding AutomaticDangerousCargo}"
-                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo_Help}"
-                              AutomationProperties.AutomationId="Settings.Tags.AutomaticDangerousCargo"
-                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo}"
-                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticDangerousCargo_Help}" />
-                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught}"
-                              IsChecked="{Binding AutomaticDeepDraught}"
-                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}"
-                              AutomationProperties.AutomationId="Settings.Tags.AutomaticDeepDraught"
-                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught}"
-                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}" />
-                    <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
-                          IsEnabled="{Binding AutomaticDeepDraught}">
-                        <TextBlock Text="{x:Static loc:Strings.Settings_Tags_DeepDraught}" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Column="1"
-                                       Value="{Binding DeepDraughtMetres}"
-                                       Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinDeepDraughtMetres}"
-                                       Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxDeepDraughtMetres}"
-                                       Increment="0.5"
-                                       FormatString="0.#"
-                                       Width="130"
-                                       AutomationProperties.AutomationId="Settings.Tags.DeepDraught"
-                                       AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_DeepDraught}"
-                                       ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticDeepDraught_Help}" />
-                        <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Tags_MetresUnit}"
-                                   Opacity="0.7" VerticalAlignment="Center" />
-                    </Grid>
-                    <CheckBox Content="{x:Static loc:Strings.Settings_Tags_AutomaticTow}"
-                              IsChecked="{Binding AutomaticTow}"
-                              ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_AutomaticTow_Help}"
-                              AutomationProperties.AutomationId="Settings.Tags.AutomaticTow"
-                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_AutomaticTow}"
-                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Tags_AutomaticTow_Help}" />
-                    <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
-                        <TextBlock Text="{x:Static loc:Strings.Settings_Tags_ShiftChange}" VerticalAlignment="Center" />
-                        <NumericUpDown Grid.Column="1"
-                                       Value="{Binding ShiftChangeHour}"
-                                       Minimum="0"
-                                       Maximum="23"
-                                       Increment="1"
-                                       FormatString="00"
-                                       Width="130"
-                                       AutomationProperties.AutomationId="Settings.Tags.ShiftChange"
-                                       AutomationProperties.Name="{x:Static loc:Strings.Settings_Tags_ShiftChange}"
-                                       ToolTip.Tip="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
-                        <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Tags_HourUnit}"
-                                   Opacity="0.7" VerticalAlignment="Center" />
-                    </Grid>
-                    <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
-                </StackPanel>
             </StackPanel>
 
             <Separator Margin="0,8,0,0" />
