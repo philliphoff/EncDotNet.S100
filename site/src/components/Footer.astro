@@ -1,7 +1,9 @@
 ---
+import DownloadLink from './DownloadLink.astro';
 import { docs, links, withBase } from '../data/content';
-import { hasNightly } from '../data/release';
+import { getRelease, hasNightly } from '../data/release';
 
+const release = await getRelease();
 const nightly = await hasNightly();
 ---
 <section id="open-source" class="oss" style="padding-top: 24px" aria-labelledby="oss-title">
@@ -12,10 +14,14 @@ const nightly = await hasNightly();
       named for Puget Sound and is built for waters everywhere.
     </p>
     <div class="ctas">
-      <a class="btn btn-primary" href={links.repo}>Star on GitHub</a>
+      <DownloadLink class="btn btn-primary" named />
+      <a class="btn btn-ghost" href={links.repo}>Star on GitHub</a>
       <a class="btn btn-ghost" href={links.discord}>Join the Discord</a>
       <a class="btn btn-ghost" href={withBase(docs.home)}>Read the docs</a>
     </div>
+    <p class="fineprint">
+      {release.tag && <>{release.tag} · </>}<a href={release.url}>All platforms</a> · Free · Not for navigation
+    </p>
   </div>
 </section>
 

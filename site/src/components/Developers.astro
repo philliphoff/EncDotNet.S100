@@ -10,7 +10,8 @@ import { docs, links, standards, withBase } from '../data/content';
       <div class="anchored"><h2 id="dev-title">Built on an SDK you can use.</h2><Permalink to="developers" label="For developers" /></div>
       <p class="lede">
         Everything SoundCharts does is in <strong>EncDotNet.S100</strong>, a managed .NET library for reading,
-        portraying, rendering and validating S-100 data. It has no native dependencies and no commercial S-52 assets.
+        portraying, rendering and validating S-100 data. Its readers need no native libraries, and it uses no commercial
+        S-52 assets.
       </p>
     </div>
     <div class="dev-grid">
@@ -66,7 +67,7 @@ docker run -p 8200:8200 \
         {standards.map(([spec, subject]) => <div class="std"><b>{spec}</b><span>{subject}</span></div>)}
       </div>
       <p class="std-note">
-        Each standard comes with a reader and portrayal, and validation rule packs where the spec defines them.
+        Each standard comes with a reader and portrayal, and validation rule packs where the spec defines them.{' '}
         <a href={links.standards}>Full details →</a>
       </p>
     </div>
