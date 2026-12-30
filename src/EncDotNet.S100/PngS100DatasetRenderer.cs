@@ -26,7 +26,7 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
 {
     private readonly LuaEngineKind _luaEngine;
     private readonly CatalogueEditionPolicy _catalogueEdition;
-    private S100PipelineHost? _bundledHost;
+    private readonly Dictionary<ChartTheme, S100PipelineHost> _bundledHosts = [];
     private bool _disposed;
 
     /// <summary>Creates a renderer that runs Lua portrayal on the default engine.</summary>
@@ -91,12 +91,13 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
                 featureOverride: layer.FeatureCatalogue is { IsBundled: false } fc ? fc : null,
                 portrayalOverride: layer.PortrayalCatalogue is { CustomSource: not null } pc ? pc : null,
                 luaEngine: _luaEngine,
-                catalogueEdition: _catalogueEdition);
+                catalogueEdition: _catalogueEdition,
+                chartTheme: options.ChartTheme);
             disposeHost = true;
         }
         else
         {
-            host = _bundledHost ??= S100PipelineHost.Create(luaEngine: _luaEngine, catalogueEdition: _catalogueEdition);
+            host = GetOrCreateBundledHost(options.ChartTheme);
             disposeHost = false;
         }
 
@@ -232,7 +233,7 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
             // cells then parse in parallel, each a Visible job on the scheduler.
             for (int i = 0; i < layers.Count; i++)
             {
-                hosts[i] = ResolveHost(layers[i], out bool disposeHost);
+                hosts[i] = ResolveHost(layers[i], options.ChartTheme, out bool disposeHost);
                 if (disposeHost)
                     toDispose.Add(hosts[i]);
             }
@@ -319,7 +320,7 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
     /// layer supplies a non-bundled feature or custom portrayal catalogue,
     /// otherwise the shared cached bundled host (reusing warmed parse caches).
     /// </summary>
-    private S100PipelineHost ResolveHost(S100Layer layer, out bool disposeHost)
+    private S100PipelineHost ResolveHost(S100Layer layer, ChartTheme chartTheme, out bool disposeHost)
     {
         bool usesOverrides =
             layer.FeatureCatalogue is { IsBundled: false }
@@ -332,11 +333,26 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
                 featureOverride: layer.FeatureCatalogue is { IsBundled: false } fc ? fc : null,
                 portrayalOverride: layer.PortrayalCatalogue is { CustomSource: not null } pc ? pc : null,
                 luaEngine: _luaEngine,
-                catalogueEdition: _catalogueEdition);
+                catalogueEdition: _catalogueEdition,
+                chartTheme: chartTheme);
         }
 
         disposeHost = false;
-        return _bundledHost ??= S100PipelineHost.Create(luaEngine: _luaEngine, catalogueEdition: _catalogueEdition);
+        return GetOrCreateBundledHost(chartTheme);
+    }
+
+    private S100PipelineHost GetOrCreateBundledHost(ChartTheme chartTheme)
+    {
+        if (!_bundledHosts.TryGetValue(chartTheme, out var host))
+        {
+            host = S100PipelineHost.Create(
+                luaEngine: _luaEngine,
+                catalogueEdition: _catalogueEdition,
+                chartTheme: chartTheme);
+            _bundledHosts[chartTheme] = host;
+        }
+
+        return host;
     }
 
     internal static RenderContext BuildCompositeContext(
@@ -379,7 +395,8 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
         if (_disposed)
             return;
         _disposed = true;
-        _bundledHost?.Dispose();
-        _bundledHost = null;
+        foreach (var host in _bundledHosts.Values)
+            host.Dispose();
+        _bundledHosts.Clear();
     }
 }

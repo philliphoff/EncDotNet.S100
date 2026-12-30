@@ -58,6 +58,30 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
 
     public event Action<PaletteType>? PaletteChanged;
 
+    private ChartTheme _selectedChartTheme;
+
+    /// <summary>
+    /// Visual portrayal theme for S-101 and S-57 charts (<see cref="ChartTheme.Ecdis"/>
+    /// or <see cref="ChartTheme.PaperChart"/>). Persisted to
+    /// <see cref="ViewerSettings.ChartTheme"/>.
+    /// </summary>
+    public ChartTheme SelectedChartTheme
+    {
+        get => _selectedChartTheme;
+        set
+        {
+            if (SetProperty(ref _selectedChartTheme, value))
+            {
+                _settings.ChartTheme = value.ToString();
+                _settings.Save();
+                ChartThemeChanged?.Invoke(value);
+            }
+        }
+    }
+
+    /// <summary>Raised after the user changes <see cref="SelectedChartTheme"/>.</summary>
+    public event Action<ChartTheme>? ChartThemeChanged;
+
     private ChromeTheme _selectedChromeTheme;
 
     /// <summary>
@@ -1132,6 +1156,9 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _secrets = secrets;
         _accentColor = Color.TryParse(settings.AccentColor, out var c) ? c : Color.Parse("#007ACC");
         _selectedPalette = Enum.TryParse<PaletteType>(settings.ColorProfile, ignoreCase: true, out var p) ? p : PaletteType.Day;
+        _selectedChartTheme = Portrayals.Themes.ChartThemeOverlay.TryParse(settings.ChartTheme, out var chartTheme)
+            ? chartTheme
+            : ChartTheme.Ecdis;
         _selectedChromeTheme = Enum.TryParse<ChromeTheme>(settings.ChromeTheme, ignoreCase: true, out var ct) ? ct : ChromeTheme.Light;
         _symbolScale = settings.SymbolScale;
         _textScale = settings.TextScale;

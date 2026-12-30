@@ -118,6 +118,24 @@ another path. The provider disposes the source when you dispose it.
     `EncDotNet.S100.Datasets.Pipelines`), once per product, and drops it with
     the provider. Without a resolver, `Document` is `Upstream`.
 
+## Chart themes (non-invasive portrayal overlays)
+
+The `EncDotNet.S100.Portrayals.Themes` namespace applies alternative visual
+themes as an `IAssetSource` wrapper over any upstream S-101 Portrayal Catalogue
+(2.0.0, 2.1.0, or future editions) without modifying bundled upstream assets:
+
+- `PaperChartPortrayalOverlay.Create(upstream)` wraps an S-101 catalogue with
+  an IHO S-4 / INT 1 paper-chart portrayal: non-destructive `colorProfile.xml`
+  patching for Day, Dusk and Night palettes (preserving any unknown future
+  tokens), four stable CSP overrides (`SEABED01`, `DEPARE03`, `DEPCNT03`,
+  `UDWHAZ05`), guarded surgical patches on `main.lua`, `LightAllAround.lua`
+  and `QUALIN02.lua`, an INT 1 solid-magenta teardrop light flare SVG,
+  suppression of ECDIS `[i]` pick-report flags, and automatic print-weight
+  stroke scaling (plus italic slant on sounding/contour numeral SVGs).
+- `ChartThemeOverlay.Apply(upstream, theme)` wraps `upstream` when `theme` is
+  `ChartTheme.PaperChart` and returns `upstream` unchanged for
+  `ChartTheme.Ecdis`.
+
 ## Code-defined portrayal
 
 Some products have no portrayal catalogue: S-104 Ed 2.0.0 defines no

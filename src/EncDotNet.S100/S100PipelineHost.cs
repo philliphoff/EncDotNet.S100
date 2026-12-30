@@ -3,7 +3,9 @@ using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Specifications;
 
@@ -72,18 +74,28 @@ internal sealed class S100PipelineHost : IDisposable
     /// several (<see cref="CatalogueEditions.VersionedProducts"/>). An override
     /// catalogue still draws for its kind.
     /// </param>
+    /// <param name="chartTheme">
+    /// Visual portrayal theme applied to bundled S-101 portrayal catalogues
+    /// (<see cref="ChartTheme.Ecdis"/> or <see cref="ChartTheme.PaperChart"/>).
+    /// </param>
     public static S100PipelineHost Create(
         string? overrideSpec = null,
         S100FeatureCatalogue? featureOverride = null,
         S100PortrayalCatalogue? portrayalOverride = null,
         LuaEngineKind luaEngine = LuaEngineKinds.Default,
-        CatalogueEditionPolicy catalogueEdition = default)
+        CatalogueEditionPolicy catalogueEdition = default,
+        ChartTheme chartTheme = ChartTheme.Ecdis)
     {
         var portrayalManager = new PortrayalCatalogueManager();
         foreach (var spec in Specification.AvailableSpecs)
         {
             if (Specification.HasPortrayalCatalogue(spec))
-                portrayalManager.SetSource(spec, Specification.CreatePortrayalCatalogueSource(spec));
+            {
+                var source = Specification.CreatePortrayalCatalogueSource(spec);
+                if (ChartThemeOverlay.SupportsTheme(spec))
+                    source = ChartThemeOverlay.Apply(source, chartTheme);
+                portrayalManager.SetSource(spec, source);
+            }
         }
 
         if (overrideSpec is not null && portrayalOverride?.CustomSource is { } pcSource)
@@ -102,7 +114,7 @@ internal sealed class S100PipelineHost : IDisposable
             return Specification.TryOpenFeatureCatalogue(spec);
         });
 
-        var editions = new CatalogueEditions(featureManager, portrayalManager);
+        var editions = new CatalogueEditions(featureManager, portrayalManager, CatalogueEditionBundle.ForTheme(chartTheme));
         editions.SetPolicy(catalogueEdition);
         if (overrideSpec is not null)
         {

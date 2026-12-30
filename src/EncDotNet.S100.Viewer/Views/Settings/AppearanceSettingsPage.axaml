@@ -73,6 +73,30 @@
                 </ComboBox>
             </StackPanel>
 
+            <!-- Chart Theme -->
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Static loc:Strings.Settings_ChartTheme}"
+                           FontSize="12"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_ChartTheme_Help}"
+                           FontSize="11"
+                           Opacity="0.6"
+                           TextWrapping="Wrap" />
+                <ComboBox ItemsSource="{Binding AvailableChartThemes}"
+                          AutomationProperties.AutomationId="Settings.ChartTheme"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_ChartTheme}"
+                          SelectedItem="{Binding SelectedChartTheme}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_ChartTheme_Help}"
+                          MinWidth="180"
+                          HorizontalAlignment="Left">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={x:Static viewer:ChartThemeNameConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+
             <!-- Symbol Scale -->
             <StackPanel Spacing="6">
                 <TextBlock Text="{x:Static loc:Strings.Settings_SymbolScale}"

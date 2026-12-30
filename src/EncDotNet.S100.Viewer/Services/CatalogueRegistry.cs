@@ -1,7 +1,9 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Viewer.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -53,6 +55,7 @@ internal sealed class CatalogueRegistry
     private readonly Dictionary<(string Spec, CatalogueKind Kind), string> _fingerprints = [];
     private readonly CatalogueEditions _editions;
     private CatalogueEditionPolicy? _commandLineEdition;
+    private ChartTheme _chartTheme;
     private IReadOnlyList<CatalogueProductState>? _products;
     private string? _identity;
     private bool _initialized;
@@ -85,9 +88,13 @@ internal sealed class CatalogueRegistry
                 _features.SetSource(Ref(spec), Specifications.Specification.CreateFeatureCatalogueSource(spec));
         }
 
+        _chartTheme = ChartThemeOverlay.TryParse(settings.ChartTheme, out var savedTheme)
+            ? savedTheme
+            : ChartTheme.Ecdis;
+
         // Older bundled editions in their own manager slots, unopened, and the
         // policy each product was left on (design note catalogue-versions-ux.md D1).
-        _editions = new CatalogueEditions(features, portrayals);
+        _editions = new CatalogueEditions(features, portrayals, CatalogueEditionBundle.ForTheme(_chartTheme));
         foreach (var (key, value) in settings.CatalogueEditions)
         {
             if (Normalized(key) is { } spec && CatalogueEditionPolicy.TryParse(value, out var policy))
@@ -157,7 +164,8 @@ internal sealed class CatalogueRegistry
                         .Concat(CatalogueEditions.VersionedProducts
                             .Select(spec => (spec, Policy: _editions.GetPolicy(spec)))
                             .Where(p => p.Policy.Kind != CatalogueEditionPolicyKind.Latest)
-                            .Select(p => $"{p.spec}:edition={p.Policy}")));
+                            .Select(p => $"{p.spec}:edition={p.Policy}"))
+                        .Concat(_chartTheme != ChartTheme.Ecdis ? [$"S-101:theme={_chartTheme}"] : []));
             }
         }
     }
@@ -337,6 +345,42 @@ internal sealed class CatalogueRegistry
         return true;
     }
 
+    /// <summary>The chart theme applied to built-in S-101 portrayal catalogues.</summary>
+    public ChartTheme ChartTheme
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _chartTheme;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Applies <paramref name="theme"/> live to the built-in S-101 portrayal
+    /// catalogues (latest and older bundled editions) and raises
+    /// <see cref="CataloguesChanged"/> so open S-57 and S-101 charts redraw.
+    /// </summary>
+    public bool SetChartTheme(ChartTheme theme)
+    {
+        lock (_gate)
+        {
+            if (_chartTheme == theme)
+                return false;
+
+            _chartTheme = theme;
+            _editions.SetTheme(theme);
+            if (_initialized)
+                Apply("S-101", CatalogueKind.Portrayal);
+            _identity = null;
+            _products = null;
+        }
+
+        Raise("S-101");
+        return true;
+    }
+
     private void Raise(string spec) =>
         CataloguesChanged?.Invoke(this, new CataloguesChangedEventArgs(Ref(spec)));
 
@@ -436,9 +480,16 @@ internal sealed class CatalogueRegistry
         try
         {
             if (kind == CatalogueKind.Feature)
+            {
                 _features.SetSource(Ref(spec), Specifications.Specification.CreateFeatureCatalogueSource(spec));
+            }
             else
-                _portrayals.SetSource(Ref(spec), Specifications.Specification.CreatePortrayalCatalogueSource(spec));
+            {
+                var source = Specifications.Specification.CreatePortrayalCatalogueSource(spec);
+                if (ChartThemeOverlay.SupportsTheme(spec))
+                    source = ChartThemeOverlay.Apply(source, _chartTheme);
+                _portrayals.SetSource(Ref(spec), source);
+            }
             return null;
         }
         catch (Exception ex)

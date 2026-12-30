@@ -23,6 +23,10 @@ internal sealed class AppearanceSettingsPageViewModel(ViewerSettingsService sett
     /// <summary>The map palettes offered.</summary>
     public static PaletteType[] AvailablePalettes { get; } = [PaletteType.Day, PaletteType.Dusk, PaletteType.Night];
 
+    /// <summary>The chart portrayal themes offered for S-101 / S-57 charts.</summary>
+    public static Pipelines.ChartTheme[] AvailableChartThemes { get; } =
+        [Pipelines.ChartTheme.Ecdis, Pipelines.ChartTheme.PaperChart];
+
     /// <summary>The chrome themes offered.</summary>
     public static ChromeTheme[] AvailableChromeThemes { get; } =
         [ChromeTheme.Light, ChromeTheme.Dark, ChromeTheme.S100Night, ChromeTheme.S100Dusk];
@@ -46,6 +50,13 @@ internal sealed class AppearanceSettingsPageViewModel(ViewerSettingsService sett
     {
         get => Settings.SelectedPalette;
         set => Settings.SelectedPalette = value;
+    }
+
+    /// <inheritdoc cref="ViewerSettingsService.SelectedChartTheme" />
+    public Pipelines.ChartTheme SelectedChartTheme
+    {
+        get => Settings.SelectedChartTheme;
+        set => Settings.SelectedChartTheme = value;
     }
 
     /// <inheritdoc cref="ViewerSettingsService.SymbolScale" />

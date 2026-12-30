@@ -456,6 +456,8 @@ internal static partial class Strings
     public static string Settings_AccentColor => Get(nameof(Settings_AccentColor));
     public static string Settings_ColorProfile => Get(nameof(Settings_ColorProfile));
     public static string Settings_ColorProfile_Help => Get(nameof(Settings_ColorProfile_Help));
+    public static string Settings_ChartTheme => Get(nameof(Settings_ChartTheme));
+    public static string Settings_ChartTheme_Help => Get(nameof(Settings_ChartTheme_Help));
     public static string Settings_ChromeTheme => Get(nameof(Settings_ChromeTheme));
     public static string Settings_ChromeTheme_Help => Get(nameof(Settings_ChromeTheme_Help));
     public static string ChromeTheme_Light => Get(nameof(ChromeTheme_Light));
@@ -578,6 +580,8 @@ internal static partial class Strings
     public static string Palette_Day => Get(nameof(Palette_Day));
     public static string Palette_Dusk => Get(nameof(Palette_Dusk));
     public static string Palette_Night => Get(nameof(Palette_Night));
+    public static string ChartTheme_Ecdis => Get(nameof(ChartTheme_Ecdis));
+    public static string ChartTheme_PaperChart => Get(nameof(ChartTheme_PaperChart));
     public static string Basemap_None => Get(nameof(Basemap_None));
     public static string Basemap_Offline => Get(nameof(Basemap_Offline));
     public static string Basemap_Online => Get(nameof(Basemap_Online));

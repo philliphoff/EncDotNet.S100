@@ -202,7 +202,9 @@ internal sealed class TileRenderSession : IDisposable
     {
         session = null;
         var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
-            LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
+            LuaEngineOption.Resolve(settings.LuaEngine),
+            CatalogueVersionOption.Resolve(settings.CatalogueVersion),
+            ChartThemeOption.Resolve(settings.ChartTheme));
         IDisposable? resolution = null;
         var datasets = new List<TileDataset>();
         var crs = new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory();
@@ -1126,6 +1128,8 @@ internal sealed class TileRenderSession : IDisposable
         // Only when set, so fingerprints from before the options existed still match.
         if (CatalogueVersionOption.Resolve(settings.CatalogueVersion) is { Kind: not CatalogueEditionPolicyKind.Latest } catalogueEdition)
             Line("catalogueVersion", catalogueEdition);
+        if (ChartThemeOption.Resolve(settings.ChartTheme) is var chartTheme && chartTheme != ChartTheme.Ecdis)
+            Line("chartTheme", chartTheme);
         if (RenderCommand.ResolveNationalLanguage(settings.NationalLanguage) is { } nationalLanguage)
             Line("nationalLanguage", nationalLanguage);
         if (!settings.MarinerStyle.IsEmpty)

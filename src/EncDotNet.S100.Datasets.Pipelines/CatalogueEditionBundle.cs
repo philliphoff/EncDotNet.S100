@@ -1,4 +1,6 @@
 using EncDotNet.S100.Core;
+using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
@@ -40,4 +42,17 @@ public sealed record CatalogueEditionBundle(
                 version,
                 Specification.HasFeatureCatalogue(product, version) ? () => Specification.CreateFeatureCatalogueSource(product, version) : null,
                 Specification.HasPortrayalCatalogue(product, version) ? () => Specification.CreatePortrayalCatalogueSource(product, version) : null)))];
+
+    /// <summary>
+    /// Returns <see cref="Bundled"/> with <paramref name="theme"/> applied to
+    /// every product whose portrayal catalogue supports chart themes (currently
+    /// S-101, across every bundled edition).
+    /// </summary>
+    /// <param name="theme">The chart theme to apply.</param>
+    public static IReadOnlyList<CatalogueEditionBundle> ForTheme(ChartTheme theme) =>
+        theme == ChartTheme.Ecdis
+            ? Bundled
+            : [.. Bundled.Select(bundle => bundle.PortrayalCatalogue is { } pc && ChartThemeOverlay.SupportsTheme(bundle.Product)
+                ? bundle with { PortrayalCatalogue = () => ChartThemeOverlay.Apply(pc(), theme) }
+                : bundle)];
 }
