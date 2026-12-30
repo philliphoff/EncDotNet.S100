@@ -1007,6 +1007,7 @@ public sealed class VectorSceneBuilder
             FontSlant = instruction.FontSlant,
             HaloColor = string.IsNullOrEmpty(instruction.HaloColor) ? null : ResolveColor(instruction.HaloColor),
             HaloWidthPx = instruction.HaloWidth / SizeProfile.MillimetresPerPixel * TextScale,
+            KnockoutLine = instruction.KnockoutLine,
         };
     }
 

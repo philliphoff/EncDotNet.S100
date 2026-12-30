@@ -51,8 +51,9 @@ public static class DrawingInstructionSerializer
     /// light sectors and seabed materials, count a topmark's colours as the
     /// mark's, and ignore national names labelled <c>und</c>, so they are
     /// rebuilt.
+    /// v12: text instructions carry <see cref="TextInstruction.KnockoutLine"/>.
     /// </remarks>
-    public const int FormatVersion = 11;
+    public const int FormatVersion = 12;
 
     private const byte TagPoint = 1;
     private const byte TagLine = 2;
@@ -181,6 +182,7 @@ public static class DrawingInstructionSerializer
                 w.Write(t.HaloWidth);
                 w.Write((byte)t.AreaPlacement);
                 w.Write((byte)t.FontSlant);
+                w.Write(t.KnockoutLine);
                 break;
 
             default:
@@ -310,6 +312,7 @@ public static class DrawingInstructionSerializer
             HaloWidth = r.ReadDouble(),
             AreaPlacement = (AreaPlacementMode)r.ReadByte(),
             FontSlant = (TextFontSlant)r.ReadByte(),
+            KnockoutLine = r.ReadBoolean(),
         };
     }
 

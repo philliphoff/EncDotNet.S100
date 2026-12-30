@@ -338,6 +338,13 @@ public sealed class TextPaintOp : PaintOp
 
     /// <summary>Halo stroke width in display pixels (already folds in the text scale).</summary>
     public double HaloWidthPx { get; init; }
+
+    /// <summary>
+    /// Whether to break (knock out) <see cref="LinePaintOp"/> strokes belonging
+    /// to the same <see cref="PaintOp.FeatureReference"/> behind this label's
+    /// footprint while leaving area fills and other features' lines intact.
+    /// </summary>
+    public bool KnockoutLine { get; init; }
 }
 
 /// <summary>

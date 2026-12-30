@@ -85,4 +85,16 @@ public sealed class OverlayDrawOptions
     /// vector path regardless.
     /// </summary>
     public bool UseSymbolAtlas { get; init; } = true;
+
+    /// <summary>
+    /// Optional precomputed line-knockout regions (in the canvas's current
+    /// north-up pixel space) punched out of matching
+    /// <see cref="LinePaintOp"/> strokes when <see cref="DrawAreasAndLines"/>
+    /// is <see langword="true"/>. Callers that split areas/lines from text
+    /// (rotated composites and the tiled base-plane + live overlay renderer)
+    /// supply these so inline contour labels break only their own contour line
+    /// while leaving area fills and other lines intact. Caller retains ownership
+    /// of any <see cref="SkiaSharp.SKPath"/> quads inside entries.
+    /// </summary>
+    internal IReadOnlyList<SkiaDisplayListRenderer.LineKnockout>? LineKnockouts { get; init; }
 }
