@@ -985,9 +985,11 @@ new one is ready. No per-cell fragments.
   key, so disk tiles are content-addressed across sessions.
 - **Atomic reveal.** A slot whose slice changes keeps showing its last tile
   until the new one lands (stale-while-revalidate), and a layer's symbols
-  wait until its base shows in every slot it draws in. `TileRevealGroup`, the
-  predecessor stand-in, the S-98 filtered layers and `TryBindFilteredScene`
-  are deleted.
+  wait until its base shows in every slot it draws in. A layer already in the
+  slot's last tile (matched by scene key) doesn't wait again, and a layer that
+  prefers live drawing, such as AIS over the live vertex budget, never waits:
+  it gets a new scene at every update. `TileRevealGroup`, the predecessor
+  stand-in, the S-98 filtered layers and `TryBindFilteredScene` are deleted.
 - **Stack settings.** A cell's visibility, opacity, scale window,
   overlap-suppression clip and S-98 suppressed features are settings of its
   `ChartStackEntry`. S-98 suppression is a filter on the scene's ops

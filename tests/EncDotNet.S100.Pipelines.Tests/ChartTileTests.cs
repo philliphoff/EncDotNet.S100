@@ -235,6 +235,52 @@ public sealed class ChartTileTests
     }
 
     [Fact]
+    public void ShownLayersSymbols_StayWhileAnotherLayerLands()
+    {
+        var view = MakeView();
+        var first = BindSource([Square(Blue, 0.5, "first"), Point(Red)]);
+        var chart = new object();
+        Publish(chart, 1, new ChartStackEntry(first));
+        using (RenderSettled(chart, view))
+        {
+        }
+
+        var second = BindSource([Square(Green, 0.1, "second")]);
+        Publish(chart, 2, new ChartStackEntry(first), new ChartStackEntry(second));
+
+        // The slot's old tile holds the first cell, so its symbol stays.
+        using var frame = RenderFrame(chart, view);
+        Assert.True(Count(frame, Red) > 0);
+    }
+
+    [Fact]
+    public void LiveLayerOverTheVertexBudget_KeepsItsSymbolsThroughAnUpdate()
+    {
+        // AIS in a busy port: too many vertices to draw live, and a new scene
+        // on a new source every second. Its symbols blinked at each update.
+        var view = MakeView();
+        var chart = new object();
+        Publish(chart, 1, new ChartStackEntry(BindDenseLiveSource()));
+        using (RenderSettled(chart, view))
+        {
+        }
+
+        Publish(chart, 2, new ChartStackEntry(BindDenseLiveSource()));
+
+        using var frame = RenderFrame(chart, view);
+        Assert.True(Count(frame, Red) > 0);
+    }
+
+    [Fact]
+    public void LiveLayerOverTheVertexBudget_DrawsItsSymbolsBeforeItsTiles()
+    {
+        // The same layer on the map by itself, outside a chart stack.
+        using var frame = RenderFrame(BindDenseLiveSource(), MakeView());
+
+        Assert.True(Count(frame, Red) > 0);
+    }
+
+    [Fact]
     public void SameStackInAnotherSession_HasTheSameSlices()
     {
         var view = MakeView();
@@ -348,6 +394,25 @@ public sealed class ChartTileTests
     {
         var source = new object();
         S100VectorTileRenderer.BindScene(source, new VectorScene(ops), productLayerSet: null, styleStateHash: null);
+        return source;
+    }
+
+    /// <summary>A source that hints live drawing but has too many vertices for it, with one point symbol.</summary>
+    private static object BindDenseLiveSource()
+    {
+        var view = MakeView();
+        var half = view.Resolution * ViewportDip * 0.4;
+        const int count = S100VectorTileRenderer.LiveBaseMaxVertices + 1;
+        var line = new LinePaintOp
+        {
+            FeatureReference = "vectors",
+            World = [.. Enumerable.Range(0, count).Select(i => (view.CenterX - half + (2 * half * i / count), view.CenterY + (half / 2)))],
+            Color = Green,
+            WidthPx = 2,
+        };
+        var source = new object();
+        S100VectorTileRenderer.BindScene(source, new VectorScene([line, Point(Red)]) { PreferLiveDrawing = true });
+        Assert.True(S100VectorTileRenderer.CanJoinChart(source));
         return source;
     }
 
