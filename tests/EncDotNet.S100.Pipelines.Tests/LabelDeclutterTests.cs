@@ -197,4 +197,59 @@ public class LabelDeclutterTests
         Assert.Single(suppressed);
         Assert.Contains(s1, suppressed);
     }
+
+    [Fact]
+    public void Declutter_ItalicLabels_MatchLayoutTextBounds()
+    {
+        // A higher-priority italic label placed just inside the right edge of
+        // another italic label's LayoutText footprint must collide and suppress
+        // the earlier one, confirming LabelDeclutterer uses the same italic
+        // font resolution and fallback skew metrics as DrawText.
+        var viewport = Centred(10.0, 0.0, 0.4);
+        var lower = new TextPaintOp
+        {
+            FeatureReference = "low",
+            World = WebMercator.FromLonLat(10.0, 0.0),
+            Text = "HARBOUR",
+            FontSizePx = 24,
+            FontSlant = TextFontSlant.Italics,
+            ForeColor = new RgbaColor(0, 0, 0, 255),
+            HorizontalAlignment = TextHorizontalAlignment.Start,
+            VerticalAlignment = TextVerticalAlignment.Top,
+        };
+        using var scratch = new SkiaDisplayListRenderer.TextDrawScratch();
+        var lowerBounds = SkiaDisplayListRenderer.LayoutText(lower, viewport.WidthPixels / 2f, viewport.HeightPixels / 2f, scratch).Background;
+
+        var overlapping = new TextPaintOp
+        {
+            FeatureReference = "high",
+            World = lower.World,
+            Text = "X",
+            FontSizePx = 24,
+            FontSlant = TextFontSlant.Italics,
+            ForeColor = new RgbaColor(0, 0, 0, 255),
+            HorizontalAlignment = TextHorizontalAlignment.Start,
+            VerticalAlignment = TextVerticalAlignment.Top,
+            OffsetXpx = lowerBounds.Width - 2f,
+        };
+        var clear = new TextPaintOp
+        {
+            FeatureReference = "clear",
+            World = lower.World,
+            Text = "X",
+            FontSizePx = 24,
+            FontSlant = TextFontSlant.Italics,
+            ForeColor = new RgbaColor(0, 0, 0, 255),
+            HorizontalAlignment = TextHorizontalAlignment.Start,
+            VerticalAlignment = TextVerticalAlignment.Top,
+            OffsetXpx = lowerBounds.Width + 10f,
+        };
+
+        var suppressedOverlap = Declutter(new VectorScene([lower, overlapping]), viewport);
+        Assert.Contains(lower, suppressedOverlap);
+        Assert.DoesNotContain(overlapping, suppressedOverlap);
+
+        var suppressedClear = Declutter(new VectorScene([lower, clear]), viewport);
+        Assert.Empty(suppressedClear);
+    }
 }

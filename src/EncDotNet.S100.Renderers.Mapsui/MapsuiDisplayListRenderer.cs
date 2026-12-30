@@ -824,7 +824,12 @@ public sealed class MapsuiDisplayListRenderer
         {
             Text = op.Text,
             ForeColor = ToMapsui(op.ForeColor),
-            Font = new Font { Size = op.FontSizePx },
+            Font = new Font
+            {
+                Size = op.FontSizePx,
+                Bold = op.FontWeight == TextFontWeight.Bold,
+                Italic = op.FontSlant == TextFontSlant.Italics,
+            },
             HorizontalAlignment = MapHAlign(op.HorizontalAlignment),
             VerticalAlignment = MapVAlign(op.VerticalAlignment),
             Offset = new Offset(op.OffsetXpx, op.OffsetYpx),
