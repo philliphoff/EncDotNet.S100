@@ -26,7 +26,14 @@ internal sealed class NotificationActionViewModel : ViewModelBase
             ?
             [
                 new NotificationMenuItemViewModel(menu.Header, Command: null),
-                .. menu.Items.Select(i => new NotificationMenuItemViewModel(i.Label, new RelayCommand(i.Invoke))),
+                .. menu.Items.Select(i => new NotificationMenuItemViewModel(
+                    i.Label,
+                    new RelayCommand(() =>
+                    {
+                        i.Invoke();
+                        if (i.DismissOnInvoke)
+                            requestClose();
+                    }))),
             ]
             : [];
         Command = new RelayCommand(() =>

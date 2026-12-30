@@ -32,4 +32,8 @@ internal sealed record NotificationActionMenu(string Header, IReadOnlyList<Notif
 /// <summary>A choice in a <see cref="NotificationActionMenu"/>.</summary>
 /// <param name="Label">Its caption (caller-localized).</param>
 /// <param name="Invoke">The callback run when it's chosen.</param>
-internal sealed record NotificationActionMenuItem(string Label, Action Invoke);
+/// <param name="DismissOnInvoke">
+/// When <see langword="true"/> the notification is dismissed immediately after
+/// <paramref name="Invoke"/> runs. Defaults to <see langword="false"/>.
+/// </param>
+internal sealed record NotificationActionMenuItem(string Label, Action Invoke, bool DismissOnInvoke = false);
