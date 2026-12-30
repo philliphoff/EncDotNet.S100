@@ -221,6 +221,59 @@ Console.WriteLine($"{anchored.IsDragging}, {anchored.OutsideBy?.TotalNauticalMil
   [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#shore-watch-features)
   reads them from charts.
 
+## Example: monitor a fleet and voyage
+
+`FleetMonitor` resolves IMO-primary fleet rosters against `TargetTracker`,
+`VoyageMonitor` evaluates route adherence with Schmitt-trigger hysteresis, and
+`FleetAlertMonitor` turns transitions into deduplicated alerts:
+
+```csharp
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Fleet;
+using EncDotNet.S100.Tracking.Voyage;
+
+var imo = ImoNumber.Parse("9074729");
+var key = VesselKey.ForImo(imo);
+var t0 = DateTimeOffset.UtcNow;
+
+var tracker = new TargetTracker();
+var fleetMonitor = new FleetMonitor(new InMemoryVesselLastKnownStore());
+fleetMonitor.AddOrUpdateFleet(new FleetDefinition
+{
+    Id = "feeder",
+    Name = "Coastal Feeder",
+    Vessels = [new VesselProfile { Key = key, Imo = imo, Name = "MV AURORA", Draft = Depth.FromMetres(8.5) }],
+});
+
+fleetMonitor.IngestStaticMetadata(new VesselStaticMetadata { Mmsi = 366999111, Imo = imo, ObservedAt = t0 });
+tracker.SetPinnedTargets(fleetMonitor.GetPinnedTargetIds());
+tracker.Ingest(new TargetObservation
+{
+    Id = TargetId.ForMmsi(366999111),
+    SourceId = "vhf",
+    Timestamp = t0,
+    Position = new GeoPosition(47.62, -122.36),
+    CourseOverGround = Angle.FromDegrees(335),
+    SpeedOverGround = Speed.FromKnots(12),
+});
+
+var voyageMonitor = new VoyageMonitor();
+voyageMonitor.SetAssignment(new VoyageAssignment(
+    key,
+    "sea-ptw",
+    [new VoyageLeg(new EncounterRouteLeg { Start = new(47.60, -122.34), End = new(47.82, -122.50) }, Speed.FromKnots(12))],
+    routeName: "Seattle to Point No Point",
+    boundTargetId: TargetId.ForMmsi(366999111),
+    departure: t0));
+
+var alertMonitor = new FleetAlertMonitor();
+var fleets = fleetMonitor.Evaluate(tracker, t0);
+var voyages = voyageMonitor.Evaluate(tracker, t0);
+var alerts = alertMonitor.Evaluate(t0, fleets, voyages);
+```
+
 ## Main entry points
 
 | Type | Purpose |
@@ -257,9 +310,13 @@ Console.WriteLine($"{anchored.IsDragging}, {anchored.OutsideBy?.TotalNauticalMil
 | `Fleet.VesselProfile` / `Fleet.FleetDefinition` | Managed vessel particulars (draft, air draft, UKC, weather limits, metadata) and named fleet rosters, serializable via `FleetManifestJson` and `FleetCsv`. |
 | `Fleet.FleetMonitor` / `Fleet.IVesselLastKnownStore` | Reconciles fleet rosters against `TargetTracker` snapshots and static metadata: IMO ↔ MMSI auto-binding and reflag re-binding, AIS vs. profile draft discrepancies, `Live`/`Stale`/`Silent`/`Unheard` presence, and last-known persistence. |
 | `Voyage.VoyageAssignment` / `Voyage.VoyageMonitor` | Binds a vessel to a sequence of `VoyageLeg`s and evaluates live adherence (`BeforeStart`, `OnTrack`, `OffTrack`, `Diverted`, `Arrived`, `SignalLost`) with Schmitt-trigger hysteresis, signed cross-track, live ETA, and schedule variance. |
+| `Fleet.FleetAlertMonitor` / `Fleet.FleetAlertOptions` | Evaluates fleet presence, voyage adherence, chart-neutral `FleetVoyageRiskInput` deltas, and MMSI rebinds into deduplicated `FleetAlert` snapshots with startup silence suppression, escalation, acknowledge, mute, and dismiss. |
 
 ## See also
 
 - [AIS vessel tracking](../../docs/ais-tracking.md): practical and conceptual
   guide to live AIS feeds, multi-source target tracking, dead reckoning and
   CPA/TCPA encounter analysis.
+- [Fleet and voyage monitoring](../../docs/fleet-monitoring.md): IMO-primary
+  fleet rosters, MMSI auto-binding and reflagging, voyage adherence, underway
+  passage risks, proactive alerts, and external fleet sync add-ins.

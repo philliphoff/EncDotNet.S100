@@ -2343,7 +2343,78 @@ isn't connecting, with a link to the inputs in the Library.
 
 The **Vessel display** button next to the search sets the length of course
 vectors, which vessels draw their past track and how long it is, and the close
-approach limits. **Edit limits…** opens **Settings › Vessels**.
+approach limits. **Edit limits…** opens **Settings** > **Vessels**.
+
+### Manage fleets
+
+Organise vessels you follow regularly into named fleets in the **Vessels**
+panel. Fleet vessels stay in the list even while they aren't reporting over
+AIS, carry their own draft, clearance and weather limits for underway route
+checks, and match by IMO number so they survive flag and MMSI changes.
+
+#### Create, edit and import fleets
+
+Open the fleet scope selector at the top of the **Vessels** panel:
+
+- Choose **New fleet…** to create a fleet with a **Fleet name**, an optional
+  **Short label** for map badges and row chips, and a **Colour** (**Teal**,
+  **Blue**, **Sky**, **Violet**, **Olive** or **Slate**).
+- Choose **Import fleet…** (or **Fleet actions** > **Import CSV or JSON…**) to
+  load fleets from a JSON fleet manifest or a CSV vessel table (see
+  [Fleet files](../../docs/cli.md#fleet-files)).
+- While a single editable fleet is selected, open **Fleet actions** (`⋯`) to
+  **Export JSON…**, **Export CSV…**, **Rename or change colour…** or
+  **Delete fleet**. When **All fleets** is selected, **Export JSON…** exports
+  every fleet into one manifest.
+
+#### Add vessels and edit operational profiles
+
+A fleet vessel needs a valid 7-digit IMO number, an MMSI, or both (IMO is
+preferred):
+
+- With a single editable fleet selected, choose **Add vessel** (`+`) in the
+  fleet toolbar strip to add a vessel by **IMO number**, **MMSI**, optional
+  **Vessel name**, **Draft (m)** and **Air draft (m)** — even before it has
+  been heard on AIS.
+- On any vessel in the **Vessels** panel detail, choose **Add to fleet…** (or
+  **Fleet profile…** once it belongs to a fleet) to edit its **Fleets**
+  membership (or type a **New fleet name**), **IMO number**, **MMSI**,
+  **Vessel name**, **Call sign**, **Draft (m)**, **Air draft (m)**,
+  **Required UKC (m)**, **Max wind (kn)**, **Max wave (m)** and **Notes**, or
+  choose **Remove from fleets**.
+
+The vessel detail shows these values under **Fleet profile**, and underway
+route checks use them wherever an assigned route leaves a limit unset.
+
+#### Scope the Vessels panel and map
+
+Use the fleet scope selector at the top of the **Vessels** panel to switch
+between **All traffic**, **All fleets**, or one fleet. While a fleet scope is
+active, the fleet toolbar strip shows:
+
+- a presence rollup (`live`, `stale`, `silent` and `waiting`);
+- **Zoom to fleet**, which fits the map to the fleet's known vessel positions;
+- **Dim other traffic**, which mutes non-fleet AIS vessels on the map so fleet
+  vessels stand out.
+
+Fleet vessels are pinned on active AIS feeds and shown with their fleet badge
+colour on the map and in list rows.
+
+#### IMO auto-binding, reflagging, silence and draft discrepancies
+
+- **IMO auto-binding and reflagging:** if you add a vessel with an IMO number
+  and no MMSI, SoundCharts shows **Waiting for IMO binding** until an AIS
+  static report with that IMO number arrives, then binds it automatically
+  (**Bound to MMSI … by IMO**). If a vessel already bound to an MMSI is later
+  heard under a different MMSI with the same IMO number, SoundCharts rebinds
+  it and notes **MMSI changed … → …** in the vessel detail.
+- **Last-known persistence:** SoundCharts saves each fleet vessel's last known
+  position, course, speed and time across restarts. A vessel that stops
+  reporting stays in the fleet list as **Silent** with its **Last known**
+  position and silence duration; one never heard shows **Waiting for AIS**.
+- **Draft discrepancies:** when a vessel's AIS-reported static draught differs
+  from its saved **Profile draft** by 0.5 m or more, the detail flags the
+  difference (**Profile … m · AIS reports … m**).
 
 ### Assign a route to a fleet vessel
 
@@ -2405,6 +2476,76 @@ Assignments are saved and come back when SoundCharts restarts. A received
 route is found again by its file; until it's open the detail says **Route not
 open**. Closing or deleting a route, or removing the vessel from every fleet,
 ends the assignment.
+
+### Fleet alerts
+
+SoundCharts raises proactive notifications when a managed fleet vessel diverts
+or strays from its assigned route, loses signal under way, picks up new or
+worsened passage risks, or changes MMSI under the same IMO number.
+
+All unacknowledged fleet alerts share one persistent notification, ordered
+worst severity first (listing up to three alerts before showing **+N more in
+Vessels**):
+
+- For a single alert, choose **Acknowledge**, **Mute…** (30 minutes, 1 hour or
+  2 hours), **Show on chart** (when the vessel has a position), or
+  **Review findings** (for voyage risk alerts).
+- For two or three alerts, choose **Acknowledge all** or **Open Vessels**. For
+  more than three, choose **Open Vessels** to review them in the **Vessels**
+  panel.
+- Closing the notification doesn't acknowledge anything; it returns only when
+  another alert is raised or an existing alert escalates (for example higher
+  severity, unseen risk findings or a new MMSI rebind).
+
+The **Vessels** icon badge in the activity bar counts unacknowledged fleet
+alerts alongside close approach alerts. Alerts clear automatically when the
+underlying condition resolves, and vessels that are already silent on startup
+don't trigger a flood of silence alerts.
+
+Configure which conditions alert in **Settings** > **Vessels** > **Fleet
+alerts**:
+
+- **Master switch:** turns all proactive fleet and voyage alerts on or off
+  (on by default).
+- **On by default:** **Voyage diverted**, **Voyage off track**, **Voyage
+  signal lost**, **New voyage risks**, **Worsened voyage risks** and **MMSI
+  rebound**.
+- **Off by default (opt-in):** **Voyage delayed**, **Draft discrepancy**,
+  **Vessel silent** and **Voyage arrived**.
+
+### External fleet sources
+
+SoundCharts can sync read-only fleets, vessel profiles and planned voyage
+routes from external systems that serve the `fleet.provider.v1` gRPC
+capability (see [Add-ins](../../docs/addins.md) and
+[Fleet and voyage monitoring](../../docs/fleet-monitoring.md#receive-fleets-from-fleetproviderv1)).
+
+1. Open **Fleet sources…** from the fleet scope selector or from **Fleet
+   actions** (`⋯`) in the **Vessels** panel.
+2. Choose how to connect a source:
+   - **Add add-in:** pick a local `fleet.provider.v1` add-in from your add-ins
+     folder, set an optional **Display name** and its options, and **Save**.
+     Use **Find add-ins** to rescan or **Open folder** to open the add-ins
+     folder. New or changed local add-ins show **Review** before SoundCharts
+     starts them.
+   - **Add remote endpoint:** enter an `https://` endpoint URL (`http://localhost`
+     is allowed for local testing), choose **Test** to inspect its capabilities
+     and options without sending secrets, fill in any options, and **Save**.
+     Secret options are stored in the operating system's secret store.
+3. Each configured source shows its state (**Disconnected**, **Connecting…**,
+   **Syncing…**, **Synced** or **Error**), fleet and vessel counts, and last
+   synced time. Use the switch to enable or disable it, **Sync now** to request
+   an immediate refresh, **Edit** to change its settings, or **Remove** to
+   delete the source and its synced fleets.
+
+Fleets supplied by a fleet source are read-only and show a **Synced** badge in
+the fleet toolbar strip (rename, delete, add vessel and profile edits are
+disabled). If a source disconnects or returns an error, SoundCharts keeps its
+last synced fleets available offline with an **Offline** badge until the
+source reconnects. When a provider supplies voyage routes (structured
+waypoints, RTZ or S-421), SoundCharts attaches them to the matching fleet
+vessels and runs the same adherence and underway risk checks as for manually
+assigned routes.
 
 ### Tag vessels and add notes
 

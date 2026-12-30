@@ -6,6 +6,39 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Proactive fleet and voyage alerts.** `FleetAlertMonitor` in
+  `EncDotNet.S100.Tracking` raises deduplicated alerts for diverted, off-track
+  and signal-lost voyages, new or worsened underway passage risks, and IMO
+  MMSI rebinds by default, plus opt-in alerts for schedule delays, draft
+  discrepancies, vessels going silent and voyage arrivals — without flooding
+  for vessels already silent on startup. SoundCharts shows new fleet alerts in
+  one coalesced notification with **Acknowledge**, **Mute…**, **Show on chart**
+  and **Review findings**, counts them on the **Vessels** badge, and lets you
+  toggle each kind in **Settings** > **Vessels** > **Fleet alerts**. Over MCP,
+  `get_fleet_alerts` and `acknowledge_fleet_alert` read and acknowledge active
+  alerts, and `get_fleet_status` includes per-fleet and per-vessel alert
+  counts. See [Fleet and voyage monitoring](fleet-monitoring.md),
+  [Fleet alerts](../src/EncDotNet.S100.Viewer/README.md#fleet-alerts) and
+  [Fleet tools](mcp-server.md#fleet-tools).
+- **External fleet sync (`fleet.provider.v1`).** Connect local fleet add-ins or
+  remote HTTPS fleet endpoints in SoundCharts' **Vessels** panel via **Fleet
+  sources…** to sync read-only fleets, vessel profiles and planned voyage
+  routes. Synced fleets stay available offline with an **Offline** badge when a
+  source disconnects. For hosts and add-in authors, `EncDotNet.S100.Addins.Fleet`
+  (`AddinFleetFeed`) and `EncDotNet.S100.Addins.Sdk.Fleet`
+  (`FleetProvider<TOptions>`) implement the protocol, `dotnet new s100-addin
+  --capability fleet` scaffolds a fleet provider, and `s100 addin probe
+  --capability fleet` inspects one from the command line. See
+  [External fleet sources](../src/EncDotNet.S100.Viewer/README.md#external-fleet-sources)
+  and [Create an add-in](create-an-addin.md#serve-the-fleet-capability).
+- **Fleet host service (`host.fleet.v1`).** Local add-ins can declare
+  `host.fleet.v1` (`builder.UseHostServices(services => services.Fleet())`) and
+  read managed fleets, vessel presence, voyage adherence, underway passage risk
+  and active fleet alerts through `IHostContext.Fleet`. Combine it with
+  `alerts.provider.v1` to build custom fleet monitors or webhook forwarders, as
+  in `tools/EncDotNet.S100.Addins.FleetWatch.Sample`. See
+  [Add-ins](addins.md#host-services) and
+  [Add-in protocol](addin-protocol.md#hostfleetv1).
 - **SoundCharts is available in more languages.** Its own text follows the
   system's language, or the one chosen in **Settings** > **General** >
   **Language**: Chinese (Simplified), Czech, Danish, Dutch, English, Finnish,

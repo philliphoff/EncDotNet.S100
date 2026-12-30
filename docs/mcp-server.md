@@ -489,13 +489,15 @@ the MMSI or the name.
 
 | Tool | Changes state | What it does |
 |---|---|---|
-| `list_fleets` | No | Lists the fleets with their `id`, `name`, `shortLabel` and `vessels`: each vessel's `key`, `name`, `imo`, `mmsi`, dimensions, draft, clearances, weather limits and notes. |
+| `list_fleets` | No | Lists the fleets with their `id`, `name`, `shortLabel`, `readOnly` and `vessels`: each vessel's `key`, `name`, `imo`, `mmsi`, dimensions, draft, clearances, weather limits and notes. |
 | `upsert_fleet` | Yes | Creates a fleet, or changes the one with `fleetId`: its `name`, `shortLabel` and `vessels`. `vessels` replaces the whole list; omit it to leave the vessels as they are. Returns the `fleet` and whether it was `created`. |
 | `add_fleet_vessel` | Yes | Adds a `vessel` to `fleetId`, or changes the one with the same IMO number or MMSI. Values left out keep what the vessel has. Returns the `vessel` and whether it was `added`. |
-| `get_fleet_status` | No | Reports every vessel of a fleet, or of all of them, heard or not. `presence` is `live`, `stale`, `silent` (was heard, isn't now) or `unheard`. Each has its last known `position`, `speedKnots`, `courseDegrees`, `headingDegrees`, `lastSeenAt` and `source`, and `binding`: `bound`, `rebound` (its IMO number now has another MMSI; see `bindingChange`) or `unbound`. `flags` names what needs attention: `draught_mismatch`, `mmsi_changed`, `no_mmsi`, `silent` or `unheard`. `sources` is empty when no AIS source is listened to. |
+| `get_fleet_status` | No | Reports every vessel of a fleet, or of all of them, heard or not. `presence` is `live`, `stale`, `silent` (was heard, isn't now) or `unheard`. Each fleet and vessel includes `activeAlertCount` and `unacknowledgedAlertCount`. Each vessel also has its last known `position`, `speedKnots`, `courseDegrees`, `headingDegrees`, `lastSeenAt` and `source`, and `binding`: `bound`, `rebound` (its IMO number now has another MMSI; see `bindingChange`) or `unbound`. `flags` names what needs attention: `draught_mismatch`, `mmsi_changed`, `no_mmsi`, `silent` or `unheard`. `sources` is empty when no AIS source is listened to. |
 | `assign_voyage` | Yes | Puts a `vessel` on a `route`, in place of the one it was on: an open route's id in SoundCharts, a route file's path in `s100 mcp serve`. `clear: true` takes it off its route. Returns the voyage. |
 | `get_voyage_status` | No | Reports where vessels are on their routes. `status` is `before_start`, `on_track`, `off_track`, `diverted`, `arrived`, `signal_lost` or `not_followed` (its route isn't open). Each has its leg, `crossTrackMetres`, `distanceToGoNm`, `eta`, `plannedArrival` and `delayMinutes`. `notOnARoute` lists the vessels without one. |
 | `check_fleet_risks` | No | Reports what lies ahead of vessels on the rest of their routes, worst first: the `verdict`, `summary`, each check's status and the `findings`, with the codes `check_route` uses. `includeInfo: true` lists info findings too. `state` says why a vessel wasn't checked: `no_voyage`, `arrived`, `not_checked` or `failed`. |
+| `get_fleet_alerts` | No | Lists active proactive fleet and voyage alerts, worst severity first then newest first. Filter by `fleetId`, `vessel`, `unacknowledgedOnly: true` or `minSeverity` (`info`, `warning` or `critical`). Returns `generatedAt`, `activeCount`, `unacknowledgedCount`, `worstUnacknowledgedSeverity` and `alerts`: each with `alertId`, `vesselKey`, `vesselName`, `fleetIds`, `kind` (`voyage_diverted`, `voyage_off_track`, `voyage_signal_lost`, `voyage_risk_added`, `voyage_risk_worsened`, `mmsi_rebound`, `voyage_delayed`, `draft_discrepancy`, `vessel_silent` or `voyage_arrived`), `severity`, `state` (`new`, `acknowledged` or `muted`), `title`, `summary`, context fields (`position`, `crossTrackMetres`, `delayMinutes`, `silentForMinutes`, `previousMmsi`, `newMmsi`, `draftDiscrepancyMetres`, `routeId`, `routeName`, `riskFindingCount`) and lifecycle timestamps. |
+| `acknowledge_fleet_alert` | Yes | Acknowledges the active fleet or voyage alert `alertId` from `get_fleet_alerts`. Returns `acknowledged` (false if it was already acknowledged) and the updated `alert`. |
 
 `check_fleet_risks` runs the areas, warnings, clearance and weather checks. Land
 and charted dangers don't change under way, so it leaves them to
@@ -510,8 +512,8 @@ first two minutes it followed the voyage, and `s100 mcp serve` with the call
 before for the same vessel and route. It's null when there is nothing to compare
 with.
 
-Errors: `fleet_not_found`, `fleet_vessel_not_found` and, in SoundCharts,
-`route_not_found`.
+Errors: `fleet_not_found`, `fleet_vessel_not_found`, `fleet_alert_not_found`
+and, in SoundCharts, `route_not_found`.
 
 ### Tide tools
 

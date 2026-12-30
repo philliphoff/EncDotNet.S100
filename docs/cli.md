@@ -180,7 +180,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
 | [`reference export`](#reference-export) | Writes a product's chart reference as a static HTML site that works offline. |
 | [`addin validate`](#addin-validate) | Checks an add-in folder as SoundCharts would: reads `addin.json`, starts the add-in and compares what it says about itself with `addin.json`. |
-| [`addin probe`](#addin-probe) | Connects to an add-in, subscribes to its AIS, position, sonar or alerts data and prints what arrives as JSON. |
+| [`addin probe`](#addin-probe) | Connects to an add-in, subscribes to its AIS, position, sonar, alerts or fleet data and prints what arrives as JSON. |
 | [`addin pack`](#addin-pack) | Publishes an add-in project as a folder ready to copy into an add-ins folder, and optionally a zip of it. |
 
 These options work without a command:
@@ -3718,7 +3718,7 @@ does, or the address of a running add-in, such as one started with
 
 | Option | Default | Description |
 |---|---|---|
-| `--capability <capability>` | the add-in's only one | `ais`, `position`, `sonar`, `alerts`, or a full identifier such as `ais.provider.v1`. |
+| `--capability <capability>` | the add-in's only one | `ais`, `position`, `sonar`, `alerts`, `fleet`, or a full identifier such as `fleet.provider.v1`. |
 | `--id <id>` | | The add-in to start, when the folder holds more than one. |
 | `--option <name=value>` | | An option to send, as SoundCharts sends the add-in's settings. Repeat it for more options. |
 | `--bbox <minLon,minLat,maxLon,maxLat>` | everywhere | AIS only: ask for positions in this box. A `minLon` greater than `maxLon` crosses the antimeridian. |
@@ -3732,6 +3732,7 @@ a target it can't use or a capability the add-in doesn't offer.
 ```bash
 s100 addin probe bin/Debug/net10.0 --bbox -122.6,47.4,-122.2,47.8 --count 10
 s100 addin probe http://127.0.0.1:5000 --capability position --option Interval=00:00:01
+s100 addin probe http://127.0.0.1:5000 --capability fleet --count 2
 ```
 
 ```text
