@@ -1,0 +1,581 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="LayerStack_VisibilityVsActive_HelpText" xml:space="preserve">
+    <value>„Aktivní“ určuje, zda se vrstva uplatní v pravidlech S-98 a při výběru na mapě; „Viditelnost“ (na panelu Datové sady) pouze skrývá vykreslené vrstvy.</value>
+    <comment>machine 9a4e7a9a</comment>
+  </data>
+  <data name="Menu_MoveDatasetUp" xml:space="preserve">
+    <value>Posunout nahoru</value>
+    <comment>machine c66feb5e</comment>
+  </data>
+  <data name="Tooltip_ShowAllDatasets" xml:space="preserve">
+    <value>Zobrazit všechny datové sady</value>
+    <comment>machine fe5937c8</comment>
+  </data>
+  <data name="Label_DataSourceAlreadyAddedFormat" xml:space="preserve">
+    <value>{0} (přidáno)</value>
+    <comment>machine 41a7d155</comment>
+  </data>
+  <data name="Label_Activity_Logs" xml:space="preserve">
+    <value>Protokoly</value>
+    <comment>machine ea2100dc</comment>
+  </data>
+  <data name="Label_LogsCopyEntry" xml:space="preserve">
+    <value>Kopírovat záznam</value>
+    <comment>machine 5c5a07d6</comment>
+  </data>
+  <data name="FilePicker_ExchangeSetZipTitle" xml:space="preserve">
+    <value>Otevřít výměnnou sadu ZIP</value>
+    <comment>machine 06fb86aa</comment>
+  </data>
+  <data name="Pick_WarningCards" xml:space="preserve">
+    <value>Varování</value>
+    <comment>machine 0e04cd10</comment>
+  </data>
+  <data name="Tooltip_FollowReference" xml:space="preserve">
+    <value>Zobrazit podrobnosti odkazovaného objektu</value>
+    <comment>machine 45c5cf95</comment>
+  </data>
+  <data name="Pick_Radio_Heading" xml:space="preserve">
+    <value>RÁDIO</value>
+    <comment>machine 9eb6998e</comment>
+  </data>
+  <data name="Settings_DistanceUnits" xml:space="preserve">
+    <value>Jednotky vzdálenosti</value>
+    <comment>machine 98ac0948</comment>
+  </data>
+  <data name="Settings_RenderSubsystemSubsection" xml:space="preserve">
+    <value>Vykreslování základní vrstvy</value>
+    <comment>machine 0153298f</comment>
+  </data>
+  <data name="Library_PrewarmPausedFormat" xml:space="preserve">
+    <value>Příprava námořních map na posouvání: {0:N0} z {1:N0} (pozastaveno během vykreslování mapy)</value>
+    <comment>machine 1cd6df13</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_DuplicateFormat" xml:space="preserve">
+    <value>{0} už v seznamu je.</value>
+    <comment>machine 76624898</comment>
+  </data>
+  <data name="ProtectedData_PermitUntrustedShort" xml:space="preserve">
+    <value>vydavatel povolení není důvěryhodný</value>
+    <comment>machine ab375511</comment>
+  </data>
+  <data name="PositionLegend_DepthsFathoms" xml:space="preserve">
+    <value>Hloubky v sázích</value>
+    <comment>machine b2fe6aa3</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_NoWaterLevelInView" xml:space="preserve">
+    <value>V zobrazené oblasti není žádná výška hladiny S-104.</value>
+    <comment>machine b33e4b3f</comment>
+  </data>
+  <data name="Measure_Rhumb" xml:space="preserve">
+    <value>Loxodroma</value>
+    <comment>machine ac99974b</comment>
+  </data>
+  <data name="Tooltip_RangeBearingToggleDetails" xml:space="preserve">
+    <value>Zobrazit nebo skrýt souřadnice, zámky, kruhy a geometrii</value>
+    <comment>machine 8c988647</comment>
+  </data>
+  <data name="RangeBearing_Status" xml:space="preserve">
+    <value>{0} · {1}T</value>
+    <comment>machine 63fa5fa7</comment>
+  </data>
+  <data name="Tooltip_RedoRouteEdit" xml:space="preserve">
+    <value>Znovu ({0})</value>
+    <comment>machine 2aff8d2b</comment>
+  </data>
+  <data name="Tooltip_DisplayMode_StageOfDevelopment" xml:space="preserve">
+    <value>Zobrazit mořský led podle stadia vývoje (stupnice tloušťky/stáří podle vaječného kódu WMO).</value>
+    <comment>machine 93071d4b</comment>
+  </data>
+  <data name="Toast_McpPortConflictBody" xml:space="preserve">
+    <value>Port {0} se už používá. Server MCP je offline, dokud nebude vybrán volný port.</value>
+    <comment>machine 40be213b</comment>
+  </data>
+  <data name="TrafficAlert_NowPredictedFormat" xml:space="preserve">
+    <value>Nyní vypočteno: {0} {1}.</value>
+    <comment>machine 55bd0f03</comment>
+  </data>
+  <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
+    <value>Těsná míjení se měří od vlastní lodi, která je vypnutá. Její poloha je simulovaná.</value>
+    <comment>machine 09dde04e</comment>
+  </data>
+  <data name="Vessels_OwnShip_WaitingFormat" xml:space="preserve">
+    <value>Čeká se na plavidlo {0}</value>
+    <comment>machine 758c485c</comment>
+  </data>
+  <data name="Vessels_Label_Mmsi" xml:space="preserve">
+    <value>MMSI</value>
+    <comment>machine 71bffdfe</comment>
+  </data>
+  <data name="Vessels_PassesAheadFormat" xml:space="preserve">
+    <value>{0} před přídí</value>
+    <comment>machine 7ff3d662</comment>
+  </data>
+  <data name="Tooltip_VesselUpdateOrder" xml:space="preserve">
+    <value>Seřadit plavidla hned.</value>
+    <comment>machine d2442bb8</comment>
+  </data>
+  <data name="Vessels_Mute_Hour" xml:space="preserve">
+    <value>1 hodina</value>
+    <comment>machine f8b8883f</comment>
+  </data>
+  <data name="Tooltip_OwnShipMore" xml:space="preserve">
+    <value>Možnosti vlastní lodi: vystředit, sledovat, udržovat nebo otevřít vlastní loď</value>
+    <comment>machine 740bc8a2</comment>
+  </data>
+  <data name="About_UpToDate" xml:space="preserve">
+    <value>Máte nejnovější verzi</value>
+    <comment>machine df7d1cc1</comment>
+  </data>
+  <data name="Tooltip_AddToLibrary" xml:space="preserve">
+    <value>Přidat složku, výměnnou sadu, online datový kanál nebo katalog S-128</value>
+    <comment>machine 5773ff2c</comment>
+  </data>
+  <data name="Toast_LibraryDownloadedFormat" xml:space="preserve">
+    <value>Staženo: {0:N0}, selhalo: {1:N0}.</value>
+    <comment>machine 76fe7abe</comment>
+  </data>
+  <data name="Button_LoadAfterDownload" xml:space="preserve">
+    <value>Stáhnout a načíst</value>
+    <comment>machine 3d3556b4</comment>
+  </data>
+  <data name="Label_Activity_Vessels" xml:space="preserve">
+    <value>Plavidla</value>
+    <comment>machine 653ad847</comment>
+  </data>
+  <data name="Tooltip_DownloadSizeFormat" xml:space="preserve">
+    <value>Stáhnout ({0})</value>
+    <comment>machine 53424bc3</comment>
+  </data>
+  <data name="Library_DirectoryAddByUrl" xml:space="preserve">
+    <value>Přidat pomocí URL</value>
+    <comment>machine cb047ebc</comment>
+  </data>
+  <data name="Library_Format_S100Feed" xml:space="preserve">
+    <value>Datový kanál S-100</value>
+    <comment>machine dab2c1ea</comment>
+  </data>
+  <data name="Button_Back" xml:space="preserve">
+    <value>Zpět</value>
+    <comment>machine 76900f1b</comment>
+  </data>
+  <data name="Library_EditionNewerOnlineFormat" xml:space="preserve">
+    <value>Vyd. {0} → vyd. {1} online</value>
+    <comment>machine 8560e77f</comment>
+  </data>
+  <data name="TimelinePanel_EveryForecastEndedFormat" xml:space="preserve">
+    <value>Všechny předpovědi skončily před {0}</value>
+    <comment>machine 5d4e772d</comment>
+  </data>
+  <data name="Tooltip_TimeHudTime" xml:space="preserve">
+    <value>Zobrazený čas mapy; klikněte a pak krokujte klávesami ← →</value>
+    <comment>machine 97b63beb</comment>
+  </data>
+  <data name="TimelinePanel_CollapseToStrip" xml:space="preserve">
+    <value>Sbalit do pruhu</value>
+    <comment>machine 962b8a91</comment>
+  </data>
+  <data name="TimelinePanel_Drawing_other" xml:space="preserve">
+    <value>Vykresluje se {1} · hotovo {2} z {0} vrstev</value>
+    <comment>machine f4b043c8</comment>
+  </data>
+  <data name="TimelinePanel_Drawing_one" xml:space="preserve">
+    <value>Vykresluje se {1} · hotovo {2} z {0} vrstvy</value>
+    <comment>machine bcc7831b</comment>
+  </data>
+  <data name="TimelinePanel_Drawing_few" xml:space="preserve">
+    <value>Vykresluje se {1} · hotovo {2} z {0} vrstev</value>
+    <comment>machine f4b043c8</comment>
+  </data>
+  <data name="Settings_Category_Advanced" xml:space="preserve">
+    <value>Pokročilé</value>
+    <comment>machine 9f088dbe</comment>
+  </data>
+  <data name="Keys_Identity_FromCommandLine" xml:space="preserve">
+    <value>Z příkazového řádku</value>
+    <comment>machine 2e36ac74</comment>
+  </data>
+  <data name="Keys_Import_Password_Help" xml:space="preserve">
+    <value>Heslo k souboru .p12 nebo šifrovanému klíči, pokud je nastaveno</value>
+    <comment>machine 463f6c0f</comment>
+  </data>
+  <data name="Keys_AddAuthority_Name" xml:space="preserve">
+    <value>Název</value>
+    <comment>machine dcd1d522</comment>
+  </data>
+  <data name="Secom_State_SignedRequestRefused" xml:space="preserve">
+    <value>Podepsaný požadavek nebyl přijat</value>
+    <comment>machine a55959d3</comment>
+  </data>
+  <data name="Secom_Presented_AcceptedFormat" xml:space="preserve">
+    <value>Předloženo: {0} · přijato</value>
+    <comment>machine 4c8e5bad</comment>
+  </data>
+  <data name="Routes_PassageStatic" xml:space="preserve">
+    <value>statická</value>
+    <comment>machine 2053dbbf</comment>
+  </data>
+  <data name="Check_VerdictIncomplete" xml:space="preserve">
+    <value>Pro část plavby chybí data</value>
+    <comment>machine 49260e0b</comment>
+  </data>
+  <data name="RouteCheck_SafetyContourInCorridor" xml:space="preserve">
+    <value>Hloubka menší než bezpečnostní izobáta v mezích příčné odchylky</value>
+    <comment>machine 1a922129</comment>
+  </data>
+  <data name="RouteArea_CautionArea" xml:space="preserve">
+    <value>oblast vyžadující opatrnost</value>
+    <comment>machine 24072786</comment>
+  </data>
+  <data name="Findings_WaterLevelNoData" xml:space="preserve">
+    <value>Chybí hodnota výšky hladiny</value>
+    <comment>machine 170f0962</comment>
+  </data>
+  <data name="Tooltip_CheckLowConfidence" xml:space="preserve">
+    <value>Nižší spolehlivost: hloubka podle mapy pochází z námořní mapy, nikoli z S-102, nebo nelze potvrdit, že se vztažné hladiny shodují. Barva značky stále ukazuje vůli.</value>
+    <comment>machine f7a446ce</comment>
+  </data>
+  <data name="Clearance_DatumsFormat" xml:space="preserve">
+    <value>Hloubka podle mapy: {0} · výška hladiny: {1}</value>
+    <comment>machine 193c339e</comment>
+  </data>
+  <data name="Check_SummaryNothingOnRoute" xml:space="preserve">
+    <value>Na trase žádná varování</value>
+    <comment>machine 6197b88d</comment>
+  </data>
+  <data name="Label_NavWarnings_Search" xml:space="preserve">
+    <value>Hledat ve varováních</value>
+    <comment>machine 547fe0f9</comment>
+  </data>
+  <data name="Tooltip_NavWarnings_New" xml:space="preserve">
+    <value>Přijato za posledních 24 hodin a dosud neotevřeno. Po otevření karty označení zmizí.</value>
+    <comment>machine 7eac9dc4</comment>
+  </data>
+  <data name="Tooltip_DisplayModePlanning" xml:space="preserve">
+    <value>Vykreslit trasu pomocí nástrojů pro trasy</value>
+    <comment>machine f26d8dd6</comment>
+  </data>
+  <data name="FilePicker_ExportRouteTitle" xml:space="preserve">
+    <value>Exportovat trasu</value>
+    <comment>machine f0d4676c</comment>
+  </data>
+  <data name="RouteTraffic_OnLegFormat" xml:space="preserve">
+    <value>Na úseku {0} → {1}</value>
+    <comment>machine 7d757976</comment>
+  </data>
+  <data name="Export_RtzFieldChannelLimits" xml:space="preserve">
+    <value>meze plavební dráhy</value>
+    <comment>machine 9ff969f3</comment>
+  </data>
+  <data name="EcdisPanel_Weather_AirTemperature" xml:space="preserve">
+    <value>Teplota vzduchu</value>
+    <comment>machine 34790148</comment>
+  </data>
+  <data name="Library_StaleRun_other" xml:space="preserve">
+    <value>Běh modelu {1} je starší než {0} hodin</value>
+    <comment>machine 4fd7fce8</comment>
+  </data>
+  <data name="Library_StaleRun_one" xml:space="preserve">
+    <value>Běh modelu {1} je starší než {0} hodina</value>
+    <comment>machine 1ee37278</comment>
+  </data>
+  <data name="Library_StaleRun_few" xml:space="preserve">
+    <value>Běh modelu {1} je starší než {0} hodiny</value>
+    <comment>machine 4fd7fce8</comment>
+  </data>
+  <data name="DisplayCombination_ChangedFormat" xml:space="preserve">
+    <value>Změněno: {0}.</value>
+    <comment>machine 33ef19d1</comment>
+  </data>
+  <data name="Settings_WaterLevelApplyUndeclaredDatum" xml:space="preserve">
+    <value>Přesto použít, když vztažná hladina není uvedena</value>
+    <comment>machine f54671dd</comment>
+  </data>
+  <data name="Check_WeatherLimitWindFormat" xml:space="preserve">
+    <value>Vítr {0} ({1})</value>
+    <comment>machine 591da59e</comment>
+  </data>
+  <data name="Settings_CycloneConeOnly" xml:space="preserve">
+    <value>Kužel nejistoty</value>
+    <comment>machine 3dee797f</comment>
+  </data>
+  <data name="AmlDisplay_ProductToolTip_other" xml:space="preserve">
+    <value>{1} · {2}: v tomto měřítku zobrazeno {3} z {0} mapových buněk</value>
+    <comment>machine 764fc1b0</comment>
+  </data>
+  <data name="AmlDisplay_ProductToolTip_one" xml:space="preserve">
+    <value>{1} · {2}: v tomto měřítku zobrazeno {3} z {0} mapové buňky</value>
+    <comment>machine 6072f753</comment>
+  </data>
+  <data name="AmlDisplay_ProductToolTip_few" xml:space="preserve">
+    <value>{1} · {2}: v tomto měřítku zobrazeno {3} z {0} mapových buněk</value>
+    <comment>machine 764fc1b0</comment>
+  </data>
+  <data name="Legend_SourceCount_other" xml:space="preserve">
+    <value>{0} datových sad</value>
+    <comment>machine f1957a10</comment>
+  </data>
+  <data name="Legend_SourceCount_one" xml:space="preserve">
+    <value>{0} datová sada</value>
+    <comment>machine 7e70ee7e</comment>
+  </data>
+  <data name="Legend_SourceCount_few" xml:space="preserve">
+    <value>{0} datové sady</value>
+    <comment>machine f1957a10</comment>
+  </data>
+  <data name="Label_UseTidePredictions" xml:space="preserve">
+    <value>Používat vypočtený příliv</value>
+    <comment>machine e7be27e6</comment>
+  </data>
+  <data name="Tides_Trend_Rising" xml:space="preserve">
+    <value>stoupá</value>
+    <comment>machine 824d422d</comment>
+  </data>
+  <data name="Tides_Card_HeightRatioFormat" xml:space="preserve">
+    <value>výška ×{0:0.00}</value>
+    <comment>machine 34cb4a54</comment>
+  </data>
+  <data name="Status_DepthBasis_PredictedFormat" xml:space="preserve">
+    <value>+ výška hladiny {0} · vypočtená</value>
+    <comment>machine d601e371</comment>
+  </data>
+  <data name="Tides_Currents_CurveCaption" xml:space="preserve">
+    <value>uzly · přílivový proud nad čarou, odlivový pod ní</value>
+    <comment>machine 6917c707</comment>
+  </data>
+  <data name="LiveFeed_Saved" xml:space="preserve">
+    <value>Uloženo. Datový kanál se s tímto nastavením restartuje.</value>
+    <comment>machine 902238d2</comment>
+  </data>
+  <data name="AisInputs_Menu_Edit" xml:space="preserve">
+    <value>Upravit…</value>
+    <comment>machine 2b8a1a00</comment>
+  </data>
+  <data name="AisInputs_State_Retrying" xml:space="preserve">
+    <value>Nedaří se připojit</value>
+    <comment>machine 944bc406</comment>
+  </data>
+  <data name="AisInputDialog_OptionsHeaderFormat" xml:space="preserve">
+    <value>MOŽNOSTI, KTERÉ POSKYTUJE {0}</value>
+    <comment>machine 895eb170</comment>
+  </data>
+  <data name="ChartReference_NoSection" xml:space="preserve">
+    <value>Bez oddílu v Chart 1</value>
+    <comment>machine ab49ad78</comment>
+  </data>
+  <data name="Catalogues_Refused_NoPortrayalProduct" xml:space="preserve">
+    <value>Katalog znázornění neuvádí, pro který produkt je určen: chybí mu productId.</value>
+    <comment>machine 5127aae2</comment>
+  </data>
+  <data name="Reference_Find" xml:space="preserve">
+    <value>Najít</value>
+    <comment>machine 822b2ae4</comment>
+  </data>
+  <data name="Reference_ChangesFeatureTypes" xml:space="preserve">
+    <value>Typy objektů, které mění</value>
+    <comment>machine ae390bf9</comment>
+  </data>
+  <data name="Map_ContextMenuName" xml:space="preserve">
+    <value>Mapa</value>
+    <comment>machine be176b00</comment>
+  </data>
+  <data name="Catalogues_Field_Overrides" xml:space="preserve">
+    <value>Potlačuje</value>
+    <comment>machine 7f6e1f26</comment>
+  </data>
+  <data name="Catalogues_Sheet_OriginFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Keys_AddSchemeAdmin" xml:space="preserve">
+    <value>Přidat ze souboru…</value>
+    <comment>machine d6487040</comment>
+  </data>
+  <data name="Tooltip_SignatureVerifiedTest" xml:space="preserve">
+    <value>Ověřeno vůči testovacímu správci schématu IHO. Testovací data, nejsou určena k navigaci.</value>
+    <comment>machine b5c45fa7</comment>
+  </data>
+  <data name="SplitMap_ChipShownTooltipFormat" xml:space="preserve">
+    <value>Zobrazeno v podokně {0}. Kliknutí: skrýt v něm. {1}: zobrazit jen v něm.</value>
+    <comment>machine 20075719</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedLatestHelpFormat" xml:space="preserve">
+    <value>Všechny námořní mapy {0} se vykreslují podle vydání {1} a zůstanou u něj i po přidání novějšího vydání.</value>
+    <comment>machine 1bef8f86</comment>
+  </data>
+  <data name="Pick_ValueNotInEditionFormat" xml:space="preserve">
+    <value>Hodnota {0} z vydání {1} není ve vydání {2}</value>
+    <comment>machine ca28195a</comment>
+  </data>
+  <data name="Validation_DetailsHeaderFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>machine cd55a9d9</comment>
+  </data>
+  <data name="Addins_RaiseAlerts" xml:space="preserve">
+    <value>Vyvolávat výstražná hlášení</value>
+    <comment>machine c428bfde</comment>
+  </data>
+  <data name="AddinReview_OptionsLabel" xml:space="preserve">
+    <value>Požadovaná nastavení</value>
+    <comment>machine 5080d785</comment>
+  </data>
+  <data name="OwnShipPanel_VesselDimensions" xml:space="preserve">
+    <value>Rozměry plavidla…</value>
+    <comment>machine b25cdbd7</comment>
+  </data>
+  <data name="OwnShipPanel_TrimDown" xml:space="preserve">
+    <value>−0,5</value>
+    <comment>machine af13833b</comment>
+  </data>
+  <data name="OwnShipTrack_WaypointFormat" xml:space="preserve">
+    <value>WP {0}</value>
+    <comment>machine c1370957</comment>
+  </data>
+  <data name="Settings_OwnVessel_DeadSlow" xml:space="preserve">
+    <value>Velmi pomalu (kn)</value>
+    <comment>machine be29f9e7</comment>
+  </data>
+  <data name="VesselTag_ExpiresAtFormat" xml:space="preserve">
+    <value>Platnost štítků a poznámky skončí v {0}.</value>
+    <comment>machine 69f9ec7f</comment>
+  </data>
+  <data name="Watch_Anchored_EmptyBody" xml:space="preserve">
+    <value>Plavidlo se zde objeví, když hlásí stav Na kotvě nebo když mimo stání zůstane 5 min pod 0,5 kn.</value>
+    <comment>machine 8daba8a6</comment>
+  </data>
+  <data name="Watch_CannotWatchTitle" xml:space="preserve">
+    <value>Tuto oblast nelze sledovat</value>
+    <comment>machine d8adffbe</comment>
+  </data>
+  <data name="PositionInputs_EmptyText" xml:space="preserve">
+    <value>Přidejte datový kanál NMEA 0183, server gpsd, polohu tohoto zařízení nebo vzdáleného poskytovatele polohy gRPC, případně nainstalujte místní doplněk pro polohu.</value>
+    <comment>machine 982d9549</comment>
+  </data>
+  <data name="PositionInputs_State_NeedsSettings" xml:space="preserve">
+    <value>Vyžaduje nastavení</value>
+    <comment>machine 7f5229fd</comment>
+  </data>
+  <data name="OwnShipStatus_TooltipLiveBodyFormat" xml:space="preserve">
+    <value>{0}
+{1}
+COG {2:000}° · SOG {3:0.0} kn</value>
+    <comment>machine 04041943</comment>
+  </data>
+  <data name="Tooltip_Traffic_ClickWatch" xml:space="preserve">
+    <value>Kliknutím otevřete panel Sledovat</value>
+    <comment>machine a4613255</comment>
+  </data>
+  <data name="Label_Watch_StopIgnoringFormat" xml:space="preserve">
+    <value>Přestat ignorovat {0}</value>
+    <comment>machine 7152b4a1</comment>
+  </data>
+  <data name="Watch_Direction_Outbound" xml:space="preserve">
+    <value>směr z přístavu</value>
+    <comment>machine fed5e6c7</comment>
+  </data>
+  <data name="Watch_ShipTypes_Passenger" xml:space="preserve">
+    <value>Osobní</value>
+    <comment>machine e16c206f</comment>
+  </data>
+  <data name="Watch_Anchor_Label_Fairway" xml:space="preserve">
+    <value>Plavební dráha nebo pruh</value>
+    <comment>machine d9bba4b0</comment>
+  </data>
+  <data name="Label_CrossSectionMode" xml:space="preserve">
+    <value>Svislý řez</value>
+    <comment>machine 0c369957</comment>
+  </data>
+  <data name="CrossSection_EndB" xml:space="preserve">
+    <value>B</value>
+    <comment>machine df7e70e5</comment>
+  </data>
+  <data name="CrossSection_NoteLevelPart" xml:space="preserve">
+    <value>Na části linie není výška hladiny · hloubky jsou tam vztaženy k nule mapy</value>
+    <comment>machine 2af587aa</comment>
+  </data>
+  <data name="CrossSection_ChartStillShowsFormat" xml:space="preserve">
+    <value>Mapa stále zobrazuje {0}</value>
+    <comment>machine c6e3be43</comment>
+  </data>
+  <data name="Sonar_Ahead_MinimumClearance" xml:space="preserve">
+    <value>Nejmenší zjištěná vůle pod kýlem: {0}</value>
+    <comment>machine afa1d51c</comment>
+  </data>
+  <data name="Sonar_Reference_Datum" xml:space="preserve">
+    <value>pod {0}</value>
+    <comment>machine 95084e93</comment>
+  </data>
+  <data name="Status_DepthBasis_SonarAccessible" xml:space="preserve">
+    <value>, živé hloubky: {0}</value>
+    <comment>machine 7b414f1d</comment>
+  </data>
+  <data name="SonarInputs_Label_Clock" xml:space="preserve">
+    <value>Korekce hodin (s)</value>
+    <comment>machine 447a437a</comment>
+  </data>
+  <data name="FilePicker_JsonType" xml:space="preserve">
+    <value>Soubory JSON</value>
+    <comment>machine 9fe1f29e</comment>
+  </data>
+  <data name="Fleet_Label_AirDraft" xml:space="preserve">
+    <value>Výška lodi nad hladinou</value>
+    <comment>machine 989fda7c</comment>
+  </data>
+  <data name="Fleet_Row_SilentNoPosFormat" xml:space="preserve">
+    <value>Bez hlášení · {0}</value>
+    <comment>machine b4ba6171</comment>
+  </data>
+  <data name="Voyage_MatchDismiss" xml:space="preserve">
+    <value>Teď ne</value>
+    <comment>machine a0e63d7c</comment>
+  </data>
+  <data name="Voyage_Risk_More_other" xml:space="preserve">
+    <value>{0} dalších</value>
+    <comment>machine 49a9f24b</comment>
+  </data>
+  <data name="Voyage_Risk_More_one" xml:space="preserve">
+    <value>{0} další</value>
+    <comment>machine 49a9f24b</comment>
+  </data>
+  <data name="Voyage_Risk_More_few" xml:space="preserve">
+    <value>{0} další</value>
+    <comment>machine 49a9f24b</comment>
+  </data>
+  <data name="Keys_Permit_ExpiresToday" xml:space="preserve">
+    <value>Platnost končí dnes</value>
+    <comment>machine 55f573db</comment>
+  </data>
+  <data name="Keys_AddPermit_Intro" xml:space="preserve">
+    <value>Zkontrolujte, že pochází od dodavatele, kterého očekáváte.</value>
+    <comment>machine 70cab233</comment>
+  </data>
+  <data name="FleetAlert_DraftDiffersFormat" xml:space="preserve">
+    <value>{0}: ponor z AIS se liší od profilu</value>
+    <comment>machine 3bb18cf8</comment>
+  </data>
+  <data name="Fleet_Badge_SyncedTooltipFormat" xml:space="preserve">
+    <value>Flotila jen pro čtení, zdroj synchronizace: {0}</value>
+    <comment>machine f7983401</comment>
+  </data>
+  <data name="Tooltip_FleetSources_SyncNow" xml:space="preserve">
+    <value>Vyžádat okamžitou synchronizaci flotily od tohoto poskytovatele</value>
+    <comment>machine e9cf6e1c</comment>
+  </data>
+  <data name="NotLive_ClockStoppedFormat" xml:space="preserve">
+    <value>Zastaveno na {0}</value>
+    <comment>machine ebb1444a</comment>
+  </data>
+</root>

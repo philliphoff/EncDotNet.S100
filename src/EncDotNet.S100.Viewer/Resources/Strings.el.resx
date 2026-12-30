@@ -1,0 +1,575 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Pane_Datasets" xml:space="preserve">
+    <value>ΣΥΝΟΛΑ ΔΕΔΟΜΕΝΩΝ</value>
+    <comment>machine 0595cd3f</comment>
+  </data>
+  <data name="Tooltip_ZoomIn" xml:space="preserve">
+    <value>Μεγέθυνση</value>
+    <comment>machine 5a982cf9</comment>
+  </data>
+  <data name="Pane_ExchangeSetField_Producer" xml:space="preserve">
+    <value>Παραγωγός</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Pane_Validation_Severity_Warning" xml:space="preserve">
+    <value>Προειδοποίηση</value>
+    <comment>machine e981ddae</comment>
+  </data>
+  <data name="Feedback_DataDescription" xml:space="preserve">
+    <value>Αυτή η αναφορά περιλαμβάνει τα παρακάτω τεχνικά στοιχεία, τα πρόσφατα μηνύματα καταγραφής του προγράμματος προβολής και, προαιρετικά, το στιγμιότυπο οθόνης και τα σχόλιά σας. Δεν συλλέγονται περιεχόμενα αρχείων και ο προσωπικός σας φάκελος εμφανίζεται ως ~ στις διαδρομές αρχείων. Αναπτύξτε το «Εμφάνιση δεδομένων που θα σταλούν» για να τα ελέγξετε όλα πρώτα.</value>
+    <comment>machine 2e5042da</comment>
+  </data>
+  <data name="Logs_Clear" xml:space="preserve">
+    <value>Εκκαθάριση</value>
+    <comment>machine 83b12c22</comment>
+  </data>
+  <data name="LogArea_Commands" xml:space="preserve">
+    <value>Εντολές</value>
+    <comment>machine b269dc4e</comment>
+  </data>
+  <data name="Pick_Warning_ValidUntilCancelled" xml:space="preserve">
+    <value>Μέχρι να ακυρωθεί</value>
+    <comment>machine 2e27e5cb</comment>
+  </data>
+  <data name="Pick_DrawnAs_PartNameFormat" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>machine 3f4f403e</comment>
+  </data>
+  <data name="Pick_Depth_CompactAdjusted" xml:space="preserve">
+    <value>Με τη στάθμη νερού</value>
+    <comment>machine 2e7f856c</comment>
+  </data>
+  <data name="Pick_EggCode_HoverHint" xml:space="preserve">
+    <value>Τοποθετήστε τον δείκτη σε μια τιμή του αυγού για να δείτε τον ορισμό της.</value>
+    <comment>machine 914da124</comment>
+  </data>
+  <data name="Settings_SafetyContour" xml:space="preserve">
+    <value>Ισοβαθής ασφαλείας</value>
+    <comment>machine fc3902d4</comment>
+  </data>
+  <data name="Tooltip_TileMetatileEnabled" xml:space="preserve">
+    <value>Ψηφιδοποίηση γειτονικών πλακιδίων εκτός κρυφής μνήμης μαζί και, στη συνέχεια, τεμαχισμός τους σε κανονικές καταχωρίσεις κρυφής μνήμης. Αυτή η πειραματική βελτιστοποίηση είναι απενεργοποιημένη από προεπιλογή, μέχρι οι μετρήσεις με πραγματικά δεδομένα να δείξουν σταθερό όφελος.</value>
+    <comment>machine 21e5f4f9</comment>
+  </data>
+  <data name="Settings_ResetAll_ConfirmTitle" xml:space="preserve">
+    <value>Επαναφορά όλων των ρυθμίσεων;</value>
+    <comment>machine 868285dc</comment>
+  </data>
+  <data name="Palette_Dusk" xml:space="preserve">
+    <value>Λυκόφως</value>
+    <comment>machine abd7160c</comment>
+  </data>
+  <data name="ProtectedData_ExpiringFormat" xml:space="preserve">
+    <value>Η άδεια από {0} λήγει στις {1}. Για δεδομένα που εκδίδονται μετά την ημερομηνία αυτή απαιτείται ανανεωμένη άδεια.</value>
+    <comment>machine 23e2723f</comment>
+  </data>
+  <data name="PositionLegend_ShownFormat" xml:space="preserve">
+    <value>προβολή {0}</value>
+    <comment>machine 5bc8fbfb</comment>
+  </data>
+  <data name="Status_DepthBasisPopup_WhereHeader" xml:space="preserve">
+    <value>Πού εφαρμόζεται η στάθμη νερού</value>
+    <comment>machine 8f9ad823</comment>
+  </data>
+  <data name="Measure_Distance" xml:space="preserve">
+    <value>Απόσταση</value>
+    <comment>machine b7bdf7a2</comment>
+  </data>
+  <data name="Menu_RouteEditMode" xml:space="preserve">
+    <value>Λειτουργία επεξεργασίας διαδρομής</value>
+    <comment>machine d1a89258</comment>
+  </data>
+  <data name="RangeBearing_ValueName" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>machine 10866a9d</comment>
+  </data>
+  <data name="Label_ZoomToRoute" xml:space="preserve">
+    <value>Εστίαση στη διαδρομή</value>
+    <comment>machine 58d30d05</comment>
+  </data>
+  <data name="Tooltip_DisplayMode_StageOfDevelopment" xml:space="preserve">
+    <value>Απεικόνιση θαλάσσιου πάγου κατά στάδιο ανάπτυξης (κλίμακα πάχους/ηλικίας του κώδικα αυγού του WMO).</value>
+    <comment>machine 93071d4b</comment>
+  </data>
+  <data name="Toast_McpPortConflictTitle" xml:space="preserve">
+    <value>Μη διαθέσιμη θύρα διακομιστή MCP</value>
+    <comment>machine 4b34d883</comment>
+  </data>
+  <data name="TrafficAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0}: διακοπή λήψης αναφορών</value>
+    <comment>machine c1015bf1</comment>
+  </data>
+  <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
+    <value>ημέτερο πλοίο απενεργοποιημένο</value>
+    <comment>machine ab92f9f7</comment>
+  </data>
+  <data name="Vessels_Empty_DisabledTitle" xml:space="preserve">
+    <value>Δεν έχουν προστεθεί στόχοι AIS</value>
+    <comment>machine 7b80f12b</comment>
+  </data>
+  <data name="Vessels_State_Moving" xml:space="preserve">
+    <value>Εν πλω</value>
+    <comment>machine 488f4603</comment>
+  </data>
+  <data name="Vessels_InUnderAMinute" xml:space="preserve">
+    <value>σε λιγότερο από 1 min</value>
+    <comment>machine 7a24b555</comment>
+  </data>
+  <data name="Vessels_Sort" xml:space="preserve">
+    <value>Ταξινόμηση</value>
+    <comment>machine bec69036</comment>
+  </data>
+  <data name="Vessels_Label_Time" xml:space="preserve">
+    <value>Χρόνος</value>
+    <comment>machine 33b93476</comment>
+  </data>
+  <data name="Vessels_Display_ChoiceNameFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>machine fb62fe2a</comment>
+  </data>
+  <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
+    <value>Παρακολούθηση της ενεργής διαδρομής με βάση το ίχνος.</value>
+    <comment>machine a66076e8</comment>
+  </data>
+  <data name="About_Time_JustNow" xml:space="preserve">
+    <value>μόλις τώρα</value>
+    <comment>machine 7ddb44d8</comment>
+  </data>
+  <data name="Library_NotForNavigation" xml:space="preserve">
+    <value>Να μη χρησιμοποιείται για ναυσιπλοΐα</value>
+    <comment>machine e15b6bda</comment>
+  </data>
+  <data name="Library_SharedFeedDescription" xml:space="preserve">
+    <value>Χρησιμοποιήστε σύνολα δεδομένων που διατίθενται από άλλον υπολογιστή. Σε εκείνον τον υπολογιστή, εκτελέστε:</value>
+    <comment>machine fbfd3631</comment>
+  </data>
+  <data name="Library_Tag_Unpacked" xml:space="preserve">
+    <value>Αποσυμπιεσμένο</value>
+    <comment>machine 5eaae020</comment>
+  </data>
+  <data name="Label_PreviousStep" xml:space="preserve">
+    <value>Προηγούμενο βήμα</value>
+    <comment>machine 318c1da8</comment>
+  </data>
+  <data name="Wizard_TryAgain" xml:space="preserve">
+    <value>Νέα προσπάθεια</value>
+    <comment>machine d8b8392e</comment>
+  </data>
+  <data name="Library_DirectoryNoSources" xml:space="preserve">
+    <value>Δεν έχει προστεθεί τίποτα ακόμη.</value>
+    <comment>machine bc70d11a</comment>
+  </data>
+  <data name="Library_Reachability_Checking" xml:space="preserve">
+    <value>Έλεγχος…</value>
+    <comment>machine ec963ffc</comment>
+  </data>
+  <data name="Manifest_NotFound" xml:space="preserve">
+    <value>Δεν βρέθηκε</value>
+    <comment>machine e3ebaa16</comment>
+  </data>
+  <data name="Library_Forecast_Tiles_other" xml:space="preserve">
+    <value>{0:N0} πλακίδια</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="Library_Forecast_Tiles_one" xml:space="preserve">
+    <value>{0:N0} πλακίδιο</value>
+    <comment>machine 0cd1cc74</comment>
+  </data>
+  <data name="TimelinePanel_StepByTime" xml:space="preserve">
+    <value>ΑΝΑ ΧΡΟΝΟ</value>
+    <comment>machine 80fcd0a3</comment>
+  </data>
+  <data name="TimelinePanel_LaneTiles_other" xml:space="preserve">
+    <value>{0} πλακίδια</value>
+    <comment>machine 28d83626</comment>
+  </data>
+  <data name="TimelinePanel_LaneTiles_one" xml:space="preserve">
+    <value>{0} πλακίδιο</value>
+    <comment>machine 138e3070</comment>
+  </data>
+  <data name="TimelinePanel_ProductS412" xml:space="preserve">
+    <value>Προειδοποιήσεις καιρού</value>
+    <comment>machine 0797463b</comment>
+  </data>
+  <data name="ChartReference_OpenPage" xml:space="preserve">
+    <value>Άνοιγμα ως σελίδα</value>
+    <comment>machine 4027bd85</comment>
+  </data>
+  <data name="Keys_Tab_Identities" xml:space="preserve">
+    <value>Ταυτότητες</value>
+    <comment>machine 8d4d8fef</comment>
+  </data>
+  <data name="Keys_UnknownIssuer" xml:space="preserve">
+    <value>άγνωστη αρχή</value>
+    <comment>machine 8ea24e1d</comment>
+  </data>
+  <data name="Keys_Import_FileMissing" xml:space="preserve">
+    <value>Το αρχείο δεν υπάρχει πλέον εκεί. Επιλέξτε το ξανά.</value>
+    <comment>machine 123a2848</comment>
+  </data>
+  <data name="Keys_AddAuthority_Name" xml:space="preserve">
+    <value>Όνομα</value>
+    <comment>machine dcd1d522</comment>
+  </data>
+  <data name="Secom_State_Readable" xml:space="preserve">
+    <value>Αναγνώσιμη</value>
+    <comment>machine bf56ee2f</comment>
+  </data>
+  <data name="Secom_Details_SettingFormat" xml:space="preserve">
+    <value>ταυτότητα: {0}</value>
+    <comment>machine 13af5ed7</comment>
+  </data>
+  <data name="Routes_PassageViewTime" xml:space="preserve">
+    <value>Ώρα προβολής</value>
+    <comment>machine 37f3215c</comment>
+  </data>
+  <data name="Routes_DetailEtasStopFormat" xml:space="preserve">
+    <value>{0} WP · {1:0.0} NM · Τα ETA σταματούν στο σκέλος {2} → {3}: χωρίς ταχύτητα</value>
+    <comment>machine bdedb53a</comment>
+  </data>
+  <data name="RouteCheck_LengthFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>machine 6e1738c5</comment>
+  </data>
+  <data name="RouteCheck_Separator" xml:space="preserve">
+    <value> · </value>
+    <comment>machine 588da410</comment>
+  </data>
+  <data name="Findings_WarningCancelledFormat" xml:space="preserve">
+    <value>Ναυτιλιακή προειδοποίηση {0}: ακυρωμένη</value>
+    <comment>machine 731c330c</comment>
+  </data>
+  <data name="Map_LegendCorridor" xml:space="preserve">
+    <value>Διάδρομος εγκάρσιας απόκλισης</value>
+    <comment>machine 02f94807</comment>
+  </data>
+  <data name="Clearance_TideDatumMismatch" xml:space="preserve">
+    <value>S-104 σε άλλο επίπεδο αναφοράς · η στάθμη νερού δεν εφαρμόστηκε</value>
+    <comment>machine 1549f772</comment>
+  </data>
+  <data name="Check_ToCheck_other" xml:space="preserve">
+    <value>{0} για έλεγχο</value>
+    <comment>machine a410c1dc</comment>
+  </data>
+  <data name="Check_ToCheck_one" xml:space="preserve">
+    <value>{0} για έλεγχο</value>
+    <comment>machine a410c1dc</comment>
+  </data>
+  <data name="Tooltip_DepartureBand" xml:space="preserve">
+    <value>Σύρετε ή πατήστε Αριστερά και Δεξιά για να ορίσετε την αναχώρηση. Οι πράσινες αναχωρήσεις πληρούν τις ρυθμίσεις σας, οι κόκκινες όχι· στις διαγραμμισμένες η άφιξη είναι μετά το τέλος των δεδομένων S-104.</value>
+    <comment>machine 6e1edc27</comment>
+  </data>
+  <data name="NavWarnings_UntilCancelled" xml:space="preserve">
+    <value>μέχρι να ακυρωθεί</value>
+    <comment>machine 2a584388</comment>
+  </data>
+  <data name="NavWarnings_SourceStaleFormat" xml:space="preserve">
+    <value>{0} · {1}, μη επίκαιρες</value>
+    <comment>machine 6e9d3f9e</comment>
+  </data>
+  <data name="Copy_KeepsInfo" xml:space="preserve">
+    <value>Όνομα, συντάκτης, περιγραφή, λιμένες και ισχύς → πληροφορίες διαδρομής</value>
+    <comment>machine b7bbb201</comment>
+  </data>
+  <data name="ExportDialog_IncludeCheckSettings" xml:space="preserve">
+    <value>Εγγραφή και των δικών μου ρυθμίσεων ελέγχου</value>
+    <comment>machine e264c3bd</comment>
+  </data>
+  <data name="RouteTraffic_NotOnRoute" xml:space="preserve">
+    <value>Το ημέτερο πλοίο δεν βρίσκεται σε αυτή τη διαδρομή.</value>
+    <comment>machine 3485a790</comment>
+  </data>
+  <data name="Findings_OpenInWarnings" xml:space="preserve">
+    <value>Άνοιγμα στις Ναυτιλιακές προειδοποιήσεις</value>
+    <comment>machine 05a13601</comment>
+  </data>
+  <data name="Tooltip_EcdisPanel_Weather_ForecastTimes" xml:space="preserve">
+    <value>Αναγραφή της ώρας και της έντασης δίπλα στα σημεία πρόγνωσης κάθε τροπικού κυκλώνα. Ενεργό από προεπιλογή.</value>
+    <comment>machine 7349ae48</comment>
+  </data>
+  <data name="Library_UnpinRun" xml:space="preserve">
+    <value>Ξεκαρφίτσωμα αυτής της εκτέλεσης μοντέλου</value>
+    <comment>machine ee4b6ca6</comment>
+  </data>
+  <data name="DisplayCombination_DefaultNameFormat" xml:space="preserve">
+    <value>Η προβολή μου {0}</value>
+    <comment>machine ee163f14</comment>
+  </data>
+  <data name="Status_DepthBasis_ProductNotAdjustedFormat" xml:space="preserve">
+    <value>Κατά τον χάρτη · {0} χωρίς τη στάθμη νερού</value>
+    <comment>machine b3238944</comment>
+  </data>
+  <data name="Findings_WindNoun" xml:space="preserve">
+    <value>Άνεμος</value>
+    <comment>machine d151346f</comment>
+  </data>
+  <data name="Findings_CycloneRadiusFormat" xml:space="preserve">
+    <value>Εντός της ακτίνας των {0} kt</value>
+    <comment>machine cbab2576</comment>
+  </data>
+  <data name="Aml_Row_NotDrawnIconToolTip" xml:space="preserve">
+    <value>Αναγνωρίστηκε, δεν σχεδιάζεται. Το μάτι εμφανίζει ή αποκρύπτει το περίγραμμα της κάλυψής του.</value>
+    <comment>machine f25b80ac</comment>
+  </data>
+  <data name="Legend_ProductAml" xml:space="preserve">
+    <value>Additional Military Layers</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Pick_Depth_PredictedSourceFormat" xml:space="preserve">
+    <value>Προβλεπόμενη · {0}</value>
+    <comment>machine 4f05ff4d</comment>
+  </data>
+  <data name="Tides_Trend_Turning" xml:space="preserve">
+    <value>σε αναστροφή</value>
+    <comment>machine 2ab62cfe</comment>
+  </data>
+  <data name="Tides_Card_HeightDifferenceFormat" xml:space="preserve">
+    <value>ύψος {0:+0.00;−0.00;0.00} m</value>
+    <comment>machine dd612f50</comment>
+  </data>
+  <data name="Status_DepthBasis_PredictedFormat" xml:space="preserve">
+    <value>+ στάθμη νερού {0} · προβλεπόμενη</value>
+    <comment>machine d601e371</comment>
+  </data>
+  <data name="Tides_Currents_KnotsFormat" xml:space="preserve">
+    <value>{0:0.0} kn</value>
+    <comment>machine be0a12eb</comment>
+  </data>
+  <data name="LiveFeed_UnknownFormat" xml:space="preserve">
+    <value>Αυτή η έκδοση του SoundCharts δεν διαθέτει τη ροή δεδομένων {0}.</value>
+    <comment>machine 49093a35</comment>
+  </data>
+  <data name="AisInputs_ShowFolderTooltip" xml:space="preserve">
+    <value>Άνοιγμα του φακέλου προσθέτων</value>
+    <comment>machine f2e82d5b</comment>
+  </data>
+  <data name="AisInputs_State_Receiving" xml:space="preserve">
+    <value>Γίνεται λήψη</value>
+    <comment>machine fa816286</comment>
+  </data>
+  <data name="AisInputDialog_TestStop" xml:space="preserve">
+    <value>Διακοπή δοκιμής</value>
+    <comment>machine baf8fb00</comment>
+  </data>
+  <data name="ChartReference_LoadingTitle" xml:space="preserve">
+    <value>Ανάγνωση καταλόγων…</value>
+    <comment>machine b9f9fd47</comment>
+  </data>
+  <data name="ChartReference_Condition_Off" xml:space="preserve">
+    <value>{0}: ανενεργό</value>
+    <comment>machine b555a106</comment>
+  </data>
+  <data name="Reference_Kind_AreaFill" xml:space="preserve">
+    <value>Γέμισμα περιοχής</value>
+    <comment>machine a5ad5e24</comment>
+  </data>
+  <data name="Reference_NewIn" xml:space="preserve">
+    <value>Νέο στο {0}</value>
+    <comment>machine 029e2a75</comment>
+  </data>
+  <data name="Reference_TermDescription" xml:space="preserve">
+    <value>{0}, {1}: {2}</value>
+    <comment>machine dad6f9cd</comment>
+  </data>
+  <data name="Catalogues_Row_DrawnBySoundCharts" xml:space="preserve">
+    <value>Σχεδίαση από το SoundCharts</value>
+    <comment>machine e1537e77</comment>
+  </data>
+  <data name="Catalogues_Menu_ReplacePortrayal" xml:space="preserve">
+    <value>Αντικατάσταση καταλόγου απεικόνισης…</value>
+    <comment>machine ca1270b5</comment>
+  </data>
+  <data name="Catalogues_DrawnWith_OriginFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Keys_AddSchemeAdmin_Add" xml:space="preserve">
+    <value>Προσθήκη διαχειριστή σχήματος</value>
+    <comment>machine 7ae339db</comment>
+  </data>
+  <data name="SplitMap_Rename" xml:space="preserve">
+    <value>Μετονομασία χάρτη…</value>
+    <comment>machine bc55b8b5</comment>
+  </data>
+  <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
+    <value>Ίδια ώρα με: {0}</value>
+    <comment>machine 2a6e574b</comment>
+  </data>
+  <data name="Catalogues_Tag_PinUnavailable" xml:space="preserve">
+    <value>Μη διαθέσιμη καρφιτσωμένη έκδοση</value>
+    <comment>machine 19d97d8c</comment>
+  </data>
+  <data name="Validation_ShowFindings" xml:space="preserve">
+    <value>Εμφάνιση ευρημάτων</value>
+    <comment>machine df90f1c6</comment>
+  </data>
+  <data name="Validation_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>machine 0a07f659</comment>
+  </data>
+  <data name="Addins_State_Changed" xml:space="preserve">
+    <value>Τα αρχεία άλλαξαν · ελέγξτε ξανά</value>
+    <comment>machine 3af1f694</comment>
+  </data>
+  <data name="AisInputs_State_Blocked" xml:space="preserve">
+    <value>Αποκλεισμένο · δεν εκτελείται</value>
+    <comment>machine 76e571c1</comment>
+  </data>
+  <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
+    <value>Έναρξη από: {0}</value>
+    <comment>machine 70a6c4a8</comment>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
+    <value>Επιστροφή στο παράγγελμα μηχανής που ίσχυε πριν από το ΚΡΑΤΕΙ.</value>
+    <comment>machine f6159c7f</comment>
+  </data>
+  <data name="OwnShipPanel_XteFormat" xml:space="preserve">
+    <value>XTE {0:0.00} NM {1}</value>
+    <comment>machine e3b19087</comment>
+  </data>
+  <data name="Settings_OwnVessel_TurnRates" xml:space="preserve">
+    <value>Ρυθμοί στροφής</value>
+    <comment>machine a0a4895e</comment>
+  </data>
+  <data name="VesselTag_Expires_TwelveHours" xml:space="preserve">
+    <value>12 ώρες</value>
+    <comment>machine ff627200</comment>
+  </data>
+  <data name="Watch_AreasSummaryFormat" xml:space="preserve">
+    <value>Περιοχές υπό επιτήρηση: {0}</value>
+    <comment>machine 2f09b604</comment>
+  </data>
+  <data name="Watch_CannotWatchTitle" xml:space="preserve">
+    <value>Αδύνατη η επιτήρηση αυτής της περιοχής</value>
+    <comment>machine d8adffbe</comment>
+  </data>
+  <data name="PositionInputs_EmptyTitle" xml:space="preserve">
+    <value>Δεν έχουν ρυθμιστεί είσοδοι δεδομένων θέσης</value>
+    <comment>machine e5e4ca95</comment>
+  </data>
+  <data name="PositionInputs_State_Stopped" xml:space="preserve">
+    <value>Σταμάτησε</value>
+    <comment>machine 1a4f630a</comment>
+  </data>
+  <data name="OwnShipStatus_TagStale" xml:space="preserve">
+    <value>ΜΗ ΕΠΙΚΑΙΡΗ</value>
+    <comment>machine 4db5905d</comment>
+  </data>
+  <data name="Traffic_WatchCountFormat" xml:space="preserve">
+    <value>Επιτήρηση {0}</value>
+    <comment>machine 453e48bf</comment>
+  </data>
+  <data name="Watch_QuietPairs_Hide" xml:space="preserve">
+    <value>Απόκρυψη</value>
+    <comment>machine ac20a57b</comment>
+  </data>
+  <data name="Label_Watch_ReportedFormat" xml:space="preserve">
+    <value>{0}: έγινε αναφορά</value>
+    <comment>machine b3d43210</comment>
+  </data>
+  <data name="Label_Watch_MinimumLength" xml:space="preserve">
+    <value>Από μήκος (m)</value>
+    <comment>machine f985eef3</comment>
+  </data>
+  <data name="Watch_Anchor_UnnamedAnchorage" xml:space="preserve">
+    <value>Αγκυροβόλιο χωρίς όνομα</value>
+    <comment>machine 7e482b17</comment>
+  </data>
+  <data name="Traffic_InFairway_other" xml:space="preserve">
+    <value>{0} αγκυροβολημένα σε δίαυλο</value>
+    <comment>machine 7a4bb45c</comment>
+  </data>
+  <data name="Traffic_InFairway_one" xml:space="preserve">
+    <value>{0} αγκυροβολημένο σε δίαυλο</value>
+    <comment>machine 7a4bb45c</comment>
+  </data>
+  <data name="CrossSection_OtherFormat" xml:space="preserve">
+    <value>Επίσης {0}, {1}–{2} m από το A</value>
+    <comment>machine f897927e</comment>
+  </data>
+  <data name="CrossSection_ReadoutChartedFormat" xml:space="preserve">
+    <value>κατά τον χάρτη {0}</value>
+    <comment>machine d9b18125</comment>
+  </data>
+  <data name="CrossSection_WidthTimesNoneFormat" xml:space="preserve">
+    <value>Ποτέ {0} ή περισσότερο αυτή την ημέρα</value>
+    <comment>machine f8797b07</comment>
+  </data>
+  <data name="Sonar_Swath_Name" xml:space="preserve">
+    <value>Η λωρίδα σάρωσης δείχνει</value>
+    <comment>machine 6c2e07d2</comment>
+  </data>
+  <data name="Tooltip_Sonar_Draught" xml:space="preserve">
+    <value>Βύθισμα ημέτερου πλοίου, για το περιθώριο κάτω από την τρόπιδα πρώραθεν</value>
+    <comment>machine 588424f1</comment>
+  </data>
+  <data name="Pick_Sonar_Shallower" xml:space="preserve">
+    <value>{0} ρηχότερα από τον ναυτικό χάρτη</value>
+    <comment>machine e42c6a5a</comment>
+  </data>
+  <data name="Pick_Sonar_Recording" xml:space="preserve">
+    <value>Από εγγραφή</value>
+    <comment>machine 80e8dd1a</comment>
+  </data>
+  <data name="SonarInputs_State_Connecting" xml:space="preserve">
+    <value>Σύνδεση…</value>
+    <comment>machine 72021eb7</comment>
+  </data>
+  <data name="Fleet_Colour_Blue" xml:space="preserve">
+    <value>Μπλε</value>
+    <comment>machine ec7d56a0</comment>
+  </data>
+  <data name="Fleet_Manage_Import" xml:space="preserve">
+    <value>Εισαγωγή CSV ή JSON…</value>
+    <comment>machine 5353281f</comment>
+  </data>
+  <data name="Fleet_Validation_FleetRequired" xml:space="preserve">
+    <value>Επιλέξτε τουλάχιστον έναν στόλο ή εισαγάγετε όνομα νέου στόλου.</value>
+    <comment>machine 4b395474</comment>
+  </data>
+  <data name="Voyage_OffFormat" xml:space="preserve">
+    <value>{0:0.0} NM {1}</value>
+    <comment>machine 3cc18a79</comment>
+  </data>
+  <data name="Keys_ProtectedData_EmptyBody" xml:space="preserve">
+    <value>Οι άδειες παρέχονται από τον προμηθευτή των ναυτικών χαρτών σας και εκδίδονται για ένα μόνο ID συστήματος. Το SoundCharts δεν μπορεί να δημιουργήσει αυτό το ID: οι προμηθευτές δέχονται μόνο ID από κατασκευαστές εγγεγραμμένους στον διαχειριστή σχήματος.</value>
+    <comment>machine 272e6804</comment>
+  </data>
+  <data name="Keys_Permit_FieldOpens" xml:space="preserve">
+    <value>Ανοίγει</value>
+    <comment>machine 21a71f3e</comment>
+  </data>
+  <data name="Keys_AddPermit_NoSignature" xml:space="preserve">
+    <value>Δεν υπάρχει αρχείο PERMIT.SIGN μαζί με αυτή την άδεια. Χωρίς την υπογραφή της, μια άδεια δεν μπορεί να χρησιμοποιηθεί.</value>
+    <comment>machine 903c7fc3</comment>
+  </data>
+  <data name="FleetAlert_SignalLostForFormat" xml:space="preserve">
+    <value>Απώλεια σήματος για το πλοίο {0} στη διαδρομή {1}, πριν από {2}</value>
+    <comment>machine ea38fbc3</comment>
+  </data>
+  <data name="FleetSources_Title" xml:space="preserve">
+    <value>Πηγές στόλων</value>
+    <comment>machine 5864a5aa</comment>
+  </data>
+  <data name="Tooltip_FleetSources_Review" xml:space="preserve">
+    <value>Έλεγχος και έγκριση ή απόρριψη αυτού του τοπικού πρόσθετου</value>
+    <comment>machine 5e504701</comment>
+  </data>
+  <data name="NotLive_ClockMovedFormat" xml:space="preserve">
+    <value>Μετατόπιση από την πραγματική ώρα κατά {0}</value>
+    <comment>machine 02341838</comment>
+  </data>
+</root>

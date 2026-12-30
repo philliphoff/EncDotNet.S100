@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SpecName_S101" xml:space="preserve">
+    <value>Elektroniczna mapa nawigacyjna</value>
+    <comment>machine cbd402b1</comment>
+  </data>
+  <data name="Library_UsaceFeed" xml:space="preserve">
+    <value>Śródlądowe ENC USACE</value>
+    <comment>machine 6cec6ec4</comment>
+  </data>
+  <data name="Library_StatusLine_ReachableFormat" xml:space="preserve">
+    <value>Odpowiada · {0}</value>
+    <comment>machine 2e4da6ae</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_many" xml:space="preserve">
+    <value>nowsze przebiegi prognozy dla {0:N0} modeli</value>
+    <comment>machine 1f268e5b</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_one" xml:space="preserve">
+    <value>nowszy przebieg prognozy dla {0:N0} modelu</value>
+    <comment>machine 434d422a</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_few" xml:space="preserve">
+    <value>nowsze przebiegi prognozy dla {0:N0} modeli</value>
+    <comment>machine 1f268e5b</comment>
+  </data>
+  <data name="Manifest_SummaryNothing" xml:space="preserve">
+    <value>Nic nie wybrano. Zaznacz co najmniej jedną grupę.</value>
+    <comment>machine b40f020a</comment>
+  </data>
+  <data name="Weather_LatestRunFormat" xml:space="preserve">
+    <value>Najnowszy przebieg prognozy: {0}</value>
+    <comment>machine 0f580a98</comment>
+  </data>
+  <data name="Aml_Field_OwnerAuthority" xml:space="preserve">
+    <value>Organ będący właścicielem</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+</root>
