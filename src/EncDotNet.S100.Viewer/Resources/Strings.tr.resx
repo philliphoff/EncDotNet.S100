@@ -1193,23 +1193,23 @@
     <comment>machine d4a13c81</comment>
   </data>
   <data name="Tooltip_ZoomToWarning" xml:space="preserve">
-    <value>Uyarıya yakınlaştırır</value>
+    <value>Duyuruya yakınlaştırır</value>
     <comment>machine 7cb0c57e</comment>
   </data>
   <data name="Tooltip_OpenWarningCard" xml:space="preserve">
-    <value>Bu uyarıyı açar</value>
+    <value>Bu duyuruyu açar</value>
     <comment>machine aaba17da</comment>
   </data>
   <data name="Pick_WarningCardsHeader_other" xml:space="preserve">
-    <value>BU NOKTADA {0} UYARI</value>
+    <value>BU NOKTADA {0} DUYURU</value>
     <comment>machine f8b9b581</comment>
   </data>
   <data name="Pick_WarningCardsHeader_one" xml:space="preserve">
-    <value>BU NOKTADA {0} UYARI</value>
+    <value>BU NOKTADA {0} DUYURU</value>
     <comment>machine f5625a92</comment>
   </data>
   <data name="Pick_WarningCards" xml:space="preserve">
-    <value>Uyarılar</value>
+    <value>Duyurular</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Pick_OtherHits" xml:space="preserve">
@@ -1697,7 +1697,7 @@
     <comment>machine c93f7ba4</comment>
   </data>
   <data name="Settings_TimeFormat_Tooltip" xml:space="preserve">
-    <value>Görüntüleyicideki tüm tarih ve saatlerin biçimini belirler. Yerel saat, sistemin geçerli bölge ayarlarını kullanır; UTC ise "UTC" son ekli, belirsizliğe yer bırakmayan ISO 8601 biçimini kullanır.</value>
+    <value>Görüntüleyicideki tüm tarih ve saatlerin biçimini belirler. Yerel saat, sistemin geçerli bölge ayarlarını kullanır; UTC ise “UTC” son ekli, belirsizliğe yer bırakmayan ISO 8601 biçimini kullanır.</value>
     <comment>machine 459411f6</comment>
   </data>
   <data name="Settings_TimeFormat_Local" xml:space="preserve">
@@ -3389,11 +3389,11 @@
     <comment>machine 48733cb3</comment>
   </data>
   <data name="DisplaySettings_ShowWarningsNotYetInForce" xml:space="preserve">
-    <value>Henüz yürürlükte olmayan uyarıları göster</value>
+    <value>Henüz yürürlükte olmayan duyuruları göster</value>
     <comment>machine cea53d45</comment>
   </data>
   <data name="Tooltip_ShowWarningsNotYetInForce" xml:space="preserve">
-    <value>Yayımlanmış ancak görüntülenen zamanda henüz yürürlükte olmayan uyarıları da çizer. Sona ermiş ve iptal edilmiş uyarılar hiçbir zaman çizilmez.</value>
+    <value>Yayımlanmış ancak görüntülenen zamanda henüz yürürlükte olmayan duyuruları da çizer. Sona ermiş ve iptal edilmiş duyurular hiçbir zaman çizilmez.</value>
     <comment>machine e0c4503a</comment>
   </data>
   <data name="Segment_DisplayBase" xml:space="preserve">
@@ -3677,11 +3677,11 @@
     <comment>machine be0a4d24</comment>
   </data>
   <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>Bu {0} dosyasında, '{2}' konumundaki '{1}' eksik veya geçersiz.</value>
+    <value>Bu {0} dosyasında, “{2}” konumundaki “{1}” eksik veya geçersiz.</value>
     <comment>machine 64fbffb7</comment>
   </data>
   <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>Dosya hasarlı veya adının belirttiği biçimde değil. Teknik neden için "Ayrıntıları kopyala" seçeneğini kullanın.</value>
+    <value>Dosya hasarlı veya adının belirttiği biçimde değil. Teknik neden için “Ayrıntıları kopyala” seçeneğini kullanın.</value>
     <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
@@ -5017,7 +5017,7 @@
     <comment>machine 43a5ed6b</comment>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Etkin rotayı rota takibiyle izler.</value>
+    <value>Etkin rotayı “Rota takibi” ile izler.</value>
     <comment>machine a66076e8</comment>
   </data>
   <data name="Menu_About" xml:space="preserve">
@@ -6185,7 +6185,7 @@
     <comment>machine 4697d02d</comment>
   </data>
   <data name="Library_RegistryListTitle" xml:space="preserve">
-    <value>Kayıttaki servisleri listele</value>
+    <value>Kayıttaki hizmetleri listele</value>
     <comment>machine a0c445ee</comment>
   </data>
   <data name="Label_RefreshRegistry" xml:space="preserve">
@@ -6249,39 +6249,39 @@
     <comment>machine 33bcd6d4</comment>
   </data>
   <data name="Label_ShowSecomServices" xml:space="preserve">
-    <value>SECOM servislerini göster</value>
+    <value>SECOM hizmetlerini göster</value>
     <comment>machine 8647a80b</comment>
   </data>
   <data name="Library_RegistryShow" xml:space="preserve">
-    <value>Ekleyebileceğiniz SECOM servislerini bulmak için Maritime Connectivity Platform servis kaydını okur.</value>
+    <value>Ekleyebileceğiniz SECOM hizmetlerini bulmak için Maritime Connectivity Platform hizmet kaydını okur.</value>
     <comment>machine ec67580e</comment>
   </data>
   <data name="Library_RegistryLoading" xml:space="preserve">
-    <value>Servis kaydı okunuyor…</value>
+    <value>Hizmet kaydı okunuyor…</value>
     <comment>machine 8e836f23</comment>
   </data>
   <data name="Library_RegistryRegion" xml:space="preserve">
-    <value>SECOM servis kaydı</value>
+    <value>SECOM hizmet kaydı</value>
     <comment>machine adb6e0a6</comment>
   </data>
   <data name="Library_RegistrySummary_other" xml:space="preserve">
-    <value>MCP kaydından {0:N0} SECOM veri servisi · diğer veya kullanılamaz, gizli: {1:N0} · okuma: {2:t}</value>
+    <value>MCP kaydından {0:N0} SECOM veri hizmeti · diğer veya kullanılamaz, gizli: {1:N0} · okuma: {2:t}</value>
     <comment>machine 25d31e3e</comment>
   </data>
   <data name="Library_RegistrySummary_one" xml:space="preserve">
-    <value>MCP kaydından {0:N0} SECOM veri servisi · diğer veya kullanılamaz, gizli: {1:N0} · okuma: {2:t}</value>
+    <value>MCP kaydından {0:N0} SECOM veri hizmeti · diğer veya kullanılamaz, gizli: {1:N0} · okuma: {2:t}</value>
     <comment>machine 586c6072</comment>
   </data>
   <data name="Library_RegistrySummaryStale_other" xml:space="preserve">
-    <value>MCP kaydından {0:N0} SECOM veri servisi (kayda ulaşılamıyor; kopya: {2:g}) · diğer veya kullanılamaz, gizli: {1:N0}</value>
+    <value>MCP kaydından {0:N0} SECOM veri hizmeti (kayda ulaşılamıyor; kopya: {2:g}) · diğer veya kullanılamaz, gizli: {1:N0}</value>
     <comment>machine b2d4bba9</comment>
   </data>
   <data name="Library_RegistrySummaryStale_one" xml:space="preserve">
-    <value>MCP kaydından {0:N0} SECOM veri servisi (kayda ulaşılamıyor; kopya: {2:g}) · diğer veya kullanılamaz, gizli: {1:N0}</value>
+    <value>MCP kaydından {0:N0} SECOM veri hizmeti (kayda ulaşılamıyor; kopya: {2:g}) · diğer veya kullanılamaz, gizli: {1:N0}</value>
     <comment>machine 74d8b98e</comment>
   </data>
   <data name="Library_RegistryErrorFormat" xml:space="preserve">
-    <value>Servis kaydı okunamadı: {0}</value>
+    <value>Hizmet kaydı okunamadı: {0}</value>
     <comment>machine fe8b6a73</comment>
   </data>
   <data name="Library_Reachability_Checking" xml:space="preserve">
@@ -6305,11 +6305,11 @@
     <comment>machine 5ad99230</comment>
   </data>
   <data name="Library_Reachability_NeedsCertificateExplanation" xml:space="preserve">
-    <value>Bu servis yanıt veriyor ancak verilerini yalnızca kayıtlı bir MCP istemci sertifikasıyla paylaşıyor ve ayarlanmış bir sertifika yok.</value>
+    <value>Bu hizmet yanıt veriyor ancak verilerini yalnızca kayıtlı bir MCP istemci sertifikasıyla paylaşıyor ve ayarlanmış bir sertifika yok.</value>
     <comment>machine 3902d3ff</comment>
   </data>
   <data name="Library_Reachability_UntrustedServerExplanation" xml:space="preserve">
-    <value>Bu servisin TLS sertifikası, bu bilgisayarın veya SoundCharts’ın güvendiği bir kök altında verilmemiş.</value>
+    <value>Bu hizmetin TLS sertifikası, bu bilgisayarın veya SoundCharts’ın güvendiği bir kök altında verilmemiş.</value>
     <comment>machine ed7faa78</comment>
   </data>
   <data name="Keys_Fix_SetUpIdentity" xml:space="preserve">
@@ -6333,7 +6333,7 @@
     <comment>machine e9a4c37c</comment>
   </data>
   <data name="Library_Reachability_NeedsSecom2SearchExplanation" xml:space="preserve">
-    <value>Bu servis verilerini yalnızca SECOM 2.0’ın imzalı istekleriyle listeliyor; bunun için MCP kimliğiniz gerekli ve ayarlanmış bir kimlik yok.</value>
+    <value>Bu hizmet verilerini yalnızca SECOM 2.0’ın imzalı istekleriyle listeliyor; bunun için MCP kimliğiniz gerekli ve ayarlanmış bir kimlik yok.</value>
     <comment>machine d5d4dbcd</comment>
   </data>
   <data name="Library_Reachability_Secom2SearchRejectedFormat" xml:space="preserve">
@@ -7592,7 +7592,7 @@
     <comment>machine 1d9a2acf</comment>
   </data>
   <data name="Keys_Authorities_Note" xml:space="preserve">
-    <value>Kendinden imzalı örnek veriler yine de açılır. Rozetlerinde "İmzalı · güvenilmeyen kaynak" yazar. S-100 seyir haritası verilerinin kökleri Şema yöneticileri sekmesindedir.</value>
+    <value>Kendinden imzalı örnek veriler yine de açılır. Rozetlerinde “İmzalı · güvenilmeyen kaynak” yazar. S-100 seyir haritası verilerinin kökleri Şema yöneticileri sekmesindedir.</value>
     <comment>machine d1709d6b</comment>
   </data>
   <data name="Keys_Authority_SubFormat" xml:space="preserve">
@@ -8692,11 +8692,11 @@
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
-    <value>hava draftı + pay ({0}) değerinden az</value>
+    <value>hava draftı + hava aralığı ({0}) değerinden az</value>
     <comment>machine 1b30e1d3</comment>
   </data>
   <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
-    <value>hava draftı + pay ({0}) için yalnızca bu su seviyesinde yeterli</value>
+    <value>hava draftı + hava aralığı ({0}) için yalnızca bu su seviyesinde yeterli</value>
     <comment>machine 4f5fd922</comment>
   </data>
   <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
@@ -9432,7 +9432,7 @@
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>Kara, kuruyan yerler, tehlikeler, alanlar ve uyarılar kontrol edildi</value>
+    <value>Kara, kuruyan yerler, tehlikeler, alanlar ve duyurular kontrol edildi</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9444,7 +9444,7 @@
     <comment>machine adc74704</comment>
   </data>
   <data name="Check_SummaryWarnings" xml:space="preserve">
-    <value>Uyarılar</value>
+    <value>Duyurular</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Check_SummaryNotChecked" xml:space="preserve">
@@ -9540,7 +9540,7 @@
     <comment>machine fb5b5ad8</comment>
   </data>
   <data name="Findings_FilterWarningsFormat" xml:space="preserve">
-    <value>Uyarılar {0}</value>
+    <value>Duyurular {0}</value>
     <comment>machine 9140f3ef</comment>
   </data>
   <data name="Findings_FilterEmpty" xml:space="preserve">
@@ -9624,7 +9624,7 @@
     <comment>machine 48733cb3</comment>
   </data>
   <data name="Tooltip_NavigationalWarnings" xml:space="preserve">
-    <value>Seyir duyuruları: konumu olmayanlar dahil, yüklenen tüm uyarılar</value>
+    <value>Seyir duyuruları: konumu olmayanlar dahil, yüklenen tüm duyurular</value>
     <comment>machine d30728cd</comment>
   </data>
   <data name="NavWarnings_InForce_other" xml:space="preserve">
@@ -9644,11 +9644,11 @@
     <comment>machine a1106d0c</comment>
   </data>
   <data name="Label_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Salt metin uyarılar</value>
+    <value>Salt metin duyurular</value>
     <comment>machine 1b7c4604</comment>
   </data>
   <data name="Tooltip_NavWarnings_TextOnly" xml:space="preserve">
-    <value>Yalnızca konumu olmayan uyarıları gösterir. Tümünü göstermek için yeniden tıklayın.</value>
+    <value>Yalnızca konumu olmayan duyuruları gösterir. Tümünü göstermek için yeniden tıklayın.</value>
     <comment>machine cd919591</comment>
   </data>
   <data name="NavWarnings_SearchPlaceholder" xml:space="preserve">
@@ -9656,7 +9656,7 @@
     <comment>machine 60ef344e</comment>
   </data>
   <data name="Label_NavWarnings_Search" xml:space="preserve">
-    <value>Uyarılarda ara</value>
+    <value>Duyurularda ara</value>
     <comment>machine 547fe0f9</comment>
   </data>
   <data name="Label_NavWarnings_ClearSearch" xml:space="preserve">
@@ -9664,7 +9664,7 @@
     <comment>machine 3b7ea517</comment>
   </data>
   <data name="Label_NavWarnings_Sort" xml:space="preserve">
-    <value>Uyarıları sırala</value>
+    <value>Duyuruları sırala</value>
     <comment>machine ff0d4a8a</comment>
   </data>
   <data name="NavWarnings_SortNumber" xml:space="preserve">
@@ -9752,15 +9752,15 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>Uyarılar yükleniyor…</value>
+    <value>Duyurular yükleniyor…</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>Görüntülenen zamanda yürürlükte olan uyarı yok.</value>
+    <value>Görüntülenen zamanda yürürlükte olan duyuru yok.</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>Şu anda yürürlükte olan uyarı yok.</value>
+    <value>Şu anda yürürlükte olan duyuru yok.</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
@@ -9776,11 +9776,11 @@
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>Uyarı yüklenmedi</value>
+    <value>Duyuru yüklenmedi</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>S-124 veri setlerini açın veya S-124 uyarılarını almak için Kitaplık’ta bir SECOM hizmeti ekleyin.</value>
+    <value>S-124 veri setlerini açın veya S-124 duyurularını almak için Kitaplık’ta bir SECOM hizmeti ekleyin.</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -9788,19 +9788,19 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>Bu veri setlerinde uyarı yok</value>
+    <value>Bu veri setlerinde duyuru yok</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>Yüklenen S-124 veri setlerinde uyarı bölümü yok.</value>
+    <value>Yüklenen S-124 veri setlerinde duyuru bölümü yok.</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>Aramayla eşleşen uyarı yok.</value>
+    <value>Aramayla eşleşen duyuru yok.</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
-    <value>{0} için konum yok, bu nedenle bu uyarı için hiçbir şey çizilmez.</value>
+    <value>{0} için konum yok, bu nedenle bu duyuru için hiçbir şey çizilmez.</value>
     <comment>machine 5dee8ac4</comment>
   </data>
   <data name="NavWarnings_MapNoteNotInForceViewTime" xml:space="preserve">
@@ -9832,11 +9832,11 @@
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>Hangi uyarılarda YENİ gösterileceğini belirler veya son uyarıları tekrar yeni olarak işaretler.</value>
+    <value>Hangi duyurularda YENİ gösterileceğini belirler veya son duyuruları tekrar yeni olarak işaretler.</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>YENİ işaretini yalnızca şu uyarılarda göster</value>
+    <value>YENİ işaretini yalnızca şu duyurularda göster</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
@@ -9864,7 +9864,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>Filtre yoksa uyarılar, alındıktan sonra 24 saat boyunca veya siz açana kadar YENİ olarak gösterilir.</value>
+    <value>Filtre yoksa duyurular, alındıktan sonra 24 saat boyunca veya siz açana kadar YENİ olarak gösterilir.</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -9884,7 +9884,7 @@
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>O zamandan beri alınan her uyarıda, sonraki 24 saat boyunca veya uyarı açılana kadar YENİ işaretini tekrar gösterir.</value>
+    <value>O zamandan beri alınan her duyuruda, sonraki 24 saat boyunca veya duyuru açılana kadar YENİ işaretini tekrar gösterir.</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
@@ -9900,7 +9900,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>Bu uyarıları sağlayan SECOM hizmetlerinden ve veri akışlarından güncelleme ister</value>
+    <value>Bu duyuruları sağlayan SECOM hizmetlerinden ve veri akışlarından güncelleme ister</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -9920,11 +9920,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0} yanıt vermiyor. Son yanıt: {1}. O zaman alınan uyarıları görüyorsunuz.</value>
+    <value>{0} yanıt vermiyor. Son yanıt: {1}. O zaman alınan duyuruları görüyorsunuz.</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0} yanıt vermiyor. Daha önce alınan uyarıları görüyorsunuz.</value>
+    <value>{0} yanıt vermiyor. Daha önce alınan duyuruları görüyorsunuz.</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -10720,7 +10720,7 @@
     <comment>machine 48733cb3</comment>
   </data>
   <data name="Tooltip_EcdisPanel_NavigationalWarnings" xml:space="preserve">
-    <value>S-124 seyir duyurularını seyir haritasında çizer. Kapatıldığında, kartı açık olan dahil tüm uyarılar gizlenir; Seyir duyuruları paneli bunları listelemeye devam eder.</value>
+    <value>S-124 seyir duyurularını seyir haritasında çizer. Kapatıldığında, kartı açık olan dahil tüm duyurular gizlenir; Seyir duyuruları paneli bunları listelemeye devam eder.</value>
     <comment>machine c8ca8ffb</comment>
   </data>
   <data name="NavWarnings_SwitchedOff" xml:space="preserve">
@@ -10812,7 +10812,7 @@
     <comment>machine 179aaf54</comment>
   </data>
   <data name="Tooltip_WarningRouteFinding" xml:space="preserve">
-    <value>Bu uyarının bulgusunu, kontrol edilen rotanın Bulgular listesinde gösterir</value>
+    <value>Bu duyurunun bulgusunu, kontrol edilen rotanın Bulgular listesinde gösterir</value>
     <comment>machine 5ada5f0a</comment>
   </data>
   <data name="Library_StaleRun_other" xml:space="preserve">
@@ -10916,7 +10916,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>Su seviyesi istasyonlarını, akıntıları, uyarıları ve seyir yardımcılarını ekler.</value>
+    <value>Su seviyesi istasyonlarını, akıntıları, duyuruları ve seyir yardımcılarını ekler.</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -11444,7 +11444,7 @@
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
-    <value>Tüm yarıçaplar ve tahmin konisi: Kontrol edilmeli.</value>
+    <value>Tüm yarıçaplar ve tahmin konisi: Kontrol edin.</value>
     <comment>machine f004540f</comment>
   </data>
   <data name="Settings_CycloneOneRadiusFormat" xml:space="preserve">
@@ -11468,11 +11468,11 @@
     <comment>machine 3dee797f</comment>
   </data>
   <data name="Check_CycloneSettingsFormat" xml:space="preserve">
-    <value>{0} kt yarıçapı ve tahmin konisi · {1} kt yarıçapının içinde mutlaka incelenmeli</value>
+    <value>{0} kt yarıçapı ve tahmin konisi · Mutlaka inceleyin: {1} kt yarıçapının içinde</value>
     <comment>machine a852a76d</comment>
   </data>
   <data name="Check_CycloneSettingsNeverFormat" xml:space="preserve">
-    <value>{0} kt yarıçapı ve tahmin konisi · “Mutlaka incelenmeli” kullanılmıyor</value>
+    <value>{0} kt yarıçapı ve tahmin konisi · Mutlaka inceleyin: hiçbir zaman</value>
     <comment>machine 3c2bc363</comment>
   </data>
   <data name="Check_SummaryWeatherMustReview_other" xml:space="preserve">
@@ -16204,7 +16204,7 @@ Kendi gemimiz panelini açmak için tıklayın.</value>
     <comment>machine 6c12cdab</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_SteerBy_TrackNone" xml:space="preserve">
-    <value>İz seçeneğiyle takip etmek için bir rotayı etkinleştirin.</value>
+    <value>“Rota takibi” ile izlemek için bir rotayı etkinleştirin.</value>
     <comment>machine 25d59e43</comment>
   </data>
   <data name="OwnShipPanel_FollowingFormat" xml:space="preserve">
@@ -16244,7 +16244,7 @@ Kendi gemimiz panelini açmak için tıklayın.</value>
     <comment>machine de8f20ce</comment>
   </data>
   <data name="OwnShipPanel_LeverLocked" xml:space="preserve">
-    <value>İz seçiliyken rota bacağının hızına kilitlidir. Kontrolü almak için Pruva’yı seçin.</value>
+    <value>“Rota takibi” seçiliyken rota bacağının hızına kilitlidir. Kontrolü almak için “Pruva” seçeneğini kullanın.</value>
     <comment>machine 45e39b38</comment>
   </data>
   <data name="OwnShipPanel_JoinPromptFormat" xml:space="preserve">
@@ -20191,11 +20191,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 907683ec</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
-    <value>{0} yeni S-124 uyarısı</value>
+    <value>{0} yeni S-124 duyurusu</value>
     <comment>machine 18cda9b4</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_one" xml:space="preserve">
-    <value>{0} yeni S-124 uyarısı</value>
+    <value>{0} yeni S-124 duyurusu</value>
     <comment>machine bbd1632b</comment>
   </data>
   <data name="Voyage_Risk_NewFormat" xml:space="preserve">
@@ -20815,7 +20815,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Atanmış bir rotada, pruvada yeni uyarılar veya tehlikeler belirdiğinde ikaz verir.</value>
+    <value>Atanmış bir rotada, pruvada yeni duyurular veya tehlikeler belirdiğinde ikaz verir.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">

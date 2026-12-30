@@ -1257,19 +1257,19 @@
     <comment>machine aaba17da</comment>
   </data>
   <data name="Pick_WarningCardsHeader_other" xml:space="preserve">
-    <value>{0} VAROVÁNÍ V TOMTO BODĚ</value>
+    <value>{0} VÝSTRAH V TOMTO BODĚ</value>
     <comment>machine f8b9b581</comment>
   </data>
   <data name="Pick_WarningCardsHeader_one" xml:space="preserve">
-    <value>{0} VAROVÁNÍ V TOMTO BODĚ</value>
+    <value>{0} VÝSTRAHA V TOMTO BODĚ</value>
     <comment>machine f5625a92</comment>
   </data>
   <data name="Pick_WarningCardsHeader_few" xml:space="preserve">
-    <value>{0} VAROVÁNÍ V TOMTO BODĚ</value>
+    <value>{0} VÝSTRAHY V TOMTO BODĚ</value>
     <comment>machine f8b9b581</comment>
   </data>
   <data name="Pick_WarningCards" xml:space="preserve">
-    <value>Varování</value>
+    <value>Výstrahy</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Pick_OtherHits" xml:space="preserve">
@@ -5189,7 +5189,7 @@
     <comment>machine 43a5ed6b</comment>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Sledovat aktivní trasu v režimu „Trať“.</value>
+    <value>Sledovat aktivní trasu volbou „Trasa“.</value>
     <comment>machine a66076e8</comment>
   </data>
   <data name="Menu_About" xml:space="preserve">
@@ -7354,7 +7354,7 @@
     <comment>machine 56508756</comment>
   </data>
   <data name="TimelinePanel_ProductS412" xml:space="preserve">
-    <value>Meteorologická varování</value>
+    <value>Meteorologické výstrahy</value>
     <comment>machine 0797463b</comment>
   </data>
   <data name="TimelinePanel_ProductS413" xml:space="preserve">
@@ -9009,11 +9009,11 @@
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
-    <value>méně než výška lodi nad hladinou + rezerva {0}</value>
+    <value>méně než výška lodi nad hladinou + vůle nad lodí {0}</value>
     <comment>machine 1b30e1d3</comment>
   </data>
   <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
-    <value>stačí na výšku lodi nad hladinou + rezervu {0} jen při této výšce hladiny</value>
+    <value>stačí na výšku lodi nad hladinou + vůli nad lodí {0} jen při této výšce hladiny</value>
     <comment>machine 4f5fd922</comment>
   </data>
   <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
@@ -9237,15 +9237,15 @@
     <comment>machine 97e7a1f2</comment>
   </data>
   <data name="Findings_DatumUnconfirmedMetaFormat" xml:space="preserve">
-    <value>{0:0.0} NM · vztažná hladina hloubek nebo vodního stavu není uvedena</value>
+    <value>{0:0.0} NM · vztažná hladina hloubek nebo výšky hladiny není uvedena</value>
     <comment>machine 7c17a9f1</comment>
   </data>
   <data name="Findings_WaterLevelEnds" xml:space="preserve">
-    <value>Data o vodním stavu končí před připlutím</value>
+    <value>Data o výšce hladiny končí před připlutím</value>
     <comment>machine 549741f6</comment>
   </data>
   <data name="Findings_WaterLevelStartsLate" xml:space="preserve">
-    <value>Data o vodním stavu začínají až po vyplutí</value>
+    <value>Data o výšce hladiny začínají až po vyplutí</value>
     <comment>machine f224b3a3</comment>
   </data>
   <data name="Findings_FromFormat" xml:space="preserve">
@@ -9773,7 +9773,7 @@
     <comment>machine 55fcdd1a</comment>
   </data>
   <data name="Check_ClearNoDraft" xml:space="preserve">
-    <value>Zkontrolována pevnina, vysychající místa, nebezpečí, oblasti a varování</value>
+    <value>Zkontrolována pevnina, vysychající místa, nebezpečí, oblasti a výstrahy</value>
     <comment>machine 684631d1</comment>
   </data>
   <data name="Check_SummaryClearance" xml:space="preserve">
@@ -9785,7 +9785,7 @@
     <comment>machine adc74704</comment>
   </data>
   <data name="Check_SummaryWarnings" xml:space="preserve">
-    <value>Varování</value>
+    <value>Výstrahy</value>
     <comment>machine 0e04cd10</comment>
   </data>
   <data name="Check_SummaryNotChecked" xml:space="preserve">
@@ -9897,7 +9897,7 @@
     <comment>machine fb5b5ad8</comment>
   </data>
   <data name="Findings_FilterWarningsFormat" xml:space="preserve">
-    <value>Varování {0}</value>
+    <value>Výstrahy {0}</value>
     <comment>machine 9140f3ef</comment>
   </data>
   <data name="Findings_FilterEmpty" xml:space="preserve">
@@ -10125,15 +10125,15 @@
     <comment>machine 2a584388</comment>
   </data>
   <data name="NavWarnings_Loading" xml:space="preserve">
-    <value>Načítání varování…</value>
+    <value>Načítání výstrah…</value>
     <comment>machine 72b03132</comment>
   </data>
   <data name="NavWarnings_NoneInForceViewTime" xml:space="preserve">
-    <value>V zobrazeném čase nejsou v platnosti žádná varování.</value>
+    <value>V zobrazeném čase nejsou v platnosti žádné výstrahy.</value>
     <comment>machine 24bc31de</comment>
   </data>
   <data name="NavWarnings_NoneInForceNow" xml:space="preserve">
-    <value>Nyní nejsou v platnosti žádná varování.</value>
+    <value>Nyní nejsou v platnosti žádné výstrahy.</value>
     <comment>machine a62cf1d9</comment>
   </data>
   <data name="NavWarnings_ShowNotInForce_other" xml:space="preserve">
@@ -10153,11 +10153,11 @@
     <comment>machine 961caa12</comment>
   </data>
   <data name="NavWarnings_NoSourcesTitle" xml:space="preserve">
-    <value>Nejsou načtena žádná varování</value>
+    <value>Nejsou načteny žádné výstrahy</value>
     <comment>machine 0ae95e8f</comment>
   </data>
   <data name="NavWarnings_NoSourcesDescription" xml:space="preserve">
-    <value>Otevřete datové sady S-124 nebo v Knihovně přidejte službu SECOM pro příjem varování S-124.</value>
+    <value>Otevřete datové sady S-124 nebo v Knihovně přidejte službu SECOM pro příjem výstrah S-124.</value>
     <comment>machine 6d67ccce</comment>
   </data>
   <data name="NavWarnings_OpenLibrary" xml:space="preserve">
@@ -10165,27 +10165,27 @@
     <comment>machine 11e9037f</comment>
   </data>
   <data name="NavWarnings_EmptyTitle" xml:space="preserve">
-    <value>V těchto datových sadách nejsou žádná varování</value>
+    <value>V těchto datových sadách nejsou žádné výstrahy</value>
     <comment>machine 09e01878</comment>
   </data>
   <data name="NavWarnings_EmptyDescription" xml:space="preserve">
-    <value>Načtené datové sady S-124 neobsahují žádné části varování.</value>
+    <value>Načtené datové sady S-124 neobsahují žádné části výstrah.</value>
     <comment>machine 66a0024c</comment>
   </data>
   <data name="NavWarnings_NoMatches" xml:space="preserve">
-    <value>Hledání neodpovídají žádná varování.</value>
+    <value>Hledání neodpovídají žádné výstrahy.</value>
     <comment>machine bd2a58d9</comment>
   </data>
   <data name="NavWarnings_MapNoteNoLocation" xml:space="preserve">
-    <value>Varování {0} nemá polohu, proto pro ně není nic vykresleno.</value>
+    <value>Výstraha {0} nemá polohu, proto pro ni není nic vykresleno.</value>
     <comment>machine 5dee8ac4</comment>
   </data>
   <data name="NavWarnings_MapNoteNotInForceViewTime" xml:space="preserve">
-    <value>Varování {0} není v zobrazeném čase v platnosti, proto se mapa neposunula.</value>
+    <value>Výstraha {0} není v zobrazeném čase v platnosti, proto se mapa neposunula.</value>
     <comment>machine 1fc89e66</comment>
   </data>
   <data name="NavWarnings_MapNoteNotInForceNow" xml:space="preserve">
-    <value>Varování {0} nyní není v platnosti, proto se mapa neposunula.</value>
+    <value>Výstraha {0} nyní není v platnosti, proto se mapa neposunula.</value>
     <comment>machine b732d552</comment>
   </data>
   <data name="NavWarnings_New" xml:space="preserve">
@@ -10213,11 +10213,11 @@
     <comment>machine 7f11e660</comment>
   </data>
   <data name="Tooltip_NavWarnings_NewOptions" xml:space="preserve">
-    <value>Zvolit, která varování mají označení NOVÉ, nebo nedávná znovu označit jako nová.</value>
+    <value>Zvolit, které výstrahy mají označení NOVÉ, nebo nedávná znovu označit jako nové.</value>
     <comment>machine 58d7ded9</comment>
   </data>
   <data name="NavWarnings_NewOptionsTitle" xml:space="preserve">
-    <value>Zobrazovat NOVÉ jen u varování</value>
+    <value>Zobrazovat NOVÉ jen u výstrah</value>
     <comment>machine cc3eb99f</comment>
   </data>
   <data name="Label_NavWarnings_NewWithinHours" xml:space="preserve">
@@ -10245,7 +10245,7 @@
     <comment>machine 552ad35e</comment>
   </data>
   <data name="NavWarnings_NewOptionsNote" xml:space="preserve">
-    <value>Bez filtru má varování označení NOVÉ 24 hodin po přijetí, nebo dokud je neotevřete.</value>
+    <value>Bez filtru má výstraha označení NOVÉ 24 hodin po přijetí, nebo dokud ji neotevřete.</value>
     <comment>machine 831aab8e</comment>
   </data>
   <data name="NavWarnings_MarkSinceTitle" xml:space="preserve">
@@ -10265,7 +10265,7 @@
     <comment>machine cb13e712</comment>
   </data>
   <data name="Tooltip_NavWarnings_MarkNew" xml:space="preserve">
-    <value>Znovu zobrazit NOVÉ u všech varování přijatých od této doby, a to na dalších 24 hodin nebo do otevření.</value>
+    <value>Znovu zobrazit NOVÉ u všech výstrah přijatých od této doby, a to na dalších 24 hodin nebo do otevření.</value>
     <comment>machine 3df3b6d4</comment>
   </data>
   <data name="NavWarnings_Marked_other" xml:space="preserve">
@@ -10285,7 +10285,7 @@
     <comment>machine 0e916101</comment>
   </data>
   <data name="Tooltip_NavWarnings_Refresh" xml:space="preserve">
-    <value>Vyžádat aktualizace od služeb SECOM a datových kanálů, které tato varování dodaly</value>
+    <value>Vyžádat aktualizace od služeb SECOM a datových kanálů, které tyto výstrahy dodaly</value>
     <comment>machine 4396342f</comment>
   </data>
   <data name="Label_NavWarnings_Retry" xml:space="preserve">
@@ -10305,11 +10305,11 @@
     <comment>machine e18d8829</comment>
   </data>
   <data name="NavWarnings_StaleFormat" xml:space="preserve">
-    <value>{0} neodpovídá od {1}. Zobrazují se varování přijatá v té době.</value>
+    <value>{0} neodpovídá od {1}. Zobrazují se výstrahy přijaté v té době.</value>
     <comment>machine 0ee17604</comment>
   </data>
   <data name="NavWarnings_StaleNoTimeFormat" xml:space="preserve">
-    <value>{0} neodpovídá. Zobrazují se dříve přijatá varování.</value>
+    <value>{0} neodpovídá. Zobrazují se dříve přijaté výstrahy.</value>
     <comment>machine bd77a8f9</comment>
   </data>
   <data name="Received_NotARoute" xml:space="preserve">
@@ -11249,7 +11249,7 @@
     <comment>machine 179aaf54</comment>
   </data>
   <data name="Tooltip_WarningRouteFinding" xml:space="preserve">
-    <value>Zobrazit zjištění k tomuto varování v seznamu Zjištění u zkontrolované trasy</value>
+    <value>Zobrazit zjištění k této výstraze v seznamu Zjištění u zkontrolované trasy</value>
     <comment>machine 5ada5f0a</comment>
   </data>
   <data name="Library_StaleRun_other" xml:space="preserve">
@@ -11365,7 +11365,7 @@
     <comment>machine cf2e481b</comment>
   </data>
   <data name="DisplayCombination_Pilotage_Description" xml:space="preserve">
-    <value>Přidá stanice výšky hladiny, proudy, varování a plavební znaky.</value>
+    <value>Přidá stanice výšky hladiny, proudy, výstrahy a plavební znaky.</value>
     <comment>machine 77b601e4</comment>
   </data>
   <data name="DisplayCombination_PassagePlanning" xml:space="preserve">
@@ -11897,15 +11897,15 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>Poloměry pro tuto a vyšší rychlost větru: „Nutno prověřit“. Poloměry pro slabší vítr a kužel nejistoty: „Ke kontrole“.</value>
+    <value>Poloměry pro tuto a vyšší rychlost větru: „Nutno prověřit“. Poloměry pro slabší vítr a kužel nejistoty: „Zkontrolovat“.</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
-    <value>{0} (uvnitř): Nutno prověřit. {1}: Ke kontrole.</value>
+    <value>{0} (uvnitř): Nutno prověřit. {1}: Zkontrolovat.</value>
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
-    <value>Všechny poloměry i kužel nejistoty: Ke kontrole.</value>
+    <value>Všechny poloměry i kužel nejistoty: Zkontrolovat.</value>
     <comment>machine f004540f</comment>
   </data>
   <data name="Settings_CycloneOneRadiusFormat" xml:space="preserve">
@@ -19312,23 +19312,23 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 7ef8c8f9</comment>
   </data>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
-    <value>Na části linie není uvedena hloubka. Úsek tam končí.</value>
+    <value>Na části čáry není uvedena hloubka. Úsek tam končí.</value>
     <comment>machine d236c70a</comment>
   </data>
   <data name="CrossSection_NoteNotRead_other" xml:space="preserve">
-    <value>Nepodařilo se přečíst {0} datových sad na linii, řez je proto nezobrazuje.</value>
+    <value>Nepodařilo se přečíst {0} datových sad na čáře, řez je proto nezobrazuje.</value>
     <comment>machine 8513492d</comment>
   </data>
   <data name="CrossSection_NoteNotRead_one" xml:space="preserve">
-    <value>Nepodařilo se přečíst {0} datovou sadu na linii, řez ji proto nezobrazuje.</value>
+    <value>Nepodařilo se přečíst {0} datovou sadu na čáře, řez ji proto nezobrazuje.</value>
     <comment>machine 4a5a8b7b</comment>
   </data>
   <data name="CrossSection_NoteNotRead_few" xml:space="preserve">
-    <value>Nepodařilo se přečíst {0} datové sady na linii, řez je proto nezobrazuje.</value>
+    <value>Nepodařilo se přečíst {0} datové sady na čáře, řez je proto nezobrazuje.</value>
     <comment>machine 8513492d</comment>
   </data>
   <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
-    <value>Podél linie není žádná hloubka podle mapy. Načtěte datovou sadu S-102 nebo S-101, která linii pokrývá.</value>
+    <value>Podél čáry není žádná hloubka podle mapy. Načtěte datovou sadu S-102 nebo S-101, která čáru pokrývá.</value>
     <comment>machine a586f985</comment>
   </data>
   <data name="CrossSection_NoteLevelDatum" xml:space="preserve">
@@ -19344,11 +19344,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 32bdc1e8</comment>
   </data>
   <data name="CrossSection_NoteLevelPart" xml:space="preserve">
-    <value>Na části linie není výška hladiny · hloubky jsou tam vztaženy k nule mapy</value>
+    <value>Na části čáry není výška hladiny · hloubky jsou tam vztaženy k nule mapy</value>
     <comment>machine 2af587aa</comment>
   </data>
   <data name="CrossSection_NoteLevelPartDatum" xml:space="preserve">
-    <value>S-104 má na části linie jinou vztažnou hladinu · výška hladiny tam není započtena</value>
+    <value>S-104 má na části čáry jinou vztažnou hladinu · výška hladiny tam není započtena</value>
     <comment>machine b8c85640</comment>
   </data>
   <data name="CrossSection_NoteDatumUnconfirmed" xml:space="preserve">
@@ -19492,11 +19492,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine cfee2b08</comment>
   </data>
   <data name="Tooltip_CrossSectionNextWidth" xml:space="preserve">
-    <value>Přejít na další čas, kdy je linie alespoň takto široká</value>
+    <value>Přejít na další čas, kdy je čára alespoň takto široká</value>
     <comment>machine 8ad07b5e</comment>
   </data>
   <data name="Tooltip_CrossSectionNeededWidth" xml:space="preserve">
-    <value>Nepovinné: vypsat časy, kdy je linie alespoň takto široká</value>
+    <value>Nepovinné: vypsat časy, kdy je čára alespoň takto široká</value>
     <comment>machine 60f59ee6</comment>
   </data>
   <data name="CrossSection_ChartStillShowsFormat" xml:space="preserve">
@@ -20936,15 +20936,15 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 907683ec</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_other" xml:space="preserve">
-    <value>{0} nových varování S-124</value>
+    <value>{0} nových výstrah S-124</value>
     <comment>machine 18cda9b4</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_one" xml:space="preserve">
-    <value>{0} nové varování S-124</value>
+    <value>{0} nová výstraha S-124</value>
     <comment>machine bbd1632b</comment>
   </data>
   <data name="Voyage_Risk_NewWarnings_few" xml:space="preserve">
-    <value>{0} nová varování S-124</value>
+    <value>{0} nové výstrahy S-124</value>
     <comment>machine 18cda9b4</comment>
   </data>
   <data name="Voyage_Risk_NewFormat" xml:space="preserve">
@@ -21588,7 +21588,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 0189d874</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskAdded_Help" xml:space="preserve">
-    <value>Zobrazit výstražné hlášení, když se na přiřazené trase před přídí objeví nová varování nebo nebezpečí.</value>
+    <value>Zobrazit výstražné hlášení, když se na přiřazené trase před přídí objeví nové výstrahy nebo nebezpečí.</value>
     <comment>machine 5224cbb5</comment>
   </data>
   <data name="Settings_FleetAlerts_VoyageRiskWorsened" xml:space="preserve">

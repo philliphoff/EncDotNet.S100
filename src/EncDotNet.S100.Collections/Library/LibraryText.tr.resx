@@ -1077,7 +1077,7 @@
     <comment>machine d936d8f8</comment>
   </data>
   <data name="Aml_ProtectiveMarking" xml:space="preserve">
-    <value>Koruyucu işaret</value>
+    <value>Gizlilik derecesi</value>
     <comment>machine 37ab6f81</comment>
   </data>
   <data name="Aml_MarkingPill" xml:space="preserve">

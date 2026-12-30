@@ -1077,7 +1077,7 @@
     <comment>machine d936d8f8</comment>
   </data>
   <data name="Aml_ProtectiveMarking" xml:space="preserve">
-    <value>Προστατευτική σήμανση</value>
+    <value>Σήμανση διαβάθμισης</value>
     <comment>machine 37ab6f81</comment>
   </data>
   <data name="Aml_MarkingPill" xml:space="preserve">
@@ -1157,7 +1157,7 @@
     <comment>machine 7e8cd205</comment>
   </data>
   <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
-    <value>Διαβάθμιση ασφαλείας</value>
+    <value>Σήμανση διαβάθμισης</value>
     <comment>machine 37ab6f81</comment>
   </data>
   <data name="Library_Property_amlMarkingSource" xml:space="preserve">

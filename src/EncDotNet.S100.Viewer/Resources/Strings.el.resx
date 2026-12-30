@@ -2589,7 +2589,7 @@
     <comment>machine db01d569</comment>
   </data>
   <data name="Status_DepthBasisPopup_ChartedBasis" xml:space="preserve">
-    <value>Βάθη χάρτη, ως προς το παρακάτω κατακόρυφο σύστημα αναφοράς. Η ισοβαθής ασφαλείας και η χρωματική διαβάθμιση βαθών χρησιμοποιούν αυτές τις τιμές.</value>
+    <value>Βάθη χάρτη, ως προς το παρακάτω κατακόρυφο σύστημα αναφοράς. Η ισοβαθής ασφαλείας και η σκίαση βαθών χρησιμοποιούν αυτές τις τιμές.</value>
     <comment>machine e3a9e273</comment>
   </data>
   <data name="Status_DepthBasisPopup_DatumLabel" xml:space="preserve">
@@ -5017,7 +5017,7 @@
     <comment>machine 43a5ed6b</comment>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Παρακολούθηση της ενεργής διαδρομής με βάση το ίχνος.</value>
+    <value>Πλεύση κατά την ενεργή διαδρομή με «Ίχνος».</value>
     <comment>machine a66076e8</comment>
   </data>
   <data name="Menu_About" xml:space="preserve">
@@ -8592,7 +8592,7 @@
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
-    <value>ΕΛΕΓΞΤΕ</value>
+    <value>ΠΡΟΣ ΕΛΕΓΧΟ</value>
     <comment>machine 2c12824b</comment>
   </data>
   <data name="Findings_GroupInfo" xml:space="preserve">
@@ -8692,11 +8692,11 @@
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
-    <value>μικρότερο από ύψος πλοίου από την ίσαλο + διάκενο ({0})</value>
+    <value>μικρότερο από ύψος πλοίου από την ίσαλο + περιθώριο ύψους ({0})</value>
     <comment>machine 1b30e1d3</comment>
   </data>
   <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
-    <value>επαρκεί για ύψος πλοίου από την ίσαλο + διάκενο ({0}) μόνο με αυτή τη στάθμη νερού</value>
+    <value>επαρκεί για ύψος πλοίου από την ίσαλο + περιθώριο ύψους ({0}) μόνο με αυτή τη στάθμη νερού</value>
     <comment>machine 4f5fd922</comment>
   </data>
   <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
@@ -10908,7 +10908,7 @@
     <comment>machine 4d93c348</comment>
   </data>
   <data name="DisplayCombination_ChartedBathymetry_Description" xml:space="preserve">
-    <value>Προσθέτει βαθυμετρία υψηλής ανάλυσης· όπου υπάρχει κάλυψη, αντικαθιστά τη χρωματική σκίαση βαθών του ναυτικού χάρτη.</value>
+    <value>Προσθέτει βαθυμετρία υψηλής ανάλυσης· όπου υπάρχει κάλυψη, αντικαθιστά τη σκίαση βαθών του ναυτικού χάρτη.</value>
     <comment>machine e0eeddab</comment>
   </data>
   <data name="DisplayCombination_Pilotage" xml:space="preserve">
@@ -11436,15 +11436,15 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>Οι ακτίνες για αυτή την ένταση ανέμου ή ισχυρότερη έχουν επίπεδο «Απαιτείται εξέταση». Οι ακτίνες για ασθενέστερο άνεμο και ο κώνος πρόγνωσης έχουν επίπεδο «Έλεγχος».</value>
+    <value>Οι ακτίνες για αυτή την ένταση ανέμου ή ισχυρότερη έχουν επίπεδο «Απαιτείται εξέταση». Οι ακτίνες για ασθενέστερο άνεμο και ο κώνος πρόγνωσης έχουν επίπεδο «Προς έλεγχο».</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
-    <value>Εντός ({0}): Απαιτείται εξέταση. {1}: Έλεγχος.</value>
+    <value>Εντός ({0}): Απαιτείται εξέταση. {1}: Προς έλεγχο.</value>
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
-    <value>Όλες οι ακτίνες και ο κώνος πρόγνωσης: Έλεγχος.</value>
+    <value>Όλες οι ακτίνες και ο κώνος πρόγνωσης: Προς έλεγχο.</value>
     <comment>machine f004540f</comment>
   </data>
   <data name="Settings_CycloneOneRadiusFormat" xml:space="preserve">
@@ -16988,7 +16988,7 @@ COG {2:000.0}°T · SOG {3:0.0} kn · {4}
     <comment>machine e0133437</comment>
   </data>
   <data name="PositionInputs_AddRemote" xml:space="preserve">
-    <value>Προσθήκη απομακρυσμένου διακομιστή</value>
+    <value>Προσθήκη απομακρυσμένου τελικού σημείου</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="PositionInputs_FindAddins" xml:space="preserve">
@@ -19491,7 +19491,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 439f063d</comment>
   </data>
   <data name="SonarInputs_AddRemote" xml:space="preserve">
-    <value>Προσθήκη απομακρυσμένου τερματικού σημείου</value>
+    <value>Προσθήκη απομακρυσμένου τελικού σημείου</value>
     <comment>machine cf3647b2</comment>
   </data>
   <data name="Tooltip_SonarInputs_AddRemote" xml:space="preserve">

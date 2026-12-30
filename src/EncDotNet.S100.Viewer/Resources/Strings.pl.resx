@@ -9009,11 +9009,11 @@
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
-    <value>mniej niż wysokość nawodna + odstęp ({0})</value>
+    <value>mniej niż wysokość nawodna + zapas wysokości ({0})</value>
     <comment>machine 1b30e1d3</comment>
   </data>
   <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
-    <value>wystarcza na wysokość nawodną + odstęp ({0}) tylko przy tym poziomie wody</value>
+    <value>wystarcza na wysokość nawodną + zapas wysokości ({0}) tylko przy tym poziomie wody</value>
     <comment>machine 4f5fd922</comment>
   </data>
   <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
@@ -11877,7 +11877,7 @@
     <comment>machine d2a8fac9</comment>
   </data>
   <data name="Settings_CycloneMustReviewInside" xml:space="preserve">
-    <value>„Wymaga przeglądu” w obrębie</value>
+    <value>„Koniecznie sprawdź” w obrębie</value>
     <comment>machine 433c6e18</comment>
   </data>
   <data name="Settings_CycloneRadiusFormat" xml:space="preserve">
@@ -11897,15 +11897,15 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>Promienie dla wiatru o tej lub większej prędkości: „Wymaga przeglądu”. Promienie dla słabszego wiatru i stożek prognozy: „Do sprawdzenia”.</value>
+    <value>Promienie dla wiatru o tej lub większej prędkości: „Koniecznie sprawdź”. Promienie dla słabszego wiatru i stożek prognozy: „Sprawdź”.</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
-    <value>Wewnątrz ({0}): Wymaga przeglądu. {1}: Do sprawdzenia.</value>
+    <value>Wewnątrz ({0}): Koniecznie sprawdź. {1}: Sprawdź.</value>
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
-    <value>Wszystkie promienie i stożek prognozy: Do sprawdzenia.</value>
+    <value>Wszystkie promienie i stożek prognozy: Sprawdź.</value>
     <comment>machine f004540f</comment>
   </data>
   <data name="Settings_CycloneOneRadiusFormat" xml:space="preserve">
@@ -11929,23 +11929,23 @@
     <comment>machine 3dee797f</comment>
   </data>
   <data name="Check_CycloneSettingsFormat" xml:space="preserve">
-    <value>Promień {0} kt i stożek prognozy · Wymaga przeglądu: wewnątrz promienia {1} kt</value>
+    <value>Promień {0} kt i stożek prognozy · Koniecznie sprawdź: wewnątrz promienia {1} kt</value>
     <comment>machine a852a76d</comment>
   </data>
   <data name="Check_CycloneSettingsNeverFormat" xml:space="preserve">
-    <value>Promień {0} kt i stożek prognozy · Wymaga przeglądu: nigdy</value>
+    <value>Promień {0} kt i stożek prognozy · Koniecznie sprawdź: nigdy</value>
     <comment>machine 3c2bc363</comment>
   </data>
   <data name="Check_SummaryWeatherMustReview_many" xml:space="preserve">
-    <value>{0} wymaga przeglądu</value>
+    <value>{0} do koniecznego sprawdzenia</value>
     <comment>machine 66f3a13a</comment>
   </data>
   <data name="Check_SummaryWeatherMustReview_one" xml:space="preserve">
-    <value>{0} wymaga przeglądu</value>
+    <value>{0} do koniecznego sprawdzenia</value>
     <comment>machine 66f3a13a</comment>
   </data>
   <data name="Check_SummaryWeatherMustReview_few" xml:space="preserve">
-    <value>{0} wymagają przeglądu</value>
+    <value>{0} do koniecznego sprawdzenia</value>
     <comment>machine 66f3a13a</comment>
   </data>
   <data name="Check_SummaryWeatherToCheck_many" xml:space="preserve">

@@ -41,7 +41,7 @@
     <comment>machine 2981b9ff</comment>
   </data>
   <data name="LayerStack_EmptyDescription" xml:space="preserve">
-    <value>Avaa tietoaineisto, niin sen kerrokset näkyvät tässä.</value>
+    <value>Avaa tietoaineisto, niin sen tasot näkyvät tässä.</value>
     <comment>machine 3e1c0596</comment>
   </data>
   <data name="LayerStack_ActiveTooltip" xml:space="preserve">
@@ -53,7 +53,7 @@
     <comment>machine 9e9d0847</comment>
   </data>
   <data name="LayerStack_VisibilityVsActive_HelpText" xml:space="preserve">
-    <value>Aktiivinen määrää, onko tietoaineisto mukana S-98-säännöissä ja poiminnassa. Näkyvyys (Tietoaineistot-paneelissa) vain piilottaa piirretyt kerrokset.</value>
+    <value>Aktiivinen määrää, onko tietoaineisto mukana S-98-säännöissä ja poiminnassa. Näkyvyys (Tietoaineistot-paneelissa) vain piilottaa piirretyt tasot.</value>
     <comment>machine 9a4e7a9a</comment>
   </data>
   <data name="LayerStack_ChildCountFormat" xml:space="preserve">
@@ -65,7 +65,7 @@
     <comment>machine 7482e374</comment>
   </data>
   <data name="LayerStack_LegendLinkNameFormat" xml:space="preserve">
-    <value>Näytä kerroksen {0} selite</value>
+    <value>Näytä tason {0} selite</value>
     <comment>machine 209aab72</comment>
   </data>
   <data name="LayerStack_PriorityFormat" xml:space="preserve">
@@ -1901,7 +1901,7 @@
     <comment>machine d210bddc</comment>
   </data>
   <data name="Tooltip_TileBudgetMb" xml:space="preserve">
-    <value>Keskusmuistissa säilytettävien purettujen karttaruutupikselien enimmäismäärä megatavuina. Kaikki kerrokset jakavat tilan. Kun se on täynnä, poistetaan ensin karttaruudut, joiden piirtämisestä on kulunut eniten aikaa. Tulee voimaan heti.</value>
+    <value>Keskusmuistissa säilytettävien purettujen karttaruutupikselien enimmäismäärä megatavuina. Kaikki tasot jakavat tilan. Kun se on täynnä, poistetaan ensin karttaruudut, joiden piirtämisestä on kulunut eniten aikaa. Tulee voimaan heti.</value>
     <comment>machine c1b5f564</comment>
   </data>
   <data name="Settings_TileDiskCacheEnabled" xml:space="preserve">
@@ -1917,7 +1917,7 @@
     <comment>machine 0e651efa</comment>
   </data>
   <data name="Tooltip_TileDiskMb" xml:space="preserve">
-    <value>Levyllä olevan käyttövalmiiden karttaruutujen välimuistin enimmäiskoko megatavuina. Tila on yhteinen kaikille kerroksille ja istunnoille. Otetaan käyttöön käynnistyksessä – ota muutos käyttöön käynnistämällä ohjelma uudelleen.</value>
+    <value>Levyllä olevan käyttövalmiiden karttaruutujen välimuistin enimmäiskoko megatavuina. Tila on yhteinen kaikille tasoille ja istunnoille. Otetaan käyttöön käynnistyksessä – ota muutos käyttöön käynnistämällä ohjelma uudelleen.</value>
     <comment>machine 4cfe250d</comment>
   </data>
   <data name="Settings_TileGpuResidencyEnabled" xml:space="preserve">
@@ -2589,7 +2589,7 @@
     <comment>machine db01d569</comment>
   </data>
   <data name="Status_DepthBasisPopup_ChartedBasis" xml:space="preserve">
-    <value>Kartan mukaiset syvyydet alla olevasta korkeuden vertaustasosta mitattuna. Turvakäyrä ja syvyysvärjäys käyttävät näitä arvoja.</value>
+    <value>Kartan mukaiset syvyydet alla olevasta korkeuden vertaustasosta mitattuna. Turvakäyrä ja syvyysväritys käyttävät näitä arvoja.</value>
     <comment>machine e3a9e273</comment>
   </data>
   <data name="Status_DepthBasisPopup_DatumLabel" xml:space="preserve">
@@ -5017,7 +5017,7 @@
     <comment>machine 43a5ed6b</comment>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Seuraa aktiivista reittiä rataohjauksella.</value>
+    <value>Seuraa aktiivista reittiä Reitti-valinnalla.</value>
     <comment>machine a66076e8</comment>
   </data>
   <data name="Menu_About" xml:space="preserve">
@@ -8588,7 +8588,7 @@
     <comment>machine 56dc0736</comment>
   </data>
   <data name="Findings_GroupMustReview" xml:space="preserve">
-    <value>EHDOTTOMASTI TARKASTETTAVA</value>
+    <value>VAATII TARKASTUKSEN</value>
     <comment>machine c8671d7f</comment>
   </data>
   <data name="Findings_GroupCheck" xml:space="preserve">
@@ -8692,11 +8692,11 @@
     <comment>machine f7086ab6</comment>
   </data>
   <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
-    <value>pienempi kuin korkeus vesilinjasta + väli {0}</value>
+    <value>pienempi kuin korkeus vesilinjasta + alikulkuvara {0}</value>
     <comment>machine 1b30e1d3</comment>
   </data>
   <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
-    <value>riittää vain tällä vedenkorkeudella: korkeus vesilinjasta + väli {0}</value>
+    <value>riittää vain tällä vedenkorkeudella: korkeus vesilinjasta + alikulkuvara {0}</value>
     <comment>machine 4f5fd922</comment>
   </data>
   <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
@@ -9080,7 +9080,7 @@
     <comment>machine a628d0e4</comment>
   </data>
   <data name="Map_LegendMustReview" xml:space="preserve">
-    <value>Pakko tarkistaa</value>
+    <value>Vaatii tarkastuksen</value>
     <comment>machine 3afc1bc9</comment>
   </data>
   <data name="Map_LegendCheck" xml:space="preserve">
@@ -11416,7 +11416,7 @@
     <comment>machine d2a8fac9</comment>
   </data>
   <data name="Settings_CycloneMustReviewInside" xml:space="preserve">
-    <value>Käytävä läpi säteen sisällä</value>
+    <value>Vaatii tarkastuksen säteen sisällä</value>
     <comment>machine 433c6e18</comment>
   </data>
   <data name="Settings_CycloneRadiusFormat" xml:space="preserve">
@@ -11436,11 +11436,11 @@
     <comment>machine 9f1a8ca6</comment>
   </data>
   <data name="Tooltip_CycloneMustReviewInside" xml:space="preserve">
-    <value>Tämä säde ja voimakkaamman tuulen säteet saavat tason ”Käytävä läpi”. Heikomman tuulen säteet ja ennustekartio saavat tason ”Tarkista”.</value>
+    <value>Tämä säde ja voimakkaamman tuulen säteet saavat tason ”Vaatii tarkastuksen”. Heikomman tuulen säteet ja ennustekartio saavat tason ”Tarkista”.</value>
     <comment>machine 09412bbb</comment>
   </data>
   <data name="Settings_CycloneMappingFormat" xml:space="preserve">
-    <value>Sisäpuolella ({0}): Käytävä läpi. {1}: Tarkista.</value>
+    <value>Sisäpuolella ({0}): Vaatii tarkastuksen. {1}: Tarkista.</value>
     <comment>machine c35c24b2</comment>
   </data>
   <data name="Settings_CycloneMappingNever" xml:space="preserve">
@@ -18591,19 +18591,19 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 7ef8c8f9</comment>
   </data>
   <data name="CrossSection_NoteNoDepth" xml:space="preserve">
-    <value>Osalla linjasta ei ole syvyystietoa. Riittävän syvä osuus päättyy siihen.</value>
+    <value>Osalla viivasta ei ole syvyystietoa. Riittävän syvä osuus päättyy siihen.</value>
     <comment>machine d236c70a</comment>
   </data>
   <data name="CrossSection_NoteNotRead_other" xml:space="preserve">
-    <value>{0} tietoaineistoa linjalla jäi lukematta, joten ne eivät näy leikkauksessa.</value>
+    <value>{0} tietoaineistoa viivalla jäi lukematta, joten ne eivät näy leikkauksessa.</value>
     <comment>machine 8513492d</comment>
   </data>
   <data name="CrossSection_NoteNotRead_one" xml:space="preserve">
-    <value>{0} tietoaineisto linjalla jäi lukematta, joten se ei näy leikkauksessa.</value>
+    <value>{0} tietoaineisto viivalla jäi lukematta, joten se ei näy leikkauksessa.</value>
     <comment>machine 4a5a8b7b</comment>
   </data>
   <data name="CrossSection_NoteNoDepthAtAll" xml:space="preserve">
-    <value>Linjalla ei ole kartan mukaista syvyyttä. Lataa linjan kattava S-102- tai S-101-tietoaineisto.</value>
+    <value>Viivalla ei ole kartan mukaista syvyyttä. Lataa viivan kattava S-102- tai S-101-tietoaineisto.</value>
     <comment>machine a586f985</comment>
   </data>
   <data name="CrossSection_NoteLevelDatum" xml:space="preserve">
@@ -18619,11 +18619,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 32bdc1e8</comment>
   </data>
   <data name="CrossSection_NoteLevelPart" xml:space="preserve">
-    <value>Osalla linjasta ei vedenkorkeustietoa · siellä syvyydet kartan vertaustasosta</value>
+    <value>Osalla viivasta ei vedenkorkeustietoa · siellä syvyydet kartan vertaustasosta</value>
     <comment>machine 2af587aa</comment>
   </data>
   <data name="CrossSection_NoteLevelPartDatum" xml:space="preserve">
-    <value>Osalla linjasta S-104:llä eri vertaustaso · vedenkorkeutta ei huomioitu siellä</value>
+    <value>Osalla viivasta S-104:llä eri vertaustaso · vedenkorkeutta ei huomioitu siellä</value>
     <comment>machine b8c85640</comment>
   </data>
   <data name="CrossSection_NoteDatumUnconfirmed" xml:space="preserve">
@@ -18767,11 +18767,11 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine cfee2b08</comment>
   </data>
   <data name="Tooltip_CrossSectionNextWidth" xml:space="preserve">
-    <value>Siirry seuraavaan aikaan, jolloin linja on vähintään näin leveä</value>
+    <value>Siirry seuraavaan aikaan, jolloin viiva on vähintään näin leveä</value>
     <comment>machine 8ad07b5e</comment>
   </data>
   <data name="Tooltip_CrossSectionNeededWidth" xml:space="preserve">
-    <value>Valinnainen: luettele ajat, jolloin linja on vähintään näin leveä</value>
+    <value>Valinnainen: luettele ajat, jolloin viiva on vähintään näin leveä</value>
     <comment>machine 60f59ee6</comment>
   </data>
   <data name="CrossSection_ChartStillShowsFormat" xml:space="preserve">
