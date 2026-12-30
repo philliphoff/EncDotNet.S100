@@ -1,6 +1,6 @@
 # Route providers and route map visibility
 
-Status: implemented. Mockups in [route-providers-mock.html](route-providers-mock.html).
+Status: implemented. Mockups in `route-providers-mock.html`.
 
 Builds on [Add-ins](../addins.md), [Add-in protocol](../addin-protocol.md),
 [AIS tracking and add-ins](ais-tracking-and-addins.md), and
@@ -128,7 +128,7 @@ top of display mode:
 - **MCP tools:** `list_routes` includes `isPinnedOnMap` and `source` metadata;
   a new `set_route_pinned` (or `set_route_visibility`) tool toggles pinning.
 
-See Frame 1 of [route-providers-mock.html](route-providers-mock.html).
+See Frame 1 of `route-providers-mock.html`.
 
 ---
 
@@ -387,7 +387,7 @@ Mirrors the Fleet add-in stack one-for-one:
 
 ### Generalizing `RouteSource`
 
-Today [RouteSource.cs](../../src/EncDotNet.S100.Viewer/Routing/RouteSource.cs)
+Today `src/EncDotNet.S100.Viewer/Routing/RouteSource.cs`
 represents only file-backed received routes. Generalize it with an explicit
 origin kind so both file-backed and provider-backed read-only routes share one
 code path:
@@ -480,7 +480,7 @@ Mirrors `FleetSyncService` (`Services/DynamicSources/Ais/FleetSyncService.cs`):
 ## P4. Viewer UX
 
 Mockups for all five surfaces live in
-[route-providers-mock.html](route-providers-mock.html).
+`route-providers-mock.html`.
 
 ### Routes panel
 
@@ -533,7 +533,7 @@ Mockups for all five surfaces live in
 
 ### Route sources dialog
 
-Mirrors [FleetSourcesDialogView.axaml](../../src/EncDotNet.S100.Viewer/Views/FleetSourcesDialogView.axaml):
+Mirrors `src/EncDotNet.S100.Viewer/Views/FleetSourcesDialogView.axaml`:
 
 - Top toolbar: **Add add-in…**, **Add remote endpoint…**, **Find add-ins**,
   **Open folder**.
