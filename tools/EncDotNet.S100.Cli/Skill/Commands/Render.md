@@ -37,3 +37,7 @@ chart's own major.minor when bundled) or a bundled version such as `2.0.0`
 (drawn as-is). When it isn't `latest`, a `Drawn with S-101 <edition> (...)`
 line reports the choice. A version that isn't bundled fails validation with
 the bundled versions listed, newest first.
+
+`--chart-theme` selects the visual portrayal theme for S-101 and S-57 charts:
+`ecdis` (default) or `paper` (IHO S-4 / INT 1 paper-chart overlay layered over
+the active S-101 portrayal catalogue without modifying bundled assets).

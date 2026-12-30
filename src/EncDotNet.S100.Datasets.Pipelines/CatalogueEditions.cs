@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
@@ -41,6 +43,9 @@ public sealed class CatalogueEditions
     private readonly ConcurrentDictionary<string, CatalogueEditionPolicy> _policies = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (bool Feature, bool Portrayal)> _overrides = new(StringComparer.Ordinal);
     private readonly IReadOnlyDictionary<string, IReadOnlyList<SpecVersion>> _editions;
+    private readonly IReadOnlyList<CatalogueEditionBundle> _olderPortrayalBundles;
+    private readonly PortrayalCatalogueManager _portrayals;
+    private ChartTheme _chartTheme = ChartTheme.Ecdis;
 
     /// <summary>
     /// Creates the service and registers every bundled edition but the latest
@@ -76,6 +81,7 @@ public sealed class CatalogueEditions
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(portrayals);
         ArgumentNullException.ThrowIfNull(editions);
+        _portrayals = portrayals;
 
         var byProduct = new Dictionary<string, List<CatalogueEditionBundle>>(StringComparer.Ordinal);
         foreach (var edition in editions)
@@ -89,6 +95,7 @@ public sealed class CatalogueEditions
             list.Add(edition);
         }
 
+        var olderPortrayals = new List<CatalogueEditionBundle>();
         foreach (var (name, list) in byProduct)
         {
             list.Sort((a, b) => a.Version.CompareTo(b.Version));
@@ -98,9 +105,14 @@ public sealed class CatalogueEditions
                 if (edition.FeatureCatalogue is { } fc)
                     features.SetSource(slot, fc());
                 if (edition.PortrayalCatalogue is { } pc)
+                {
                     portrayals.SetSource(slot, pc);
+                    olderPortrayals.Add(edition);
+                }
             }
         }
+
+        _olderPortrayalBundles = olderPortrayals;
 
         _editions = byProduct.ToDictionary(
             kv => kv.Key,
@@ -114,6 +126,35 @@ public sealed class CatalogueEditions
     /// that changed it. Charts of the product should be drawn again.
     /// </summary>
     public event EventHandler<CataloguesChangedEventArgs>? PolicyChanged;
+
+    /// <summary>
+    /// The chart theme currently applied to older bundled portrayal catalogue
+    /// slots managed by this instance.
+    /// </summary>
+    public ChartTheme ChartTheme => _chartTheme;
+
+    /// <summary>
+    /// Applies <paramref name="theme"/> to every older bundled portrayal
+    /// catalogue slot that supports chart themes (currently S-101, e.g. 2.0.0),
+    /// evicting cached providers in the underlying
+    /// <see cref="PortrayalCatalogueManager"/>.
+    /// </summary>
+    /// <param name="theme">The chart theme to apply.</param>
+    public void SetTheme(ChartTheme theme)
+    {
+        if (_chartTheme == theme)
+            return;
+
+        _chartTheme = theme;
+        foreach (var bundle in _olderPortrayalBundles)
+        {
+            if (bundle.PortrayalCatalogue is not { } pc || !ChartThemeOverlay.SupportsTheme(bundle.Product))
+                continue;
+
+            var slot = new SpecRef(SpecName.Normalize(bundle.Product), bundle.Version);
+            _portrayals.SetSource(slot, () => ChartThemeOverlay.Apply(pc(), theme));
+        }
+    }
 
     /// <summary>The policy for <paramref name="product"/>; <see cref="CatalogueEditionPolicy.Latest"/> unless set.</summary>
     /// <param name="product">The product, e.g. <c>"S-101"</c> or <c>"S101"</c>.</param>

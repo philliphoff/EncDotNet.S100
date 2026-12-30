@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" xml:space="preserve" shape-rendering="geometricPrecision" fill-rule="evenodd" width="2.4mm" height="6.8mm" viewBox="-1.2 -6.6 2.4 6.8">
+  <title>LITDEF11</title>
+  <desc>IHO INT 1 solid magenta teardrop light flare</desc>
+  <rect class="symbolBox layout" fill="none" x="-1.0" y="-6.4" height="6.4" width="2.0"/>
+  <rect class="svgBox layout" fill="none" x="-1.0" y="-6.4" height="6.4" width="2.0"/>
+  <path d="M 0,-0.45 C -0.45,-2.3 -1.05,-4.35 -1.0,-5.35 C -0.95,-6.05 -0.52,-6.45 0,-6.45 C 0.52,-6.45 0.95,-6.05 1.0,-5.35 C 1.05,-4.35 0.45,-2.3 0,-0.45 Z" class="fCHMGD" fill-opacity="0.88" />
+  <circle class="pivotPoint layout" fill="none" cx="0" cy="0" r="1"/>
+</svg>

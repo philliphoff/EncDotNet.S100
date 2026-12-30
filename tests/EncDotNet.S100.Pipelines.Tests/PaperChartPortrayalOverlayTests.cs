@@ -1,0 +1,219 @@
+using System.Text;
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Portrayals.Themes;
+using EncDotNet.S100.Specifications;
+
+namespace EncDotNet.S100.Pipelines.Tests;
+
+/// <summary>
+/// Verifies <see cref="PaperChartPortrayalOverlay"/> and <see cref="ChartThemeOverlay"/>
+/// across every bundled S-101 Portrayal Catalogue edition (2.0.0 and 2.1.0), plus
+/// forward-compatibility with synthetic future S-101 additions.
+/// </summary>
+public sealed class PaperChartPortrayalOverlayTests
+{
+    [Theory]
+    [InlineData("ecdis", ChartTheme.Ecdis)]
+    [InlineData("ECDIS", ChartTheme.Ecdis)]
+    [InlineData("paper", ChartTheme.PaperChart)]
+    [InlineData("paper-chart", ChartTheme.PaperChart)]
+    [InlineData("PaperChart", ChartTheme.PaperChart)]
+    public void TryParse_AcceptsKnownTokens(string input, ChartTheme expected)
+    {
+        Assert.True(ChartThemeOverlay.TryParse(input, out var actual));
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("unknown")]
+    public void TryParse_RejectsInvalidTokens(string? input)
+    {
+        Assert.False(ChartThemeOverlay.TryParse(input, out _));
+    }
+
+    [Theory]
+    [InlineData("S-101", true)]
+    [InlineData("S101", true)]
+    [InlineData("s-101", true)]
+    [InlineData("S-102", false)]
+    [InlineData("S-411", false)]
+    public void SupportsTheme_IdentifiesS101(string spec, bool expected)
+    {
+        Assert.Equal(expected, ChartThemeOverlay.SupportsTheme(spec));
+    }
+
+    [Fact]
+    public async Task Overlay_LoadsCleanlyOverEveryBundledS101Edition_WithDistinctContentHash()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var versions = Specification.GetCatalogueVersions("S-101");
+        Assert.NotEmpty(versions);
+
+        foreach (var version in versions)
+        {
+            using var upstreamManager = new PortrayalCatalogueManager();
+            upstreamManager.SetSource("S-101", Specification.CreatePortrayalCatalogueSource("S-101", version));
+
+            using var overlayManager = new PortrayalCatalogueManager();
+            overlayManager.SetSource("S-101", PaperChartPortrayalOverlay.Create(
+                Specification.CreatePortrayalCatalogueSource("S-101", version)));
+
+            var specRef = new SpecRef("S-101", default);
+            var upstreamHash = await upstreamManager.GetCatalogueHashAsync(specRef, ct);
+            var overlayHash = await overlayManager.GetCatalogueHashAsync(specRef, ct);
+
+            Assert.NotNull(upstreamHash);
+            Assert.NotNull(overlayHash);
+            Assert.NotEqual(upstreamHash, overlayHash);
+
+            using var overlay = PaperChartPortrayalOverlay.Create(
+                Specification.CreatePortrayalCatalogueSource("S-101", version));
+            var catalogue = new VectorPortrayalCatalogue(overlayManager.GetProvider("S-101"), "S-101");
+
+            // Day, Dusk and Night palettes must all resolve and stay distinct.
+            await catalogue.SwitchPaletteAsync(PaletteType.Day, ct);
+            var dayWater = catalogue.ActivePalette.Resolve("DEPDW");
+            var dayLand = catalogue.ActivePalette.Resolve("LANDA");
+            Assert.Equal("#FFFFFF", dayWater);
+            Assert.Equal("#F2E8C0", dayLand);
+
+            await catalogue.SwitchPaletteAsync(PaletteType.Dusk, ct);
+            var duskWater = catalogue.ActivePalette.Resolve("DEPDW");
+            Assert.NotEqual(dayWater, duskWater);
+
+            await catalogue.SwitchPaletteAsync(PaletteType.Night, ct);
+            var nightWater = catalogue.ActivePalette.Resolve("DEPDW");
+            Assert.NotEqual(dayWater, nightWater);
+            Assert.NotEqual(duskWater, nightWater);
+
+            // Surgical Lua patches must apply cleanly on every bundled edition.
+            var mainLua = (await overlay.ReadAllBytesAsync("Rules/main.lua", ct)).AsString();
+            Assert.Contains("SimplifiedSymbols = false", mainLua, StringComparison.Ordinal);
+            Assert.Contains("PlainBoundaries = false", mainLua, StringComparison.Ordinal);
+
+            var lightLua = (await overlay.ReadAllBytesAsync("Rules/LightAllAround.lua", ct)).AsString();
+            Assert.Contains("elseif false and majorLight then", lightLua, StringComparison.Ordinal);
+
+            var qualinLua = (await overlay.ReadAllBytesAsync("Rules/QUALIN02.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('solid',0.22,'CSTLN')", qualinLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('solid',0.96,'CHMGF')", qualinLua, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task Overlay_PreservesUnknownFutureColorTokens_AndTransformsSvgs()
+    {
+        const string syntheticColorProfile = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <cp:colorProfile xmlns:cp="http://www.iho.int/S100ColorProfile/5.1">
+              <palette name="Day">
+                <item token="DEPDW"><srgb><red>201</red><green>237</green><blue>255</blue></srgb></item>
+                <item token="FUTURE99"><srgb><red>12</red><green>34</green><blue>56</blue></srgb></item>
+              </palette>
+            </cp:colorProfile>
+            """;
+
+        const string syntheticSoundingSvg = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <svg xmlns="http://www.w3.org/2000/svg" width="2mm" height="3mm" viewBox="0 0 2 3">
+              <path d="M 0,0 L 1,1" class="sl f0 sSNDG2" stroke-width="0.32" />
+            </svg>
+            """;
+
+        const string syntheticBuoySvg = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <svg xmlns="http://www.w3.org/2000/svg" width="4mm" height="4mm" viewBox="0 0 4 4">
+              <path d="M 0,0 L 2,2" class="sl f0 sCHBLK" stroke-width="0.64" />
+            </svg>
+            """;
+
+        using var upstream = new DictionaryAssetSource(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ColorProfiles/colorProfile.xml"] = syntheticColorProfile,
+            ["Symbols/SOUNDS01.svg"] = syntheticSoundingSvg,
+            ["Symbols/NEWBUOY99.svg"] = syntheticBuoySvg,
+            ["Symbols/INFORM01.svg"] = syntheticBuoySvg,
+            ["Symbols/LIGHTS11.svg"] = syntheticBuoySvg,
+            ["Rules/FutureFeature.lua"] = "function FutureFeature() return 1 end",
+        });
+
+        var ct = TestContext.Current.CancellationToken;
+        using var overlay = PaperChartPortrayalOverlay.Create(upstream);
+
+        // Color profile patches known tokens while preserving unknown future tokens verbatim.
+        await using (var cpStream = await overlay.OpenAsync("ColorProfiles/colorProfile.xml", ct))
+        {
+            var palette = ColorProfileReader.Read(cpStream, "Day");
+            Assert.Equal("#FFFFFF", palette.Resolve("DEPDW"));
+            Assert.Equal("#0C2238", palette.Resolve("FUTURE99"));
+        }
+
+        // Soundings get italic skew + refined stroke width.
+        var soundingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDS01.svg", ct)).AsString();
+        Assert.Contains("skewX(-16)", soundingSvg, StringComparison.Ordinal);
+        Assert.DoesNotContain("stroke-width=\"0.32\"", soundingSvg, StringComparison.Ordinal);
+
+        // Unknown future SVGs are inherited with print-weight strokes and no italic skew.
+        var buoySvg = (await overlay.ReadAllBytesAsync("Symbols/NEWBUOY99.svg", ct)).AsString();
+        Assert.DoesNotContain("skewX", buoySvg, StringComparison.Ordinal);
+        Assert.DoesNotContain("stroke-width=\"0.64\"", buoySvg, StringComparison.Ordinal);
+
+        // ECDIS pick-report icon is suppressed.
+        var informSvg = (await overlay.ReadAllBytesAsync("Symbols/INFORM01.svg", ct)).AsString();
+        Assert.DoesNotContain("<path", informSvg, StringComparison.Ordinal);
+
+        // Light flare maps to INT 1 solid-magenta teardrop.
+        var flareSvg = (await overlay.ReadAllBytesAsync("Symbols/LIGHTS11.svg", ct)).AsString();
+        Assert.Contains("fCHMGD", flareSvg, StringComparison.Ordinal);
+
+        // Unknown future feature rules pass through untouched.
+        var futureRule = (await overlay.ReadAllBytesAsync("Rules/FutureFeature.lua", ct)).AsString();
+        Assert.Equal("function FutureFeature() return 1 end", futureRule);
+    }
+
+    [Fact]
+    public async Task CatalogueEditions_SetTheme_UpdatesOlderBundledS101Slots()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var versions = Specification.GetCatalogueVersions("S-101");
+        Assert.SkipUnless(versions.Count > 1, "Requires at least two bundled S-101 editions.");
+
+        var olderVersion = versions[0];
+        var olderSlot = new SpecRef("S-101", olderVersion);
+
+        using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        using var portrayals = new PortrayalCatalogueManager();
+        var editions = new CatalogueEditions(features, portrayals);
+
+        var ecdisHash = await portrayals.GetCatalogueHashAsync(olderSlot, ct);
+        editions.SetTheme(ChartTheme.PaperChart);
+        var paperHash = await portrayals.GetCatalogueHashAsync(olderSlot, ct);
+
+        Assert.NotNull(ecdisHash);
+        Assert.NotNull(paperHash);
+        Assert.NotEqual(ecdisHash, paperHash);
+
+        editions.SetTheme(ChartTheme.Ecdis);
+        var restoredHash = await portrayals.GetCatalogueHashAsync(olderSlot, ct);
+        Assert.Equal(ecdisHash, restoredHash);
+    }
+
+    private sealed class DictionaryAssetSource(IReadOnlyDictionary<string, string> files) : IAssetSource
+    {
+        public Task<Stream> OpenAsync(string relativePath, CancellationToken cancellationToken = default)
+        {
+            if (!files.TryGetValue(relativePath, out var content))
+                throw new FileNotFoundException(relativePath);
+            return Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(content)));
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+}

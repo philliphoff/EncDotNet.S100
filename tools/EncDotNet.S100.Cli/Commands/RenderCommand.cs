@@ -193,6 +193,11 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         [DefaultValue(CatalogueVersionOption.Default)]
         public string CatalogueVersion { get; init; } = CatalogueVersionOption.Default;
 
+        [CommandOption(ChartThemeOption.Template)]
+        [Description(ChartThemeOption.Description)]
+        [DefaultValue(ChartThemeOption.Default)]
+        public string ChartTheme { get; init; } = ChartThemeOption.Default;
+
         [CommandOption("--display-mode <MODE>")]
         [Description("Select the S-411 sea-ice portrayal display mode (S-411 only): ice-concentration (default), ice-sod (stage of development) or ice-navigational (PROVISIONAL preview derived from total concentration — NOT a POLARIS/RIO navigational-risk computation). A single dataset carries the full WMO egg code, so the same data can be shown in any mode. Supplying this option for any other product specification is a validation error.")]
         public string? DisplayMode { get; init; }
@@ -291,6 +296,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
             if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
                 return catalogueVersionError;
+
+            if (ChartThemeOption.Validate(ChartTheme) is { Successful: false } chartThemeError)
+                return chartThemeError;
 
             if (DisplayMode is not null && !TryParseDisplayMode(DisplayMode, out _))
                 return ValidationResult.Error(
@@ -470,7 +478,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         var datasetPath = settings.Input!;
         var outputPath = settings.ResolveOutputPath()!;
         var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
-            LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
+            LuaEngineOption.Resolve(settings.LuaEngine),
+            CatalogueVersionOption.Resolve(settings.CatalogueVersion),
+            ChartThemeOption.Resolve(settings.ChartTheme));
         try
         {
             var spec = DatasetPipelineFactory.DetectProductSpec(datasetPath);
@@ -730,6 +740,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 Width = settings.Width,
                 Height = settings.Height,
                 Palette = palette,
+                ChartTheme = ChartThemeOption.Resolve(settings.ChartTheme),
                 SymbolScale = settings.SymbolScale,
                 TextScale = settings.TextScale,
                 TimeStep = settings.TimeStep,

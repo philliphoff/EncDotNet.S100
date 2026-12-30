@@ -179,7 +179,7 @@
     },
     {
       "reason": "Standards, products and data formats",
-      "words": ["AML", "CAP", "CC BY 4.0", "CCRP", "CLB", "CODSUS", "CSV", "DBT", "DPT", "ECDIS", "ENC", "GML", "GRIB2", "IDO", "IENC", "JSON", "MCP", "MRN", "NetCDF", "NMEA", "PEM", "PKCS", "POLARIS", "RIO", "RTZ", "SECOM", "SIGRID-3", "WGS-84", "XML", "ZIP"]
+      "words": ["AML", "CAP", "CC BY 4.0", "CCRP", "CLB", "CODSUS", "CSV", "DBT", "DPT", "ECDIS", "ENC", "GML", "GRIB2", "IDO", "IENC", "INT 1", "JSON", "MCP", "MRN", "NetCDF", "NMEA", "PEM", "PKCS", "POLARIS", "RIO", "RTZ", "S-4", "SECOM", "SIGRID-3", "WGS-84", "XML", "ZIP"]
     },
     {
       "reason": "Computing abbreviations and settings values",

@@ -382,6 +382,9 @@ public partial class App : Application
         // Created now so it hears every catalogue change.
         _services.GetRequiredService<CatalogueRedrawCoordinator>();
 
+        var catalogueRegistry = _services.GetRequiredService<CatalogueRegistry>();
+        viewerSettings.ChartThemeChanged += theme => catalogueRegistry.SetChartTheme(theme);
+
         viewerSettings.ExaminerSettingsChanged += () =>
         {
             _services.GetService<CataloguesViewModel>()?.RefreshExaminerAvailability();

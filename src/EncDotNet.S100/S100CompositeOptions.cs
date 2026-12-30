@@ -31,6 +31,12 @@ public sealed class S100CompositeOptions
     /// <summary>Colour palette (Day/Dusk/Night). Default <see cref="PaletteType.Day"/>.</summary>
     public PaletteType Palette { get; init; } = PaletteType.Day;
 
+    /// <summary>
+    /// Visual portrayal theme for S-101 and S-57 charts (<see cref="Pipelines.ChartTheme.Ecdis"/>
+    /// or <see cref="Pipelines.ChartTheme.PaperChart"/>). Default <see cref="Pipelines.ChartTheme.Ecdis"/>.
+    /// </summary>
+    public ChartTheme ChartTheme { get; init; } = ChartTheme.Ecdis;
+
     /// <summary>Global symbol scale factor. Default 1.0.</summary>
     public double SymbolScale { get; init; } = 1.0;
 

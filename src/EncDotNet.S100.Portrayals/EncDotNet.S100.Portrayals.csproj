@@ -1,8 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-
   <ItemGroup>
     <ProjectReference Include="..\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Themes\PaperChart\Rules\*.lua" LogicalName="EncDotNet.S100.Portrayals.Themes.PaperChart.Rules.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Themes\PaperChart\Symbols\*.svg" LogicalName="EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

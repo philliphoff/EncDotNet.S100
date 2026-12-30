@@ -1622,6 +1622,14 @@
   <data name="Settings_ColorProfile_Help" xml:space="preserve">
     <value>Controls the Day/Dusk/Night color palette used across all datasets.</value>
   </data>
+  <data name="Settings_ChartTheme" xml:space="preserve">
+    <value>Chart Style</value>
+    <comment>Label in Settings, Appearance: selects between standard ECDIS symbology and traditional IHO S-4 / INT 1 paper-chart symbology for S-101 and S-57 charts.</comment>
+  </data>
+  <data name="Settings_ChartTheme_Help" xml:space="preserve">
+    <value>Selects the visual portrayal style for S-101 and S-57 nautical charts. Paper chart applies an IHO S-4 / INT 1 overlay over the active portrayal catalogue.</value>
+    <comment>Help text in Settings, Appearance for the Chart Style selector.</comment>
+  </data>
   <data name="Settings_ChromeTheme" xml:space="preserve">
     <value>Chrome Theme</value>
     <comment>Label in Settings, Appearance. "Chrome" is the application's own interface (panels, title bar, buttons), not the metal or the browser.</comment>
@@ -2152,6 +2160,16 @@
   <data name="Palette_Night" xml:space="preserve">
     <value>Night</value>
     <comment>Colour scheme of the chart: very dark colours. A noun.</comment>
+  </data>
+
+  <!-- Chart theme display names -->
+  <data name="ChartTheme_Ecdis" xml:space="preserve">
+    <value>ECDIS (S-101)</value>
+    <comment>Chart style option in Settings, Appearance: standard electronic navigational chart symbology (IHO S-101 / ECDIS).</comment>
+  </data>
+  <data name="ChartTheme_PaperChart" xml:space="preserve">
+    <value>Paper chart (INT 1)</value>
+    <comment>Chart style option in Settings, Appearance: traditional nautical paper-chart symbology (IHO S-4 / INT 1).</comment>
   </data>
 
   <!-- Status messages. {0}/{1} placeholders are filled with string.Format. -->

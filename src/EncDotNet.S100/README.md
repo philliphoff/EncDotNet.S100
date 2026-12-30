@@ -82,8 +82,9 @@ byte[] png = await renderer.RenderAsync(dataset, new S100RendererOptions
 });
 ```
 
-`S100RendererOptions` also has `TextScale`, `Background`, `HiddenCategories`,
-`Basemap`, `DisplayModeId` and `EcdisDisplay`.
+`S100RendererOptions` also has `ChartTheme` (`ChartTheme.Ecdis` or
+`ChartTheme.PaperChart` for S-101/S-57), `TextScale`, `Background`,
+`HiddenCategories`, `Basemap`, `DisplayModeId` and `EcdisDisplay`.
 
 ## Open a dataset from a folder, ZIP or exchange set
 
@@ -156,6 +157,9 @@ var layer = new S100Layer
     PortrayalCatalogue = S100PortrayalCatalogue.FromAssetSource(myPortrayalSource),
     FeatureCatalogue = S100FeatureCatalogue.FromStream(myFeatureCatalogueXml),
 };
+
+// Or use the built-in IHO S-4 / INT 1 paper-chart overlay over S-101:
+// PortrayalCatalogue = S100PortrayalCatalogue.PaperChart();
 
 byte[] png = await renderer.RenderAsync(layer);
 ```

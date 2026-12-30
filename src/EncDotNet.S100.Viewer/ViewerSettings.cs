@@ -94,6 +94,13 @@ internal sealed partial class ViewerSettings
     public string ColorProfile { get; set; } = "Day";
 
     /// <summary>
+    /// Selected visual portrayal theme for S-101 and S-57 charts: "Ecdis"
+    /// (standard S-101 ECDIS portrayal) or "PaperChart" (IHO S-4 / INT 1
+    /// paper-chart overlay).
+    /// </summary>
+    public string ChartTheme { get; set; } = "Ecdis";
+
+    /// <summary>
     /// Persisted chrome theme name — one of "Light", "Dark",
     /// "S100Night", "S100Dusk". Independent of <see cref="ColorProfile"/>
     /// (which drives map portrayal colours). Default "Light" so first-launch
