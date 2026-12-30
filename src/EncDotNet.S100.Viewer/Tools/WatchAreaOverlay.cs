@@ -35,10 +35,28 @@ internal sealed record WatchAreaOverlayScene(
     IReadOnlyList<WatchAreaOverlayScene.SceneArea> Areas,
     IReadOnlyList<WatchAreaOverlayScene.SceneAnchor> Anchors,
     WatchAreaOverlayScene.SceneDraft? Draft,
-    SKColor Casing)
+    SKColor Casing,
+    IReadOnlyList<WatchAreaOverlayScene.SceneComplianceZone>? ComplianceZones = null,
+    IReadOnlyList<WatchAreaOverlayScene.SceneComplianceVessel>? ComplianceVessels = null)
 {
     /// <summary>Nothing to draw.</summary>
-    public static WatchAreaOverlayScene Empty { get; } = new([], [], null, SKColors.White);
+    public static WatchAreaOverlayScene Empty { get; } = new([], [], null, SKColors.White, [], []);
+
+    /// <summary>A highlighted compliance zone polygon on the map (#2220).</summary>
+    /// <param name="Surfaces">The zone's charted surfaces (with holes).</param>
+    /// <param name="Colour">Severity colour in the current chart palette.</param>
+    /// <param name="IsSelected">Whether this zone belongs to the selected violation.</param>
+    /// <param name="Label">Optional zone label.</param>
+    internal sealed record SceneComplianceZone(
+        IReadOnlyList<SurfacePart> Surfaces, SKColor Colour, bool IsSelected, string? Label);
+
+    /// <summary>A vessel compliance violation ring and callout label on the map (#2220).</summary>
+    /// <param name="Position">The vessel's latest WGS-84 position.</param>
+    /// <param name="Colour">Severity colour in the current chart palette.</param>
+    /// <param name="IsSelected">Whether this violation is currently selected.</param>
+    /// <param name="Label">Short callout label, e.g. "14.2 kn / 10 kn".</param>
+    internal sealed record SceneComplianceVessel(
+        GeoPosition Position, SKColor Colour, bool IsSelected, string? Label);
 
     /// <summary>A watch area to draw.</summary>
     /// <param name="Name">Its name, labelled along the inside of its top edge.</param>
@@ -95,12 +113,14 @@ internal sealed record WatchAreaOverlayScene(
     /// <param name="reports">The reports waiting at each line, by area and line id.</param>
     /// <param name="anchors">The anchored vessels to draw.</param>
     /// <param name="palette">The chart palette.</param>
+    /// <param name="compliance">Optional compliance zone and vessel highlights.</param>
     public static WatchAreaOverlayScene Build(
         WatchAreaSnapshot watch,
         WatchAreaEditor? editor,
         IReadOnlyDictionary<(string AreaId, string LineId), WatchLineStatus> reports,
         IReadOnlyList<DrawnAnchor> anchors,
-        PaletteType palette)
+        PaletteType palette,
+        DrawnCompliance? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(watch);
         ArgumentNullException.ThrowIfNull(reports);
@@ -137,8 +157,34 @@ internal sealed record WatchAreaOverlayScene(
             ? new SceneDraft([.. editor.Vertices], editor.SelectedVertex, WatchAreaColours.Of(editor.Colour, palette), editor.HasMidpoints, editor.IsLine)
             : null;
         var casing = Tools.MeasureOverlayAppearance.ChartBackgroundFor(palette);
-        return new WatchAreaOverlayScene(areas, [.. anchors.Select(a => ToAnchor(a, palette))], draft, new SKColor(casing.R, casing.G, casing.B));
+        SceneComplianceZone[] complianceZones = compliance is null
+            ? []
+            : [.. compliance.Zones.Select(z => new SceneComplianceZone(
+                z.Surfaces,
+                ComplianceColour(z.Severity, palette),
+                z.IsSelected,
+                z.Label))];
+        SceneComplianceVessel[] complianceVessels = compliance is null
+            ? []
+            : [.. compliance.Vessels.Select(v => new SceneComplianceVessel(
+                v.Position,
+                ComplianceColour(v.Severity, palette),
+                v.IsSelected,
+                v.Label))];
+        return new WatchAreaOverlayScene(
+            areas,
+            [.. anchors.Select(a => ToAnchor(a, palette))],
+            draft,
+            new SKColor(casing.R, casing.G, casing.B),
+            complianceZones,
+            complianceVessels);
     }
+
+    private static SKColor ComplianceColour(ComplianceSeverity severity, PaletteType palette) => severity switch
+    {
+        ComplianceSeverity.Critical or ComplianceSeverity.Warning => WatchAreaColours.Overdue(palette),
+        _ => WatchAreaColours.Due(palette),
+    };
 
     private static SceneAnchor ToAnchor(DrawnAnchor anchor, PaletteType palette) => new(
         [.. Enumerable.Range(0, 73).Select(i =>
@@ -293,6 +339,18 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         foreach (var anchor in scene.Anchors)
         {
             DrawAnchor(canvas, font, anchor, ToScreen, scene.Casing, opacity);
+        }
+
+        if (scene.ComplianceZones is { Count: > 0 } complianceZones)
+        {
+            foreach (var zone in complianceZones)
+                DrawComplianceZone(canvas, font, zone, ToScreen, scene.Casing, opacity);
+        }
+
+        if (scene.ComplianceVessels is { Count: > 0 } complianceVessels)
+        {
+            foreach (var vessel in complianceVessels)
+                DrawComplianceVessel(canvas, font, vessel, ToScreen, scene.Casing, opacity);
         }
 
         if (scene.Draft is { } draft)
@@ -524,6 +582,76 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         var labelY = bounds.Bottom + 5f + font.Size;
         OverlayText.Draw(canvas, label, x, labelY, SKTextAlign.Center, font, halo);
         OverlayText.Draw(canvas, label, x, labelY, SKTextAlign.Center, font, fill);
+    }
+
+    private static void DrawComplianceZone(
+        SKCanvas canvas, SKFont font, WatchAreaOverlayScene.SceneComplianceZone zone, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)
+    {
+        var fillAlpha = zone.IsSelected ? 0.18f : 0.10f;
+        var strokeWidth = zone.IsSelected ? 2.5f : 1.75f;
+        foreach (var surface in zone.Surfaces)
+        {
+            using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
+            if (!AddRing(path, surface.ExteriorRing, toScreen, close: true))
+                continue;
+            foreach (var hole in surface.InteriorRings)
+                AddRing(path, hole, toScreen, close: true);
+
+            using var fill = new SKPaint
+            {
+                IsAntialias = true,
+                Style = SKPaintStyle.Fill,
+                Color = zone.Colour.WithAlpha(Alpha(fillAlpha * opacity)),
+            };
+            canvas.DrawPath(path, fill);
+
+            using var under = Stroke(casing.WithAlpha(Alpha(0.55f * opacity)), strokeWidth + 2.5f);
+            canvas.DrawPath(path, under);
+            using var stroke = Stroke(zone.Colour.WithAlpha(Alpha(opacity)), strokeWidth);
+            if (!zone.IsSelected)
+            {
+                using var dash = SKPathEffect.CreateDash([6f, 4f], 0);
+                stroke.PathEffect = dash;
+                canvas.DrawPath(path, stroke);
+            }
+            else
+            {
+                canvas.DrawPath(path, stroke);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(zone.Label))
+            Label(canvas, font, zone.Label, zone.Surfaces, toScreen, zone.Colour, casing, opacity, top: true);
+    }
+
+    private static void DrawComplianceVessel(
+        SKCanvas canvas, SKFont font, WatchAreaOverlayScene.SceneComplianceVessel vessel, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)
+    {
+        if (toScreen(vessel.Position) is not { } at)
+            return;
+
+        var (x, y) = ((float)at.X, (float)at.Y);
+        var radius = vessel.IsSelected ? 17f : 13f;
+        var width = vessel.IsSelected ? 2.5f : 2f;
+
+        using var under = Stroke(casing.WithAlpha(Alpha(0.75f * opacity)), width + 2.5f);
+        using var ring = Stroke(vessel.Colour.WithAlpha(Alpha(opacity)), width);
+        canvas.DrawCircle(x, y, radius, under);
+        canvas.DrawCircle(x, y, radius, ring);
+        if (vessel.IsSelected)
+        {
+            using var outer = Stroke(vessel.Colour.WithAlpha(Alpha(0.55f * opacity)), 1.5f);
+            canvas.DrawCircle(x, y, radius + 4.5f, outer);
+        }
+
+        if (string.IsNullOrWhiteSpace(vessel.Label))
+            return;
+
+        using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
+        using var fill = new SKPaint { IsAntialias = true, Color = vessel.Colour.WithAlpha(Alpha(opacity)) };
+        var labelY = y + radius + (vessel.IsSelected ? 8f : 5f) + font.Size;
+        canvas.DrawText(vessel.Label, x, labelY, SKTextAlign.Center, font, halo);
+        canvas.DrawText(vessel.Label, x, labelY, SKTextAlign.Center, font, fill);
     }
 
     private static void DrawDraft(SKCanvas canvas, WatchAreaOverlayScene.SceneDraft draft, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)

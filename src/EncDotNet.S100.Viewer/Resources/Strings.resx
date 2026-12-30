@@ -20127,6 +20127,297 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_Timeout" xml:space="preserve">
     <value>The endpoint did not answer in time.</value>
   </data>
+  <data name="Watch_Tab_Compliance" xml:space="preserve">
+    <value>Compliance</value>
+  </data>
+  <data name="Tooltip_Watch_Compliance" xml:space="preserve">
+    <value>Chart-driven traffic separation, speed limit, restricted area and navigational warning violations</value>
+  </data>
+  <data name="Watch_NoAreas_Title" xml:space="preserve">
+    <value>No watch areas</value>
+  </data>
+  <data name="Watch_NoAreas_EncountersBody" xml:space="preserve">
+    <value>Draw or pick a watch area on the Areas tab to monitor close approaches between vessels.</value>
+  </data>
+  <data name="Watch_NoAreas_ReportsBody" xml:space="preserve">
+    <value>Draw or pick a watch area on the Areas tab to monitor reporting lines.</value>
+  </data>
+  <data name="Watch_NoAreas_AnchoredBody" xml:space="preserve">
+    <value>Draw or pick a watch area on the Areas tab to monitor vessels at anchor.</value>
+  </data>
+  <data name="Watch_Compliance_Scope_All" xml:space="preserve">
+    <value>All traffic</value>
+  </data>
+  <data name="Watch_Compliance_Scope_WatchAreas" xml:space="preserve">
+    <value>Watch areas</value>
+  </data>
+  <data name="Watch_Compliance_Scope_Fleets" xml:space="preserve">
+    <value>Managed fleets</value>
+  </data>
+  <data name="Label_Watch_ComplianceScope" xml:space="preserve">
+    <value>Compliance scope</value>
+  </data>
+  <data name="Tooltip_Watch_ComplianceScope" xml:space="preserve">
+    <value>Filter compliance violations to all traffic, your watch areas and sectors, or managed fleets</value>
+  </data>
+  <data name="Label_Watch_ComplianceList" xml:space="preserve">
+    <value>Compliance violations</value>
+  </data>
+  <data name="Watch_Compliance_Header" xml:space="preserve">
+    <value>VIOLATIONS</value>
+  </data>
+  <data name="Watch_Compliance_EmptyTitle" xml:space="preserve">
+    <value>No compliance violations</value>
+  </data>
+  <data name="Watch_Compliance_EmptyDisabledTitle" xml:space="preserve">
+    <value>Compliance monitoring off</value>
+  </data>
+  <data name="Watch_Compliance_EmptyDisabledBody" xml:space="preserve">
+    <value>Turn on chart compliance monitoring in Settings to check vessels against charted rules.</value>
+  </data>
+  <data name="Watch_Compliance_EmptyNoZonesTitle" xml:space="preserve">
+    <value>No compliance zones loaded</value>
+  </data>
+  <data name="Watch_Compliance_EmptyNoZonesBody" xml:space="preserve">
+    <value>Load S-101, S-122, or S-124 charts with traffic separation schemes, speed limits, restricted areas, or navigational warnings.</value>
+  </data>
+  <data name="Watch_Compliance_EmptyZones_one" xml:space="preserve">
+    <value>Checking {0} charted compliance zone. Active violations appear here.</value>
+  </data>
+  <data name="Watch_Compliance_EmptyZones_other" xml:space="preserve">
+    <value>Checking {0} charted compliance zones. Active violations appear here.</value>
+  </data>
+  <data name="Watch_Compliance_EmptyScopeFilteredFormat" xml:space="preserve">
+    <value>No violations in this scope ({0} active in other traffic).</value>
+  </data>
+  <data name="Watch_Compliance_Rule_TssWrongWay" xml:space="preserve">
+    <value>TSS wrong way</value>
+  </data>
+  <data name="Watch_Compliance_Rule_TssObliqueCrossing" xml:space="preserve">
+    <value>TSS oblique crossing</value>
+  </data>
+  <data name="Watch_Compliance_Rule_SeparationZone" xml:space="preserve">
+    <value>Separation zone</value>
+  </data>
+  <data name="Watch_Compliance_Rule_SpeedLimit" xml:space="preserve">
+    <value>Speed limit</value>
+  </data>
+  <data name="Watch_Compliance_Rule_EntryProhibited" xml:space="preserve">
+    <value>Entry prohibited</value>
+  </data>
+  <data name="Watch_Compliance_Rule_AnchoringProhibited" xml:space="preserve">
+    <value>Anchoring prohibited</value>
+  </data>
+  <data name="Watch_Compliance_Rule_FishingProhibited" xml:space="preserve">
+    <value>Fishing prohibited</value>
+  </data>
+  <data name="Watch_Compliance_Rule_RestrictedArea" xml:space="preserve">
+    <value>Restricted area</value>
+  </data>
+  <data name="Watch_Compliance_Rule_NavWarning" xml:space="preserve">
+    <value>Navigational warning</value>
+  </data>
+  <data name="Watch_Compliance_Rule_EntryRestricted" xml:space="preserve">
+    <value>Entry restricted</value>
+  </data>
+  <data name="Watch_Compliance_Rule_DimensionLimit" xml:space="preserve">
+    <value>Dimension limit</value>
+  </data>
+  <data name="Watch_Compliance_Severity_Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="Watch_Compliance_Severity_Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Watch_Compliance_Severity_Caution" xml:space="preserve">
+    <value>Caution</value>
+  </data>
+  <data name="Watch_Compliance_UnnamedZone" xml:space="preserve">
+    <value>Charted zone</value>
+  </data>
+  <data name="Watch_Compliance_SpeedDetailFormat" xml:space="preserve">
+    <value>{0:0.0} kn / {1:0.#} kn</value>
+  </data>
+  <data name="Watch_Compliance_WrongWayDetailFormat" xml:space="preserve">
+    <value>Wrong way {0:0}°</value>
+  </data>
+  <data name="Watch_Compliance_ObliqueDetailFormat" xml:space="preserve">
+    <value>Oblique {0:0}°</value>
+  </data>
+  <data name="Watch_Compliance_DraughtDetailFormat" xml:space="preserve">
+    <value>Draught {0:0.0} m / {1:0.0} m</value>
+  </data>
+  <data name="Watch_Compliance_LengthDetailFormat" xml:space="preserve">
+    <value>Length {0:0} m / {1:0} m</value>
+  </data>
+  <data name="Watch_Compliance_Label_Rule" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="Watch_Compliance_Label_Severity" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="Watch_Compliance_Label_Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="Watch_Compliance_Label_Detail" xml:space="preserve">
+    <value>Observed</value>
+  </data>
+  <data name="Watch_Compliance_Label_Since" xml:space="preserve">
+    <value>In violation</value>
+  </data>
+  <data name="Watch_Compliance_Label_Where" xml:space="preserve">
+    <value>Watch area</value>
+  </data>
+  <data name="Tooltip_Watch_AcknowledgeCompliance" xml:space="preserve">
+    <value>Acknowledge this compliance violation and record it in the traffic log</value>
+  </data>
+  <data name="Tooltip_Watch_MuteCompliance" xml:space="preserve">
+    <value>Mute notifications for this vessel and compliance rule</value>
+  </data>
+  <data name="Tooltip_Watch_UnmuteCompliance" xml:space="preserve">
+    <value>Resume notifications for this compliance violation</value>
+  </data>
+  <data name="Tooltip_Watch_ShowCompliance" xml:space="preserve">
+    <value>Centre the chart on this vessel and highlight the compliance zone</value>
+  </data>
+  <data name="ComplianceAlert_TitleFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="ComplianceAlert_LostTitleFormat" xml:space="preserve">
+    <value>Signal lost ({0}): {1}</value>
+  </data>
+  <data name="ComplianceAlert_DetailFormat" xml:space="preserve">
+    <value>{0} in {1}, for {2}.</value>
+  </data>
+  <data name="ComplianceAlert_LostDetailFormat" xml:space="preserve">
+    <value>Last seen {0} in {1}; signal lost.</value>
+  </data>
+  <data name="ComplianceAlert_SeveralTitle_one" xml:space="preserve">
+    <value>{0} compliance alert</value>
+  </data>
+  <data name="ComplianceAlert_SeveralTitle_other" xml:space="preserve">
+    <value>{0} compliance alerts</value>
+  </data>
+  <data name="ComplianceAlert_SeverityFirst" xml:space="preserve">
+    <value>Most urgent first.</value>
+  </data>
+  <data name="ComplianceAlert_Badge_one" xml:space="preserve">
+    <value>{0} compliance alert</value>
+  </data>
+  <data name="ComplianceAlert_Badge_other" xml:space="preserve">
+    <value>{0} compliance alerts</value>
+  </data>
+  <data name="Traffic_Compliance_one" xml:space="preserve">
+    <value>{0} compliance</value>
+  </data>
+  <data name="Traffic_Compliance_other" xml:space="preserve">
+    <value>{0} compliance</value>
+  </data>
+  <data name="Watch_Log_ComplianceEnteredFormat" xml:space="preserve">
+    <value>{0} violated {1} in {2}</value>
+  </data>
+  <data name="Watch_Log_ComplianceClearedFormat" xml:space="preserve">
+    <value>{0} cleared {1} in {2}</value>
+  </data>
+  <data name="Watch_Log_ComplianceAcknowledgedFormat" xml:space="preserve">
+    <value>{0} {1} acknowledged in {2}</value>
+  </data>
+  <data name="Settings_Compliance_Section" xml:space="preserve">
+    <value>Chart compliance alerts</value>
+  </data>
+  <data name="Settings_Compliance_Help" xml:space="preserve">
+    <value>Check live AIS traffic against traffic separation schemes, speed limits, restricted areas, and S-124 navigational warnings on loaded charts.</value>
+  </data>
+  <data name="Settings_Compliance_TssWrongWay" xml:space="preserve">
+    <value>TSS wrong way</value>
+  </data>
+  <data name="Settings_Compliance_TssWrongWay_Help" xml:space="preserve">
+    <value>Alert when a vessel proceeds against the established direction of a traffic separation lane</value>
+  </data>
+  <data name="Settings_Compliance_TssObliqueCrossing" xml:space="preserve">
+    <value>TSS oblique crossing</value>
+  </data>
+  <data name="Settings_Compliance_TssObliqueCrossing_Help" xml:space="preserve">
+    <value>Alert when a vessel crosses a traffic separation lane at an oblique angle instead of near right angles</value>
+  </data>
+  <data name="Settings_Compliance_SeparationZone" xml:space="preserve">
+    <value>Separation zone incursion</value>
+  </data>
+  <data name="Settings_Compliance_SeparationZone_Help" xml:space="preserve">
+    <value>Alert when a vessel enters a traffic separation zone</value>
+  </data>
+  <data name="Settings_Compliance_SpeedLimit" xml:space="preserve">
+    <value>Speed limits</value>
+  </data>
+  <data name="Settings_Compliance_SpeedLimit_Help" xml:space="preserve">
+    <value>Alert when a vessel exceeds a charted speed limit or default MPA speed limit</value>
+  </data>
+  <data name="Settings_Compliance_EntryProhibited" xml:space="preserve">
+    <value>Entry prohibited and ATBA</value>
+  </data>
+  <data name="Settings_Compliance_EntryProhibited_Help" xml:space="preserve">
+    <value>Alert when a vessel enters an entry-prohibited area or area to be avoided</value>
+  </data>
+  <data name="Settings_Compliance_AnchoringProhibited" xml:space="preserve">
+    <value>Anchoring or stopping prohibited</value>
+  </data>
+  <data name="Settings_Compliance_AnchoringProhibited_Help" xml:space="preserve">
+    <value>Alert when a vessel anchors or stops where prohibited</value>
+  </data>
+  <data name="Settings_Compliance_FishingProhibited" xml:space="preserve">
+    <value>Fishing prohibited</value>
+  </data>
+  <data name="Settings_Compliance_FishingProhibited_Help" xml:space="preserve">
+    <value>Alert when a vessel engaged in fishing enters a no-fishing area</value>
+  </data>
+  <data name="Settings_Compliance_NavWarning" xml:space="preserve">
+    <value>Navigational warnings</value>
+  </data>
+  <data name="Settings_Compliance_NavWarning_Help" xml:space="preserve">
+    <value>Alert when a vessel enters an active S-124 navigational warning area</value>
+  </data>
+  <data name="Settings_Compliance_DimensionLimit" xml:space="preserve">
+    <value>Draught and length limits</value>
+  </data>
+  <data name="Settings_Compliance_DimensionLimit_Help" xml:space="preserve">
+    <value>Alert when a vessel exceeds a zone's maximum permitted draught or length</value>
+  </data>
+  <data name="Settings_Compliance_EntryRestricted" xml:space="preserve">
+    <value>Entry restricted areas</value>
+  </data>
+  <data name="Settings_Compliance_EntryRestricted_Help" xml:space="preserve">
+    <value>Also alert on entry-restricted regulated navigation areas (can be noisy in busy ports)</value>
+  </data>
+  <data name="Settings_Compliance_SpeedMargin" xml:space="preserve">
+    <value>Speed limit margin</value>
+  </data>
+  <data name="Settings_Compliance_SpeedMargin_Help" xml:space="preserve">
+    <value>Allowance in knots above a charted speed limit before alerting</value>
+  </data>
+  <data name="Settings_Compliance_KnotsUnit" xml:space="preserve">
+    <value>kn</value>
+  </data>
+  <data name="Settings_Compliance_UseDefaultMpaSpeed" xml:space="preserve">
+    <value>Default MPA speed limit</value>
+  </data>
+  <data name="Settings_Compliance_UseDefaultMpaSpeed_Help" xml:space="preserve">
+    <value>Apply a fallback speed limit to speed-restricted MPAs that do not specify a numeric value</value>
+  </data>
+  <data name="Settings_Compliance_DefaultMpaSpeed" xml:space="preserve">
+    <value>MPA speed limit</value>
+  </data>
+  <data name="Settings_Compliance_AlertCautionWarnings" xml:space="preserve">
+    <value>Caution-level navigational warnings</value>
+  </data>
+  <data name="Settings_Compliance_AlertCautionWarnings_Help" xml:space="preserve">
+    <value>Raise caution alerts for non-closure S-124 warnings (closures always alert while warnings are enabled)</value>
+  </data>
+  <data name="Settings_Compliance_ExemptServiceCraft" xml:space="preserve">
+    <value>Exempt service craft</value>
+  </data>
+  <data name="Settings_Compliance_ExemptServiceCraft_Help" xml:space="preserve">
+    <value>Exempt pilot boats, tugs, SAR, and law enforcement vessels from TSS and separation-zone rules</value>
+  </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>Not happening now</value>
     <comment>Safety: Warning label on the map: what it shows isn't the real situation at this moment. The reasons follow.</comment>

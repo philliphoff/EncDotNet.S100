@@ -2162,7 +2162,11 @@ number has.
 | `--fleet <file>` | required | The fleet: a JSON fleet file, or a CSV table of vessels. See [Fleet files](#fleet-files). |
 | `--source <source>` | required | The AIS source. Repeat it for several. See below. |
 | `--wait <seconds>` | `30` | How long to listen, at most 3600. It ends sooner once every vessel is live. A vessel at anchor reports only every 3 minutes. |
-| `--format <format>` | `table` | `table` or `json`. The JSON is what the MCP tool [`get_fleet_status`](mcp-server.md#fleet-tools) returns. |
+| `--compliance` | off | Evaluate active chart-driven compliance violations (TSS lanes, separation zones, speed limits, restricted areas, MPAs, S-124 warnings) for the fleet against the charts given with `--charts` / `--dataset`. |
+| `-d`, `--dataset`, `--charts <path>` | none | With `--compliance`: dataset files, an exchange set, or a folder of S-101/S-122/S-124 charts (repeatable). |
+| `--only <specs>` | all | With `--compliance` on exchange sets and folders: load only these product specifications, comma-separated (e.g. `S101,S122,S124`). |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | With `--compliance`: open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
+| `--format <format>` | `table` | `table` or `json`. The JSON is what the MCP tool [`get_fleet_status`](mcp-server.md#fleet-tools) returns, with an added `compliance` object when `--compliance` is passed. |
 | `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 `--source` takes:
@@ -2181,7 +2185,16 @@ A vessel is `live`, `stale` (late reporting), `silent` (heard, then not) or
 ```bash
 s100 fleet status --fleet fleet.json --source ais.openwaters
 s100 fleet status --fleet fleet.csv --source ais.aisstream:NmeaInput=udp:10110 --wait 60 --format json
+s100 fleet status --fleet fleet.json --source ais.aisstream:NmeaInput=track.nmea --compliance --charts charts/ --format json
 ```
+
+When `--compliance` is given, `fleet status` extracts compliance zones from the
+provided S-101, S-122 and S-124 datasets and evaluates each live fleet vessel
+against enabled COLREGs, speed-limit, restriction, dimension-limit and
+navigational-warning rules immediately (zero raise dwell for one-shot CLI
+snapshots). In `table` output, active violations appear in a **Compliance**
+section below the fleet table; in `json` output, they appear under the
+`compliance` field matching the MCP `get_compliance_violations` payload.
 
 The command exits with code `0` whatever the vessels' status, and with code `2`
 when the fleet file or the source can't be used.
@@ -3320,7 +3333,7 @@ lists them all.
 | `--fleet-routes <folder>` | none | With `--fleet`: puts its vessels on the routes in a folder, as `--routes` of [`fleet check`](#fleet-check). |
 | `--live-feeds` | off | With `--collections` on SoundCharts' `collections.json`, also adds the live feeds subscribed to in its Library, such as NDBC observations or AIS targets, with their saved settings; keys come from environment variables. They run once `set_viewport` narrows the view to their range. |
 | `--allow-changes` | off | HTTP only. Also serves the tools that open datasets by path and change the Library. |
-| `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library` and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
+| `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library`, `watch` (chart compliance tools) and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |

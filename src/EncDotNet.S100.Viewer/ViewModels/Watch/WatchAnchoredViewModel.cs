@@ -107,11 +107,15 @@ internal sealed class WatchAnchoredViewModel : ViewModelBase
     /// <summary>How many new alerts the operator's sectors have.</summary>
     public int NewCount => Mine.Count(r => r.IsNew);
 
-    /// <summary>"No vessels at anchor", or that nothing is being watched.</summary>
-    public string EmptyTitle => IsWatched ? Strings.Watch_Anchored_EmptyTitle : Strings.Watch_Encounters_NotWatchingTitle;
+    /// <summary>"No vessels at anchor", "No watch areas", or that nothing is being watched.</summary>
+    public string EmptyTitle => _services.Areas.Current.IsEmpty
+        ? Strings.Watch_NoAreas_Title
+        : IsWatched ? Strings.Watch_Anchored_EmptyTitle : Strings.Watch_Encounters_NotWatchingTitle;
 
     /// <summary>When a vessel appears here, or why nothing is watched.</summary>
-    public string EmptyBody => IsWatched ? Strings.Watch_Anchored_EmptyBody : Strings.Tooltip_Traffic_NoInput;
+    public string EmptyBody => _services.Areas.Current.IsEmpty
+        ? Strings.Watch_NoAreas_AnchoredBody
+        : IsWatched ? Strings.Watch_Anchored_EmptyBody : Strings.Tooltip_Traffic_NoInput;
 
     /// <summary>Whether the map draws every vessel's swing circle.</summary>
     public bool ShowSwingCircles

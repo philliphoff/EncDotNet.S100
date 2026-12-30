@@ -1292,6 +1292,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _aisApiKey = LoadAisApiKey(ais);
         _aisActivationViewportSpanDegrees = ais.ActivationViewportSpanDegrees;
         _fleetAlerts = settings.FleetAlerts is { } fleetAlerts ? fleetAlerts with { } : new FleetAlertSettings();
+        _watchCompliance = settings.WatchCompliance is { } watchCompliance ? watchCompliance with { } : new ComplianceSettings();
     }
 
     /// <summary>
@@ -1752,6 +1753,37 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
 
         OnPropertyChanged(nameof(FleetAlerts));
         FleetAlertsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private ComplianceSettings _watchCompliance;
+
+    /// <summary>Chart-driven watch compliance monitoring preferences (#2220).</summary>
+    public ComplianceSettings WatchCompliance => _watchCompliance;
+
+    /// <summary>Raised when <see cref="WatchCompliance"/> changes.</summary>
+    public event EventHandler? WatchComplianceChanged;
+
+    /// <summary>Updates and persists <see cref="WatchCompliance"/>.</summary>
+    /// <param name="update">Transforms the current settings into the updated snapshot.</param>
+    public void UpdateWatchCompliance(Func<ComplianceSettings, ComplianceSettings> update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+        var next = update(_watchCompliance);
+        if (next == _watchCompliance)
+            return;
+        _watchCompliance = next;
+        _settings.WatchCompliance = next with { };
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
+        }
+
+        OnPropertyChanged(nameof(WatchCompliance));
+        WatchComplianceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The routes assigned to fleet vessels (#2151); <see langword="null"/> until one is assigned.</summary>

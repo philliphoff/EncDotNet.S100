@@ -58,6 +58,9 @@ internal sealed class HeadlessFleet : IFleetHost, IAsyncDisposable
     /// <summary>The AIS providers' connections.</summary>
     public IReadOnlyList<AisProviderStatus> Providers => _ais?.ProviderStatuses ?? [];
 
+    /// <summary>The live AIS source, when configured.</summary>
+    internal AggregatedAisFeatureSource? Ais => _ais;
+
     /// <summary>The fleets.</summary>
     public IReadOnlyList<FleetDefinition> Fleets => _monitor.GetFleets();
 

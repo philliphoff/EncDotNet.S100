@@ -907,7 +907,7 @@ public partial class App : Application
                     () => sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>().Current,
                     UiThread.InvokeAsync,
                     sp.GetRequiredService<Services.Voyages.IFleetAlertService>())),
-            // The shore watch (#2051), over the Watch panel's services.
+            // The shore watch (#2051) and chart compliance (#2221), over the Watch panel's services.
             new McpTools.Groups.WatchMcpToolGroup(
                 new McpTools.Groups.ViewerShoreWatch(
                     new McpTools.Groups.ViewerShoreWatchServices
@@ -924,6 +924,15 @@ public partial class App : Application
                     UiThread.InvokeAsync),
                 new McpTools.Groups.ViewerVesselTagging(
                     sp.GetRequiredService<Services.DynamicSources.Ais.VesselTagState>(),
+                    UiThread.InvokeAsync),
+                new McpTools.Groups.ViewerComplianceHost(
+                    sp.GetRequiredService<ViewerDatasetCatalog>(),
+                    sp.GetRequiredService<Services.DynamicSources.Ais.AisLayerSession>(),
+                    sp.GetRequiredService<Services.DynamicSources.Ais.FleetState>(),
+                    sp.GetRequiredService<Services.Watch.WatchAreaState>(),
+                    sp.GetOperationalTime(),
+                    sp.GetRequiredService<Services.Watch.IWatchCompliance>(),
+                    sp.GetRequiredService<Services.ViewerSettingsService>(),
                     UiThread.InvokeAsync)),
             new McpTools.Groups.SonarMcpToolGroup(
                 new McpTools.Groups.ViewerLiveSonar(

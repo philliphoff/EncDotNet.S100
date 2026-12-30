@@ -141,13 +141,13 @@ edited.
 | `tides` | Tide and current stations and their predictions | 4 tools, ~2,100 tokens | 4 tools, ~2,100 tokens |
 | `library` | The Library: sources, items, downloads and SECOM services | 12 tools, ~4,300 tokens | 12 tools, ~4,300 tokens |
 | `warnings` | The navigational warnings panel and display | 9 tools, ~2,300 tokens | none |
-| `watch` | The shore watch: watch areas, encounters between vessels, reports, anchored vessels and vessel tags | 7 tools, ~1,900 tokens | none |
+| `watch` | The shore watch and chart compliance: watch areas, encounters, reports, anchored vessels, vessel tags, compliance zones and violations | 10 tools, ~2,800 tokens | 3 tools, ~900 tokens |
 | `fleet` | Fleets of vessels: their AIS status, their voyages and what lies ahead of them | 7 tools, ~1,800 tokens | 7 tools, ~1,800 tokens |
 | `display` | Weather, bathymetry, AML and tide display, depth basis, display combinations, the legend and the chart reference | 15 tools, ~3,800 tokens | none |
 | `map` | Viewport, pick, timeline, dataset state, notifications, own ship, live sonar, measure, range/bearing and the cross section shown | 21 tools, ~6,300 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
-| `all` | Every toolset | 152 tools with test hooks, ~50,300 tokens | 50 tools, ~22,100 tokens |
+| `all` | Every toolset | 155 tools with test hooks, ~51,200 tokens | 53 tools, ~23,000 tokens |
 
 Profiles name a set of toolsets for a kind of task:
 
@@ -450,11 +450,15 @@ SoundCharts only.
 
 ### Watch tools
 
-SoundCharts only. The tools read and change the shore watch that the
-**Watch** panel shows: the areas you watch, and what the watch finds in them
-while AIS is on. The tools themselves are in `EncDotNet.S100.Mcp` and work
-over the `EncDotNet.S100.Tracking.Watch` types, so another host that runs the
-same monitors can offer them.
+The shore watch tools (`list_watch_areas`, `add_watch_area`, `list_encounters`,
+`list_reports`, `answer_report`, `list_anchored` and `tag_vessel`) are
+SoundCharts only: they read and change the shore watch that the **Watch** panel
+shows while AIS is on. The chart compliance tools
+(`get_compliance_violations`, `list_compliance_zones` and
+`set_compliance_rules`) work in **both SoundCharts and `s100 mcp serve`**, over
+loaded S-101, S-122 (Marine Protected Area) and S-124 (Navigational Warning)
+datasets (`list_compliance_zones` works even with no AIS feeds active). All of
+them live in `EncDotNet.S100.Mcp` over `EncDotNet.S100.Tracking.Watch`.
 
 A result's `mine` is true when the item is in your sectors: the sectors you
 ticked in the **Areas** tab or, in an area with none ticked, the whole area.
@@ -470,6 +474,9 @@ Only those count on the tabs. Vessels are given as `id` (such as
 | `answer_report` | Yes | Answers the item `id` with `answer` `reported` or `not_required`, as its **Reported** and **Not required** buttons do. An answered item can be answered again to correct it. The answer goes in the traffic log. Returns the item as `list_reports` does, or `report_not_found`. |
 | `list_anchored` | No | Lists the vessels at anchor, as the **Anchored** tab does. Each has the `vessel`, area and sector, `mine`, `anchorPosition`, `position`, `anchoredAt`, `swingRadiusMetres` and `swingRadiusSet`, `distanceFromAnchorMetres`, `outsideByMetres`, `dragging` and `draggingSince`, the charted anchorage it's in (`inAnchorage`, `anchorageName`) or `outsideAnchorage`, and any fairway or TSS part it's in (`inFairway`, `fairwayName`). `mineOnly` keeps those in your sectors. Also returns `alertingInMySectors`: those in your sectors that are dragging, outside an anchorage or in a fairway. |
 | `tag_vessel` | Yes | Sets the tags and note of the vessel `mmsi`, as its tag editor does. `tags` are tag ids or names (such as `dg`, `watch` or `Pilot required`) and replace the vessel's tags; a name no tag has makes a new tag of your own. `note` sets the note (`""` removes it). `expiry` is `end_of_shift` (the default), `twelve_hours` or `never`. An omitted argument keeps what the vessel has; `clear` removes its tags and note. Returns the vessel's `tags`, `note`, `expiry` and `expiresAt`, the tags made for this call (`created`) and every tag there is (`available`). Automatic tags from AIS aren't set here. |
+| `get_compliance_violations` | No | Both hosts. Lists active chart-driven compliance violations (COLREGs TSS wrong-way and oblique crossing, separation zone incursion, speed limits, prohibited or restricted areas, anchoring/fishing prohibitions, dimension limits, and active S-124 navigational warnings), worst severity first. Optional filters: `scope` (`all`, `watch_areas` or `fleet`), `fleetId`, `watchAreaId`, `ruleKind` (`tss_wrong_way`, `tss_oblique_crossing`, `separation_zone`, `speed_limit`, `entry_prohibited`, `entry_restricted`, `anchoring_prohibited`, `fishing_prohibited`, `restricted_area`, `navigational_warning` or `dimension_limit`) and `minSeverity` (`caution`, `warning` or `critical`). Returns `time`, `monitoring`, `count`, `totalActiveCount`, the active `rules` summary and `violations`. |
+| `list_compliance_zones` | No | Both hosts. Lists compliance zones extracted from the loaded S-101, S-122 and S-124 datasets, including inferred `rules`, `bounds`, TSS `orientationDegrees` and `isOmnidirectional`, `speedLimits`, maximum draught/length, `restrictions`, `categories`, temporal `fixedDateRanges` / `periodicDateRanges`, and S-124 warning details (`isClosureWarning`, `navwarnTypeCode`, `warningLabel`). Works even with zero AIS feeds active. Optional filters: `bbox` (`south,west,north,east`), `kind` (`tss_lane`, `separation_zone`, `tss_crossing`, `tss_roundabout`, `precautionary_area`, `inshore_traffic_zone`, `restricted_area`, `speed_zone`, `mpa` or `navigational_warning`), `inForceAt` (ISO-8601 UTC) and `maxResults` (default 100, capped at 500). |
+| `set_compliance_rules` | Yes | Both hosts. Updates chart-driven compliance monitoring rule families, tolerances and exemptions. Omitted fields keep their current values: `enabled`, `tssWrongWay`, `tssObliqueCrossing`, `separationZone`, `speedLimit`, `entryProhibited`, `entryRestricted`, `anchoringProhibited`, `fishingProhibited`, `navigationalWarning`, `dimensionLimit`, `speedLimitMarginKnots`, `defaultMpaSpeedLimitKnots`, `clearDefaultMpaSpeedLimit`, `alertCautionWarnings` and `exemptServiceCraft`. Returns the resulting compliance rule configuration. |
 
 ### Fleet tools
 
@@ -1620,9 +1627,11 @@ previous one.
 `pick_features`, `capture_app_screenshot`, the own-ship tools, `get_depth_basis`, `get_legend`, the chart reference tools, the split map tools, the panel, Timeline,
 dataset-state, display combination, notification, log, navigational warning, Library, SECOM and route tools, and the render
 statistics tools need the app's UI, so `s100 mcp serve` doesn't provide them.
-The [watch tools](#watch-tools) need the shore watch's areas and monitors,
-which `s100 mcp serve` doesn't run, and the [sonar tools](#sonar-tools) need
-SoundCharts' live sonar.
+The shore-watch area, encounter, report, anchor and tag tools in [watch tools](#watch-tools)
+need the shore watch's areas and monitors, which `s100 mcp serve` doesn't run
+(the three chart compliance tools — `get_compliance_violations`,
+`list_compliance_zones` and `set_compliance_rules` — are served by both hosts),
+and the [sonar tools](#sonar-tools) need SoundCharts' live sonar.
 
 ## Example prompts
 

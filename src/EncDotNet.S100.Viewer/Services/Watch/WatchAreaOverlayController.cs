@@ -18,6 +18,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
     private readonly WatchAreaEditor _editor;
     private readonly IWatchReports _reports;
     private readonly WatchAnchorDrawing _anchors;
+    private readonly WatchComplianceDrawing? _compliance;
     private readonly TimeProvider _time;
     private readonly IMeasureOverlayAppearanceProvider _appearance;
     private readonly Action<Action> _marshal;
@@ -36,6 +37,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
     /// <param name="appearance">The chart palette.</param>
     /// <param name="marshal">Runs an action on the UI thread.</param>
     /// <param name="requestRedraw">Asks the map to redraw.</param>
+    /// <param name="compliance">Optional compliance zone and vessel highlights.</param>
     public WatchAreaOverlayController(
         IMapLayerCollection layers,
         WatchAreaState state,
@@ -45,7 +47,8 @@ internal sealed class WatchAreaOverlayController : IDisposable
         TimeProvider time,
         IMeasureOverlayAppearanceProvider appearance,
         Action<Action> marshal,
-        Action requestRedraw)
+        Action requestRedraw,
+        WatchComplianceDrawing? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(layers);
         ArgumentNullException.ThrowIfNull(state);
@@ -61,6 +64,7 @@ internal sealed class WatchAreaOverlayController : IDisposable
         _editor = editor;
         _reports = reports;
         _anchors = anchors;
+        _compliance = compliance;
         _time = time;
         _appearance = appearance;
         _marshal = marshal;
@@ -71,6 +75,8 @@ internal sealed class WatchAreaOverlayController : IDisposable
         _appearance.Changed += OnChanged;
         _reports.Changed += OnReportsChanged;
         _anchors.Changed += OnChanged;
+        if (_compliance is not null)
+            _compliance.Changed += OnChanged;
         _marshal(() =>
         {
             if (_disposed)
@@ -100,7 +106,15 @@ internal sealed class WatchAreaOverlayController : IDisposable
     {
         if (_disposed)
             return;
-        WatchAreaOverlayLayer.Update(_layer, WatchAreaOverlayScene.Build(_state.Current, _editor, _lines, _anchors.Drawn, _appearance.Current.Palette));
+        WatchAreaOverlayLayer.Update(
+            _layer,
+            WatchAreaOverlayScene.Build(
+                _state.Current,
+                _editor,
+                _lines,
+                _anchors.Drawn,
+                _appearance.Current.Palette,
+                _compliance?.Drawn));
         _requestRedraw();
     }
 
@@ -115,6 +129,8 @@ internal sealed class WatchAreaOverlayController : IDisposable
         _appearance.Changed -= OnChanged;
         _reports.Changed -= OnReportsChanged;
         _anchors.Changed -= OnChanged;
+        if (_compliance is not null)
+            _compliance.Changed -= OnChanged;
         _marshal(() => _layers.RemoveRouteLayer(_layer));
     }
 }

@@ -111,19 +111,23 @@ internal sealed class WatchEncountersViewModel : ViewModelBase
     /// <summary>"1 · not counted" beside "OTHER SECTORS".</summary>
     public string OthersCountText => TrafficAlertText.Format(Strings.Watch_Encounters_OthersCountFormat, Others.Count);
 
-    /// <summary>"No close approaches in your sectors", or that nothing is being watched.</summary>
-    public string ClearTitle => _alerts.AreaWatch == AreaWatchState.Watching
-        ? Strings.Watch_Encounters_ClearTitle
-        : Strings.Watch_Encounters_NotWatchingTitle;
+    /// <summary>"No close approaches in your sectors", "No watch areas", or that nothing is being watched.</summary>
+    public string ClearTitle => _watch.Current.Areas.Areas.Count == 0
+        ? Strings.Watch_NoAreas_Title
+        : _alerts.AreaWatch == AreaWatchState.Watching
+            ? Strings.Watch_Encounters_ClearTitle
+            : Strings.Watch_Encounters_NotWatchingTitle;
 
     /// <summary>"Checking 64 moving vessels in Inner harbour against Harbour · 0.20 NM, 6 min."</summary>
     public string ClearBody
     {
         get
         {
+            var traffic = _watch.Current;
+            if (traffic.Areas.Areas.Count == 0)
+                return Strings.Watch_NoAreas_EncountersBody;
             if (_alerts.AreaWatch != AreaWatchState.Watching)
                 return Strings.Tooltip_Traffic_NoInput;
-            var traffic = _watch.Current;
             var vessels = traffic.MovingInMySectors;
             return traffic.Areas.Areas is [var only]
                 ? Strings.Watch_Encounters_Checking.Format(vessels, only.Name, WatchLimitsChoice.Describe(only.Limits))

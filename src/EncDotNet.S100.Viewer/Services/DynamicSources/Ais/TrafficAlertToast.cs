@@ -12,13 +12,17 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 /// <param name="OpenWatch">Opens the Watch panel's Encounters tab.</param>
 /// <param name="OpenAnchored">Opens the Watch panel's Anchored tab.</param>
 /// <param name="IsOwnShipSimulated">Whether own ship's position is simulated.</param>
+/// <param name="ShowComplianceOnChart">Optional: selects a compliance alert's violation, highlights its zone, and centres the map on it.</param>
+/// <param name="OpenCompliance">Optional: opens the Watch panel's Compliance tab.</param>
 internal sealed record TrafficAlertToastActions(
     Action<TrafficAlert> ShowOnChart,
     Action<AnchorAlert> ShowAnchorOnChart,
     Action OpenVessels,
     Action OpenWatch,
     Action OpenAnchored,
-    Func<bool> IsOwnShipSimulated);
+    Func<bool> IsOwnShipSimulated,
+    Action<ComplianceAlert>? ShowComplianceOnChart = null,
+    Action? OpenCompliance = null);
 
 /// <summary>
 /// The one notification for every new close approach and anchor alert, close
@@ -70,8 +74,9 @@ internal sealed class TrafficAlertToast : IDisposable
     {
         Item[] current =
         [
-            .. _alerts.Alerts.Where(a => a.Response == TrafficAlertResponse.New).Select(a => new Item(a, null)),
-            .. _alerts.AnchorAlerts.Where(a => a.Response == TrafficAlertResponse.New).Select(a => new Item(null, a)),
+            .. _alerts.Alerts.Where(a => a.Response == TrafficAlertResponse.New).Select(a => new Item(a, null, null)),
+            .. _alerts.AnchorAlerts.Where(a => a.Response == TrafficAlertResponse.New).Select(a => new Item(null, a, null)),
+            .. _alerts.ComplianceAlerts.Where(a => a.Response == TrafficAlertResponse.New).Select(a => new Item(null, null, a)),
         ];
         Item[] added = [.. current.Where(a => !_known.Contains((a.Subject, a.Since)))];
         _known = [.. current.Select(a => (a.Subject, a.Since))];
@@ -117,7 +122,8 @@ internal sealed class TrafficAlertToast : IDisposable
             hasMore,
             current.Any(a => a.IsOwnShip),
             current.Any(a => a.Close?.Watch is not null),
-            current.Any(a => a.Anchor is not null));
+            current.Any(a => a.Anchor is not null),
+            current.Any(a => a.Compliance is not null));
         if (buttons.IsSameAs(_cardButtons))
             return;
         _cardButtons = buttons;
@@ -125,8 +131,9 @@ internal sealed class TrafficAlertToast : IDisposable
     }
 
     private static string OrderText(Item[] current) =>
-        current.All(a => a.Anchor is null) ? Strings.TrafficAlert_SoonestFirst
+        current.All(a => a.Close is not null) ? Strings.TrafficAlert_SoonestFirst
         : current.All(a => a.Anchor is not null) ? Strings.AnchorAlert_DraggingFirst
+        : current.All(a => a.Compliance is not null) ? Strings.ComplianceAlert_SeverityFirst
         : Strings.AnchorAlert_CloseApproachesFirst;
 
     private static string MoreFormat(Item[] current) =>
@@ -142,8 +149,10 @@ internal sealed class TrafficAlertToast : IDisposable
             return
             [
                 .. only.Close is { } close
-                    ? [new NotificationActionDescriptor(Strings.TrafficAlert_Mute, static () => { }, Menu: MuteMenu(close))]
-                    : Array.Empty<NotificationActionDescriptor>(),
+                    ? [new NotificationActionDescriptor(Strings.TrafficAlert_Mute, static () => { }, Menu: MuteMenu(close.Subject, close.Name))]
+                    : only.Compliance is { } compliance
+                        ? [new NotificationActionDescriptor(Strings.TrafficAlert_Mute, static () => { }, Menu: MuteMenu(compliance.Subject, compliance.Name))]
+                        : Array.Empty<NotificationActionDescriptor>(),
                 new(Strings.TrafficAlert_ShowOnChart, () => Show(only), DismissOnInvoke: false),
                 new(Strings.TrafficAlert_Acknowledge, () => _alerts.Acknowledge(only.Subject), IsPrimary: true, DismissOnInvoke: false),
             ];
@@ -152,7 +161,12 @@ internal sealed class TrafficAlertToast : IDisposable
         // The one for own ship is the primary one when both panels have more.
         var open = new List<NotificationActionDescriptor>();
         if (buttons.HasWatch)
-            open.Add(new(Strings.TrafficAlert_OpenWatch, buttons.HasEncounter ? _actions.OpenWatch : _actions.OpenAnchored, IsPrimary: buttons is { HasMore: true, HasOwnShip: false }));
+        {
+            var openWatch = buttons.HasEncounter ? _actions.OpenWatch
+                : buttons.HasAnchor ? _actions.OpenAnchored
+                : (_actions.OpenCompliance ?? _actions.OpenWatch);
+            open.Add(new(Strings.TrafficAlert_OpenWatch, openWatch, IsPrimary: buttons is { HasMore: true, HasOwnShip: false }));
+        }
         if (buttons.HasOwnShip)
             open.Add(new(Strings.TrafficAlert_OpenVessels, _actions.OpenVessels, IsPrimary: buttons.HasMore));
         if (buttons.HasMore)
@@ -174,6 +188,8 @@ internal sealed class TrafficAlertToast : IDisposable
             _actions.ShowOnChart(close);
         else if (item.Anchor is { } anchor)
             _actions.ShowAnchorOnChart(anchor);
+        else if (item.Compliance is { } compliance)
+            _actions.ShowComplianceOnChart?.Invoke(compliance);
     }
 
     // Only those the notification listed: one that became new since stays new.
@@ -183,11 +199,11 @@ internal sealed class TrafficAlertToast : IDisposable
             _alerts.Acknowledge(subject);
     }
 
-    private NotificationActionMenu MuteMenu(TrafficAlert alert)
+    private NotificationActionMenu MuteMenu(TrafficAlertSubject subject, string name)
     {
-        NotificationActionMenuItem For(string label, TimeSpan duration) => new(label, () => _alerts.Mute(alert.Subject, duration));
+        NotificationActionMenuItem For(string label, TimeSpan duration) => new(label, () => _alerts.Mute(subject, duration));
         return new(
-            TrafficAlertText.Format(Strings.TrafficAlert_MuteHeaderFormat, alert.Name),
+            TrafficAlertText.Format(Strings.TrafficAlert_MuteHeaderFormat, name),
             [
                 For(Strings.TrafficAlert_Mute30Minutes, TimeSpan.FromMinutes(30)),
                 For(Strings.TrafficAlert_Mute1Hour, TimeSpan.FromHours(1)),
@@ -197,16 +213,17 @@ internal sealed class TrafficAlertToast : IDisposable
 
     private static string Title(Item[] alerts) => alerts is [var only]
         ? only.Title(isSpoken: false)
-        : (alerts.All(a => a.Anchor is null) ? Strings.TrafficAlert_SeveralTitle
-            : alerts.All(a => a.Anchor is not null) ? Strings.AnchorAlert_SeveralTitle
-            : Strings.AnchorAlert_MixedTitle).Format(alerts.Length);
+        : alerts.All(a => a.Close is not null) ? Strings.TrafficAlert_SeveralTitle.Format(alerts.Length)
+        : alerts.All(a => a.Anchor is not null) ? Strings.AnchorAlert_SeveralTitle.Format(alerts.Length)
+        : alerts.All(a => a.Compliance is not null) ? Strings.ComplianceAlert_SeveralTitle.Format(alerts.Length)
+        : Strings.AnchorAlert_MixedTitle.Format(alerts.Length);
 
     private string Announcement(Item[] added)
     {
         var now = _time.GetUtcNow();
         return WithSimulated(
             added is [var only] ? only.Announcement(now)
-                : added.All(a => a.Anchor is null) && added[0].Close is { } soonest ? Strings.TrafficAlert_AnnounceSeveral.Format(added.Length, TrafficAlertText.SpokenName(soonest), TrafficAlertText.Distance(soonest), TrafficAlertText.Time(soonest, now))
+                : added.All(a => a.Close is not null) && added[0].Close is { } soonest ? Strings.TrafficAlert_AnnounceSeveral.Format(added.Length, TrafficAlertText.SpokenName(soonest), TrafficAlertText.Distance(soonest), TrafficAlertText.Time(soonest, now))
                 : Strings.AnchorAlert_AnnounceSeveral.Format(added.Length, added[0].Announcement(now)),
             added);
     }
@@ -240,23 +257,25 @@ internal sealed class TrafficAlertToast : IDisposable
         Close();
     }
 
-    /// <summary>A close approach or an anchor alert.</summary>
-    private sealed record Item(TrafficAlert? Close, AnchorAlert? Anchor)
+    /// <summary>A close approach, anchor, or chart compliance alert.</summary>
+    private sealed record Item(TrafficAlert? Close, AnchorAlert? Anchor, ComplianceAlert? Compliance)
     {
-        public TrafficAlertSubject Subject => Close?.Subject ?? Anchor?.Subject ?? default;
+        public TrafficAlertSubject Subject => Close?.Subject ?? Anchor?.Subject ?? Compliance?.Subject ?? default;
 
-        public DateTimeOffset Since => Close?.Since ?? Anchor?.Since ?? default;
+        public DateTimeOffset Since => Close?.Since ?? Anchor?.Since ?? Compliance?.Since ?? default;
 
         public bool IsOwnShip => Close is { Watch: null };
 
         public string Title(bool isSpoken) =>
             Close is not null ? TrafficAlertText.Title(Close, isSpoken)
             : Anchor is not null ? WatchAnchorText.Title(Anchor)
+            : Compliance is not null ? WatchComplianceText.Title(Compliance)
             : string.Empty;
 
         public string Detail(DateTimeOffset now) =>
             Close is not null ? TrafficAlertText.Detail(Close, now)
             : Anchor is not null ? WatchAnchorText.Detail(Anchor, now)
+            : Compliance is not null ? WatchComplianceText.Detail(Compliance, now)
             : string.Empty;
 
         public string Announcement(DateTimeOffset now) => $"{Title(isSpoken: true)}. {Detail(now)}";
@@ -267,17 +286,23 @@ internal sealed class TrafficAlertToast : IDisposable
                 Anchor.Name,
                 Anchor.Kind == AnchorAlertKind.Dragging ? Strings.Watch_Anchor_Dragging : Strings.Watch_Anchor_InFairway,
                 WatchAnchorText.Duration(now - Anchor.Since))
+            : Compliance is not null ? new(
+                Compliance.Name,
+                WatchComplianceText.Metric(Compliance.Violation),
+                WatchAnchorText.Duration(now - Compliance.Violation.EnteredAt))
             : new(string.Empty, string.Empty, string.Empty);
     }
 
     /// <summary>What the card's buttons do, whatever order the alerts are in.</summary>
-    private sealed record CardButtons(TrafficAlertSubject[] Subjects, bool HasMore, bool HasOwnShip, bool HasEncounter, bool HasAnchor)
+    private sealed record CardButtons(
+        TrafficAlertSubject[] Subjects, bool HasMore, bool HasOwnShip, bool HasEncounter, bool HasAnchor, bool HasCompliance)
     {
-        public bool HasWatch => HasEncounter || HasAnchor;
+        public bool HasWatch => HasEncounter || HasAnchor || HasCompliance;
 
         public bool IsSameAs(CardButtons? other) =>
             other is not null
-            && (HasMore, HasOwnShip, HasEncounter, HasAnchor) == (other.HasMore, other.HasOwnShip, other.HasEncounter, other.HasAnchor)
+            && (HasMore, HasOwnShip, HasEncounter, HasAnchor, HasCompliance)
+                == (other.HasMore, other.HasOwnShip, other.HasEncounter, other.HasAnchor, other.HasCompliance)
             && Subjects.ToHashSet().SetEquals(other.Subjects);
     }
 }
