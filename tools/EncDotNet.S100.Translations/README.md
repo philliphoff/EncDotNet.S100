@@ -181,7 +181,7 @@ it, and the next run tries again.
 
 It also makes punctuation the same everywhere: a space before "…" in Norwegian,
 Swedish and Danish, no-break spaces before ":", ";", "!" and "?" and inside
-« » in French, and curly apostrophes in French and Italian.
+« » in French, and curly apostrophes in French, Italian and Turkish.
 
 It uses the API's
 [message batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
