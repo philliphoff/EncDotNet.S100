@@ -133,7 +133,7 @@
     <comment>machine f8b8883f</comment>
   </data>
   <data name="Tooltip_OwnShipMore" xml:space="preserve">
-    <value>Možnosti vlastní lodi: vystředit, sledovat, udržovat nebo otevřít vlastní loď</value>
+    <value>Možnosti vlastní lodi: vystředit, sledovat, zastavit na místě nebo otevřít vlastní loď</value>
     <comment>machine 740bc8a2</comment>
   </data>
   <data name="About_UpToDate" xml:space="preserve">
@@ -149,7 +149,7 @@
     <comment>machine 76fe7abe</comment>
   </data>
   <data name="Button_LoadAfterDownload" xml:space="preserve">
-    <value>Stáhnout a načíst</value>
+    <value>Načíst po stažení</value>
     <comment>machine 3d3556b4</comment>
   </data>
   <data name="Label_Activity_Vessels" xml:space="preserve">
@@ -253,11 +253,11 @@
     <comment>machine 193c339e</comment>
   </data>
   <data name="Check_SummaryNothingOnRoute" xml:space="preserve">
-    <value>Na trase žádná varování</value>
+    <value>Na trase žádné výstrahy</value>
     <comment>machine 6197b88d</comment>
   </data>
   <data name="Label_NavWarnings_Search" xml:space="preserve">
-    <value>Hledat ve varováních</value>
+    <value>Hledat ve výstrahách</value>
     <comment>machine 547fe0f9</comment>
   </data>
   <data name="Tooltip_NavWarnings_New" xml:space="preserve">
@@ -337,7 +337,7 @@
     <comment>machine f1957a10</comment>
   </data>
   <data name="Label_UseTidePredictions" xml:space="preserve">
-    <value>Používat vypočtený příliv</value>
+    <value>Používat vypočtené slapy</value>
     <comment>machine e7be27e6</comment>
   </data>
   <data name="Tides_Trend_Rising" xml:space="preserve">
@@ -475,7 +475,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine 04041943</comment>
   </data>
   <data name="Tooltip_Traffic_ClickWatch" xml:space="preserve">
-    <value>Kliknutím otevřete panel Sledovat</value>
+    <value>Kliknutím otevřete panel Sledování</value>
     <comment>machine a4613255</comment>
   </data>
   <data name="Label_Watch_StopIgnoringFormat" xml:space="preserve">

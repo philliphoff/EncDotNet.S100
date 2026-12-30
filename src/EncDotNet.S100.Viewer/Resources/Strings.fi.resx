@@ -193,11 +193,11 @@
     <comment>machine 80fcd0a3</comment>
   </data>
   <data name="TimelinePanel_LaneTiles_other" xml:space="preserve">
-    <value>{0} ruutua</value>
+    <value>{0} karttaruutua</value>
     <comment>machine 28d83626</comment>
   </data>
   <data name="TimelinePanel_LaneTiles_one" xml:space="preserve">
-    <value>{0} ruutu</value>
+    <value>{0} karttaruutu</value>
     <comment>machine 138e3070</comment>
   </data>
   <data name="TimelinePanel_ProductS412" xml:space="preserve">

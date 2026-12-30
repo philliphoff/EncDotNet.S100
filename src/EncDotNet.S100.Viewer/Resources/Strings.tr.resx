@@ -141,7 +141,7 @@
     <comment>machine fb62fe2a</comment>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Etkin rotayı Track ile izleyin.</value>
+    <value>Etkin rotayı rota takibiyle izler.</value>
     <comment>machine a66076e8</comment>
   </data>
   <data name="About_Time_JustNow" xml:space="preserve">
@@ -349,11 +349,11 @@
     <comment>machine be0a12eb</comment>
   </data>
   <data name="LiveFeed_UnknownFormat" xml:space="preserve">
-    <value>SoundCharts'ın bu sürümünde {0} veri akışı yok.</value>
+    <value>SoundCharts’ın bu sürümünde {0} veri akışı yok.</value>
     <comment>machine 49093a35</comment>
   </data>
   <data name="AisInputs_ShowFolderTooltip" xml:space="preserve">
-    <value>Eklentiler klasörünü aç</value>
+    <value>Eklentiler klasörünü açar</value>
     <comment>machine f2e82d5b</comment>
   </data>
   <data name="AisInputs_State_Receiving" xml:space="preserve">
@@ -433,7 +433,7 @@
     <comment>machine 70a6c4a8</comment>
   </data>
   <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
-    <value>STOP'tan önceki makine komutuna döner.</value>
+    <value>STOP’tan önceki makine komutuna döner.</value>
     <comment>machine f6159c7f</comment>
   </data>
   <data name="OwnShipPanel_XteFormat" xml:space="preserve">
@@ -565,7 +565,7 @@
     <comment>machine 5864a5aa</comment>
   </data>
   <data name="Tooltip_FleetSources_Review" xml:space="preserve">
-    <value>Bu yerel eklentiyi inceleyin, izin verin veya reddedin</value>
+    <value>Bu yerel eklentiyi incelemenizi, izin vermenizi veya reddetmenizi sağlar</value>
     <comment>machine 5e504701</comment>
   </data>
   <data name="NotLive_ClockMovedFormat" xml:space="preserve">
