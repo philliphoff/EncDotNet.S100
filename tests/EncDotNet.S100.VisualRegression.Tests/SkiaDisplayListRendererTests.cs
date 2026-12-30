@@ -1,4 +1,6 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Renderers.Skia;
 using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Rendering.Scene;
 using Mapsui.Projections;
@@ -488,6 +490,261 @@ public sealed class SkiaDisplayListRendererTests
         Assert.True(small > 0, "12 px label did not render.");
         Assert.True(large > small * 1.5,
             $"40 px label ({large}px tall) was not clearly larger than the 12 px label ({small}px tall).");
+    }
+
+    // ── Italic font resolution & fallback slant (#2308) ───────────────
+
+    [Fact]
+    public void RendererFonts_SelectMatch_SkipsUprightFace_WhenSlantRequired()
+    {
+        using var upright = RendererFonts.LoadEmbeddedFallback();
+        Assert.NotNull(upright);
+        Assert.False(RendererFonts.IsSlanted(upright));
+
+        using var fallback = RendererFonts.LoadEmbeddedFallback();
+        Assert.NotNull(fallback);
+
+        // When italic is requested and the only matched face is upright,
+        // SelectMatch must reject it and return the fallback so the caller can
+        // apply synthetic oblique instead of drawing upright text.
+        var italicStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic);
+        var selectedForItalic = RendererFonts.SelectMatch(
+            ["FamilyWithoutItalic"],
+            italicStyle,
+            (_, _) => upright,
+            fallback);
+        Assert.Same(fallback, selectedForItalic);
+
+        // When upright is requested, the same usable upright face is accepted.
+        var selectedForUpright = RendererFonts.SelectMatch(
+            ["FamilyWithUpright"],
+            SKFontStyle.Normal,
+            (_, _) => upright,
+            fallback);
+        Assert.Same(upright, selectedForUpright);
+    }
+
+    [Fact]
+    public void RendererFonts_ForItalics_ResolvesTrueItalic_WithoutSyntheticSkew_WhenAvailable()
+    {
+        using var probe = SKFontManager.Default.MatchFamily(
+            RendererFonts.Default.FamilyName,
+            new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic));
+        Assert.SkipUnless(
+            RendererFonts.IsUsable(probe) && RendererFonts.IsSlanted(probe),
+            $"Host font family '{RendererFonts.Default.FamilyName}' has no true italic face.");
+
+        var italicFace = RendererFonts.For(TextFontWeight.Medium, TextFontProportion.Proportional, TextFontSlant.Italics);
+        Assert.True(RendererFonts.IsSlanted(italicFace),
+            $"Expected a slanted typeface for '{RendererFonts.Default.FamilyName}', got {italicFace.FamilyName} ({italicFace.FontSlant}).");
+
+        using var scratch = new SkiaDisplayListRenderer.TextDrawScratch();
+        var font = scratch.FontFor(new TextPaintOp
+        {
+            FeatureReference = "t",
+            World = Project(0.005, 0.005),
+            Text = "HARBOUR",
+            FontSizePx = 24,
+            FontSlant = TextFontSlant.Italics,
+            ForeColor = Black,
+        });
+        Assert.Same(italicFace, font.Typeface);
+        Assert.Equal(0f, font.SkewX);
+    }
+
+    [Fact]
+    public void RendererFonts_SelectMatch_AcceptsTrueItalicFace_AndSkipsEarlierUprightFamily()
+    {
+        using var upright = RendererFonts.LoadEmbeddedFallback();
+        Assert.NotNull(upright);
+
+        using var hostItalic = SKFontManager.Default.MatchFamily(
+            RendererFonts.Default.FamilyName,
+            new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic));
+        Assert.SkipUnless(
+            RendererFonts.IsUsable(hostItalic) && RendererFonts.IsSlanted(hostItalic),
+            $"Host font family '{RendererFonts.Default.FamilyName}' has no true italic face.");
+
+        var italicStyle = new SKFontStyle(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Italic);
+        var selected = RendererFonts.SelectMatch(
+            ["NoItalicFamily", "HasItalicFamily"],
+            italicStyle,
+            (family, _) => family == "NoItalicFamily" ? upright : hostItalic,
+            upright);
+
+        Assert.Same(hostItalic, selected);
+    }
+
+    [Fact]
+    public void TextDrawScratch_FallbackSkewX_PreservesSlant_WithoutDoubleSlanting()
+    {
+        using var upright = RendererFonts.LoadEmbeddedFallback();
+        Assert.NotNull(upright);
+
+        using var uprightFont = new SKFont(upright, 24);
+        Assert.Equal(0f, SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(upright, uprightFont));
+
+        using var obliqueFont = new SKFont(upright, 24) { SkewX = SkiaDisplayListRenderer.TextDrawScratch.ItalicSkewX };
+        Assert.Equal(
+            SkiaDisplayListRenderer.TextDrawScratch.ItalicSkewX,
+            SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(upright, obliqueFont));
+
+        using var customObliqueFont = new SKFont(upright, 24) { SkewX = -0.35f };
+        Assert.Equal(-0.35f, SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(upright, customObliqueFont));
+
+        var italicFace = RendererFonts.For(TextFontWeight.Medium, TextFontProportion.Proportional, TextFontSlant.Italics);
+        if (RendererFonts.IsSlanted(italicFace))
+        {
+            using var trueItalicFont = new SKFont(italicFace, 24);
+            Assert.Equal(
+                SkiaDisplayListRenderer.TextDrawScratch.ItalicSkewX,
+                SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(upright, trueItalicFont));
+            Assert.Equal(0f, SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(italicFace, trueItalicFont));
+            Assert.Equal(0f, SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(italicFace, obliqueFont));
+        }
+    }
+
+    [Fact]
+    public void Render_ItalicText_SlantsRightRelativeToUpright_AndFitsLayoutBounds()
+    {
+        var viewport = new Viewport
+        {
+            MinLongitude = 0.0,
+            MaxLongitude = 0.02,
+            MinLatitude = 0.0,
+            MaxLatitude = 0.006,
+            WidthPixels = 400,
+            HeightPixels = 120,
+            ScaleDenominator = 25_000,
+        };
+        var uprightOp = new TextPaintOp
+        {
+            FeatureReference = "u",
+            World = Project(0.01, 0.003),
+            Text = "HARBOUR",
+            FontSizePx = 48,
+            FontSlant = TextFontSlant.Upright,
+            ForeColor = Black,
+        };
+        var italicOp = new TextPaintOp
+        {
+            FeatureReference = "i",
+            World = Project(0.01, 0.003),
+            Text = "HARBOUR",
+            FontSizePx = 48,
+            FontSlant = TextFontSlant.Italics,
+            ForeColor = Black,
+        };
+
+        using var uprightBitmap = Render(new VectorScene([uprightOp]), viewport);
+        using var italicBitmap = Render(new VectorScene([italicOp]), viewport);
+
+        double slantShift = MeasureSlantOffset(italicBitmap) - MeasureSlantOffset(uprightBitmap);
+        Assert.True(slantShift > 1.5, $"Expected italic text to lean right relative to upright (shift={slantShift:F2}px).");
+
+        using var scratch = new SkiaDisplayListRenderer.TextDrawScratch();
+        var box = SkiaDisplayListRenderer.LayoutText(italicOp, 200f, 60f, scratch).Background;
+        var ink = InkBounds(italicBitmap);
+        Assert.True(box.Contains(ink), $"Italic ink {ink} extended outside LayoutText box {box}.");
+    }
+
+    [Fact]
+    public void Render_ItalicFallbackScript_SlantsRightRelativeToUpright()
+    {
+        Assert.SkipUnless(FontFallback.Match('测') is not null, "No installed font has Chinese characters.");
+        Assert.SkipWhen(RendererFonts.Default.ContainsGlyph('测'), "The label font has Chinese characters itself.");
+
+        var viewport = new Viewport
+        {
+            MinLongitude = 0.0,
+            MaxLongitude = 0.01,
+            MinLatitude = 0.0,
+            MaxLatitude = 0.01,
+            WidthPixels = 200,
+            HeightPixels = 200,
+            ScaleDenominator = 25_000,
+        };
+        var uprightOp = new TextPaintOp
+        {
+            FeatureReference = "u",
+            World = Project(0.005, 0.005),
+            Text = "测",
+            FontSizePx = 64,
+            FontSlant = TextFontSlant.Upright,
+            ForeColor = Black,
+        };
+        var italicOp = new TextPaintOp
+        {
+            FeatureReference = "i",
+            World = Project(0.005, 0.005),
+            Text = "测",
+            FontSizePx = 64,
+            FontSlant = TextFontSlant.Italics,
+            ForeColor = Black,
+        };
+
+        using var uprightBitmap = Render(new VectorScene([uprightOp]), viewport);
+        using var italicBitmap = Render(new VectorScene([italicOp]), viewport);
+
+        double slantShift = MeasureSlantOffset(italicBitmap) - MeasureSlantOffset(uprightBitmap);
+        Assert.True(slantShift > 2.0, $"Expected italic fallback glyph to lean right relative to upright (shift={slantShift:F2}px).");
+    }
+
+    private static SKRect InkBounds(SKBitmap bitmap)
+    {
+        int left = bitmap.Width, top = bitmap.Height, right = 0, bottom = 0;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                var p = bitmap.GetPixel(x, y);
+                if (p.Red > 128 && p.Green > 128 && p.Blue > 128)
+                    continue;
+                left = Math.Min(left, x);
+                right = Math.Max(right, x + 1);
+                top = Math.Min(top, y);
+                bottom = Math.Max(bottom, y + 1);
+            }
+        }
+
+        return new SKRect(left, top, right, bottom);
+    }
+
+    /// <summary>
+    /// Returns the horizontal centroid of the glyph's upper third minus its
+    /// lower third, so right-leaning italic text yields a larger positive value.
+    /// </summary>
+    private static double MeasureSlantOffset(SKBitmap bitmap)
+    {
+        var bounds = InkBounds(bitmap);
+        Assert.True(bounds.Width > 0 && bounds.Height > 0, "Expected non-empty glyph ink.");
+
+        float topCutoff = bounds.Top + bounds.Height / 3f;
+        float bottomCutoff = bounds.Bottom - bounds.Height / 3f;
+        double topSum = 0, bottomSum = 0;
+        int topCount = 0, bottomCount = 0;
+        for (int y = (int)bounds.Top; y < (int)bounds.Bottom; y++)
+        {
+            for (int x = (int)bounds.Left; x < (int)bounds.Right; x++)
+            {
+                var p = bitmap.GetPixel(x, y);
+                if (p.Red > 128 && p.Green > 128 && p.Blue > 128)
+                    continue;
+                if (y <= topCutoff)
+                {
+                    topSum += x;
+                    topCount++;
+                }
+                else if (y >= bottomCutoff)
+                {
+                    bottomSum += x;
+                    bottomCount++;
+                }
+            }
+        }
+
+        Assert.True(topCount > 0 && bottomCount > 0, "Expected ink in both top and bottom thirds.");
+        return (topSum / topCount) - (bottomSum / bottomCount);
     }
 
 

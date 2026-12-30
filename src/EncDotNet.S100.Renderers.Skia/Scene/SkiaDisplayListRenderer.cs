@@ -162,11 +162,12 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
 
     /// <summary>
     /// Process-wide cache of fallback <see cref="SKFont"/>s keyed by their
-    /// typeface and pixel size, so a non-ASCII label does not allocate and
-    /// destroy a native font handle every frame. App-lifetime, like the faces
-    /// <see cref="FontFallback"/> returns.
+    /// typeface, pixel size and horizontal skew, so a non-ASCII (or slanted
+    /// non-ASCII) label does not allocate and destroy a native font handle
+    /// every frame. App-lifetime, like the faces <see cref="FontFallback"/>
+    /// returns.
     /// </summary>
-    private static readonly ConcurrentDictionary<(SKTypeface Face, float SizePx), SKFont> FallbackFontCache = new();
+    private static readonly ConcurrentDictionary<(SKTypeface Face, float SizePx, float SkewX), SKFont> FallbackFontCache = new();
 
     /// <summary>Part of a label drawn with one face; a null face is the label's own.</summary>
     private readonly record struct TextRun(string Text, SKTypeface? Face);
@@ -1226,10 +1227,11 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
     {
         private readonly Dictionary<(float, TextFontWeight, TextFontProportion, TextFontSlant), SKFont> _fonts = new();
 
-        // Italic text is drawn as a synthetic oblique of the label face, so it
-        // looks the same on every platform whether or not an italic face is
-        // installed.
-        private const float ItalicSkewX = -0.2f;
+        // Synthetic oblique fallback used only when no true italic typeface is
+        // available (for example, a host family without an italic face, a
+        // no-fontconfig host using embedded OpenSans-Regular.ttf, or an upright
+        // fallback run paired with an italic primary font).
+        internal const float ItalicSkewX = -0.2f;
 
         /// <summary>The shared antialiased fill paint; set its colour per op.</summary>
         public SKPaint Paint { get; } = new() { IsAntialias = true };
@@ -1254,9 +1256,12 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         {
             if (!_fonts.TryGetValue((sizePx, weight, proportion, slant), out var font))
             {
-                font = new SKFont(RendererFonts.For(weight, proportion), sizePx)
+                var typeface = RendererFonts.For(weight, proportion, slant);
+                font = new SKFont(typeface, sizePx)
                 {
-                    SkewX = slant == TextFontSlant.Italics ? ItalicSkewX : 0f,
+                    SkewX = slant == TextFontSlant.Italics && !RendererFonts.IsSlanted(typeface)
+                        ? ItalicSkewX
+                        : 0f,
                 };
                 _fonts[(sizePx, weight, proportion, slant)] = font;
             }
@@ -1265,12 +1270,35 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
 
         /// <summary>
         /// Returns the font a run is drawn with: <paramref name="primary"/>, or a
-        /// cached font of its size for a fallback <paramref name="face"/>.
+        /// cached font of its size (and slant, via synthetic oblique when the
+        /// fallback face is upright) for a fallback <paramref name="face"/>.
         /// </summary>
-        public SKFont FontFor(SKTypeface? face, SKFont primary) =>
-            face is null
-                ? primary
-                : FallbackFontCache.GetOrAdd((face, primary.Size), static key => new SKFont(key.Face, key.SizePx));
+        public SKFont FontFor(SKTypeface? face, SKFont primary)
+        {
+            if (face is null)
+                return primary;
+
+            var skewX = FallbackSkewX(face, primary);
+            return FallbackFontCache.GetOrAdd(
+                (face, primary.Size, skewX),
+                static key => new SKFont(key.Face, key.SizePx) { SkewX = key.SkewX });
+        }
+
+        /// <summary>
+        /// Computes the <see cref="SKFont.SkewX"/> to apply to a fallback
+        /// <paramref name="fallbackFace"/> so missing-glyph runs stay slanted
+        /// when <paramref name="primary"/> is italic (true italic or synthetic
+        /// oblique), without double-slanting a fallback face that is already
+        /// slanted.
+        /// </summary>
+        internal static float FallbackSkewX(SKTypeface fallbackFace, SKFont primary)
+        {
+            if (RendererFonts.IsSlanted(fallbackFace))
+                return 0f;
+            if (primary.SkewX != 0f)
+                return primary.SkewX;
+            return RendererFonts.IsSlanted(primary.Typeface) ? ItalicSkewX : 0f;
+        }
 
         public void Dispose()
         {

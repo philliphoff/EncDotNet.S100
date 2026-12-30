@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.Pipelines.Vector;
 using SkiaSharp;
 
@@ -42,23 +44,33 @@ internal static class RendererFonts
     private static SKTypeface ResolveDefault() =>
         Select(SKTypeface.Default, LoadEmbeddedFallback) ?? SKTypeface.CreateDefault();
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(TextFontWeight, TextFontProportion), SKTypeface> Faces = new();
+    private static readonly ConcurrentDictionary<(TextFontWeight, TextFontProportion, TextFontSlant), SKTypeface> Faces = new();
 
     /// <summary>
-    /// The typeface for an S-100 Part 9 font weight and proportion. Medium
-    /// proportional text uses <see cref="Default"/>, so labels that set neither
-    /// are unchanged. Other combinations match an installed family (a
-    /// monospaced stack for <see cref="TextFontProportion.MonoSpaced"/>) and fall
-    /// back to <see cref="Default"/> when none is installed.
+    /// The typeface for an S-100 Part 9 font weight, proportion and slant.
+    /// Medium upright proportional text uses <see cref="Default"/>, so labels
+    /// that set none of them are unchanged. Other combinations match an
+    /// installed family (a monospaced stack for
+    /// <see cref="TextFontProportion.MonoSpaced"/>). For
+    /// <see cref="TextFontSlant.Italics"/>, only a slanted face
+    /// (<see cref="IsSlanted"/>) is accepted; when none is installed, the
+    /// matching upright face is returned so the caller can apply synthetic
+    /// oblique instead.
     /// </summary>
     /// <param name="weight">The font weight.</param>
     /// <param name="proportion">The font proportion.</param>
-    public static SKTypeface For(TextFontWeight weight, TextFontProportion proportion) =>
-        weight == TextFontWeight.Medium && proportion == TextFontProportion.Proportional
+    /// <param name="slant">The font slant.</param>
+    public static SKTypeface For(
+        TextFontWeight weight,
+        TextFontProportion proportion,
+        TextFontSlant slant = TextFontSlant.Upright) =>
+        weight == TextFontWeight.Medium
+        && proportion == TextFontProportion.Proportional
+        && slant == TextFontSlant.Upright
             ? Default
-            : Faces.GetOrAdd((weight, proportion), static key => Match(key.Item1, key.Item2));
+            : Faces.GetOrAdd((weight, proportion, slant), static key => Match(key.Item1, key.Item2, key.Item3));
 
-    private static SKTypeface Match(TextFontWeight weight, TextFontProportion proportion)
+    private static SKTypeface Match(TextFontWeight weight, TextFontProportion proportion, TextFontSlant slant)
     {
         var style = new SKFontStyle(
             weight switch
@@ -68,18 +80,76 @@ internal static class RendererFonts
                 _ => SKFontStyleWeight.Normal,
             },
             SKFontStyleWidth.Normal,
-            SKFontStyleSlant.Upright);
+            slant == TextFontSlant.Italics ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
 
         string[] families = proportion == TextFontProportion.MonoSpaced
             ? ["JetBrains Mono", "Menlo", "Consolas", "DejaVu Sans Mono", "Courier New"]
             : [Default.FamilyName];
+        var fallback = slant == TextFontSlant.Italics
+            ? For(weight, proportion, TextFontSlant.Upright)
+            : Default;
+
+        List<SKTypeface>? candidates = null;
+        SKTypeface? selected = null;
+        try
+        {
+            selected = SelectMatch(
+                families,
+                style,
+                (family, requestedStyle) =>
+                {
+                    var candidate = SKFontManager.Default.MatchFamily(family, requestedStyle);
+                    if (candidate is not null)
+                    {
+                        candidates ??= [];
+                        candidates.Add(candidate);
+                    }
+                    return candidate;
+                },
+                fallback);
+            return selected;
+        }
+        finally
+        {
+            if (candidates is not null)
+            {
+                foreach (var candidate in candidates)
+                {
+                    if (!ReferenceEquals(candidate, selected) && !ReferenceEquals(candidate, fallback))
+                        candidate.Dispose();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Selects the first usable typeface matching <paramref name="style"/> from
+    /// <paramref name="families"/>, requiring a slanted face
+    /// (<see cref="IsSlanted"/>) when <see cref="SKFontStyle.Slant"/> is not
+    /// upright. Returns <paramref name="fallback"/> when no family provides an
+    /// acceptable face. Exposed for deterministic testing independent of the
+    /// host font configuration.
+    /// </summary>
+    internal static SKTypeface SelectMatch(
+        IEnumerable<string> families,
+        SKFontStyle style,
+        Func<string, SKFontStyle, SKTypeface?> matchFamily,
+        SKTypeface fallback)
+    {
+        ArgumentNullException.ThrowIfNull(families);
+        ArgumentNullException.ThrowIfNull(style);
+        ArgumentNullException.ThrowIfNull(matchFamily);
+        ArgumentNullException.ThrowIfNull(fallback);
+
+        bool requireSlant = style.Slant != SKFontStyleSlant.Upright;
         foreach (var family in families)
         {
-            var face = SKFontManager.Default.MatchFamily(family, style);
-            if (IsUsable(face))
-                return face!;
+            var face = matchFamily(family, style);
+            if (IsUsable(face) && (!requireSlant || IsSlanted(face)))
+                return face;
         }
-        return Default;
+
+        return fallback;
     }
 
     /// <summary>
@@ -105,8 +175,15 @@ internal static class RendererFonts
     /// name). An empty <see cref="SKTypeface.Default"/> on a host without
     /// <c>fontconfig</c> fails this check.
     /// </summary>
-    internal static bool IsUsable(SKTypeface? typeface) =>
+    internal static bool IsUsable([NotNullWhen(true)] SKTypeface? typeface) =>
         typeface is { GlyphCount: > 0 } && !string.IsNullOrEmpty(typeface.FamilyName);
+
+    /// <summary>
+    /// Whether the typeface is already slanted (italic or oblique), so callers
+    /// should not apply synthetic <see cref="SKFont.SkewX"/> on top of it.
+    /// </summary>
+    internal static bool IsSlanted([NotNullWhen(true)] SKTypeface? typeface) =>
+        typeface is not null && typeface.FontSlant != SKFontStyleSlant.Upright;
 
     /// <summary>
     /// Loads the embedded Open Sans fallback face, or <see langword="null"/> if
