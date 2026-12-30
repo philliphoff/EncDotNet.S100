@@ -27,6 +27,10 @@ draws a live data source from `s100 sources` above the datasets. It waits up to
 `--source-timeout` seconds for first data and is left out with a stderr warning
 if none arrives. Keys come only from environment variables.
 
+On Linux, Chinese, Japanese and Korean text needs a font that has it under
+`/usr/share/fonts` (for example `fonts-noto-cjk`); otherwise it is drawn as
+empty boxes.
+
 Use `info` first to discover time-step indices and S-411 display modes.
 `ice-navigational` is only a provisional visual preview and is not a
 POLARIS/RIO risk calculation.

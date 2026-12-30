@@ -31,8 +31,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// One known divergence is neutralised: MoonSharp's <c>table.sort</c> is
 /// stable and reference Lua's isn't, so the MoonSharp side gets
 /// <see cref="ReferenceLuaSort"/> and the comparison checks everything
-/// else. <see cref="MoonSharpStableSort_ReordersOneLightDescription"/> pins
-/// what that divergence changes in the corpus.
+/// else. The scripting tests (<c>TableSortTests</c>) pin the divergence.
 /// </para>
 /// <para>
 /// The GML products portrayed through Lua (S-131, and the S-125 aids through
@@ -181,32 +180,6 @@ public sealed class LuaEngineDifferentialTests
         }
     }
 
-    /// <summary>
-    /// The one difference the stable MoonSharp sort makes in the committed
-    /// corpus: a sectored light whose sectors share a range lists its colours
-    /// as reference Lua sorts them on Lua-CSharp (<c>WRY</c>) and in source
-    /// order on MoonSharp (<c>RWY</c>).
-    /// </summary>
-    [Fact]
-    public async Task MoonSharpStableSort_ReordersOneLightDescription()
-    {
-        var path = Path.Combine(DatasetsRoot(), "S101", "S-101", "DATASET_FILES", "101AA00DS0019.000");
-        Assert.SkipUnless(File.Exists(path), "S-101 fixture 101AA00DS0019.000 not present.");
-        var cancellationToken = TestContext.Current.CancellationToken;
-
-        var luaCSharp = await PortrayAsync(path, LuaEngineKind.LuaCSharp, cancellationToken);
-        var moonSharp = await PortrayAsync(path, LuaEngineKind.MoonSharp, cancellationToken, referenceSort: false);
-
-        var differing = luaCSharp.Output.Keys
-            .Where(f => !luaCSharp.Output[f].SequenceEqual(moonSharp.Output.GetValueOrDefault(f) ?? [], StringComparer.Ordinal))
-            .ToList();
-        // Emits are recorded as Lua names the feature: 44 is record 72, the
-        // 44th feature of the cell.
-        Assert.Equal(["44"], differing);
-        Assert.All(luaCSharp.Output["44"], item => Assert.Contains("TextInstruction:Q WRY 25m15/6M", item, StringComparison.Ordinal));
-        Assert.All(moonSharp.Output["44"], item => Assert.Contains("TextInstruction:Q RWY 25m15/6M", item, StringComparison.Ordinal));
-    }
-
     private static async Task AssertSameOutputAsync(string path, CancellationToken cancellationToken)
     {
         var luaCSharp = await PortrayAsync(path, LuaEngineKind.LuaCSharp, cancellationToken);
@@ -246,11 +219,11 @@ public sealed class LuaEngineDifferentialTests
     }
 
     private static async Task<(Dictionary<string, List<string>> Output, Exception? Error)> PortrayAsync(
-        string path, LuaEngineKind kind, CancellationToken cancellationToken, bool referenceSort = true)
+        string path, LuaEngineKind kind, CancellationToken cancellationToken)
     {
         var engine = new RecordingLuaEngine(
             TestLuaEngine.Create(kind),
-            kind == LuaEngineKind.MoonSharp && referenceSort ? ReferenceLuaSort.Install : null);
+            kind == LuaEngineKind.MoonSharp ? ReferenceLuaSort.Install : null);
         using var catalogues = CreateCatalogueManager();
         var factory = new DatasetPipelineFactory(
             catalogues,

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.ExchangeSets;
 using EncDotNet.S100.Viewer.Resources;
@@ -23,14 +24,14 @@ internal enum KeysTab
     /// <summary>S-100 Part 15 Scheme Administrator roots that vouch for chart data.</summary>
     SchemeAdministrators,
 
-    /// <summary>Part 15 system IDs (layout only this round).</summary>
-    SystemIds,
+    /// <summary>The systems and permits that open data-protected datasets (S-100 Part 15).</summary>
+    ProtectedData,
 }
 
 /// <summary>
 /// Settings → Keys &amp; certificates (#845): the MCP identities SoundCharts
-/// presents, the authorities it trusts, and (later) the system IDs that open
-/// protected charts. Rows, statuses and banners are recomputed from the two
+/// presents, the authorities it trusts, and the systems and permits that open
+/// protected charts (<see cref="ProtectedData"/>). Rows, statuses and banners are recomputed from the two
 /// stores whenever they change, when the page is shown, and once a day.
 /// </summary>
 internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPage, IDisposable
@@ -68,7 +69,8 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         IKeysDialogs? dialogs,
         TimeProvider time,
         Action<Action> post,
-        SchemeAdministratorStore? schemeAdministrators = null)
+        SchemeAdministratorStore? schemeAdministrators = null,
+        ProtectedDataTabViewModel? protectedData = null)
     {
         ArgumentNullException.ThrowIfNull(identities);
         ArgumentNullException.ThrowIfNull(authorities);
@@ -80,6 +82,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         _time = time;
         _post = post;
         _schemeAdministrators = schemeAdministrators;
+        ProtectedData = protectedData;
 
         ImportIdentityCommand = new RelayCommand(() => _ = ImportAsync(replacing: null));
         AddAuthorityCommand = new RelayCommand(() => _ = AddAuthorityAsync());
@@ -124,6 +127,11 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
                 SelectedTab = (KeysTab)value;
         }
     }
+
+    /// <summary>The Protected data tab, or <see langword="null"/> without its stores (they are always there outside tests).</summary>
+    public ProtectedDataTabViewModel? ProtectedData { get; }
+
+    public bool HasProtectedData => ProtectedData is not null;
 
     public ObservableCollection<KeysRow> IdentityRows { get; } = [];
     public ObservableCollection<KeysRow> AuthorityRows { get; } = [];
@@ -206,6 +214,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         BuildIdentities(now);
         BuildAuthorities(now);
         BuildSchemeAdministrators(now);
+        ProtectedData?.Refresh();
         OnPropertyChanged(string.Empty);
         Refreshed?.Invoke(this, EventArgs.Empty);
     }
@@ -216,6 +225,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
     public void Dispose()
     {
         _daily.Dispose();
+        ProtectedData?.Dispose();
         _identities.Changed -= OnStoreChanged;
         _identities.Trust.IdentitiesChanged -= OnStoreChanged;
         _authorities.Changed -= OnStoreChanged;
@@ -324,7 +334,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         }
         else if (days <= EndingSoonDays)
         {
-            StatusText = string.Format(CultureInfo.CurrentCulture, Strings.Keys_StatusLine_EndsFormat, name, CertificateText.EndsIn(days).ToLower(CultureInfo.CurrentCulture));
+            StatusText = string.Format(CultureInfo.CurrentCulture, Strings.Keys_StatusLine_EndsFormat, name, DisplayCase.LowerFirst(CertificateText.EndsIn(days)));
         }
     }
 
@@ -353,8 +363,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         var usedByLabel = usedBy.Length switch
         {
             0 => Strings.Keys_UsedBy_None,
-            1 => Strings.Keys_UsedBy_One,
-            var n => string.Format(CultureInfo.CurrentCulture, Strings.Keys_UsedBy_Format, n),
+            var n => Strings.Keys_UsedBy.Format(n),
         };
 
         // E4: Details · Make default (another, usable identity) · Replace… · Remove.

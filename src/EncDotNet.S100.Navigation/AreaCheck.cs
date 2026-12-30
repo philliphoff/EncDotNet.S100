@@ -296,6 +296,7 @@ public sealed class AreaCheck : IRouteCheck<AreaCheckResult>
             Details = new AreaDetails
             {
                 Product = area.Product,
+                ProductName = area.ProductName,
                 AreaKind = area.AreaKind,
                 Kind = area.Kind,
                 FeatureType = area.FeatureType,

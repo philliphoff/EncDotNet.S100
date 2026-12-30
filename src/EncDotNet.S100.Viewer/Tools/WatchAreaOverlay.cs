@@ -437,7 +437,7 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         var ring = surfaces[0].ExteriorRing.Select(toScreen).OfType<Point>().ToList();
         if (ring.Count > 3 && ring[0] == ring[^1])
             ring.RemoveAt(ring.Count - 1);
-        var width = font.MeasureText(text);
+        var width = OverlayText.Measure(text, font);
         if (LabelPlace(ring, width, top) is not { } place)
             return;
 
@@ -447,9 +447,9 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         var x = -width / 2;
         var y = font.Size * 0.35f;
         using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
-        canvas.DrawText(text, x, y, SKTextAlign.Left, font, halo);
+        OverlayText.Draw(canvas, text, x, y, SKTextAlign.Left, font, halo);
         using var fill = new SKPaint { IsAntialias = true, Color = colour.WithAlpha(Alpha(opacity)) };
-        canvas.DrawText(text, x, y, SKTextAlign.Left, font, fill);
+        OverlayText.Draw(canvas, text, x, y, SKTextAlign.Left, font, fill);
         canvas.Restore();
     }
 
@@ -524,8 +524,8 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         {
             if (string.IsNullOrWhiteSpace(text))
                 continue;
-            canvas.DrawText(text, x, labelY, SKTextAlign.Center, font, halo);
-            canvas.DrawText(text, x, labelY, SKTextAlign.Center, font, ink);
+            OverlayText.Draw(canvas, text, x, labelY, SKTextAlign.Center, font, halo);
+            OverlayText.Draw(canvas, text, x, labelY, SKTextAlign.Center, font, ink);
             labelY += font.Size + 3f;
         }
     }
@@ -580,8 +580,8 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
         using var fill = new SKPaint { IsAntialias = true, Color = anchor.Colour.WithAlpha(Alpha(opacity)) };
         var labelY = bounds.Bottom + 5f + font.Size;
-        canvas.DrawText(label, x, labelY, SKTextAlign.Center, font, halo);
-        canvas.DrawText(label, x, labelY, SKTextAlign.Center, font, fill);
+        OverlayText.Draw(canvas, label, x, labelY, SKTextAlign.Center, font, halo);
+        OverlayText.Draw(canvas, label, x, labelY, SKTextAlign.Center, font, fill);
     }
 
     private static void DrawComplianceZone(

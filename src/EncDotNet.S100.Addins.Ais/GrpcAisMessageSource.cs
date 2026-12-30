@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
@@ -25,6 +26,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
     private readonly ILogger<GrpcAisMessageSource> _logger;
     private readonly TimeSpan _initialReconnectDelay;
     private readonly TimeSpan _maxReconnectDelay;
+    private volatile AisSourceMetadata _metadata;
 
     /// <summary>Creates a gRPC AIS message source over a supervised <see cref="OutOfProcAddinHost"/>.</summary>
     /// <param name="host">The supervised out-of-process add-in host.</param>
@@ -47,6 +49,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 DisplayName = host.RuntimeManifest?.DisplayName
                     ?? host.ManifestFile.DisplayName
                     ?? host.ManifestFile.Id,
+                Kind = DynamicSourceKind.Live,
                 Description = host.RuntimeManifest?.Description
                     ?? $"Out-of-process gRPC AIS add-in ({host.ManifestFile.Id}).",
             },
@@ -94,7 +97,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
     {
         ArgumentNullException.ThrowIfNull(metadata);
         _channelAccessor = channelAccessor;
-        Metadata = metadata;
+        _metadata = metadata;
         _config = config is null
             ? new Dictionary<string, string>(StringComparer.Ordinal)
             : new Dictionary<string, string>(config, StringComparer.Ordinal);
@@ -104,13 +107,18 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
     }
 
     /// <inheritdoc />
-    public AisSourceMetadata Metadata { get; }
+    /// <remarks>
+    /// <see cref="AisSourceMetadata.Kind"/> is what it was created with until the
+    /// provider has said what it is, before each stream.
+    /// </remarks>
+    public AisSourceMetadata Metadata => _metadata;
 
     /// <inheritdoc />
     public IAisSubscription Subscribe(AisSubscriptionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         return new GrpcAisSubscription(
+            this,
             _channelAccessor,
             _host,
             Metadata.DisplayName,
@@ -121,8 +129,37 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             _maxReconnectDelay);
     }
 
+    /// <summary>Asks the provider whether what it reports is real and current. One that doesn't answer the call is as it was created.</summary>
+    private async Task LearnKindAsync(AisProvider.AisProviderClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var capabilities = await client.GetCapabilitiesAsync(
+                new GetAisCapabilitiesRequest(),
+                deadline: DateTime.UtcNow + AisEndpointProbe.DefaultTimeout,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+            DynamicSourceKind? kind = capabilities.SourceKind switch
+            {
+                AisSourceKind.Live => DynamicSourceKind.Live,
+                AisSourceKind.Simulated => DynamicSourceKind.Simulated,
+                AisSourceKind.Replayed => DynamicSourceKind.Replayed,
+                _ => null,
+            };
+            if (kind is { } declared)
+            {
+                _metadata = _metadata with { Kind = declared };
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode != StatusCode.Unavailable && !cancellationToken.IsCancellationRequested)
+        {
+            // Not worth losing the stream for, which reports what else is wrong.
+            _logger.LogDebug(ex, "{Provider} didn't say whether it's live.", _metadata.DisplayName);
+        }
+    }
+
     private sealed class GrpcAisSubscription : IAisSubscription
     {
+        private readonly GrpcAisMessageSource _source;
         private readonly Func<GrpcChannel?> _channelAccessor;
         private readonly OutOfProcAddinHost? _host;
         private readonly string _displayName;
@@ -140,6 +177,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
         private volatile AisConnectionStatus _streamStatus = AisConnectionStatus.Connecting;
 
         public GrpcAisSubscription(
+            GrpcAisMessageSource source,
             Func<GrpcChannel?> channelAccessor,
             OutOfProcAddinHost? host,
             string displayName,
@@ -149,6 +187,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             TimeSpan initialReconnectDelay,
             TimeSpan maxReconnectDelay)
         {
+            _source = source;
             _channelAccessor = channelAccessor;
             _host = host;
             _displayName = displayName;
@@ -257,6 +296,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 try
                 {
                     var client = new AisProvider.AisProviderClient(channel);
+                    await _source.LearnKindAsync(client, ct).ConfigureAwait(false);
                     using var call = client.Stream(cancellationToken: ct);
 
                     // Send initial subscribe command with the latest active request.

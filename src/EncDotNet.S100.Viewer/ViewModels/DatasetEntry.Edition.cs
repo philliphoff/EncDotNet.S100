@@ -87,10 +87,8 @@ internal sealed partial class DatasetEntry
     // chart's tooltip and inspector line (D7, D9); null when none are.
     private string? DroppedValues => (_catalogueEdition, _valuesNotInEdition) switch
     {
-        ({ IsConverted: true, Edition: not null }, 1) =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_DroppedOne, _catalogueEdition.Edition),
-        ({ IsConverted: true, Edition: { } edition }, > 1) =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_DroppedManyFormat, edition, _valuesNotInEdition),
+        ({ IsConverted: true, Edition: { } edition }, > 0) =>
+            Strings.Tooltip_Edition_Dropped.Format(_valuesNotInEdition, edition),
         _ => null,
     };
 

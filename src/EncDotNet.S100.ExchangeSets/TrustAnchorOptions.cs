@@ -31,4 +31,17 @@ public sealed class TrustAnchorOptions
     /// for inspection workflows that show data whatever its signer.
     /// </summary>
     public bool AllowUntrustedCertificates { get; init; }
+
+    /// <summary>
+    /// The time that signing certificates and their chains must be valid at, or
+    /// <see langword="null"/> for now.
+    /// </summary>
+    /// <remarks>
+    /// A permit must be authenticated before it's installed (S-100 Edition 5.2.1
+    /// Part 15 §15-8.11.2). An application that checks an installed permit again
+    /// each time it uses it can pass the time of installation, so the permit
+    /// outlives its Data Server's certificate. The time must come from the
+    /// application's own record, never from the signed content.
+    /// </remarks>
+    public DateTimeOffset? VerificationTime { get; init; }
 }

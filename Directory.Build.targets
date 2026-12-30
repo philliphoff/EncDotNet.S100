@@ -27,6 +27,20 @@
   </ItemGroup>
 
   <!--
+    The same notices in the app downloads. A project that sets
+    `<ShipThirdPartyNotices>true</ShipThirdPartyNotices>` (the viewer and the
+    CLI) publishes the file beside its executable, not inside it, so the
+    licences travel with each copy where people can read them.
+  -->
+  <ItemGroup Condition="'$(ShipThirdPartyNotices)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md"
+          Link="THIRD-PARTY-NOTICES.md"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true"
+          Visible="false" />
+  </ItemGroup>
+
+  <!--
     SkiaSharp Linux native selection (issue #23).
 
     The regular `SkiaSharp.NativeAssets.Linux` native `libSkiaSharp.so` (pulled in

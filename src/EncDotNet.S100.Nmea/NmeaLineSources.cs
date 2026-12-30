@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Text;
+using EncDotNet.S100.Timing;
 
 namespace EncDotNet.S100.Nmea;
 
@@ -21,6 +22,9 @@ public interface INmeaLineSource
 {
     /// <summary>A short description of the input for logs and status, e.g. <c>udp://0.0.0.0:10110</c>.</summary>
     string Description { get; }
+
+    /// <summary>Whether the lines are sent as they're read, rather than recorded earlier.</summary>
+    bool IsLive { get; }
 
     /// <summary>Opens the input and reads it line by line, without line endings.</summary>
     /// <param name="cancellationToken">Stops the reading and closes the input.</param>
@@ -136,16 +140,21 @@ public sealed class NmeaStreamLineSource : INmeaLineSource
     /// <summary>Creates a source that calls <paramref name="open"/> for each enumeration and disposes the stream after.</summary>
     /// <param name="open">Opens the stream.</param>
     /// <param name="description">The description, e.g. <c>COM3</c>.</param>
-    public NmeaStreamLineSource(Func<CancellationToken, ValueTask<Stream>> open, string description)
+    /// <param name="isLive">Whether the lines are sent as they're read, rather than recorded earlier.</param>
+    public NmeaStreamLineSource(Func<CancellationToken, ValueTask<Stream>> open, string description, bool isLive)
     {
         ArgumentNullException.ThrowIfNull(open);
         ArgumentException.ThrowIfNullOrEmpty(description);
         _open = open;
         Description = description;
+        IsLive = isLive;
     }
 
     /// <inheritdoc />
     public string Description { get; }
+
+    /// <inheritdoc />
+    public bool IsLive { get; }
 
     /// <summary>A source over text already in memory, for tests and samples.</summary>
     /// <param name="text">The NMEA text, lines separated by CR LF or LF.</param>
@@ -153,7 +162,7 @@ public sealed class NmeaStreamLineSource : INmeaLineSource
     {
         ArgumentNullException.ThrowIfNull(text);
         var bytes = Encoding.Latin1.GetBytes(text);
-        return new NmeaStreamLineSource(_ => ValueTask.FromResult<Stream>(new MemoryStream(bytes, writable: false)), "text");
+        return new NmeaStreamLineSource(_ => ValueTask.FromResult<Stream>(new MemoryStream(bytes, writable: false)), "text", isLive: false);
     }
 
     /// <inheritdoc />
@@ -179,7 +188,26 @@ public sealed record NmeaReplayOptions
     /// </summary>
     public TimeSpan LineInterval { get; init; } = TimeSpan.Zero;
 
-    /// <summary>Whether to start again at the end of the file. Defaults to <see langword="false"/>: the enumeration ends.</summary>
+    /// <summary>
+    /// Whether to send each line when it was received, counted from the start of
+    /// the recording (see <see cref="NmeaRecording"/>). <see cref="LineInterval"/>
+    /// then only applies to a recording without times. Defaults to <see langword="false"/>.
+    /// </summary>
+    public bool UseRecordedTimes { get; init; }
+
+    /// <summary>
+    /// With <see cref="UseRecordedTimes"/>, when the recording starts on
+    /// <see cref="TimeProvider"/>: lines due before the reading begins are skipped,
+    /// so an input opened later joins the others where they are.
+    /// <see langword="null"/> to start when the reading begins.
+    /// </summary>
+    public DateTimeOffset? Start { get; init; }
+
+    /// <summary>
+    /// Whether to start again at the end of the file: after <see cref="LineInterval"/>,
+    /// or after a second when the recorded times are used. Defaults to
+    /// <see langword="false"/>: the enumeration ends.
+    /// </summary>
     public bool Loop { get; init; }
 
     /// <summary>The clock the pauses run on; <see langword="null"/> for <see cref="System.TimeProvider.System"/>.</summary>
@@ -197,6 +225,8 @@ public sealed record NmeaReplayOptions
 /// </remarks>
 public sealed class NmeaReplayFile : INmeaLineSource
 {
+    private static readonly TimeSpan LoopPause = TimeSpan.FromSeconds(1);
+
     private readonly NmeaReplayOptions _options;
 
     /// <summary>Creates a replay of <paramref name="path"/>.</summary>
@@ -218,31 +248,75 @@ public sealed class NmeaReplayFile : INmeaLineSource
     public string Description => "file://" + Path;
 
     /// <inheritdoc />
+    public bool IsLive => false;
+
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var time = _options.TimeProvider ?? TimeProvider.System;
-        do
+        if (_options.UseRecordedTimes)
         {
-            var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await using (stream.ConfigureAwait(false))
+            var recording = await NmeaRecording.OpenAsync(Path, cancellationToken).ConfigureAwait(false);
+            if (recording.Start is { } start)
             {
-                bool any = false;
-                await foreach (var line in NmeaLineReader.ReadLinesAsync(stream, cancellationToken).ConfigureAwait(false))
-                {
-                    if (line.StartsWith('#'))
-                        continue;
-                    if (any && _options.LineInterval > TimeSpan.Zero)
-                        await Task.Delay(_options.LineInterval, time, cancellationToken).ConfigureAwait(false);
-                    any = true;
+                await foreach (var line in ReplayAsync(recording, start, time, cancellationToken).ConfigureAwait(false))
                     yield return line;
-                }
-
-                // An empty file would spin when looping.
-                if (!any)
-                    yield break;
+                yield break;
             }
         }
-        while (_options.Loop && !cancellationToken.IsCancellationRequested);
+
+        bool first = true;
+        bool any;
+        do
+        {
+            any = false;
+            await foreach (var line in NmeaRecording.ReadTextAsync(Path, cancellationToken).ConfigureAwait(false))
+            {
+                any = true;
+                if (!first && _options.LineInterval > TimeSpan.Zero)
+                    await Task.Delay(_options.LineInterval, time, cancellationToken).ConfigureAwait(false);
+                first = false;
+                yield return line;
+            }
+        }
+        while (_options.Loop && any && !cancellationToken.IsCancellationRequested); // An empty file would spin.
+    }
+
+    // Counts the time that passed rather than reading now, so a jump of the clock
+    // neither skips lines nor sends them all at once.
+    private async IAsyncEnumerable<string> ReplayAsync(
+        NmeaRecording recording,
+        DateTimeOffset start,
+        TimeProvider time,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var joinedAt = _options.Start is { } from ? time.GetUtcNow() - from : TimeSpan.Zero;
+        var opened = time.GetTimestamp();
+        while (true)
+        {
+            await foreach (var line in recording.ReadLinesAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var due = (line.Time ?? start) - start;
+                if (due < joinedAt)
+                    continue;
+                await WaitAsync(due - joinedAt - time.GetElapsedTime(opened), time, cancellationToken).ConfigureAwait(false);
+                yield return line.Text;
+            }
+
+            if (!_options.Loop)
+                yield break;
+            await WaitAsync(LoopPause, time, cancellationToken).ConfigureAwait(false);
+            joinedAt = TimeSpan.Zero;
+            opened = time.GetTimestamp();
+        }
+    }
+
+    private static async Task WaitAsync(TimeSpan wait, TimeProvider time, CancellationToken cancellationToken)
+    {
+        // A timer takes at most 49 days, and a recording can have a longer gap.
+        var longest = TimeSpan.FromDays(1);
+        for (; wait > TimeSpan.Zero; wait -= longest)
+            await Task.Delay(wait < longest ? wait : longest, time, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -270,6 +344,9 @@ public sealed class NmeaUdpLineSource : INmeaConnectionSource
 
     /// <inheritdoc />
     public string Description => $"udp://{_endPoint}";
+
+    /// <inheritdoc />
+    public bool IsLive => true;
 
     /// <summary>The port the current enumeration is bound to, once it has started; useful with port 0.</summary>
     public int? BoundPort { get; private set; }
@@ -332,7 +409,7 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
     /// <param name="host">The server's host name or address.</param>
     /// <param name="port">The server's port.</param>
     /// <param name="reconnectDelay">The wait before reconnecting; <see langword="null"/> for 5 seconds.</param>
-    /// <param name="timeProvider">The clock the wait runs on.</param>
+    /// <param name="timeProvider">The clock the wait runs on, at real pace (<see cref="RealTimeExtensions.GetRealTime"/>).</param>
     public NmeaTcpLineSource(string host, TimeProvider timeProvider, int port = NmeaUdpLineSource.DefaultPort, TimeSpan? reconnectDelay = null)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -356,6 +433,9 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
 
     /// <inheritdoc />
     public string Description => $"tcp://{Host}:{Port}";
+
+    /// <inheritdoc />
+    public bool IsLive => true;
 
     /// <inheritdoc />
     public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) =>
@@ -429,7 +509,7 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
             connectionChanged?.Invoke(new NmeaConnectionChange { IsOpen = false, Error = error, RetryAfter = ReconnectDelay });
             try
             {
-                await Task.Delay(ReconnectDelay, _time, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(ReconnectDelay, _time.GetRealTime(), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -442,13 +522,14 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
 /// <summary>Builds an <see cref="INmeaLineSource"/> from a short input spec.</summary>
 public static class NmeaInput
 {
-    /// <summary>The pause between replayed lines: 100 ms, about an instrument bus's rate.</summary>
+    /// <summary>The pause between the lines of a recording without times: 100 ms, about an instrument bus's rate.</summary>
     public static readonly TimeSpan ReplayLineInterval = TimeSpan.FromMilliseconds(100);
 
     /// <summary>
     /// Parses an input spec: <c>udp</c>, <c>udp:PORT</c>, <c>udp://ADDRESS:PORT</c>,
     /// <c>tcp://HOST:PORT</c>, <c>file://PATH</c> or a plain path to a recording,
-    /// which is replayed in a loop at <see cref="ReplayLineInterval"/>.
+    /// which is replayed in a loop at its recorded times, or at
+    /// <see cref="ReplayLineInterval"/> when it has none.
     /// </summary>
     /// <param name="spec">The spec.</param>
     /// <param name="timeProvider">The clock for TCP reconnects and replay pauses; <see cref="TimeProvider.System"/> when <see langword="null"/>.</param>
@@ -494,5 +575,5 @@ public static class NmeaInput
     }
 
     private static NmeaReplayFile Replay(string path, TimeProvider? timeProvider) =>
-        new(Path.GetFullPath(path), new NmeaReplayOptions { LineInterval = ReplayLineInterval, Loop = true, TimeProvider = timeProvider });
+        new(Path.GetFullPath(path), new NmeaReplayOptions { LineInterval = ReplayLineInterval, UseRecordedTimes = true, Loop = true, TimeProvider = timeProvider });
 }

@@ -149,7 +149,7 @@ internal sealed class HostContext : IHostContext, IDisposable
 
     private sealed class EnvironmentClient(HostContext context) : Client(context, AddinHostServices.EnvironmentV1), IHostEnvironmentClient
     {
-        public async Task<IReadOnlyList<DepthSample>> SampleDepthAsync(IReadOnlyList<GeoPoint> points, DateTimeOffset? time = null, CancellationToken cancellationToken = default)
+        public async Task<SampleDepthResponse> SampleDepthAsync(IReadOnlyList<GeoPoint> points, DateTimeOffset? time = null, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(points);
             if (points.Count is 0 or > IHostEnvironmentClient.MaxPoints)
@@ -164,14 +164,13 @@ internal sealed class HostContext : IHostContext, IDisposable
                 request.TimeUnixMs = at.ToUnixTimeMilliseconds();
             }
 
-            var response = await new HostEnvironment.HostEnvironmentClient(Invoker())
+            return await new HostEnvironment.HostEnvironmentClient(Invoker())
                 .SampleDepthAsync(request, Context.Options(cancellationToken)).ConfigureAwait(false);
-            return response.Samples;
         }
 
         public async Task<DepthSample> SampleDepthAsync(double latitude, double longitude, DateTimeOffset? time = null, CancellationToken cancellationToken = default)
         {
-            var samples = await SampleDepthAsync([new GeoPoint { Latitude = latitude, Longitude = longitude }], time, cancellationToken).ConfigureAwait(false);
+            var samples = (await SampleDepthAsync([new GeoPoint { Latitude = latitude, Longitude = longitude }], time, cancellationToken).ConfigureAwait(false)).Samples;
             return samples.Count == 1 ? samples[0] : throw new InvalidOperationException("The host answered with no sample.");
         }
     }

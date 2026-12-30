@@ -1,5 +1,5 @@
 using System.Globalization;
-using EncDotNet.S100.DynamicSources.Sonar;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
@@ -26,13 +26,13 @@ internal sealed class SonarDepthViewModel
     /// <param name="reading">The reading at the place.</param>
     /// <param name="kind">Whether it's measured now, made up by the simulator or played back.</param>
     /// <param name="unit">The mariner's depth unit.</param>
-    public SonarDepthViewModel(LiveDepthReading reading, SonarSourceKind kind, DepthUnit unit)
+    public SonarDepthViewModel(LiveDepthReading reading, DynamicSourceKind kind, DepthUnit unit)
     {
         ArgumentNullException.ThrowIfNull(reading);
         NotLive = kind switch
         {
-            SonarSourceKind.Simulated => Strings.Pick_Sonar_Simulated,
-            SonarSourceKind.Replayed => Strings.Pick_Sonar_Recording,
+            DynamicSourceKind.Simulated => Strings.Pick_Sonar_Simulated,
+            DynamicSourceKind.Replayed => Strings.Pick_Sonar_Recording,
             _ => null,
         };
         var c = CultureInfo.CurrentCulture;

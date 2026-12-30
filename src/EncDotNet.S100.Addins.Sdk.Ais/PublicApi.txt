@@ -48,6 +48,7 @@ namespace EncDotNet.S100.Addins.Sdk.Ais
     {
         public virtual double MaxAreaSpanDegrees { get; }
         public virtual bool ReportsLostTargets { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.AddinSourceKind SourceKind { get; }
         public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
     }
     public enum AisProviderState

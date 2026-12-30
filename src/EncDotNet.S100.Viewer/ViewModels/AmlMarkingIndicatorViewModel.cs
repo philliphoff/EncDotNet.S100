@@ -128,7 +128,5 @@ internal sealed class AmlMarkingIndicatorViewModel : ViewModelBase
     }
 
     /// <summary>"1 cell" or "3 cells".</summary>
-    internal static string CellCount(int count) => count == 1
-        ? Strings.Aml_CellCountOne
-        : string.Format(CultureInfo.CurrentCulture, Strings.Aml_CellCountFormat, count);
+    internal static string CellCount(int count) => Strings.Aml_CellCount.Format(count);
 }

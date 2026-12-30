@@ -1843,7 +1843,7 @@ public class S57ToS101TranslatorTests
         bool collecting = false;
         foreach (var a in attrs)
         {
-            if (a.NumericCode == infoCode && a.Index == 1)
+            if (a.NumericCode == infoCode)
             {
                 if (collecting) break; // hit next instance
                 found++;
@@ -2671,7 +2671,7 @@ public class S57ToS101TranslatorTests
         bool collecting = false;
         foreach (var a in attrs)
         {
-            if (a.NumericCode == code && a.Index == 1)
+            if (a.NumericCode == code)
             {
                 if (collecting) break;
                 found++;
@@ -2687,6 +2687,22 @@ public class S57ToS101TranslatorTests
                 yield return a;
             }
         }
+    }
+
+    /// <summary>S-100 Part 10a §10a-5.1.1: ATIX numbers the attributes with one code under one parent.</summary>
+    [Fact]
+    public void Translate_RepeatedAttributes_AreNumberedWithinTheirParent()
+    {
+        var s101 = new S57ToS101Translator().Translate(LandRegionWithS57Attributes(Attr(116, "Puget Sound"), Attr(301, "Whulge")));
+
+        var names = Assert.Single(s101.Features).Attributes
+            .Select((a, i) => (Code: s101.AttributeTypeCatalogue[a.NumericCode], a.Index, a.ParentIndex, Position: i + 1))
+            .ToList();
+        var complexes = names.Where(a => a.Code == "featureName").ToList();
+        Assert.Equal([1, 2], complexes.Select(a => (int)a.Index));
+        Assert.Equal(
+            complexes.Select(c => (1, c.Position)),
+            names.Where(a => a.Code == "name").Select(a => ((int)a.Index, (int)a.ParentIndex)));
     }
 
     [Fact]
@@ -3214,7 +3230,7 @@ public class S57ToS101TranslatorTests
             if (string.Equals(name, complexCode, StringComparison.OrdinalIgnoreCase)) { code = c; break; }
         }
         if (code is null) return 0;
-        return attrs.Count(a => a.NumericCode == code && a.Index == 1);
+        return attrs.Count(a => a.NumericCode == code);
     }
 
     [Fact]
@@ -5700,7 +5716,7 @@ public class S57ToS101TranslatorTests
         bool collecting = false;
         foreach (var a in attrs)
         {
-            if (a.NumericCode == code && a.Index == 1)
+            if (a.NumericCode == code)
             {
                 if (collecting) break;
                 found++;
@@ -5713,7 +5729,7 @@ public class S57ToS101TranslatorTests
             }
             else if (collecting)
             {
-                if (a.Index == 1 && markerCodes.Contains(a.NumericCode))
+                if (markerCodes.Contains(a.NumericCode))
                     break; // sibling complex instance begins
                 yield return a;
             }

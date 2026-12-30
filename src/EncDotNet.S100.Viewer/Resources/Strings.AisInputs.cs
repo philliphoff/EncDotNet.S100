@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The AIS inputs' strings: the Library's list, its details and the add and edit dialog.</summary>
@@ -12,11 +14,14 @@ internal static partial class Strings
     public static string AisInput_EndpointInvalid => Get(nameof(AisInput_EndpointInvalid));
     public static string AisInput_HttpsNeeded => Get(nameof(AisInput_HttpsNeeded));
     public static string AisInput_AddinMissing => Get(nameof(AisInput_AddinMissing));
-    public static string AisInput_AddinNoAis => Get(nameof(AisInput_AddinNoAis));
     public static string AisInput_OptionMissingFormat => Get(nameof(AisInput_OptionMissingFormat));
     public static string AisInput_NoSecretStoreFormat => Get(nameof(AisInput_NoSecretStoreFormat));
     public static string AisInput_NoSecretStore => Get(nameof(AisInput_NoSecretStore));
     public static string AisInputs_Header => Get(nameof(AisInputs_Header));
+    public static string InputKind_Simulated => Get(nameof(InputKind_Simulated));
+    public static string InputKind_Replayed => Get(nameof(InputKind_Replayed));
+    public static string AisInputs_SimulatedText => Get(nameof(AisInputs_SimulatedText));
+    public static string AisInputs_ReplayedText => Get(nameof(AisInputs_ReplayedText));
     public static string AisInputs_ListName => Get(nameof(AisInputs_ListName));
     public static string AisInputs_OnCountFormat => Get(nameof(AisInputs_OnCountFormat));
     public static string AisInputs_Add => Get(nameof(AisInputs_Add));
@@ -63,16 +68,15 @@ internal static partial class Strings
     public static string AisInputs_KindAddressFormat => Get(nameof(AisInputs_KindAddressFormat));
     public static string AisInputs_Summary_NoneYet => Get(nameof(AisInputs_Summary_NoneYet));
     public static string AisInputs_Summary_NoneOn => Get(nameof(AisInputs_Summary_NoneOn));
-    public static string AisInputs_Summary_ReceivingFormat => Get(nameof(AisInputs_Summary_ReceivingFormat));
-    public static string AisInputs_Summary_FailingFormat => Get(nameof(AisInputs_Summary_FailingFormat));
+    public static PluralText AisInputs_Summary_Receiving => Plural(nameof(AisInputs_Summary_Receiving));
+    public static PluralText AisInputs_Summary_Failing => Plural(nameof(AisInputs_Summary_Failing));
     public static string AisInputs_Summary_AttentionFormat => Get(nameof(AisInputs_Summary_AttentionFormat));
     public static string AisInputs_State_Off => Get(nameof(AisInputs_State_Off));
     public static string AisInputs_State_NotOnMap => Get(nameof(AisInputs_State_NotOnMap));
     public static string AisInputs_State_Connecting => Get(nameof(AisInputs_State_Connecting));
     public static string AisInputs_State_WaitingForZoomFormat => Get(nameof(AisInputs_State_WaitingForZoomFormat));
     public static string AisInputs_State_WaitingForZoom => Get(nameof(AisInputs_State_WaitingForZoom));
-    public static string AisInputs_State_ReceivingFormat => Get(nameof(AisInputs_State_ReceivingFormat));
-    public static string AisInputs_State_ReceivingOne => Get(nameof(AisInputs_State_ReceivingOne));
+    public static PluralText AisInputs_State_ReceivingRate => Plural(nameof(AisInputs_State_ReceivingRate));
     public static string AisInputs_State_Receiving => Get(nameof(AisInputs_State_Receiving));
     public static string AisInputs_State_QuietFormat => Get(nameof(AisInputs_State_QuietFormat));
     public static string AisInputs_State_Quiet => Get(nameof(AisInputs_State_Quiet));
@@ -81,7 +85,7 @@ internal static partial class Strings
     public static string AisInputs_State_Retrying => Get(nameof(AisInputs_State_Retrying));
     public static string AisInputs_State_RestartingFormat => Get(nameof(AisInputs_State_RestartingFormat));
     public static string AisInputs_State_Restarting => Get(nameof(AisInputs_State_Restarting));
-    public static string AisInputs_State_StoppedFormat => Get(nameof(AisInputs_State_StoppedFormat));
+    public static PluralText AisInputs_State_StoppedAfterRestarts => Plural(nameof(AisInputs_State_StoppedAfterRestarts));
     public static string AisInputs_State_Stopped => Get(nameof(AisInputs_State_Stopped));
     public static string AisInputs_State_KeyNeeded => Get(nameof(AisInputs_State_KeyNeeded));
     public static string AisInputs_State_NeedsSettings => Get(nameof(AisInputs_State_NeedsSettings));

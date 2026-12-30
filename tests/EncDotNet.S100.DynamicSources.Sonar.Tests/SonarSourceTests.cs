@@ -65,7 +65,7 @@ public sealed class SonarSourceTests : IDisposable
         var pings = new List<SonarPing>();
         var path = Capture("one.s1sc", (T0, Frame(T0)));
         var source = new PacketSonarSource(
-            new SonarSourceMetadata { Id = "bow", DisplayName = "Bow", Kind = SonarSourceKind.Replayed },
+            new SonarSourceMetadata { Id = "bow", DisplayName = "Bow", Kind = DynamicSourceKind.Replayed },
             new SonarCaptureTransport(path),
             () => new SonarPingFrame(),
             TimeProvider.System);
@@ -100,13 +100,13 @@ public sealed class SonarSourceTests : IDisposable
         var source = PacketSonarSource.ForPingFrames("bow", "Bow", address, TimeProvider.System);
 
         Assert.Equal(understood, source is not null);
-        Assert.Equal(understood ? SonarSourceKind.Live : null, source?.Metadata.Kind);
+        Assert.Equal(understood ? DynamicSourceKind.Live : null, source?.Metadata.Kind);
     }
 
     [Theory]
-    [InlineData(SonarSourceKind.Live)]
-    [InlineData(SonarSourceKind.Simulated)]
-    public void ARecordingCantPassForAnythingElse(SonarSourceKind kind) =>
+    [InlineData(DynamicSourceKind.Live)]
+    [InlineData(DynamicSourceKind.Simulated)]
+    public void ARecordingCantPassForAnythingElse(DynamicSourceKind kind) =>
         Assert.Throws<ArgumentException>(() => new PacketSonarSource(
             new SonarSourceMetadata { Id = "a", DisplayName = "A", Kind = kind },
             new SonarCaptureTransport("a.s1sc"),
@@ -125,7 +125,7 @@ public sealed class SonarSourceTests : IDisposable
         {
             opened++;
             return new ScriptedLines((_, token) => input.Reader.ReadAllAsync(token));
-        });
+        }, isLive: true);
         var time = new FakeTimeProvider(T0);
         var subscription = new NmeaDepthSonarSource("keel", "Keel", lines, time).Subscribe();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
@@ -218,7 +218,7 @@ public sealed class SonarSourceTests : IDisposable
         }
 
         await run;
-        Assert.Equal(SonarSourceKind.Replayed, replay.Source.Metadata.Kind);
+        Assert.Equal(DynamicSourceKind.Replayed, replay.Source.Metadata.Kind);
         Assert.Equal(T0.AddSeconds(1), replay.RecordedUtc);
         Assert.Equal([now, now.AddSeconds(3)], pings.Select(p => p.Pose.TimestampUtc));
         Assert.True(arrivals[1] >= now.AddSeconds(3));
@@ -285,6 +285,8 @@ public sealed class SonarSourceTests : IDisposable
 
         public string Description => "script";
 
+        public bool IsLive => true;
+
         public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) => read(_attempt++, cancellationToken);
     }
 
@@ -294,6 +296,8 @@ public sealed class SonarSourceTests : IDisposable
         private int _attempt;
 
         public string Description => "script";
+
+        public bool IsLive => true;
 
         public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) =>
             ReadLinesAsync(static _ => { }, cancellationToken);

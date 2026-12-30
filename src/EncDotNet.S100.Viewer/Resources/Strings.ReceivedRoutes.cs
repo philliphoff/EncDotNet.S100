@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Received routes, Copy to edit, import and export (#960). Kept in their own
@@ -10,7 +12,6 @@ internal static partial class Strings
     public static string Toast_CheckRouteEndedFormat => Get(nameof(Toast_CheckRouteEndedFormat));
     public static string Library_OpenAsRoute => Get(nameof(Library_OpenAsRoute));
     public static string Tooltip_LibraryOpenAsRoute => Get(nameof(Tooltip_LibraryOpenAsRoute));
-    public static string Received_RouteClosedFormat => Get(nameof(Received_RouteClosedFormat));
     public static string Routes_ReceivedBadge => Get(nameof(Routes_ReceivedBadge));
     public static string Routes_ReceivedSourceFormat => Get(nameof(Routes_ReceivedSourceFormat));
     public static string Routes_ReceivedSourceNoEditionFormat => Get(nameof(Routes_ReceivedSourceNoEditionFormat));
@@ -27,12 +28,12 @@ internal static partial class Strings
     public static string Routes_PassageRouteValues => Get(nameof(Routes_PassageRouteValues));
     public static string Routes_PassageFromFile => Get(nameof(Routes_PassageFromFile));
     public static string Routes_PassageRouteValuesFromFile => Get(nameof(Routes_PassageRouteValuesFromFile));
-    public static string Copy_KeepsWaypointsFormat => Get(nameof(Copy_KeepsWaypointsFormat));
+    public static PluralText Copy_KeepsWaypoints => Plural(nameof(Copy_KeepsWaypoints));
     public static string Copy_KeepsGeometry => Get(nameof(Copy_KeepsGeometry));
     public static string Copy_KeepsLegEnvelope => Get(nameof(Copy_KeepsLegEnvelope));
     public static string Copy_KeepsPassageFormat => Get(nameof(Copy_KeepsPassageFormat));
-    public static string Copy_KeepsPassageOverridesFormat => Get(nameof(Copy_KeepsPassageOverridesFormat));
-    public static string Copy_KeepsOverridesFormat => Get(nameof(Copy_KeepsOverridesFormat));
+    public static PluralText Copy_KeepsPassageOverrides => Plural(nameof(Copy_KeepsPassageOverrides));
+    public static PluralText Copy_KeepsOverrides => Plural(nameof(Copy_KeepsOverrides));
     public static string Copy_FieldCrossTrack => Get(nameof(Copy_FieldCrossTrack));
     public static string Copy_FieldSpeeds => Get(nameof(Copy_FieldSpeeds));
     public static string Copy_FieldDraft => Get(nameof(Copy_FieldDraft));
@@ -40,26 +41,22 @@ internal static partial class Strings
     public static string Copy_KeepsDepartureFormat => Get(nameof(Copy_KeepsDepartureFormat));
     public static string Copy_KeepsVesselFormat => Get(nameof(Copy_KeepsVesselFormat));
     public static string Copy_KeepsInfo => Get(nameof(Copy_KeepsInfo));
-    public static string Copy_NotKeptActionPointsFormat => Get(nameof(Copy_NotKeptActionPointsFormat));
+    public static PluralText Copy_NotKeptActionPoints => Plural(nameof(Copy_NotKeptActionPoints));
     public static string Copy_NotKeptScheduleFormat => Get(nameof(Copy_NotKeptScheduleFormat));
     public static string Copy_NotKeptVariantsFormat => Get(nameof(Copy_NotKeptVariantsFormat));
     public static string Copy_NotKeptPorts => Get(nameof(Copy_NotKeptPorts));
     public static string Copy_NotKeptVesselExtras => Get(nameof(Copy_NotKeptVesselExtras));
-    public static string Copy_NotKeptExtensionsFormat => Get(nameof(Copy_NotKeptExtensionsFormat));
+    public static PluralText Copy_NotKeptExtensions => Plural(nameof(Copy_NotKeptExtensions));
     public static string Copy_NotKeptNextRoute => Get(nameof(Copy_NotKeptNextRoute));
     public static string Copy_ScheduleUnnamedFormat => Get(nameof(Copy_ScheduleUnnamedFormat));
     public static string Export_S421Description => Get(nameof(Export_S421Description));
     public static string Export_S421Audience => Get(nameof(Export_S421Audience));
     public static string Export_S421NoSquat => Get(nameof(Export_S421NoSquat));
-    public static string Export_StaleSchedulesDroppedFormat => Get(nameof(Export_StaleSchedulesDroppedFormat));
+    public static PluralText Export_StaleSchedulesDropped => Plural(nameof(Export_StaleSchedulesDropped));
     public static string Import_NotARoute => Get(nameof(Import_NotARoute));
     public static string Import_UnsupportedVersionFormat => Get(nameof(Import_UnsupportedVersionFormat));
     public static string Import_TooFewWaypoints => Get(nameof(Import_TooFewWaypoints));
     public static string Copy_NameFormat => Get(nameof(Copy_NameFormat));
-    public static string Copy_KeepsPassageOverrideFormat => Get(nameof(Copy_KeepsPassageOverrideFormat));
-    public static string Copy_KeepsOverrideFormat => Get(nameof(Copy_KeepsOverrideFormat));
-    public static string Copy_NotKeptActionPoint => Get(nameof(Copy_NotKeptActionPoint));
-    public static string Export_StaleScheduleDropped => Get(nameof(Export_StaleScheduleDropped));
     public static string FilePicker_RouteTitle => Get(nameof(FilePicker_RouteTitle));
     public static string FilePicker_RouteType => Get(nameof(FilePicker_RouteType));
     public static string FilePicker_ExportRouteTitle => Get(nameof(FilePicker_ExportRouteTitle));
@@ -92,8 +89,7 @@ internal static partial class Strings
     public static string Menu_CopyToEdit => Get(nameof(Menu_CopyToEdit));
     public static string Menu_ExportRoute => Get(nameof(Menu_ExportRoute));
     public static string Routes_NewerEditionFormat => Get(nameof(Routes_NewerEditionFormat));
-    public static string Routes_StaleSchedulesFormat => Get(nameof(Routes_StaleSchedulesFormat));
-    public static string Routes_StaleSchedule => Get(nameof(Routes_StaleSchedule));
+    public static PluralText Routes_StaleSchedules => Plural(nameof(Routes_StaleSchedules));
     public static string Routes_StaleSchedulesDrop => Get(nameof(Routes_StaleSchedulesDrop));
     public static string Routes_StaleSchedulesKeep => Get(nameof(Routes_StaleSchedulesKeep));
     public static string Routes_StaleSchedulesKept => Get(nameof(Routes_StaleSchedulesKept));

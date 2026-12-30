@@ -145,8 +145,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
             var datasets = count switch
             {
                 0 => Strings.Secom_Row_NoDatasetsYet,
-                1 => Strings.Secom_Row_OneDataset,
-                _ => string.Format(CultureInfo.CurrentCulture, Strings.Secom_Row_DatasetsFormat, count),
+                _ => Strings.Secom_Row_Datasets.Format(count),
             };
             return string.Format(CultureInfo.CurrentCulture, Strings.Secom_Row_SubFormat, identity.Label, datasets);
         }
@@ -179,6 +178,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
     {
         null => _collection.IsSession ? Icon.History : Icon.Library,
         LocalManifestSource => Icon.DocumentBulletList,
+        LiveFeedSource => Icon.Live,
         NoaaEncFeedSource or UsaceIencFeedSource or S100CatalogueFeedSource or S100ForecastFeedSource or SecomSource => Icon.Globe,
         WeatherFeedSource => Icon.WeatherPartlyCloudyDay,
         S128CatalogueSource => Icon.BookOpen,
@@ -362,8 +362,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
             var line = days switch
             {
                 <= 0 => Strings.Secom_Status_EndsToday,
-                1 => Strings.Secom_Status_EndsInOneDay,
-                _ => string.Format(CultureInfo.CurrentCulture, Strings.Secom_Status_EndsInDaysFormat, days),
+                _ => Strings.Secom_Status_EndsInDays.Format(days),
             };
             return (line, LibraryNodeStatusKind.Warning);
         }
@@ -415,11 +414,10 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
                 lines.Add(LibraryNodeText.SourceLocation(source.Definition));
                 if (source.Index is { } index)
                 {
-                    lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Library_IndexedAtFormat,
-                        index.Items.Count, index.IndexedAt.ToLocalTime()));
+                    lines.Add(Strings.Library_IndexedAt.Format(index.Items.Count, index.IndexedAt.ToLocalTime()));
                     var problems = index.Diagnostics.Count(d => d.Severity >= IndexDiagnosticSeverity.Warning);
                     if (problems > 0)
-                        lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Library_ProblemsFormat, problems));
+                        lines.Add(Strings.Library_Problems.Format(problems));
                 }
                 if (source.Error is { } error)
                     lines.Add(error);

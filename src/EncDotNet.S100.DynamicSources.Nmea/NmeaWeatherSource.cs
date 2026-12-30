@@ -4,6 +4,7 @@ using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -421,7 +422,7 @@ public sealed class NmeaWeatherSource : IStartableDynamicSource, IDynamicSourceH
 
             try
             {
-                await Task.Delay(_options.RetryDelay, _time, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(_options.RetryDelay, _time.GetRealTime(), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

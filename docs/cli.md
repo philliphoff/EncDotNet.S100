@@ -79,6 +79,21 @@ optional. Install `fontconfig` and a font package such as `fonts-dejavu-core`
 if you want labels in a system font, or to silence the `Fontconfig error:
 Cannot load default config file` warning.
 
+#### Fonts for Chinese, Japanese and Korean text
+
+The built-in font has no Chinese, Japanese or Korean characters, so names in
+those languages are drawn as empty boxes until a font that has them is
+installed. On Debian or Ubuntu:
+
+```bash
+sudo apt-get install -y fonts-noto-cjk
+```
+
+`s100` looks for fonts in `/usr/share/fonts` and its subfolders. Fonts in
+`~/.local/share/fonts` or `/usr/local/share/fonts` aren't found. After you add
+a font, restart `s100` and render cached tiles again. The container image comes
+with a font for all three: see [Draw Chinese, Japanese and Korean names](docker.md#draw-chinese-japanese-and-korean-names).
+
 ### Nightly builds
 
 Nightly builds of `s100` are published from `main` to the
@@ -175,6 +190,13 @@ These options work without a command:
 | `--help` | Prints help. Add it after a command for that command's help, for example `s100 render --help`. |
 | `--version` | Prints the tool's version. Nightly builds add `(nightly build, unsupported)`. |
 | `--skill` | Prints a single Markdown document that describes every command, option, example, exit code and limitation. It's written for AI agents, has no ANSI styling, and skips the update check. |
+
+A command doesn't run when it's given an option it doesn't have. The error, on
+standard error, suggests the closest option:
+
+```text
+Error: Unknown option '--textfont-scale' for 'tiles serve'. Did you mean '--text-scale'?
+```
 
 ### Update notices
 
@@ -392,8 +414,8 @@ other extension writes PNG, unless you set `--format`.
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
 | `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
-| `--symbol-scale <factor>` | `1.0` | Symbol scale factor. |
-| `--text-scale <factor>` | `1.0` | Text scale factor. |
+| `--symbol-scale <factor>` | `1.0` | Multiplies the size of point symbols, soundings included. Must be greater than 0. |
+| `--text-scale <factor>` | `1.0` | Multiplies the size of text labels. Must be greater than 0. |
 | `--time-step <index>` | `0` | Zero-based time step for time-series datasets (S-104, S-111, GRIB2, NetCDF, CAP). `s100 info` lists the steps. |
 | `--background <hex>` | opaque white | Background colour, `#RRGGBB` or `#AARRGGBB`. |
 | `--bbox <minLon,minLat,maxLon,maxLat>` | fit to the data | Draws this WGS-84 bounding box. Can't be combined with `--center` and `--scale`. |
@@ -796,8 +818,8 @@ the old file is left as it was.
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
 | `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
-| `--symbol-scale <factor>` | `1.0` | Symbol scale factor. |
-| `--text-scale <factor>` | `1.0` | Text scale factor. |
+| `--symbol-scale <factor>` | `1.0` | Multiplies the size of point symbols, soundings included. Must be greater than 0. |
+| `--text-scale <factor>` | `1.0` | Multiplies the size of text labels. Must be greater than 0. |
 | `--time-step <index>` | `0` | Zero-based time step for time-series datasets (S-104, S-111). |
 | `--background <hex>` | transparent | Tile background, `#RRGGBB` or `#AARRGGBB`. |
 | `--no-text` | off | Hides text. Same as `--hide text`. |
@@ -1129,6 +1151,23 @@ map.addLayer({ id: "chart", type: "raster", source: "chart" });
 
 In Leaflet, use the tile URL:
 `L.tileLayer("http://127.0.0.1:8200/{z}/{x}/{y}.png").addTo(map)`.
+
+### Text or symbols too small
+
+`--text-scale` multiplies the size of text labels, and `--symbol-scale` the
+size of point symbols and soundings, whose digits are symbols. Set both to
+enlarge everything:
+
+```bash
+s100 tiles serve exchange-set/ --symbol-scale 1.5 --text-scale 1.5
+```
+
+Line widths, and the distance between a label and its symbol, don't change, so
+labels can crowd much larger symbols. `tiles export` and `render` take the same
+options.
+
+If text is blurry rather than small, the map is probably stretching 256-pixel
+tiles on a high-DPI display. Use [high-DPI tiles](#high-dpi-tiles).
 
 ### High-DPI tiles
 
@@ -2138,7 +2177,7 @@ number has.
 - `ais.aisstream:NmeaInput=<input>`: an AIS receiver, as `udp:<port>` or
   `tcp://<host>:<port>`, or the path of an NMEA recording. It hears every
   vessel, so a vessel's static data gives its IMO number an MMSI. A recording
-  is replayed as if it were received now.
+  is replayed as if it were received now, at the pace it was recorded.
 
 A vessel is `live`, `stale` (late reporting), `silent` (heard, then not) or
 `unheard`. Each run starts afresh, so a vessel out of coverage is `unheard`.
@@ -2630,6 +2669,7 @@ didn't.
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-101 or S-401 file to write. |
 | `--target <target>` | `auto` | `auto` writes S-401 for an inland ENC and S-101 otherwise. `s101` or `s401` forces that product. |
+| `--national-language <code>` | from the producing agency, else `und` | The ISO 639-2 language, such as `zho`, of the cell's national names and texts, which S-57 doesn't record. See [National names and texts](s57-to-s101.md#national-names-and-texts). |
 | `--report <path>` | off | Also writes the full translation diagnostics as JSON. |
 | `--no-updates` | off | Converts the base cell without its update files. |
 | `--strict-updates` | off | Exits with code `10` when an update file isn't applied or an update cancels the cell. The output and report are still written. |

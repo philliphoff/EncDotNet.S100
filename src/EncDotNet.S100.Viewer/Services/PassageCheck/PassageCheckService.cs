@@ -85,6 +85,13 @@ internal readonly record struct PassageCursor(
 /// grey and dashed and the verdict dims meanwhile.
 /// </para>
 /// <para>
+/// A large exchange set's cells are read as a map shows them, so the check
+/// first has the catalog read those on the route
+/// (<see cref="IDatasetCatalog.ReadAreaAsync"/>, <see cref="IsReadingCharts"/>):
+/// its findings don't depend on where the map has been. It then runs once,
+/// not once per cell read, and says which cells couldn't be read.
+/// </para>
+/// <para>
 /// Without a draft the clearance check is skipped (<see cref="Current"/> is
 /// <c>null</c>); the other checks still run.
 /// </para>
@@ -141,6 +148,10 @@ internal sealed class PassageCheckService : IDisposable
     private Checkers? _checkers;
     private readonly Dictionary<(long, long), string?> _nameCache = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<RouteCheckSources, RouteCheckSources> _bundles = new();
+    // The check reading the route's charts now, and whether datasets changed
+    // meanwhile. Under _gate.
+    private CheckInput? _reading;
+    private bool _changedWhileReading;
     private bool _disposed;
 
     /// <summary>Creates the service.</summary>
@@ -244,6 +255,9 @@ internal sealed class PassageCheckService : IDisposable
     /// <summary>True while a recompute is pending or running.</summary>
     public bool IsComputing { get; private set; }
 
+    /// <summary>True while the check waits for charts on the route that haven't been read yet.</summary>
+    public bool IsReadingCharts { get; private set; }
+
     /// <summary>Why the last check failed, or <c>null</c>.</summary>
     public string? Error { get; private set; }
 
@@ -312,15 +326,25 @@ internal sealed class PassageCheckService : IDisposable
         CheckInput.For(route, _routes.ViewTime.Current, _weather.Limits, _weather.Cyclones, _mariner?.Current, remaining);
 
     /// <summary>
-    /// The sources route checks read now. Call it on the UI thread; what it
-    /// returns builds them, which can take a while, and is for the thread pool.
+    /// Reads the charts on a route that no map has shown yet, as a check of it does.
+    /// </summary>
+    /// <param name="input">What the check reads.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns><paramref name="input"/> with the charts that couldn't be read, for the check to report.</returns>
+    internal async Task<CheckInput> ReadRouteAsync(CheckInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var reader = new CatalogAreaReader(_catalog);
+        await reader.ReadWithStationsAsync(RouteReadArea.Of(input.Legs), _sources, cancellationToken).ConfigureAwait(false);
+        return input with { UnreadDatasets = reader.Unread };
+    }
+
+    /// <summary>
+    /// The sources route checks read now, after <see cref="ReadRouteAsync"/> for
+    /// each route. Building them can take a while: call it on the thread pool.
     /// The same loaded data gives the same instance.
     /// </summary>
-    internal Func<RouteCheckSources> CurrentSources()
-    {
-        var datasets = _catalog.Datasets;
-        return () => SourcesFor(datasets);
-    }
+    internal RouteCheckSources CurrentSources() => SourcesFor(_catalog.Datasets);
 
     /// <summary>The departure window for the checked route, or <c>null</c> (none yet, or no S-104 covers the route).</summary>
     public PassageDepartureWindow? Window { get; private set; }
@@ -422,6 +446,20 @@ internal sealed class PassageCheckService : IDisposable
 
     private void OnCatalogChanged(object? sender, DatasetCatalogChangedEventArgs e) => _post(() =>
     {
+        // The charts being read for the check arrive one by one. It takes them
+        // all when they are in, rather than starting again for each.
+        if (e.Kind != DatasetCatalogChangeKind.UnreadChanged)
+        {
+            lock (_gate)
+            {
+                if (_reading is not null)
+                {
+                    _changedWhileReading = true;
+                    return;
+                }
+            }
+        }
+
         Recompute();
         RaiseDataChanged();
     });
@@ -475,7 +513,7 @@ internal sealed class PassageCheckService : IDisposable
             ReportRouteId = null;
             Current = null;
             Cursor = null;
-            IsStale = IsComputing = false;
+            IsStale = IsComputing = IsReadingCharts = false;
             Error = null;
             _lastInput = null;
             if (had)
@@ -492,7 +530,7 @@ internal sealed class PassageCheckService : IDisposable
             ReportRouteId = null;
             Current = null;
             Cursor = null;
-            IsStale = IsComputing = false;
+            IsStale = IsComputing = IsReadingCharts = false;
             Error = null;
             _lastInput = null;
             Changed?.Invoke(this, EventArgs.Empty);
@@ -506,6 +544,14 @@ internal sealed class PassageCheckService : IDisposable
         // resampling, so no debounce.
         var delay = _lastInput is { } previous && previous.SameLegs(input) && Error is null ? TimeSpan.Zero : Debounce;
         _lastInput = input;
+        // Before the running check is cancelled: WhenIdle would otherwise see it
+        // finish with nothing after it, and return without a report.
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_gate)
+        {
+            _idle = finished.Task;
+        }
+
         CancelPending();
         if (!input.HasDraft)
         {
@@ -518,14 +564,22 @@ internal sealed class PassageCheckService : IDisposable
         var cts = new CancellationTokenSource();
         _pending = cts;
         IsComputing = true;
+        IsReadingCharts = false;
         IsStale = Report is not null;
         Changed?.Invoke(this, EventArgs.Empty);
 
-        var snapshot = _catalog.Datasets;
-        var task = RunAsync(input, snapshot, delay, cts.Token);
-        lock (_gate)
+        _ = RunToEndAsync();
+
+        async Task RunToEndAsync()
         {
-            _idle = task;
+            try
+            {
+                await RunAsync(input, delay, cts.Token).ConfigureAwait(false);
+            }
+            finally
+            {
+                finished.SetResult();
+            }
         }
     }
 
@@ -544,7 +598,7 @@ internal sealed class PassageCheckService : IDisposable
         IsWindowComputing = false;
     }
 
-    private async Task RunAsync(CheckInput input, IReadOnlyList<LoadedDataset> snapshot, TimeSpan delay, CancellationToken token)
+    private async Task RunAsync(CheckInput input, TimeSpan delay, CancellationToken token)
     {
         try
         {
@@ -554,6 +608,9 @@ internal sealed class PassageCheckService : IDisposable
                 await hold(token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
 
+            var unread = await ReadChartsAsync(input, token).ConfigureAwait(false);
+            input = input with { UnreadDatasets = unread };
+            var snapshot = _catalog.Datasets;
             var (report, clearance, sweeper) = await Task.Run(() => Compute(input, snapshot, token), token).ConfigureAwait(false);
             _post(() =>
             {
@@ -563,7 +620,7 @@ internal sealed class PassageCheckService : IDisposable
                 ReportRouteId = input.RouteId;
                 Current = clearance;
                 Error = null;
-                IsStale = IsComputing = false;
+                IsStale = IsComputing = IsReadingCharts = false;
                 if (clearance is null)
                 {
                     ClearWindow();
@@ -594,9 +651,53 @@ internal sealed class PassageCheckService : IDisposable
                 if (token.IsCancellationRequested)
                     return;
                 Error = ex.Message;
-                IsStale = IsComputing = false;
+                IsStale = IsComputing = IsReadingCharts = false;
                 Changed?.Invoke(this, EventArgs.Empty);
             });
+        }
+    }
+
+    // Reads the charts on the route that no map has shown yet, so the check
+    // doesn't take unread water for uncharted. Returns those it couldn't read.
+    private async Task<IReadOnlyList<string>> ReadChartsAsync(CheckInput input, CancellationToken token)
+    {
+        lock (_gate)
+        {
+            _reading = input;
+        }
+
+        try
+        {
+            var reading = ReadRouteAsync(input, token);
+            if (!reading.IsCompleted)
+            {
+                _post(() =>
+                {
+                    if (token.IsCancellationRequested || reading.IsCompleted)
+                        return;
+                    IsReadingCharts = true;
+                    Changed?.Invoke(this, EventArgs.Empty);
+                });
+            }
+
+            return (await reading.ConfigureAwait(false)).UnreadDatasets;
+        }
+        finally
+        {
+            // A newer check may have started reading: it sees to what changed.
+            var changed = false;
+            lock (_gate)
+            {
+                if (ReferenceEquals(_reading, input))
+                {
+                    _reading = null;
+                    changed = _changedWhileReading;
+                    _changedWhileReading = false;
+                }
+            }
+
+            if (changed)
+                _post(RaiseDataChanged);
         }
     }
 
@@ -667,13 +768,14 @@ internal sealed class PassageCheckService : IDisposable
     /// <param name="cancellationToken">Cancels the check.</param>
     /// <returns>The report.</returns>
     /// <remarks>Call on the UI thread; the check runs on the thread pool.</remarks>
-    internal Task<RouteCheckReport> CheckOnceAsync(CheckInput input, CancellationToken cancellationToken)
+    internal async Task<RouteCheckReport> CheckOnceAsync(CheckInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
+        var settings = (await ReadRouteAsync(input, cancellationToken).ConfigureAwait(false)).Settings;
         var datasets = _catalog.Datasets;
-        return Task.Run(
-            () => new RouteChecker(SourcesFor(datasets), _checks(), _options).Check(input.Plan, input.Settings, cancellationToken),
-            cancellationToken);
+        return await Task.Run(
+            () => new RouteChecker(SourcesFor(datasets), _checks(), _options).Check(input.Plan, settings, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
     }
 
     // The loaded data with the panel's warnings in place of the datasets' own.
@@ -828,6 +930,9 @@ internal sealed class PassageCheckService : IDisposable
         /// <summary>The index in the full route of <see cref="Legs"/>[0].</summary>
         public int FirstLegIndex { get; init; }
 
+        /// <summary>The datasets on the route that couldn't be read, known once a check has asked for them.</summary>
+        public IReadOnlyList<string> UnreadDatasets { get; init; } = [];
+
         /// <summary>The settings the checks take: the departure as <c>At</c>, and the mariner's depths.</summary>
         public EncDotNet.S100.Navigation.RouteCheckSettings Settings => SettingsWith(null);
 
@@ -840,6 +945,7 @@ internal sealed class PassageCheckService : IDisposable
             DepartureWindow = window,
             WeatherLimits = WeatherLimits,
             TropicalCyclones = Cyclones,
+            UnreadDatasets = UnreadDatasets,
         };
 
         /// <summary>The inputs for <paramref name="route"/>, or <c>null</c> when it has no legs.</summary>

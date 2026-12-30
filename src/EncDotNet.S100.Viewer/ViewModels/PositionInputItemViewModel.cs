@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position.DeviceLocation;
 
@@ -79,6 +80,15 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
 
     public string StateText => FormatState(_input.State);
 
+    /// <summary>That its fixes are made up or recorded, in a word, or <see langword="null"/> when they're live.</summary>
+    public string? NotLiveBadge => InputKindText.Badge(_input.Status.Kind);
+
+    /// <summary>What <see cref="NotLiveBadge"/> means.</summary>
+    public string? NotLiveText => InputKindText.PositionDescription(_input.Status.Kind);
+
+    /// <summary>Whether its fixes aren't live.</summary>
+    public bool IsNotLive => NotLiveBadge is not null;
+
     public string? ErrorText => ResolveErrorText(_input);
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorText);
@@ -120,6 +130,9 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsToggleEnabled));
         OnPropertyChanged(nameof(IsActiveProvider));
         OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(NotLiveBadge));
+        OnPropertyChanged(nameof(NotLiveText));
+        OnPropertyChanged(nameof(IsNotLive));
         OnPropertyChanged(nameof(ErrorText));
         OnPropertyChanged(nameof(HasError));
         OnPropertyChanged(nameof(CanMoveUp));
@@ -160,6 +173,7 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
     private static string FormatState(PositionInputState state) => state switch
     {
         PositionInputState.Off => Strings.PositionInputs_State_Off,
+        PositionInputState.Held => Strings.InputSet_State_Held,
         PositionInputState.Inactive => Strings.PositionInputs_State_Inactive,
         PositionInputState.Standby => Strings.PositionInputs_State_Standby,
         PositionInputState.Connecting => Strings.PositionInputs_State_Connecting,

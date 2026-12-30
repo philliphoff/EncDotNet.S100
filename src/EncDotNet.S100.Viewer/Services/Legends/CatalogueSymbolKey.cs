@@ -157,7 +157,7 @@ internal sealed class CatalogueSymbolKey
     /// <param name="title">The catalogue's description, or null.</param>
     internal static string Label(string name, string? title) =>
         string.IsNullOrWhiteSpace(title) ? name
-        : char.ToUpper(title.Trim()[0], System.Globalization.CultureInfo.CurrentCulture) + title.Trim()[1..];
+        : char.ToUpperInvariant(title.Trim()[0]) + title.Trim()[1..];
 
     /// <summary>A sub-layer's point symbols with their footprints, built once per sub-layer.</summary>
     private static IReadOnlyList<DrawnSymbol> Build(VectorStackPayload payload)

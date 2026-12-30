@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Resources;
 using System.Text;
 using Avalonia.Media;
+using EncDotNet.S100.Renderers.Skia;
 
 namespace EncDotNet.S100.Viewer.Tests;
 
@@ -18,6 +19,72 @@ public sealed class DefaultFontTests
     {
         Assert.Equal("fonts:Inter#Inter", ViewerCommand.CreateFontOptions().DefaultFamilyName);
     }
+
+    /// <summary>
+    /// Skia's Linux build can't look a character up, so without fallbacks a
+    /// Chinese name in Object Information is drawn as boxes (#2283).
+    /// </summary>
+    [Fact]
+    public void Installed_families_are_fallbacks_only_where_the_platform_cannot_match_characters()
+    {
+        var fallbacks = ViewerCommand.CreateFontOptions().FontFallbacks;
+
+        if (EncDotNet.S100.Renderers.Skia.FontFallback.PlatformMatchesCharacters)
+            Assert.Equal(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "ja" or "ko" or "zh", fallbacks is not null);
+        else
+            Assert.NotNull(fallbacks);
+
+        var listed = ViewerCommand.CreateFontFallbacks(["Noto Sans CJK SC", "DejaVu Sans"]);
+        Assert.Equal(["Noto Sans CJK SC", "DejaVu Sans"], listed.Select(f => f.FontFamily.Name));
+        Assert.All(listed, f => Assert.True(f.UnicodeRange.IsInRange('测')));
+    }
+
+    /// <summary>
+    /// macOS gives Japanese text a Chinese font for its kanji and a Japanese one
+    /// for its kana (#2252).
+    /// </summary>
+    [Theory]
+    [InlineData("ja", HanStyle.Japanese)]
+    [InlineData("ko", HanStyle.Korean)]
+    [InlineData("zh-Hans", HanStyle.SimplifiedChinese)]
+    public void An_East_Asian_UI_lists_the_fonts_the_platform_has_for_it(string culture, HanStyle style)
+    {
+        var fallbacks = ViewerCommand.CreateEastAsianFallbacks(CultureInfo.GetCultureInfo(culture));
+
+        Assert.NotNull(fallbacks);
+        Assert.Equal(
+            EncDotNet.S100.Renderers.Skia.FontFallback.PreferredFamiliesFor(style), fallbacks.Select(f => f.FontFamily.Name));
+        Assert.All(fallbacks, f =>
+        {
+            Assert.True(f.UnicodeRange.IsInRange('海') && f.UnicodeRange.IsInRange('あ') && f.UnicodeRange.IsInRange('해'));
+            Assert.False(f.UnicodeRange.IsInRange('→') || f.UnicodeRange.IsInRange('A'));
+        });
+    }
+
+    [Fact]
+    public void Other_languages_leave_fonts_to_the_platform() =>
+        Assert.Null(ViewerCommand.CreateEastAsianFallbacks(CultureInfo.GetCultureInfo("nb")));
+
+    [AvaloniaFact]
+    public void The_UI_finds_an_installed_font_for_Chinese()
+    {
+        Assert.SkipUnless(EncDotNet.S100.Renderers.Skia.FontFallback.Match('测') is not null, "No installed font has Chinese characters.");
+
+        Assert.True(FontManager.Current.TryMatchCharacter(
+            '测', FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, null, CultureInfo.InvariantCulture, out var match));
+        Assert.True(FontManager.Current.TryGetGlyphTypeface(match, out var glyphs));
+        Assert.True(glyphs.CharacterToGlyphMap.ContainsGlyph('测'));
+    }
+
+    [Theory]
+    [InlineData("en", HanStyle.SimplifiedChinese)]
+    [InlineData("zh-Hans", HanStyle.SimplifiedChinese)]
+    [InlineData("zh-Hant", HanStyle.TraditionalChinese)]
+    [InlineData("zh-TW", HanStyle.TraditionalChinese)]
+    [InlineData("ja", HanStyle.Japanese)]
+    [InlineData("ko-KR", HanStyle.Korean)]
+    public void Han_characters_take_the_forms_of_the_UI_language(string culture, HanStyle expected) =>
+        Assert.Equal(expected, ViewerCommand.HanStyleFor(CultureInfo.GetCultureInfo(culture)));
 
     [AvaloniaFact]
     public void The_default_font_family_is_Inter()

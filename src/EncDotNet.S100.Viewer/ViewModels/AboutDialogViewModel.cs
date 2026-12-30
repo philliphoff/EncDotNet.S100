@@ -353,19 +353,20 @@ internal sealed class AboutDialogViewModel : ViewModelBase
     /// Formats a past instant as a coarse, localized "… ago" string relative
     /// to now (just now / minutes / hours / days).
     /// </summary>
-    private string RelativeTime(DateTimeOffset instant)
+    private string RelativeTime(DateTimeOffset instant) => RelativeTime(_timeProvider.GetUtcNow() - instant);
+
+    internal static string RelativeTime(TimeSpan delta)
     {
-        var delta = _timeProvider.GetUtcNow() - instant;
         if (delta < TimeSpan.Zero)
             delta = TimeSpan.Zero;
 
         if (delta.TotalMinutes < 1)
             return Strings.About_Time_JustNow;
         if (delta.TotalMinutes < 60)
-            return string.Format(CultureInfo.CurrentCulture, Strings.About_Time_MinutesAgo, (int)delta.TotalMinutes);
+            return Strings.About_Time_MinutesAgo.Format((int)delta.TotalMinutes);
         if (delta.TotalHours < 24)
             return string.Format(CultureInfo.CurrentCulture, Strings.About_Time_HoursAgo, (int)delta.TotalHours);
-        return string.Format(CultureInfo.CurrentCulture, Strings.About_Time_DaysAgo, (int)delta.TotalDays);
+        return Strings.About_Time_DaysAgo.Format((int)delta.TotalDays);
     }
 
     /// <summary>Formats a byte count as a compact MB/KB string.</summary>

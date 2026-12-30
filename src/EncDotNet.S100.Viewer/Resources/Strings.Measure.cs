@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // The measure card (#1130, design note D1–D10, D17). Kept in their own part so
@@ -27,6 +29,9 @@ internal static partial class Strings
     public static string Measure_Close => Get(nameof(Measure_Close));
     public static string Measure_Model => Get(nameof(Measure_Model));
     public static string Tooltip_MeasureModel => Get(nameof(Tooltip_MeasureModel));
+    public static string Label_MeasureToggleDetails => Get(nameof(Label_MeasureToggleDetails));
+    public static string Tooltip_MeasureToggleDetails => Get(nameof(Tooltip_MeasureToggleDetails));
+    public static string Measure_TotalFormat => Get(nameof(Measure_TotalFormat));
     public static string Measure_ValueName => Get(nameof(Measure_ValueName));
     public static string Measure_CopyLeg => Get(nameof(Measure_CopyLeg));
     public static string Measure_CopyPosition => Get(nameof(Measure_CopyPosition));
@@ -34,9 +39,9 @@ internal static partial class Strings
     public static string Measure_CopyBearings => Get(nameof(Measure_CopyBearings));
     public static string Measure_CopyTotal => Get(nameof(Measure_CopyTotal));
     public static string Measure_CopyModel => Get(nameof(Measure_CopyModel));
-    public static string Measure_UnitNauticalMiles => Get(nameof(Measure_UnitNauticalMiles));
-    public static string Measure_UnitKilometres => Get(nameof(Measure_UnitKilometres));
-    public static string Measure_UnitMetres => Get(nameof(Measure_UnitMetres));
-    public static string Measure_UnitStatuteMiles => Get(nameof(Measure_UnitStatuteMiles));
-    public static string Measure_UnitDegreesTrue => Get(nameof(Measure_UnitDegreesTrue));
+    public static string Measure_SpokenNauticalMilesFormat => Get(nameof(Measure_SpokenNauticalMilesFormat));
+    public static string Measure_SpokenKilometresFormat => Get(nameof(Measure_SpokenKilometresFormat));
+    public static PluralText Measure_SpokenMetres => Plural(nameof(Measure_SpokenMetres));
+    public static string Measure_SpokenStatuteMilesFormat => Get(nameof(Measure_SpokenStatuteMilesFormat));
+    public static string Measure_SpokenDegreesTrueFormat => Get(nameof(Measure_SpokenDegreesTrueFormat));
 }

@@ -51,10 +51,7 @@ internal static class LibraryCoverageLegend
             Id = SectionId,
             Spec = Strings.Legend_LibrarySpec,
             Title = Strings.Legend_LibraryTitle,
-            Source = string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                outlined == 1 ? Strings.Legend_LibraryOutlinedOneFormat : Strings.Legend_LibraryOutlinedFormat,
-                outlined),
+            Source = Strings.Legend_LibraryOutlined.Format(outlined),
             DatasetIds = [],
             IsInView = true,
             IsExpanded = true,

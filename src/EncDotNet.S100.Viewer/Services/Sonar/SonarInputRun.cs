@@ -14,6 +14,9 @@ internal enum SonarInputState
     /// <summary>Switched off.</summary>
     Off,
 
+    /// <summary>Switched on, but kept off by an input set: it replaces the user's inputs, or its soundings can't be mixed with this one's.</summary>
+    Held,
+
     /// <summary>Switched on, while the sonar itself is off.</summary>
     Ready,
 
@@ -59,6 +62,7 @@ internal sealed class SonarInputRun : IDisposable
     private volatile string? _failure;
     private volatile bool _finished;
     private bool _stopped;
+    private Task _running = Task.CompletedTask;
     private long _withoutPose;
     private DateTimeOffset? _lastWithoutPose;
 
@@ -82,6 +86,9 @@ internal sealed class SonarInputRun : IDisposable
     /// <summary>How far a recording's times are moved to play it now; zero for a live input, and until a recording is open.</summary>
     public TimeSpan TimeOffset => _replay?.TimeOffset ?? TimeSpan.Zero;
 
+    /// <summary>Completes, without failing, when the source is no longer read.</summary>
+    public Task Ended => _running;
+
     /// <summary>Starts a live input.</summary>
     /// <param name="input">The input.</param>
     /// <param name="offsets">Where its transducer is.</param>
@@ -95,7 +102,7 @@ internal sealed class SonarInputRun : IDisposable
         var run = new SonarInputRun(input, offsets, environment, deliver) { Version = environment.SourceVersion(input) };
         try
         {
-            if (environment.OpenSource(input) is { } source)
+            if ((input.Source ?? environment.OpenSource(input)) is { } source)
                 run.Start(source, poses, TimeSpan.Zero);
             else
                 run._failure = SonarInput.AddressError(input.Kind, input.Address) ?? input.Address;
@@ -195,7 +202,7 @@ internal sealed class SonarInputRun : IDisposable
             Deliver,
             _environment.Time,
             new SonarIngestOptions { TimeOffset = timeOffset + TimeSpan.FromSeconds(Input.ClockCorrection) });
-        _ = RunAsync(_pipeline);
+        _running = RunAsync(_pipeline);
     }
 
     private void Deliver(SonarPing ping)

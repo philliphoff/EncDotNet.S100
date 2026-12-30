@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
@@ -328,6 +329,8 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
         public PositionConnectionState ConnectionState { get; set; }
         public string? ActiveProviderId { get; set; }
         public string? ActiveProviderName { get; set; }
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix { get; set; }
         public string? LastLiveFixProviderName => ActiveProviderName;
         public DateTimeOffset? LastLiveFixReceivedAt { get; set; }

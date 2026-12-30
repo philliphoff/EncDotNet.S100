@@ -169,11 +169,9 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
                     : TrafficAlertText.Format(Strings.Traffic_NotWatchingFormat, Reason);
             }
 
-            var text = _ownShip.Total == 1
-                ? Strings.Traffic_CloseApproachOne
-                : TrafficAlertText.Format(Strings.Traffic_CloseApproachesFormat, _ownShip.Total);
+            var text = Strings.Traffic_CloseApproaches.Format(_ownShip.Total);
             if (_ownShip.New > 0)
-                text = TrafficAlertText.Format(Strings.Traffic_WithNewFormat, text, _ownShip.New);
+                text = Strings.Traffic_WithNew.Format(_ownShip.New, text);
             return _watch == TrafficWatchState.Watching
                 ? text
                 : TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text);
@@ -194,7 +192,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
             var alerts = VesselText.Join(_watched.Total == 0 ? null : Encounters(_watched.Total), _anchorText, _complianceText);
             var newCount = _watched.New + _anchored.New + _compliance.New;
             if (newCount > 0)
-                alerts = TrafficAlertText.Format(Strings.Traffic_NewFirstFormat, newCount, alerts);
+                alerts = Strings.Traffic_NewFirst.Format(newCount, alerts);
             var text = VesselText.Join(alerts, OverdueText);
             return !HasAreas || IsAreaWatched ? text : TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text);
         }
@@ -213,9 +211,9 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
                 _ownShip.Total == 0 && (IsOwnShipMissed || _watched.Total == 0) ? null : Part(Strings.Traffic_OwnShipCountFormat, _ownShip),
                 _watched.Total == 0 && _overdue + _anchored.Total + _compliance.Total > 0 ? null : Part(Strings.Traffic_WatchCountFormat, _watched),
                 _anchorText is null || _anchored.New == 0 ? _anchorText
-                    : TrafficAlertText.Format(Strings.Traffic_CountWithNewFormat, _anchorText, _anchored.New),
+                    : Strings.Traffic_CountWithNew.Format(_anchored.New, _anchorText),
                 _complianceText is null || _compliance.New == 0 ? _complianceText
-                    : TrafficAlertText.Format(Strings.Traffic_CountWithNewFormat, _complianceText, _compliance.New),
+                    : Strings.Traffic_CountWithNew.Format(_compliance.New, _complianceText),
                 OverdueText);
             return HasAreas && !IsAreaWatched ? TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text)
                 : IsOwnShipMissed ? TrafficAlertText.Format(Strings.Traffic_WithOwnShipNotWatchedFormat, text)
@@ -234,12 +232,10 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     private static string Part(string format, Counts counts)
     {
         var text = TrafficAlertText.Format(format, counts.Total);
-        return counts.New > 0 ? TrafficAlertText.Format(Strings.Traffic_CountWithNewFormat, text, counts.New) : text;
+        return counts.New > 0 ? Strings.Traffic_CountWithNew.Format(counts.New, text) : text;
     }
 
-    private static string Encounters(int count) => count == 1
-        ? Strings.Traffic_EncounterOne
-        : TrafficAlertText.Format(Strings.Traffic_EncountersFormat, count);
+    private static string Encounters(int count) => Strings.Traffic_Encounters.Format(count);
 
     private void Open()
     {
@@ -286,7 +282,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
         if (_complianceText is not null)
         {
             lines.Add(_compliance.New > 0
-                ? TrafficAlertText.Format(Strings.Traffic_CountWithNewFormat, _complianceText, _compliance.New)
+                ? Strings.Traffic_CountWithNew.Format(_compliance.New, _complianceText)
                 : _complianceText);
         }
 
@@ -321,7 +317,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
             {
                 text = Encounters(counts.Total);
                 if (isMine && counts.New > 0)
-                    text = TrafficAlertText.Format(Strings.Traffic_CountWithNewFormat, text, counts.New);
+                    text = Strings.Traffic_CountWithNew.Format(counts.New, text);
             }
 
             yield return (place, VesselText.Join(

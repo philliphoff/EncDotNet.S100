@@ -67,6 +67,43 @@ public sealed class PreferredLanguages : IReadOnlyList<string>, IEquatable<Prefe
     /// <summary>The most preferred language, or null when the list is empty.</summary>
     public string? First => _codes.Length > 0 ? _codes[0] : null;
 
+    /// <summary>
+    /// The text to show of several in different languages: the first in the most
+    /// preferred language. Text labelled <c>und</c> (ISO 639-2 undetermined) is
+    /// national text whose language the producer didn't state, so it stands for
+    /// a preferred language other than English that no label matches, and comes
+    /// before English text ranked lower.
+    /// </summary>
+    /// <param name="languages">Each text's ISO 639-2 language code; null when it has none.</param>
+    /// <returns>The index of the text, or -1 when none is in a preferred language.</returns>
+    public int BestMatch(IReadOnlyList<string?> languages)
+    {
+        ArgumentNullException.ThrowIfNull(languages);
+        var wantsNational = false;
+        foreach (var code in _codes)
+        {
+            var isEnglish = code == "eng";
+            if (isEnglish && wantsNational && IndexOf("und") is >= 0 and var national)
+                return national;
+            if (IndexOf(code) is >= 0 and var index)
+                return index;
+            wantsNational |= !isEnglish;
+        }
+
+        return wantsNational ? IndexOf("und") : -1;
+
+        int IndexOf(string code)
+        {
+            for (var i = 0; i < languages.Count; i++)
+            {
+                if (string.Equals(languages[i], code, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+
+            return -1;
+        }
+    }
+
     /// <inheritdoc />
     public int Count => _codes.Length;
 

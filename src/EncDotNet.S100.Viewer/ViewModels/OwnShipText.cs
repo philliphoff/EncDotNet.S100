@@ -167,7 +167,7 @@ internal static class OwnShipText
     /// <summary>Formats the satellite count ("11 sats").</summary>
     /// <param name="satellites">Satellites in use.</param>
     public static string Satellites(int satellites) =>
-        string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_SatellitesFormat, satellites);
+        Strings.OwnShipPanel_Satellites.Format(satellites);
 
     /// <summary>Formats HDOP ("HDOP 0.8").</summary>
     /// <param name="hdop">Horizontal dilution of precision.</param>

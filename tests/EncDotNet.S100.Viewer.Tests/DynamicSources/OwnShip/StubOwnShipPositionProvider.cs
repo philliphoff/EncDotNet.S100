@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
@@ -10,6 +11,8 @@ namespace EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
 internal sealed class StubOwnShipPositionProvider : IOwnShipPositionProvider
 {
     public OwnShipPosition? Current { get; private set; }
+
+    public DynamicSourceKind Kind { get; set; }
 
     public event EventHandler<OwnShipPosition>? Updated;
 

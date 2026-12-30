@@ -53,6 +53,13 @@ public static class RouteFindingCodes
     public static RouteFindingCode OutsideChartCoverage { get; } = new("data.outside_chart_coverage", RouteFindingCategory.Data, RouteFindingGroup.Check);
 
     /// <summary>
+    /// The host has datasets on the route that it couldn't read
+    /// (<see cref="RouteCheckSettings.UnreadDatasets"/>), so what they chart
+    /// isn't checked. CHECK.
+    /// </summary>
+    public static RouteFindingCode DatasetsNotRead { get; } = new("data.datasets_not_read", RouteFindingCategory.Data, RouteFindingGroup.Check);
+
+    /// <summary>
     /// A charted danger (wreck, obstruction or rock) shallower than the
     /// threshold, or of unknown depth, inside the cross-track limits. MUST REVIEW.
     /// </summary>
@@ -178,7 +185,7 @@ public static class RouteFindingCodes
     /// <summary>A stretch where the clearance is below your UKC setting. MUST REVIEW.</summary>
     public static RouteFindingCode BelowSetting { get; } = new("clearance.below_setting", RouteFindingCategory.Clearance, RouteFindingGroup.MustReview, 4);
 
-    /// <summary>A stretch where the charted depth comes from S-101 because no S-102 covers it. CHECK.</summary>
+    /// <summary>A stretch where the charted depth comes from a chart cell (S-101, S-401 or S-57) because no S-102 covers it. CHECK.</summary>
     public static RouteFindingCode ChartedDepthFromS101 { get; } = new("confidence.charted_depth_from_s101", RouteFindingCategory.Confidence, RouteFindingGroup.Check);
 
     /// <summary>A stretch where a depth or water-level datum isn't declared, so the two can't be confirmed to match. CHECK.</summary>
@@ -283,7 +290,7 @@ public static class RouteFindingCodes
         WarningOnRoute, WarningNearRoute, WarningNotInForce, WarningCancelled,
         BelowSetting, TightOnPredicted,
         ChartedDepthFromS101, DatumUnconfirmed, WaterLevelPredicted,
-        OutsideChartCoverage, WaterLevelEnds, WaterLevelStartsLate, NoWaterLevelCoverage,
+        OutsideChartCoverage, DatasetsNotRead, WaterLevelEnds, WaterLevelStartsLate, NoWaterLevelCoverage,
         WaterLevelNoData, DatumMismatch, NoChartedDepth, NoCurrentCoverage,
         WindAboveLimit, WavesAboveLimit, WeatherForecastEnds, WeatherForecastStartsLate, NoWeatherCoverage, WeatherNoData,
         CycloneRadius34, CycloneRadius50, CycloneRadius64, CycloneCone, CycloneClosestApproach, CycloneBeyondForecast,

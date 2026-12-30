@@ -86,7 +86,7 @@
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Panel>
                                     <StackPanel Grid.Column="1" Spacing="1">
-                                        <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
                                         <!-- Only a completed step says what was chosen; the empty line keeps the header's height. -->
                                         <TextBlock Text="{Binding Value}" Classes="muted" FontSize="12"
                                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Value}"

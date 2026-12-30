@@ -29,7 +29,7 @@ internal static class ReferenceTileLabels
     {
         ArgumentNullException.ThrowIfNull(pen);
         if (colourName is { Length: > 0 })
-            return string.Format(CultureInfo.CurrentCulture, Strings.Reference_LineNamed, char.ToUpper(colourName[0], CultureInfo.CurrentCulture) + colourName[1..]);
+            return string.Format(CultureInfo.CurrentCulture, Strings.Reference_LineNamed, char.ToUpperInvariant(colourName[0]) + colourName[1..]);
         return pen.Token.StartsWith('#')
             ? Strings.Reference_Line
             : string.Format(CultureInfo.CurrentCulture, Strings.Reference_LineNamed, pen.Token);

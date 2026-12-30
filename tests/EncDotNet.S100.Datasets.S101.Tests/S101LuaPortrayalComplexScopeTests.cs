@@ -86,11 +86,11 @@ public class S101LuaPortrayalComplexScopeTests
         var attributes = new[]
         {
             new S101Attribute(FixedDateRange, 1, string.Empty),
-            new S101Attribute(DateStart, 1, "20200101"),
-            new S101Attribute(DateEnd, 1, "20201231"),
+            new S101Attribute(DateStart, 1, "20200101", 1),
+            new S101Attribute(DateEnd, 1, "20201231", 1),
             new S101Attribute(PeriodicDateRange, 1, string.Empty),
-            new S101Attribute(DateStart, 1, "20200401"),
-            new S101Attribute(DateEnd, 1, "20200930"),
+            new S101Attribute(DateStart, 1, "20200401", 4),
+            new S101Attribute(DateEnd, 1, "20200930", 4),
         };
 
         var document = new S101Document
@@ -132,9 +132,6 @@ public class S101LuaPortrayalComplexScopeTests
             RoleCatalogue = ReadOnlyDictionary<ushort, string>.Empty,
         };
 
-        // The feature catalogue must declare fixedDateRange / periodicDateRange
-        // as complex attributes so the provider recognises their markers when
-        // delimiting one instance from the next.
         var featureCatalogue = new FeatureCatalogue
         {
             Name = "S-101 test",
@@ -222,6 +219,21 @@ public class S101LuaPortrayalComplexScopeTests
         Assert.Equal(2, count(1, "rhythmOfLight:1", "signalSequence"));
     }
 
+    /// <summary>A complex attribute's colours, such as a topmark's, aren't the feature's own.</summary>
+    [Fact]
+    public void SimpleAttribute_AtTheTopLevel_LeavesOutNestedValues()
+    {
+        var context = new RecordingLuaContext();
+        CreateSectorProvider().RegisterHostFunctions(context);
+
+        var getSimple = Assert.IsAssignableFrom<Func<double, string, string, List<object>>>(
+            context.Globals["HostFeatureGetSimpleAttribute"]);
+
+        Assert.Empty(getSimple(1, "", "colour"));
+        Assert.Empty(getSimple(1, "sectorCharacteristics:1", "colour"));
+        Assert.Equal(["3"], getSimple(1, "sectorCharacteristics:1;lightSector:1", "colour"));
+    }
+
     [Fact]
     public void DeeplyNestedComplex_ThreeLevels_ResolvesGrandchildSubAttributes()
     {
@@ -262,14 +274,14 @@ public class S101LuaPortrayalComplexScopeTests
         var attributes = new[]
         {
             new S101Attribute(SectorCharacteristics, 1, string.Empty),
-            new S101Attribute(LightCharacteristic, 1, "2"),
-            new S101Attribute(LightSector, 1, string.Empty),
-            new S101Attribute(Colour, 1, "3"),
-            new S101Attribute(SectorLimit, 1, string.Empty),
-            new S101Attribute(SectorLimitOne, 1, string.Empty),
-            new S101Attribute(SectorBearing, 1, "340.3"),
-            new S101Attribute(SectorLimitTwo, 1, string.Empty),
-            new S101Attribute(SectorBearing, 1, "8.3"),
+            new S101Attribute(LightCharacteristic, 1, "2", 1),
+            new S101Attribute(LightSector, 1, string.Empty, 1),
+            new S101Attribute(Colour, 1, "3", 3),
+            new S101Attribute(SectorLimit, 1, string.Empty, 3),
+            new S101Attribute(SectorLimitOne, 1, string.Empty, 5),
+            new S101Attribute(SectorBearing, 1, "340.3", 6),
+            new S101Attribute(SectorLimitTwo, 1, string.Empty, 5),
+            new S101Attribute(SectorBearing, 1, "8.3", 8),
         };
 
         var document = new S101Document
@@ -362,14 +374,14 @@ public class S101LuaPortrayalComplexScopeTests
         var attributes = new[]
         {
             new S101Attribute(RhythmOfLight, 1, string.Empty),
-            new S101Attribute(LightCharacteristic, 1, "2"),
-            new S101Attribute(SignalGroup, 1, "(2)"),
-            new S101Attribute(SignalSequence, 1, string.Empty),
-            new S101Attribute(SignalDuration, 1, "2.0"),
-            new S101Attribute(SignalStatus, 1, "1"),
-            new S101Attribute(SignalSequence, 1, string.Empty),
-            new S101Attribute(SignalDuration, 1, "24.0"),
-            new S101Attribute(SignalStatus, 1, "2"),
+            new S101Attribute(LightCharacteristic, 1, "2", 1),
+            new S101Attribute(SignalGroup, 1, "(2)", 1),
+            new S101Attribute(SignalSequence, 1, string.Empty, 1),
+            new S101Attribute(SignalDuration, 1, "2.0", 4),
+            new S101Attribute(SignalStatus, 1, "1", 4),
+            new S101Attribute(SignalSequence, 2, string.Empty, 1),
+            new S101Attribute(SignalDuration, 1, "24.0", 7),
+            new S101Attribute(SignalStatus, 1, "2", 7),
         };
 
         var document = new S101Document
@@ -413,9 +425,6 @@ public class S101LuaPortrayalComplexScopeTests
             RoleCatalogue = ReadOnlyDictionary<ushort, string>.Empty,
         };
 
-        // rhythmOfLight must declare signalSequence as a complex sub-attribute
-        // so the provider treats a signalSequence marker as a nested child
-        // (collected into the parent scope) rather than a sibling terminator.
         var featureCatalogue = new FeatureCatalogue
         {
             Name = "S-101 test",

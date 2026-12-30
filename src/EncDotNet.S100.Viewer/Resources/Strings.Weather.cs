@@ -1,11 +1,13 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The weather sources' strings in the Library, layer stack and pick report (#1075).</summary>
 internal static partial class Strings
 {
-    public static string Library_StaleRunFormat => Get(nameof(Library_StaleRunFormat));
-    public static string Library_StaleAnalysisFormat => Get(nameof(Library_StaleAnalysisFormat));
-    public static string Library_StaleAdvisoryFormat => Get(nameof(Library_StaleAdvisoryFormat));
+    public static PluralText Library_StaleRun => Plural(nameof(Library_StaleRun));
+    public static PluralText Library_StaleAnalysis => Plural(nameof(Library_StaleAnalysis));
+    public static PluralText Library_StaleAdvisory => Plural(nameof(Library_StaleAdvisory));
     public static string Library_StormNameFormat => Get(nameof(Library_StormNameFormat));
     public static string Library_StormAdvisoryFormat => Get(nameof(Library_StormAdvisoryFormat));
     public static string Library_StormNextFormat => Get(nameof(Library_StormNextFormat));

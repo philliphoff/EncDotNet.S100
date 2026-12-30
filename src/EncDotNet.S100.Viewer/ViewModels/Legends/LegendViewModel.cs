@@ -175,10 +175,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
     public bool HasNotInView => _notInViewCount > 0 && !IsAllLoaded;
 
     /// <summary>"2 more loaded, not in view".</summary>
-    public string NotInViewText => string.Format(
-        CultureInfo.CurrentCulture,
-        _notInViewCount == 1 ? Strings.Legend_NotInViewOneFormat : Strings.Legend_NotInViewFormat,
-        _notInViewCount);
+    public string NotInViewText => Strings.Legend_NotInView.Format(_notInViewCount);
 
     /// <summary>Whether no section shows.</summary>
     public bool IsEmpty => Sections.Count == 0;

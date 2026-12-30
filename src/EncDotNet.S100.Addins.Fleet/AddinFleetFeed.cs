@@ -6,6 +6,7 @@ using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Fleet.V1;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Tracking.Fleet;
 using Grpc.Core;
 using Grpc.Net.Client;
@@ -730,7 +731,7 @@ public sealed class AddinFleetFeed : IAsyncDisposable
             OnChanged();
             try
             {
-                await Task.Delay(delay, _time, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(delay, _time.GetRealTime(), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

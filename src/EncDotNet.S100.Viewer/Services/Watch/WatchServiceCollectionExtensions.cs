@@ -58,11 +58,11 @@ internal static class WatchServiceCollectionExtensions
         services.AddSingleton(sp => new WatchEncounterService(
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetRequiredService<WatchAreaState>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetOperationalTime()));
         services.AddSingleton(sp => new WatchReportingService(
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetRequiredService<WatchAreaState>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.Post));
         // The charts are looked up when first read: the catalogue's vessels are
         // drawn with the alerts, so asking for it here would never return.
@@ -70,14 +70,14 @@ internal static class WatchServiceCollectionExtensions
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetRequiredService<WatchAreaState>(),
             () => sp.GetRequiredService<ChartWatchFeatures>().Current,
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             static read => _ = Task.Run(read),
             UiThread.Post));
         services.AddSingleton(sp => new WatchComplianceService(
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetRequiredService<WatchAreaState>(),
             () => sp.GetRequiredService<ChartComplianceZones>().Current,
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             static read => _ = Task.Run(read),
             UiThread.Post,
             sp.GetService<FleetState>(),
@@ -99,7 +99,7 @@ internal static class WatchServiceCollectionExtensions
                 Vessels = sp.GetRequiredService<WatchVessels>(),
                 VesselSelection = sp.GetRequiredService<SelectedVessel>(),
                 TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
-                Time = sp.GetRequiredService<TimeProvider>(),
+                Time = sp.GetOperationalTime(),
                 CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
                     ?.CenterOn(position.Latitude, position.Longitude),
                 ZoomToBounds = bounds =>
@@ -123,7 +123,7 @@ internal static class WatchServiceCollectionExtensions
                 Vessels = sp.GetRequiredService<WatchVessels>(),
                 Selection = sp.GetRequiredService<SelectedVessel>(),
                 TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
-                Time = sp.GetRequiredService<TimeProvider>(),
+                Time = sp.GetOperationalTime(),
                 CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
                     ?.CenterOn(position.Latitude, position.Longitude),
             }));
@@ -144,7 +144,7 @@ internal static class WatchServiceCollectionExtensions
             {
                 Vessels = sp.GetRequiredService<WatchVessels>(),
                 TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
-                Time = sp.GetRequiredService<TimeProvider>(),
+                Time = sp.GetOperationalTime(),
                 Post = UiThread.Post,
                 CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
                     ?.CenterOn(position.Latitude, position.Longitude),
@@ -159,7 +159,7 @@ internal static class WatchServiceCollectionExtensions
                 Vessels = sp.GetRequiredService<WatchVessels>(),
                 Selection = sp.GetRequiredService<SelectedVessel>(),
                 TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
-                Time = sp.GetRequiredService<TimeProvider>(),
+                Time = sp.GetOperationalTime(),
                 CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
                     ?.CenterOn(position.Latitude, position.Longitude),
                 PickExportFile = name =>

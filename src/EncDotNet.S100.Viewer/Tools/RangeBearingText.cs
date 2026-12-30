@@ -47,11 +47,11 @@ internal static class RangeBearingText
         if (state.RangeMetres is { } range)
             Line(Strings.RangeBearing_Range, $"{MeasureFormat.Distance(range, unit)} ({MeasureFormat.OtherDistance(range, unit)})");
         if (state.BearingDegrees is { } bearing)
-            Line(Strings.RangeBearing_Bearing, MeasureFormat.Bearing(bearing) + "T");
+            Line(Strings.RangeBearing_Bearing, MeasureFormat.TrueBearing(bearing));
         if (state.End is { } end)
             Line(Strings.RangeBearing_End, LatLonFormatter.Format(end.Latitude, end.Longitude));
         if (state.ReverseBearingDegrees is { } reverse)
-            Line(Strings.RangeBearing_Reverse, MeasureFormat.Bearing(reverse) + "T");
+            Line(Strings.RangeBearing_Reverse, MeasureFormat.TrueBearing(reverse));
         if (state.RingsEnabled)
         {
             Line(Strings.RangeBearing_Rings, string.Format(CultureInfo.CurrentCulture, Strings.RangeBearing_RingsCopy,

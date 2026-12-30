@@ -15,7 +15,7 @@ public sealed class PacketSonarSource : ISonarSource
     private readonly ILogger _logger;
 
     /// <summary>Creates a source.</summary>
-    /// <param name="metadata">What the source is. It's <see cref="SonarSourceKind.Replayed"/> exactly when the transport isn't live.</param>
+    /// <param name="metadata">What the source is. It's <see cref="DynamicSourceKind.Replayed"/> exactly when the transport isn't live.</param>
     /// <param name="transport">Where the messages come from.</param>
     /// <param name="createDecoder">Creates the decoder for one reading, since a decoder can keep state.</param>
     /// <param name="timeProvider">The clock the waits run on.</param>
@@ -33,7 +33,7 @@ public sealed class PacketSonarSource : ISonarSource
         ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(createDecoder);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        if (transport.IsLive == (metadata.Kind == SonarSourceKind.Replayed))
+        if (transport.IsLive == (metadata.Kind == DynamicSourceKind.Replayed))
         {
             throw new ArgumentException($"A transport whose IsLive is {transport.IsLive} can't be a {metadata.Kind} source.", nameof(metadata));
         }
@@ -73,7 +73,7 @@ public sealed class PacketSonarSource : ISonarSource
         return transport is null
             ? null
             : new PacketSonarSource(
-                new SonarSourceMetadata { Id = id, DisplayName = displayName, Kind = SonarSourceKind.Live },
+                new SonarSourceMetadata { Id = id, DisplayName = displayName, Kind = DynamicSourceKind.Live },
                 transport,
                 static () => new SonarPingFrame(),
                 timeProvider,

@@ -35,6 +35,19 @@ message PositionProviderCapabilities {
   bool supports_rate_control = 6;
   // 0 means unspecified.
   double max_update_rate_hz = 7;
+  // Whether the position is real and current. The host tells its user when it isn't.
+  PositionSourceKind source_kind = 8;
+}
+
+enum PositionSourceKind {
+  // Taken for live.
+  POSITION_SOURCE_KIND_UNSPECIFIED = 0;
+  // Real, and reported as it happens.
+  POSITION_SOURCE_KIND_LIVE = 1;
+  // Made up, for training, a demonstration or a test.
+  POSITION_SOURCE_KIND_SIMULATED = 2;
+  // Real, but recorded earlier and played back.
+  POSITION_SOURCE_KIND_REPLAYED = 3;
 }
 
 enum PositionAccuracyPreference {

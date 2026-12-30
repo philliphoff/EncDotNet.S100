@@ -51,7 +51,7 @@ public sealed record LibraryTag(string Text, LibraryTagKind Kind, string? ToolTi
 public sealed record LibraryDetailGroup(string Title, IReadOnlyList<LibraryDetailField> Fields)
 {
     /// <summary>The title in capitals, as a section header shows it.</summary>
-    public string Header => Title.ToUpper(CultureInfo.CurrentCulture);
+    public string Header => DisplayCase.ToUpper(Title);
 }
 
 /// <summary>A labelled value in an item's details.</summary>
@@ -235,6 +235,16 @@ public static class LibraryItemText
         return tags;
     }
 
+    /// <summary>The "Status" value, or <see langword="null"/> when the source declares none.</summary>
+    internal static string? ItemStatus(CollectionItemStatus status) => status switch
+    {
+        CollectionItemStatus.Active => LibraryText.Get("Library_ItemStatus_Active"),
+        CollectionItemStatus.Superseded => LibraryText.Get("Library_ItemStatus_Superseded"),
+        CollectionItemStatus.Cancelled => LibraryText.Get("Library_ItemStatus_Cancelled"),
+        CollectionItemStatus.Planned => LibraryText.Get("Library_ItemStatus_Planned"),
+        _ => null,
+    };
+
     /// <summary>"Ed 46 available" (or with the update), naming what the source now offers.</summary>
     private static string UpdateText(CollectionItem item) => (item.Edition, item.Update) switch
     {
@@ -291,7 +301,7 @@ public static class LibraryItemText
         }, mono: true);
         Add(product, LibraryText.Get("Library_Field_Issued"), item.IssueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), mono: true);
         Add(product, LibraryText.Get("Library_Field_UpdateApplied"), item.UpdateApplicationDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), mono: true);
-        Add(product, LibraryText.Get("Library_Field_Status"), item.Status == CollectionItemStatus.Unknown ? null : item.Status.ToString());
+        Add(product, LibraryText.Get("Library_Field_Status"), ItemStatus(item.Status));
         Add(product, LibraryText.Get("Library_Field_Band"), item.UsageBand?.ToString(c));
         Add(product, LibraryText.Get("Library_Field_CompilationScale"), item.CompilationScale is { } cscl ? "1:" + cscl.ToString("N0", c) : null, mono: true);
         Add(product, LibraryText.Get("Library_Field_DisplayScales"), LibraryTextFormat.Scales(item.MinimumDisplayScale, item.MaximumDisplayScale), mono: true);

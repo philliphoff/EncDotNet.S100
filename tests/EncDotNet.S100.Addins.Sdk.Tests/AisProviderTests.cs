@@ -57,6 +57,7 @@ public sealed class AisProviderTests
         Assert.True(capabilities.SupportsMmsiFilter && capabilities.SupportsLiveMmsiUpdate);
         Assert.True(capabilities.SupportsTargetLost);
         Assert.Equal(5, capabilities.MaxViewportSpanDegrees);
+        Assert.Equal(AisSourceKind.Replayed, capabilities.SourceKind);
     }
 
     [Fact]

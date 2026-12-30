@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Sdk;
 using EncDotNet.S100.Addins.Sdk.Position;
 
 namespace Addin1;
@@ -8,6 +9,9 @@ namespace Addin1;
 /// </summary>
 public sealed class Addin1PositionProvider : PositionProvider<Addin1Options>
 {
+    // Remove this when the reports are real.
+    public override AddinSourceKind SourceKind => AddinSourceKind.Simulated;
+
     protected override async Task RunAsync(IPositionSession<Addin1Options> session, CancellationToken cancellationToken)
     {
         var options = session.Options;

@@ -284,9 +284,7 @@ internal sealed class VesselListViewModel : ViewModelBase
     public bool HasPendingMoves => PendingMoves > 0;
 
     /// <summary>"2 vessels would move".</summary>
-    public string PendingMovesText => PendingMoves == 1
-        ? Strings.Vessels_WouldMoveOne
-        : VesselText.Format(Strings.Vessels_WouldMoveFormat, PendingMoves);
+    public string PendingMovesText => Strings.Vessels_WouldMove.Format(PendingMoves);
 
     /// <summary>A part of the name or MMSI to look for.</summary>
     public string SearchText
@@ -560,7 +558,7 @@ internal sealed class VesselListViewModel : ViewModelBase
                 name = Strings.Fleet_Scope_AllFleets;
             var imported = fleets.ImportCsv(content, name);
             fleets.ActiveScopeFleetId = imported.Id;
-            NotifyInfo(Strings.Fleet_Toast_ImportedTitle, VesselText.Format(Strings.Fleet_Toast_ImportedFormat, 1));
+            NotifyInfo(Strings.Fleet_Toast_ImportedTitle, Strings.Fleet_Toast_Imported.Format(1));
         }
         else
         {
@@ -569,7 +567,7 @@ internal sealed class VesselListViewModel : ViewModelBase
                 fleets.ActiveScopeFleetId = imported[0].Id;
             else if (imported.Count > 1)
                 fleets.ActiveScopeFleetId = FleetState.AllFleetsScopeId;
-            NotifyInfo(Strings.Fleet_Toast_ImportedTitle, VesselText.Format(Strings.Fleet_Toast_ImportedFormat, imported.Count));
+            NotifyInfo(Strings.Fleet_Toast_ImportedTitle, Strings.Fleet_Toast_Imported.Format(imported.Count));
         }
     }
 
@@ -1155,13 +1153,13 @@ internal sealed class VesselListViewModel : ViewModelBase
     {
         var parts = new List<string>(4);
         if (live > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_LiveFormat, live));
+            parts.Add(Strings.Fleet_Rollup_Live.Format(live));
         if (stale > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_StaleFormat, stale));
+            parts.Add(Strings.Fleet_Rollup_Stale.Format(stale));
         if (silent > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_SilentFormat, silent));
+            parts.Add(Strings.Fleet_Rollup_Silent.Format(silent));
         if (waiting > 0)
-            parts.Add(VesselText.Format(Strings.Fleet_Rollup_WaitingFormat, waiting));
+            parts.Add(Strings.Fleet_Rollup_Waiting.Format(waiting));
         return parts.Count == 0 ? Strings.Fleet_Rollup_Empty : VesselText.Join(parts);
     }
 
@@ -1394,10 +1392,11 @@ internal sealed class VesselListViewModel : ViewModelBase
             isNothingClose = true;
             var isCheckingAll = Settings.IncludeStationary;
             var count = Count(isCheckingAll ? VesselFilter.All : VesselFilter.UnderWay);
-            var format = isCheckingAll ? Strings.Vessels_Empty_NothingCloseAllFormat : Strings.Vessels_Empty_NothingCloseFormat;
             SetEmpty(
                 Strings.Vessels_Empty_NothingCloseTitle,
-                VesselText.Format(count < 2 ? Strings.Vessels_Empty_NothingCloseFewFormat : format, count, distance, minutes));
+                count == 0
+                    ? VesselText.Format(Strings.Vessels_Empty_NothingCloseNoneFormat, distance, minutes)
+                    : (isCheckingAll ? Strings.Vessels_Empty_NothingCloseAll : Strings.Vessels_Empty_NothingClose).Format(count, distance, minutes));
         }
         else
         {
@@ -1440,11 +1439,10 @@ internal sealed class VesselListViewModel : ViewModelBase
         var failing = monitor.Failing;
         InputsText = (failing, total, receiving) switch
         {
-            ({ } input, _, _) => VesselText.Format(Strings.Vessels_Inputs_FailingFormat, input.DisplayName, receiving, total),
+            ({ } input, _, _) => Strings.Vessels_Inputs_Failing.Format(total, input.DisplayName, receiving),
             (_, 0, _) => Strings.Vessels_Inputs_NoneOn,
             (_, _, 0) => Strings.Vessels_Inputs_NoneReceiving,
-            (_, _, 1) => Strings.Vessels_Inputs_OneReceiving,
-            _ => VesselText.Format(Strings.Vessels_Inputs_ReceivingFormat, receiving),
+            _ => Strings.Vessels_Inputs_Receiving.Format(receiving),
         };
         HasInputProblem = failing is not null || receiving == 0;
     }

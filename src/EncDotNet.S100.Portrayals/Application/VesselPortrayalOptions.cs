@@ -63,6 +63,13 @@ public sealed record VesselPortrayalOptions
     /// </summary>
     public IReadOnlySet<string>? ExtraTrackFeatureIds { get; init; }
 
+    /// <summary>
+    /// The clock that the age beside a silent vessel is taken at. Defaults to
+    /// the system's; give it the clock of the source when that has its own, such
+    /// as a replay's.
+    /// </summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
     /// <summary>The text of a vessel with a close approach alert.</summary>
     public VesselAlertText AlertText { get; init; } = new();
 }

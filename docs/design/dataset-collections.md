@@ -1471,7 +1471,8 @@ TLS trust for the same roots followed in #829 (§7.9).
 >   `set_secom_identity`). The viewer now keeps MCP identities and the
 >   trusted authorities as settings, on a **Settings → Keys &
 >   certificates** page with three tabs: Identities, Trusted authorities
->   and System IDs. System IDs is layout only until Part 15.
+>   and System IDs. System IDs was layout only; it's now Protected data,
+>   with the systems and permits of Part 15.
 > - **Where it lives.** The design handoff put the page in a dialog
 >   opened from the narrow Settings column. Settings is now a full-width
 >   panel with categories (#846), so the page is a category there.

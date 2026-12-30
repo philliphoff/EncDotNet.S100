@@ -27,6 +27,9 @@ internal enum SonarInputKind
 
     /// <summary>A <c>sonar.provider.v1</c> service at an address.</summary>
     Remote,
+
+    /// <summary>A source of an applied input set. It's never in the user's list or the settings.</summary>
+    InputSet,
 }
 
 /// <summary>One sonar in the list: where its pings come from and where its transducer is. Lengths are in metres.</summary>
@@ -83,13 +86,17 @@ internal sealed record SonarInput
     /// <summary>Whether an add-in or endpoint said, when it was last connected, that its pings are made up.</summary>
     public bool IsSimulated { get; init; }
 
+    /// <summary>The source, for an input set's; <see langword="null"/> for the user's own, which are opened from their address.</summary>
+    public ISonarSource? Source { get; init; }
+
     /// <summary>Whether its soundings are taken now, made up or played back.</summary>
-    public SonarSourceKind SourceKind => Kind switch
+    public DynamicSourceKind SourceKind => Kind switch
     {
-        SonarInputKind.Simulator => SonarSourceKind.Simulated,
-        SonarInputKind.Addin or SonarInputKind.Remote when IsSimulated => SonarSourceKind.Simulated,
-        SonarInputKind.Recording => SonarSourceKind.Replayed,
-        _ => SonarSourceKind.Live,
+        SonarInputKind.Simulator => DynamicSourceKind.Simulated,
+        SonarInputKind.Addin or SonarInputKind.Remote when IsSimulated => DynamicSourceKind.Simulated,
+        SonarInputKind.Recording => DynamicSourceKind.Replayed,
+        SonarInputKind.InputSet when Source is { } source => source.Metadata.Kind,
+        _ => DynamicSourceKind.Live,
     };
 
     /// <summary>The name to show.</summary>

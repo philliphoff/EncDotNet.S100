@@ -106,7 +106,7 @@ internal sealed class ViewerShoreWatch : IShoreWatch
     }
 
     /// <inheritdoc />
-    public async Task<WatchArea?> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default)
+    public async Task<WatchAreaMade> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(featureId);
 
@@ -117,7 +117,11 @@ internal sealed class ViewerShoreWatch : IShoreWatch
                 && (datasetId is null || f.DatasetId == datasetId)
                 && (featureType is null || f.FeatureType == featureType));
         if (feature is null || (featureType is not null && feature.FeatureType != featureType))
-            return null;
+            return new WatchAreaMade(null, _features.Unread);
+
+        // The area's limits and reporting lines come from every chart in it, read or not.
+        var unread = await _features.ReadAsync(feature.Bounds, ct).ConfigureAwait(false);
+        _ = await Task.Run(() => _features.Current, ct).ConfigureAwait(false);
 
         WatchArea? area = null;
         await _invoke(() =>
@@ -135,13 +139,14 @@ internal sealed class ViewerShoreWatch : IShoreWatch
                 _areas.Put(area, entry.Colour);
             }
         }).ConfigureAwait(false);
-        return area;
+        return new WatchAreaMade(area, unread);
     }
 
     /// <inheritdoc />
-    public async Task<WatchArea> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default)
+    public async Task<WatchAreaMade> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(ring);
+        var unread = await _features.ReadAsync(new WatchArea("new", "new", ring).Bounds, ct).ConfigureAwait(false);
         _ = await Task.Run(() => _features.Current, ct).ConfigureAwait(false);
 
         WatchArea? added = null;
@@ -157,7 +162,7 @@ internal sealed class ViewerShoreWatch : IShoreWatch
             _areas.Put(area, _areas.NextColour());
             added = area;
         }).ConfigureAwait(false);
-        return added ?? throw new InvalidOperationException("The area wasn't added.");
+        return new WatchAreaMade(added ?? throw new InvalidOperationException("The area wasn't added."), unread);
     }
 
     /// <inheritdoc />

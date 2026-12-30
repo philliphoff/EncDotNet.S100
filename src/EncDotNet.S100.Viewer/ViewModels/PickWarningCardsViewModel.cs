@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -58,6 +59,9 @@ internal sealed class PickWarningCardsViewModel : ViewModelBase
 
     /// <summary>Whether <see cref="Cards"/> replaces the hit list.</summary>
     public bool HasList => Cards.Count > 0;
+
+    /// <summary>"2 WARNINGS AT THIS POINT", above <see cref="Cards"/>.</summary>
+    public string ListHeader => Strings.Pick_WarningCardsHeader.Format(Cards.Count);
 
     /// <summary>
     /// The Warning card of the selected hit when it is part of a navigational
@@ -189,6 +193,7 @@ internal sealed class PickWarningCardsViewModel : ViewModelBase
 
     private void RaiseListChanged()
     {
+        OnPropertyChanged(nameof(ListHeader));
         OnPropertyChanged(nameof(HasList));
         OnPropertyChanged(nameof(HasOtherHits));
         OnPropertyChanged(nameof(HasSingleCard));

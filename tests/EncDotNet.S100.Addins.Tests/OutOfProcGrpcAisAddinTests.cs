@@ -224,6 +224,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             host,
             new Dictionary<string, string> { ["IntervalMs"] = "50" },
             initialReconnectDelay: TimeSpan.FromMilliseconds(100));
+        Assert.Equal(DynamicSourceKind.Live, source.Metadata.Kind);
 
         await using var subscription = source.Subscribe(new AisSubscriptionRequest());
 
@@ -249,6 +250,7 @@ public sealed class OutOfProcGrpcAisAddinTests
 
         subscription.Start();
         await firstBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+        Assert.Equal(DynamicSourceKind.Simulated, source.Metadata.Kind);
 
         // Simulate an abrupt add-in crash by sending Shutdown directly without telling the host supervisor.
         Assert.NotNull(host.Channel);

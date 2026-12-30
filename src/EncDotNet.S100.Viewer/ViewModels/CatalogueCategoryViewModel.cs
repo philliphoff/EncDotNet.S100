@@ -55,7 +55,7 @@ internal sealed class CatalogueCategoryViewModel : ViewModelBase
         : _count.ToString("N0", CultureInfo.CurrentCulture);
 
     /// <summary>The sidebar row's accessible name: "Charts, 17 sources".</summary>
-    public string AccessibleName => string.Format(CultureInfo.CurrentCulture, Strings.Library_CategoryAccessibleFormat, Label, CountText);
+    public string AccessibleName => Strings.Library_CategoryAccessible.Format(_hasMore ? _count + 1 : _count, Label, CountText);
 
     /// <summary>True for the open category (not while searching, when every category is shown).</summary>
     public bool IsOpen

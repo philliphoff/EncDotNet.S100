@@ -73,7 +73,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
     public static double MeasureLabel(string text, bool bold = false)
     {
         using var font = new SKFont(bold ? LabelBoldTypeface : LabelTypeface, LabelFontSize);
-        return font.MeasureText(text);
+        return OverlayText.Measure(text, font);
     }
 
     /// <inheritdoc />
@@ -210,13 +210,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
             DrawPill(canvas, mark.Text, (float)label.Left, (float)label.Top, colors.Tight, colors, opacity);
         }
 
-        double PillWidth(string text)
-        {
-            var runs = FallbackRuns(text, font);
-            foreach (var run in runs.Where(r => !ReferenceEquals(r.Font, font)))
-                run.Font.Dispose();
-            return runs.Sum(r => r.Width) + 18f;
-        }
+        double PillWidth(string text) => OverlayText.Measure(text, font) + 18f;
     }
 
     private static void DrawInactive(SKCanvas canvas, RouteOverlayScene.SceneRoute route, RouteOverlayScene scene, Func<GeoPosition, Point?> toScreen, float opacity)
@@ -355,8 +349,8 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
             canvas.RotateDegrees((float)placement.AngleDegrees);
             // Vertically centre the text on the placement point.
             var baseline = -(font.Metrics.Ascent + font.Metrics.Descent) / 2f;
-            canvas.DrawText(text, 0, baseline, SKTextAlign.Center, font, halo);
-            canvas.DrawText(text, 0, baseline, SKTextAlign.Center, font, ink);
+            OverlayText.Draw(canvas, text, 0, baseline, SKTextAlign.Center, font, halo);
+            OverlayText.Draw(canvas, text, 0, baseline, SKTextAlign.Center, font, ink);
             canvas.Restore();
         }
     }
@@ -547,13 +541,13 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
             if (storm.ClassLetter.Length > 0)
             {
                 var baseline = cy - ((letter.Metrics.Ascent + letter.Metrics.Descent) / 2f);
-                canvas.DrawText(storm.ClassLetter, cx, baseline, SKTextAlign.Center, letter, textHalo);
-                canvas.DrawText(storm.ClassLetter, cx, baseline, SKTextAlign.Center, letter, ink);
+                OverlayText.Draw(canvas, storm.ClassLetter, cx, baseline, SKTextAlign.Center, letter, textHalo);
+                OverlayText.Draw(canvas, storm.ClassLetter, cx, baseline, SKTextAlign.Center, letter, ink);
             }
 
             var y = cy + StormGhostRadius + 14f;
-            canvas.DrawText(storm.Label, cx, y, SKTextAlign.Center, label, textHalo);
-            canvas.DrawText(storm.Label, cx, y, SKTextAlign.Center, label, ink);
+            OverlayText.Draw(canvas, storm.Label, cx, y, SKTextAlign.Center, label, textHalo);
+            OverlayText.Draw(canvas, storm.Label, cx, y, SKTextAlign.Center, label, ink);
         }
     }
 
@@ -643,8 +637,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
     private static void DrawPill(SKCanvas canvas, string text, float left, float top, SKColor tone, RouteCheckColors colors, float opacity, bool alignRight = false)
     {
         using var font = new SKFont(LabelBoldTypeface, LabelFontSize);
-        var runs = FallbackRuns(text, font);
-        var width = runs.Sum(r => r.Width) + 18f;
+        var width = OverlayText.Measure(text, font) + 18f;
         var rect = SKRect.Create(alignRight ? left - width : left, top, width, 20f);
         using var pill = Fill(colors.PillFill.WithAlpha(Alpha(opacity)));
         using var edge = Stroke(tone.WithAlpha(Alpha(opacity)), 1.5f);
@@ -652,14 +645,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
         canvas.DrawRoundRect(rect, 10f, 10f, edge);
         using var ink = Fill(colors.Ink.WithAlpha(Alpha(opacity)));
         var baseline = rect.MidY - ((font.Metrics.Ascent + font.Metrics.Descent) / 2f);
-        var x = rect.Left + 9f;
-        foreach (var run in runs)
-        {
-            canvas.DrawText(run.Text, x, baseline, SKTextAlign.Left, run.Font, ink);
-            x += run.Width;
-            if (!ReferenceEquals(run.Font, font))
-                run.Font.Dispose();
-        }
+        OverlayText.Draw(canvas, text, rect.Left + 9f, baseline, SKTextAlign.Left, font, ink);
     }
 
     private static void DrawCheckMarkers(SKCanvas canvas, RouteCheckOverlay check, Func<GeoPosition, Point?> toScreen, float rotation, float opacity)
@@ -676,7 +662,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
             canvas.DrawCircle(x, y, 9f, ring);
 
             using var font = new SKFont(LabelBoldTypeface, LabelFontSize);
-            var width = font.MeasureText(min.Label) + 14f;
+            var width = OverlayText.Measure(min.Label, font) + 14f;
             var rect = SKRect.Create(x + 12f, y - 22f, width, 18f);
             using var pill = Fill(colors.PillFill.WithAlpha(Alpha(opacity)));
             using var edge = Stroke(tone.WithAlpha(Alpha(opacity)), 1.2f);
@@ -684,7 +670,7 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
             canvas.DrawRoundRect(rect, 9f, 9f, edge);
             using var ink = Fill(colors.Ink.WithAlpha(Alpha(opacity)));
             var baseline = rect.MidY - ((font.Metrics.Ascent + font.Metrics.Descent) / 2f);
-            canvas.DrawText(min.Label, rect.Left + 7f, baseline, SKTextAlign.Left, font, ink);
+            OverlayText.Draw(canvas, min.Label, rect.Left + 7f, baseline, SKTextAlign.Left, font, ink);
         }
 
         if (check.Ghost is { } ghost && toScreen(ghost.Position) is { } g)
@@ -762,56 +748,14 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
         // F3: "Zoomed to finding · leg 6 → 7 · 1:31 300", above the legend.
         var text = string.IsNullOrEmpty(scale) ? finding.ChipText : finding.ChipText + " · " + scale;
         using var font = new SKFont(LabelTypeface, LabelFontSize);
-        var runs = FallbackRuns(text, font);
-        var rect = SKRect.Create(12f, legendTop - 8f - 26f, runs.Sum(r => r.Width) + 20f, 26f);
+        var rect = SKRect.Create(12f, legendTop - 8f - 26f, OverlayText.Measure(text, font) + 20f, 26f);
         using var fill = Fill(colors.PillFill.WithAlpha(Alpha(0.92f * opacity)));
         using var edge = Stroke(colors.NoData.WithAlpha(Alpha(0.5f * opacity)), 1f);
         canvas.DrawRoundRect(rect, 8f, 8f, fill);
         canvas.DrawRoundRect(rect, 8f, 8f, edge);
         using var ink = Fill(colors.Ink.WithAlpha(Alpha(0.8f * opacity)));
         var baseline = rect.MidY - ((font.Metrics.Ascent + font.Metrics.Descent) / 2f);
-        var x = rect.Left + 10f;
-        foreach (var run in runs)
-        {
-            canvas.DrawText(run.Text, x, baseline, SKTextAlign.Left, run.Font, ink);
-            x += run.Width;
-            if (!ReferenceEquals(run.Font, font))
-                run.Font.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// Splits <paramref name="text"/> into runs the label face can draw and
-    /// runs in a platform fallback face (the label faces have no "→").
-    /// </summary>
-    private static List<(string Text, SKFont Font, float Width)> FallbackRuns(string text, SKFont font)
-    {
-        var runs = new List<(string, SKFont, float)>();
-        var start = 0;
-        SKTypeface? current = null;
-        void Flush(int end)
-        {
-            if (end <= start)
-                return;
-            var part = text[start..end];
-            var runFont = current is null ? font : new SKFont(current, font.Size);
-            runs.Add((part, runFont, runFont.MeasureText(part)));
-        }
-
-        for (var i = 0; i < text.Length; i += char.IsSurrogatePair(text, i) ? 2 : 1)
-        {
-            var cp = char.ConvertToUtf32(text, i);
-            var face = font.Typeface.ContainsGlyph(cp) ? null : SKFontManager.Default.MatchCharacter(cp);
-            if (!ReferenceEquals(face, current) && (face is null || current is null || face.FamilyName != current.FamilyName))
-            {
-                Flush(i);
-                start = i;
-                current = face;
-            }
-        }
-
-        Flush(text.Length);
-        return runs;
+        OverlayText.Draw(canvas, text, rect.Left + 10f, baseline, SKTextAlign.Left, font, ink);
     }
 
     private static List<Point> Project(IReadOnlyList<GeoPosition> path, Func<GeoPosition, Point?> toScreen)

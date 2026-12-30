@@ -98,16 +98,19 @@ public sealed class LibraryDetailsAndTapTests : IDisposable
             time: TimeProvider.System, feedHealth: null, viewTime: null, timeFormat: null, sync: null);
         panel.Tree.SelectedNode = panel.Tree.Nodes.Single(n => n.Source is null && n.Children.Count > 0).Children.Single();
         Assert.True(panel.ShowsItemPlaceholder);
+        Assert.False(panel.IsDetailsVisible);
 
         panel.List.SelectedItem = panel.List.Items[1];
 
         Assert.Same(panel.List.Items[1], panel.Details.Item);
         Assert.False(panel.ShowsItemPlaceholder);
+        Assert.True(panel.IsDetailsVisible);
         Assert.Same(panel.List.Tap, panel.Tap);
 
-        panel.List.SelectedItem = null;
+        panel.DismissDetailsCommand.Execute(null);
         Assert.Null(panel.Details.Item);
         Assert.True(panel.ShowsItemPlaceholder);
+        Assert.False(panel.IsDetailsVisible);
     }
 
     /// <summary>A list of fixed rows that records what the taps ask it to list.</summary>

@@ -283,7 +283,7 @@
                                      FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5"
                                      AutomationProperties.Name="{x:Static loc:Strings.Library_DirectoryUrlHeading}"
                                      AutomationProperties.AutomationId="Catalogues.Url"
-                                     PlaceholderText="https://…/catalog.xml or feed.json" />
+                                     PlaceholderText="{x:Static loc:Strings.Library_DirectoryUrlPlaceholder}" />
                             <Button Grid.Column="1" Classes="Outline" Command="{Binding AddUrlCommand}" IsDefault="False"
                                     AutomationProperties.Name="{x:Static loc:Strings.Button_CheckAndAdd}"
                                     AutomationProperties.AutomationId="Catalogues.CheckAndAdd">
@@ -382,7 +382,7 @@
                                             <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="12.5"
                                                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Note}" />
                                             <TextBlock Text="{Binding LimitationsLine}" IsVisible="{Binding HasLimitations}"
-                                                       Classes="warning" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                                                       Classes="warning" FontSize="12.5" TextWrapping="Wrap"
                                                        ToolTip.Tip="{Binding LimitationsLine}" />
                                             <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
                                                 <Button Classes="link" Content="{Binding FixText}" Margin="0,0,14,0"

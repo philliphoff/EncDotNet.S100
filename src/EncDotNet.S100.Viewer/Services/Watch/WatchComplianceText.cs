@@ -121,13 +121,9 @@ internal static class WatchComplianceText
 
     /// <summary>Status-bar count text, e.g. "1 compliance" or "3 compliance".</summary>
     /// <param name="count">The count.</param>
-    public static string Count(int count) => count == 1
-        ? Strings.Traffic_ComplianceOne
-        : VesselText.Format(Strings.Traffic_ComplianceFormat, count);
+    public static string Count(int count) => Strings.Traffic_Compliance.Format(count);
 
     /// <summary>Accessible badge text, e.g. "1 compliance alert" or "2 compliance alerts".</summary>
     /// <param name="count">The count.</param>
-    public static string Badge(int count) => count == 1
-        ? Strings.ComplianceAlert_BadgeOne
-        : VesselText.Format(Strings.ComplianceAlert_BadgeFormat, count);
+    public static string Badge(int count) => Strings.ComplianceAlert_Badge.Format(count);
 }

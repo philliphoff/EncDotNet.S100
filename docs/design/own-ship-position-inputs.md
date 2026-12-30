@@ -273,7 +273,8 @@ service `PositionProvider`:
 
 - **`GetCapabilities(GetPositionCapabilitiesRequest) returns (PositionProviderCapabilities)`:**
   Reports whether the add-in supports continuous streaming, one-shot
-  `GetCurrentPosition`, standalone heading/ROT, and accuracy/quality metadata.
+  `GetCurrentPosition`, standalone heading/ROT, and accuracy/quality metadata,
+  and whether its position is live, simulated or replayed (`source_kind`).
 - **`GetCurrentPosition(GetCurrentPositionRequest) returns (PositionFixProto)`:**
   Optional unary RPC for one-shot "My location" lookups (with resolved config
   and requested timeout/accuracy hint).

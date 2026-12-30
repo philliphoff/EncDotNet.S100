@@ -24,6 +24,16 @@ When modifying viewer code:
   `string.Format(Strings.Status_Foo, arg1, …)` — never an
   interpolated `$"..."` literal for status text, file-picker titles,
   native-menu items, or other shown text.
+- **Text about a number of things is a `PluralText`**, never "(s)" or a
+  `count == 1 ? … : …`: other languages have up to six forms. Add
+  `Foo_one` and `Foo_other` entries with `{0}` as the number in both, a
+  `public static PluralText Foo => Plural(nameof(Foo));` property, and call
+  `Strings.Foo.Format(count, other, args)`. A sentence with two counts agrees
+  with one of them; write the other as a label ("skipped: {3}").
+- **Write whole sentences.** Don't build one from fragments such as "It lists
+  automatically {1}" and "once you …": word order and endings differ between
+  languages. Lists joined with " · " and whole sentences one after another
+  are fine.
 - Group resx keys with stable prefixes (e.g. `Tooltip_*`, `Button_*`,
   `Menu_*`, `Status_*`, `Settings_*`, `Catalog_*`, `Pick_*`,
   `DistanceUnit_*`, `Palette_*`, `FilePicker_*`, `Window_*`,
@@ -33,11 +43,48 @@ When modifying viewer code:
   `IValueConverter` that maps enum values to localized labels (see
   `PaletteTypeNameConverter`, `DistanceUnitNameConverter`).
 
+- The UI language is set once, before any string is read
+  (`UiLanguages.UseFor`), and a change needs a restart. For the operating
+  system's language, such as for chart text, use `UiLanguages.SystemCulture`,
+  not `CultureInfo.CurrentUICulture`.
+- Change the capitals of localized text with `DisplayCase`, not
+  `ToUpper(CultureInfo.CurrentCulture)`: that is the language of the user's
+  numbers, and turns a Turkish "i" into the wrong letter. Use the invariant
+  methods for text that is always English, such as catalogue names.
+- `LocalizationGuardTests` fails on literal text in XAML and on literals
+  assigned to text properties in code. Codes that are the same in every
+  language ("JSON") go in its short list, with the reason.
+- **Add only the English text.** Don't write translations
+  (`Strings.<language>.resx`) in a feature change. If CI's translation check
+  fails because you renamed, removed or changed a string, run
+  `dotnet run --project tools/EncDotNet.S100.Translations -- prune --language <TAG>`:
+  English is shown until it's translated again.
+- **Tell translators what they can't see.** Give a new string a `<comment>`
+  when it's short, ambiguous or has placeholders: where it's shown, and what
+  each placeholder is. Use the terms in
+  `tools/EncDotNet.S100.Translations/glossary.json`, and add a new nautical or
+  product term to it.
+- **Mark safety-relevant text.** Start the `<comment>` with `Safety:` when a
+  wrong translation could make the water, traffic or data seem safer, newer or
+  more complete than it is, or change the meaning of an alert, a direction, a
+  datum or a safety setting. A person should approve those translations; until
+  then the machine translation is shown.
+- **Leave room for longer text.** A translation is often a third longer than
+  the English. Use `MinWidth` or `Auto` instead of a fixed width for text, let
+  labels and messages wrap, and put a row of buttons in a `WrapPanel`. Lay out
+  segments with `views:SegmentPanel`, not `UniformGrid` or equal columns.
+  Never cut off safety text.
+- To see what a translation would do to new UI, run the viewer with
+  `--pseudo-language`: plain English text isn't localizable, and text without
+  its closing bracket is cut off.
+
 ## Tooltips
 
 - **Every `Button` and `ToggleButton` in the viewer must have a
   meaningful `ToolTip.Tip`** sourced from `Strings.Tooltip_*` (or an
   equivalent resx key). Icon-only buttons especially need tooltips.
+- **An activity bar tooltip is the panel's name, a colon and what's in it**:
+  "Vessels: AIS vessels and close approaches". No full stop.
 
 ## Accessibility and automation
 

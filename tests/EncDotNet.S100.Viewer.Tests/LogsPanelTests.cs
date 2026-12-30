@@ -312,7 +312,7 @@ public sealed class LogsPanelTests
         Assert.Equal(0, scrolls);
         Assert.Equal(2, panel.NewEntriesCount);
         Assert.True(panel.HasNewEntries);
-        Assert.Equal(string.Format(Strings.Logs_NewEntriesFormat, 2), panel.NewEntriesText);
+        Assert.Equal(Strings.Logs_NewEntries.Format(2), panel.NewEntriesText);
     }
 
     [Fact]
@@ -510,7 +510,7 @@ public sealed class LogsPanelTests
         buffer.Add(LogLevel.Error, Category, "failed");
         buffer.Flush();
         Assert.Equal(4, panel.BadgeCount);
-        Assert.Equal(string.Format(Resources.Strings.Logs_BadgeName, 4), panel.BadgeName);
+        Assert.Equal(Strings.Logs_BadgeName.Format(4), panel.BadgeName);
 
         panel.IsTabShown = true;
         Assert.Equal(0, panel.BadgeCount);
@@ -706,7 +706,7 @@ public sealed class LogsPanelTests
         Assert.Same(selected, panel.SelectedEntry);
         Assert.Equal(before, RowTop(host, selected), precision: 0);
         Assert.True(host.IsShown("Logs.NewEntries"));
-        Assert.Equal(string.Format(Strings.Logs_NewEntriesFormat, 30), host.Find<Button>("Logs.NewEntries").Content);
+        Assert.Equal(Strings.Logs_NewEntries.Format(30), host.Find<Button>("Logs.NewEntries").Content);
 
         host.Click(host.Find<Button>("Logs.NewEntries"));
         host.Settle();

@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keys="using:EncDotNet.S100.Viewer.ViewModels.Keys"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.AddPermitDialogView"
+             x:DataType="keys:AddPermitDialogViewModel"
+             Width="480">
+
+    <!-- Install a permit: what it says, once its signature has been checked. -->
+    <Grid RowDefinitions="Auto,*,Auto" Margin="18,14,18,14" RowSpacing="12">
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.Keys_AddPermit_Title}" FontSize="14.5" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static loc:Strings.Keys_AddPermit_Intro}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="12">
+            <TextBlock Text="{Binding FileNames}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12.5" FontWeight="SemiBold"
+                       TextWrapping="Wrap" AutomationProperties.AutomationId="AddPermit.Files" />
+            <Border Background="{DynamicResource MutedBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1" CornerRadius="6" Padding="12,11" IsVisible="{Binding HasFields}">
+                <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="7" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="keys:KeysField">
+                            <Grid ColumnDefinitions="96,*" ColumnSpacing="12">
+                                <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
+                                <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
+                       FontSize="11.5" Foreground="{DynamicResource DestructiveColor}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="AddPermit.Error" />
+            <TextBlock Text="{Binding Warning}" IsVisible="{Binding HasWarning}"
+                       FontSize="11.5" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="AddPermit.Warning" />
+            <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding NeedsSignature}"
+                    Content="{x:Static loc:Strings.Keys_AddPermit_ChooseSignature}" Command="{Binding ChooseSignatureCommand}"
+                    ToolTip.Tip="{x:Static loc:Strings.Keys_AddPermit_ChooseSignature_Help}"
+                    AutomationProperties.AutomationId="AddPermit.ChooseSignature"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddPermit_ChooseSignature_Help}" />
+            <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding OffersSchemeAdministrators}"
+                    Content="{x:Static loc:Strings.Keys_Permit_SchemeAdmins}" Command="{Binding SchemeAdministratorsCommand}"
+                    ToolTip.Tip="{x:Static loc:Strings.Keys_AddPermit_SchemeAdmins_Help}"
+                    AutomationProperties.AutomationId="AddPermit.SchemeAdmins"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddPermit_SchemeAdmins_Help}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="Outline" Content="{x:Static loc:Strings.Button_Cancel}" Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="AddPermit.Cancel" />
+            <Button Classes="Primary" Content="{x:Static loc:Strings.Keys_AddPermit_Title}" Command="{Binding AddCommand}"
+                    IsEnabled="{Binding CanAdd}" IsDefault="True"
+                    AutomationProperties.AutomationId="AddPermit.Add" />
+        </StackPanel>
+    </Grid>
+</UserControl>

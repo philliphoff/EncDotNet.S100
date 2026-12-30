@@ -217,16 +217,18 @@ internal static class ViewerStateMcpAdapters
         ArgumentNullException.ThrowIfNull(inner);
         var del = (
             [Description("Set now to this ISO-8601 time (UTC assumed when no offset is given).")] string? now = null,
-            [Description("Move now by an offset such as '+1h', '-30m' or '+2d'.")] string? advance = null,
+            [Description("Let this much time pass at once, such as '+1h' or '+2d'; own ship and other moving things move. A negative offset such as '-30m' sets the clock back.")] string? advance = null,
             [Description("True stops the clock (at 'now' when given, else at the current now); false lets it run again.")] bool? freeze = null,
-            [Description("True returns to the real clock.")] bool? reset = null,
+            [Description("True returns to the real clock, at real pace.")] bool? reset = null,
+            [Description("How fast the clock runs: 1 is real pace, 4 four times as fast.")] double? rate = null,
             CancellationToken ct = default) =>
-            McpAdapterShared.DispatchAsync(() => Task.FromResult(inner.Invoke(new SetTestClockRequest(now, advance, freeze, reset))));
+            McpAdapterShared.DispatchAsync(() => Task.FromResult(inner.Invoke(new SetTestClockRequest(now, advance, freeze, reset, rate))));
         return Tool(del, SetTestClockTool.Name,
-            "TEST ONLY (registered with --mcp-test-hooks). Moves, freezes or resets the viewer's notion of now, so "
-            + "forecasts age, runs expire and a Live Timeline advances without waiting. Supply at most one of 'now', "
-            + "'advance' and 'reset'; 'freeze' alone freezes or releases the clock at the current now. Minute-tick "
-            + "consumers (the Timeline, the Library's expiry check) react immediately. Returns the resulting now. "
+            "TEST ONLY (registered with --mcp-test-hooks). Moves, freezes, speeds up or resets operational time: the "
+            + "now that vessels, alerts, own ship, routes, forecasts and warnings follow. Certificates, downloads, logs "
+            + "and notifications keep real time. Supply at most one of 'now', 'advance' and 'reset'. 'now' jumps, so no "
+            + "time passes and own ship stays where it is; 'advance' lets time pass. 'freeze' and 'rate' can be given "
+            + "alone or with either. Returns the resulting clock. "
             + "Mutating; viewer-injected tool.");
     }
 

@@ -659,6 +659,36 @@ and S-57 processors build it from `DataCoverage` surfaces with
 `categoryOfCoverage = 1`. A host uses it to hide a coarser cell where a finer,
 overlapping cell in the display band has coverage.
 
+### Adjustable clock
+
+`EncDotNet.S100.Timing.AdjustableTimeProvider` is a `TimeProvider` that can be
+moved, paused and run at another speed. Give it to anything that takes a
+`TimeProvider`, for example to replay a recording at four times its speed:
+
+```csharp
+using EncDotNet.S100.Timing;
+
+var clock = new AdjustableTimeProvider(TimeProvider.System);
+clock.SetNow(new DateTimeOffset(2026, 6, 1, 8, 0, 0, TimeSpan.Zero));
+clock.SetRate(4);
+```
+
+- `SetNow` and `Reset` jump: now changes, and no time passes. `Advance` lets
+  time pass at once. `GetTimestamp` counts only time that passed.
+- `Pause`, `Resume` and `SetRate` change how the clock runs. `IsRealTime` says
+  whether it still tells the real time, and `Changed` when it was adjusted.
+- Timers and `Task.Delay` follow the clock. Periodic timers never wait longer
+  than their period in real time, so services that poll keep working while the
+  clock is paused.
+
+Keep the real clock for certificate checks, network timeouts and logs. A source
+that takes one clock stamps what it receives with that one, and waits for the
+network on `GetRealTime()`, which returns the real clock behind an adjusted one:
+
+```csharp
+await Task.Delay(retryDelay, timeProvider.GetRealTime(), cancellationToken);
+```
+
 ### Dynamic feature sources
 
 The `EncDotNet.S100.DynamicSources` namespace describes features that change
@@ -676,6 +706,8 @@ types don't depend on any graphics library.
   `dimA`/`dimB`/`dimC`/`dimD` fields. `Outline` gives the hull ring that
   renderers draw around the antenna at a heading, and `Contains` tests a
   position against it, so a pick inside the drawn hull finds the vessel.
+- `DynamicSourceKind` says whether an AIS, position or sonar source is `Live`,
+  `Simulated` or `Replayed`. Its metadata carries it.
 - `DynamicSourceMetadata` carries `DisplayName` and `RendererKey`.
   `EncDotNet.S100.Renderers.Mapsui` uses the key to find the renderer. Its
   `Plane` (default `DynamicArrows`) and `WithinPlanePriority` say which S-98

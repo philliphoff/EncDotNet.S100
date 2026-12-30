@@ -104,7 +104,7 @@ internal sealed class VariantTableViewModel : ViewModelBase
         })];
         HasStyleSwitch = _style >= 0;
         IsPartial = probe.IsPartial;
-        PartialText = string.Format(CultureInfo.CurrentCulture, Strings.Reference_Variants_Partial, index.Probes?.Cap ?? RuleProbeSet.DefaultCap);
+        PartialText = Strings.Reference_Variants_Partial.Format(index.Probes?.Cap ?? RuleProbeSet.DefaultCap);
         Build();
     }
 
@@ -327,7 +327,7 @@ internal sealed class VariantTableViewModel : ViewModelBase
         {
             case ProbeInputKind.Primitive:
                 var geometry = RuleConditionText.Geometry(value);
-                return geometry.Length == 0 ? value : char.ToUpper(geometry[0], CultureInfo.CurrentCulture) + geometry[1..];
+                return geometry.Length == 0 ? value : char.ToUpperInvariant(geometry[0]) + geometry[1..];
             case ProbeInputKind.ContextParameter:
                 return value.ToLowerInvariant() switch
                 {
@@ -351,7 +351,7 @@ internal sealed class VariantTableViewModel : ViewModelBase
         if (text.Runs.Count == 0 || text.Runs[0].Text.Length == 0 || char.IsUpper(text.Runs[0].Text[0]))
             return text;
         var first = text.Runs[0];
-        var head = char.ToUpper(first.Text[0], CultureInfo.CurrentCulture) + first.Text[1..];
+        var head = char.ToUpperInvariant(first.Text[0]) + first.Text[1..];
         return TermText.Of([first with { Text = head }, .. text.Runs.Skip(1)]);
     }
 

@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // The Watch panel, watch areas and their drawing (shore watch, #2043).
@@ -91,8 +93,7 @@ internal static partial class Strings
     public static string Watch_LimitsSuggestedFormat => Get(nameof(Watch_LimitsSuggestedFormat));
     public static string Watch_PairFormat => Get(nameof(Watch_PairFormat));
     public static string Watch_PairSpokenFormat => Get(nameof(Watch_PairSpokenFormat));
-    public static string Watch_BadgeOne => Get(nameof(Watch_BadgeOne));
-    public static string Watch_BadgeFormat => Get(nameof(Watch_BadgeFormat));
+    public static PluralText Watch_Badge => Plural(nameof(Watch_Badge));
     public static string Watch_Geometry_HeadOn => Get(nameof(Watch_Geometry_HeadOn));
     public static string Watch_Geometry_Crossing => Get(nameof(Watch_Geometry_Crossing));
     public static string Watch_Geometry_Overtaking => Get(nameof(Watch_Geometry_Overtaking));
@@ -104,10 +105,8 @@ internal static partial class Strings
     public static string Watch_Encounter_NotCounted => Get(nameof(Watch_Encounter_NotCounted));
     public static string Watch_Encounters_ClearTitle => Get(nameof(Watch_Encounters_ClearTitle));
     public static string Watch_Encounters_NotWatchingTitle => Get(nameof(Watch_Encounters_NotWatchingTitle));
-    public static string Watch_Encounters_MovingOne => Get(nameof(Watch_Encounters_MovingOne));
-    public static string Watch_Encounters_MovingFormat => Get(nameof(Watch_Encounters_MovingFormat));
-    public static string Watch_Encounters_CheckingFormat => Get(nameof(Watch_Encounters_CheckingFormat));
-    public static string Watch_Encounters_CheckingSeveralFormat => Get(nameof(Watch_Encounters_CheckingSeveralFormat));
+    public static PluralText Watch_Encounters_Checking => Plural(nameof(Watch_Encounters_Checking));
+    public static PluralText Watch_Encounters_CheckingSeveral => Plural(nameof(Watch_Encounters_CheckingSeveral));
     public static string Watch_Encounters_OthersCountFormat => Get(nameof(Watch_Encounters_OthersCountFormat));
     public static string Watch_OtherSectorsHeader => Get(nameof(Watch_OtherSectorsHeader));
     public static string Watch_EncounterHeader => Get(nameof(Watch_EncounterHeader));
@@ -121,8 +120,7 @@ internal static partial class Strings
     public static string Tooltip_Watch_MutePair => Get(nameof(Tooltip_Watch_MutePair));
     public static string Tooltip_Watch_UnmutePair => Get(nameof(Tooltip_Watch_UnmutePair));
     public static string Tooltip_Watch_ShowEncounter => Get(nameof(Tooltip_Watch_ShowEncounter));
-    public static string Watch_QuietPairOne => Get(nameof(Watch_QuietPairOne));
-    public static string Watch_QuietPairsFormat => Get(nameof(Watch_QuietPairsFormat));
+    public static PluralText Watch_QuietPairs => Plural(nameof(Watch_QuietPairs));
     public static string Watch_QuietPairs_Show => Get(nameof(Watch_QuietPairs_Show));
     public static string Watch_QuietPairs_Hide => Get(nameof(Watch_QuietPairs_Hide));
     public static string Tooltip_Watch_QuietPairs => Get(nameof(Tooltip_Watch_QuietPairs));
@@ -135,18 +133,15 @@ internal static partial class Strings
     public static string Watch_EveryAreaHeader => Get(nameof(Watch_EveryAreaHeader));
     public static string Watch_QuietServicePairs => Get(nameof(Watch_QuietServicePairs));
     public static string Tooltip_Watch_QuietServicePairs => Get(nameof(Tooltip_Watch_QuietServicePairs));
-    public static string Watch_Reports_EmptyBodyFormat => Get(nameof(Watch_Reports_EmptyBodyFormat));
-    public static string Watch_Reports_EmptyBodySeveralFormat => Get(nameof(Watch_Reports_EmptyBodySeveralFormat));
+    public static PluralText Watch_Reports_EmptyBody => Plural(nameof(Watch_Reports_EmptyBody));
+    public static PluralText Watch_Reports_EmptyBodySeveral => Plural(nameof(Watch_Reports_EmptyBodySeveral));
     public static string Watch_Reports_NoLines => Get(nameof(Watch_Reports_NoLines));
-    public static string Watch_LineOne => Get(nameof(Watch_LineOne));
-    public static string Watch_LinesFormat => Get(nameof(Watch_LinesFormat));
     public static string Watch_DueHeader => Get(nameof(Watch_DueHeader));
     public static string Watch_AnsweredHeader => Get(nameof(Watch_AnsweredHeader));
     public static string Watch_LogHeader => Get(nameof(Watch_LogHeader));
     public static string Watch_Log_Export => Get(nameof(Watch_Log_Export));
     public static string Tooltip_Watch_ExportLog => Get(nameof(Tooltip_Watch_ExportLog));
-    public static string Watch_Log_NoteOne => Get(nameof(Watch_Log_NoteOne));
-    public static string Watch_Log_NoteFormat => Get(nameof(Watch_Log_NoteFormat));
+    public static PluralText Watch_Log_Note => Plural(nameof(Watch_Log_Note));
     public static string Watch_Log_ExportedTitle => Get(nameof(Watch_Log_ExportedTitle));
     public static string Watch_Log_ExportFailedTitle => Get(nameof(Watch_Log_ExportFailedTitle));
     public static string Watch_Log_CrossedFormat => Get(nameof(Watch_Log_CrossedFormat));
@@ -169,8 +164,7 @@ internal static partial class Strings
     public static string Label_Watch_NotRequiredFormat => Get(nameof(Label_Watch_NotRequiredFormat));
     public static string Label_Watch_DueReports => Get(nameof(Label_Watch_DueReports));
     public static string Label_Watch_OtherReports => Get(nameof(Label_Watch_OtherReports));
-    public static string Watch_ReportOverdueOne => Get(nameof(Watch_ReportOverdueOne));
-    public static string Watch_ReportsOverdueFormat => Get(nameof(Watch_ReportsOverdueFormat));
+    public static PluralText Watch_ReportsOverdue => Plural(nameof(Watch_ReportsOverdue));
     public static string Watch_Map_OverdueFormat => Get(nameof(Watch_Map_OverdueFormat));
     public static string Watch_Direction_Inbound => Get(nameof(Watch_Direction_Inbound));
     public static string Watch_Direction_Outbound => Get(nameof(Watch_Direction_Outbound));
@@ -199,8 +193,7 @@ internal static partial class Strings
     public static string Tooltip_Watch_FindLines => Get(nameof(Tooltip_Watch_FindLines));
     public static string Label_Watch_FindLinesFormat => Get(nameof(Label_Watch_FindLinesFormat));
     public static string Watch_FindLines_None => Get(nameof(Watch_FindLines_None));
-    public static string Watch_FindLines_One => Get(nameof(Watch_FindLines_One));
-    public static string Watch_FindLines_AddedFormat => Get(nameof(Watch_FindLines_AddedFormat));
+    public static PluralText Watch_FindLines_Added => Plural(nameof(Watch_FindLines_Added));
     public static string Label_Watch_LineName => Get(nameof(Label_Watch_LineName));
     public static string Label_Watch_OverdueAfter => Get(nameof(Label_Watch_OverdueAfter));
     public static string Tooltip_Watch_OverdueAfter => Get(nameof(Tooltip_Watch_OverdueAfter));
@@ -274,17 +267,16 @@ internal static partial class Strings
     public static string AnchorAlert_BackInsideDetailFormat => Get(nameof(AnchorAlert_BackInsideDetailFormat));
     public static string AnchorAlert_FairwayDetailFormat => Get(nameof(AnchorAlert_FairwayDetailFormat));
     public static string AnchorAlert_LostDetailFormat => Get(nameof(AnchorAlert_LostDetailFormat));
-    public static string AnchorAlert_SeveralTitleFormat => Get(nameof(AnchorAlert_SeveralTitleFormat));
-    public static string AnchorAlert_MixedTitleFormat => Get(nameof(AnchorAlert_MixedTitleFormat));
+    public static PluralText AnchorAlert_SeveralTitle => Plural(nameof(AnchorAlert_SeveralTitle));
+    public static PluralText AnchorAlert_MixedTitle => Plural(nameof(AnchorAlert_MixedTitle));
     public static string AnchorAlert_DraggingFirst => Get(nameof(AnchorAlert_DraggingFirst));
     public static string AnchorAlert_CloseApproachesFirst => Get(nameof(AnchorAlert_CloseApproachesFirst));
-    public static string AnchorAlert_AnnounceSeveralFormat => Get(nameof(AnchorAlert_AnnounceSeveralFormat));
-    public static string Traffic_DraggingFormat => Get(nameof(Traffic_DraggingFormat));
-    public static string Traffic_InFairwayFormat => Get(nameof(Traffic_InFairwayFormat));
+    public static PluralText AnchorAlert_AnnounceSeveral => Plural(nameof(AnchorAlert_AnnounceSeveral));
+    public static PluralText Traffic_Dragging => Plural(nameof(Traffic_Dragging));
+    public static PluralText Traffic_InFairway => Plural(nameof(Traffic_InFairway));
 
     public static string Watch_NoWarningsInArea => Get(nameof(Watch_NoWarningsInArea));
-    public static string Watch_OneWarningInArea => Get(nameof(Watch_OneWarningInArea));
-    public static string Watch_WarningsInAreaFormat => Get(nameof(Watch_WarningsInAreaFormat));
+    public static PluralText Watch_WarningsInArea => Plural(nameof(Watch_WarningsInArea));
     public static string Label_Watch_ShowWarningsFormat => Get(nameof(Label_Watch_ShowWarningsFormat));
     public static string Tooltip_Watch_ShowWarnings => Get(nameof(Tooltip_Watch_ShowWarnings));
     public static string NavWarnings_InForceInAreaFormat => Get(nameof(NavWarnings_InForceInAreaFormat));
@@ -312,8 +304,7 @@ internal static partial class Strings
     public static string Watch_Compliance_EmptyDisabledBody => Get(nameof(Watch_Compliance_EmptyDisabledBody));
     public static string Watch_Compliance_EmptyNoZonesTitle => Get(nameof(Watch_Compliance_EmptyNoZonesTitle));
     public static string Watch_Compliance_EmptyNoZonesBody => Get(nameof(Watch_Compliance_EmptyNoZonesBody));
-    public static string Watch_Compliance_EmptyZoneOne => Get(nameof(Watch_Compliance_EmptyZoneOne));
-    public static string Watch_Compliance_EmptyZonesFormat => Get(nameof(Watch_Compliance_EmptyZonesFormat));
+    public static PluralText Watch_Compliance_EmptyZones => Plural(nameof(Watch_Compliance_EmptyZones));
     public static string Watch_Compliance_EmptyScopeFilteredFormat => Get(nameof(Watch_Compliance_EmptyScopeFilteredFormat));
     public static string Watch_Compliance_Rule_TssWrongWay => Get(nameof(Watch_Compliance_Rule_TssWrongWay));
     public static string Watch_Compliance_Rule_TssObliqueCrossing => Get(nameof(Watch_Compliance_Rule_TssObliqueCrossing));
@@ -349,12 +340,10 @@ internal static partial class Strings
     public static string ComplianceAlert_LostTitleFormat => Get(nameof(ComplianceAlert_LostTitleFormat));
     public static string ComplianceAlert_DetailFormat => Get(nameof(ComplianceAlert_DetailFormat));
     public static string ComplianceAlert_LostDetailFormat => Get(nameof(ComplianceAlert_LostDetailFormat));
-    public static string ComplianceAlert_SeveralTitleFormat => Get(nameof(ComplianceAlert_SeveralTitleFormat));
+    public static PluralText ComplianceAlert_SeveralTitle => Plural(nameof(ComplianceAlert_SeveralTitle));
     public static string ComplianceAlert_SeverityFirst => Get(nameof(ComplianceAlert_SeverityFirst));
-    public static string ComplianceAlert_BadgeOne => Get(nameof(ComplianceAlert_BadgeOne));
-    public static string ComplianceAlert_BadgeFormat => Get(nameof(ComplianceAlert_BadgeFormat));
-    public static string Traffic_ComplianceOne => Get(nameof(Traffic_ComplianceOne));
-    public static string Traffic_ComplianceFormat => Get(nameof(Traffic_ComplianceFormat));
+    public static PluralText ComplianceAlert_Badge => Plural(nameof(ComplianceAlert_Badge));
+    public static PluralText Traffic_Compliance => Plural(nameof(Traffic_Compliance));
     public static string Watch_Log_ComplianceEnteredFormat => Get(nameof(Watch_Log_ComplianceEnteredFormat));
     public static string Watch_Log_ComplianceClearedFormat => Get(nameof(Watch_Log_ComplianceClearedFormat));
     public static string Watch_Log_ComplianceAcknowledgedFormat => Get(nameof(Watch_Log_ComplianceAcknowledgedFormat));

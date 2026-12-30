@@ -27,18 +27,18 @@
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
         </Style>
 
-        <!-- Secondary-state tags on dataset rows: small sentence-case pills. -->
+        <!-- Secondary-state tags on dataset rows: quiet compact pills. -->
         <Style Selector="Border.libraryTag">
-            <Setter Property="CornerRadius" Value="11" />
-            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="6,0" />
             <Setter Property="MinHeight" Value="{DynamicResource LibraryTagHeight}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
         </Style>
         <Style Selector="Border.libraryTag > TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.libraryTag.update">
@@ -49,11 +49,11 @@
             <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
         </Style>
         <Style Selector="Border.libraryTag.loaded">
-            <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="Border.libraryTag.loaded > TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         </Style>
         <Style Selector="Border.libraryTag.queued">
             <Setter Property="Background" Value="{DynamicResource MutedBackgroundColor}" />
@@ -157,30 +157,31 @@
         </Style>
         <!-- Rows are named after their dataset, not their view model's type (#784). -->
         <Style Selector="ListBox#ItemList ListBoxItem" x:DataType="vm:LibraryItemViewModel">
-            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
         </Style>
 
-        <!-- Tree rows: taller, with room for the optional status line; the selection
+        <!-- Tree rows: compact, with room for the optional status line; the selection
              treatment comes from the app-wide accentTree style. -->
         <Style Selector="TreeView.libraryTree TreeViewItem">
-            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Padding" Value="8,5" />
         </Style>
 
-        <!-- The details header's 32 × 32 icon actions. -->
+        <!-- The details header's compact icon actions. -->
         <Style Selector="Button.libraryHeaderAction">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-        <!-- The bulk bar's compact buttons. -->
+        <!-- Compact action buttons in the slim bulk bar and details action row. -->
         <Style Selector="Button.libraryCompact">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
@@ -226,21 +227,25 @@
                 </ControlTemplate>
             </Setter>
         </Style>
-        <!-- A detail value's copy button: small, beside the value. -->
+        <!-- A detail value's copy button: small, beside the value, revealed on hover or focus. -->
         <Style Selector="Button.libraryCopyValue">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
+            <Setter Property="Opacity" Value="0" />
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.detailFieldRow:pointerover Button.libraryCopyValue, Button.libraryCopyValue:focus-within">
+            <Setter Property="Opacity" Value="1" />
         </Style>
     </UserControl.Styles>
 
     <UserControl.Resources>
         <!-- Sizes that differ from the ShadUI defaults (14 px body text, 36 px controls). -->
-        <x:Double x:Key="LibraryTagHeight">22</x:Double>
+        <x:Double x:Key="LibraryTagHeight">18</x:Double>
         <!-- Tints for tags, from the theme's warning and error colours. -->
         <SolidColorBrush x:Key="LibraryTagWarningBackground" Color="{DynamicResource WarningColor}" Opacity="0.10" />
         <SolidColorBrush x:Key="LibraryTagWarningBorder" Color="{DynamicResource WarningColor}" Opacity="0.35" />
@@ -291,12 +296,13 @@
             <MenuItem Header="{x:Static loc:Strings.Library_AddMenu_LiveFeeds}" Classes="libraryMenuHeader" IsEnabled="False"  AutomationProperties.AutomationId="Library.AddMenu.LiveFeeds"/>
         </MenuFlyout>
 
-        <!-- Rarely used, destructive actions live here rather than on the toolbar. -->
+        <!-- Rarely used, destructive, and local bulk actions live here rather than crowding the panel. -->
         <MenuFlyout x:Key="MoreMenu" Placement="BottomEdgeAlignedRight">
-            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryRefreshAll}" Command="{Binding Tree.RefreshAllCommand}"  AutomationProperties.AutomationId="Library.MoreMenu.RefreshAll"/>
-            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryRename}" Command="{Binding Tree.RenameCommand}"  AutomationProperties.AutomationId="Library.MoreMenu.Rename"/>
+            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryRefreshAll}" Command="{Binding Tree.RefreshAllCommand}" AutomationProperties.AutomationId="Library.MoreMenu.RefreshAll" />
+            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryLoadAsYouPan}" Command="{Binding List.LoadAsYouPanCommand}" AutomationProperties.AutomationId="Library.MoreMenu.LoadAsYouPan" />
+            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryRename}" Command="{Binding Tree.RenameCommand}" AutomationProperties.AutomationId="Library.MoreMenu.Rename" />
             <Separator />
-            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryRemove}" Command="{Binding Tree.RemoveCommand}"  AutomationProperties.AutomationId="Library.MoreMenu.Remove"/>
+            <MenuItem Header="{x:Static loc:Strings.Menu_LibraryRemove}" Command="{Binding Tree.RemoveCommand}" AutomationProperties.AutomationId="Library.MoreMenu.Remove" />
         </MenuFlyout>
 
         <!-- The tree's context menu acts on the selected node; the tree selects a node on right-press, so that is the one right-clicked. -->
@@ -338,7 +344,7 @@
     </UserControl.Resources>
 
     <Panel>
-        <!-- Empty state: the most common ways in, as large targets. -->
+        <!-- Empty state: 3 everyday entry points upfront + collapsible "More sources…" for advanced formats. -->
         <StackPanel IsVisible="{Binding Tree.IsEmpty}" VerticalAlignment="Center" Spacing="10" Margin="16,0">
             <TextBlock Text="{x:Static loc:Strings.Library_EmptyTitle}" FontSize="15" FontWeight="SemiBold"
                        HorizontalAlignment="Center" />
@@ -349,7 +355,7 @@
                     AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_FolderSub}"
                     AutomationProperties.AutomationId="Library.Quick.Folder">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="DIR" /></Border>
+                    <ic:FluentIcon Grid.Column="0" Icon="Folder" FontSize="18" Opacity="0.75" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_Folder}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_FolderSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
@@ -361,34 +367,10 @@
                     AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_OnlineSub}"
                     AutomationProperties.AutomationId="Library.Quick.Online">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="WEB" /></Border>
+                    <ic:FluentIcon Grid.Column="0" Icon="Globe" FontSize="18" Opacity="0.75" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_Online}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.Library_Quick_OnlineSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Grid>
-            </Button>
-            <Button Classes="Outline libraryQuickAction" Command="{Binding Tree.AddSharedFeedCommand}"
-                    AutomationProperties.Name="{x:Static loc:Strings.Library_Quick_Feed}"
-                    AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_FeedSub}"
-                    AutomationProperties.AutomationId="Library.Quick.Feed">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="FEED" /></Border>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="{x:Static loc:Strings.Library_Quick_Feed}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{x:Static loc:Strings.Library_Quick_FeedSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Grid>
-            </Button>
-            <Button Classes="Outline libraryQuickAction" Command="{Binding Tree.AddCollectionManifestCommand}"
-                    AutomationProperties.Name="{x:Static loc:Strings.Library_Quick_Manifest}"
-                    AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_ManifestSub}"
-                    AutomationProperties.AutomationId="Library.Quick.Manifest">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="JSON" /></Border>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="{x:Static loc:Strings.Library_Quick_Manifest}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="{x:Static loc:Strings.Library_Quick_ManifestSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
             </Button>
@@ -403,13 +385,45 @@
                     </MenuFlyout>
                 </Button.Flyout>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="LIVE" /></Border>
+                    <ic:FluentIcon Grid.Column="0" Icon="Live" FontSize="18" Opacity="0.75" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="{x:Static loc:Strings.Button_AddLiveFeed}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{x:Static loc:Strings.LiveFeed_QuickSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
             </Button>
+            <Expander Header="{x:Static loc:Strings.Library_MoreSources}"
+                      AutomationProperties.AutomationId="Library.Quick.More"
+                      AutomationProperties.Name="{x:Static loc:Strings.Library_MoreSources}"
+                      IsExpanded="False"
+                      HorizontalAlignment="Stretch">
+                <StackPanel Spacing="8" Margin="0,4,0,0">
+                    <Button Classes="Outline libraryQuickAction" Command="{Binding Tree.AddSharedFeedCommand}"
+                            AutomationProperties.Name="{x:Static loc:Strings.Library_Quick_Feed}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_FeedSub}"
+                            AutomationProperties.AutomationId="Library.Quick.Feed">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Grid.Column="0" Icon="Globe" FontSize="18" Opacity="0.75" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{x:Static loc:Strings.Library_Quick_Feed}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Static loc:Strings.Library_Quick_FeedSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button Classes="Outline libraryQuickAction" Command="{Binding Tree.AddCollectionManifestCommand}"
+                            AutomationProperties.Name="{x:Static loc:Strings.Library_Quick_Manifest}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Library_Quick_ManifestSub}"
+                            AutomationProperties.AutomationId="Library.Quick.Manifest">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Grid.Column="0" Icon="DocumentBulletList" FontSize="18" Opacity="0.75" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{x:Static loc:Strings.Library_Quick_Manifest}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Static loc:Strings.Library_Quick_ManifestSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Expander>
             <TextBlock Text="{x:Static loc:Strings.Library_DropHint}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.55"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" />
         </StackPanel>
@@ -485,15 +499,12 @@
                 </TreeView.Styles>
                 <TreeView.ItemTemplate>
                     <TreeDataTemplate x:DataType="vm:LibraryNodeViewModel" ItemsSource="{Binding Children}">
-                        <!-- Kind tag, name, count; a second line only when something is off-normal. -->
-                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8"
+                        <!-- Quiet icon, name, count; a second line only when something is off-normal. -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="7"
                               MinHeight="20" Background="Transparent"
                               ToolTip.Tip="{Binding Tooltip}">
-                            <!-- Centred on the first line (row 0), also when a status line follows. -->
-                            <Border Grid.Column="0" Classes="kindTag" Classes.empty="{Binding !HasKindTag}"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{Binding KindTag}" />
-                            </Border>
+                            <ic:FluentIcon Grid.Column="0" Icon="{Binding Icon}" FontSize="15" Opacity="0.7"
+                                           VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding Name}"
                                        IsVisible="{Binding !IsRenaming}"
                                        FontWeight="{Binding IsCollection, Converter={x:Static views:LibraryPanelView.BoolToWeight}}"
@@ -604,10 +615,8 @@
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6" Margin="8,2,2,2">
                             <ic:FluentIcon Grid.Column="0" Icon="Location" FontSize="14"
                                            Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="{StaticResource SecondaryFontSize}" TextTrimming="CharacterEllipsis">
-                                <Run Text="{Binding Tap.LocationHitsText}" FontWeight="SemiBold" />
-                                <Run Text="{Binding Tap.LocationCoverText}" />
-                            </TextBlock>
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="{StaticResource SecondaryFontSize}" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Tap.LocationHitsText}" />
                             <TextBlock Grid.Column="2" Text="{Binding Tap.LocationPositionText}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6"
                                        FontFamily="{StaticResource MonoFontFamily}" VerticalAlignment="Center" />
                             <Button Grid.Column="3" Classes="Ghost" Padding="6,0" FontSize="{StaticResource SecondaryFontSize}"
@@ -656,9 +665,9 @@
                             <ic:FluentIcon Icon="Filter" FontSize="16" />
                         </Button>
                     </Grid>
-                    <!-- State segments: what do I have, what can I get, what is new. -->
-                    <Border Classes="segmentTrack">
-                        <UniformGrid Rows="1">
+                    <!-- Contextual state segments: hidden when all items are in one bucket; Updates hides at 0. -->
+                    <Border Classes="segmentTrack" IsVisible="{Binding List.ShowStateSegments}">
+                        <views:SegmentPanel>
                             <RadioButton Classes="segment" GroupName="LibraryState" IsChecked="{Binding List.IsStateAll}" AutomationProperties.AutomationId="Library.State.All" AutomationProperties.Name="{x:Static loc:Strings.Library_State_All}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{x:Static loc:Strings.Library_State_All}" />
@@ -677,13 +686,13 @@
                                     <TextBlock Text="{Binding List.OnlineCount, StringFormat={}{0:N0}}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton Classes="segment" GroupName="LibraryState" IsChecked="{Binding List.IsStateUpdates}" AutomationProperties.AutomationId="Library.State.Updates" AutomationProperties.Name="{x:Static loc:Strings.Library_State_Updates}">
+                            <RadioButton Classes="segment" GroupName="LibraryState" IsVisible="{Binding List.ShowUpdatesSegment}" IsChecked="{Binding List.IsStateUpdates}" AutomationProperties.AutomationId="Library.State.Updates" AutomationProperties.Name="{x:Static loc:Strings.Library_State_Updates}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <TextBlock Text="{x:Static loc:Strings.Library_State_Updates}" />
                                     <TextBlock Text="{Binding List.UpdatesCount, StringFormat={}{0:N0}}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                        </UniformGrid>
+                        </views:SegmentPanel>
                     </Border>
                     <!-- The AML chip and its product menu, while the list holds AML cells (#1370).
                          On a line of its own, so the segments keep their width in a narrow panel. -->
@@ -716,16 +725,17 @@
                             <ic:FluentIcon Icon="ChevronDown" FontSize="12" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <!-- One bulk bar: what the buttons act on, then Download (or Cancel) and On pan. -->
+                    <!-- Slim contextual bulk bar: shown only when items can be downloaded/updated or a download runs. -->
                     <Border IsVisible="{Binding List.HasBulkBar}" Background="{DynamicResource MutedBackgroundColor}"
-                            CornerRadius="8" Padding="10,6">
+                            CornerRadius="6" Padding="8,4"
+                            ToolTip.Tip="{Binding List.BulkScope}">
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="0">
-                                <TextBlock Text="{Binding List.BulkSummary}" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding List.BulkScope}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding List.BulkSummary}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
                             <Panel Grid.Column="1" VerticalAlignment="Center">
                                 <Button Classes="Primary libraryCompact"
                                         AutomationProperties.AutomationId="Library.Bulk.Download"
@@ -846,12 +856,10 @@
                                                    Classes.mono="{Binding IsNameMono}"
                                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     </DockPanel>
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Subtitle}" Margin="0,2,0,0"
-                                               FontSize="{StaticResource SecondaryFontSize}" Opacity="0.8"
-                                               IsVisible="{Binding HasSubtitle}"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Summary}" Margin="0,2,0,0"
-                                               FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6"
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RowSecondaryText}" Margin="0,1,0,0"
+                                               FontSize="{StaticResource SecondaryFontSize}" Opacity="0.68"
+                                               IsVisible="{Binding HasRowSecondaryText}"
+                                               ToolTip.Tip="{Binding Summary}"
                                                TextTrimming="CharacterEllipsis" />
                                     <!-- A forecast run (#685): its valid window — the grey part has passed, the
                                          tinted part is ahead — and the time left (red once ended). -->
@@ -893,9 +901,9 @@
             </DockPanel>
 
             <Border Grid.Row="4" Height="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                    IsHitTestVisible="False" IsVisible="{Binding !ShowsAisInputs}" Background="{DynamicResource BorderColor}" />
+                    IsHitTestVisible="False" IsVisible="{Binding IsDetailsVisible}" Background="{DynamicResource BorderColor}" />
             <GridSplitter Grid.Row="4"
-                          IsVisible="{Binding !ShowsAisInputs}"
+                          IsVisible="{Binding IsDetailsVisible}"
                           Classes="PaneSplitter"
                           Height="4"
                           HorizontalAlignment="Stretch"
@@ -903,123 +911,139 @@
                           ResizeDirection="Rows"
                           ResizeBehavior="PreviousAndNext" />
 
-            <!-- Details of the selected dataset -->
-            <DockPanel Grid.Row="5" ClipToBounds="True" IsVisible="{Binding !ShowsAisInputs}">
-                <Border DockPanel.Dock="Top" Padding="8,8,8,4">
-                    <Panel>
-                        <TextBlock IsVisible="{Binding ShowsItemPlaceholder}"
-                                   Text="{x:Static loc:Strings.Library_SelectItemPlaceholder}"
-                                   Opacity="0.6" TextWrapping="Wrap"
-                                   HorizontalAlignment="Center" TextAlignment="Center" />
-                        <StackPanel IsVisible="{Binding List.HasSelectedItem}" Spacing="2">
-                            <!-- Swatch, name (truncating), and the actions as compact icon buttons. -->
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                <views:LibrarySwatch Grid.Column="0" State="{Binding List.SelectedItem.PrimaryAvailability, FallbackValue=Listed}"
-                                                     Width="18" VerticalAlignment="Center" />
-                                <SelectableTextBlock Grid.Column="1" Text="{Binding List.SelectedItem.Name}"
-                                                     FontFamily="{StaticResource MonoFontFamily}"
-                                                     FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                                     VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                                    <!-- An AML cell's marking above UNCLASSIFIED, as on its row (#1370). -->
-                                    <views:AmlMarkingChip Margin="0,0,4,0"
-                                                          IsVisible="{Binding List.SelectedItem.HasAmlRowMarking, FallbackValue=False}"
-                                                          Marking="{Binding List.SelectedItem.AmlRowMarking, FallbackValue={x:Null}}"
-                                                          AutomationProperties.AutomationId="Library.Details.AmlMarking" />
-                                    <Button Classes="Primary libraryHeaderAction"
-                                            Command="{Binding Details.DownloadOnlyCommand}"
-                                            AutomationProperties.AutomationId="Library.Details.Download"
-                                            IsVisible="{Binding List.SelectedItem.CanDownload, FallbackValue=False}"
-                                            ToolTip.Tip="{Binding List.SelectedItem.DownloadTooltip}"
-                                            AutomationProperties.Name="{Binding List.SelectedItem.DownloadTooltip}">
-                                        <ic:FluentIcon Icon="ArrowDownload" FontSize="16" />
-                                    </Button>
-                                    <!-- #711 G3: the dataset's window on the Timeline. -->
-                                    <Button Classes="Icon libraryHeaderAction"
-                                            Command="{Binding Details.ShowOnTimelineCommand}"
-                                            AutomationProperties.AutomationId="Library.Details.ShowOnTimeline"
-                                            IsVisible="{Binding Details.HasValidWindow}"
-                                            ToolTip.Tip="{x:Static loc:Strings.Library_ShowOnTimeline}"
-                                            AutomationProperties.Name="{x:Static loc:Strings.Library_ShowOnTimeline}">
-                                        <ic:FluentIcon Icon="Clock" FontSize="16" />
-                                    </Button>
-                                    <Button Classes="Icon libraryHeaderAction"
-                                            Command="{Binding Details.GoToRunStartCommand}"
-                                            AutomationProperties.AutomationId="Library.Details.GoToRunStart"
-                                            IsVisible="{Binding Details.HasValidWindow}"
-                                            ToolTip.Tip="{x:Static loc:Strings.Library_GoToRunStart}"
-                                            AutomationProperties.Name="{x:Static loc:Strings.Library_GoToRunStart}">
-                                        <ic:FluentIcon Icon="Previous" FontSize="16" />
-                                    </Button>
-                                    <!-- An S-421 dataset becomes a route only from here or Import route…. -->
-                                    <Button Classes="Icon libraryHeaderAction"
-                                            Command="{Binding Details.OpenAsRouteCommand}"
-                                            AutomationProperties.AutomationId="Library.Details.OpenAsRoute"
-                                            IsVisible="{Binding Details.CanOpenAsRoute}"
-                                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_LibraryOpenAsRoute}"
-                                            AutomationProperties.Name="{x:Static loc:Strings.Library_OpenAsRoute}">
-                                        <ic:FluentIcon Icon="Flow" FontSize="16" />
-                                    </Button>
-                                    <Button Classes="Icon libraryHeaderAction"
-                                            Command="{Binding Details.ZoomToCommand}"
-                                            AutomationProperties.AutomationId="Library.Details.ZoomTo"
-                                            ToolTip.Tip="{x:Static loc:Strings.Button_ZoomTo}"
-                                            AutomationProperties.Name="{x:Static loc:Strings.Button_ZoomTo}">
-                                        <ic:FluentIcon Icon="ZoomFit" FontSize="16" />
-                                    </Button>
-                                    <Button Classes="Icon libraryHeaderAction"
-                                            Command="{Binding Details.LoadOrDownloadCommand}"
-                                            AutomationProperties.AutomationId="Library.Details.Load"
-                                            ToolTip.Tip="{Binding List.SelectedItem.LoadTooltip}"
-                                            AutomationProperties.Name="{Binding List.SelectedItem.LoadTooltip}">
-                                        <ic:FluentIcon Icon="Layer" FontSize="16" />
-                                    </Button>
+            <!-- Auto-collapsing, dismissible details pane (collapses to 0 px when idle). -->
+            <DockPanel Grid.Row="5" ClipToBounds="True" IsVisible="{Binding IsDetailsVisible}"
+                       AutomationProperties.AutomationId="Library.Details">
+                <Border DockPanel.Dock="Top"
+                        IsVisible="{Binding List.HasSelectedItem}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="0,0,0,1"
+                        Padding="10,8,6,8">
+                    <StackPanel Spacing="3">
+                        <!-- Full-width title + dismiss button (actions sit cleanly on the strip below). -->
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                            <views:LibrarySwatch Grid.Column="0" State="{Binding List.SelectedItem.PrimaryAvailability, FallbackValue=Listed}"
+                                                 Width="18" VerticalAlignment="Center" />
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding List.SelectedItem.Name}"
+                                                 FontFamily="{StaticResource MonoFontFamily}"
+                                                 FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                 VerticalAlignment="Center" />
+                            <views:AmlMarkingChip Grid.Column="2"
+                                                  IsVisible="{Binding List.SelectedItem.HasAmlRowMarking, FallbackValue=False}"
+                                                  Marking="{Binding List.SelectedItem.AmlRowMarking, FallbackValue={x:Null}}"
+                                                  AutomationProperties.AutomationId="Library.Details.AmlMarking" />
+                            <Button Grid.Column="3" Classes="Icon"
+                                    AutomationProperties.AutomationId="Library.Details.Close"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_CloseDetails}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Label_CloseDetails}"
+                                    Command="{Binding DismissDetailsCommand}">
+                                <ic:FluentIcon Icon="Dismiss" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <!-- Title and state, indented to the name's left edge. -->
+                        <TextBlock Text="{Binding List.SelectedItem.Subtitle}" IsVisible="{Binding List.SelectedItem.HasSubtitle, FallbackValue=False}"
+                                   Margin="26,0,0,0"
+                                   FontSize="{StaticResource SecondaryFontSize}" Opacity="0.8" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding List.SelectedItem.PrimaryStateText}" Margin="26,0,0,0"
+                                   FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" />
+                        <!-- Dedicated compact action row: clear labelled primary action + Zoom + contextual tools. -->
+                        <WrapPanel Margin="26,4,0,0" Orientation="Horizontal">
+                            <Button Classes="Primary libraryCompact"
+                                    Margin="0,0,6,2"
+                                    Command="{Binding Details.LoadOrDownloadCommand}"
+                                    AutomationProperties.AutomationId="Library.Details.Load"
+                                    ToolTip.Tip="{Binding List.SelectedItem.LoadTooltip}"
+                                    AutomationProperties.Name="{Binding List.SelectedItem.LoadTooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <ic:FluentIcon Icon="Layer" FontSize="14" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding List.SelectedItem.LoadActionText}" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </Grid>
-                            <!-- Title and state, indented to the name's left edge (swatch 18 + spacing 10). -->
-                            <TextBlock Text="{Binding List.SelectedItem.Subtitle}" IsVisible="{Binding List.SelectedItem.HasSubtitle, FallbackValue=False}"
-                                       Margin="28,0,0,0"
-                                       FontSize="{StaticResource SecondaryFontSize}" Opacity="0.8" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding List.SelectedItem.PrimaryStateText}" Margin="28,0,0,0"
-                                       FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" />
-                            <!-- A weather source's credit (#1075): its attribution and licence. -->
-                            <SelectableTextBlock Text="{Binding List.SelectedItem.Credit, FallbackValue=''}" Margin="28,0,0,0"
-                                                 IsVisible="{Binding List.SelectedItem.HasCredit, FallbackValue=False}"
-                                                 AutomationProperties.AutomationId="Library.Details.Credit"
-                                                 AutomationProperties.Name="{x:Static loc:Strings.Library_DataCreditName}"
-                                                 FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" TextWrapping="Wrap" />
-                            <!-- A weather run (#1075): stale past 12 hours, with "Load latest run"; pin or unpin it. -->
-                            <TextBlock Text="{Binding List.SelectedItem.StaleRunText, FallbackValue=''}" Margin="28,2,0,0"
-                                       IsVisible="{Binding List.SelectedItem.IsStaleRun, FallbackValue=False}"
-                                       AutomationProperties.AutomationId="Library.Details.StaleRun"
-                                       AutomationProperties.Name="{Binding List.SelectedItem.StaleRunText, FallbackValue=''}"
-                                       Foreground="{DynamicResource WarningColor}"
-                                       FontSize="{StaticResource SecondaryFontSize}" TextWrapping="Wrap" />
-                            <WrapPanel Margin="28,4,0,0" IsVisible="{Binding List.SelectedItem.IsWeatherRun, FallbackValue=False}">
-                                <Button Classes="Ghost" Padding="6,0" Height="24" MinHeight="0" Margin="0,0,4,0"
-                                        Command="{Binding Details.LoadLatestRunCommand}"
-                                        IsVisible="{Binding List.SelectedItem.CanLoadLatestRun, FallbackValue=False}"
-                                        AutomationProperties.AutomationId="Library.Details.LoadLatestRun"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Library_LoadLatestRun}"
-                                        FontSize="{StaticResource SecondaryFontSize}"
-                                        Content="{x:Static loc:Strings.Library_LoadLatestRun}" />
-                                <Button Classes="Ghost" Padding="6,0" Height="24" MinHeight="0" Margin="0,0,4,0"
-                                        Command="{Binding Details.PinRunCommand}"
-                                        IsVisible="{Binding List.SelectedItem.CanPinRun, FallbackValue=False}"
-                                        AutomationProperties.AutomationId="Library.Details.PinRun"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Library_PinRun}"
-                                        FontSize="{StaticResource SecondaryFontSize}"
-                                        Content="{x:Static loc:Strings.Library_PinRun}" />
-                                <Button Classes="Ghost" Padding="6,0" Height="24" MinHeight="0"
-                                        Command="{Binding Details.UnpinRunCommand}"
-                                        IsVisible="{Binding List.SelectedItem.IsPinnedRun, FallbackValue=False}"
-                                        AutomationProperties.AutomationId="Library.Details.UnpinRun"
-                                        AutomationProperties.Name="{x:Static loc:Strings.Library_UnpinRun}"
-                                        FontSize="{StaticResource SecondaryFontSize}"
-                                        Content="{x:Static loc:Strings.Library_UnpinRun}" />
-                            </WrapPanel>
-                        </StackPanel>
-                    </Panel>
+                            </Button>
+                            <Button Classes="Outline libraryCompact"
+                                    Margin="0,0,6,2"
+                                    Command="{Binding Details.ZoomToCommand}"
+                                    AutomationProperties.AutomationId="Library.Details.ZoomTo"
+                                    ToolTip.Tip="{x:Static loc:Strings.Button_ZoomTo}"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Button_ZoomTo}">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <ic:FluentIcon Icon="ZoomFit" FontSize="14" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Static loc:Strings.Button_ZoomTo}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Icon libraryHeaderAction"
+                                    Margin="0,0,2,2"
+                                    Command="{Binding Details.DownloadOnlyCommand}"
+                                    AutomationProperties.AutomationId="Library.Details.Download"
+                                    IsVisible="{Binding List.SelectedItem.CanDownload, FallbackValue=False}"
+                                    ToolTip.Tip="{Binding List.SelectedItem.DownloadTooltip}"
+                                    AutomationProperties.Name="{Binding List.SelectedItem.DownloadTooltip}">
+                                <ic:FluentIcon Icon="ArrowDownload" FontSize="15" />
+                            </Button>
+                            <Button Classes="Icon libraryHeaderAction"
+                                    Margin="0,0,2,2"
+                                    Command="{Binding Details.ShowOnTimelineCommand}"
+                                    AutomationProperties.AutomationId="Library.Details.ShowOnTimeline"
+                                    IsVisible="{Binding Details.HasValidWindow}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Library_ShowOnTimeline}"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Library_ShowOnTimeline}">
+                                <ic:FluentIcon Icon="Clock" FontSize="15" />
+                            </Button>
+                            <Button Classes="Icon libraryHeaderAction"
+                                    Margin="0,0,2,2"
+                                    Command="{Binding Details.GoToRunStartCommand}"
+                                    AutomationProperties.AutomationId="Library.Details.GoToRunStart"
+                                    IsVisible="{Binding Details.HasValidWindow}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Library_GoToRunStart}"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Library_GoToRunStart}">
+                                <ic:FluentIcon Icon="Previous" FontSize="15" />
+                            </Button>
+                            <Button Classes="Icon libraryHeaderAction"
+                                    Margin="0,0,2,2"
+                                    Command="{Binding Details.OpenAsRouteCommand}"
+                                    AutomationProperties.AutomationId="Library.Details.OpenAsRoute"
+                                    IsVisible="{Binding Details.CanOpenAsRoute}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_LibraryOpenAsRoute}"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Library_OpenAsRoute}">
+                                <ic:FluentIcon Icon="Flow" FontSize="15" />
+                            </Button>
+                        </WrapPanel>
+                        <!-- A weather source's credit (#1075): its attribution and licence. -->
+                        <SelectableTextBlock Text="{Binding List.SelectedItem.Credit, FallbackValue=''}" Margin="26,2,0,0"
+                                             IsVisible="{Binding List.SelectedItem.HasCredit, FallbackValue=False}"
+                                             AutomationProperties.AutomationId="Library.Details.Credit"
+                                             AutomationProperties.Name="{x:Static loc:Strings.Library_DataCreditName}"
+                                             FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" TextWrapping="Wrap" />
+                        <!-- A weather run (#1075): stale past 12 hours, with "Load latest run"; pin or unpin it. -->
+                        <TextBlock Text="{Binding List.SelectedItem.StaleRunText, FallbackValue=''}" Margin="26,2,0,0"
+                                   IsVisible="{Binding List.SelectedItem.IsStaleRun, FallbackValue=False}"
+                                   AutomationProperties.AutomationId="Library.Details.StaleRun"
+                                   AutomationProperties.Name="{Binding List.SelectedItem.StaleRunText, FallbackValue=''}"
+                                   Foreground="{DynamicResource WarningColor}"
+                                   FontSize="{StaticResource SecondaryFontSize}" TextWrapping="Wrap" />
+                        <WrapPanel Margin="26,2,0,0" IsVisible="{Binding List.SelectedItem.IsWeatherRun, FallbackValue=False}">
+                            <Button Classes="Ghost" Padding="6,0" Height="24" MinHeight="0" Margin="0,0,4,0"
+                                    Command="{Binding Details.LoadLatestRunCommand}"
+                                    IsVisible="{Binding List.SelectedItem.CanLoadLatestRun, FallbackValue=False}"
+                                    AutomationProperties.AutomationId="Library.Details.LoadLatestRun"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Library_LoadLatestRun}"
+                                    FontSize="{StaticResource SecondaryFontSize}"
+                                    Content="{x:Static loc:Strings.Library_LoadLatestRun}" />
+                            <Button Classes="Ghost" Padding="6,0" Height="24" MinHeight="0" Margin="0,0,4,0"
+                                    Command="{Binding Details.PinRunCommand}"
+                                    IsVisible="{Binding List.SelectedItem.CanPinRun, FallbackValue=False}"
+                                    AutomationProperties.AutomationId="Library.Details.PinRun"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Library_PinRun}"
+                                    FontSize="{StaticResource SecondaryFontSize}"
+                                    Content="{x:Static loc:Strings.Library_PinRun}" />
+                            <Button Classes="Ghost" Padding="6,0" Height="24" MinHeight="0"
+                                    Command="{Binding Details.UnpinRunCommand}"
+                                    IsVisible="{Binding List.SelectedItem.IsPinnedRun, FallbackValue=False}"
+                                    AutomationProperties.AutomationId="Library.Details.UnpinRun"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Library_UnpinRun}"
+                                    FontSize="{StaticResource SecondaryFontSize}"
+                                    Content="{x:Static loc:Strings.Library_UnpinRun}" />
+                        </WrapPanel>
+                    </StackPanel>
                 </Border>
 
                 <Panel>
@@ -1032,11 +1056,20 @@
                                 AutomationProperties.AutomationId="Library.SourceDetails"
                                 AutomationProperties.Name="{x:Static loc:Strings.Secom_Details_Connection}"
                                 AutomationProperties.HelpText="{x:Static loc:Strings.Secom_Details_Help}">
-                        <StackPanel Spacing="1">
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <SelectableTextBlock Text="{Binding Host}" FontFamily="{StaticResource MonoFontFamily}"
-                                                 FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <StackPanel Grid.Column="0" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <SelectableTextBlock Text="{Binding Host}" FontFamily="{StaticResource MonoFontFamily}"
+                                                     FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Icon" VerticalAlignment="Top"
+                                    AutomationProperties.AutomationId="Library.SourceDetails.Close"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_CloseDetails}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Label_CloseDetails}"
+                                    Command="{Binding $parent[views:LibraryPanelView].((vm:LibraryPanelViewModel)DataContext).DismissDetailsCommand}">
+                                <ic:FluentIcon Icon="Dismiss" FontSize="12" />
+                            </Button>
+                        </Grid>
                         <StackPanel Spacing="6">
                             <TextBlock Text="{x:Static loc:Strings.Secom_Details_Connection}" Classes="libraryGroupHeader" />
                             <TextBlock Text="{x:Static loc:Strings.Secom_Picker_Label}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" />
@@ -1096,18 +1129,27 @@
                                 x:DataType="vm:LiveFeedSettingsViewModel"
                                 AutomationProperties.AutomationId="Library.LiveFeedSettings"
                                 AutomationProperties.Name="{x:Static loc:Strings.LiveFeed_SettingsHeader}">
-                        <StackPanel Spacing="1">
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
-                                       FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <StackPanel Grid.Column="0" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                                           FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Icon" VerticalAlignment="Top"
+                                    AutomationProperties.AutomationId="Library.LiveFeedSettings.Close"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_CloseDetails}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Label_CloseDetails}"
+                                    Command="{Binding $parent[views:LibraryPanelView].((vm:LibraryPanelViewModel)DataContext).DismissDetailsCommand}">
+                                <ic:FluentIcon Icon="Dismiss" FontSize="12" />
+                            </Button>
+                        </Grid>
                         <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap"
                                    FontSize="12" FontWeight="Medium"
                                    Classes="secomToned" Classes.warning="{Binding NeedsSettings}" Classes.neutral="{Binding !NeedsSettings}"
                                    AutomationProperties.AutomationId="Library.LiveFeedSettings.Message"
                                    AutomationProperties.LiveSetting="Polite"
                                    AutomationProperties.Name="{Binding Message}" />
-                        <TextBlock Text="{x:Static loc:Strings.LiveFeed_NoOptions}" IsVisible="{Binding HasNoOptions}"
+                        <TextBlock Text="{x:Static loc:Strings.LiveFeed_NoOptions}" IsVisible="{Binding HasNoOptions}" TextWrapping="Wrap"
                                    FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
                         <StackPanel Spacing="8" IsVisible="{Binding HasOptions}">
                             <TextBlock Text="{x:Static loc:Strings.LiveFeed_SettingsHeader}" Classes="libraryGroupHeader" />
@@ -1168,7 +1210,7 @@
                                         <ItemsControl ItemsSource="{Binding Fields}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="lib:LibraryDetailField">
-                                                    <Grid ColumnSpacing="12" Margin="0,1">
+                                                    <Grid Classes="detailFieldRow" Background="Transparent" ColumnSpacing="12" Margin="0,1">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" SharedSizeGroup="LibraryDetailKey" />
                                                             <ColumnDefinition Width="*" />

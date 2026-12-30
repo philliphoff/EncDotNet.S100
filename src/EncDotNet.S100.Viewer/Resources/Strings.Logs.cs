@@ -1,3 +1,4 @@
+using EncDotNet.S100.Collections.Library;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Resources;
@@ -35,15 +36,15 @@ internal static partial class Strings
     public static string Tooltip_LogsSendFeedback => Get(nameof(Tooltip_LogsSendFeedback));
     public static string Logs_Empty => Get(nameof(Logs_Empty));
     public static string Logs_EmptyFiltered => Get(nameof(Logs_EmptyFiltered));
-    public static string Logs_NewEntriesFormat => Get(nameof(Logs_NewEntriesFormat));
-    public static string Label_LogsNewEntriesFormat => Get(nameof(Label_LogsNewEntriesFormat));
+    public static PluralText Logs_NewEntries => Plural(nameof(Logs_NewEntries));
+    public static PluralText Label_LogsNewEntries => Plural(nameof(Label_LogsNewEntries));
     public static string Tooltip_LogsNewEntries => Get(nameof(Tooltip_LogsNewEntries));
     public static string Logs_RepeatFormat => Get(nameof(Logs_RepeatFormat));
-    public static string Logs_BadgeName => Get(nameof(Logs_BadgeName));
+    public static PluralText Logs_BadgeName => Plural(nameof(Logs_BadgeName));
     public static string Logs_RowNameFormat => Get(nameof(Logs_RowNameFormat));
     public static string Logs_Details_Category => Get(nameof(Logs_Details_Category));
     public static string Logs_Details_Exception => Get(nameof(Logs_Details_Exception));
-    public static string Logs_Details_Repeated => Get(nameof(Logs_Details_Repeated));
+    public static PluralText Logs_Details_Repeated => Plural(nameof(Logs_Details_Repeated));
     public static string Label_LogsCloseDetails => Get(nameof(Label_LogsCloseDetails));
     public static string Tooltip_LogsCloseDetails => Get(nameof(Tooltip_LogsCloseDetails));
     public static string Label_LogsCopyEntry => Get(nameof(Label_LogsCopyEntry));

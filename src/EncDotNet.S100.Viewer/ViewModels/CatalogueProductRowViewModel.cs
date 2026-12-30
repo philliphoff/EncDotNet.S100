@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
@@ -83,7 +84,7 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
             if (errors > 0)
             {
                 tags.Add(new(
-                    errors == 1 ? Strings.Catalogues_Tag_ProblemOne : string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Tag_ProblemMany, errors),
+                    Strings.Catalogues_Tag_Problems.Format(errors),
                     CatalogueTagKind.Error));
             }
 
@@ -162,8 +163,7 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
             var loaded = _loadedCount switch
             {
                 0 => Strings.Catalogues_Details_LoadedNone,
-                1 => Strings.Catalogues_Details_LoadedOne,
-                _ => string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Details_LoadedMany, _loadedCount),
+                _ => Strings.Catalogues_Details_Loaded.Format(_loadedCount),
             };
             if (HasOrigin(CatalogueOrigin.CommandLine))
                 return $"{loaded} · {Strings.Catalogues_Details_DrawnWithCommandLine}";
@@ -416,7 +416,7 @@ internal static class CatalogueText
     {
         var origin = Lower(source.Origin);
         if (capitalise && origin.Length > 0)
-            origin = char.ToUpper(origin[0], CultureInfo.CurrentCulture) + origin[1..];
+            origin = DisplayCase.UpperFirst(origin);
         return source.Metadata?.Version is { } version ? $"{origin} {version}" : origin;
     }
 

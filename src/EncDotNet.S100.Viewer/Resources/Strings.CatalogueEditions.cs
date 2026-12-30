@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>Strings for catalogue editions in the Catalogues activity and the Datasets panel (design note <c>catalogue-versions-ux.md</c> §5).</summary>
@@ -47,9 +49,7 @@ internal static partial class Strings
 
     public static string Catalogues_Field_InUse => Get(nameof(Catalogues_Field_InUse));
 
-    public static string Catalogues_InUse_OneFormat => Get(nameof(Catalogues_InUse_OneFormat));
-
-    public static string Catalogues_InUse_ManyFormat => Get(nameof(Catalogues_InUse_ManyFormat));
+    public static PluralText Catalogues_InUse => Plural(nameof(Catalogues_InUse));
 
     public static string Catalogues_InUse_ConvertedFormat => Get(nameof(Catalogues_InUse_ConvertedFormat));
 
@@ -93,9 +93,7 @@ internal static partial class Strings
 
     public static string Tooltip_Edition_TranslatedFormat => Get(nameof(Tooltip_Edition_TranslatedFormat));
 
-    public static string Tooltip_Edition_DroppedOne => Get(nameof(Tooltip_Edition_DroppedOne));
-
-    public static string Tooltip_Edition_DroppedManyFormat => Get(nameof(Tooltip_Edition_DroppedManyFormat));
+    public static PluralText Tooltip_Edition_Dropped => Plural(nameof(Tooltip_Edition_Dropped));
 
     public static string Tooltip_Edition_OlderFormat => Get(nameof(Tooltip_Edition_OlderFormat));
 

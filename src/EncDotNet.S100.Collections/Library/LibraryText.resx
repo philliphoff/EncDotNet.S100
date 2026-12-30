@@ -24,18 +24,21 @@
   </data>
   <data name="SpecName_S102" xml:space="preserve">
     <value>Bathymetric Surface</value>
+    <comment>Name of the data product S-102, detailed depth data. Use the official IHO name in your language, if there is one.</comment>
   </data>
   <data name="SpecName_S104" xml:space="preserve">
     <value>Water Level Information for Surface Navigation</value>
   </data>
   <data name="SpecName_S111" xml:space="preserve">
     <value>Surface Currents</value>
+    <comment>Name of the data product S-111: water currents, not electric ones. Use the official IHO name in your language, if there is one.</comment>
   </data>
   <data name="SpecName_S122" xml:space="preserve">
     <value>Marine Protected Areas</value>
   </data>
   <data name="SpecName_S124" xml:space="preserve">
     <value>Navigational Warnings</value>
+    <comment>Name of the data product S-124. Use the official IHO name in your language, if there is one.</comment>
   </data>
   <data name="SpecName_S125" xml:space="preserve">
     <value>Marine Aids to Navigation</value>
@@ -66,165 +69,238 @@
   </data>
   <data name="SpecName_S421" xml:space="preserve">
     <value>Route Plan</value>
+    <comment>Name of the data product S-421: a ship's planned route. A noun phrase.</comment>
   </data>
   <data name="Library_Field_Band" xml:space="preserve">
     <value>Usage band</value>
+    <comment>Field name in a chart's details: the chart's purpose as a number from 1 (overview) to 6 (berthing).</comment>
   </data>
   <data name="Library_Field_CompilationScale" xml:space="preserve">
     <value>Compilation scale</value>
+    <comment>Field name in a chart's details; the value is a scale such as 1:20,000.</comment>
   </data>
   <data name="Library_Field_DisplayScales" xml:space="preserve">
     <value>Display scales</value>
+    <comment>Field name in a chart's details: the range of scales it is shown at.</comment>
   </data>
   <data name="Library_Field_Download" xml:space="preserve">
     <value>Download</value>
+    <comment>Field name in a dataset's details; the value is the web address it is downloaded from. A noun.</comment>
   </data>
   <data name="Library_Field_Edition" xml:space="preserve">
     <value>Edition</value>
+    <comment>Field name in a dataset's details; the value is like "Ed 46 · Update 3".</comment>
   </data>
   <data name="Library_Field_Issued" xml:space="preserve">
     <value>Issued</value>
+    <comment>Field name in a dataset's details; the value is the date it was issued.</comment>
   </data>
   <data name="Library_Field_Location" xml:space="preserve">
     <value>Location</value>
+    <comment>Field name in a dataset's details: the folder and file on this computer. Not a place on the map.</comment>
   </data>
   <data name="Library_Field_NorthEast" xml:space="preserve">
     <value>North-east</value>
+    <comment>Field name in a dataset's details: position of the north-east corner of its area.</comment>
   </data>
   <data name="Library_Field_Size" xml:space="preserve">
     <value>Size</value>
+    <comment>Field name in a dataset's details: size of the download, e.g. "1.7 MB".</comment>
   </data>
   <data name="Library_Field_SouthWest" xml:space="preserve">
     <value>South-west</value>
+    <comment>Field name in a dataset's details: position of the south-west corner of its area.</comment>
   </data>
   <data name="Library_Field_Spec" xml:space="preserve">
     <value>Product</value>
+    <comment>Field name in a dataset's details: which product specification it follows, e.g. "S-102".</comment>
   </data>
   <data name="Library_Field_Status" xml:space="preserve">
     <value>Status</value>
+    <comment>Field name in a dataset's details: whether it is in force, cancelled and so on.</comment>
+  </data>
+  <data name="Library_ItemStatus_Active" xml:space="preserve">
+    <value>Active</value>
+    <comment>Safety: Value of "Status" in a dataset's details. The dataset is current.</comment>
+  </data>
+  <data name="Library_ItemStatus_Superseded" xml:space="preserve">
+    <value>Superseded</value>
+    <comment>Safety: Value of "Status" in a dataset's details. A newer edition has replaced the dataset.</comment>
+  </data>
+  <data name="Library_ItemStatus_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+    <comment>Safety: Value of "Status" in a dataset's details. The producer has withdrawn the dataset; it must not be used.</comment>
+  </data>
+  <data name="Library_ItemStatus_Planned" xml:space="preserve">
+    <value>Planned</value>
+    <comment>Value of "Status" in a dataset's details. The dataset is announced but not available yet.</comment>
   </data>
   <data name="Library_Field_UpdateApplied" xml:space="preserve">
     <value>Update applied</value>
+    <comment>Field name in a chart's details; the value is a date: updates up to that date are included.</comment>
   </data>
   <data name="Library_Field_Updates" xml:space="preserve">
     <value>Update files</value>
+    <comment>Field name in a chart's details; the value is the number of update files on this computer.</comment>
   </data>
   <data name="Library_NoaaFeed" xml:space="preserve">
     <value>NOAA ENC</value>
+    <comment>Kind of a Library source: electronic charts from NOAA (United States). Names: don't translate.</comment>
   </data>
   <data name="Library_Status_Indexing" xml:space="preserve">
     <value>Indexing…</value>
+    <comment>State of a Library source while the app reads what it contains.</comment>
   </data>
   <data name="Library_Availability_Deferred" xml:space="preserve">
     <value>On pan</value>
+    <comment>State of a dataset in the Library: it loads when the user moves the map to it. Little space.</comment>
   </data>
   <data name="Library_Availability_Loaded" xml:space="preserve">
     <value>Loaded</value>
+    <comment>State of a dataset in the Library: it is open in the app.</comment>
   </data>
   <data name="Library_Availability_Outdated" xml:space="preserve">
     <value>Update available</value>
+    <comment>State of a dataset in the Library: the source has a newer version than this computer.</comment>
   </data>
   <data name="Library_UsaceFeed" xml:space="preserve">
     <value>USACE Inland ENC</value>
   </data>
   <data name="Library_Tag_EditionAvailableFormat" xml:space="preserve">
     <value>Ed {0} available</value>
+    <comment>Tag on a dataset in the Library when a newer edition can be downloaded. {0}: that edition's number, e.g. "46". Little space.</comment>
   </data>
   <data name="Library_Tag_EditionUpdateAvailableFormat" xml:space="preserve">
     <value>Ed {0} Upd {1} available</value>
+    <comment>Tag on a dataset in the Library when a newer version can be downloaded. {0}: edition number, e.g. "46"; {1}: update number, e.g. "3". Little space.</comment>
   </data>
   <data name="Library_Tag_Queued" xml:space="preserve">
     <value>Queued</value>
+    <comment>State of a dataset in the Library: its download waits for others to finish.</comment>
   </data>
   <data name="Library_Tag_FailedRetry" xml:space="preserve">
     <value>Failed · retry</value>
+    <comment>Tag and button on a dataset whose download failed; a click tries again. "Failed" is the state, "retry" the action.</comment>
   </data>
   <data name="Library_Tag_Package" xml:space="preserve">
     <value>Package</value>
+    <comment>Tag on a Library entry that is one archive with several charts in it. A noun.</comment>
   </data>
   <data name="Library_Group_Product" xml:space="preserve">
     <value>Product</value>
+    <comment>Heading in a dataset's details: what kind of data it is, its edition and dates.</comment>
   </data>
   <data name="Library_Group_Coverage" xml:space="preserve">
     <value>Coverage</value>
+    <comment>Heading in a dataset's details: the area it covers.</comment>
   </data>
   <data name="Library_Group_Source" xml:space="preserve">
     <value>Source</value>
+    <comment>Heading in a dataset's details: where it comes from.</comment>
   </data>
   <data name="Library_Field_Collection" xml:space="preserve">
     <value>Collection</value>
+    <comment>Field name in a dataset's details: the Library collection it is in.</comment>
   </data>
   <data name="Library_Product_S57" xml:space="preserve">
     <value>ENC cell</value>
+    <comment>Kind of a dataset: one electronic chart in the S-57 format. ENC is the official abbreviation.</comment>
   </data>
   <data name="Library_EditionUpdateLongFormat" xml:space="preserve">
     <value>Ed {0} · Update {1}</value>
+    <comment>Value of the Edition field in a dataset's details. {0}: edition number, e.g. "46"; {1}: update number, e.g. "3".</comment>
   </data>
   <data name="Library_EditionLongFormat" xml:space="preserve">
     <value>Ed {0}</value>
+    <comment>Value of the Edition field in a dataset's details; "Ed" is short for edition. {0}: edition number, e.g. "46".</comment>
   </data>
   <data name="Library_Property_river" xml:space="preserve">
     <value>River</value>
+    <comment>Field name in an inland chart's details; the value is a river's name.</comment>
   </data>
   <data name="Library_Property_riverMiles" xml:space="preserve">
     <value>River miles</value>
+    <comment>Field name in an inland chart's details: the stretch of river, counted in miles along it.</comment>
   </data>
   <data name="Library_Property_states" xml:space="preserve">
     <value>States</value>
+    <comment>Field name in a chart's details: the US states it covers.</comment>
   </data>
   <data name="Library_Property_coastGuardDistricts" xml:space="preserve">
     <value>Coast Guard districts</value>
+    <comment>Field name in a chart's details: the US Coast Guard's numbered areas that it covers.</comment>
   </data>
   <data name="Library_Property_regions" xml:space="preserve">
     <value>Regions</value>
+    <comment>Field name in a chart's details: the provider's numbered regions that it covers.</comment>
   </data>
   <data name="Library_Property_producingAgency" xml:space="preserve">
     <value>Producing agency</value>
+    <comment>Field name in a dataset's details: the organisation that made it.</comment>
   </data>
   <data name="Library_Property_intendedUsage" xml:space="preserve">
     <value>Intended usage</value>
+    <comment>Field name in a chart's details: the kind of navigation it is made for, as a number.</comment>
   </data>
   <data name="Library_Property_package" xml:space="preserve">
     <value>Package</value>
+    <comment>Field name in a dataset's details: name of the archive it came in. A noun.</comment>
   </data>
   <data name="Library_Property_packageTitle" xml:space="preserve">
     <value>Package title</value>
+    <comment>Field name in a dataset's details: title of the archive it came in.</comment>
   </data>
   <data name="Library_Property_gridResolution" xml:space="preserve">
     <value>Grid resolution (m)</value>
+    <comment>Field name in a dataset's details: distance between the points of its grid, in metres.</comment>
   </data>
   <data name="Library_Property_encodingFormat" xml:space="preserve">
     <value>Encoding format</value>
+    <comment>Field name in a dataset's details: the file format, e.g. "HDF5".</comment>
   </data>
   <data name="Library_Property_purpose" xml:space="preserve">
     <value>Purpose</value>
+    <comment>Field name in a dataset's details: why it was issued, such as a new edition or an update.</comment>
   </data>
   <data name="Library_Property_timeStart" xml:space="preserve">
     <value>Valid from</value>
+    <comment>Field name in a dataset's details; the value is the date and time from which the data applies.</comment>
   </data>
   <data name="Library_Property_timeEnd" xml:space="preserve">
     <value>Valid to</value>
+    <comment>Field name in a dataset's details; the value is the date and time until which the data applies.</comment>
   </data>
   <data name="Library_Property_classification" xml:space="preserve">
     <value>Classification</value>
+    <comment>Field name in a dataset's details: its security level, such as unclassified or secret.</comment>
   </data>
   <data name="Library_Property_dataProtection" xml:space="preserve">
     <value>Data protection</value>
+    <comment>Field name in a dataset's details: whether its files are encrypted.</comment>
   </data>
   <data name="Library_Property_distributionStatus" xml:space="preserve">
     <value>Distribution status</value>
+    <comment>Field name in a catalogue entry's details: the state of the product's distribution.</comment>
   </data>
   <data name="Library_Property_serviceStatus" xml:space="preserve">
     <value>Service status</value>
+    <comment>Field name in a catalogue entry's details: the state of the data service.</comment>
   </data>
   <data name="Library_StatusLine_FailedFormat" xml:space="preserve">
     <value>Failed · {0}</value>
+    <comment>Second line of a Library source that couldn't be read. {0}: the error message.</comment>
   </data>
-  <data name="Library_StatusLine_ProblemsFormat" xml:space="preserve">
+  <data name="Library_StatusLine_Problems_one" xml:space="preserve">
+    <value>{0:N0} problem</value>
+    <comment>Second line of a Library source. {0}: number of problems found while reading it.</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_other" xml:space="preserve">
     <value>{0:N0} problems</value>
+    <comment>Second line of a Library source. {0}: number of problems found while reading it.</comment>
   </data>
   <data name="Library_StatusLine_SecomNeedsCertificate" xml:space="preserve">
     <value>Needs a certificate</value>
+    <comment>Second line of a Library source: the service only answers users who show a certificate. "showing the last list" can follow.</comment>
   </data>
   <data name="Library_StatusLine_SecomNeedsSignedRequest" xml:space="preserve">
     <value>Needs a signed request</value>
@@ -244,51 +320,70 @@
   </data>
   <data name="Library_StatusLine_ReachableFormat" xml:space="preserve">
     <value>Reachable · {0}</value>
+    <comment>Second line of a Library shared by another computer: that computer answers. {0}: its address, e.g. "192.168.1.20:8100".</comment>
   </data>
   <data name="Library_StatusLine_UnreachableFormat" xml:space="preserve">
     <value>Unreachable since {0:t} · cached index, {1} old</value>
+    <comment>Second line of a shared Library that doesn't answer; the last copy of its list is used. {0}: time it stopped answering, e.g. "14:05"; {1}: age of the copy, e.g. "2 h".</comment>
   </data>
   <data name="Library_StatusLine_UnreachableNoCopyFormat" xml:space="preserve">
     <value>Unreachable · {0}</value>
+    <comment>Second line of a shared Library that doesn't answer. {0}: the error message.</comment>
   </data>
   <data name="Library_StatusLine_AccessDenied" xml:space="preserve">
     <value>Access denied · paste the new URL the server printed</value>
   </data>
   <data name="Library_StatusLine_DownloadingFormat" xml:space="preserve">
     <value>Downloading {0:N0} of {1:N0} · {2} left</value>
+    <comment>Second line of a Library source during a download. {0}: the dataset downloading now, e.g. "2"; {1}: how many in all; {2}: amount still to come, e.g. "4.3 MB".</comment>
   </data>
   <data name="Library_AgeMinutesFormat" xml:space="preserve">
     <value>{0} min</value>
+    <comment>Age of a copy, put into "cached index, … old". "min" is short for minutes. {0}: number of minutes.</comment>
   </data>
   <data name="Library_AgeHoursFormat" xml:space="preserve">
     <value>{0} h</value>
+    <comment>Age of a copy, put into "cached index, … old". "h" is short for hours. {0}: number of hours.</comment>
   </data>
-  <data name="Library_AgeDaysFormat" xml:space="preserve">
+  <data name="Library_AgeDays_one" xml:space="preserve">
+    <value>{0} day</value>
+    <comment>Age of a copy, put into "cached index, … old". {0}: number of days.</comment>
+  </data>
+  <data name="Library_AgeDays_other" xml:space="preserve">
     <value>{0} days</value>
+    <comment>Age of a copy, put into "cached index, … old". {0}: number of days.</comment>
   </data>
   <data name="Library_Field_LastDownload" xml:space="preserve">
     <value>Last download</value>
+    <comment>Field name in a dataset's details: how the latest try to download it went. A noun.</comment>
   </data>
   <data name="Library_LastDownloadFailedFormat" xml:space="preserve">
     <value>Failed: {0}</value>
+    <comment>Value of the "Last download" field in a dataset's details. {0}: the error message.</comment>
   </data>
   <data name="Library_StatusLine_SyncedFormat" xml:space="preserve">
     <value>Synced {0:N0} of {1:N0} · {2}</value>
+    <comment>Second line of a source kept in step with its service. {0}: datasets on this computer; {1}: datasets the service lists; {2}: time of the last sync, or its date if not today.</comment>
   </data>
   <data name="Library_StatusLine_SyncFailedFormat" xml:space="preserve">
     <value>Synced {0:N0} of {1:N0} · {2:N0} failed</value>
+    <comment>Second line of a source kept in step with its service. {0}: datasets on this computer; {1}: datasets the service lists; {2}: failed downloads.</comment>
   </data>
   <data name="Library_StatusLine_SyncTooLargeFormat" xml:space="preserve">
     <value>Not synced: needs {0}, over the download limit — choose less</value>
+    <comment>Second line of a source that is too big to download by itself. {0}: size needed, e.g. "2.4 GB". "choose less" tells the user to pick fewer products or a smaller area.</comment>
   </data>
   <data name="Library_StatusLine_PathNotFound" xml:space="preserve">
     <value>Path not found</value>
+    <comment>Second line of a Library group: its folder is no longer on the disk.</comment>
   </data>
   <data name="Library_Detail_Group" xml:space="preserve">
     <value>Group</value>
+    <comment>Field name in a dataset's details: the group of the collection it is in. A noun.</comment>
   </data>
   <data name="Library_GroupValueFormat" xml:space="preserve">
     <value>{0} ({1})</value>
+    <comment>Value of the Group field in a dataset's details. {0}: the group's name; {1}: its identifier.</comment>
   </data>
   <data name="Library_StatusLine_CatalogueFormat" xml:space="preserve">
     <value>Catalogue {0}</value>
@@ -300,21 +395,31 @@
   </data>
   <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
     <value>not for navigation</value>
+    <comment>Safety: Last part of an online catalogue's line in the Library: none of its data may be used for navigation. Lower case: it follows " · ".</comment>
   </data>
-  <data name="Library_StatusLine_UpdatesFormat" xml:space="preserve">
+  <data name="Library_StatusLine_Updates_one" xml:space="preserve">
+    <value>{0:N0} update</value>
+    <comment>Part of an online catalogue's line in the Library; follows " · ". {0}: number of datasets with a newer version.</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_other" xml:space="preserve">
     <value>{0:N0} updates</value>
+    <comment>Part of an online catalogue's line in the Library; follows " · ". {0}: number of datasets with a newer version.</comment>
   </data>
   <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
     <value>nothing local</value>
+    <comment>Part of a source's line in the Library; follows " · ". None of its data is on this computer.</comment>
   </data>
   <data name="Library_StatusLine_SomeLocalFormat" xml:space="preserve">
     <value>{0:N0} of {1:N0} local</value>
+    <comment>Part of a source's line in the Library; follows " · ". {0}: datasets on this computer, e.g. "152"; {1}: all its datasets, e.g. "307".</comment>
   </data>
   <data name="Library_StatusLine_AllLocalFormat" xml:space="preserve">
     <value>all {0:N0} local</value>
+    <comment>Part of a source's line in the Library; follows " · ". Everything is on this computer. {0}: number of datasets.</comment>
   </data>
   <data name="Library_StatusLine_LocalFormat" xml:space="preserve">
     <value>{0:N0} local</value>
+    <comment>Part of a source's line in the Library when its server doesn't answer; follows " · ". {0}: datasets on this computer.</comment>
   </data>
   <data name="Library_Forecast_HoursFormat" xml:space="preserve">
     <value>{0:N0} h</value>
@@ -334,18 +439,23 @@
   </data>
   <data name="Library_Tag_NewRun" xml:space="preserve">
     <value>New run</value>
+    <comment>State of a forecast in the Library: a newer calculation can be downloaded.</comment>
   </data>
   <data name="Library_Tag_Expired" xml:space="preserve">
     <value>Expired</value>
+    <comment>State of a forecast in the Library: the time it covers has passed.</comment>
   </data>
   <data name="Library_Field_Run" xml:space="preserve">
     <value>Run</value>
+    <comment>Field name in a forecast's details; the value is the start time of the model's calculation. A noun.</comment>
   </data>
   <data name="Library_Field_Valid" xml:space="preserve">
     <value>Valid</value>
+    <comment>Field name in a forecast's details; the value is the period it covers, from one time to another.</comment>
   </data>
   <data name="Library_Field_NewerRun" xml:space="preserve">
     <value>Newer run</value>
+    <comment>Field name in a forecast's details: whether a newer calculation is online. A noun.</comment>
   </data>
   <data name="Library_NewerRunOnlineFormat" xml:space="preserve">
     <value>{0} online</value>
@@ -357,72 +467,113 @@
   </data>
   <data name="Library_Group_Forecast" xml:space="preserve">
     <value>Forecast</value>
+    <comment>Heading in a forecast's details: its start time and the period it covers. A noun.</comment>
   </data>
   <data name="Library_StatusLine_ForecastOfflineFormat" xml:space="preserve">
     <value>Offline · cached {0}</value>
     <comment>{0}: time (today) or date the catalogues were cached</comment>
   </data>
-  <data name="Library_StatusLine_RunsOnDiskFormat" xml:space="preserve">
+  <data name="Library_StatusLine_RunsOnDisk_one" xml:space="preserve">
+    <value>{0:N0} run on disk</value>
+    <comment>Part of a forecast source's line in the Library when its server doesn't answer; follows " · ". {0}: forecast runs on this computer.</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
     <value>{0:N0} runs on disk</value>
+    <comment>Part of a forecast source's line in the Library when its server doesn't answer; follows " · ". {0}: forecast runs on this computer.</comment>
   </data>
   <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
     <value>Checked {0}</value>
     <comment>{0}: time (today) or date the catalogues were last checked</comment>
   </data>
-  <data name="Library_StatusLine_NewerRunOne" xml:space="preserve">
-    <value>newer run for 1 model</value>
+  <data name="Library_StatusLine_NewerRun_one" xml:space="preserve">
+    <value>newer run for {0:N0} model</value>
+    <comment>Part of a forecast source's line in the Library; follows " · ". {0}: number of weather or water models with a newer forecast online.</comment>
   </data>
-  <data name="Library_StatusLine_NewerRunFormat" xml:space="preserve">
+  <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
     <value>newer runs for {0:N0} models</value>
+    <comment>Part of a forecast source's line in the Library; follows " · ". {0}: number of weather or water models with a newer forecast online.</comment>
   </data>
-  <data name="Library_StatusLine_RunsExpiredFormat" xml:space="preserve">
+  <data name="Library_StatusLine_RunsExpired_one" xml:space="preserve">
+    <value>{0:N0} run expired</value>
+    <comment>Part of a forecast source's line in the Library; follows " · ". {0}: number of forecast runs whose time has passed.</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
     <value>{0:N0} runs expired</value>
+    <comment>Part of a forecast source's line in the Library; follows " · ". {0}: number of forecast runs whose time has passed.</comment>
   </data>
   <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
     <value>Refresh to look for new runs</value>
   </data>
-  <data name="Library_StatusLine_RunsLocalFormat" xml:space="preserve">
-    <value>{0:N0} of {1:N0} runs local</value>
+  <data name="Library_StatusLine_RunsLocal_one" xml:space="preserve">
+    <value>{1:N0} of {0:N0} run local</value>
+    <comment>Part of a forecast source's line in the Library; follows " · ". {1}: runs on this computer, e.g. "1"; {0}: all runs, e.g. "2". The order is swapped on purpose.</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
+    <value>{1:N0} of {0:N0} runs local</value>
+    <comment>Part of a forecast source's line in the Library; follows " · ". {1}: runs on this computer, e.g. "1"; {0}: all runs, e.g. "2". The order is swapped on purpose.</comment>
   </data>
   <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
     <value>Latest runs {0}</value>
     <comment>{0}: the latest run time</comment>
   </data>
-  <data name="Library_FacetDetailFormat" xml:space="preserve">
+  <data name="Library_FacetDetail_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+    <comment>Line under an area or river in the choice of charts to add. {0}: number of datasets there; {1}: their size, e.g. "203 MB".</comment>
+  </data>
+  <data name="Library_FacetDetail_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
+    <comment>Line under an area or river in the choice of charts to add. {0}: number of datasets there; {1}: their size, e.g. "203 MB".</comment>
   </data>
   <data name="Library_AddTitle" xml:space="preserve">
     <value>Add to Library</value>
+    <comment>Title of the dialog that adds data to the Library. A verb.</comment>
   </data>
   <data name="Library_AddNoaaTitle" xml:space="preserve">
     <value>Add NOAA ENC Feed</value>
   </data>
   <data name="Library_AndMoreFormat" xml:space="preserve">
     <value>{0} and {1} more</value>
+    <comment>End of a list that is cut short, such as areas or forecast runs. {0}: the first two names, joined with a comma; {1}: how many more there are, e.g. "4".</comment>
   </data>
   <data name="Library_DistrictFormat" xml:space="preserve">
     <value>District {0}</value>
+    <comment>Choice of charts by US Coast Guard district. {0}: the district's number, e.g. "13".</comment>
   </data>
   <data name="Library_NoaaDistricts" xml:space="preserve">
     <value>Coast Guard districts</value>
+    <comment>Tab in the choice of NOAA charts: pick by the US Coast Guard's numbered areas.</comment>
   </data>
   <data name="Library_NoaaRegions" xml:space="preserve">
     <value>Regions</value>
+    <comment>Tab in the choice of NOAA charts: pick by NOAA's numbered regions.</comment>
   </data>
-  <data name="Library_NoaaSelectionAllFormat" xml:space="preserve">
+  <data name="Library_NoaaSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+    <comment>Line under the choice of charts when all are included. {0}: number of datasets; {1}: their size, e.g. "1.2 GB".</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_other" xml:space="preserve">
     <value>All {0:N0} datasets · {1}</value>
+    <comment>Line under the choice of charts when all are included. {0}: number of datasets; {1}: their size, e.g. "1.2 GB".</comment>
   </data>
-  <data name="Library_NoaaSelectionFormat" xml:space="preserve">
+  <data name="Library_NoaaSelection_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+    <comment>Line under the choice of charts. {0}: number of datasets chosen; {1}: their size, e.g. "203 MB".</comment>
+  </data>
+  <data name="Library_NoaaSelection_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
+    <comment>Line under the choice of charts. {0}: number of datasets chosen; {1}: their size, e.g. "203 MB".</comment>
   </data>
   <data name="Library_NoaaStates" xml:space="preserve">
     <value>States</value>
+    <comment>Tab in the choice of NOAA charts: pick by US state.</comment>
   </data>
   <data name="Library_RegionFormat" xml:space="preserve">
     <value>Region {0}</value>
+    <comment>Choice of charts by NOAA region. {0}: the region's number, e.g. "15".</comment>
   </data>
   <data name="Library_UsaceRivers" xml:space="preserve">
     <value>Rivers</value>
+    <comment>Heading in the choice of US inland charts: pick by river.</comment>
   </data>
   <data name="Library_AddUsaceTitle" xml:space="preserve">
     <value>Add USACE Inland ENC Feed</value>
@@ -430,65 +581,121 @@
   <data name="Wizard_TickAtLeastOne" xml:space="preserve">
     <value>Tick at least one item, or choose Everything.</value>
   </data>
-  <data name="Wizard_KeptPicksFormat" xml:space="preserve">
-    <value>Everything is included; your {0:N0} picks are kept if you switch back</value>
+  <data name="Wizard_KeptPicks_one" xml:space="preserve">
+    <value>Everything is included; your {0:N0} pick is kept if you switch back</value>
+    <comment>Note in the Add online source dialog when "Everything" is chosen after ticking entries. {0}: number of entries ticked before, e.g. "3".</comment>
   </data>
-  <data name="Wizard_EverythingCellsFormat" xml:space="preserve">
+  <data name="Wizard_KeptPicks_other" xml:space="preserve">
+    <value>Everything is included; your {0:N0} picks are kept if you switch back</value>
+    <comment>Note in the Add online source dialog when "Everything" is chosen after ticking entries. {0}: number of entries ticked before, e.g. "3".</comment>
+  </data>
+  <data name="Wizard_EverythingCells_one" xml:space="preserve">
+    <value>{0:N0} cell · {1}</value>
+    <comment>Size of a whole source in the Add online source dialog. {0}: number of chart files, e.g. "12,345"; {1}: download size, e.g. "1.2 GB".</comment>
+  </data>
+  <data name="Wizard_EverythingCells_other" xml:space="preserve">
     <value>{0:N0} cells · {1}</value>
+    <comment>Size of a whole source in the Add online source dialog. {0}: number of chart files, e.g. "12,345"; {1}: download size, e.g. "1.2 GB".</comment>
   </data>
   <data name="Wizard_DatedFormat" xml:space="preserve">
     <value>{0} · catalogue dated {1}</value>
+    <comment>Line under a source's name. {0}: website, e.g. "charts.noaa.gov"; {1}: date of its list of data, e.g. "2026-09-17". "Dated" means "with the date".</comment>
   </data>
   <data name="Manifest_DialogTitle" xml:space="preserve">
     <value>Add collection manifest</value>
+    <comment>Title of the dialog for adding a collection manifest file to the Library. "Add" is a verb.</comment>
   </data>
   <data name="Manifest_ChooseGroupsTitle" xml:space="preserve">
     <value>Choose groups</value>
+    <comment>Title of the dialog for choosing which groups of a collection manifest to include. "Choose" is a verb.</comment>
   </data>
   <data name="Wizard_NothingDownloadsFormat" xml:space="preserve">
     <value>{0} · nothing downloads yet</value>
+    <comment>Summary of a selection. {0}: how much is selected, e.g. "3 models · 120 MB". The rest says that only the list is added now.</comment>
   </data>
   <data name="Library_CommunityCharts" xml:space="preserve">
     <value>Packages</value>
+    <comment>Heading in the choice of downloads from a community list: archives with several charts each.</comment>
   </data>
-  <data name="Library_CommunitySelectionAllFormat" xml:space="preserve">
+  <data name="Library_CommunitySelectionAll_one" xml:space="preserve">
+    <value>{0:N0} package · size unknown</value>
+    <comment>Line under the choice of packages when all are included. {0}: number of packages. The list doesn't say how big they are.</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
     <value>All {0:N0} packages · sizes unknown</value>
+    <comment>Line under the choice of packages when all are included. {0}: number of packages. The list doesn't say how big they are.</comment>
   </data>
-  <data name="Library_CommunitySelectionFormat" xml:space="preserve">
+  <data name="Library_CommunitySelection_one" xml:space="preserve">
+    <value>{0:N0} package · size unknown</value>
+    <comment>Line under the choice of packages. {0}: number of packages chosen. The list doesn't say how big they are.</comment>
+  </data>
+  <data name="Library_CommunitySelection_other" xml:space="preserve">
     <value>{0:N0} packages · sizes unknown</value>
+    <comment>Line under the choice of packages. {0}: number of packages chosen. The list doesn't say how big they are.</comment>
   </data>
   <data name="Library_PublishedFormat" xml:space="preserve">
     <value>Published {0}</value>
+    <comment>Line under a package in the choice of downloads. {0}: the date, e.g. "2026-09-30".</comment>
   </data>
   <data name="Library_FeedProducts" xml:space="preserve">
     <value>Products</value>
+    <comment>Heading in the choice of data to add: pick by product specification, such as S-102.</comment>
   </data>
-  <data name="Library_FeedSelectionAllFormat" xml:space="preserve">
+  <data name="Library_FeedSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+    <comment>Line under the choice of data when all is included. {0}: number of datasets; {1}: their size, e.g. "1.2 GB".</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_other" xml:space="preserve">
     <value>All {0:N0} datasets · {1}</value>
+    <comment>Line under the choice of data when all is included. {0}: number of datasets; {1}: their size, e.g. "1.2 GB".</comment>
   </data>
-  <data name="Library_FeedSelectionFormat" xml:space="preserve">
+  <data name="Library_FeedSelection_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+    <comment>Line under the choice of data. {0}: number of datasets chosen; {1}: their size, e.g. "203 MB".</comment>
+  </data>
+  <data name="Library_FeedSelection_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
+    <comment>Line under the choice of data. {0}: number of datasets chosen; {1}: their size, e.g. "203 MB".</comment>
   </data>
-  <data name="Library_FeedFacetDetailFormat" xml:space="preserve">
+  <data name="Library_FeedFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} dataset · {1}</value>
+    <comment>Line under a product in the choice of data. {0}: number of datasets of that product; {1}: their size, e.g. "203 MB".</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_other" xml:space="preserve">
     <value>{0:N0} datasets · {1}</value>
+    <comment>Line under a product in the choice of data. {0}: number of datasets of that product; {1}: their size, e.g. "203 MB".</comment>
   </data>
-  <data name="Wizard_EverythingDownloadsFormat" xml:space="preserve">
+  <data name="Wizard_EverythingDownloads_one" xml:space="preserve">
+    <value>{0:N0} download · size unknown</value>
+    <comment>Size of a whole source in the Add online source dialog. {0}: number of files that can be downloaded, e.g. "120".</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
     <value>{0:N0} downloads · sizes unknown</value>
+    <comment>Size of a whole source in the Add online source dialog. {0}: number of files that can be downloaded, e.g. "120".</comment>
   </data>
   <data name="Manifest_GroupsTitle" xml:space="preserve">
     <value>Groups</value>
+    <comment>Heading over the list of groups in the Add collection manifest dialog.</comment>
   </data>
   <data name="Manifest_MorePathsFormat" xml:space="preserve">
     <value>+{0}</value>
+    <comment>After a group's first folder, when it has several. {0}: number of further folders, e.g. "2".</comment>
   </data>
-  <data name="Manifest_EverythingOne" xml:space="preserve">
-    <value>1 group · follows the file</value>
+  <data name="Manifest_Everything_one" xml:space="preserve">
+    <value>{0} group · follows the file</value>
+    <comment>Under the choice "Everything" in the Add collection manifest dialog. {0}: number of groups in the file, e.g. "12". Groups added to the file later are included too.</comment>
   </data>
-  <data name="Manifest_EverythingFormat" xml:space="preserve">
+  <data name="Manifest_Everything_other" xml:space="preserve">
     <value>{0} groups · follows the file</value>
+    <comment>Under the choice "Everything" in the Add collection manifest dialog. {0}: number of groups in the file, e.g. "12". Groups added to the file later are included too.</comment>
   </data>
-  <data name="Manifest_SelectionOfFormat" xml:space="preserve">
-    <value>{0} of {1} groups</value>
+  <data name="Manifest_SelectionOf_one" xml:space="preserve">
+    <value>{1} of {0} group</value>
+    <comment>How many groups are selected in the Add collection manifest dialog. {0}: number of groups in the file, e.g. "12"; {1}: number selected, e.g. "3".</comment>
+  </data>
+  <data name="Manifest_SelectionOf_other" xml:space="preserve">
+    <value>{1} of {0} groups</value>
+    <comment>How many groups are selected in the Add collection manifest dialog. {0}: number of groups in the file, e.g. "12"; {1}: number selected, e.g. "3".</comment>
   </data>
   <data name="Manifest_SummaryEverything" xml:space="preserve">
     <value>Everything is included, and groups added to the file later are too.</value>
@@ -496,29 +703,37 @@
   <data name="Manifest_SummaryNothing" xml:space="preserve">
     <value>Nothing selected. Tick at least one group.</value>
   </data>
-  <data name="Manifest_SummaryMissingOneFormat" xml:space="preserve">
-    <value>{0} not found on disk. It shows up once the path exists.</value>
+  <data name="Manifest_SummaryMissing_one" xml:space="preserve">
+    <value>{1} not found on disk. It shows up once the path exists.</value>
+    <comment>Warning in the Add collection manifest dialog. {1}: names of the groups whose folders are missing, e.g. "Belgium and Germany". The count that picks this form is not in the text.</comment>
   </data>
-  <data name="Manifest_SummaryMissingManyFormat" xml:space="preserve">
-    <value>{0} not found on disk. They show up once the path exists.</value>
+  <data name="Manifest_SummaryMissing_other" xml:space="preserve">
+    <value>{1} not found on disk. They show up once the path exists.</value>
+    <comment>Warning in the Add collection manifest dialog. {1}: names of the groups whose folders are missing, e.g. "Belgium and Germany". The count that picks this form is not in the text.</comment>
   </data>
-  <data name="Manifest_SummaryOneFormat" xml:space="preserve">
-    <value>1 group · {0}</value>
+  <data name="Manifest_Summary_one" xml:space="preserve">
+    <value>{0} group · {1}</value>
+    <comment>Summary of the selection in the Add collection manifest dialog. {0}: number of groups, e.g. "2"; {1}: their names, e.g. "Belgium, Germany".</comment>
   </data>
-  <data name="Manifest_SummaryManyFormat" xml:space="preserve">
+  <data name="Manifest_Summary_other" xml:space="preserve">
     <value>{0} groups · {1}</value>
+    <comment>Summary of the selection in the Add collection manifest dialog. {0}: number of groups, e.g. "2"; {1}: their names, e.g. "Belgium, Germany".</comment>
   </data>
   <data name="Manifest_ErrorLineFormat" xml:space="preserve">
     <value>line {0} · {1}</value>
+    <comment>An error in a collection manifest file. {0}: line number in the file, e.g. "12"; {1}: the error, in English, e.g. "groups[5].id: …".</comment>
   </data>
   <data name="Manifest_TwoFormat" xml:space="preserve">
     <value>{0} and {1}</value>
+    <comment>Joins two group names; also used inside other sentences. {0}, {1}: the names, e.g. "Belgium" and "Germany".</comment>
   </data>
   <data name="Manifest_AndMoreFormat" xml:space="preserve">
     <value>{0}, {1} and {2} more</value>
+    <comment>Shortens a list of group names; also used inside other sentences. {0}, {1}: the first two names; {2}: number of further groups, e.g. "2".</comment>
   </data>
   <data name="Wizard_ResolutionAll" xml:space="preserve">
     <value>All resolutions</value>
+    <comment>Choice for Resolution in the Add online source dialog: data of every level of detail.</comment>
   </data>
   <data name="Wizard_JoinAndFormat" xml:space="preserve">
     <value>{0} and {1}</value>
@@ -528,57 +743,104 @@
     <value>{0} {1:0.##} m</value>
     <comment>{0}: navigation purpose (Port); {1}: grid resolution in metres</comment>
   </data>
-  <data name="Wizard_TilesFormat" xml:space="preserve">
-    <value>{0:N0} tiles</value>
+  <data name="Wizard_Tiles_one" xml:space="preserve">
+    <value>{0:N0} tile</value>
+    <comment>Part of a forecast model's details, joined with others: "cbofs · every 6 h · 58 tiles · 25 MB". {0}: number of map squares, e.g. "58".</comment>
   </data>
-  <data name="Wizard_TilesSizeFormat" xml:space="preserve">
+  <data name="Wizard_Tiles_other" xml:space="preserve">
+    <value>{0:N0} tiles</value>
+    <comment>Part of a forecast model's details, joined with others: "cbofs · every 6 h · 58 tiles · 25 MB". {0}: number of map squares, e.g. "58".</comment>
+  </data>
+  <data name="Wizard_TilesSize_one" xml:space="preserve">
+    <value>{0:N0} tile · {1}</value>
+    <comment>{1}: download size</comment>
+  </data>
+  <data name="Wizard_TilesSize_other" xml:space="preserve">
     <value>{0:N0} tiles · {1}</value>
     <comment>{1}: download size</comment>
   </data>
-  <data name="Wizard_TilesSizingFormat" xml:space="preserve">
+  <data name="Wizard_TilesSizing_one" xml:space="preserve">
+    <value>{0:N0} tile · sizing…</value>
+    <comment>Shown while the download size is being looked up</comment>
+  </data>
+  <data name="Wizard_TilesSizing_other" xml:space="preserve">
     <value>{0:N0} tiles · sizing…</value>
     <comment>Shown while the download size is being looked up</comment>
   </data>
-  <data name="Wizard_TilesOnlineFormat" xml:space="preserve">
+  <data name="Wizard_TilesOnline_one" xml:space="preserve">
+    <value>{0:N0} tile · {1} online</value>
+    <comment>{1}: total download size</comment>
+  </data>
+  <data name="Wizard_TilesOnline_other" xml:space="preserve">
     <value>{0:N0} tiles · {1} online</value>
     <comment>{1}: total download size</comment>
   </data>
-  <data name="Wizard_AreasTilesFormat" xml:space="preserve">
+  <data name="Wizard_AreasTiles_one" xml:space="preserve">
+    <value>{0:N0} area · {1}</value>
+    <comment>{1}: Wizard_TilesSize or similar</comment>
+  </data>
+  <data name="Wizard_AreasTiles_other" xml:space="preserve">
     <value>{0:N0} areas · {1}</value>
-    <comment>{1}: Wizard_TilesSizeFormat or similar</comment>
+    <comment>{1}: Wizard_TilesSize or similar</comment>
   </data>
   <data name="Library_SecomSyncSizeFormat" xml:space="preserve">
     <value>Downloads {0} now</value>
+    <comment>Hint under the option to keep a service's data in step. {0}: size of the first download, e.g. "12 MB".</comment>
   </data>
   <data name="Library_SecomSyncTooLargeFormat" xml:space="preserve">
     <value>{0} — too much to sync; narrow it to the map view</value>
+    <comment>Hint under the option to keep a service's data in step. "it" is the choice of data. {0}: its size, e.g. "2.4 GB".</comment>
   </data>
   <data name="Library_SecomSyncTruncated" xml:space="preserve">
     <value>The service offers more than can be listed; narrow it to the map view</value>
   </data>
   <data name="Library_SecomAreaNameFormat" xml:space="preserve">
     <value>{0} (map area)</value>
+    <comment>Name given to a source that only covers the area the map showed when it was added. {0}: name of the service or its products.</comment>
   </data>
   <data name="Library_SecomMapArea" xml:space="preserve">
     <value>map area</value>
+    <comment>Ends a short description of what was chosen, after the product names and a comma: only the area shown on the map.</comment>
   </data>
-  <data name="Library_SecomFacetDetailFormat" xml:space="preserve">
+  <data name="Library_SecomFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} object · {1}</value>
+    <comment>Line under a product in the choice of data from a service. {0}: number of data items the service offers; {1}: their size, e.g. "12 MB".</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_other" xml:space="preserve">
     <value>{0:N0} objects · {1}</value>
+    <comment>Line under a product in the choice of data from a service. {0}: number of data items the service offers; {1}: their size, e.g. "12 MB".</comment>
   </data>
-  <data name="Library_SecomSelectionAllFormat" xml:space="preserve">
+  <data name="Library_SecomSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} object · {1}</value>
+    <comment>Line under the choice of data from a service when all is included. {0}: number of data items; {1}: their size, e.g. "12 MB".</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_other" xml:space="preserve">
     <value>All {0:N0} objects · {1}</value>
+    <comment>Line under the choice of data from a service when all is included. {0}: number of data items; {1}: their size, e.g. "12 MB".</comment>
   </data>
-  <data name="Library_SecomSelectionFormat" xml:space="preserve">
+  <data name="Library_SecomSelection_one" xml:space="preserve">
+    <value>{0:N0} object · {1}</value>
+    <comment>Line under the choice of data from a service. {0}: number of data items chosen; {1}: their size, e.g. "12 MB".</comment>
+  </data>
+  <data name="Library_SecomSelection_other" xml:space="preserve">
     <value>{0:N0} objects · {1}</value>
+    <comment>Line under the choice of data from a service. {0}: number of data items chosen; {1}: their size, e.g. "12 MB".</comment>
   </data>
-  <data name="Library_SecomSelectionTruncatedFormat" xml:space="preserve">
-    <value>First {0:N0} of {1:N0} objects · {2} — narrow to an area to see the rest</value>
+  <data name="Library_SecomSelectionTruncated_one" xml:space="preserve">
+    <value>First {1:N0} of {0:N0} object · {2} — narrow to an area to see the rest</value>
+    <comment>Same line when the service lists only part of its data. {1}: items listed, e.g. "1,000"; {0}: items in all, e.g. "5,200"; {2}: size of the listed ones. The order is swapped on purpose.</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_other" xml:space="preserve">
+    <value>First {1:N0} of {0:N0} objects · {2} — narrow to an area to see the rest</value>
+    <comment>Same line when the service lists only part of its data. {1}: items listed, e.g. "1,000"; {0}: items in all, e.g. "5,200"; {2}: size of the listed ones. The order is swapped on purpose.</comment>
   </data>
   <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
     <value>Models</value>
+    <comment>Heading over a list of ocean forecast models in the Add online source dialog. Computer models.</comment>
   </data>
   <data name="Wizard_ForecastShapeTiles" xml:space="preserve">
     <value>Tiles</value>
+    <comment>Choice after "Download as": many small map squares instead of one file per model.</comment>
   </data>
   <data name="Wizard_ForecastShapeRegional" xml:space="preserve">
     <value>One file per model</value>
@@ -599,18 +861,29 @@
   </data>
   <data name="Wizard_CadenceDaily" xml:space="preserve">
     <value>daily</value>
+    <comment>How often a forecast model is calculated; part of a line such as "cbofs · daily · 58 tiles". Lower case.</comment>
   </data>
   <data name="Wizard_CadenceHoursFormat" xml:space="preserve">
     <value>every {0:N0} h</value>
+    <comment>How often a forecast model is calculated; part of a line such as "cbofs · every 6 h · 58 tiles". {0}: hours, e.g. "6".</comment>
   </data>
   <data name="Wizard_OneFile" xml:space="preserve">
     <value>one file</value>
+    <comment>How a forecast is downloaded; part of a line such as "cbofs · every 6 h · one file · 25 MB". Lower case.</comment>
   </data>
-  <data name="Wizard_ModelsPerRunFormat" xml:space="preserve">
+  <data name="Wizard_ModelsPerRun_one" xml:space="preserve">
+    <value>{0:N0} model · {1} per run</value>
+    <comment>{1}: the size of one run of the chosen models</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
     <value>{0:N0} models · {1} per run</value>
     <comment>{1}: the size of one run of the chosen models</comment>
   </data>
-  <data name="Wizard_ModelsPerRoundFormat" xml:space="preserve">
+  <data name="Wizard_ModelsPerRound_one" xml:space="preserve">
+    <value>{0:N0} model · {1} per round of runs</value>
+    <comment>{1}: the size of one run of every model</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
     <value>{0:N0} models · {1} per round of runs</value>
     <comment>{1}: the size of one run of every model</comment>
   </data>
@@ -637,22 +910,31 @@
   </data>
   <data name="Weather_WholeGlobe" xml:space="preserve">
     <value>Whole globe</value>
+    <comment>Area of a weather download: the whole earth. Part of a summary line.</comment>
   </data>
   <data name="Weather_AllMarineZones" xml:space="preserve">
     <value>Every marine zone</value>
+    <comment>Area of a weather warnings source: all sea areas of the US weather service. Part of a summary line.</comment>
   </data>
-  <data name="Weather_ZonesFormat" xml:space="preserve">
+  <data name="Weather_Zones_one" xml:space="preserve">
+    <value>{0} marine zone in view</value>
+    <comment>{0}: a count of NWS marine zones</comment>
+  </data>
+  <data name="Weather_Zones_other" xml:space="preserve">
     <value>{0} marine zones in view</value>
     <comment>{0}: a count of NWS marine zones</comment>
   </data>
   <data name="Weather_ParametersTitle" xml:space="preserve">
     <value>Parameters</value>
+    <comment>Heading above a choice of what a weather download has in it, such as wind or wave height.</comment>
   </data>
   <data name="Weather_DatasetsTitle" xml:space="preserve">
     <value>Datasets</value>
+    <comment>Heading above a choice of datasets that an online weather service offers.</comment>
   </data>
   <data name="Weather_DaysTitle" xml:space="preserve">
     <value>Forecast days</value>
+    <comment>Heading above a choice of how many days ahead to download the forecast for.</comment>
   </data>
   <data name="Weather_DayFormat" xml:space="preserve">
     <value>Day {0}</value>
@@ -662,50 +944,65 @@
     <value>{0}–{1} h</value>
     <comment>{0}, {1}: the first and last forecast hour of the day</comment>
   </data>
-  <data name="Weather_ParametersFormat" xml:space="preserve">
+  <data name="Weather_Parameters_one" xml:space="preserve">
+    <value>{0} parameter</value>
+    <comment>{0}: a count</comment>
+  </data>
+  <data name="Weather_Parameters_other" xml:space="preserve">
     <value>{0} parameters</value>
     <comment>{0}: a count</comment>
   </data>
-  <data name="Weather_DatasetsFormat" xml:space="preserve">
+  <data name="Weather_Datasets_one" xml:space="preserve">
+    <value>{0} dataset</value>
+    <comment>{0}: a count</comment>
+  </data>
+  <data name="Weather_Datasets_other" xml:space="preserve">
     <value>{0} datasets</value>
     <comment>{0}: a count</comment>
   </data>
-  <data name="Weather_HoursFormat" xml:space="preserve">
+  <data name="Weather_Hours_one" xml:space="preserve">
+    <value>{0} forecast hour to +{1} h</value>
+    <comment>{0}: how many forecast hours; {1}: the last one</comment>
+  </data>
+  <data name="Weather_Hours_other" xml:space="preserve">
     <value>{0} forecast hours to +{1} h</value>
     <comment>{0}: how many forecast hours; {1}: the last one</comment>
   </data>
-  <data name="Weather_AlertsInForceFormat" xml:space="preserve">
+  <data name="Weather_AlertsInForce_one" xml:space="preserve">
+    <value>{0} alert in force</value>
+    <comment>{0}: a count</comment>
+  </data>
+  <data name="Weather_AlertsInForce_other" xml:space="preserve">
     <value>{0} alerts in force</value>
     <comment>{0}: a count</comment>
   </data>
-  <data name="Weather_StaleFormat" xml:space="preserve">
-    <value>Run {0} is over 12 hours old</value>
-    <comment>{0}: a model run, e.g. 2026-10-28 00Z</comment>
-  </data>
-  <data name="Weather_PinnedFormat" xml:space="preserve">
-    <value>Pinned run {0}</value>
-    <comment>{0}: a model run, e.g. 2026-10-28 00Z</comment>
-  </data>
   <data name="Library_Property_licence" xml:space="preserve">
     <value>Licence</value>
+    <comment>Field name in a dataset's details: the terms the data may be used under. A noun.</comment>
   </data>
   <data name="Library_Property_attribution" xml:space="preserve">
     <value>Attribution</value>
+    <comment>Field name in a dataset's details: the credit the provider wants shown.</comment>
   </data>
   <data name="Library_Property_parameters" xml:space="preserve">
     <value>Parameters</value>
+    <comment>Field name in weather data's details: codes of the quantities in it, such as wind or pressure.</comment>
   </data>
   <data name="Library_Property_hours" xml:space="preserve">
     <value>Forecast hours</value>
+    <comment>Field name in weather data's details; the value is a range such as "0–72 h" after the forecast's start.</comment>
   </data>
   <data name="Library_Property_variables" xml:space="preserve">
     <value>Variables</value>
+    <comment>Field name in ocean data's details: codes of the quantities in the file.</comment>
   </data>
   <data name="Library_Property_zones" xml:space="preserve">
     <value>Marine zones</value>
+    <comment>Field name in weather warnings' details: codes of the sea areas chosen.</comment>
   </data>
   <data name="Library_Property_alerts" xml:space="preserve">
     <value>Alerts in force</value>
+    <comment>Field name in weather warnings' details; the value is how many warnings apply now.</comment>
   </data>
   <data name="Library_Tag_Pinned" xml:space="preserve">
     <value>Pinned</value>
@@ -727,9 +1024,13 @@
     <value>No active storms</value>
     <comment>NHC is issuing no advisories now</comment>
   </data>
-  <data name="Weather_ActiveStormsFormat" xml:space="preserve">
+  <data name="Weather_ActiveStorms_one" xml:space="preserve">
     <value>{0} active</value>
-    <comment>How many storms NHC is issuing advisories for. {0} count</comment>
+    <comment>How many storms NHC is issuing advisories for. {0}: number of storms.</comment>
+  </data>
+  <data name="Weather_ActiveStorms_other" xml:space="preserve">
+    <value>{0} active</value>
+    <comment>How many storms NHC is issuing advisories for. {0}: number of storms.</comment>
   </data>
   <data name="Weather_WpcDomain" xml:space="preserve">
     <value>North America and adjacent waters</value>
@@ -741,6 +1042,7 @@
   </data>
   <data name="SpecName_AML" xml:space="preserve">
     <value>Additional Military Layers</value>
+    <comment>Name of the NATO data product AML. "Additional" means extra to the normal chart.</comment>
   </data>
   <data name="Aml_Chip" xml:space="preserve">
     <value>AML</value>
@@ -762,31 +1064,33 @@
     <value>Recognised, not drawn</value>
     <comment>The state of AML data SoundCharts reads but doesn't draw. Neutral, never a failure.</comment>
   </data>
-  <data name="Aml_NotAChart" xml:space="preserve">
-    <value>Additional Military Layers, not a chart</value>
-    <comment>First line wherever AML data is described</comment>
-  </data>
   <data name="Aml_ItemNote" xml:space="preserve">
     <value>Military overlay data, not a chart. SoundCharts shows where it is but doesn't draw it.</value>
     <comment>Note at the top of an AML item's details</comment>
   </data>
   <data name="Aml_Field_Product" xml:space="preserve">
     <value>Product</value>
+    <comment>Field name in a military layer's details: which product it is, e.g. "CLB".</comment>
   </data>
   <data name="Aml_Field_Version" xml:space="preserve">
     <value>Version</value>
+    <comment>Field name in a military layer's details: version of the product specification.</comment>
   </data>
   <data name="Aml_Field_IdoStatus" xml:space="preserve">
     <value>IDO status</value>
+    <comment>Field name in a military layer's details: the defence organisation it belongs to, such as NATO. IDO is International Defence Organisation; keep the abbreviation.</comment>
   </data>
   <data name="Aml_Field_OwnerAuthority" xml:space="preserve">
     <value>Owner authority</value>
+    <comment>Field name in a military layer's details: the authority that owns the data.</comment>
   </data>
   <data name="Aml_Field_Caveat" xml:space="preserve">
     <value>Caveat</value>
+    <comment>Field name in a military layer's details: a restriction on who may see the data.</comment>
   </data>
   <data name="Aml_Field_ScaleBand" xml:space="preserve">
     <value>Scale band</value>
+    <comment>Field name in a military layer's details: number of the range of scales it is made for.</comment>
   </data>
   <data name="Aml_ScaleBandFormat" xml:space="preserve">
     <value>Band {0}</value>
@@ -806,42 +1110,53 @@
   </data>
   <data name="Aml_NoDepthChecks" xml:space="preserve">
     <value>AML depths aren't used for depth answers or route checks.</value>
+    <comment>Safety: Note where military layers (AML) are switched on: when the app says how deep the water is or checks a route, it ignores their depths.</comment>
   </data>
   <data name="Library_Property_amlProductSpecification" xml:space="preserve">
     <value>AML product specification</value>
   </data>
   <data name="Library_Property_amlProduct" xml:space="preserve">
     <value>AML product</value>
+    <comment>Field name in a military layer's details: short code of the product, e.g. "CLB".</comment>
   </data>
   <data name="Library_Property_amlProductName" xml:space="preserve">
     <value>AML product name</value>
   </data>
   <data name="Library_Property_amlVersion" xml:space="preserve">
     <value>AML version</value>
+    <comment>Field name in a military layer's details: version of the product specification.</comment>
   </data>
   <data name="Library_Property_amlTitle" xml:space="preserve">
     <value>Title</value>
+    <comment>Field name in a military layer's details: the dataset's title.</comment>
   </data>
   <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
     <value>Protective marking</value>
+    <comment>Field name in a military layer's details: its security level, such as NATO UNCLASSIFIED.</comment>
   </data>
   <data name="Library_Property_amlMarkingSource" xml:space="preserve">
     <value>Marking from</value>
+    <comment>Field name in a military layer's details: which part of the file the protective marking was read from.</comment>
   </data>
   <data name="Library_Property_amlIdoStatus" xml:space="preserve">
     <value>IDO status</value>
+    <comment>Field name in a military layer's details: the defence organisation it belongs to, such as NATO. IDO is International Defence Organisation; keep the abbreviation.</comment>
   </data>
   <data name="Library_Property_amlOwnerAuthority" xml:space="preserve">
     <value>Owner authority</value>
+    <comment>Field name in a military layer's details: the authority that owns the data.</comment>
   </data>
   <data name="Library_Property_amlCaveat" xml:space="preserve">
     <value>Caveat</value>
+    <comment>Field name in a military layer's details: a restriction on who may see the data.</comment>
   </data>
   <data name="Library_Property_amlScaleBand" xml:space="preserve">
     <value>Scale band</value>
+    <comment>Field name in a military layer's details: number of the range of scales it is made for.</comment>
   </data>
   <data name="Library_Property_amlUpdate" xml:space="preserve">
     <value>AML update cell</value>
+    <comment>Field name in a military layer's details: whether the file only updates another one. "update" is a noun.</comment>
   </data>
   <data name="Aml_ItemNoteDrawn" xml:space="preserve">
     <value>Military overlay data, not a chart.</value>

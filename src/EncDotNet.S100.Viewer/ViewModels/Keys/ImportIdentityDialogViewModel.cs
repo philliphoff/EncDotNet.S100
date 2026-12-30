@@ -135,8 +135,7 @@ internal sealed class ImportIdentityDialogViewModel : ViewModelBase
         : WaitingSources.Count switch
         {
             0 => Strings.Keys_Import_NoSources,
-            1 => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Import_OneSourceFormat, _imported.DisplayName),
-            var n => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Import_SourcesFormat, n, _imported.DisplayName),
+            var n => Strings.Keys_Import_Sources.Format(n, _imported.DisplayName),
         };
 
     public bool CanPrimary => _step switch
@@ -319,7 +318,7 @@ internal sealed class ImportIdentityDialogViewModel : ViewModelBase
         fields.Add(identity.NotAfter <= now
             ? new(Strings.Keys_Field_Valid, range + " · " + Strings.Keys_Status_Ended, Tone: KeysTone.Destructive)
             : days <= KeysAndCertificatesViewModel.EndingSoonDays
-                ? new(Strings.Keys_Field_Valid, range + " · " + CertificateText.EndsIn(days).ToLower(CultureInfo.CurrentCulture), Tone: KeysTone.Warning)
+                ? new(Strings.Keys_Field_Valid, range + " · " + DisplayCase.LowerFirst(CertificateText.EndsIn(days)), Tone: KeysTone.Warning)
                 : new(Strings.Keys_Field_Valid, range));
         fields.Add(new(Strings.Keys_Field_Key, CertificateText.KeyDescription(identity.Certificate)));
         return fields;

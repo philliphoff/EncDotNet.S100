@@ -30,5 +30,5 @@ public static class NavigationPurposes
     /// <summary>The catalogue's purpose code as a name ("port" → "Port").</summary>
     /// <param name="value">The purpose code.</param>
     public static string Name(string value) =>
-        (value ?? throw new ArgumentNullException(nameof(value))).Length == 0 ? value : char.ToUpper(value[0], CultureInfo.CurrentCulture) + value[1..];
+        (value ?? throw new ArgumentNullException(nameof(value))).Length == 0 ? value : char.ToUpperInvariant(value[0]) + value[1..];
 }

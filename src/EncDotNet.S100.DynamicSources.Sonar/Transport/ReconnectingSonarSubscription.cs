@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.DynamicSources.Sonar.Transport;
@@ -106,7 +107,7 @@ public abstract class ReconnectingSonarSubscription(
 
                 logger.LogWarning("Sonar input {Input} failed: {Error} Retrying in {Delay}.", description, error, delay);
                 SetState(SonarConnectionState.Waiting, error);
-                await Task.Delay(delay, timeProvider, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(delay, timeProvider.GetRealTime(), cancellationToken).ConfigureAwait(false);
                 delay = delay * 2 < options.MaximumReconnectDelay ? delay * 2 : options.MaximumReconnectDelay;
             }
         }

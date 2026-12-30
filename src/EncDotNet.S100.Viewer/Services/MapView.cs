@@ -538,7 +538,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 watchEditor,
                 services.GetRequiredService<Watch.IWatchReports>(),
                 services.GetRequiredService<Watch.WatchAnchorDrawing>(),
-                services.GetRequiredService<TimeProvider>(),
+                services.GetOperationalTime(),
                 services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
                 UiThread.RunOrPost,
                 Host.RequestRedraw,
@@ -554,7 +554,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 sonar,
                 appearance,
                 services.GetRequiredService<IMarinerSettingsProvider>(),
-                services.GetRequiredService<TimeProvider>(),
+                services.GetOperationalTime(),
                 UiThread.RunOrPost,
                 Host.RequestRedraw);
         }

@@ -12,8 +12,18 @@ namespace EncDotNet.S100.Datasets.S101;
 /// note §6, hook H3).
 /// </summary>
 /// <remarks>
+/// <para>
 /// A name the catalogue defines is never changed, and information types keep
-/// their codes. Everything else passes through to the inner view.
+/// their codes.
+/// </para>
+/// <para>
+/// S-101 FC 2.1.0 also binds <c>orientationValue</c> directly on
+/// <c>TidalStreamFloodEbb</c>, <c>CurrentNonGravitational</c> and
+/// <c>tidalStreamValue</c>, where earlier editions nest it in
+/// <c>orientation</c>. Where a rule finds none, the nested one is read, so the
+/// 2.1.0 rules still draw an earlier cell's stream arrows.
+/// </para>
+/// <para>Everything else passes through to the inner view.</para>
 /// </remarks>
 internal sealed class S101LegacyFeatureNameView : IPortrayalDataView
 {
@@ -72,8 +82,14 @@ internal sealed class S101LegacyFeatureNameView : IPortrayalDataView
     public bool TryGetHandle(string externalId, out int handle) => _inner.TryGetHandle(externalId, out handle);
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> GetSimpleAttribute(int handle, string? attributePath, string attributeCode) =>
-        _inner.GetSimpleAttribute(handle, attributePath, attributeCode);
+    /// <remarks>Reads an <c>orientationValue</c> nested in <c>orientation</c> where there's none beside it.</remarks>
+    public IReadOnlyList<string> GetSimpleAttribute(int handle, string? attributePath, string attributeCode)
+    {
+        var values = _inner.GetSimpleAttribute(handle, attributePath, attributeCode);
+        return values.Count == 0 && attributeCode == "orientationValue"
+            ? _inner.GetSimpleAttribute(handle, string.IsNullOrEmpty(attributePath) ? "orientation:1" : attributePath + ";orientation:1", attributeCode)
+            : values;
+    }
 
     /// <inheritdoc/>
     public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor) => _inner.VisitAttributes(handle, visitor);

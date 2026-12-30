@@ -44,8 +44,15 @@ public static class DrawingInstructionSerializer
     /// and <see cref="TextInstruction.AreaPlacement"/>.
     /// v8: the base fields carry <see cref="DrawingInstruction.AlertReference"/>.
     /// v9: text instructions carry <see cref="TextInstruction.FontSlant"/>.
+    /// v10: same frame; v9 lists have offsets, rotations and alignments that
+    /// were dropped after the first instruction they applied to (sounding
+    /// digits drawn over each other), so they are rebuilt.
+    /// v11: same frame; v10 lists of S-101 cells leave out repeated names,
+    /// light sectors and seabed materials, count a topmark's colours as the
+    /// mark's, and ignore national names labelled <c>und</c>, so they are
+    /// rebuilt.
     /// </remarks>
-    public const int FormatVersion = 9;
+    public const int FormatVersion = 11;
 
     private const byte TagPoint = 1;
     private const byte TagLine = 2;

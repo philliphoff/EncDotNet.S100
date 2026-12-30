@@ -106,6 +106,9 @@ public sealed class PositionProviderTests
         Assert.True(capabilities.ProvidesAccuracy);
         Assert.False(capabilities.ProvidesSatellites);
         Assert.True(capabilities.SupportsOneShotQuery);
+
+        // It doesn't say.
+        Assert.Equal(PositionSourceKind.Live, capabilities.SourceKind);
     }
 
     [Theory]

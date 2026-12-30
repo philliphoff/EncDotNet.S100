@@ -86,6 +86,21 @@ A named volume takes the folder's owner from the image. If you mount a folder
 from your computer on `/cache` or `/state` instead, user ID 1654 must be able
 to write to it.
 
+## Draw Chinese, Japanese and Korean names
+
+The image has a font with Chinese, Japanese and Korean characters, Noto Sans
+CJK. To draw a chart's names in one of those languages, choose it with
+`--national-language`:
+
+```bash
+docker run --rm -p 8200:8200 -v path/to/charts:/data:ro ghcr.io/philliphoff/s100 tiles serve /data --national-language zho --host 0.0.0.0 --no-token
+```
+
+To use other fonts, mount a folder with their `.ttf`, `.otf` or `.ttc` files on
+`/usr/share/fonts`. It replaces the image's own font. If you keep tiles on
+`/cache`, use a new volume after you change fonts, because tiles already
+rendered keep the old ones.
+
 ## Run with Docker Compose
 
 This `compose.yaml` serves an exchange set, keeps its tiles, restarts the

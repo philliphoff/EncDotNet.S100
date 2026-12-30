@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:live="using:EncDotNet.S100.Viewer.Services.Liveness"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.NotLiveIndicatorView"
+             x:DataType="vm:NotLiveIndicatorViewModel"
+             IsVisible="{Binding IsVisible, FallbackValue=False}">
+    <!--
+      "Not happening now · Clock stopped · AIS simulated" on each map (#2236),
+      while the clock isn't the real time or a source in use isn't live. It
+      can't be dismissed; clicking it says why. "Display Not Real Time" (S-98
+      §12.7.2) is separate: that one is about the time the user chose to view.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Button#NotLiveButton">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisCautionBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+            <!-- The theme's button template keeps its content on one line; this
+                 one lets the text wrap on a narrow map. -->
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter x:Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          Padding="{TemplateBinding Padding}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- Solid, so the label reads the same over any chart and palette. -->
+        <Border Background="{DynamicResource CardBackgroundColor}" CornerRadius="6" />
+        <Button x:Name="NotLiveButton"
+                AutomationProperties.AutomationId="Map.NotLive"
+                AutomationProperties.Name="{Binding AccessibleName}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_NotLive}"
+                AutomationProperties.LiveSetting="Polite"
+                Height="NaN"
+                Cursor="Hand"
+                Padding="10,4"
+                CornerRadius="6"
+                BorderThickness="1"
+                ToolTip.Tip="{x:Static loc:Strings.Tooltip_NotLive}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                <ic:FluentIcon Icon="Warning"
+                               IconVariant="Regular"
+                               FontSize="14"
+                               VerticalAlignment="Center"
+                               Foreground="{Binding $parent[Button].Foreground}" />
+                <WrapPanel Grid.Column="1" ItemSpacing="8">
+                    <TextBlock Text="{x:Static loc:Strings.NotLive_Title}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="SummaryText"
+                               Text="{Binding Summary}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                </WrapPanel>
+            </Grid>
+            <Button.Flyout>
+                <Flyout Placement="Bottom" Opening="OnFlyoutOpening">
+                    <ItemsControl ItemsSource="{Binding Reasons}"
+                                  AutomationProperties.AutomationId="Map.NotLive.Reasons"
+                                  Margin="14,12"
+                                  MaxWidth="360">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="live:NotLiveReason">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+    </Panel>
+</UserControl>

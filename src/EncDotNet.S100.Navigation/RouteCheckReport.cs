@@ -117,7 +117,7 @@ public sealed class RouteCheckReport
         Settings = context.Settings;
         Schedule = context.Schedule;
         Track = context.Track;
-        Findings = RouteFinding.Sort(outcomes.SelectMany(o => o.Outcome.Findings).Concat(CurrentFindings.Build(context)));
+        Findings = RouteFinding.Sort(outcomes.SelectMany(o => o.Outcome.Findings).Concat(CurrentFindings.Build(context)).Concat(NotRead(context)));
         Counts = RouteFindingCounts.Of(Findings);
         Checks = outcomes.Select(o => new RouteCheckStatus(o.Check.Name, o.Outcome.State, o.Outcome.Reason, o.Outcome.Findings.Count)).ToArray();
         var byName = new Dictionary<string, RouteCheckOutcome>(StringComparer.Ordinal);
@@ -137,6 +137,18 @@ public sealed class RouteCheckReport
         Verdict = RouteCheckVerdict.From(Findings, Clearance);
         DatasetsUsed = Datasets(context.Sources);
     }
+
+    // Every check lacks what the host couldn't read, so it's said whichever of them ran.
+    private static IEnumerable<RouteFinding> NotRead(RouteCheckContext context) =>
+        context.Settings.UnreadDatasets is { Count: > 0 } unread
+            ?
+            [
+                context.Options.Formatter.Render(new RouteFinding(RouteFindingCodes.DatasetsNotRead.Value, RouteFindingCodes.DatasetsNotRead)
+                {
+                    Details = new UnreadDatasetsDetails { Datasets = unread },
+                }),
+            ]
+            : [];
 
     /// <summary>The plan that was checked.</summary>
     public PassagePlan Plan { get; }

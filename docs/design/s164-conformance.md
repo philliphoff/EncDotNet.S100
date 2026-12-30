@@ -56,7 +56,7 @@ they drift.
 
 | Part | Area | Tests | Passes | Fails | Supported | Partial | Gap | N/A |
 |---|---|---|---|---|---|---|---|---|
-| 2 | Catalogue and dataset loading and updating | 70 | 5 | 0 | 10 | 38 | 17 | 0 |
+| 2 | Catalogue and dataset loading and updating | 70 | 5 | 0 | 10 | 41 | 14 | 0 |
 | 3 | Chart display | 61 | 11 | 0 | 31 | 14 | 4 | 1 |
 | 4 | Chart related functions | 47 | 21 | 0 | 0 | 14 | 10 | 2 |
 | 5 | Navigational hazards | 6 | 3 | 0 | 0 | 0 | 3 | 0 |
@@ -65,7 +65,7 @@ they drift.
 | 8 | S-57 testing | 0 | — | — | — | — | — | — |
 | 8 | S-64 tests on the S-57 path (§7, Part 8) | 35 | 22 | 0 | 6 | 0 | 5 | 2 |
 | 9 | Dual fuel mode and SECOM | 17 | 0 | 0 | 2 | 9 | 6 | 0 |
-| | **Total** | **212** | **45** | **0** | **43** | **77** | **44** | **3** |
+| | **Total** | **212** | **45** | **0** | **43** | **80** | **41** | **3** |
 
 Part 8 has no tests of its own in 2.0.1. It points S-57 testing at the
 S-64 datasets, which slice 7 runs against the S-57 path (§6.6). Those rows
@@ -114,11 +114,11 @@ issue.
    Slice 6 confirmed this against the data (§6.3). Dangers are now judged
    against the safety contour, as the catalogue judges them, wherever they
    lie ([#1151](https://github.com/philliphoff/EncDotNet.S100/issues/1151)).
-3. **SoundCharts can't install permits.** ([#1128](https://github.com/philliphoff/EncDotNet.S100/issues/1128)) The library, `s100` and
-   SoundCharts decrypt Part 15 datasets. SoundCharts uses only the permit in the
-   exchange set, authenticated against the scheme administrators that are on in
-   Settings, and takes the hardware ID from an environment variable. It can't
-   install a separate permit, list permits or warn before one expires. It
+3. **SoundCharts doesn't warn before a permit expires.** ([#1128](https://github.com/philliphoff/EncDotNet.S100/issues/1128)) The library, `s100` and
+   SoundCharts decrypt Part 15 datasets. SoundCharts keeps system IDs and
+   permits in Settings, and authenticates every permit, installed or in the
+   exchange set, against the scheme administrators that are on. The permit list
+   shows what expires within 30 days, but nothing warns outside Settings. It
    verifies exchange sets against the same scheme administrators, shows the
    result as a badge and never refuses data over a signature. A correct
    signature from a signer it doesn't trust shows an amber badge, never the
@@ -528,15 +528,15 @@ S-57 records.
 | InvalidPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | The library rejects a malformed permit file; `s100` and SoundCharts leave its datasets out and say why. |
 | IncorrectPermitFormat | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | One bad entry fails the whole file. Library only. |
 | InvalidPermitChecksum | S-98: B-3 | — | Gap | `src/EncDotNet.S100.ExchangeSets/Protection/UserPermit.cs` | Only user permits have a CRC check. |
-| MissingPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library reports NotSigned; `s100` and SoundCharts refuse the permit. No lasting indication in SoundCharts. |
-| MultiplePermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | The library and `s100` use whichever matching permit allows the dataset. SoundCharts does too, but only within the exchange set's own permit file. |
-| InvalidPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library, `s100` and SoundCharts reject bad signatures. No lasting indication in SoundCharts. |
-| ExpiringPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/StoredPermit.cs` | Library reports a permit that expires within 30 days. Library only. |
+| MissingPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library reports NotSigned; `s100` and SoundCharts refuse the permit. SoundCharts keeps the reason in the exchange set's inspector. |
+| MultiplePermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitFile.cs` | The library, `s100` and SoundCharts use whichever matching permit allows the dataset. |
+| InvalidPermitSignature | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitSignatureVerifier.cs` | Library, `s100` and SoundCharts reject bad signatures. SoundCharts keeps the reason in the exchange set's inspector. |
+| ExpiringPermit | S-98: B-3 | — | Partial | `src/EncDotNet.S100.Viewer/Services/ExchangeSetService.ProtectedData.cs` | SoundCharts notifies once per permit and run when it opens a set with a permit that expires within 30 days. Not run with the S-164 data. |
 | InvalidPermitSignature | S-98: B-3 | — | Partial | `docs/protected-exchange-sets.md` | A wrong hardware ID only fails when the dataset is decrypted. |
-| ExpiredPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitKeyProvider.cs` | Datasets issued after expiry are refused, also in SoundCharts; no expiry warning. |
-| PermitInstallation | S-98: 15-7.4 | — | Gap | `src/EncDotNet.S100.Viewer/ViewModels/Keys/KeysAndCertificatesViewModel.cs` | No permit install UI; the System IDs tab is a placeholder. |
-| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library and `s100` merge permits from several data servers. SoundCharts reads only the exchange set's own permit. |
-| PermitManagement | S-98: 15-7.4 | — | Gap | — | No permit list or removal. |
+| ExpiredPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitKeyProvider.cs` | Datasets issued after expiry are refused, also in SoundCharts. SoundCharts says why in a notification and in the exchange set's inspector. |
+| PermitInstallation | S-98: 15-7.4 | — | Partial | `src/EncDotNet.S100.Viewer/Services/ProtectedData/InstalledPermitStore.cs` | Settings installs a permit after authenticating it. Not run with the S-164 data. |
+| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | The library, `s100` and SoundCharts merge permits from several data servers. Not run with the S-164 data. |
+| PermitManagement | S-98: 15-7.4 | — | Partial | `src/EncDotNet.S100.Viewer/Services/ProtectedData/InstalledPermitStore.cs` | Settings lists permits, shows what each opens and removes them. Not run with the S-164 data. |
 | InstallSACertificate | S-98: B-3 | — | Partial | `src/EncDotNet.S100.Viewer/ViewModels/Keys/AddAuthorityDialogViewModel.cs` | Authorities can be added but only SECOM uses them. |
 | MissingSACertificate | S-98: B-3 | — | Partial | `docs/protected-exchange-sets.md` | The library needs a trusted root for permits; the viewer doesn't for exchange sets. |
 | CertificateExpiry | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Library reports an expired certificate; the viewer shows a badge only. |
@@ -546,14 +546,14 @@ S-57 records.
 | AuthenticationDomainCoordinator | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Intermediate chains build in the library; the viewer doesn't anchor them to the SA. |
 | InvalidDatasetSignature | — | — | Partial | `src/EncDotNet.S100.Viewer/ViewModels/SignatureStatus.cs` | Shown as a badge; nothing is blocked. |
 | ContinuousAuthentication | — | — | Supported | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Each file gets its own result, over the decrypted content when that's what was signed. |
-| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Several signer certificates verify in the library; SoundCharts reads only the exchange set's own permit. |
+| MultipleDataServers | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Several signer certificates verify in the library, and SoundCharts merges installed permits. Not run with the S-164 data. |
 | MissingCertificate | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/ExchangeSetVerifier.cs` | Library flags it per file; the viewer doesn't block. |
-| ExpiredPermits | S-98: B-3 | — | Gap | — | No expiry warnings on import or display. |
-| ExpiringPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/StoredPermit.cs` | Library reports the expiry status; the apps don't show it. |
-| IncorrectCellKeys | S-63: 10.7.3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/DatasetDecryptionException.cs` | Library, `s100` and SoundCharts fail per dataset and continue. No lasting indication in SoundCharts. |
+| ExpiredPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.Viewer/ViewModels/Keys/ProtectedDataTabViewModel.cs` | The Add permit dialog and the permit list show expiry, and a closed dataset's reason stays in the inspector; no warning on display. |
+| ExpiringPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.Viewer/Services/ExchangeSetService.ProtectedData.cs` | SoundCharts' permit list and a notification on opening say so; `s100` doesn't. |
+| IncorrectCellKeys | S-63: 10.7.3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/DatasetDecryptionException.cs` | Library, `s100` and SoundCharts fail per dataset and continue. SoundCharts keeps the reason in the exchange set's inspector. |
 | DataIntegrity | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/Part15SignatureContentResolver.cs` | Library, `s100 validate` and SoundCharts verify decrypted content; SoundCharts shows a badge and blocks nothing. |
 | DataManagement | S-98: B-3 | — | Gap | — | No per-server key store. |
-| AdditionalPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | Library and `s100` merge permit files. SoundCharts reads only the exchange set's own permit. |
+| AdditionalPermits | S-98: B-3 | — | Partial | `src/EncDotNet.S100.ExchangeSets/Protection/PermitStore.cs` | The library, `s100` and SoundCharts merge permit files. Not run with the S-164 data. |
 | ProviderChange | S-98: B-3 | — | Gap | — | No provider handling. |
 | CancelledDatasets | — | — | Partial | `src/EncDotNet.S100.Collections/Model/CollectionItem.cs` | Cancelled status comes from feeds; edition-0 cancellations aren't handled at load. |
 | Reissues | — | — | Partial | `src/EncDotNet.S100.Datasets.Pipelines/S101ExchangeSetUpdatePlan.cs` | A re-issue loads; it doesn't replace an earlier install. |

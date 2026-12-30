@@ -199,13 +199,13 @@ public sealed class SchemeAdministratorsTabTests : IDisposable
     }
 
     [Fact]
-    public void The_tab_sits_between_trusted_authorities_and_system_IDs()
+    public void The_tab_sits_between_trusted_authorities_and_protected_data()
     {
         using var page = Page();
 
         page.SelectedTab = KeysTab.SchemeAdministrators;
 
         Assert.Equal(2, page.SelectedTabIndex);
-        Assert.Equal(KeysTab.SystemIds, (KeysTab)3);
+        Assert.Equal(KeysTab.ProtectedData, (KeysTab)3);
     }
 }

@@ -16,6 +16,14 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+        <!-- Something else, such as a recording, supplies the data. -->
+        <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12,8"
+                IsVisible="{Binding HasInputSetBanner}">
+            <TextBlock Text="{Binding InputSetBanner}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"
+                       AutomationProperties.AutomationId="SonarInputs.InputSet"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <WrapPanel Orientation="Horizontal">
             <Button Classes="Outline" Margin="0,0,6,6"
                     Content="{x:Static loc:Strings.SonarInputs_AddNetwork}"
@@ -43,7 +51,7 @@
                     AutomationProperties.AutomationId="SonarInputs.FindAddins"
                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_SonarInputs_FindAddins}" />
             <Button Classes="Outline" Margin="0,0,6,6"
-                    Content="{x:Static loc:Strings.Addins_OpenFolder}"
+                    Content="{x:Static loc:Strings.Addins_OpenFolder}" Padding="10,0"
                     Command="{Binding OpenFolderCommand}"
                     AutomationProperties.AutomationId="SonarInputs.OpenAddinsFolder"
                     ToolTip.Tip="{x:Static loc:Strings.Addins_OpenFolderTooltip}" />

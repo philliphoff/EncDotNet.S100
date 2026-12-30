@@ -33,7 +33,7 @@ public sealed record PositionConnectionStatus
     /// <summary>Whether the provider refused credentials so retrying will not succeed until configuration changes.</summary>
     public bool IsAuthenticationFailure { get; init; }
 
-    /// <summary>When the next retry will be attempted in <see cref="PositionConnectionState.WaitingToRetry"/>.</summary>
+    /// <summary>When the next retry will be attempted, in real time, in <see cref="PositionConnectionState.WaitingToRetry"/>.</summary>
     public DateTimeOffset? RetryAt { get; init; }
 
     /// <summary>Current restart attempt in <see cref="PositionConnectionState.Restarting"/> or final count in <see cref="PositionConnectionState.Stopped"/>.</summary>

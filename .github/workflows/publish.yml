@@ -160,6 +160,15 @@ jobs:
           ${{ steps.tides.outputs.dir && format('"-p:TideStationsSnapshotDirectory={0}"', steps.tides.outputs.dir) || '' }}
           --output src/EncDotNet.S100.Viewer/bin/Release/net10.0/${{ matrix.rid }}/publish/cli
 
+      - name: Check the third-party notices are included
+        # Several licences, such as the Inter font's, ask for their text to go
+        # with every copy. Every archive below is made from these two folders.
+        shell: bash
+        run: |
+          PUBLISH_DIR="src/EncDotNet.S100.Viewer/bin/Release/net10.0/${{ matrix.rid }}/publish"
+          test -f "$PUBLISH_DIR/THIRD-PARTY-NOTICES.md"
+          test -f "$PUBLISH_DIR/cli/THIRD-PARTY-NOTICES.md"
+
       - name: Disable NuGet source mapping for signing
         # azure/trusted-signing-action installs its tooling (the `sign` CLI,
         # Microsoft.Trusted.Signing.Client, SDK build tools) with
@@ -253,6 +262,16 @@ jobs:
           BUNDLE_VERSION="${VERSION%%[-+]*}"
           plutil -replace CFBundleShortVersionString -string "$BUNDLE_VERSION" "$APP/Contents/Info.plist"
           plutil -replace CFBundleVersion -string "$BUNDLE_VERSION" "$APP/Contents/Info.plist"
+          # Declare each language the UI is translated into, so macOS offers it
+          # for the app in System Settings and reports it as the app's language.
+          # The satellite assembly must be there, or the choice does nothing.
+          for f in src/EncDotNet.S100.Viewer/Resources/Strings.*.resx; do
+            [ -e "$f" ] || continue
+            LANGUAGE="$(basename "$f" .resx)"
+            LANGUAGE="${LANGUAGE#Strings.}"
+            test -f "$PUBLISH_DIR/$LANGUAGE/SoundCharts.resources.dll"
+            plutil -insert CFBundleLocalizations -string "$LANGUAGE" -append "$APP/Contents/Info.plist"
+          done
           # AppIcon.icns is referenced from Info.plist via CFBundleIconFile.
           cp src/EncDotNet.S100.Viewer/Branding/AppIcon.icns "$APP/Contents/Resources/"
           cp -a "$PUBLISH_DIR"/. "$APP/Contents/MacOS/"

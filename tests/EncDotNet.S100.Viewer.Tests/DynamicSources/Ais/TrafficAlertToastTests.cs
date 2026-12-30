@@ -233,6 +233,7 @@ public sealed class TrafficAlertToastTests : IDisposable
 
         Assert.Equal("Possible close approach: NORTHERN PETREL", Card.Title);
         Assert.Equal("Predicted 0.20 NM in 8 min, crossing from starboard. Own ship is simulated.", Card.Message);
+        Assert.True(Card.ShowsWholeMessage);
         Assert.Equal(["Mute…", "Show on chart", "Acknowledge"], Card.Actions.Select(a => a.Label));
 
         Click("Show on chart");

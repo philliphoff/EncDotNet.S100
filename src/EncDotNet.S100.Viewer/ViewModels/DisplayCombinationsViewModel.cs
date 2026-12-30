@@ -44,7 +44,7 @@ internal sealed class DisplayCombinationRowViewModel : ViewModelBase
         var notLoaded = Chips.Count(c => !c.IsLoaded);
         NotLoadedSummary = notLoaded == 0
             ? null
-            : string.Format(CultureInfo.CurrentCulture, Strings.DisplayCombination_NotLoadedCountFormat, notLoaded, Chips.Count);
+            : Strings.DisplayCombination_NotLoadedCount.Format(Chips.Count, notLoaded);
         ApplyCommand = apply;
         RenameCommand = rename;
         DeleteCommand = delete;

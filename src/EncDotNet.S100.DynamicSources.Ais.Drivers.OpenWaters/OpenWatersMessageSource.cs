@@ -73,6 +73,7 @@ public sealed class OpenWatersMessageSource : IAisMessageSource
     public AisSourceMetadata Metadata { get; } = new()
     {
         DisplayName = "Open Waters",
+        Kind = DynamicSourceKind.Live,
         Description = $"AIS targets streamed live from {Attribution}.",
     };
 

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
@@ -115,7 +116,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 try
                 {
                     await transport.ConnectWithTimeoutAsync(
-                        _options.Endpoint, NoHeaders, _options.ConnectTimeout, _timeProvider, cancellationToken).ConfigureAwait(false);
+                        _options.Endpoint, NoHeaders, _options.ConnectTimeout, _timeProvider.GetRealTime(), cancellationToken).ConfigureAwait(false);
 
                     // Sends the current filter, so a reconnect restores the areas and MMSIs.
                     await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
@@ -163,11 +164,11 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 Error = _serverError ?? error?.Message,
                 Failure = AisConnectionFailures.Classify(error),
                 IsAuthenticationFailure = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true,
-                RetryAt = _timeProvider.GetUtcNow() + backoff,
+                RetryAt = _timeProvider.GetRealTime().GetUtcNow() + backoff,
             });
             try
             {
-                await Task.Delay(backoff, _timeProvider, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(backoff, _timeProvider.GetRealTime(), cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { return; }
 
@@ -182,7 +183,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         lock (_stateLock) snapshot = _activeRequest;
 
         var frame = AisStreamIoJson.BuildSubscribeFrame(_options.ApiKey, snapshot);
-        using var timeoutCts = new CancellationTokenSource(_options.SubscribeDeadline, _timeProvider);
+        using var timeoutCts = new CancellationTokenSource(_options.SubscribeDeadline, _timeProvider.GetRealTime());
         using var deadlineCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
         await transport.SendTextAsync(frame, deadlineCts.Token).ConfigureAwait(false);
 
@@ -196,7 +197,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     {
         Task<string?>? receive = null;
         // Started before the first receive, so it covers the whole connection.
-        using var watchdog = _options.IdleTimeout is { } idleTimeout ? new ReceiveIdleWatchdog(idleTimeout, _timeProvider) : null;
+        using var watchdog = _options.IdleTimeout is { } idleTimeout ? new ReceiveIdleWatchdog(idleTimeout, _timeProvider.GetRealTime()) : null;
         try
         {
             while (!cancellationToken.IsCancellationRequested)

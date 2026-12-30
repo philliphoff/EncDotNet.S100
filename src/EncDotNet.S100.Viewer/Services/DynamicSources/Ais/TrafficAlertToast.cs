@@ -90,7 +90,7 @@ internal sealed class TrafficAlertToast : IDisposable
         {
             if (added.Length == 0)
                 return; // The user closed it.
-            _card = _notifications.Create(Title(current)).WithSeverity(NotificationSeverity.Warning).Persistent().Show();
+            _card = _notifications.Create(Title(current)).WithSeverity(NotificationSeverity.Warning).WithWholeMessage().Persistent().Show();
             _card.Dismissed += OnDismissed;
         }
 
@@ -213,25 +213,18 @@ internal sealed class TrafficAlertToast : IDisposable
 
     private static string Title(Item[] alerts) => alerts is [var only]
         ? only.Title(isSpoken: false)
-        : TrafficAlertText.Format(
-            alerts.All(a => a.Close is not null) ? Strings.TrafficAlert_SeveralTitleFormat
-            : alerts.All(a => a.Anchor is not null) ? Strings.AnchorAlert_SeveralTitleFormat
-            : alerts.All(a => a.Compliance is not null) ? Strings.ComplianceAlert_SeveralTitleFormat
-            : Strings.AnchorAlert_MixedTitleFormat,
-            alerts.Length);
+        : alerts.All(a => a.Close is not null) ? Strings.TrafficAlert_SeveralTitle.Format(alerts.Length)
+        : alerts.All(a => a.Anchor is not null) ? Strings.AnchorAlert_SeveralTitle.Format(alerts.Length)
+        : alerts.All(a => a.Compliance is not null) ? Strings.ComplianceAlert_SeveralTitle.Format(alerts.Length)
+        : Strings.AnchorAlert_MixedTitle.Format(alerts.Length);
 
     private string Announcement(Item[] added)
     {
         var now = _time.GetUtcNow();
         return WithSimulated(
             added is [var only] ? only.Announcement(now)
-                : added.All(a => a.Close is not null) && added[0].Close is { } soonest ? TrafficAlertText.Format(
-                    Strings.TrafficAlert_AnnounceSeveralFormat,
-                    added.Length,
-                    TrafficAlertText.SpokenName(soonest),
-                    TrafficAlertText.Distance(soonest),
-                    TrafficAlertText.Time(soonest, now))
-                : TrafficAlertText.Format(Strings.AnchorAlert_AnnounceSeveralFormat, added.Length, added[0].Announcement(now)),
+                : added.All(a => a.Close is not null) && added[0].Close is { } soonest ? Strings.TrafficAlert_AnnounceSeveral.Format(added.Length, TrafficAlertText.SpokenName(soonest), TrafficAlertText.Distance(soonest), TrafficAlertText.Time(soonest, now))
+                : Strings.AnchorAlert_AnnounceSeveral.Format(added.Length, added[0].Announcement(now)),
             added);
     }
 

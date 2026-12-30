@@ -477,7 +477,7 @@ public sealed class SonarTransportTests : IDisposable
     // ---- Helpers ------------------------------------------------------------
 
     private static PacketSonarSource FrameSource(ISonarPingTransport transport, TimeProvider? time = null) => new(
-        new SonarSourceMetadata { Id = "bow", DisplayName = "Bow", Kind = transport.IsLive ? SonarSourceKind.Live : SonarSourceKind.Replayed },
+        new SonarSourceMetadata { Id = "bow", DisplayName = "Bow", Kind = transport.IsLive ? DynamicSourceKind.Live : DynamicSourceKind.Replayed },
         transport,
         () => new SonarPingFrame(),
         time ?? TimeProvider.System);

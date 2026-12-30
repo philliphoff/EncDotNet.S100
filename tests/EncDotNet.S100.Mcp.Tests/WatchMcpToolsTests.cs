@@ -250,15 +250,15 @@ public class WatchMcpToolsTests
             Reports = [.. _reports],
         };
 
-        public Task<WatchArea?> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default) =>
-            Task.FromResult<WatchArea?>(null);
+        public Task<WatchAreaMade> WatchFeatureAsync(string? datasetId, string featureId, string? featureType, WatchLimitsPreset? limits, CancellationToken ct = default) =>
+            Task.FromResult(new WatchAreaMade(null));
 
-        public Task<WatchArea> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default)
+        public Task<WatchAreaMade> AddAreaAsync(string? name, IReadOnlyList<GeoPosition> ring, WatchLimitsPreset? limits, CancellationToken ct = default)
         {
             Areas.Clear();
             var area = new WatchArea("area-2", name ?? "Watch area 1", ring) { Limits = WatchLimits.FromPreset(limits ?? WatchLimitsPreset.Standard) };
             Areas.Add(area);
-            return Task.FromResult(area);
+            return Task.FromResult(new WatchAreaMade(area));
         }
 
         public Task<ReportItem?> AnswerReportAsync(string itemId, ReportAnswer answer, CancellationToken ct = default)

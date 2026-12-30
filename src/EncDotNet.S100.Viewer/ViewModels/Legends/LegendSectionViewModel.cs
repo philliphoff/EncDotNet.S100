@@ -76,12 +76,7 @@ internal sealed class LegendSectionViewModel : ViewModelBase
     public string HeaderTooltip => string.Format(CultureInfo.CurrentCulture, Strings.Legend_SectionTooltipFormat, Spec, Title, Detail);
 
     /// <summary>The expander's accessible name, "S-111 Surface currents, 9 entries" (D11).</summary>
-    public string AccessibleName => string.Format(
-        CultureInfo.CurrentCulture,
-        RowCount == 1 ? Strings.Legend_SectionNameOneFormat : Strings.Legend_SectionNameFormat,
-        Spec,
-        Title,
-        RowCount);
+    public string AccessibleName => Strings.Legend_SectionName.Format(RowCount, Spec, Title);
 
     /// <summary>The expander's automation id, <c>Legend.Section.{productId}</c> (D11).</summary>
     public string AutomationId => "Legend.Section." + Id;

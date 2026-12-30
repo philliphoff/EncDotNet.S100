@@ -193,7 +193,7 @@ public sealed class FleetVesselsPanelTests : IDisposable
             Name = "FLEET ONE",
         });
 
-        using var link = new VesselPortrayalLink(f.Traffic, new(), fleets: fleets);
+        using var link = new VesselPortrayalLink(f.Traffic, new(), f.Clock, fleets: fleets);
         using var layer = new DynamicSourceProcessor(
             new FakeDynamicFeatureSource("ais", new DynamicSourceMetadata { DisplayName = "AIS" }),
             VesselPortrayal.Ais,

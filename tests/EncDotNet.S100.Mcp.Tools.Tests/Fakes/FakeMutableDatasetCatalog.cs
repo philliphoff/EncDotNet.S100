@@ -29,6 +29,12 @@ internal sealed class FakeMutableDatasetCatalog : IMutableDatasetCatalog
     /// <summary>The problems the next load reports.</summary>
     public IReadOnlyList<string>? NextProblems { get; set; }
 
+    /// <summary>The deferred count the next load reports.</summary>
+    public int NextDeferred { get; set; }
+
+    /// <summary>Datasets open but not read yet; removed as the catalog's own are.</summary>
+    public List<RemovedDataset> DeferredDatasets { get; } = [];
+
     /// <summary>Number of <see cref="LoadAsync"/> calls observed.</summary>
     public int LoadCount { get; private set; }
 
@@ -52,26 +58,36 @@ internal sealed class FakeMutableDatasetCatalog : IMutableDatasetCatalog
                 Kind = DatasetCatalogChangeKind.Batch,
             });
         }
-        return Task.FromResult(new DatasetLoadOutcome(path, NextKind, added, NextTimedOut, NextProblems));
+        return Task.FromResult(new DatasetLoadOutcome(path, NextKind, added, NextTimedOut, NextProblems, NextDeferred));
     }
 
-    public bool Remove(DatasetId id)
+    public IReadOnlyList<RemovedDataset> Remove(DatasetId id)
     {
+        if (DeferredDatasets.Find(d => d.Id == id.Value) is { } deferred)
+        {
+            DeferredDatasets.Remove(deferred);
+            return [deferred];
+        }
+
         var index = _datasets.FindIndex(d => d.Id.Equals(id));
-        if (index < 0) return false;
+        if (index < 0) return [];
+        var removed = new RemovedDataset(id.Value, _datasets[index].Spec.Name);
         _datasets.RemoveAt(index);
         Changed?.Invoke(this, new DatasetCatalogChangedEventArgs
         {
             Kind = DatasetCatalogChangeKind.Removed,
             DatasetId = id,
         });
-        return true;
+        return [removed];
     }
 
-    public int RemoveAll()
+    public IReadOnlyList<RemovedDataset> RemoveAll()
     {
+        IReadOnlyList<RemovedDataset> removed =
+            [.. _datasets.Select(d => new RemovedDataset(d.Id.Value, d.Spec.Name)), .. DeferredDatasets];
         var count = _datasets.Count;
         _datasets.Clear();
+        DeferredDatasets.Clear();
         if (count > 0)
         {
             Changed?.Invoke(this, new DatasetCatalogChangedEventArgs
@@ -79,7 +95,7 @@ internal sealed class FakeMutableDatasetCatalog : IMutableDatasetCatalog
                 Kind = DatasetCatalogChangeKind.Batch,
             });
         }
-        return count;
+        return removed;
     }
 
     /// <summary>Builds a minimal <see cref="LoadedDataset"/> for staging.</summary>

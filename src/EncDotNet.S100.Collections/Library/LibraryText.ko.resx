@@ -1,0 +1,1067 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SpecName_S101" xml:space="preserve">
+    <value>전자해도</value>
+    <comment>machine cbd402b1</comment>
+  </data>
+  <data name="SpecName_S102" xml:space="preserve">
+    <value>해저지형</value>
+    <comment>machine 3b8d5ce1</comment>
+  </data>
+  <data name="SpecName_S104" xml:space="preserve">
+    <value>수상 항해용 수위 정보</value>
+    <comment>machine ffe313c5</comment>
+  </data>
+  <data name="SpecName_S111" xml:space="preserve">
+    <value>표층 해·조류</value>
+    <comment>machine 3d7c1867</comment>
+  </data>
+  <data name="SpecName_S122" xml:space="preserve">
+    <value>해양보호구역</value>
+    <comment>machine a23664a3</comment>
+  </data>
+  <data name="SpecName_S124" xml:space="preserve">
+    <value>항행경보</value>
+    <comment>machine 95bf4e60</comment>
+  </data>
+  <data name="SpecName_S125" xml:space="preserve">
+    <value>해상 항로표지</value>
+    <comment>machine 8c4120ba</comment>
+  </data>
+  <data name="SpecName_S127" xml:space="preserve">
+    <value>해양 자원 및 서비스</value>
+    <comment>machine 8e0a3b64</comment>
+  </data>
+  <data name="SpecName_S128" xml:space="preserve">
+    <value>항해용 제품 카탈로그</value>
+    <comment>machine 79753585</comment>
+  </data>
+  <data name="SpecName_S129" xml:space="preserve">
+    <value>선저여유수심 관리</value>
+    <comment>machine f1e1f085</comment>
+  </data>
+  <data name="SpecName_S131" xml:space="preserve">
+    <value>항만 기반시설</value>
+    <comment>machine ed0a07e5</comment>
+  </data>
+  <data name="SpecName_S201" xml:space="preserve">
+    <value>항로표지 정보</value>
+    <comment>machine e1f9d62b</comment>
+  </data>
+  <data name="SpecName_S401" xml:space="preserve">
+    <value>내륙수로 전자해도</value>
+    <comment>machine 7a5df943</comment>
+  </data>
+  <data name="SpecName_S411" xml:space="preserve">
+    <value>해빙 정보</value>
+    <comment>machine 84d514c4</comment>
+  </data>
+  <data name="SpecName_S412" xml:space="preserve">
+    <value>해양 기상 경보</value>
+    <comment>machine 10f04534</comment>
+  </data>
+  <data name="SpecName_S421" xml:space="preserve">
+    <value>항로 계획</value>
+    <comment>machine a9dcd466</comment>
+  </data>
+  <data name="Library_Field_Band" xml:space="preserve">
+    <value>사용 목적 밴드</value>
+    <comment>machine b3852c56</comment>
+  </data>
+  <data name="Library_Field_CompilationScale" xml:space="preserve">
+    <value>편집 축척</value>
+    <comment>machine 67a7b189</comment>
+  </data>
+  <data name="Library_Field_DisplayScales" xml:space="preserve">
+    <value>표시 축척</value>
+    <comment>machine c7530ea6</comment>
+  </data>
+  <data name="Library_Field_Download" xml:space="preserve">
+    <value>다운로드</value>
+    <comment>machine d6eafe82</comment>
+  </data>
+  <data name="Library_Field_Edition" xml:space="preserve">
+    <value>판</value>
+    <comment>machine f37695a2</comment>
+  </data>
+  <data name="Library_Field_Issued" xml:space="preserve">
+    <value>발행일</value>
+    <comment>machine 0221e487</comment>
+  </data>
+  <data name="Library_Field_Location" xml:space="preserve">
+    <value>저장 위치</value>
+    <comment>machine 15b61974</comment>
+  </data>
+  <data name="Library_Field_NorthEast" xml:space="preserve">
+    <value>북동단</value>
+    <comment>machine f97c4a48</comment>
+  </data>
+  <data name="Library_Field_Size" xml:space="preserve">
+    <value>크기</value>
+    <comment>machine 1af85190</comment>
+  </data>
+  <data name="Library_Field_SouthWest" xml:space="preserve">
+    <value>남서단</value>
+    <comment>machine 13bd56b6</comment>
+  </data>
+  <data name="Library_Field_Spec" xml:space="preserve">
+    <value>제품</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Field_Status" xml:space="preserve">
+    <value>상태</value>
+    <comment>machine 920e413c</comment>
+  </data>
+  <data name="Library_ItemStatus_Active" xml:space="preserve">
+    <value>유효</value>
+    <comment>machine 92340695</comment>
+  </data>
+  <data name="Library_ItemStatus_Superseded" xml:space="preserve">
+    <value>새 판으로 대체됨</value>
+    <comment>machine e5830d26</comment>
+  </data>
+  <data name="Library_ItemStatus_Cancelled" xml:space="preserve">
+    <value>취소됨</value>
+    <comment>machine d353a99e</comment>
+  </data>
+  <data name="Library_ItemStatus_Planned" xml:space="preserve">
+    <value>예정</value>
+    <comment>machine fb6f7c93</comment>
+  </data>
+  <data name="Library_Field_UpdateApplied" xml:space="preserve">
+    <value>업데이트 적용일</value>
+    <comment>machine 16cfd6c8</comment>
+  </data>
+  <data name="Library_Field_Updates" xml:space="preserve">
+    <value>업데이트 파일</value>
+    <comment>machine 05411797</comment>
+  </data>
+  <data name="Library_NoaaFeed" xml:space="preserve">
+    <value>NOAA ENC</value>
+    <comment>machine 693fcd62</comment>
+  </data>
+  <data name="Library_Status_Indexing" xml:space="preserve">
+    <value>색인 생성 중…</value>
+    <comment>machine 740c08d6</comment>
+  </data>
+  <data name="Library_Availability_Deferred" xml:space="preserve">
+    <value>이동 시 로드</value>
+    <comment>machine bcaaf395</comment>
+  </data>
+  <data name="Library_Availability_Loaded" xml:space="preserve">
+    <value>로드됨</value>
+    <comment>machine d01476df</comment>
+  </data>
+  <data name="Library_Availability_Outdated" xml:space="preserve">
+    <value>업데이트 있음</value>
+    <comment>machine ff8b555d</comment>
+  </data>
+  <data name="Library_UsaceFeed" xml:space="preserve">
+    <value>USACE 내륙수로 ENC</value>
+    <comment>machine 6cec6ec4</comment>
+  </data>
+  <data name="Library_Tag_EditionAvailableFormat" xml:space="preserve">
+    <value>{0}판 있음</value>
+    <comment>machine 45c6339a</comment>
+  </data>
+  <data name="Library_Tag_EditionUpdateAvailableFormat" xml:space="preserve">
+    <value>{0}판 업데이트 {1} 있음</value>
+    <comment>machine 7f232231</comment>
+  </data>
+  <data name="Library_Tag_Queued" xml:space="preserve">
+    <value>대기 중</value>
+    <comment>machine 661ff40a</comment>
+  </data>
+  <data name="Library_Tag_FailedRetry" xml:space="preserve">
+    <value>실패 · 재시도</value>
+    <comment>machine e9413fd0</comment>
+  </data>
+  <data name="Library_Tag_Package" xml:space="preserve">
+    <value>패키지</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Group_Product" xml:space="preserve">
+    <value>제품</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Group_Coverage" xml:space="preserve">
+    <value>제공 범위</value>
+    <comment>machine 523487a5</comment>
+  </data>
+  <data name="Library_Group_Source" xml:space="preserve">
+    <value>출처</value>
+    <comment>machine 0e570ca6</comment>
+  </data>
+  <data name="Library_Field_Collection" xml:space="preserve">
+    <value>컬렉션</value>
+    <comment>machine 7b790708</comment>
+  </data>
+  <data name="Library_Product_S57" xml:space="preserve">
+    <value>ENC 셀</value>
+    <comment>machine f86310de</comment>
+  </data>
+  <data name="Library_EditionUpdateLongFormat" xml:space="preserve">
+    <value>{0}판 · 업데이트 {1}</value>
+    <comment>machine 0e9105f0</comment>
+  </data>
+  <data name="Library_EditionLongFormat" xml:space="preserve">
+    <value>{0}판</value>
+    <comment>machine 5442e9a2</comment>
+  </data>
+  <data name="Library_Property_river" xml:space="preserve">
+    <value>강</value>
+    <comment>machine 07f18967</comment>
+  </data>
+  <data name="Library_Property_riverMiles" xml:space="preserve">
+    <value>하천 마일</value>
+    <comment>machine cecf31c7</comment>
+  </data>
+  <data name="Library_Property_states" xml:space="preserve">
+    <value>주</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_Property_coastGuardDistricts" xml:space="preserve">
+    <value>해안경비대 관할구</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_Property_regions" xml:space="preserve">
+    <value>지역</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_Property_producingAgency" xml:space="preserve">
+    <value>제작 기관</value>
+    <comment>machine 8f18b27a</comment>
+  </data>
+  <data name="Library_Property_intendedUsage" xml:space="preserve">
+    <value>사용 목적</value>
+    <comment>machine 0a634626</comment>
+  </data>
+  <data name="Library_Property_package" xml:space="preserve">
+    <value>패키지</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Property_packageTitle" xml:space="preserve">
+    <value>패키지 제목</value>
+    <comment>machine 062aa445</comment>
+  </data>
+  <data name="Library_Property_gridResolution" xml:space="preserve">
+    <value>격자 해상도(m)</value>
+    <comment>machine f241e512</comment>
+  </data>
+  <data name="Library_Property_encodingFormat" xml:space="preserve">
+    <value>인코딩 형식</value>
+    <comment>machine 604a3968</comment>
+  </data>
+  <data name="Library_Property_purpose" xml:space="preserve">
+    <value>발행 목적</value>
+    <comment>machine d4e8830a</comment>
+  </data>
+  <data name="Library_Property_timeStart" xml:space="preserve">
+    <value>유효 시작</value>
+    <comment>machine 9a56d91b</comment>
+  </data>
+  <data name="Library_Property_timeEnd" xml:space="preserve">
+    <value>유효 종료</value>
+    <comment>machine 70f9699f</comment>
+  </data>
+  <data name="Library_Property_classification" xml:space="preserve">
+    <value>보안 등급</value>
+    <comment>machine 72f04995</comment>
+  </data>
+  <data name="Library_Property_dataProtection" xml:space="preserve">
+    <value>데이터 보호</value>
+    <comment>machine b8c21e4a</comment>
+  </data>
+  <data name="Library_Property_distributionStatus" xml:space="preserve">
+    <value>배포 상태</value>
+    <comment>machine 7ca0adc3</comment>
+  </data>
+  <data name="Library_Property_serviceStatus" xml:space="preserve">
+    <value>서비스 상태</value>
+    <comment>machine cce5eda3</comment>
+  </data>
+  <data name="Library_StatusLine_FailedFormat" xml:space="preserve">
+    <value>실패 · {0}</value>
+    <comment>machine 406cd823</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_other" xml:space="preserve">
+    <value>문제 {0:N0}개</value>
+    <comment>machine 289303e3</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsCertificate" xml:space="preserve">
+    <value>인증서 필요</value>
+    <comment>machine b5760c41</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsSignedRequest" xml:space="preserve">
+    <value>서명된 요청 필요</value>
+    <comment>machine e9a4c37c</comment>
+  </data>
+  <data name="Library_StatusLine_SecomCertificateRefused" xml:space="preserve">
+    <value>인증서가 거부됨</value>
+    <comment>machine 343d50a6</comment>
+  </data>
+  <data name="Library_StatusLine_SecomServerUntrusted" xml:space="preserve">
+    <value>서버 인증서를 신뢰할 수 없음</value>
+    <comment>machine bd973d0f</comment>
+  </data>
+  <data name="Library_StatusLine_SecomStaleFormat" xml:space="preserve">
+    <value>{0} · 마지막 목록 표시 중</value>
+    <comment>machine 557a6c6b</comment>
+  </data>
+  <data name="Library_StatusLine_Session" xml:space="preserve">
+    <value>임시 · 유지하려면 고정</value>
+    <comment>machine aa32fb97</comment>
+  </data>
+  <data name="Library_StatusLine_ReachableFormat" xml:space="preserve">
+    <value>연결 가능 · {0}</value>
+    <comment>machine 2e4da6ae</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableFormat" xml:space="preserve">
+    <value>{0:t}부터 연결 불가 · 캐시된 색인, {1} 전</value>
+    <comment>machine 8526b426</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableNoCopyFormat" xml:space="preserve">
+    <value>연결 불가 · {0}</value>
+    <comment>machine 59d2276b</comment>
+  </data>
+  <data name="Library_StatusLine_AccessDenied" xml:space="preserve">
+    <value>액세스 거부됨 · 서버가 출력한 새 URL을 붙여넣으세요</value>
+    <comment>machine fb4e0258</comment>
+  </data>
+  <data name="Library_StatusLine_DownloadingFormat" xml:space="preserve">
+    <value>{1:N0}개 중 {0:N0}번째 다운로드 중 · {2} 남음</value>
+    <comment>machine 3cb1ca62</comment>
+  </data>
+  <data name="Library_AgeMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>machine 96d15cf8</comment>
+  </data>
+  <data name="Library_AgeHoursFormat" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>machine 477a1b5f</comment>
+  </data>
+  <data name="Library_AgeDays_other" xml:space="preserve">
+    <value>{0}일</value>
+    <comment>machine af78beb0</comment>
+  </data>
+  <data name="Library_Field_LastDownload" xml:space="preserve">
+    <value>마지막 다운로드</value>
+    <comment>machine fa5a02ca</comment>
+  </data>
+  <data name="Library_LastDownloadFailedFormat" xml:space="preserve">
+    <value>실패: {0}</value>
+    <comment>machine 03154105</comment>
+  </data>
+  <data name="Library_StatusLine_SyncedFormat" xml:space="preserve">
+    <value>{1:N0}개 중 {0:N0}개 동기화됨 · {2}</value>
+    <comment>machine 66b7b6ea</comment>
+  </data>
+  <data name="Library_StatusLine_SyncFailedFormat" xml:space="preserve">
+    <value>{1:N0}개 중 {0:N0}개 동기화됨 · {2:N0}개 실패</value>
+    <comment>machine 4c9dd03d</comment>
+  </data>
+  <data name="Library_StatusLine_SyncTooLargeFormat" xml:space="preserve">
+    <value>동기화 안 됨: {0} 필요, 다운로드 한도 초과 — 선택 항목을 줄이세요</value>
+    <comment>machine d43eb7f8</comment>
+  </data>
+  <data name="Library_StatusLine_PathNotFound" xml:space="preserve">
+    <value>경로를 찾을 수 없음</value>
+    <comment>machine cce25f6e</comment>
+  </data>
+  <data name="Library_Detail_Group" xml:space="preserve">
+    <value>그룹</value>
+    <comment>machine 34ca0e76</comment>
+  </data>
+  <data name="Library_GroupValueFormat" xml:space="preserve">
+    <value>{0}({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueFormat" xml:space="preserve">
+    <value>카탈로그 {0}</value>
+    <comment>machine 1d8d3678</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueOfflineFormat" xml:space="preserve">
+    <value>오프라인 · 카탈로그 캐시: {0}</value>
+    <comment>machine 66d8da31</comment>
+  </data>
+  <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
+    <value>항해용으로 사용할 수 없음</value>
+    <comment>machine bf5464c8</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_other" xml:space="preserve">
+    <value>업데이트 {0:N0}개</value>
+    <comment>machine 36f62e1d</comment>
+  </data>
+  <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
+    <value>로컬 데이터 없음</value>
+    <comment>machine 296fc70c</comment>
+  </data>
+  <data name="Library_StatusLine_SomeLocalFormat" xml:space="preserve">
+    <value>{1:N0}개 중 {0:N0}개 로컬</value>
+    <comment>machine dda4de23</comment>
+  </data>
+  <data name="Library_StatusLine_AllLocalFormat" xml:space="preserve">
+    <value>{0:N0}개 모두 로컬</value>
+    <comment>machine a31dc16e</comment>
+  </data>
+  <data name="Library_StatusLine_LocalFormat" xml:space="preserve">
+    <value>{0:N0}개 로컬</value>
+    <comment>machine ae0a9fdf</comment>
+  </data>
+  <data name="Library_Forecast_HoursFormat" xml:space="preserve">
+    <value>{0:N0} h</value>
+    <comment>machine 2c6f70da</comment>
+  </data>
+  <data name="Library_Forecast_DaysFormat" xml:space="preserve">
+    <value>{0:N0}일</value>
+    <comment>machine 9a9f225e</comment>
+  </data>
+  <data name="Library_Forecast_LeftFormat" xml:space="preserve">
+    <value>{0} 남음</value>
+    <comment>machine 7a07638d</comment>
+  </data>
+  <data name="Library_Forecast_EndedFormat" xml:space="preserve">
+    <value>{0} 전 종료됨</value>
+    <comment>machine 4bd61277</comment>
+  </data>
+  <data name="Library_Tag_NewRun" xml:space="preserve">
+    <value>새 예보 회차</value>
+    <comment>machine dcb34ce2</comment>
+  </data>
+  <data name="Library_Tag_Expired" xml:space="preserve">
+    <value>만료됨</value>
+    <comment>machine 424a2551</comment>
+  </data>
+  <data name="Library_Field_Run" xml:space="preserve">
+    <value>예보 회차</value>
+    <comment>machine 00d60e31</comment>
+  </data>
+  <data name="Library_Field_Valid" xml:space="preserve">
+    <value>유효 기간</value>
+    <comment>machine f5162206</comment>
+  </data>
+  <data name="Library_Field_NewerRun" xml:space="preserve">
+    <value>더 새로운 예보 회차</value>
+    <comment>machine 309ec78f</comment>
+  </data>
+  <data name="Library_NewerRunOnlineFormat" xml:space="preserve">
+    <value>{0} 온라인에 있음</value>
+    <comment>machine 71d40935</comment>
+  </data>
+  <data name="Library_NewerRunNoneFormat" xml:space="preserve">
+    <value>{0} 기준 없음</value>
+    <comment>machine 5412cc89</comment>
+  </data>
+  <data name="Library_Group_Forecast" xml:space="preserve">
+    <value>예보</value>
+    <comment>machine 75205de8</comment>
+  </data>
+  <data name="Library_StatusLine_ForecastOfflineFormat" xml:space="preserve">
+    <value>오프라인 · 캐시: {0}</value>
+    <comment>machine e74f832d</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
+    <value>디스크에 예보 회차 {0:N0}개</value>
+    <comment>machine 5a59c183</comment>
+  </data>
+  <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
+    <value>확인: {0}</value>
+    <comment>machine 2d5f61dd</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
+    <value>모델 {0:N0}개에 더 새로운 예보 회차 있음</value>
+    <comment>machine 1f268e5b</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
+    <value>예보 회차 {0:N0}개 만료됨</value>
+    <comment>machine a61208e5</comment>
+  </data>
+  <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
+    <value>새 예보 회차를 찾으려면 새로 고치세요</value>
+    <comment>machine 8da665d5</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
+    <value>예보 회차 {0:N0}개 중 {1:N0}개 로컬</value>
+    <comment>machine 8110ddf3</comment>
+  </data>
+  <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
+    <value>최신 예보 회차 {0}</value>
+    <comment>machine 4a9b301d</comment>
+  </data>
+  <data name="Library_FacetDetail_other" xml:space="preserve">
+    <value>데이터셋 {0:N0}개 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_AddTitle" xml:space="preserve">
+    <value>라이브러리에 추가</value>
+    <comment>machine b95ee050</comment>
+  </data>
+  <data name="Library_AddNoaaTitle" xml:space="preserve">
+    <value>NOAA ENC 피드 추가</value>
+    <comment>machine ad77d108</comment>
+  </data>
+  <data name="Library_AndMoreFormat" xml:space="preserve">
+    <value>{0} 외 {1}개</value>
+    <comment>machine 531d105a</comment>
+  </data>
+  <data name="Library_DistrictFormat" xml:space="preserve">
+    <value>제{0}관구</value>
+    <comment>machine 06b10230</comment>
+  </data>
+  <data name="Library_NoaaDistricts" xml:space="preserve">
+    <value>해안경비대 관구</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_NoaaRegions" xml:space="preserve">
+    <value>지역</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_other" xml:space="preserve">
+    <value>데이터셋 {0:N0}개 전체 · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_NoaaSelection_other" xml:space="preserve">
+    <value>데이터셋 {0:N0}개 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_NoaaStates" xml:space="preserve">
+    <value>주</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_RegionFormat" xml:space="preserve">
+    <value>지역 {0}</value>
+    <comment>machine e0f09718</comment>
+  </data>
+  <data name="Library_UsaceRivers" xml:space="preserve">
+    <value>강</value>
+    <comment>machine 2e996c75</comment>
+  </data>
+  <data name="Library_AddUsaceTitle" xml:space="preserve">
+    <value>USACE 내륙 ENC 피드 추가</value>
+    <comment>machine 9b361d63</comment>
+  </data>
+  <data name="Wizard_TickAtLeastOne" xml:space="preserve">
+    <value>항목을 하나 이상 선택하거나 '전체'를 선택하세요.</value>
+    <comment>machine 3f726c1a</comment>
+  </data>
+  <data name="Wizard_KeptPicks_other" xml:space="preserve">
+    <value>전체가 포함됩니다. 되돌리면 선택했던 항목 {0:N0}개가 그대로 유지됩니다</value>
+    <comment>machine 753c4cef</comment>
+  </data>
+  <data name="Wizard_EverythingCells_other" xml:space="preserve">
+    <value>셀 {0:N0}개 · {1}</value>
+    <comment>machine 9c1b74a2</comment>
+  </data>
+  <data name="Wizard_DatedFormat" xml:space="preserve">
+    <value>{0} · 카탈로그 날짜 {1}</value>
+    <comment>machine cbd4bbae</comment>
+  </data>
+  <data name="Manifest_DialogTitle" xml:space="preserve">
+    <value>컬렉션 매니페스트 추가</value>
+    <comment>machine 780b9b29</comment>
+  </data>
+  <data name="Manifest_ChooseGroupsTitle" xml:space="preserve">
+    <value>그룹 선택</value>
+    <comment>machine e6074939</comment>
+  </data>
+  <data name="Wizard_NothingDownloadsFormat" xml:space="preserve">
+    <value>{0} · 아직 다운로드되지 않음</value>
+    <comment>machine 046b7d82</comment>
+  </data>
+  <data name="Library_CommunityCharts" xml:space="preserve">
+    <value>패키지</value>
+    <comment>machine 40a20853</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
+    <value>패키지 {0:N0}개 전체 · 크기 알 수 없음</value>
+    <comment>machine 836116a8</comment>
+  </data>
+  <data name="Library_CommunitySelection_other" xml:space="preserve">
+    <value>패키지 {0:N0}개 · 크기 알 수 없음</value>
+    <comment>machine 686d5925</comment>
+  </data>
+  <data name="Library_PublishedFormat" xml:space="preserve">
+    <value>발행일 {0}</value>
+    <comment>machine 4d645c3d</comment>
+  </data>
+  <data name="Library_FeedProducts" xml:space="preserve">
+    <value>제품</value>
+    <comment>machine 4edc8bfa</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_other" xml:space="preserve">
+    <value>데이터셋 {0:N0}개 전체 · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_FeedSelection_other" xml:space="preserve">
+    <value>데이터셋 {0:N0}개 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_other" xml:space="preserve">
+    <value>데이터셋 {0:N0}개 · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
+    <value>다운로드 {0:N0}개 · 크기 알 수 없음</value>
+    <comment>machine caa28c48</comment>
+  </data>
+  <data name="Manifest_GroupsTitle" xml:space="preserve">
+    <value>그룹</value>
+    <comment>machine 39bbb719</comment>
+  </data>
+  <data name="Manifest_MorePathsFormat" xml:space="preserve">
+    <value>+{0}</value>
+    <comment>machine e6f36eec</comment>
+  </data>
+  <data name="Manifest_Everything_other" xml:space="preserve">
+    <value>그룹 {0}개 · 파일 변경 시 반영</value>
+    <comment>machine b16b867e</comment>
+  </data>
+  <data name="Manifest_SelectionOf_other" xml:space="preserve">
+    <value>그룹 {0}개 중 {1}개</value>
+    <comment>machine 3addf080</comment>
+  </data>
+  <data name="Manifest_SummaryEverything" xml:space="preserve">
+    <value>전체가 포함되며, 나중에 파일에 추가되는 그룹도 포함됩니다.</value>
+    <comment>machine 4cc04fac</comment>
+  </data>
+  <data name="Manifest_SummaryNothing" xml:space="preserve">
+    <value>선택한 항목이 없습니다. 그룹을 하나 이상 선택하세요.</value>
+    <comment>machine b40f020a</comment>
+  </data>
+  <data name="Manifest_SummaryMissing_other" xml:space="preserve">
+    <value>디스크에서 찾을 수 없음: {1}. 경로가 생기면 표시됩니다.</value>
+    <comment>machine 4d9eeb74</comment>
+  </data>
+  <data name="Manifest_Summary_other" xml:space="preserve">
+    <value>그룹 {0}개 · {1}</value>
+    <comment>machine 228cbd06</comment>
+  </data>
+  <data name="Manifest_ErrorLineFormat" xml:space="preserve">
+    <value>{0}행 · {1}</value>
+    <comment>machine 67e67b02</comment>
+  </data>
+  <data name="Manifest_TwoFormat" xml:space="preserve">
+    <value>{0} 및 {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Manifest_AndMoreFormat" xml:space="preserve">
+    <value>{0}, {1} 외 {2}개</value>
+    <comment>machine 256dccb9</comment>
+  </data>
+  <data name="Wizard_ResolutionAll" xml:space="preserve">
+    <value>모든 해상도</value>
+    <comment>machine e3ac586b</comment>
+  </data>
+  <data name="Wizard_JoinAndFormat" xml:space="preserve">
+    <value>{0} 및 {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Wizard_PurposeResolutionFormat" xml:space="preserve">
+    <value>{0} {1:0.##} m</value>
+    <comment>machine 3088b9b9</comment>
+  </data>
+  <data name="Wizard_Tiles_other" xml:space="preserve">
+    <value>타일 {0:N0}개</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="Wizard_TilesSize_other" xml:space="preserve">
+    <value>타일 {0:N0}개 · {1}</value>
+    <comment>machine f0c5e3aa</comment>
+  </data>
+  <data name="Wizard_TilesSizing_other" xml:space="preserve">
+    <value>타일 {0:N0}개 · 크기 확인 중…</value>
+    <comment>machine 44cc288c</comment>
+  </data>
+  <data name="Wizard_TilesOnline_other" xml:space="preserve">
+    <value>타일 {0:N0}개 · 온라인 {1}</value>
+    <comment>machine 38799748</comment>
+  </data>
+  <data name="Wizard_AreasTiles_other" xml:space="preserve">
+    <value>구역 {0:N0}개 · {1}</value>
+    <comment>machine 7f96eb65</comment>
+  </data>
+  <data name="Library_SecomSyncSizeFormat" xml:space="preserve">
+    <value>지금 {0} 다운로드</value>
+    <comment>machine f885539c</comment>
+  </data>
+  <data name="Library_SecomSyncTooLargeFormat" xml:space="preserve">
+    <value>{0} — 동기화하기에 너무 큽니다. 지도 화면 범위로 좁히세요</value>
+    <comment>machine 51c9b31b</comment>
+  </data>
+  <data name="Library_SecomSyncTruncated" xml:space="preserve">
+    <value>서비스가 제공하는 데이터가 너무 많아 모두 표시할 수 없습니다. 지도 화면 범위로 좁히세요</value>
+    <comment>machine e091055f</comment>
+  </data>
+  <data name="Library_SecomAreaNameFormat" xml:space="preserve">
+    <value>{0}(지도 영역)</value>
+    <comment>machine c2e0571a</comment>
+  </data>
+  <data name="Library_SecomMapArea" xml:space="preserve">
+    <value>지도 영역</value>
+    <comment>machine d673dfa1</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_other" xml:space="preserve">
+    <value>개체 {0:N0}개 · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_other" xml:space="preserve">
+    <value>전체 개체 {0:N0}개 · {1}</value>
+    <comment>machine f4831ea2</comment>
+  </data>
+  <data name="Library_SecomSelection_other" xml:space="preserve">
+    <value>개체 {0:N0}개 · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_other" xml:space="preserve">
+    <value>개체 {0:N0}개 중 처음 {1:N0}개 · {2} — 나머지를 보려면 영역을 좁히세요</value>
+    <comment>machine 28757722</comment>
+  </data>
+  <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
+    <value>모델</value>
+    <comment>machine d17d2d78</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTiles" xml:space="preserve">
+    <value>타일</value>
+    <comment>machine 4da22a36</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegional" xml:space="preserve">
+    <value>모델당 파일 1개</value>
+    <comment>machine 626a786a</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTilesHint" xml:space="preserve">
+    <value>타일은 S-102 격자를 사용하며 지도를 이동할 때 불러올 수 있습니다</value>
+    <comment>machine 8e99c8e1</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegionalHint" xml:space="preserve">
+    <value>파일 하나가 모델의 전체 수역을 포함합니다</value>
+    <comment>machine e518b073</comment>
+  </data>
+  <data name="Wizard_OverlapsFormat" xml:space="preserve">
+    <value>{0}와(과) 겹침</value>
+    <comment>machine 607d023d</comment>
+  </data>
+  <data name="Wizard_ModelUnavailableFormat" xml:space="preserve">
+    <value>{0} · 카탈로그 사용 불가</value>
+    <comment>machine 6f2a25cd</comment>
+  </data>
+  <data name="Wizard_CadenceDaily" xml:space="preserve">
+    <value>매일</value>
+    <comment>machine 6f31304c</comment>
+  </data>
+  <data name="Wizard_CadenceHoursFormat" xml:space="preserve">
+    <value>{0:N0}시간마다</value>
+    <comment>machine 5e7bbcf0</comment>
+  </data>
+  <data name="Wizard_OneFile" xml:space="preserve">
+    <value>파일 1개</value>
+    <comment>machine 5a62d4db</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
+    <value>모델 {0:N0}개 · 예보 회차당 {1}</value>
+    <comment>machine 0e42aa61</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
+    <value>모델 {0:N0}개 · 전체 모델 1회차분 {1}</value>
+    <comment>machine 9bc0f76a</comment>
+  </data>
+  <data name="Wizard_ForecastEndedFormat" xml:space="preserve">
+    <value>예보가 {0}에 종료되었으며, 더 새로운 예보 회차가 발표되지 않았습니다. 다운로드하면 NOAA가 새 예보 회차를 발표할 때까지 만료됨으로 표시되며, 새 회차는 새로 고침으로 찾을 수 있습니다.</value>
+    <comment>machine 15839cee</comment>
+  </data>
+  <data name="Library_SecomWaitingDetail" xml:space="preserve">
+    <value>서비스를 읽을 수 있게 되면 표시됩니다</value>
+    <comment>machine 83c41f50</comment>
+  </data>
+  <data name="Library_SecomWaitingSummary" xml:space="preserve">
+    <value>아직 데이터셋 없음 · 읽을 수 있게 되면 표시</value>
+    <comment>machine c9c98021</comment>
+  </data>
+  <data name="Library_SecomWaitingSyncHint" xml:space="preserve">
+    <value>읽을 수 있을 때까지 크기 알 수 없음</value>
+    <comment>machine 2b7938b0</comment>
+  </data>
+  <data name="Weather_LatestRunFormat" xml:space="preserve">
+    <value>최신 예보 회차 {0}</value>
+    <comment>machine 0f580a98</comment>
+  </data>
+  <data name="Weather_AreaFormat" xml:space="preserve">
+    <value>영역 {0}</value>
+    <comment>machine 699a245a</comment>
+  </data>
+  <data name="Weather_WholeGlobe" xml:space="preserve">
+    <value>전 세계</value>
+    <comment>machine fb2afe61</comment>
+  </data>
+  <data name="Weather_AllMarineZones" xml:space="preserve">
+    <value>모든 해상 구역</value>
+    <comment>machine 8cc80826</comment>
+  </data>
+  <data name="Weather_Zones_other" xml:space="preserve">
+    <value>화면 내 해상 구역 {0}개</value>
+    <comment>machine 436c905a</comment>
+  </data>
+  <data name="Weather_ParametersTitle" xml:space="preserve">
+    <value>예보 요소</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Weather_DatasetsTitle" xml:space="preserve">
+    <value>데이터셋</value>
+    <comment>machine e9faf7b7</comment>
+  </data>
+  <data name="Weather_DaysTitle" xml:space="preserve">
+    <value>예보 일수</value>
+    <comment>machine 0e4d802d</comment>
+  </data>
+  <data name="Weather_DayFormat" xml:space="preserve">
+    <value>{0}일 차</value>
+    <comment>machine 24e4ff69</comment>
+  </data>
+  <data name="Weather_DayHoursFormat" xml:space="preserve">
+    <value>{0}–{1} h</value>
+    <comment>machine f01116ad</comment>
+  </data>
+  <data name="Weather_Parameters_other" xml:space="preserve">
+    <value>예보 요소 {0}개</value>
+    <comment>machine 6e18eedb</comment>
+  </data>
+  <data name="Weather_Datasets_other" xml:space="preserve">
+    <value>데이터셋 {0}개</value>
+    <comment>machine f1957a10</comment>
+  </data>
+  <data name="Weather_Hours_other" xml:space="preserve">
+    <value>예보 시간 {0}개, 최대 +{1} h</value>
+    <comment>machine 2aaebfc5</comment>
+  </data>
+  <data name="Weather_AlertsInForce_other" xml:space="preserve">
+    <value>발효 중인 경보 {0}개</value>
+    <comment>machine 75b8f89d</comment>
+  </data>
+  <data name="Library_Property_licence" xml:space="preserve">
+    <value>라이선스</value>
+    <comment>machine f3ec8e88</comment>
+  </data>
+  <data name="Library_Property_attribution" xml:space="preserve">
+    <value>출처 표시</value>
+    <comment>machine a902dcce</comment>
+  </data>
+  <data name="Library_Property_parameters" xml:space="preserve">
+    <value>매개변수</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Library_Property_hours" xml:space="preserve">
+    <value>예보 시간</value>
+    <comment>machine 67917add</comment>
+  </data>
+  <data name="Library_Property_variables" xml:space="preserve">
+    <value>변수</value>
+    <comment>machine 02db55ba</comment>
+  </data>
+  <data name="Library_Property_zones" xml:space="preserve">
+    <value>해상 구역</value>
+    <comment>machine f61467ea</comment>
+  </data>
+  <data name="Library_Property_alerts" xml:space="preserve">
+    <value>발효 중인 경보</value>
+    <comment>machine 73504e55</comment>
+  </data>
+  <data name="Library_Tag_Pinned" xml:space="preserve">
+    <value>고정됨</value>
+    <comment>machine f20c8794</comment>
+  </data>
+  <data name="Library_Tag_Stale" xml:space="preserve">
+    <value>오래됨</value>
+    <comment>machine 40c9e59c</comment>
+  </data>
+  <data name="Weather_StormTitleFormat" xml:space="preserve">
+    <value>{0} ({1}), 통보문 {2}</value>
+    <comment>machine fa03aadc</comment>
+  </data>
+  <data name="Weather_NhcBasins" xml:space="preserve">
+    <value>대서양, 동태평양 및 중앙태평양</value>
+    <comment>machine b7296c86</comment>
+  </data>
+  <data name="Weather_NoActiveStorms" xml:space="preserve">
+    <value>활동 중인 폭풍 없음</value>
+    <comment>machine 193ab7c8</comment>
+  </data>
+  <data name="Weather_ActiveStorms_other" xml:space="preserve">
+    <value>{0}개 활동 중</value>
+    <comment>machine b1f5ab35</comment>
+  </data>
+  <data name="Weather_WpcDomain" xml:space="preserve">
+    <value>북아메리카 및 인접 해역</value>
+    <comment>machine efdf4320</comment>
+  </data>
+  <data name="Weather_BulletinsTitle" xml:space="preserve">
+    <value>기상 통보</value>
+    <comment>machine b56c2156</comment>
+  </data>
+  <data name="SpecName_AML" xml:space="preserve">
+    <value>추가 군사 레이어</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_Chip" xml:space="preserve">
+    <value>AML</value>
+    <comment>machine 55c849d9</comment>
+  </data>
+  <data name="Aml_Heading" xml:space="preserve">
+    <value>추가 군사 레이어</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_ProtectiveMarking" xml:space="preserve">
+    <value>보호 표시</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Aml_MarkingPill" xml:space="preserve">
+    <value>보호 표시</value>
+    <comment>machine 9ebd9ed7</comment>
+  </data>
+  <data name="Aml_State_RecognisedNotDrawn" xml:space="preserve">
+    <value>인식됨, 표시 안 함</value>
+    <comment>machine d79a0a20</comment>
+  </data>
+  <data name="Aml_ItemNote" xml:space="preserve">
+    <value>해도가 아닌 군사 오버레이 데이터입니다. SoundCharts는 위치만 보여 주고 내용은 그리지 않습니다.</value>
+    <comment>machine 81c07045</comment>
+  </data>
+  <data name="Aml_Field_Product" xml:space="preserve">
+    <value>제품</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Aml_Field_Version" xml:space="preserve">
+    <value>버전</value>
+    <comment>machine dd167905</comment>
+  </data>
+  <data name="Aml_Field_IdoStatus" xml:space="preserve">
+    <value>IDO 상태</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Aml_Field_OwnerAuthority" xml:space="preserve">
+    <value>소유 기관</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Aml_Field_Caveat" xml:space="preserve">
+    <value>열람 제한</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Aml_Field_ScaleBand" xml:space="preserve">
+    <value>축척 대역</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Aml_ScaleBandFormat" xml:space="preserve">
+    <value>대역 {0}</value>
+    <comment>machine e0e0ef7a</comment>
+  </data>
+  <data name="Aml_VersionFormat" xml:space="preserve">
+    <value>AML {0}</value>
+    <comment>machine e866a700</comment>
+  </data>
+  <data name="Aml_FromCellName" xml:space="preserve">
+    <value>셀 이름에서 확인한 정보</value>
+    <comment>machine 0bc7a289</comment>
+  </data>
+  <data name="Aml_MarkingFromCellNameFormat" xml:space="preserve">
+    <value>{0} (셀 이름 기준)</value>
+    <comment>machine 0a07637d</comment>
+  </data>
+  <data name="Aml_NoDepthChecks" xml:space="preserve">
+    <value>AML 수심은 수심 답변이나 항로 점검에 사용되지 않습니다.</value>
+    <comment>machine 7d6e6fc2</comment>
+  </data>
+  <data name="Library_Property_amlProductSpecification" xml:space="preserve">
+    <value>AML 제품 사양</value>
+    <comment>machine 60ea1664</comment>
+  </data>
+  <data name="Library_Property_amlProduct" xml:space="preserve">
+    <value>AML 제품</value>
+    <comment>machine 179d1911</comment>
+  </data>
+  <data name="Library_Property_amlProductName" xml:space="preserve">
+    <value>AML 제품 이름</value>
+    <comment>machine c27d5017</comment>
+  </data>
+  <data name="Library_Property_amlVersion" xml:space="preserve">
+    <value>AML 버전</value>
+    <comment>machine 23fe7bbd</comment>
+  </data>
+  <data name="Library_Property_amlTitle" xml:space="preserve">
+    <value>제목</value>
+    <comment>machine 7e8cd205</comment>
+  </data>
+  <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
+    <value>보안 등급 표시</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Library_Property_amlMarkingSource" xml:space="preserve">
+    <value>등급 표시 출처</value>
+    <comment>machine bf986d6d</comment>
+  </data>
+  <data name="Library_Property_amlIdoStatus" xml:space="preserve">
+    <value>IDO 상태</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Library_Property_amlOwnerAuthority" xml:space="preserve">
+    <value>소유 기관</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Library_Property_amlCaveat" xml:space="preserve">
+    <value>취급 제한</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Library_Property_amlScaleBand" xml:space="preserve">
+    <value>축척 범위</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Library_Property_amlUpdate" xml:space="preserve">
+    <value>AML 업데이트 셀</value>
+    <comment>machine e2a58927</comment>
+  </data>
+  <data name="Aml_ItemNoteDrawn" xml:space="preserve">
+    <value>군사 오버레이 데이터이며, 해도가 아닙니다.</value>
+    <comment>machine 3dbbfc0e</comment>
+  </data>
+  <data name="Aml_Field_Producer" xml:space="preserve">
+    <value>제작국</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Aml_FromName_MatchesFormat" xml:space="preserve">
+    <value>{0} · 헤더와 일치</value>
+    <comment>machine 007ac140</comment>
+  </data>
+  <data name="Aml_FromName_HeaderWinsFormat" xml:space="preserve">
+    <value>{0} · 헤더 값은 {1}이며, 헤더 값이 우선함</value>
+    <comment>machine a9354d6d</comment>
+  </data>
+  <data name="Aml_FromName_UsedFormat" xml:space="preserve">
+    <value>{0} · 셀에 등급 표시가 없어 이 값을 사용함</value>
+    <comment>machine 04b1b49f</comment>
+  </data>
+  <data name="Aml_Filter_AllProducts" xml:space="preserve">
+    <value>모든 제품</value>
+    <comment>machine 718622df</comment>
+  </data>
+  <data name="Aml_Filter_Clear" xml:space="preserve">
+    <value>모든 데이터 표시</value>
+    <comment>machine 66637898</comment>
+  </data>
+  <data name="Aml_Filter_ToolTip" xml:space="preserve">
+    <value>추가 군사 레이어 셀만 제품별로 표시</value>
+    <comment>machine 7d3d9822</comment>
+  </data>
+  <data name="Aml_Field_Cells" xml:space="preserve">
+    <value>셀</value>
+    <comment>machine 6e0aea05</comment>
+  </data>
+</root>

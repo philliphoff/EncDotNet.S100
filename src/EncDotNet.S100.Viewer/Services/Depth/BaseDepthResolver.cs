@@ -53,6 +53,10 @@ internal sealed class BaseDepthResolver
     /// area there, or <c>null</c> when the cell declares none. The route check
     /// reads the same areas. Omitted, S-101 depths carry no datum.
     /// </param>
+    /// <param name="soundingProduct">
+    /// The product of the dataset that supplied <paramref name="nearestSounding"/>,
+    /// such as <c>S-57</c>, or <c>null</c> for S-101.
+    /// </param>
     /// <returns>The chosen <see cref="BaseDepthResult"/>, or <c>null</c>.</returns>
     public BaseDepthResult? Resolve(
         S102DepthSample? bathymetry,
@@ -60,7 +64,8 @@ internal sealed class BaseDepthResolver
         S101SoundingSample? nearestSounding,
         string? bathymetryDatasetId = null,
         string? soundingDatasetId = null,
-        Func<string?, int?>? chartDatumAt = null)
+        Func<string?, int?>? chartDatumAt = null,
+        string? soundingProduct = null)
     {
         ArgumentNullException.ThrowIfNull(hits);
         int? ChartDatum(string? datasetId) => chartDatumAt?.Invoke(datasetId);
@@ -70,13 +75,13 @@ internal sealed class BaseDepthResolver
                 ? new ChartedDepth(bathy.DepthMeters, ChartedDepthKind.Bathymetry, bathy.UncertaintyMeters, bathy.VerticalDatumCode, bathymetryDatasetId)
                 : null,
             TryReadAreaMinimumDepth(hits, "DredgedArea") is { } dredged
-                ? new ChartedDepth(dredged.Depth, ChartedDepthKind.DredgedArea, VerticalDatum: ChartDatum(dredged.DatasetId), DatasetId: dredged.DatasetId)
+                ? new ChartedDepth(dredged.Depth, ChartedDepthKind.DredgedArea, VerticalDatum: ChartDatum(dredged.DatasetId), DatasetId: dredged.DatasetId) { Product = dredged.Product }
                 : null,
             TryReadAreaMinimumDepth(hits, "DepthArea") is { } area
-                ? new ChartedDepth(area.Depth, ChartedDepthKind.DepthArea, VerticalDatum: ChartDatum(area.DatasetId), DatasetId: area.DatasetId)
+                ? new ChartedDepth(area.Depth, ChartedDepthKind.DepthArea, VerticalDatum: ChartDatum(area.DatasetId), DatasetId: area.DatasetId) { Product = area.Product }
                 : null,
             nearestSounding is { } sounding
-                ? new ChartedDepth(sounding.DepthMeters, ChartedDepthKind.Sounding, VerticalDatum: ChartDatum(soundingDatasetId), DatasetId: soundingDatasetId, SoundingDistanceMeters: sounding.DistanceMeters)
+                ? new ChartedDepth(sounding.DepthMeters, ChartedDepthKind.Sounding, VerticalDatum: ChartDatum(soundingDatasetId), DatasetId: soundingDatasetId, SoundingDistanceMeters: sounding.DistanceMeters) { Product = soundingProduct }
                 : null);
 
         return chosen is null
@@ -93,7 +98,10 @@ internal sealed class BaseDepthResolver
                 chosen.UncertaintyMeters,
                 chosen.VerticalDatum,
                 chosen.SoundingDistanceMeters,
-                chosen.DatasetId);
+                chosen.DatasetId)
+            {
+                Product = chosen.Product,
+            };
     }
 
     /// <summary>
@@ -101,11 +109,12 @@ internal sealed class BaseDepthResolver
     /// given S-101 feature type together with the dataset it came from, or
     /// <c>null</c> when none is present.
     /// </summary>
-    private static (double Depth, string? DatasetId)? TryReadAreaMinimumDepth(
+    private static (double Depth, string? DatasetId, string? Product)? TryReadAreaMinimumDepth(
         IReadOnlyList<PickHit> hits, string featureType)
     {
         double? shoalest = null;
         string? datasetId = null;
+        string? product = null;
         foreach (var hit in hits)
         {
             if (!string.Equals(hit.FeatureType, featureType, StringComparison.Ordinal))
@@ -118,10 +127,11 @@ internal sealed class BaseDepthResolver
             {
                 shoalest = value;
                 datasetId = hit.DatasetFileName;
+                product = hit.ProductSpec;
             }
         }
 
-        return shoalest is { } result ? (result, datasetId) : null;
+        return shoalest is { } result ? (result, datasetId, product) : null;
     }
 
     /// <summary>

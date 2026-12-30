@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Avalonia.Media;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
@@ -232,10 +231,10 @@ internal sealed partial class ChartReferenceRowViewModel : ChartReferenceListIte
     private static string SentenceCase(string text)
     {
         if (!text.Any(char.IsLower))
-            text = text.ToLower(CultureInfo.CurrentCulture);
+            text = text.ToLowerInvariant();
         return Capitalise(text);
     }
 
     private static string Capitalise(string text) =>
-        text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 }

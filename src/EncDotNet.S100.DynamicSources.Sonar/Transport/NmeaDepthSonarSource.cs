@@ -37,7 +37,7 @@ public sealed class NmeaDepthSonarSource : ISonarSource
     {
         ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        Metadata = new SonarSourceMetadata { Id = id, DisplayName = displayName, Kind = SonarSourceKind.Live };
+        Metadata = new SonarSourceMetadata { Id = id, DisplayName = displayName, Kind = DynamicSourceKind.Live };
         _lines = lines;
         _time = timeProvider;
         _options = options ?? new SonarReconnectOptions();

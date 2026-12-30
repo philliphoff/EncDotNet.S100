@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Sources;
 
@@ -18,13 +19,15 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     /// <summary>Creates the row.</summary>
     /// <param name="input">The input.</param>
-    /// <param name="now">The current time.</param>
+    /// <param name="now">The operational time.</param>
+    /// <param name="realNow">The real time, which reconnecting follows.</param>
     /// <param name="timeFormat">How times are shown.</param>
     /// <param name="setOn">Switches an input on or off by id.</param>
     /// <param name="review">Opens the add-in review dialog when toggling an unapproved add-in on.</param>
     public AisInputItemViewModel(
         AisInput input,
         DateTimeOffset now,
+        DateTimeOffset realNow,
         TimeFormat timeFormat,
         Action<string, bool> setOn,
         Action<AisInput>? review = null)
@@ -34,7 +37,7 @@ internal sealed class AisInputItemViewModel : ViewModelBase
         _input = input;
         _setOn = setOn;
         _review = review;
-        _stateText = AisInputText.State(input, now);
+        _stateText = AisInputText.State(input, now, realNow);
         _lastMessage = LastMessageText(input, now, timeFormat);
     }
 
@@ -47,8 +50,24 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     /// <summary>The input's name.</summary>
     public string Name => _input.Name;
 
-    /// <summary>Its name and state, for a screen reader; it changes only with the state.</summary>
-    public string AccessibleName => Format(Strings.AisInputs_RowNameFormat, Name, AisInputText.Name(_input.State));
+    /// <summary>Its name and state, and whether it isn't live, for a screen reader; it changes only with them.</summary>
+    public string AccessibleName
+    {
+        get
+        {
+            var name = Format(Strings.AisInputs_RowNameFormat, Name, AisInputText.Name(_input.State));
+            return InputKindText.Badge(_input.Status.Kind) is { } badge ? Format(Strings.AisInputs_RowNameFormat, name, badge) : name;
+        }
+    }
+
+    /// <summary>That its traffic is made up or recorded, in a word, or <see langword="null"/> when it's live.</summary>
+    public string? NotLiveBadge => InputKindText.Badge(_input.Status.Kind);
+
+    /// <summary>What <see cref="NotLiveBadge"/> means.</summary>
+    public string? NotLiveText => InputKindText.AisDescription(_input.Status.Kind);
+
+    /// <summary>Whether its traffic isn't live.</summary>
+    public bool IsNotLive => NotLiveBadge is not null;
 
     /// <summary>What its switch is called.</summary>
     public string SwitchName => Format(Strings.AisInputs_SwitchFormat, Name);
@@ -202,14 +221,15 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     /// <summary>Shows the input as it is now.</summary>
     /// <param name="input">The input.</param>
-    /// <param name="now">The current time.</param>
+    /// <param name="now">The operational time.</param>
+    /// <param name="realNow">The real time, which reconnecting follows.</param>
     /// <param name="timeFormat">How times are shown.</param>
-    public void Update(AisInput input, DateTimeOffset now, TimeFormat timeFormat)
+    public void Update(AisInput input, DateTimeOffset now, DateTimeOffset realNow, TimeFormat timeFormat)
     {
         ArgumentNullException.ThrowIfNull(input);
         var changed = !Equals(input, _input);
         _input = input;
-        StateText = AisInputText.State(input, now);
+        StateText = AisInputText.State(input, now, realNow);
         LastMessage = LastMessageText(input, now, timeFormat);
         if (changed)
         {

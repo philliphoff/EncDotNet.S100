@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Tide predictions in SoundCharts (#1453): the station overlay, its legend,
@@ -74,7 +76,7 @@ internal static partial class Strings
     public static string Tides_List_Format => Get(nameof(Tides_List_Format));
     public static string Tides_List_None => Get(nameof(Tides_List_None));
     public static string Tides_List_Downloading => Get(nameof(Tides_List_Downloading));
-    public static string Tides_List_DownloadingProgressFormat => Get(nameof(Tides_List_DownloadingProgressFormat));
+    public static PluralText Tides_List_DownloadingProgress => Plural(nameof(Tides_List_DownloadingProgress));
     public static string Tides_List_DateUnknown => Get(nameof(Tides_List_DateUnknown));
     public static string Tides_List_FailedFormat => Get(nameof(Tides_List_FailedFormat));
     public static string Tides_List_Stale => Get(nameof(Tides_List_Stale));
@@ -97,7 +99,7 @@ internal static partial class Strings
     public static string Status_DepthBasis_PartlyPredictedFormat => Get(nameof(Status_DepthBasis_PartlyPredictedFormat));
     public static string Status_DepthBasis_PartlyPredictedFormat_Short => Get(nameof(Status_DepthBasis_PartlyPredictedFormat_Short));
     public static string Status_DepthBasis_PartlyPredictedPartialFormat => Get(nameof(Status_DepthBasis_PartlyPredictedPartialFormat));
-    public static string Status_DepthBasisPopup_PredictedRowFormat => Get(nameof(Status_DepthBasisPopup_PredictedRowFormat));
+    public static PluralText Status_DepthBasisPopup_PredictedRow => Plural(nameof(Status_DepthBasisPopup_PredictedRow));
     public static string Status_DepthBasisPopup_PredictedMoreFormat => Get(nameof(Status_DepthBasisPopup_PredictedMoreFormat));
     public static string Status_DepthBasisPopup_PredictionsOrder => Get(nameof(Status_DepthBasisPopup_PredictionsOrder));
     public static string Status_DepthBasisPopup_PredictionsLeaveOut => Get(nameof(Status_DepthBasisPopup_PredictionsLeaveOut));
@@ -105,7 +107,6 @@ internal static partial class Strings
     public static string Status_DepthBasisPopup_OfferBody => Get(nameof(Status_DepthBasisPopup_OfferBody));
     public static string Status_DepthBasisPopup_StaleFormat => Get(nameof(Status_DepthBasisPopup_StaleFormat));
     public static string Status_DepthBasisPopup_Refresh => Get(nameof(Status_DepthBasisPopup_Refresh));
-    public static string Status_DepthBasisPopup_TidePredictionsLink => Get(nameof(Status_DepthBasisPopup_TidePredictionsLink));
     public static string Tides_CurrentsLayer => Get(nameof(Tides_CurrentsLayer));
     public static string Tides_CurrentsLayer_Description => Get(nameof(Tides_CurrentsLayer_Description));
     public static string Tides_Currents_LegendSpec => Get(nameof(Tides_Currents_LegendSpec));

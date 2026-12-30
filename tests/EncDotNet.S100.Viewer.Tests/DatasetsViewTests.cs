@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Viewer.Services.ProtectedData;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
@@ -164,6 +165,36 @@ public sealed class DatasetsViewTests
         Assert.False(toggle.IsChecked);
         Assert.False(host.IsShown("Datasets.Sources"));
         Assert.True(host.IsShown("Datasets.List"));
+    }
+
+    [AvaloniaFact]
+    public void The_exchange_set_inspector_says_which_protected_datasets_stay_closed()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var opened = 0;
+        datasets.AttachProtectedData(() => opened++);
+        var source = new EmptyAssetSource();
+        var header = datasets.RegisterExchangeSetHeader(source, "/data/ENC-2026-52", "ACME", "2026-10-01", 5, _ => { });
+        datasets.AddFromExchangeSet(source, "101AAA.000", "S-101");
+        datasets.SelectedSourceNode = header;
+
+        using var host = Show(datasets);
+        Assert.True(host.IsShown("Datasets.ExchangeSetInspector"));
+        Assert.False(host.IsShown("Datasets.ExchangeSetInspector.Protection"));
+
+        header.Protection = ProtectionSummary.Of(2, [ProtectedDataProblem.PermitMissing, ProtectedDataProblem.PermitUntrusted, ProtectedDataProblem.PermitUntrusted]);
+        host.Settle();
+
+        Assert.Equal("2 of 5 protected datasets open", host.Find<TextBlock>("Datasets.ExchangeSetInspector.Protection").Text);
+        Assert.Equal(
+            ["2 closed: permit's issuer isn't trusted", "1 closed: no permit"],
+            host.Find<ItemsControl>("Datasets.ExchangeSetInspector.Closed").GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        host.Click(host.Find<Button>("Datasets.ExchangeSetInspector.ProtectedData"));
+        Assert.Equal(1, opened);
+
+        header.Protection = ProtectionSummary.Of(5, []);
+        host.Settle();
+        Assert.False(host.IsShown("Datasets.ExchangeSetInspector.ProtectedData"));
     }
 
     [AvaloniaFact]

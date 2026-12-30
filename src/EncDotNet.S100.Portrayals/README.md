@@ -191,7 +191,8 @@ catalogue does:
   (`VesselPastTracks`, plus `ExtraTrackFeatureIds` to keep trails on for
   additional targets such as fleet members in `SelectedAndAlerts` mode),
   optional background-traffic dimming (`Emphasize`, dimming non-matching
-  non-alert targets and suppressing their non-alert labels), the alert texts
+  non-alert targets and suppressing their non-alert labels), the clock a silent
+  vessel's age is taken at (`Time`), the alert texts
   (`VesselAlertText`) and the marked
   vessels (`Marks`, a `VesselMarkProvider` that returns a `VesselMark`: one
   of the `VesselMarkColour` values, none of which is the alert red or amber,

@@ -169,7 +169,9 @@ this library can't make the swap for you. See
 
 Without `fontconfig`, the host may have no usable system font. The package
 embeds an Open Sans face (Apache-2.0) and uses it for labels in that case; see
-[Embedded render fonts](Assets/Fonts/README.md).
+[Embedded render fonts](Assets/Fonts/README.md). Open Sans has no Chinese,
+Japanese or Korean characters: install a font that has them, such as
+`fonts-noto-cjk`, or their labels are drawn as boxes.
 
 ## Stability and versioning
 
@@ -218,5 +220,12 @@ as the Mapsui tiled renderer does for its symbol overlay.
   caller that rotates the canvas can widen it to the rotated viewport's
   bounding box.
 - **Missing glyphs.** `DrawText` falls back per run of text: characters the
-  primary typeface lacks are drawn with a face from
-  `SKFontManager.MatchCharacter` instead of `.notdef` boxes.
+  primary typeface lacks are drawn with a face from `FontFallback.Match` instead
+  of `.notdef` boxes, and labels are measured with the faces that draw them.
+  For Chinese, Japanese and Korean, `FontFallback` tries the platform's own fonts
+  for the language first, so that macOS doesn't draw kanji and kana in different
+  fonts. Then it asks `SKFontManager.MatchCharacter`. The `NoDependencies`
+  native library always answers that with nothing, so there it searches the
+  families installed under `/usr/share/fonts`, preferring the Han forms that
+  suit the text (`HanStyle`). `FallbackText` measures and draws other single
+  lines of text this way.

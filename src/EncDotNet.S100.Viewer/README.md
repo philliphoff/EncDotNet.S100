@@ -77,6 +77,7 @@ instead of `libicu74`, such as `libicu72` or `libicu70`.
 |---|---|---|
 | Globalization | `libicu` | .NET needs ICU at startup. Without it, the app stops with `Couldn't find a valid ICU package`. |
 | Fonts | `fontconfig` and a font package, such as `fonts-dejavu-core` | Text and labels. Skia loads without fontconfig, but with no fonts installed, labels are blank. |
+| Chinese, Japanese and Korean text | `fonts-noto-cjk` | Optional. Without a font that has them, these characters are drawn as empty boxes. Skia looks in `/usr/share/fonts` only. |
 | Windowing (X11) | `libx11-6 libice6 libsm6 libxext6 libxrender1 libxi6 libxcursor1 libxrandr2` | Avalonia creates its window through X11. |
 | GPU / GL | `libgl1 libegl1` | OpenGL and EGL acceleration. SoundCharts falls back to software rendering if they don't work, but the loader still resolves them. |
 
@@ -158,27 +159,58 @@ way to read their extent, so the map frames them when they load.
 ### Protected exchange sets
 
 A protected exchange set's datasets are encrypted under S-100 Part 15. To open
-one, SoundCharts needs:
+one, SoundCharts needs a system ID and a permit made for that system. Set up both
+in **Settings** > **Keys & certificates** > **Protected data**.
 
-- **The permit**, `PERMIT.XML` and `PERMIT.SIGN`, beside the exchange set's
-  `CATALOG.XML`. SoundCharts can't install a permit that comes separately.
-- **A trusted signer.** The permit must be signed under a scheme administrator
-  that's on in **Settings** > **Keys & certificates** > **Scheme
-  administrators**. The IHO's is on by default.
-- **Your system's hardware ID**, 32 hexadecimal characters, in the
-  `S100_HARDWARE_ID` environment variable. Settings has no field for it yet.
+**To add your system:**
 
-Keep the hardware ID in a file that only you can read, and start SoundCharts
-from a terminal so that the ID doesn't end up in your command history:
+1. Select **Add system…**.
+2. Enter the system's **Hardware ID**, 32 hexadecimal digits. If you have its
+   **User permit** too, enter it, so that SoundCharts can tell which permits are
+   for this system. If you have only the user permit and the manufacturer's key,
+   select **User permit and manufacturer key** instead.
+3. Enter a name, then select **Add system**.
+
+SoundCharts can't create a system ID: chart suppliers accept only IDs from
+manufacturers registered with the scheme administrator. It keeps the hardware ID
+in Windows Credential Manager, the macOS Keychain or the Linux Secret Service, and
+doesn't show it again. It doesn't keep the manufacturer key.
+
+**To add a permit:**
+
+1. Keep the supplier's `PERMIT.XML` and `PERMIT.SIGN` in the same folder.
+2. Select **Add permit…** and choose either file, or drop one on the map.
+3. Check who issued the permit and what it opens, then select **Add permit**.
+
+You don't need to add a permit that's beside an exchange set's `CATALOG.XML`.
+SoundCharts uses it for that exchange set.
+
+A permit works only when its signature is intact and it's signed under a scheme
+administrator that's on in the **Scheme administrators** tab. The IHO's is on by
+default. An expired permit still opens the datasets issued before it expired.
+
+Then open the exchange set as usual, from the **File** menu or the **Library**.
+A dataset that can't be opened, for example because its permit is for another
+edition, is left out. A notification says why and, when you can fix it, has a
+button that takes you there, such as **Add permit…**. The rest of the exchange
+set opens. To see later what's closed and why, select the exchange set in the
+**Datasets** panel and read **Protection**.
+
+After you add a system or a permit, or turn on a scheme administrator, a
+notification offers **Open again** for each exchange set with closed datasets
+that may open now. SoundCharts doesn't open them until you select it.
+
+When you open an exchange set with a permit that expires within 30 days, a
+notification says so, once for each permit until you restart SoundCharts.
+
+On a computer without a secret store, such as a Linux machine without a Secret
+Service, set the hardware ID for one run in the `S100_HARDWARE_ID` environment
+variable. Keep the ID in a file that only you can read, so that it doesn't end up
+in your command history:
 
 ```bash
 S100_HARDWARE_ID="$(cat hardware-id.txt)" dotnet run --project src/EncDotNet.S100.Viewer
 ```
-
-Then open the exchange set as usual, from the **File** menu or the **Library**.
-A dataset that can't be opened, for example because its permit is for another
-edition, is left out, and a notification says why. The rest of the exchange set
-opens. After you turn on a scheme administrator, open the exchange set again.
 
 SoundCharts decrypts datasets in memory. It doesn't write them, or drawings made
 from them, to its disk caches, so they take as long to draw each time you open
@@ -202,6 +234,9 @@ every cell when you open it:
   usage band.
 - Cells that leave the view are unloaded, least recently used first, once a
   memory budget is reached.
+- **Check route** also reads the cells along the route, wherever the map is, so
+  its findings cover the whole route. A long route takes a moment the first
+  time. A finding names any cells that couldn't be read.
 
 This keeps the window responsive and bounds memory use however large the set
 is.
@@ -1671,8 +1706,8 @@ and confidence. While it's on:
   - Meets your settings, Tight (within 0.5 m of the required UKC) and Below
     your UKC setting. The Below state is drawn wider.
   - Lower confidence keeps its state's colour and is drawn dashed: the depth
-    is from S-101, or the depth and water-level datums can't be confirmed to
-    agree.
+    is from a chart cell (S-101, S-401 or S-57) rather than S-102, or the
+    depth and water-level datums can't be confirmed to agree.
   - No data is grey and dotted.
 
   Route findings use the same tones: Must review in the Below red, Check in
@@ -1695,8 +1730,8 @@ and confidence. While it's on:
   Below it, **Legs** lists each leg with its times and a min-UKC chip;
   hovering a leg moves the cursor to it.
   **Findings** lists what to look at, grouped **MUST REVIEW**, **CHECK** and
-  **INFO**: each stretch below your UKC setting, depths charted from S-101
-  only, water-level gaps (such as data ending before arrival), expired S-111
+  **INFO**: each stretch below your UKC setting, depths from a chart
+  cell only, naming its product ("Charted depth from S-57 only"), water-level gaps (such as data ending before arrival), expired S-111
   runs, which aren't used in ETAs, and the route check's findings, such as
   land, dangers and areas the route crosses and warnings on it, and the
   stretches where wind or waves are above your limits ("Wind above 25 kn for
@@ -1878,7 +1913,7 @@ it in the **Live feeds** collection and set its **NMEA input**:
 | `udp` or `udp:10110` | UDP broadcasts on that port (10110 by default), as most multiplexers and Signal K servers send them |
 | `udp://192.168.1.5:10110` | UDP on one local address |
 | `tcp://plotter.local:10110` | A TCP NMEA server; reconnects when the connection drops |
-| A file path | A recording, replayed at 10 lines a second, over and over |
+| A file path | A recording, replayed at the times it was made (or at 10 lines a second when it has no times), over and over |
 
 It's then listed in the **Datasets** panel, where you show, hide or remove
 it like a dataset. Setting the `SOUNDCHARTS_NMEA_INPUT` environment variable
@@ -1906,6 +1941,22 @@ Not for navigation. See the
 [DynamicSources.Nmea README](../EncDotNet.S100.DynamicSources.Nmea/README.md).
 
 ## Own ship and AIS vessels
+
+### Know when the map isn't live
+
+Every map shows **Not happening now** under its scale bar while something on it
+isn't real or current, followed by what that is:
+
+| Label | Why |
+|---|---|
+| **Clock stopped**, **Clock at 4×**, **Clock moved** | The clock that vessels, alerts, own ship, routes, forecasts and warnings follow isn't the real time. |
+| **AIS simulated**, **AIS recorded** | An AIS input in use is simulated or plays back a recording, even if another is live. |
+| **Own ship simulated**, **Own ship recorded** | Own ship is steered at the helm, or its position input isn't live. Until a position input's first fix, own ship is still where the helm left it. |
+| **Sonar simulated**, **Sonar recorded** | The sonar's depths are made up or recorded. |
+
+Click the label to see each input by name. It goes when the cause goes, and
+can't be dismissed before that. "Display Not Real Time" is separate: it says
+that you chose to view another time.
 
 ### Show the simulated own ship
 
@@ -2760,7 +2811,7 @@ into categories:
 
 | Category | What it contains |
 |---|---|
-| **General** | **Distance Units** and **Time Format**. |
+| **General** | **Language** (once SoundCharts is translated), **Distance Units** and **Time Format**. See [UI language](#ui-language). |
 | **Appearance** | **Accent Color**, **Chrome Theme**, **Color Profile** (Day, Dusk or Night), **Symbol Scale** and **Text Scale**. |
 | **Chart display** | **Map** (**Basemap**, **Out-of-scale dataset outlines**, **Overscale indication**) and **Mariner Settings**. |
 | **Vessels** | **Own Vessel**, **Close approach alerts** and **AIS Overlay**. |
@@ -2771,6 +2822,34 @@ into categories:
 **Advanced** > **Maintenance** has **Clear caches**, which deletes the on-disk
 render caches and keeps your settings, and **Reset all settings**, which
 returns SoundCharts to a just-installed state. Both restart SoundCharts.
+
+### UI language
+
+SoundCharts' own text follows the system's language, or the one chosen in
+**Settings** > **General** > **Language**. The setting is hidden until
+SoundCharts is translated into a language other than English. A change applies
+after a restart, which **Restart now** does. Text with no translation is in
+English.
+
+A regional form is shown in its main language (`fr-CA` in French). Norwegian
+systems set to `no` or Nynorsk (`nn`) are shown in Bokmål (`nb`), until there's
+a Nynorsk translation. Other Portuguese systems are shown in Brazilian
+Portuguese (`pt-BR`) in the same way.
+
+The setting doesn't change:
+
+- chart text, which follows **Settings** > **Chart display** >
+  **Preferred Languages**. **System language** in that list stays the operating
+  system's language.
+- numbers and dates, which follow the system's format.
+
+To add a language, add `Resources/Strings.<language>.resx`, and
+`LibraryText.<language>.resx` beside `LibraryText.resx` in
+`EncDotNet.S100.Collections`. The build lists the language in Settings, and the
+publish workflow declares it in the macOS app, so that it can also be chosen in
+macOS System Settings. Record the state of each translation with the
+[Translations tool](../../tools/EncDotNet.S100.Translations/README.md), which
+also lists what's left to translate.
 
 ### Keys and certificates
 
@@ -2788,7 +2867,8 @@ you are and to decide whom to trust:
   reference ID (`sc-ident:…`) that the `set_secom_identity` MCP tool accepts.
 - **Trusted authorities**: the built-in MCP root, which you can turn off but
   not remove, and roots you add from PEM files with **Add from file…**.
-- **System IDs**: for protected (S-100 Part 15) datasets. Not available yet.
+- **Protected data**: the system IDs and permits that open protected (S-100
+  Part 15) datasets. See [Protected exchange sets](#protected-exchange-sets).
 
 Private keys are kept in the platform key store: the Keychain on macOS, the
 Windows certificate store on Windows, and on Linux .NET's certificate store
@@ -2995,7 +3075,7 @@ running app:
 | `get_render_stats` | Report the cost of the last frame: duration, interval and draw calls by style. |
 | `set_viewport`, `set_palette`, `set_display_category`, `set_display_mode`, `set_time_step` | Change the map view, palette, display category, display mode (such as the S-411 ice display mode, S-100 Part 9 §11.7) and time step. |
 | `set_own_ship` | Position and steer the simulated own ship (`lat`, `lon`, `cog`, `sog`, `heading`, hold and resume), whether or not it's shown. |
-| `open_dataset`, `close_dataset`, `close_all_datasets` | Load a file or exchange set the same way the **File** menu does, and report its ID, bounding box and load time; unload datasets by ID. |
+| `open_dataset`, `close_dataset`, `close_all_datasets` | Load a file or exchange set the same way the **File** menu does, and report its ID, bounding box and load time, or for a [large exchange set](#large-exchange-sets) how many cells are read on demand; unload datasets by ID. |
 | `create_route`, `list_routes`, `get_route`, `delete_route`, `append_waypoint`, `insert_waypoint`, `move_waypoint`, `delete_waypoint`, `set_leg_attributes`, `set_route_info`, `get_passage`, `set_passage`, `undo_route_edit`, `redo_route_edit`, `set_route_edit_mode`, `select_route_item`, `set_passage_card` | Build and edit routes, shown live in the **Routes** panel. Edits are undoable, with the viewer's own edits. |
 | `list_panels`, `set_panel` | List the dock panels and their state, and show or hide a panel by ID (such as `Datasets`, `LayerStack`, `PickReport` or `Timeline`). |
 | `list_maps`, `set_split_map`, `set_active_map`, `set_map_link`, `set_map_name` | Split the map, list the panes with their views and the datasets each draws, make one active, link their views and name them. The map tools, `get_legend` and `get_depth_basis` take a `map` id to act on a pane other than the active one, and `set_dataset_state` takes one to show or hide a dataset in that pane only. |
@@ -3033,7 +3113,7 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--mcp-port <PORT>` | MCP port. `0`, the default, picks a free port. Implies `--mcp`. |
 | `--mcp-bind <ADDRESS>` | MCP bind address. Use a loopback address. Implies `--mcp`. |
 | `--mcp-port-file <PATH>` | Write the MCP endpoint URI to this file once the server is listening. Implies `--mcp`. |
-| `--mcp-test-hooks` | Add test-only MCP tools, such as `set_test_clock`, which moves or freezes the app's current time. Implies `--mcp`. |
+| `--mcp-test-hooks` | Add test-only MCP tools, such as `set_test_clock`, which moves, freezes or speeds up the app's current time. Implies `--mcp`. |
 | `--mcp-toolsets <names>` | Serve only these MCP toolsets for this run, such as `route-planning` or `query,routes,map`, overriding Settings. See [Choose toolsets](../../docs/mcp-server.md#choose-toolsets). Implies `--mcp`. |
 | `--secom-identity <PATH>` | Present this MCP client certificate (PKCS#12, or PEM with its key) to SECOM services for this run, instead of the identity chosen in **Settings** > **Keys & certificates**. The password, if any, comes from `SOUNDCHARTS_SECOM_IDENTITY_PASSWORD`. |
 | `--settings <PATH>` | Use this settings file instead of the per-user one. |
@@ -3057,6 +3137,8 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--crash-log <PATH>` | Write the crash log here instead of `viewer-crash.log` in the system temp folder. |
 | `--no-crash-notice` | Turn off crash detection for this run: no **Viewer recovered from an unexpected shutdown** notification, and no crash marker left behind. `--ephemeral` and every `--mcp` option already do this, so you only need it for other scripted runs. See [Crash recovery](#crash-recovery). |
 | `-v`, `--verbose` | Log at Debug level. |
+| `--language <TAG>` | Show the UI in this language for this run only, such as `en`, whatever **Settings** > **General** > **Language** says. It must be a language SoundCharts is translated into. Can't be combined with `--pseudo-language`. |
+| `--pseudo-language` | Show the UI in a made-up language: accented, about 40% longer and in brackets. Text that stays plain English isn't localizable, and text without its closing bracket is cut off. For development. |
 | `--demo-notifications` | Show sample notifications at start-up, to check how they look. For development. |
 
 ### MCP
@@ -3283,7 +3365,8 @@ bounded concurrency. The 50-cell threshold is
 batch with
 `DatasetsViewModel.AddRangeFromExchangeSet(IReadOnlyList<ExchangeSetCellRegistration>)`,
 backed by `BulkObservableCollection`, so thousands of cells raise one
-collection notification instead of one each.
+collection notification instead of one each. `DatasetsViewModel.RemoveEntries` removes
+cells that haven't been read in one batch too.
 
 A coarse cell whose part of the view is covered by finer cells loads after
 them, not alongside them (`LoadTier.Covered`, #1265). The finer cells count
@@ -3294,6 +3377,25 @@ or are loading as visible cells. `CoveredCellGate` does the coverage test,
 ignoring slivers under a pixel wide. The covered cell still loads once the
 visible loads and tiles are done, and the queue is ranked again after each
 load, so a finer cell that doesn't draw at this scale promotes it back.
+
+Route checks, the voyage checks, the cross section, `host.environment.v1` and the
+MCP tools that ask about a place need cells no map may have shown. They call
+`CatalogAreaReader`, which adds up what couldn't be read over several requests.
+Behind it, `IDatasetCatalog.ReadAreaAsync`
+has the coordinator read the cells of an area that haven't been read since the
+set was opened (`LoadTier.Requested`): after the cells in view, before
+speculative loads, whatever their usage band, and at most
+`LazyLoadOptions.MaxAreaCells` for one request. Moving the map doesn't cancel
+them. `ViewerDatasetCatalog` keeps a cell's data after it's unloaded, so an
+unloaded cell isn't read again. Nearly all of a loaded cell's memory is what
+draws it, so a request keeps only `LazyLoadOptions.RequestedRetention` of the
+cells no map wants loaded, and unloads the rest as it goes. A cell that fails is reported, and is tried
+again only when it comes into view. `IDatasetCatalog.ListUnread` names the cells
+not read yet, for an answer about the whole catalog.
+
+These still use only the cells read so far: the Watch panel's drawn areas and
+**Find on charts**, the grounds and fairways that anchor alerts are judged by,
+and the sonar's chart comparison.
 
 The S-57 catalogue descriptor cache is `Services/Caching/DiskS57CatalogCache`,
 stored under `caches/S57CatalogCache` and keyed by the `CATALOG.031` file's

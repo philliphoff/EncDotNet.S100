@@ -171,6 +171,9 @@ internal sealed class FileDialogService : IFileDialogService
     public Task<string?> OpenCertificateAsync(TopLevel? topLevel) =>
         OpenOneAsync(topLevel, Strings.FilePicker_CertificateTitle, Strings.FilePicker_CertificateType, ["*.pem", "*.crt", "*.cer", "*.der"]);
 
+    public Task<string?> OpenPermitAsync(TopLevel? topLevel) =>
+        OpenOneAsync(topLevel, Strings.FilePicker_PermitTitle, Strings.FilePicker_PermitType, ["*.xml", "*.XML", "*.sign", "*.SIGN"]);
+
     public Task<string?> OpenRouteAsync(TopLevel? topLevel, IReadOnlyList<string> patterns) =>
         OpenOneAsync(topLevel, Strings.FilePicker_RouteTitle, Strings.FilePicker_RouteType, patterns.ToArray());
 

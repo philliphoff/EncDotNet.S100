@@ -18,6 +18,7 @@ internal static class RouteTrafficServiceCollectionExtensions
         services.AddSingleton<Sources.ISourceHostExtension>(sp => new VesselPortrayalLink(
             sp.GetRequiredService<VesselTrafficState>(),
             sp.GetRequiredService<SelectedVessel>(),
+            sp.GetOperationalTime(),
             sp.GetKeyedService<IDynamicFeatureRenderer>(OwnShipSource.FeatureKind) as PortrayedDynamicFeatureRenderer,
             sp.GetRequiredService<OwnShipSource>(),
             sp.GetService<VesselTagState>(),
@@ -34,7 +35,7 @@ internal static class RouteTrafficServiceCollectionExtensions
                 sp.GetRequiredService<IOwnShipPositionProvider>(),
                 sp.GetRequiredService<OwnShipSource>(),
                 () => helm?.FollowedMmsi,
-                sp.GetRequiredService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 UiThread.RunOrPost,
                 sp.GetService<Voyages.VoyageBindingService>(),
                 sp.GetService<SelectedVessel>());

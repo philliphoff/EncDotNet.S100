@@ -24,7 +24,7 @@ internal static class AisInputsServiceCollectionExtensions
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetService<ISecretStore>(),
             sp.GetRequiredService<CollectionLibrary>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             sp.GetService<ILoggerFactory>(),
             post: UiThread.RunOrPost,
             addinManager: sp.GetService<AddinHostManager>(),
@@ -35,7 +35,7 @@ internal static class AisInputsServiceCollectionExtensions
             sp.GetRequiredService<AisInputService>(),
             sp.GetRequiredService<IAisInputsShell>(),
             UiThread.RunOrPost,
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             sp.GetRequiredService<ITimeFormatProvider>()));
         return services;
     }

@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // The display panel's Additional Military Layers section, its Legend link
@@ -10,8 +12,7 @@ internal static partial class Strings
     public static string AmlDisplay_FollowScaleBands => Get(nameof(AmlDisplay_FollowScaleBands));
     public static string Tooltip_AmlDisplay_FollowScaleBands => Get(nameof(Tooltip_AmlDisplay_FollowScaleBands));
     public static string AmlDisplay_NotLoaded => Get(nameof(AmlDisplay_NotLoaded));
-    public static string AmlDisplay_CellCountOne => Get(nameof(AmlDisplay_CellCountOne));
-    public static string AmlDisplay_CellCountFormat => Get(nameof(AmlDisplay_CellCountFormat));
-    public static string AmlDisplay_ProductToolTipFormat => Get(nameof(AmlDisplay_ProductToolTipFormat));
+    public static PluralText AmlDisplay_CellCount => Plural(nameof(AmlDisplay_CellCount));
+    public static PluralText AmlDisplay_ProductToolTip => Plural(nameof(AmlDisplay_ProductToolTip));
     public static string AmlDisplay_ClbChip => Get(nameof(AmlDisplay_ClbChip));
 }

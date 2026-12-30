@@ -82,7 +82,7 @@ public static class WorldLabelDeclutterer
 
                 // Laid out around a zero anchor, then placed in world pixels in
                 // double precision: pixel coordinates reach millions at high zoom.
-                var rect = SkiaDisplayListRenderer.LayoutText(text, 0f, 0f, scratch.FontFor(text), scratch.Paint).Background;
+                var rect = SkiaDisplayListRenderer.LayoutText(text, 0f, 0f, scratch).Background;
                 double x = text.World.X / metresPerPixel;
                 double y = -text.World.Y / metresPerPixel;
                 var placed = new Placed(

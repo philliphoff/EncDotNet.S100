@@ -36,7 +36,7 @@ internal static class SonarServiceCollectionExtensions
             sp.GetService<ISecretStore>(),
             sp.GetRequiredService<ViewerDataPaths>().AddinsDirectory,
             UiThread.Post,
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             sp.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton(sp =>
         {
@@ -45,7 +45,7 @@ internal static class SonarServiceCollectionExtensions
             var catalog = sp.GetRequiredService<ViewerDatasetCatalog>();
             var sources = sp.GetRequiredService<RouteCheckSourceCache>();
             var waterLevel = sp.GetRequiredService<IWaterLevelAdjustmentSettings>();
-            var time = sp.GetRequiredService<TimeProvider>();
+            var time = sp.GetOperationalTime();
             return new SonarService(
                 sp.GetRequiredService<SonarState>(),
                 new SonarEnvironment
@@ -68,7 +68,7 @@ internal static class SonarServiceCollectionExtensions
             sp.GetRequiredService<IMarinerSettingsProvider>(),
             position => CentreOn(sp, position),
             UiThread.Post,
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetOperationalTime()));
         services.AddSingleton(sp => new SonarInputsViewModel(
             sp.GetRequiredService<SonarState>(),
             sp.GetRequiredService<SonarService>(),

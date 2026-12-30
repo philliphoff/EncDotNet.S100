@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>Strings for the source step of "Add online source": categories and search (D6/D7), details and limitations (D8/D14), links in their place (D10).</summary>
@@ -15,7 +17,7 @@ internal static partial class Strings
 
     public static string Library_CategoryCountMoreFormat => Get(nameof(Library_CategoryCountMoreFormat));
 
-    public static string Library_CategoryAccessibleFormat => Get(nameof(Library_CategoryAccessibleFormat));
+    public static PluralText Library_CategoryAccessible => Plural(nameof(Library_CategoryAccessible));
 
     public static string Label_SourceCategories => Get(nameof(Label_SourceCategories));
 

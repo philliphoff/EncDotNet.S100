@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -15,6 +17,7 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
     private readonly LibraryTreeViewModel _tree;
     private readonly LibraryListViewModel _list;
     private readonly LibraryDetailsViewModel _details;
+    private bool _detailsDismissed;
 
     /// <param name="tree">The collections and sources.</param>
     /// <param name="list">The selected node's datasets, the filters and the bulk bar.</param>
@@ -36,9 +39,11 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
         _details = details;
         PortrayalWarm = portrayalWarm;
         AisInputs = aisInputs;
+        DismissDetailsCommand = new RelayCommand(DismissDetails);
         _details.Item = _list.SelectedItem;
         _list.PropertyChanged += OnListPropertyChanged;
         _list.Refreshed += OnListRefreshed;
+        _tree.SelectedNodeChanged += OnSelectedNodeChanged;
         _tree.SecomDetailsChanged += OnSecomDetailsChanged;
         if (aisInputs is not null)
         {
@@ -68,6 +73,9 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
     /// <summary>The AIS feed's inputs; <see langword="null"/> where the host has none.</summary>
     public AisInputsViewModel? AisInputs { get; }
 
+    /// <summary>Dismisses the bottom details pane (clears dataset selection or hides source settings).</summary>
+    public ICommand DismissDetailsCommand { get; }
+
     /// <summary>True when the AIS feed is selected: its inputs take the place of the datasets and their details.</summary>
     public bool ShowsAisInputs =>
         AisInputs is not null
@@ -87,14 +95,44 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
     /// <summary>True when the details pane shows a live feed's settings (D8): one is selected and no dataset is.</summary>
     public bool ShowsLiveFeedSettings => _tree.LiveFeedSettings?.SourceId is not null && !ShowsAisInputs && _list.SelectedItem is null;
 
-    /// <summary>True when the details pane shows its "select a dataset" placeholder.</summary>
+    /// <summary>True when nothing is selected for the details pane (no dataset, SECOM connection, or live-feed settings).</summary>
     public bool ShowsItemPlaceholder => _list.SelectedItem is null && !ShowsSecomDetails && !ShowsLiveFeedSettings;
+
+    /// <summary>
+    /// True while the bottom details pane should be expanded: something is
+    /// selected (a dataset, SECOM source, or live-feed settings) and it hasn't
+    /// been dismissed. Auto-collapses to 0 px when idle.
+    /// </summary>
+    public bool IsDetailsVisible => !ShowsAisInputs && !ShowsItemPlaceholder && !_detailsDismissed;
+
+    private void DismissDetails()
+    {
+        if (_list.SelectedItem is not null)
+        {
+            _list.SelectedItem = null;
+            return;
+        }
+
+        if (!_detailsDismissed)
+        {
+            _detailsDismissed = true;
+            OnPropertyChanged(nameof(IsDetailsVisible));
+        }
+    }
 
     private void OnListPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(LibraryListViewModel.SelectedItem))
             return;
+        if (_list.SelectedItem is not null)
+            _detailsDismissed = false;
         _details.Item = _list.SelectedItem;
+        RaiseDetailsShown();
+    }
+
+    private void OnSelectedNodeChanged(object? sender, EventArgs e)
+    {
+        _detailsDismissed = false;
         RaiseDetailsShown();
     }
 
@@ -114,12 +152,14 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ShowsSecomDetails));
         OnPropertyChanged(nameof(ShowsLiveFeedSettings));
         OnPropertyChanged(nameof(ShowsItemPlaceholder));
+        OnPropertyChanged(nameof(IsDetailsVisible));
     }
 
     public void Dispose()
     {
         _list.PropertyChanged -= OnListPropertyChanged;
         _list.Refreshed -= OnListRefreshed;
+        _tree.SelectedNodeChanged -= OnSelectedNodeChanged;
         _tree.SecomDetailsChanged -= OnSecomDetailsChanged;
         if (AisInputs is not null)
             AisInputs.SummaryChanged -= OnAisSummaryChanged;

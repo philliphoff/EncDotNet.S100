@@ -216,9 +216,7 @@ internal sealed class WatchComplianceViewModel : ViewModelBase
                 return Strings.Watch_Compliance_EmptyNoZonesBody;
             if (_totalAlerts > 0 && Violations.Count == 0)
                 return VesselText.Format(Strings.Watch_Compliance_EmptyScopeFilteredFormat, _totalAlerts);
-            return ZoneCount == 1
-                ? Strings.Watch_Compliance_EmptyZoneOne
-                : VesselText.Format(Strings.Watch_Compliance_EmptyZonesFormat, ZoneCount);
+            return Strings.Watch_Compliance_EmptyZones.Format(ZoneCount);
         }
     }
 

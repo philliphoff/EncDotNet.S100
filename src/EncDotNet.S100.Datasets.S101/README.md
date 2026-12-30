@@ -131,7 +131,10 @@ level (S-100 Part 10a). You apply them in order to get the up-to-date cell.
   applies an ordered list of update documents to a base document and returns
   an `S101UpdateReport`, with one result per update in `Updates`.
 - **`S101Document.ApplyChanges(update)`** applies one update and returns a new
-  document. It mirrors `EncDotNet.S57.S57Document.ApplyChanges`.
+  document. It mirrors `EncDotNet.S57.S57Document.ApplyChanges`. An update
+  names an attribute by its path from the feature (S-100 Part 10a
+  §10a-5.1.2): deleting a complex attribute deletes its sub-attributes, and
+  the attributes that remain are renumbered.
 
 Application is best-effort. An unreadable file, or an invalid or
 non-contiguous update, is recorded in the report, and you can still use the
@@ -288,6 +291,9 @@ rules load, in order. The current workarounds are:
   default `1`, so area and point feature names (built-up areas, named sea
   areas, churches, and so on) are drawn. It matches languages in the order of
   `PreferredLanguage` (2.1.0) or, for a 2.0.0 catalogue, `NationalLanguage`.
+  A name labelled `und` (undetermined) is national text, so it's used for any
+  preferred language other than English that no name is labelled with.
+  `GetInformationText` chooses its text the same way.
 - **`SpanFixed` and `SpanOpening`** (`s101.span-clearance-guard`, H2,
   2.1.0): the rules read
   `verticalClearanceFixed.verticalClearanceValue` (and the closed and open
@@ -353,10 +359,10 @@ equivalents so the right rule runs. It covers:
 Only the feature class name is mapped. FC 2.1.0 also moves some attributes out
 of complexes: `orientationValue` on `TidalStreamFloodEbb` and
 `CurrentNonGravitational`, and `numberOfFeatures`, which replaces the removed
-`multiplicityOfFeatures` complex. The data provider resolves a simple attribute
-at the top level of a feature even when the cell nests it in a complex, so a
-2.0.0 stream still draws its arrow at the encoded orientation. The mapping applies only where the portrayal
-asks for the feature code (`HostFeatureGetCode`), through the
+`multiplicityOfFeatures` complex. Where a rule finds no `orientationValue`, the
+decorator reads the one nested in `orientation`, so a 2.0.0 stream still draws
+its arrow at the encoded orientation. No rule reads `numberOfFeatures`. Both
+apply only to portrayal, through the
 `s101.legacy-feature-names` data-view decorator that
 `S101LuaPortrayal.CreateDataView` applies. The
 reader, vector source, validation and feature info keep the names as encoded.

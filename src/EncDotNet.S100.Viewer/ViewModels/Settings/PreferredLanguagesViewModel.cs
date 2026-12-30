@@ -171,9 +171,9 @@ internal sealed class PreferredLanguagesViewModel : ViewModelBase, IDisposable
 
     /// <summary>"System language: English".</summary>
     public static string SystemName =>
-        Format(Strings.Settings_PreferredLanguages_SystemFormat, CultureInfo.CurrentUICulture.Parent is { Name.Length: > 0 } parent
+        Format(Strings.Settings_PreferredLanguages_SystemFormat, UiLanguages.SystemCulture.Parent is { Name.Length: > 0 } parent
             ? parent.DisplayName
-            : CultureInfo.CurrentUICulture.DisplayName);
+            : UiLanguages.SystemCulture.DisplayName);
 
     /// <inheritdoc />
     public void Dispose() => _settings.PropertyChanged -= OnSettingsChanged;

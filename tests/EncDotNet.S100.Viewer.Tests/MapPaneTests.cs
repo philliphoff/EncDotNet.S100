@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Rendering.Engine.Prediction;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -53,8 +55,8 @@ public sealed class MapPaneTests
     {
         var left = new MapPane();
         var right = new MapPane();
-        left.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]));
-        right.Bind(split.Panes[1], NoDatasets(split.Panes[1]), MapTimeChipTests.NoTime(split, split.Panes[1]));
+        left.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]), TestLiveStatus.Live());
+        right.Bind(split.Panes[1], NoDatasets(split.Panes[1]), MapTimeChipTests.NoTime(split, split.Panes[1]), TestLiveStatus.Live());
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
         Grid.SetColumn(right, 1);
         grid.Children.Add(left);
@@ -130,13 +132,45 @@ public sealed class MapPaneTests
         Assert.True(left.MapControl.IsEffectivelyVisible);
     }
 
+    [AvaloniaTheory]
+    [InlineData(900)]
+    [InlineData(340)]
+    public void The_not_live_label_sits_below_the_scale_bar_clear_of_the_zoom_buttons_and_moves_what_is_under_it(double width)
+    {
+        var split = TwoPanes();
+        split.CloseSplit();
+        var pane = new MapPane();
+        var live = new TestLiveStatus();
+        pane.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]), live.ViewModel);
+        using var host = ViewHost.Show(pane, width: width, height: 500);
+        Assert.Equal(0, pane.NotLiveInset);
+
+        live.Clock.Pause();
+        live.Ais.Set(("A", DynamicSourceKind.Simulated), ("B", DynamicSourceKind.Replayed));
+        live.ShowOwnShip(DynamicSourceKind.Simulated);
+        host.Settle();
+
+        Rect In(Visual control) => new Rect(control.Bounds.Size).TransformToAABB(control.TransformToVisual(pane)!.Value);
+        var label = In(host.Find<Button>("Map.NotLive"));
+        Assert.True(label.Top >= In(pane.ScaleBar).Bottom);
+        Assert.True(label.Right <= In(host.Find<Button>("Map.ZoomIn")).Left);
+        Assert.True(label.Left >= 0);
+        Assert.Equal(label.Height + 8, pane.NotLiveInset, 1);
+
+        live.Clock.Reset();
+        live.Ais.Set();
+        live.Settings.OwnShipOverlayEnabled = false;
+        host.Settle();
+        Assert.Equal(0, pane.NotLiveInset);
+    }
+
     [AvaloniaFact]
     public void One_pane_has_no_header()
     {
         var split = TwoPanes();
         split.CloseSplit();
         var pane = new MapPane();
-        pane.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]));
+        pane.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]), TestLiveStatus.Live());
         using var host = ViewHost.Show(pane, width: 600, height: 400);
 
         Assert.False(host.IsShown("MapPane.map-2.Header"));
@@ -277,8 +311,8 @@ public sealed class MapPaneTests
         var split = TwoPanes();
         var left = new MapPane();
         var right = new MapPane();
-        left.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]));
-        right.Bind(split.Panes[1], NoDatasets(split.Panes[1]), MapTimeChipTests.NoTime(split, split.Panes[1]));
+        left.Bind(split.Panes[0], NoDatasets(split.Panes[0]), MapTimeChipTests.NoTime(split, split.Panes[0]), TestLiveStatus.Live());
+        right.Bind(split.Panes[1], NoDatasets(split.Panes[1]), MapTimeChipTests.NoTime(split, split.Panes[1]), TestLiveStatus.Live());
         var rename = new MenuItem { Header = "Rename map…", Command = split.RenameActiveCommand };
         var menuButton = new Button { Content = "▾", Flyout = new MenuFlyout { Items = { rename } } };
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,*") };

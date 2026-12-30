@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -73,20 +74,18 @@ internal static class ValidationSeverityKinds
     public static string CountsInWords(ValidationCounts counts)
     {
         List<string> parts = [];
-        Add(parts, counts.Critical, Strings.Validation_Count_Critical_One, Strings.Validation_Count_CriticalFormat);
-        Add(parts, counts.Error, Strings.Validation_Count_Error_One, Strings.Validation_Count_ErrorFormat);
-        Add(parts, counts.Warning, Strings.Validation_Count_Warning_One, Strings.Validation_Count_WarningFormat);
-        Add(parts, counts.Info, Strings.Validation_Count_Info_One, Strings.Validation_Count_InfoFormat);
-        Add(parts, counts.Expected, Strings.Validation_Count_Expected_One, Strings.Validation_Count_ExpectedFormat);
+        Add(parts, counts.Critical, Strings.Validation_Count_Critical);
+        Add(parts, counts.Error, Strings.Validation_Count_Error);
+        Add(parts, counts.Warning, Strings.Validation_Count_Warning);
+        Add(parts, counts.Info, Strings.Validation_Count_Info);
+        Add(parts, counts.Expected, Strings.Validation_Count_Expected);
         return string.Join(Strings.Validation_ListSeparator, parts);
     }
 
-    private static void Add(List<string> parts, int count, string one, string format)
+    private static void Add(List<string> parts, int count, PluralText text)
     {
-        if (count == 1)
-            parts.Add(one);
-        else if (count > 1)
-            parts.Add(string.Format(CultureInfo.CurrentCulture, format, count));
+        if (count > 0)
+            parts.Add(text.Format(count));
     }
 }
 
@@ -390,10 +389,8 @@ internal sealed class ValidationGroupRowViewModel : ValidationRowViewModel
     public override string AccessibleName => IsSingle
         ? string.Format(CultureInfo.CurrentCulture, Strings.Label_ValidationFindingFormat, SeverityLabel, Title)
         : HasClassText
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Label_ValidationGroupFormat,
-                SeverityLabel, Title, ClassText.Replace(" · ", " ", StringComparison.Ordinal), _visible.Count)
-            : string.Format(CultureInfo.CurrentCulture, Strings.Label_ValidationGroupNoClassFormat,
-                SeverityLabel, Title, _visible.Count);
+            ? Strings.Label_ValidationGroup.Format(_visible.Count, SeverityLabel, Title, ClassText.Replace(" · ", " ", StringComparison.Ordinal))
+            : Strings.Label_ValidationGroupNoClass.Format(_visible.Count, SeverityLabel, Title);
 
     /// <summary>The row of one of the group's findings, made the first time it's shown (D18).</summary>
     internal ValidationFindingRowViewModel RowFor(ValidationFindingViewModel finding)
@@ -490,7 +487,7 @@ internal sealed class ValidationDetailsViewModel
         }
         else
         {
-            Message = string.Format(CultureInfo.CurrentCulture, Strings.Validation_FindingCountFormat, group.Findings.Count);
+            Message = Strings.Validation_FindingCount.Format(group.Findings.Count);
             Add(fields, Strings.Validation_Field_Class, group.Key.FeatureType);
             Add(fields, Strings.Validation_Field_Attribute, group.Key.Attribute);
             var located = group.Findings.Count(x => x.HasSpatialLocation);

@@ -1,6 +1,7 @@
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Renderers.Mapsui;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.McpTools;
 using EncDotNet.S100.Viewer.Services;
@@ -477,7 +478,7 @@ public sealed class ViewerStateToolsTests
         Assert.Equal("notification_not_found", missing!.Code);
     }
 
-    // ── set_test_clock / AdjustableTimeProvider ────────────────────────
+    // ── set_test_clock ────────────────────────
 
     [Fact]
     public void Test_clock_moves_freezes_and_resets()
@@ -486,37 +487,44 @@ public sealed class ViewerStateToolsTests
         var clock = new AdjustableTimeProvider(real);
         var tool = new SetTestClockTool(clock);
 
-        Assert.True(tool.Invoke(new SetTestClockRequest(null, "+1h", null, null)).TryGetValue(out var advanced));
+        Assert.True(tool.Invoke(new SetTestClockRequest(null, "+1h", null, null, null)).TryGetValue(out var advanced));
         Assert.Equal(new DateTimeOffset(Run.AddHours(1)), advanced!.Now);
 
-        Assert.True(tool.Invoke(new SetTestClockRequest("2026-10-02T06:00:00Z", null, true, null)).TryGetValue(out var frozen));
+        Assert.True(tool.Invoke(new SetTestClockRequest("2026-10-02T06:00:00Z", null, true, null, null)).TryGetValue(out var frozen));
         Assert.True(frozen!.Frozen);
         real.Advance(TimeSpan.FromHours(3));
         Assert.Equal(new DateTimeOffset(2026, 10, 2, 6, 0, 0, TimeSpan.Zero), clock.GetUtcNow());
 
-        Assert.True(tool.Invoke(new SetTestClockRequest(null, null, null, true)).TryGetValue(out var reset));
+        Assert.True(tool.Invoke(new SetTestClockRequest(null, null, null, true, null)).TryGetValue(out var reset));
         Assert.Equal(real.GetUtcNow(), reset!.Now);
 
-        Assert.True(tool.Invoke(new SetTestClockRequest("2026-10-02T06:00:00Z", "+1h", null, null)).TryGetError(out var both));
+        Assert.True(tool.Invoke(new SetTestClockRequest("2026-10-02T06:00:00Z", "+1h", null, null, null)).TryGetError(out var both));
         Assert.IsType<InvalidArgument>(both);
     }
 
     [Fact]
-    public void Adjusting_the_clock_fires_periodic_timers_but_not_one_shot_ones()
+    public void Test_clock_runs_at_a_rate_and_goes_back()
     {
-        var clock = new AdjustableTimeProvider(new FakeTimeProvider(new DateTimeOffset(Run)));
-        var ticks = 0;
-        var oneShots = 0;
-        using var minute = clock.CreateTimer(_ => ticks++, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
-        using var once = clock.CreateTimer(_ => oneShots++, null, TimeSpan.FromMinutes(5), Timeout.InfiniteTimeSpan);
+        var real = new FakeTimeProvider(new DateTimeOffset(Run));
+        var clock = new AdjustableTimeProvider(real);
+        var tool = new SetTestClockTool(clock);
 
-        clock.Advance(TimeSpan.FromHours(1));
-        Assert.Equal(1, ticks);
-        Assert.Equal(0, oneShots);
+        Assert.True(tool.Invoke(new SetTestClockRequest(null, null, null, null, 10)).TryGetValue(out var fast));
+        Assert.Equal(10, fast!.Rate);
+        Assert.False(fast.Frozen);
+        real.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(new DateTimeOffset(Run.AddMinutes(10)), clock.GetUtcNow());
 
-        minute.Dispose();
-        clock.Reset();
-        Assert.Equal(1, ticks);
+        Assert.True(tool.Invoke(new SetTestClockRequest(null, "-5m", true, null, null)).TryGetValue(out var back));
+        Assert.Equal(new DateTimeOffset(Run.AddMinutes(5)), back!.Now);
+        Assert.Equal(240, back.OffsetSeconds);
+        Assert.True(back.Frozen);
+
+        foreach (var refused in new[] { new SetTestClockRequest(null, null, null, null, 0), new SetTestClockRequest(null, null, null, true, 2) })
+        {
+            Assert.True(tool.Invoke(refused).TryGetError(out var error));
+            Assert.IsType<InvalidArgument>(error);
+        }
     }
 
     [Fact]
@@ -528,7 +536,7 @@ public sealed class ViewerStateToolsTests
         time.ApplySnapshot(RunSnapshot());
         Assert.Equal(TimeMode.Live, time.Mode);
 
-        new SetTestClockTool(clock).Invoke(new SetTestClockRequest(null, "+3h", null, null));
+        new SetTestClockTool(clock).Invoke(new SetTestClockRequest(null, "+3h", null, null, null));
 
         Assert.Equal(Run.AddHours(12), time.CurrentTime);
     }

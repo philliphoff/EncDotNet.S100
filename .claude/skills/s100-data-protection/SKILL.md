@@ -48,7 +48,7 @@ description: |
   `AllSignaturesIntact`, `HasUnverifiedSigners`, `IsUnsigned`,
   `IntegrityVerified`, `TrustedRootsUsed`). `VerificationOutcome` is
   append-only (S-57 bridge `S57ExchangeSetVerification` mirrors it).
-- **Trust:** `TrustAnchorOptions { TrustedRoots, AllowUntrustedCertificates }`.
+- **Trust:** `TrustAnchorOptions { TrustedRoots, AllowUntrustedCertificates, VerificationTime }`.
   `SchemeAdministratorRoots`: `LoadIhoRoot()` (Ed 5.2, ECDSA P-384) and
   `LoadIhoTestingRoot()` (Ed 4.0 DSA, test only) load embedded PEMs and
   throw if the pinned `Iho*Fingerprint` constant doesn't match;
@@ -76,9 +76,12 @@ description: |
   (`ProtectedDataKeys`; permits trust the IHO root plus `--trust-root`; secrets
   come only from files or `S100_HARDWARE_ID`). SoundCharts does
   too, in `Services/ProtectedData/`: `ProtectedDataKeyring` (hardware IDs from
-  `ISecretStore` or `S100_HARDWARE_ID`, the set's own permit, enabled SA roots)
+  `ISecretStore` or `S100_HARDWARE_ID`, installed and in-set permits, enabled SA
+  roots), `InstalledPermitStore` (re-authenticates on each use as of `AddedAt`)
   and `ProtectedAssetSource`, wired in `ExchangeSetService.OpenContentAsync`.
-  There's no UI for hardware IDs or separate permits yet (#518).
+  UI: `ViewModels/Keys/ProtectedDataTabViewModel`; decisions in
+  `docs/design/protected-data-ux.md`. Notices, *Open again* and the inspector's
+  Protection line: `ExchangeSetService.ProtectedData.cs`, `ProtectedDataGuide`.
 - **Off disk:** `IAssetSource.IsDecrypted` marks what a source decrypts;
   `DatasetPipelineFactory` then drops the shared instruction cache and calls
   `DatasetPersistence.KeepInMemory`, which makes `MapsuiDatasetRenderer` store no

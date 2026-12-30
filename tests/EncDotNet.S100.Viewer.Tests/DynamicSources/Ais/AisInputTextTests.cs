@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -27,6 +28,7 @@ public sealed class AisInputTextTests
             ConnectedSince = Now - TimeSpan.FromSeconds(20),
             Status = new AisProviderStatus
             {
+                Kind = DynamicSourceKind.Live,
                 ProviderId = name,
                 DisplayName = name,
                 Priority = 1,
@@ -43,30 +45,30 @@ public sealed class AisInputTextTests
     [Fact]
     public void States_say_their_rate_age_countdown_and_attempts()
     {
-        Assert.Equal(Format(Strings.AisInputs_State_ReceivingFormat, 1840), AisInputText.State(Input(AisInputState.Receiving, rate: 1840), Now));
-        Assert.Equal(Strings.AisInputs_State_ReceivingOne, AisInputText.State(Input(AisInputState.Receiving, rate: 1), Now));
+        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1840), AisInputText.State(Input(AisInputState.Receiving, rate: 1840), Now, Now));
+        Assert.Equal(Strings.AisInputs_State_ReceivingRate.Format(1), AisInputText.State(Input(AisInputState.Receiving, rate: 1), Now, Now));
         Assert.Equal(
             Format(Strings.AisInputs_State_QuietFormat, SourceStatus.Age(TimeSpan.FromMinutes(6))),
-            AisInputText.State(Input(AisInputState.Quiet, lastMessageAgo: TimeSpan.FromMinutes(6)), Now));
+            AisInputText.State(Input(AisInputState.Quiet, lastMessageAgo: TimeSpan.FromMinutes(6)), Now, Now));
         Assert.Equal(
             Format(Strings.AisInputs_State_QuietFormat, Format(Strings.AisInputs_Seconds, 20)),
-            AisInputText.State(Input(AisInputState.Quiet), Now));
+            AisInputText.State(Input(AisInputState.Quiet), Now, Now));
 
         var retry = new AisConnectionStatus { State = AisConnectionState.WaitingToRetry, RetryAt = Now + TimeSpan.FromSeconds(11.2), Error = "x" };
         Assert.Equal(
             Format(Strings.AisInputs_State_RetryingFormat, Format(Strings.AisInputs_Seconds, 12)),
-            AisInputText.State(Input(AisInputState.Retrying, link: retry), Now));
-        Assert.Equal(Strings.AisInputs_State_RetryingNow, AisInputText.State(Input(AisInputState.Retrying, link: retry), Now + TimeSpan.FromSeconds(12)));
+            AisInputText.State(Input(AisInputState.Retrying, link: retry), Now, Now));
+        Assert.Equal(Strings.AisInputs_State_RetryingNow, AisInputText.State(Input(AisInputState.Retrying, link: retry), Now, Now + TimeSpan.FromSeconds(12)));
 
         var restarts = new AisConnectionStatus { State = AisConnectionState.Restarting, RestartAttempt = 2, MaxRestartAttempts = 5 };
-        Assert.Equal(Format(Strings.AisInputs_State_RestartingFormat, 2, 5), AisInputText.State(Input(AisInputState.Restarting, link: restarts), Now));
+        Assert.Equal(Format(Strings.AisInputs_State_RestartingFormat, 2, 5), AisInputText.State(Input(AisInputState.Restarting, link: restarts), Now, Now));
         Assert.Equal(
-            Format(Strings.AisInputs_State_StoppedFormat, 5),
-            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 5 }), Now));
+            Strings.AisInputs_State_StoppedAfterRestarts.Format(5),
+            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 5 }), Now, Now));
         Assert.Equal(
             Strings.AisInputs_State_Stopped,
-            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 0 }), Now));
-        Assert.Equal(Format(Strings.AisInputs_State_WaitingForZoomFormat, 50), AisInputText.State(Input(AisInputState.WaitingForZoom, AisInputKind.AisStream), Now));
+            AisInputText.State(Input(AisInputState.Stopped, link: restarts with { State = AisConnectionState.Stopped, RestartAttempt = 0 }), Now, Now));
+        Assert.Equal(Format(Strings.AisInputs_State_WaitingForZoomFormat, 50), AisInputText.State(Input(AisInputState.WaitingForZoom, AisInputKind.AisStream), Now, Now));
     }
 
     [Fact]
@@ -93,17 +95,17 @@ public sealed class AisInputTextTests
     [Fact]
     public void The_summary_counts_the_inputs_that_are_on()
     {
-        Assert.Equal((Strings.AisInputs_Summary_NoneYet, LibraryNodeStatusKind.None), AisInputText.Summary([]));
-        Assert.Equal((Strings.AisInputs_Summary_NoneOn, LibraryNodeStatusKind.None), AisInputText.Summary([Input(AisInputState.Off)]));
+        Assert.Equal((Strings.AisInputs_Summary_NoneYet, LibraryNodeStatusKind.None), AisInputText.Summary([], null));
+        Assert.Equal((Strings.AisInputs_Summary_NoneOn, LibraryNodeStatusKind.None), AisInputText.Summary([Input(AisInputState.Off)], null));
         Assert.Equal(
             (Strings.AisInputs_State_Receiving, LibraryNodeStatusKind.Ok),
-            AisInputText.Summary([Input(AisInputState.Receiving), Input(AisInputState.Off)]));
+            AisInputText.Summary([Input(AisInputState.Receiving), Input(AisInputState.Off)], null));
 
         AisInput[] mixed = [Input(AisInputState.Receiving), Input(AisInputState.Quiet), Input(AisInputState.Retrying), Input(AisInputState.Off)];
-        var receiving = Format(Strings.AisInputs_Summary_ReceivingFormat, 1, 3);
-        Assert.Equal((Format(Strings.AisInputs_Summary_FailingFormat, receiving, 1), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed));
-        Assert.Equal(SourceStatusKind.Live, AisInputText.RowStatus(mixed).Kind);
-        Assert.Equal(SourceStatusKind.Failed, AisInputText.RowStatus([Input(AisInputState.Stopped)]).Kind);
-        Assert.Equal(SourceStatusKind.NeedsSettings, AisInputText.RowStatus([]).Kind);
+        var receiving = Strings.AisInputs_Summary_Receiving.Format(3, 1);
+        Assert.Equal((Strings.AisInputs_Summary_Failing.Format(1, receiving), LibraryNodeStatusKind.Warning), AisInputText.Summary(mixed, null));
+        Assert.Equal(SourceStatusKind.Live, AisInputText.RowStatus(mixed, null, []).Kind);
+        Assert.Equal(SourceStatusKind.Failed, AisInputText.RowStatus([Input(AisInputState.Stopped)], null, []).Kind);
+        Assert.Equal(SourceStatusKind.NeedsSettings, AisInputText.RowStatus([], null, []).Kind);
     }
 }

@@ -40,6 +40,8 @@ public partial class MainWindow
                 TimeHud.MapWidth = pane.Bounds.Width;
         };
 
+        pane.NotLiveInsetChanged += (_, _) => PlaceTopLeftOverlays();
+
         // The loader catches the new map up to the datasets on Add (#1731).
         _mapViews.Add(view);
         view.Attach(
@@ -160,7 +162,7 @@ public partial class MainWindow
         foreach (var pane in panes)
         {
             if (_paneViews.TryGetValue(pane.Id, out var view) && view.Pane.Header.DataContext != pane)
-                view.Pane.Bind(pane, PaneDatasets(pane), PaneTime(pane));
+                view.Pane.Bind(pane, PaneDatasets(pane), PaneTime(pane), _viewModel.MapChrome.NotLive);
         }
 
         // D8: the rightmost unfolded pane's zoom buttons and compass sit in the
@@ -190,9 +192,19 @@ public partial class MainWindow
         MapWindowOverlays.Margin = new Thickness(left, split ? MapSplitViewModel.HeaderHeight : 0, right, 0);
 
         PlaceTimeHud();
+        PlaceTopLeftOverlays();
         UpdateStatusMapLabel();
         _viewModel.Layout.IsMapSplit = split;
         ApplyRightDockOverlay();
+    }
+
+    /// <summary>Keeps the tool cards, notes and chips at the top left of the map below its "Not happening now" label.</summary>
+    private void PlaceTopLeftOverlays()
+    {
+        var first = _split.Panes.FirstOrDefault(p => !p.IsFolded);
+        var inset = first is not null && _paneViews.TryGetValue(first.Id, out var view) ? view.Pane.NotLiveInset : 0;
+        foreach (var overlay in new Control[] { MapTopLeftStack, RouteEditChip, WatchDrawCard })
+            overlay.Margin = new Thickness(12, 44 + inset, 64, 0);
     }
 
     private void RebuildPaneColumns(IReadOnlyList<MapPaneViewModel> panes, bool split)

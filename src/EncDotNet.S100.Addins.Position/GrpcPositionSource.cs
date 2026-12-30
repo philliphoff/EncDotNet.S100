@@ -1,8 +1,10 @@
 using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.Position.V1;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -27,6 +29,7 @@ public sealed class GrpcPositionSource : IPositionSource
     private readonly ILogger<GrpcPositionSource> _logger;
     private readonly TimeSpan _initialReconnectDelay;
     private readonly TimeSpan _maxReconnectDelay;
+    private volatile PositionSourceMetadata _metadata;
 
     /// <summary>Creates a gRPC position source over a supervised <see cref="OutOfProcAddinHost"/>.</summary>
     /// <param name="host">The supervised out-of-process add-in host.</param>
@@ -51,6 +54,7 @@ public sealed class GrpcPositionSource : IPositionSource
                 DisplayName = host.RuntimeManifest?.DisplayName
                     ?? host.ManifestFile.DisplayName
                     ?? host.ManifestFile.Id,
+                Kind = DynamicSourceKind.Live,
                 Description = host.RuntimeManifest?.Description
                     ?? $"Out-of-process gRPC position add-in ({host.ManifestFile.Id}).",
                 ProvidesPosition = true,
@@ -106,7 +110,7 @@ public sealed class GrpcPositionSource : IPositionSource
     {
         ArgumentNullException.ThrowIfNull(metadata);
         _channelAccessor = channelAccessor;
-        Metadata = metadata;
+        _metadata = metadata;
         _config = config is null
             ? new Dictionary<string, string>(StringComparer.Ordinal)
             : new Dictionary<string, string>(config, StringComparer.Ordinal);
@@ -117,13 +121,18 @@ public sealed class GrpcPositionSource : IPositionSource
     }
 
     /// <inheritdoc />
-    public PositionSourceMetadata Metadata { get; }
+    /// <remarks>
+    /// <see cref="PositionSourceMetadata.Kind"/> is what it was created with until the
+    /// provider has said what it is, before each stream.
+    /// </remarks>
+    public PositionSourceMetadata Metadata => _metadata;
 
     /// <inheritdoc />
     public IPositionSubscription Subscribe(PositionSubscriptionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         return new GrpcPositionSubscription(
+            this,
             _channelAccessor,
             _host,
             Metadata.DisplayName,
@@ -271,8 +280,37 @@ public sealed class GrpcPositionSource : IPositionSource
             MagneticVariation = proto.HasMagneticVariationDeg ? Angle.FromDegrees(proto.MagneticVariationDeg) : null,
         };
 
+    /// <summary>Asks the provider whether what it reports is real and current. One that doesn't answer the call is as it was created.</summary>
+    private async Task LearnKindAsync(PositionProvider.PositionProviderClient client, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var capabilities = await client.GetCapabilitiesAsync(
+                new GetPositionCapabilitiesRequest(),
+                deadline: DateTime.UtcNow + PositionEndpointProbe.DefaultTimeout,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+            DynamicSourceKind? kind = capabilities.SourceKind switch
+            {
+                PositionSourceKind.Live => DynamicSourceKind.Live,
+                PositionSourceKind.Simulated => DynamicSourceKind.Simulated,
+                PositionSourceKind.Replayed => DynamicSourceKind.Replayed,
+                _ => null,
+            };
+            if (kind is { } declared)
+            {
+                _metadata = _metadata with { Kind = declared };
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode != StatusCode.Unavailable && !cancellationToken.IsCancellationRequested)
+        {
+            // Not worth losing the stream for, which reports what else is wrong.
+            _logger.LogDebug(ex, "{Provider} didn't say whether it's live.", _metadata.DisplayName);
+        }
+    }
+
     private sealed class GrpcPositionSubscription : IPositionSubscription
     {
+        private readonly GrpcPositionSource _source;
         private readonly Func<GrpcChannel?> _channelAccessor;
         private readonly OutOfProcAddinHost? _host;
         private readonly string _displayName;
@@ -291,6 +329,7 @@ public sealed class GrpcPositionSource : IPositionSource
         private volatile PositionConnectionStatus _streamStatus = PositionConnectionStatus.Connecting;
 
         public GrpcPositionSubscription(
+            GrpcPositionSource source,
             Func<GrpcChannel?> channelAccessor,
             OutOfProcAddinHost? host,
             string displayName,
@@ -301,6 +340,7 @@ public sealed class GrpcPositionSource : IPositionSource
             TimeSpan initialReconnectDelay,
             TimeSpan maxReconnectDelay)
         {
+            _source = source;
             _channelAccessor = channelAccessor;
             _host = host;
             _displayName = displayName;
@@ -364,6 +404,7 @@ public sealed class GrpcPositionSource : IPositionSource
                 try
                 {
                     var client = new PositionProvider.PositionProviderClient(channel);
+                    await _source.LearnKindAsync(client, ct).ConfigureAwait(false);
                     using var call = client.Stream(cancellationToken: ct);
                     await call.RequestStream.WriteAsync(BuildSubscribeCommand(), ct).ConfigureAwait(false);
                     if (!_streamStatus.IsAuthenticationFailure)
@@ -418,7 +459,7 @@ public sealed class GrpcPositionSource : IPositionSource
                         Failure = PositionEndpointProbe.Classify(ex),
                         IsAuthenticationFailure = reported?.IsAuthenticationFailure == true
                             || rpcStatus is StatusCode.Unauthenticated or StatusCode.PermissionDenied,
-                        RetryAt = _timeProvider.GetUtcNow() + wait,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + wait,
                     });
                     _logger.LogWarning(ex, "gRPC position stream '{Name}' disconnected (attempt {Attempt}); reconnecting.", _displayName, attempt);
                     await DelayAsync(wait, ct).ConfigureAwait(false);

@@ -6,12 +6,14 @@ using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Addins;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -39,7 +41,7 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 /// </para>
 /// <para>Call the methods from one thread. <see cref="Changed"/> is raised on any.</para>
 /// </remarks>
-internal sealed class AisInputService : IAsyncDisposable, IDisposable
+internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDisposable
 {
     /// <summary>The id of the aisstream.io input; there's only one.</summary>
     public const string AisStreamInputId = "aisstream.io";
@@ -90,6 +92,9 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     private readonly Dictionary<string, DiscoveredAddin> _addins = new(StringComparer.OrdinalIgnoreCase);
     private List<AisInputSettings> _inputs = [];
     private volatile AisInput[] _snapshot = [];
+    private volatile AisProviderStatus[] _inUse = [];
+    private volatile InputSet? _set;
+    private InputSet? _announcedSet;
     private ITimer? _timer;
     private bool _disposed;
 
@@ -160,6 +165,17 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     /// <summary>The inputs, highest first, as of the last change or second.</summary>
     public IReadOnlyList<AisInput> Inputs => _snapshot;
 
+    /// <summary>
+    /// What reports or tries to: the user's inputs that are on, unless a set
+    /// replaces them, then the sources of <see cref="AppliedSet"/>. Highest first.
+    /// </summary>
+    public IReadOnlyList<AisProviderStatus> InUse => _inUse;
+
+    /// <summary>The input set used beside or in place of <see cref="Inputs"/>, or <see langword="null"/>.</summary>
+    public InputSet? AppliedSet => _set;
+
+    private bool IsHeld => _set is { Replaces: true };
+
     /// <summary>Whether AIS targets are on the map, so connected inputs and local add-ins are used.</summary>
     public bool IsLayerLoaded => _session.Current is not null;
 
@@ -195,6 +211,11 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         {
             lock (_gate)
             {
+                if (IsHeld)
+                {
+                    return null;
+                }
+
                 double? widest = null;
                 foreach (var input in _inputs.Where(i => i.IsOn && IsInternetFeed(i.Kind)))
                 {
@@ -219,7 +240,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     /// The credit the inputs that are on ask to be shown with their targets,
     /// such as Open Waters' attribution; <see langword="null"/> when none does.
     /// </summary>
-    public string? Credit => CreditOf(_snapshot.Select(i => i.Settings));
+    public string? Credit => IsHeld ? null : CreditOf(_snapshot.Select(i => i.Settings));
 
     /// <summary>The credit <paramref name="inputs"/> ask for, when they're on.</summary>
     /// <param name="inputs">The inputs' settings.</param>
@@ -263,10 +284,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
                 ClearEarlierLocked(keepKey: true);
             }
 
-            foreach (var input in _inputs)
-            {
-                ReconnectLocked(input.Id);
-            }
+            ReconnectAllLocked();
         }
 
         _session.CurrentChanged += OnLayerChanged;
@@ -559,15 +577,88 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
                 next[i] = ReadLocked(_inputs[i], _inputs.Count - i, statuses);
             }
 
-            if (next.SequenceEqual(_snapshot))
+            AisProviderStatus[] inUse =
+            [
+                .. next.Where(i => i.IsOn && !IsHeld).Select(i => i.Status),
+                .. (_set?.Ais ?? []).Select(s => statuses.GetValueOrDefault(InputSet.ProviderId(s.Id))).OfType<AisProviderStatus>(),
+            ];
+            var set = _set;
+            if (next.SequenceEqual(_snapshot) && inUse.SequenceEqual(_inUse) && ReferenceEquals(set, _announcedSet))
             {
                 return;
             }
 
+            _announcedSet = set;
             _snapshot = next;
+            _inUse = inUse;
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    async Task IInputSetHost.HoldAsync(InputSet set)
+    {
+        lock (_gate)
+        {
+            _set = set;
+            if (set.Replaces)
+            {
+                ReconnectAllLocked();
+            }
+        }
+
+        if (set.Replaces)
+        {
+            await WhenIdleAsync().ConfigureAwait(false);
+            _registry.ForgetVessels();
+        }
+
+        Refresh();
+    }
+
+    /// <inheritdoc />
+    Task IInputSetHost.ConnectAsync(InputSet set)
+    {
+        for (var i = 0; i < set.Ais.Count; i++)
+        {
+            var source = set.Ais[i];
+            _registry.RegisterProvider(new AisProviderEntry
+            {
+                ProviderId = InputSet.ProviderId(source.Id),
+                MessageSource = source.Source,
+                Priority = InputSet.Priority(i),
+                AreaUse = source.AreaUse,
+            });
+        }
+
+        Refresh();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    async Task IInputSetHost.ReleaseAsync(InputSet set)
+    {
+        foreach (var source in set.Ais)
+        {
+            await _registry.UnregisterProviderAsync(InputSet.ProviderId(source.Id), forget: true).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    void IInputSetHost.Resume()
+    {
+        lock (_gate)
+        {
+            var wasHeld = IsHeld;
+            _set = null;
+            if (wasHeld)
+            {
+                ReconnectAllLocked();
+            }
+        }
+
+        Refresh();
     }
 
     /// <inheritdoc />
@@ -745,9 +836,17 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         _ = connection.Cancellation.CancelAsync();
         connection.Cancellation = new CancellationTokenSource();
         var input = _inputs.FirstOrDefault(i => i.Id == id);
-        connection.IsBusy = input is { IsOn: true } && (input.Kind != AisInputKind.Addin || IsLayerLoaded);
+        connection.IsBusy = input is { IsOn: true } && !IsHeld && (input.Kind != AisInputKind.Addin || IsLayerLoaded);
         connection.Problem = null;
         connection.Work = ReconnectAsync(id, connection, connection.Work, connection.Cancellation.Token);
+    }
+
+    private void ReconnectAllLocked()
+    {
+        foreach (var input in _inputs)
+        {
+            ReconnectLocked(input.Id);
+        }
     }
 
     private async Task ReconnectAsync(string id, Connection connection, Task previous, CancellationToken cancellationToken)
@@ -765,7 +864,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
                 priority = _inputs.Count - index;
             }
 
-            if (input is { IsOn: true } && !cancellationToken.IsCancellationRequested)
+            if (input is { IsOn: true } && !IsHeld && !cancellationToken.IsCancellationRequested)
             {
                 await ConnectAsync(input, priority, connection, cancellationToken).ConfigureAwait(false);
             }
@@ -812,7 +911,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
     private async Task ConnectAsync(AisInputSettings input, int priority, Connection connection, CancellationToken cancellationToken)
     {
-        var metadata = new AisSourceMetadata { DisplayName = NameOf(input, null) };
+        var metadata = new AisSourceMetadata { DisplayName = NameOf(input, null), Kind = DynamicSourceKind.Live };
         IAisMessageSource source;
         var areaUse = AisAreaUse.Filter;
         switch (input.Kind)
@@ -970,7 +1069,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
 
         return new GrpcAisMessageSource(
-            lease.Host, config, _loggerFactory, metadata: new AisSourceMetadata { DisplayName = NameOf(input, manifest) });
+            lease.Host, config, _loggerFactory, metadata: new AisSourceMetadata { DisplayName = NameOf(input, manifest), Kind = DynamicSourceKind.Live });
     }
 
     private async Task DisconnectAsync(string id, Connection connection)
@@ -979,7 +1078,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         {
             connection.IsRegistered = false;
             var last = LayerStatuses().GetValueOrDefault(id);
-            await _registry.UnregisterProviderAsync(id).ConfigureAwait(false);
+            await _registry.UnregisterProviderAsync(id, forget: false).ConfigureAwait(false);
             lock (_gate)
             {
                 connection.EarlierMessages += last?.MessageCount ?? 0;
@@ -1111,6 +1210,9 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             {
                 ProviderId = input.Id,
                 DisplayName = name,
+                Kind = live?.Kind ?? (input.Kind == AisInputKind.Receiver && NmeaInput.Parse(AddressOf(input), _time) is { IsLive: false }
+                    ? DynamicSourceKind.Replayed
+                    : DynamicSourceKind.Live),
                 Priority = priority,
                 IsSubscribed = live?.IsSubscribed == true,
                 MessageCount = (connection?.EarlierMessages ?? 0) + (live?.MessageCount ?? 0),
@@ -1138,6 +1240,11 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         if (!input.IsOn)
         {
             return AisInputState.Off;
+        }
+
+        if (IsHeld)
+        {
+            return AisInputState.Held;
         }
 
         if (connection?.Problem is { } problem)

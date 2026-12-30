@@ -119,7 +119,7 @@ public sealed class CatalogLibraryOpener : ILibraryDatasetOpener, IDisposable
         {
             var removed = false;
             foreach (var id in opened)
-                removed |= _catalog.Remove(id);
+                removed |= _catalog.Remove(id).Count > 0;
             if (removed)
                 closed++;
         }

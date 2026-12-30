@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- The language of LibraryText.resx, so English looks for no satellite assembly. -->
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="KnownSources\known-sources.json" LogicalName="EncDotNet.S100.Collections.KnownSources.known-sources.json" />
     <EmbeddedResource Include="Secom\TrustAnchors\mcp-mcc.pem" LogicalName="EncDotNet.S100.Collections.Secom.TrustAnchors.mcp-mcc.pem" />

@@ -65,4 +65,19 @@ internal static class ProtectedDataProblems
         ProtectedDataProblem.DataCorrupt => Strings.ProtectedData_DataCorrupt,
         _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, null),
     };
+
+    /// <summary>The same in a few words, to follow "3 closed:".</summary>
+    public static string DescribeShort(ProtectedDataProblem problem) => problem switch
+    {
+        ProtectedDataProblem.NoSystem => Strings.ProtectedData_NoSystemShort,
+        ProtectedDataProblem.PermitMissing => Strings.ProtectedData_PermitMissingShort,
+        ProtectedDataProblem.PermitInvalid => Strings.ProtectedData_PermitInvalidShort,
+        ProtectedDataProblem.PermitUntrusted => Strings.ProtectedData_PermitUntrustedShort,
+        ProtectedDataProblem.PermitExpired => Strings.ProtectedData_PermitExpiredShort,
+        ProtectedDataProblem.PermitNotApplicable => Strings.ProtectedData_PermitNotApplicableShort,
+        ProtectedDataProblem.PermitForAnotherSystem => Strings.ProtectedData_PermitForAnotherSystemShort,
+        ProtectedDataProblem.WrongKey => Strings.ProtectedData_WrongKeyShort,
+        ProtectedDataProblem.DataCorrupt => Strings.ProtectedData_DataCorruptShort,
+        _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, null),
+    };
 }

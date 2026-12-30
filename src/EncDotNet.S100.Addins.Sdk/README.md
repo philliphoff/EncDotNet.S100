@@ -152,7 +152,7 @@ builder.UseHostServices(services => services.OwnShip().Environment());
 | Member | Service | Calls |
 |---|---|---|
 | `OwnShip` | `host.ownship.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `OwnShipState` with the fix and the vessel |
-| `Environment` | `host.environment.v1` | `SampleDepthAsync(points, time)` or `SampleDepthAsync(latitude, longitude, time)`: a `DepthSample` per point |
+| `Environment` | `host.environment.v1` | `SampleDepthAsync(points, time)` or `SampleDepthAsync(latitude, longitude, time)`: a `DepthSample` per point; the first also names the datasets round the points that SoundCharts has open but couldn't read (`DatasetsNotRead`) |
 | `View` | `host.view.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `ViewState` with each map and the palette |
 
 The calls return the protocol's messages from

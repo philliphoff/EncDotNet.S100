@@ -27,7 +27,8 @@ public sealed class DepthOverTimeViewModelTests
         double[]? depths = null,
         int? datumCode = 23,
         string? baseSourceId = null,
-        double? waterLevelUncertainty = null)
+        double? waterLevelUncertainty = null,
+        string? product = null)
     {
         // Built through the real assimilation, from a series whose heights
         // give the requested adjusted depths.
@@ -36,7 +37,7 @@ public sealed class DepthOverTimeViewModelTests
             .Select((_, i) => depths is not null ? (double.IsNaN(depths[i]) ? (double?)null : depths[i] - baseMetres) : i)
             .ToList();
         var series = new StepWaterLevelSeries("S104DS", waterLevelDatumCode ?? datumCode, times, heights, waterLevelUncertainty);
-        var baseDepth = new BaseDepthResult(baseMetres, source, uncertaintyMetres, datumCode, null, baseSourceId);
+        var baseDepth = new BaseDepthResult(baseMetres, source, uncertaintyMetres, datumCode, null, baseSourceId) { Product = product };
         return new DepthAssimilationService().Assimilate(baseDepth, withTide ? [series] : [])!;
     }
 
@@ -207,7 +208,16 @@ public sealed class DepthOverTimeViewModelTests
     {
         var sounding = new DepthOverTimeViewModel(new LocationDepthCard(Result(source: BaseDepthSource.Sounding), "loc", 51.9, 4.4, DepthUnit.Metres, null), TestStationCharts.Context());
 
-        Assert.Equal(EncDotNet.S100.Viewer.Resources.Strings.Pick_Depth_Source_Sounding, sounding.BaseSourceLabel);
+        Assert.Equal("S-101 Soundings", sounding.BaseSourceLabel);
+    }
+
+    [Fact]
+    public void A_translated_cell_s_depth_and_refusal_name_its_own_product()
+    {
+        var vm = new DepthOverTimeViewModel(new LocationDepthCard(Result(source: BaseDepthSource.DepthArea, datumCode: 12, waterLevelDatumCode: 23, product: "S-57"), "loc", 51.9, 4.4, DepthUnit.Metres, null), TestStationCharts.Context());
+
+        Assert.Equal("S-57 Depth Area", vm.BaseSourceLabel);
+        Assert.StartsWith("Not adjusted: S-57 on Mean Lower Low Water", vm.DatumNoteText, StringComparison.Ordinal);
     }
 
     [Fact]

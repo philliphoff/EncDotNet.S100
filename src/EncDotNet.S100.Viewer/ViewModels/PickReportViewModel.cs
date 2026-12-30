@@ -688,9 +688,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
                 }
                 else
                 {
-                    drawn = drawnAs.Parts.Count == 1
-                        ? Strings.Pick_Portrayal_OnePart
-                        : string.Format(CultureInfo.CurrentCulture, Strings.Pick_Portrayal_ManyPartsFormat, drawnAs.Parts.Count);
+                    drawn = Strings.Pick_Portrayal_Parts.Format(drawnAs.Parts.Count);
                 }
             }
 
@@ -776,6 +774,9 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
     /// <summary>True when more than one feature was hit at the pick location.</summary>
     public bool HasMultipleHits => Hits.Count > 1;
+
+    /// <summary>"3 FEATURES AT THIS POINT", above the hit list.</summary>
+    public string HitListHeader => Strings.Pick_HitListHeader.Format(Hits.Count);
 
     /// <summary>
     /// Whether the hit list shows: several hits, unless they include several
@@ -1000,6 +1001,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         if (hadPick)
             ContentBecameAvailable?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(HasMultipleHits));
+        OnPropertyChanged(nameof(HitListHeader));
         OnPropertyChanged(nameof(ShowHitList));
         OnPropertyChanged(nameof(SelectedOtherHit));
         OnPropertyChanged(nameof(HasDatasetPick));
@@ -1132,6 +1134,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(SelectedEggCode));
         OnPropertyChanged(nameof(HasEggCode));
         OnPropertyChanged(nameof(HasMultipleHits));
+        OnPropertyChanged(nameof(HitListHeader));
         OnPropertyChanged(nameof(HasDatasetPick));
         OnPropertyChanged(nameof(ShowIdentity));
         RefreshLegendKey();
