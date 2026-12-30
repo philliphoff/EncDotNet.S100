@@ -978,9 +978,14 @@ internal static partial class Strings
     public static string Toast_UpdateRemindLater => Get(nameof(Toast_UpdateRemindLater));
     public static string Toast_UpdateSkipVersion => Get(nameof(Toast_UpdateSkipVersion));
     public static string Toast_UpdateStopChecking => Get(nameof(Toast_UpdateStopChecking));
+    public static string Toast_UpdateLater => Get(nameof(Toast_UpdateLater));
+    public static string Toast_UpdateLaterHeader => Get(nameof(Toast_UpdateLaterHeader));
 
     // Notification centre (custom notification mechanism)
     public static string Notification_Close => Get(nameof(Notification_Close));
+    public static string Notification_DismissAll => Get(nameof(Notification_DismissAll));
+    public static string Notification_MoreActions => Get(nameof(Notification_MoreActions));
+    public static string Notification_OverflowMore => Get(nameof(Notification_OverflowMore));
     public static string Notification_ShowMore => Get(nameof(Notification_ShowMore));
     public static string Notification_ShowLess => Get(nameof(Notification_ShowLess));
 
@@ -1313,6 +1318,7 @@ internal static partial class Strings
     public static string Toast_LibraryDeferredTitle => Get(nameof(Toast_LibraryDeferredTitle));
     public static PluralText Toast_LibraryDeferred => Plural(nameof(Toast_LibraryDeferred));
     public static PluralText Toast_LibraryDeferredSkipped => Plural(nameof(Toast_LibraryDeferredSkipped));
+    public static PluralText Toast_LibraryLoadProblemsTitle => Plural(nameof(Toast_LibraryLoadProblemsTitle));
     public static string Library_Availability_Outdated => Get(nameof(Library_Availability_Outdated));
     public static string Library_DownloadListedFormat => Get(nameof(Library_DownloadListedFormat));
     public static string Tooltip_DownloadListed => Get(nameof(Tooltip_DownloadListed));

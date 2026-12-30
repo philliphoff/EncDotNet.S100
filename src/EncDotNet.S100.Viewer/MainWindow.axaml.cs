@@ -966,7 +966,10 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         await RunExchangeSetAsync(zip);
     }
 
-    private async Task RunExchangeSetAsync(string sourcePath)
+    private Task RunExchangeSetAsync(string sourcePath) =>
+        RunExchangeSetAsync(sourcePath, offerAddToLibraryPath: null);
+
+    private async Task RunExchangeSetAsync(string sourcePath, string? offerAddToLibraryPath)
     {
         _viewModel.Layout.SelectDefaultTab();
 
@@ -1098,7 +1101,7 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             // ever preceding the charts becoming visible. Failure / cancelled
             // outcomes were driven immediately inside OpenAsync and leave
             // PendingTerminal null, so this is a no-op for them.
-            await DriveExchangeSetTerminalAsync(notification, result, token);
+            await DriveExchangeSetTerminalAsync(notification, result, token, offerAddToLibraryPath);
         }
         catch (Exception ex)
         {
@@ -1142,10 +1145,18 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
     private async Task DriveExchangeSetTerminalAsync(
         Services.Notifications.INotificationHandle notification,
         Services.ExchangeSetOpenResult result,
-        CancellationToken token)
+        CancellationToken token,
+        string? offerAddToLibraryPath = null)
     {
-        if (result.PendingTerminal is not { } pending || notification.IsDismissed)
+        if (result.PendingTerminal is not { } pending)
             return;
+
+        if (notification.IsDismissed)
+        {
+            if (offerAddToLibraryPath is not null)
+                OfferAddToLibrary(offerAddToLibraryPath);
+            return;
+        }
 
         if (ActiveView?.RenderActivity is { } renderActivity)
         {
@@ -1165,14 +1176,34 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         }
 
         if (notification.IsDismissed)
+        {
+            if (offerAddToLibraryPath is not null)
+                OfferAddToLibrary(offerAddToLibraryPath);
             return;
+        }
+
+        var canOfferLibrary = offerAddToLibraryPath is not null
+            && !_libraryImporter.IsInLibrary(offerAddToLibraryPath);
 
         notification.ClearProgress();
-        notification.SetActions();
+        if (canOfferLibrary)
+        {
+            var targetLibraryPath = offerAddToLibraryPath!;
+            notification.SetActions(new Services.Notifications.NotificationActionDescriptor(
+                Strings.Toast_AddToLibraryAction,
+                () => _ = _libraryImporter.AddPathAsync(targetLibraryPath, targetCollectionId: null),
+                IsPrimary: true));
+        }
+        else
+        {
+            notification.SetActions();
+        }
+
         notification.Update(
             title: pending.Title, message: pending.Message, severity: pending.Severity);
-        notification.ScheduleAutoDismiss(
-            NotificationService.DefaultDelayFor(pending.Severity));
+        notification.ScheduleAutoDismiss(canOfferLibrary
+            ? TimeSpan.FromSeconds(10)
+            : NotificationService.DefaultDelayFor(pending.Severity));
     }
 
     private void ZoomToCatalogueBoundingBox(EncDotNet.S100.ExchangeSets.BoundingBox bbox)
@@ -1276,8 +1307,7 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
                     || ExchangeSetDetection.LooksLikeS57ExchangeSetFolder(path)
                     || ExchangeSetDetection.LooksLikeLooseCellFolder(path))
                 {
-                    await RunExchangeSetAsync(path);
-                    OfferAddToLibrary(path);
+                    await RunExchangeSetAsync(path, offerAddToLibraryPath: path);
                 }
                 else
                 {
@@ -1304,15 +1334,13 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             if (ExchangeSetDetection.IsZipPath(path) &&
                 ExchangeSetDetection.LooksLikeExchangeSetZip(path))
             {
-                await RunExchangeSetAsync(path);
-                OfferAddToLibrary(path);
+                await RunExchangeSetAsync(path, offerAddToLibraryPath: path);
                 continue;
             }
 
             if (ExchangeSetDetection.IsS57CataloguePath(path))
             {
-                await RunExchangeSetAsync(path);
-                OfferAddToLibrary(Path.GetDirectoryName(path)!);
+                await RunExchangeSetAsync(path, offerAddToLibraryPath: Path.GetDirectoryName(path)!);
                 continue;
             }
 

@@ -128,7 +128,18 @@ internal sealed class FleetAlertToast : IDisposable
     {
         if (current is [var only])
         {
-            var actions = new List<NotificationActionDescriptor>(4)
+            if (buttons.HasPosition && buttons.IsVoyageRisk)
+            {
+                // Fold secondary actions into one menu so the card stays on a single action row.
+                return
+                [
+                    new(Strings.Notification_MoreActions, static () => { }, Menu: MoreMenu(only)),
+                    new(Strings.Voyage_ReviewFindings, () => _actions.ReviewFindings(only), DismissOnInvoke: false),
+                    new(Strings.TrafficAlert_Acknowledge, () => _alerts.Acknowledge(only.AlertId), IsPrimary: true, DismissOnInvoke: false),
+                ];
+            }
+
+            var actions = new List<NotificationActionDescriptor>(3)
             {
                 new(Strings.TrafficAlert_Mute, static () => { }, Menu: MuteMenu(only)),
             };
@@ -171,6 +182,20 @@ internal sealed class FleetAlertToast : IDisposable
                 For(Strings.TrafficAlert_Mute30Minutes, TimeSpan.FromMinutes(30)),
                 For(Strings.TrafficAlert_Mute1Hour, TimeSpan.FromHours(1)),
                 For(Strings.TrafficAlert_Mute2Hours, TimeSpan.FromHours(2)),
+            ]);
+    }
+
+    private NotificationActionMenu MoreMenu(FleetAlert alert)
+    {
+        NotificationActionMenuItem ForMute(string label, TimeSpan duration) =>
+            new(label, () => _alerts.Mute(alert.AlertId, duration));
+        return new(
+            FleetAlertText.VesselLabel(alert),
+            [
+                new(Strings.TrafficAlert_ShowOnChart, () => _actions.ShowOnChart(alert)),
+                ForMute(Strings.TrafficAlert_Mute30Minutes, TimeSpan.FromMinutes(30)),
+                ForMute(Strings.TrafficAlert_Mute1Hour, TimeSpan.FromHours(1)),
+                ForMute(Strings.TrafficAlert_Mute2Hours, TimeSpan.FromHours(2)),
             ]);
     }
 

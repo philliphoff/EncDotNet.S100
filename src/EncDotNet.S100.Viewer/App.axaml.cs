@@ -1797,9 +1797,8 @@ public partial class App : Application
             sp.GetRequiredService<ViewerSettings>(),
             UiThread.RunOrPost,
             name => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>()
-                .Create(EncDotNet.S100.Viewer.Resources.Strings.Toast_Info)
+                .Create(string.Format(System.Globalization.CultureInfo.CurrentCulture, EncDotNet.S100.Viewer.Resources.Strings.Toast_SourceRemovedFormat, name))
                 .WithSeverity(EncDotNet.S100.Viewer.Services.Notifications.NotificationSeverity.Info)
-                .WithContent(string.Format(System.Globalization.CultureInfo.CurrentCulture, EncDotNet.S100.Viewer.Resources.Strings.Toast_SourceRemovedFormat, name))
                 .Show()));
         services.AddSingleton<DatasetLoaderService>();
         services.AddSingleton<IDatasetLoaderService>(sp =>

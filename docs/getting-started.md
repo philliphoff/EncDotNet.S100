@@ -41,8 +41,8 @@ sudo apt-get install -y libicu74 fontconfig fonts-dejavu-core \
   libgl1 libegl1
 ```
 
-To show Chinese, Japanese or Korean names, also install a font that has them,
-such as `fonts-noto-cjk`.
+To show Chinese, Japanese or Korean names on charts, or to use the app in one of
+those languages, also install a font that has them, such as `fonts-noto-cjk`.
 
 For details, see
 [Linux runtime prerequisites](../src/EncDotNet.S100.Viewer/README.md#linux-runtime-prerequisites)
@@ -58,6 +58,14 @@ in the viewer guide.
      **Open Exchange Set (ZIP)...** opens a `.zip` of one. The app loads every
      dataset the catalogue lists.
 3. Pan and zoom with the mouse, trackpad or touch.
+
+### Change the language
+
+The app starts in your system's language if it's
+[translated into it](../src/EncDotNet.S100.Viewer/README.md#ui-language), and
+in English otherwise. To use another one, choose it in **Settings** >
+**General** > **Language**, then **Restart now**. The translations are made by
+machine.
 
 ### Next steps
 
