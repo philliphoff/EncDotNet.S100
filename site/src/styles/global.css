@@ -163,6 +163,11 @@ section { padding: 104px 0; }
 .feature li { margin: 4px 0; }
 @media (max-width: 900px) { .feature, .feature.flip { grid-template-columns: 1fr; gap: 24px; } .feature.flip .feature-copy { order: 0; } }
 
+.languages { display: flex; flex-wrap: wrap; gap: 8px; }
+.feature .languages { list-style: none; padding: 0; }
+.feature .languages li { margin: 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.4; }
+.languages-note { font-size: 14px; }
+
 /* before/after layered slider */
 .layers { position: relative; }
 .layers .slot { position: absolute; inset: 0; }

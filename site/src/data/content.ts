@@ -29,6 +29,7 @@ export const docs = {
   weatherShow: 'docs/weather.html#show-a-forecast-in-soundcharts',
   weatherCyclones: 'docs/weather.html#show-tropical-cyclones',
   weatherFronts: 'docs/weather.html#show-a-surface-analysis',
+  translations: 'docs/translations.html',
   s57: 'docs/s57/',
   api: 'api/',
 };

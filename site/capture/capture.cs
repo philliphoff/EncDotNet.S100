@@ -85,6 +85,8 @@ string[] s131Types = ["Berth", "Dolphin", "MooringBuoy", "HarbourFacility", "Dry
 // (Derived files are cached in .cache/derived; delete them to re-derive.)
 var derivedBox = new Box(47.585, -122.425, 47.640, -122.335);
 var elliottBay = new Box(47.540, -122.560, 47.680, -122.320);
+// L1: closer in, for the part of the map a wide panel leaves.
+var elliottBayInner = new Box(47.560, -122.460, 47.660, -122.330);
 // F4 and the Check route shots: Colman Dock round West Point to Shilshole Bay
 // Marina. The leg past West Point clips the shoal there, so the check has a
 // real Must review finding.
@@ -393,6 +395,12 @@ var shots = new List<Shot>
         await v.Call("ui_focus", new() { ["id"] = "PickReport.WhyThisSymbol.ChangeSetting" });
         return await v.Window();
     }, Themed: true),
+
+    // L1: one view in several UI languages, for the Languages row's tabs. The ids
+    // end in the language tag; the row lists them in site/src/data/languages.ts.
+    new("L1-nb", DisplayControls, Themed: true, Language: "nb"),
+    new("L1-fr", DisplayControls, Themed: true, Language: "fr"),
+    new("L1-ja", DisplayControls, Themed: true, Language: "ja"),
 
     // R1: the Legend tab over the Chesapeake Bay entrance, with the S-102 depth
     // shades and the chart's symbols in view, and the red pillar buoys' row ringed on
@@ -767,24 +775,26 @@ if (selected.Count == 0)
     return 1;
 }
 
-// The chrome theme, time zone and water level adjustment are startup settings, so a shot that needs others gets a fresh viewer.
+// The chrome theme, time zone, language and water level adjustment are startup settings, so a shot that needs others gets a fresh viewer.
 Viewer.ChromeTheme = selected[0].Chrome ?? theme;
 Viewer.TimeZone = selected[0].TimeZone;
 Viewer.WaterLevel = selected[0].WaterLevel;
 Viewer.Traffic = selected[0].Traffic;
+Viewer.Language = selected[0].Language;
 var viewer = await Viewer.StartAsync(viewerExe, keepOpen);
 var failures = 0;
 try
 {
     foreach (var shot in selected)
     {
-        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel || shot.Traffic != Viewer.Traffic)
+        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel || shot.Traffic != Viewer.Traffic || shot.Language != Viewer.Language)
         {
             await viewer.DisposeAsync();
             Viewer.ChromeTheme = shot.Chrome ?? theme;
             Viewer.TimeZone = shot.TimeZone;
             Viewer.WaterLevel = shot.WaterLevel;
             Viewer.Traffic = shot.Traffic;
+            Viewer.Language = shot.Language;
             viewer = await Viewer.StartAsync(viewerExe, keepOpen);
         }
         for (var attempt = 1; ; attempt++)
@@ -979,6 +989,19 @@ async Task<byte[]> Layers(Viewer v, bool depths, bool currents)
         foreach (var tile in tiles)
             await v.OpenAll([await data.S111("cbofs", tile)]);
     await v.Frame(new Box(36.935, -76.120, 37.075, -75.960));
+    return await v.Window();
+}
+
+// L1: the Display controls over Elliott Bay in the shot's UI language.
+async Task<byte[]> DisplayControls(Viewer v)
+{
+    await v.Reset();
+    await v.OpenAll(await data.Enc(seattleEnc));
+    await v.OpenAll(await data.S102(seattleS102));
+    // Setting the view after loading also refreshes which products it says aren't loaded.
+    await v.Call("set_display_combination", new() { ["id"] = "charted-bathymetry" });
+    await v.Panel("EcdisDisplay");
+    await v.Frame(elliottBayInner);
     return await v.Window();
 }
 
@@ -1276,11 +1299,13 @@ record Box(double South, double West, double North, double East);
 // WaterLevel: start the viewer with Settings › Chart › Water level adjustment at
 // the view time (a startup setting with no MCP tool), so charted depths follow
 // the water level; off for every other shot.
+// Language: the UI language (--language), with that language's number and date
+// formats; null is English with en-US formats.
 // Traffic: start the viewer with the synthetic AIS replay as its only AIS input
 // and the AIS targets feed on (Ais), and optionally the West Point watch area
 // (Watch) and the status bar (StatusBar). None of these has an MCP tool, so they
 // come from Viewer.TrafficSettings.
-record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false, Traffic Traffic = Traffic.None);
+record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false, Traffic Traffic = Traffic.None, string? Language = null);
 
 [Flags]
 enum Traffic { None = 0, Ais = 1, Watch = 2, StatusBar = 4 }
@@ -1578,6 +1603,9 @@ sealed class Viewer : IAsyncDisposable
     /// <summary>The IANA time zone for the next start (the TZ variable), or null for the machine's.</summary>
     public static string? TimeZone { get; set; }
 
+    /// <summary>The UI language tag for the next start, or null for English (see <c>Shot.Language</c>).</summary>
+    public static string? Language { get; set; }
+
     /// <summary>Whether the next viewer starts with water level adjustment on (see <c>Shot.WaterLevel</c>).</summary>
     public static bool WaterLevel { get; set; }
 
@@ -1633,6 +1661,14 @@ sealed class Viewer : IAsyncDisposable
             // Site captures use en-US number and date formats whatever this machine's locale.
             Environment = { ["LANG"] = "en_US.UTF-8", ["LC_ALL"] = "en_US.UTF-8" },
         };
+        // Without --language the UI would follow this machine's language.
+        startInfo.ArgumentList.Add("--language");
+        startInfo.ArgumentList.Add(Language ?? "en");
+        if (Language is not null)
+        {
+            var locale = System.Globalization.CultureInfo.CreateSpecificCulture(Language).Name.Replace('-', '_') + ".UTF-8";
+            startInfo.Environment["LANG"] = startInfo.Environment["LC_ALL"] = locale;
+        }
         if (TimeZone is not null)
             startInfo.Environment["TZ"] = TimeZone;
         var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start the viewer.");
@@ -1687,7 +1723,7 @@ sealed class Viewer : IAsyncDisposable
         "set_dataset_state", "set_test_clock", "set_view_time", "set_timeline_view", "select_dataset", "pick_features",
         "create_route", "append_waypoint", "move_waypoint", "add_library_source", "library_action", "sample",
         "set_passage", "set_check_mode", "select_finding", "set_map_legend", "list_navigational_warnings",
-        "select_navigational_warning", "ui_select", "set_legend", "open_chart_reference",
+        "select_navigational_warning", "set_display_combination", "ui_select", "set_legend", "open_chart_reference",
     ];
     private bool _quiet;
 
@@ -2427,7 +2463,7 @@ static class ShotManifest
             ["safetyDepthMetres"] = 10,
             ["hiddenViewingGroups"] = "S-101/S-57: 90020, 90021 (additional-information markers)",
             ["outOfScaleExtentIndicators"] = false,
-            ["locale"] = "en_US, invariant number formatting",
+            ["locale"] = "en_US, invariant number formatting, unless a shot names its language",
             ["timeZone"] = $"{TimeZoneInfo.Local.Id} unless a shot names its own",
         };
 
@@ -2463,6 +2499,7 @@ static class ShotManifest
             ["imageMatchesRecord"] = recapturedImage,
             ["chromeTheme"] = Viewer.ChromeTheme,
             ["timeZone"] = Viewer.TimeZone,
+            ["language"] = Viewer.Language,
             ["capture"] = v.CaptureMode,
             ["datasets"] = datasets,
             ["timeline"] = timeline,
