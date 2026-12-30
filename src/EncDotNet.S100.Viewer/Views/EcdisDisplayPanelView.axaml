@@ -496,8 +496,7 @@
                                                                                    AutomationProperties.AutomationId="Ecdis.Group.AddedBy"
                                                                                    FontSize="11"
                                                                                    Opacity="0.7"
-                                                                                   TextWrapping="NoWrap"
-                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                                   TextWrapping="Wrap" />
                                                                     </StackPanel>
                                                                     <ToggleSwitch Grid.Column="1"
                                                                                   AutomationProperties.Name="{Binding DisplayLabel}"

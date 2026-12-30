@@ -22,6 +22,8 @@ internal sealed class LazyAddinPositionSource : IPositionSource
     private readonly Action<AddinManifest>? _onManifestLearned;
     private readonly ILoggerFactory? _loggerFactory;
     private readonly TimeProvider _timeProvider;
+    private readonly PositionSourceMetadata _metadata;
+    private volatile GrpcPositionSource? _connected;
 
     public LazyAddinPositionSource(
         AddinHostManager addinManager,
@@ -39,14 +41,15 @@ internal sealed class LazyAddinPositionSource : IPositionSource
 
         _addinManager = addinManager;
         _addinId = addinId;
-        Metadata = metadata;
+        _metadata = metadata;
         _resolveConfig = resolveConfig;
         _onManifestLearned = onManifestLearned;
         _loggerFactory = loggerFactory;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public PositionSourceMetadata Metadata { get; }
+    /// <inheritdoc />
+    public PositionSourceMetadata Metadata => _connected?.Metadata ?? _metadata;
 
     public IPositionSubscription Subscribe(PositionSubscriptionRequest request)
     {
@@ -131,6 +134,7 @@ internal sealed class LazyAddinPositionSource : IPositionSource
                     _owner._loggerFactory,
                     _owner._timeProvider,
                     metadata: _owner.Metadata);
+                _owner._connected = grpc;
                 var inner = grpc.Subscribe(_request);
 
                 lock (_gate)

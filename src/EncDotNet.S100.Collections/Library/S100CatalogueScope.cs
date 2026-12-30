@@ -185,7 +185,7 @@ public sealed class S100CatalogueScope : LibraryCatalogueScope
             var tiles = TilesDetail(selected.Length, SizeOf(selected), sizing: true);
             return IncludeAll || areas == 0
                 ? tiles
-                : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_AreasTilesFormat"), areas, tiles);
+                : LibraryText.Plural("Wizard_AreasTiles").Format(areas, tiles);
         }
     }
 
@@ -196,8 +196,8 @@ public sealed class S100CatalogueScope : LibraryCatalogueScope
         {
             var items = Items().ToArray();
             return SizeOf(items) is { } bytes
-                ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_TilesOnlineFormat"), items.Length, LibraryTextFormat.Bytes(bytes))
-                : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_TilesFormat"), items.Length);
+                ? LibraryText.Plural("Wizard_TilesOnline").Format(items.Length, LibraryTextFormat.Bytes(bytes))
+                : LibraryText.Plural("Wizard_Tiles").Format(items.Length);
         }
     }
 
@@ -250,9 +250,9 @@ public sealed class S100CatalogueScope : LibraryCatalogueScope
 
     /// <summary>"164 tiles · 0,55 GB", "… · sizing…", or just the count when sizes cannot be listed.</summary>
     private string TilesDetail(int count, long? bytes, bool sizing) =>
-        bytes is { } b ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_TilesSizeFormat"), count, LibraryTextFormat.Bytes(b))
-        : sizing && !_sizesUnavailable ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_TilesSizingFormat"), count)
-        : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_TilesFormat"), count);
+        bytes is { } b ? LibraryText.Plural("Wizard_TilesSize").Format(count, LibraryTextFormat.Bytes(b))
+        : sizing && !_sizesUnavailable ? LibraryText.Plural("Wizard_TilesSizing").Format(count)
+        : LibraryText.Plural("Wizard_Tiles").Format(count);
 
     private void RefreshAreaDetails()
     {

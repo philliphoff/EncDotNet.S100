@@ -26,7 +26,7 @@ using EncDotNet.S100.DynamicSources.Sonar.Transport;
 var bow = GrpcSonarSource.ForAddin(
     addins, // an AddinHostManager
     "acme.sonar",
-    new SonarSourceMetadata { Id = "bow", DisplayName = "Bow sonar", Kind = SonarSourceKind.Live },
+    new SonarSourceMetadata { Id = "bow", DisplayName = "Bow sonar", Kind = DynamicSourceKind.Live },
     resolveConfig: manifest => new Dictionary<string, string> { ["Range"] = "200" },
     TimeProvider.System,
     onCapabilities: sonar => Console.WriteLine(sonar.Model));

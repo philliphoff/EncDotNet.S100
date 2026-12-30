@@ -63,15 +63,14 @@
         </Style>
         <!-- D5: one fixed-size Live / Go live toggle in place of the mode pill and the
              Live button that came and went. -->
-        <!-- Min and max as well as the size: the Icon class sizes its buttons square. -->
+        <!-- 64 px, or more when a language needs it. Width and max too: the Icon class sizes its buttons square. -->
         <Style Selector="Button#LiveToggle">
-            <Setter Property="Width" Value="64" />
             <Setter Property="MinWidth" Value="64" />
-            <Setter Property="MaxWidth" Value="64" />
+            <Setter Property="MaxWidth" Value="Infinity" />
             <Setter Property="Height" Value="28" />
             <Setter Property="MinHeight" Value="28" />
             <Setter Property="MaxHeight" Value="28" />
-            <Setter Property="Padding" Value="0" />
+            <Setter Property="Padding" Value="6,0" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -109,9 +108,9 @@
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="views|TimeHudView.tiny Button#LiveToggle">
-            <Setter Property="Width" Value="28" />
             <Setter Property="MinWidth" Value="28" />
             <Setter Property="MaxWidth" Value="28" />
+            <Setter Property="Padding" Value="0" />
         </Style>
         <Style Selector="Panel.LiveIcon">
             <Setter Property="IsVisible" Value="False" />
@@ -296,6 +295,7 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
                     <Button x:Name="LiveToggle"
+                            Width="NaN"
                             Classes="Icon"
                             Classes.pinned="{Binding !IsLive}"
                             IsVisible="{Binding !IsLive}"

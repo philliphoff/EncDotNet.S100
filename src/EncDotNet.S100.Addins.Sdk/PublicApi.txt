@@ -144,6 +144,12 @@ namespace EncDotNet.S100.Addins.Sdk
         public bool IsValid { get; }
         public TOptions Value { get; }
     }
+    public enum AddinSourceKind
+    {
+        Live = 0,
+        Simulated = 1,
+        Replayed = 2,
+    }
     public enum AddinTransport
     {
         UnixSocket = 0,
@@ -342,7 +348,7 @@ namespace EncDotNet.S100.Addins.Sdk
     }
     public interface IHostEnvironmentClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient
     {
-        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample>> SampleDepthAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint> points, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.SampleDepthResponse> SampleDepthAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Protocol.Host.V1.GeoPoint> points, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Host.V1.DepthSample> SampleDepthAsync(double latitude, double longitude, System.DateTimeOffset? time = default, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IHostFleetClient : EncDotNet.S100.Addins.Sdk.IHostServiceClient

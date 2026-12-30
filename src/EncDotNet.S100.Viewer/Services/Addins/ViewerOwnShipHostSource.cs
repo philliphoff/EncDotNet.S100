@@ -114,7 +114,7 @@ internal sealed class ViewerOwnShipHostSource : IHostOwnShipSource
                 Heading = fix.Heading,
                 RateOfTurnDegreesPerMinute = fix.RateOfTurnDegPerMin,
                 HorizontalAccuracy = fix.HorizontalAccuracy,
-                IsSimulated = !isPositionInput,
+                Kind = parts.Position.Kind,
                 IsStale = fix.IsStale || (isPositionInput && parts.Controller?.IsLiveFixStale == true),
                 SourceId = sourceId,
                 SourceName = sourceName,

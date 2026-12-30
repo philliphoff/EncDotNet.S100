@@ -69,6 +69,15 @@
             <Setter Property="Opacity" Value="0.7" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <Style Selector="Border.notLive">
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="5,0" />
+            <!-- The switch beside it starts 12 to the left of its column. -->
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style Selector="GridSplitter.PaneSplitter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -110,6 +119,14 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <!-- Something else, such as a recording, supplies the data. -->
+        <Border DockPanel.Dock="Top" Margin="12,10,12,0" Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12,8"
+                IsVisible="{Binding HasInputSetBanner}">
+            <TextBlock Text="{Binding InputSetBanner}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"
+                       AutomationProperties.AutomationId="AisInputs.InputSet"
+                       AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <!-- Looking for add-ins found none. -->
         <StackPanel DockPanel.Dock="Top" Margin="12,10,12,0" Spacing="6" IsVisible="{Binding HasNotice}">
             <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"
@@ -208,7 +225,7 @@
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="12,8,8,4">
                     <TextBlock Text="{x:Static loc:Strings.AisInputs_Header}" VerticalAlignment="Center"
                                FontSize="11.5" FontWeight="SemiBold" Opacity="0.55" />
-                    <TextBlock Grid.Column="1" Text="{Binding OnCount}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                    <TextBlock Grid.Column="1" Text="{Binding OnCount}" VerticalAlignment="Center" TextWrapping="Wrap"
                                FontSize="{StaticResource SecondaryFontSize}" Opacity="0.75"
                                AutomationProperties.AutomationId="AisInputs.OnCount" />
                     <Button Grid.Column="2" Classes="Outline" Height="32" MinHeight="32" FontSize="13" Padding="10,0"
@@ -254,7 +271,15 @@
                                             <ic:FluentIcon Classes="kind" Icon="PuzzlePiece" FontSize="18" IsVisible="{Binding IsAddin}" />
                                         </Panel>
                                         <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                                            <TextBlock Classes="accentListTitle" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <DockPanel HorizontalSpacing="6">
+                                                <!-- The row's name says it too. -->
+                                                <Border DockPanel.Dock="Right" Classes="notLive" IsVisible="{Binding IsNotLive}" ToolTip.Tip="{Binding NotLiveText}">
+                                                    <TextBlock Text="{Binding NotLiveBadge}" FontSize="11" FontWeight="SemiBold"
+                                                               AutomationProperties.AutomationId="AisInputs.Row.NotLive"
+                                                               AutomationProperties.AccessibilityView="Raw" />
+                                                </Border>
+                                                <TextBlock Classes="accentListTitle" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
                                                 <Panel Width="14" Height="16" VerticalAlignment="Top">
                                                     <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessColor}" IsVisible="{Binding IsReceiving}" />
@@ -303,6 +328,10 @@
                             <SelectableTextBlock Text="{Binding Selected.KindText, FallbackValue=''}" TextWrapping="Wrap"
                                                  FontSize="{StaticResource SecondaryFontSize}" Opacity="0.7"
                                                  AutomationProperties.AutomationId="AisInputs.Details.Kind" />
+                            <SelectableTextBlock Text="{Binding Selected.NotLiveText, FallbackValue=''}" TextWrapping="Wrap"
+                                                 IsVisible="{Binding Selected.IsNotLive, FallbackValue=False}"
+                                                 FontSize="{StaticResource SecondaryFontSize}"
+                                                 AutomationProperties.AutomationId="AisInputs.Details.NotLive" />
                         </StackPanel>
 
                         <Border IsVisible="{Binding Selected.HasProblem, FallbackValue=False}"

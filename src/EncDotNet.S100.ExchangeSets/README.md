@@ -269,6 +269,9 @@ error or an invalid signature.
   correct one is `SignatureValidUntrusted`: the content hasn't changed since
   it was signed, but anyone can make such a signature. The chain is still
   checked against `TrustedRoots` first, so a trusted signer is still `Ok`.
+- `VerificationTime` is when the certificates must be valid. The default, `null`,
+  is now. An application that checks an installed permit again each time it uses
+  it can pass the time the permit was installed, from its own records.
 
 `SchemeAdministratorRoots.LoadFile` reads root certificates from a DER file or
 a PEM file with one or more certificates. It rejects a certificate that isn't
@@ -601,8 +604,8 @@ Permit files and standalone signatures are written in the
   ([#843](https://github.com/philliphoff/EncDotNet.S100/issues/843)).
 - Decryption, permit authentication and every catalogue-level signature form
   are implemented in the library. `s100` opens protected datasets with
-  `--hardware-id-file` and `--permit`. SoundCharts opens them with the exchange
-  set's own permit; it can't install other permits yet.
+  `--hardware-id-file` and `--permit`. SoundCharts opens them with the systems
+  and permits in its settings, and the exchange set's own permit.
 - S-100 requires no per-resource hash, so `NoChecksum` is the usual result for
   unsigned exchange sets, and it doesn't count as a failure. The reader finds
   hash MRNs on a best-effort basis.

@@ -167,6 +167,15 @@ centre). The stamp drops the `LIVE ·` prefix and uses the green dot plus a
 muted `now`, exactly as the HUD does (D5). Then the user reads one format
 everywhere, including the dock's readout.
 
+**Not happening now is a different statement (#2236).** *Display Not Real
+Time* is about the view time: the user chose to look at another time. The
+**Not happening now** label under the scale bar is about the data: the
+operational clock isn't the real time, or an AIS, position or sonar source isn't
+live. Neither implies the other, and both can show at once. The Time HUD's
+**Live** still means that the view follows the operational clock, which is why
+the label doesn't say "Not live". It's on every map, never on the HUD or stamp,
+because it has no time to show and must stay when no time-aware data is loaded.
+
 ### A bar whose controls never move
 
 **D4. The HUD has a fixed geometry.** The bar is a `Grid` with fixed column
@@ -189,11 +198,11 @@ Slots, left to right (regular class):
 |---|---|---|
 | Status | 14 px | dot: green (Live), accent (pinned), grey pulsing (drawing), warning (not real time) |
 | Time | measured, see D6 | `CurrentTimeLabel`, mono, left-aligned |
-| Offset | 84 px, left-aligned, ellipsis, full text in tooltip | `now` (muted) · `in 23 min` · `5 h 37 ago` · `in 2 d 4 h` |
+| Offset | 84 px, or as much as "12 months ago" needs in the language; left-aligned, ellipsis, full text in tooltip | `now` (muted) · `in 23 min` · `5 h 37 ago` · `in 2 d 4 h` |
 | Separator | 9 px | — |
 | ‹ | 28 px | previous step |
 | › | 28 px | next step |
-| Live | 64 px | toggle, D5 |
+| Live | 64 px, or more when a language needs it | toggle, D5 |
 | Separator | 9 px | — |
 | Dock | 28 px | D9 |
 

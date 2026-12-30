@@ -75,8 +75,7 @@ internal sealed record FindingsEntry(string Id, RouteFindingGroup Group, IReadOn
         }
 
         var spans = members.All(m => m.Location is { IsPoint: false });
-        parts.Add(string.Format(CultureInfo.CurrentCulture,
-            spans ? Strings.Findings_MergedStretchesFormat : Strings.Findings_MergedPlacesFormat, members.Count));
+        parts.Add((spans ? Strings.Findings_MergedStretches : Strings.Findings_MergedPlaces).Format(members.Count));
         return string.Join(" · ", parts);
     }
 }

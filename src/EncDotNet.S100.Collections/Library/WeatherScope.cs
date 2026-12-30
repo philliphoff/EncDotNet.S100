@@ -86,7 +86,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         : _service.Kind == WeatherServiceKind.NwsAlerts
         ? _zones.Count == 0
             ? LibraryText.Get("Weather_AllMarineZones")
-            : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Weather_ZonesFormat"), _zones.Count)
+            : LibraryText.Plural("Weather_Zones").Format(_zones.Count)
         : _area is { } area
             ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Weather_AreaFormat"), FormatArea(area))
             : LibraryText.Get("Weather_WholeGlobe");
@@ -225,17 +225,17 @@ public sealed class WeatherScope : LibraryCatalogueScope
     {
         var c = CultureInfo.CurrentCulture;
         if (_service.Kind == WeatherServiceKind.NwsAlerts)
-            return string.Format(c, LibraryText.Get("Weather_AlertsInForceFormat"), _summary?.Items ?? 0) + " · " + AreaText;
+            return LibraryText.Plural("Weather_AlertsInForce").Format(_summary?.Items ?? 0) + " · " + AreaText;
         if (_service.Kind == WeatherServiceKind.NhcStorms)
-            return string.Format(c, LibraryText.Get("Weather_ActiveStormsFormat"), _summary?.Items ?? 0) + " · " + AreaText;
+            return LibraryText.Plural("Weather_ActiveStorms").Format(_summary?.Items ?? 0) + " · " + AreaText;
         if (_service.Kind == WeatherServiceKind.WpcBulletins)
             return LibrarySourceText.List([.. selection.DatasetsOf(_service).Select(d => d.Name)]) + " · " + AreaText;
         var what = _service.IsGrib
-            ? string.Format(c, LibraryText.Get("Weather_ParametersFormat"), selection.ParametersOf(_service).Count)
-            : string.Format(c, LibraryText.Get("Weather_DatasetsFormat"), selection.DatasetsOf(_service).Count);
+            ? LibraryText.Plural("Weather_Parameters").Format(selection.ParametersOf(_service).Count)
+            : LibraryText.Plural("Weather_Datasets").Format(selection.DatasetsOf(_service).Count);
         var hours = selection.HoursOf(_service);
         return string.Join(" · ", what,
-            string.Format(c, LibraryText.Get("Weather_HoursFormat"), hours.Count, hours.Count > 0 ? hours[^1] : 0),
+            LibraryText.Plural("Weather_Hours").Format(hours.Count, hours.Count > 0 ? hours[^1] : 0),
             AreaText);
     }
 

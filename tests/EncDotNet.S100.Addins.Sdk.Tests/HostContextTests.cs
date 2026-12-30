@@ -113,8 +113,8 @@ public sealed class HostContextTests
         await using var _ = host;
         var at = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
-        var samples = await context.Environment.SampleDepthAsync(
-            [new GeoPoint { Latitude = 3, Longitude = 0 }, new GeoPoint { Latitude = 7, Longitude = 0 }], at, Ct);
+        var samples = (await context.Environment.SampleDepthAsync(
+            [new GeoPoint { Latitude = 3, Longitude = 0 }, new GeoPoint { Latitude = 7, Longitude = 0 }], at, Ct)).Samples;
 
         Assert.Equal(at, asked);
         Assert.Equal([4.0, 8.0], samples.Select(s => HostDepths.Choose(s)?.DepthMetres ?? double.NaN));

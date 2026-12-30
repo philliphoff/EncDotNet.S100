@@ -306,6 +306,20 @@ public sealed partial class LiveAccessibleNameTests
         await AssertRealNamesAsync(host, minimumRows: 2);
     }
 
+    [AvaloniaFact]
+    public async Task Permit_datasets_have_real_names()
+    {
+        using var data = new Keys.ProtectedDataTestSupport();
+        await data.InstallAsync(await data.PermitAsync());
+        using var tab = data.Tab();
+        await tab.Refreshed;
+        Assert.Single(tab.PermitRows).Actions.Single(a => a.Id == "View").Command.Execute(null);
+        var dialog = Assert.IsType<EncDotNet.S100.Viewer.ViewModels.Keys.PermitDetailsDialogViewModel>(Assert.Single(data.Keys.Dialogs.Shown));
+        using var host = ViewHost.Show(new PermitDetailsDialogView { DataContext = dialog });
+
+        await AssertRealNamesAsync(host, minimumRows: 1);
+    }
+
     private static async Task AssertRealNamesAsync(ViewHost host, int minimumRows)
     {
         var automation = new ViewerUiAutomation(() => [host.Window]);

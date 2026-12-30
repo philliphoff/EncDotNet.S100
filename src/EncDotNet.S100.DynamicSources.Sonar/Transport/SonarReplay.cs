@@ -85,7 +85,7 @@ public sealed class SonarReplay
         var offset = timeProvider.GetUtcNow() - start.TimestampUtc;
         var poses = await SonarCapture.ReadPosesAsync(path, offset, poseOptions, cancellationToken).ConfigureAwait(false);
         var source = new PacketSonarSource(
-            new SonarSourceMetadata { Id = id, DisplayName = displayName, Kind = SonarSourceKind.Replayed },
+            new SonarSourceMetadata { Id = id, DisplayName = displayName, Kind = DynamicSourceKind.Replayed },
             new SonarCaptureTransport(path, timeProvider),
             createDecoder,
             timeProvider,

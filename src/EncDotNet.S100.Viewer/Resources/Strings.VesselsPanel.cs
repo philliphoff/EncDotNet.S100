@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // The Vessels panel, the Vessel display flyout and a picked vessel.
@@ -50,8 +52,7 @@ internal static partial class Strings
     public static string Vessels_Sort_Name => Get(nameof(Vessels_Sort_Name));
     public static string Vessels_List_Name => Get(nameof(Vessels_List_Name));
     public static string Vessels_OrderHeld => Get(nameof(Vessels_OrderHeld));
-    public static string Vessels_WouldMoveOne => Get(nameof(Vessels_WouldMoveOne));
-    public static string Vessels_WouldMoveFormat => Get(nameof(Vessels_WouldMoveFormat));
+    public static PluralText Vessels_WouldMove => Plural(nameof(Vessels_WouldMove));
     public static string Vessels_UpdateOrder => Get(nameof(Vessels_UpdateOrder));
     public static string Tooltip_VesselSort => Get(nameof(Tooltip_VesselSort));
     public static string Tooltip_VesselOrderHeld => Get(nameof(Tooltip_VesselOrderHeld));
@@ -66,19 +67,18 @@ internal static partial class Strings
     public static string Vessels_Empty_NoneUnderWayTitle => Get(nameof(Vessels_Empty_NoneUnderWayTitle));
     public static string Vessels_Empty_NoneUnderWayDescription => Get(nameof(Vessels_Empty_NoneUnderWayDescription));
     public static string Vessels_Empty_NothingCloseTitle => Get(nameof(Vessels_Empty_NothingCloseTitle));
-    public static string Vessels_Empty_NothingCloseFormat => Get(nameof(Vessels_Empty_NothingCloseFormat));
-    public static string Vessels_Empty_NothingCloseAllFormat => Get(nameof(Vessels_Empty_NothingCloseAllFormat));
-    public static string Vessels_Empty_NothingCloseFewFormat => Get(nameof(Vessels_Empty_NothingCloseFewFormat));
+    public static PluralText Vessels_Empty_NothingClose => Plural(nameof(Vessels_Empty_NothingClose));
+    public static PluralText Vessels_Empty_NothingCloseAll => Plural(nameof(Vessels_Empty_NothingCloseAll));
+    public static string Vessels_Empty_NothingCloseNoneFormat => Get(nameof(Vessels_Empty_NothingCloseNoneFormat));
     public static string Vessels_Empty_NotWatchedTitle => Get(nameof(Vessels_Empty_NotWatchedTitle));
     public static string Vessels_NotWatched_OwnShipOff => Get(nameof(Vessels_NotWatched_OwnShipOff));
     public static string Vessels_NotWatched_AlertsOff => Get(nameof(Vessels_NotWatched_AlertsOff));
     public static string Vessels_NotWatched_NoInput => Get(nameof(Vessels_NotWatched_NoInput));
     public static string Vessels_NotWatched_OutsideArea => Get(nameof(Vessels_NotWatched_OutsideArea));
-    public static string Vessels_Inputs_OneReceiving => Get(nameof(Vessels_Inputs_OneReceiving));
-    public static string Vessels_Inputs_ReceivingFormat => Get(nameof(Vessels_Inputs_ReceivingFormat));
+    public static PluralText Vessels_Inputs_Receiving => Plural(nameof(Vessels_Inputs_Receiving));
     public static string Vessels_Inputs_NoneReceiving => Get(nameof(Vessels_Inputs_NoneReceiving));
     public static string Vessels_Inputs_NoneOn => Get(nameof(Vessels_Inputs_NoneOn));
-    public static string Vessels_Inputs_FailingFormat => Get(nameof(Vessels_Inputs_FailingFormat));
+    public static PluralText Vessels_Inputs_Failing => Plural(nameof(Vessels_Inputs_Failing));
     public static string Vessels_Inputs => Get(nameof(Vessels_Inputs));
     public static string Vessels_Inputs_Show => Get(nameof(Vessels_Inputs_Show));
     public static string Vessels_Detail_Encounter => Get(nameof(Vessels_Detail_Encounter));

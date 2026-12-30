@@ -10,11 +10,11 @@ public class BaseDepthResolverTests
 {
     private readonly BaseDepthResolver _resolver = new();
 
-    private static PickHit AreaHit(string featureType, double minDepthMetres) => new()
+    private static PickHit AreaHit(string featureType, double minDepthMetres, string productSpec = "S-101") => new()
     {
         FeatureType = featureType,
         FeatureRef = $"{featureType}.1",
-        ProductSpec = "S-101",
+        ProductSpec = productSpec,
         Attributes =
         [
             new PickAttribute
@@ -143,6 +143,15 @@ public class BaseDepthResolverTests
 
         Assert.NotNull(result);
         Assert.Equal(4.0, result!.DepthMeters);
+    }
+
+    [Fact]
+    public void Resolve_keeps_the_product_of_the_dataset_that_gave_the_depth()
+    {
+        Assert.Equal("S-57", _resolver.Resolve(null, [AreaHit("DepthArea", 9, "S-57"), AreaHit("DepthArea", 12)], null)!.Product);
+        Assert.Equal("S-401", _resolver.Resolve(null, [AreaHit("DredgedArea", 9, "S-401")], null)!.Product);
+        Assert.Equal("S-57", _resolver.Resolve(null, [], Sounding(6, 5), soundingProduct: "S-57")!.Product);
+        Assert.Equal("S-102", _resolver.Resolve(new S102DepthSample(12.5, 0.3, VerticalDatumCode: 10), [AreaHit("DepthArea", 9, "S-57")], null)!.Product);
     }
 
     [Fact]

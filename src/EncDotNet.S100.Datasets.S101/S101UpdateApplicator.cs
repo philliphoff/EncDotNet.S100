@@ -459,6 +459,12 @@ public static class S101UpdateApplicator
             UpdateInstruction = S101UpdateInstruction.None,
         };
 
+    // Applies an update's ATTR field to a record's (S-100 Part 10a
+    // §10a-5.1.2). PAIX "defines the tree inside the field only", so an
+    // update's parents are its own rows, and each row names the n-th attribute
+    // of its code under that parent. Instructions apply in order, because an
+    // insertion or deletion renumbers what follows. The result is written back
+    // in pre-order with ATIX and PAIX renumbered.
     private static IReadOnlyList<S101Attribute> MergeAttributes(
         IReadOnlyList<S101Attribute> existing,
         IReadOnlyList<S101Attribute> updates)
@@ -466,26 +472,93 @@ public static class S101UpdateApplicator
         if (updates.Count == 0)
             return existing;
 
-        var list = existing.Count == 0 ? new List<S101Attribute>() : new List<S101Attribute>(existing);
-
-        foreach (var u in updates)
+        var root = new AttributeNode(0, string.Empty);
+        var rows = new AttributeNode[existing.Count];
+        for (var i = 0; i < existing.Count; i++)
         {
-            var index = list.FindIndex(a => a.NumericCode == u.NumericCode && a.Index == u.Index && a.ParentIndex == u.ParentIndex);
-            switch (u.UpdateInstruction)
+            rows[i] = new AttributeNode(existing[i].NumericCode, existing[i].Value);
+            var parent = existing[i].ParentIndex;
+            (parent > 0 && parent <= i ? rows[parent - 1] : root).Children.Add(rows[i]);
+        }
+
+        // The node each update row addressed; null when it addressed none.
+        var addressed = new AttributeNode?[updates.Count];
+        for (var i = 0; i < updates.Count; i++)
+        {
+            var update = updates[i];
+            var parent = update.ParentIndex == 0 ? root : update.ParentIndex <= i ? addressed[update.ParentIndex - 1] : null;
+            if (parent is null)
+                continue;
+
+            var siblings = parent.Children;
+            var position = parent.IndexOfRepeat(update.NumericCode, update.Index);
+            switch (update.UpdateInstruction)
             {
                 case S101UpdateInstruction.Delete:
-                    if (index >= 0) list.RemoveAt(index);
+                    if (position >= 0) siblings.RemoveAt(position);
+                    break;
+
+                case S101UpdateInstruction.Insert:
+                    var inserted = new AttributeNode(update.NumericCode, update.Value);
+                    addressed[i] = inserted;
+                    if (position < 0)
+                        position = siblings.FindLastIndex(n => n.Code == update.NumericCode) is var last and >= 0 ? last + 1 : siblings.Count;
+                    siblings.Insert(position, inserted);
                     break;
 
                 default:
-                    var replacement = u with { UpdateInstruction = S101UpdateInstruction.None };
-                    if (index >= 0) list[index] = replacement;
-                    else list.Add(replacement);
+                    if (position >= 0)
+                    {
+                        siblings[position].Value = update.Value;
+                    }
+                    else
+                    {
+                        position = siblings.Count;
+                        siblings.Add(new AttributeNode(update.NumericCode, update.Value));
+                    }
+
+                    addressed[i] = siblings[position];
                     break;
             }
         }
 
-        return list.ToArray();
+        var result = new List<S101Attribute>(existing.Count + updates.Count);
+        Append(root, 0);
+        return result.ToArray();
+
+        void Append(AttributeNode parent, ushort parentIndex)
+        {
+            var repeats = new Dictionary<ushort, ushort>();
+            foreach (var node in parent.Children)
+            {
+                var index = (ushort)(repeats.GetValueOrDefault(node.Code) + 1);
+                repeats[node.Code] = index;
+                result.Add(new S101Attribute(node.Code, index, node.Value, parentIndex));
+                Append(node, (ushort)result.Count);
+            }
+        }
+    }
+
+    // An attribute and, when it's complex, its sub-attributes in order.
+    private sealed class AttributeNode(ushort code, string value)
+    {
+        public ushort Code { get; } = code;
+
+        public string Value { get; set; } = value;
+
+        public List<AttributeNode> Children { get; } = [];
+
+        // The position of the n-th (from 1) child with a code, or -1.
+        public int IndexOfRepeat(ushort childCode, int repeat)
+        {
+            for (var i = 0; i < Children.Count; i++)
+            {
+                if (Children[i].Code == childCode && --repeat == 0)
+                    return i;
+            }
+
+            return -1;
+        }
     }
 
     private static IReadOnlyList<S101SpatialAssociation> MergeSpatialAssociations(

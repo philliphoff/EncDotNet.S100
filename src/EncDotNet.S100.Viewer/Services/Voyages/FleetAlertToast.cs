@@ -74,6 +74,7 @@ internal sealed class FleetAlertToast : IDisposable
                 return; // The user closed it without acknowledging.
             _card = _notifications.Create(Title(current))
                 .WithSeverity(SeverityOf(current))
+                .WithWholeMessage()
                 .Persistent()
                 .Show();
             _card.Dismissed += OnDismissed;
@@ -88,7 +89,7 @@ internal sealed class FleetAlertToast : IDisposable
     {
         card.Update(
             Title(current),
-            current is [var only] ? only.Summary : Strings.FleetAlert_WorstFirst,
+            current is [var only] ? FleetAlertText.Summary(only) : Strings.FleetAlert_WorstFirst,
             SeverityOf(current));
 
         var list = current.Length == 1
@@ -165,7 +166,7 @@ internal sealed class FleetAlertToast : IDisposable
         NotificationActionMenuItem For(string label, TimeSpan duration) =>
             new(label, () => _alerts.Mute(alert.AlertId, duration));
         return new(
-            Format(Strings.TrafficAlert_MuteHeaderFormat, VesselLabel(alert)),
+            Format(Strings.TrafficAlert_MuteHeaderFormat, FleetAlertText.VesselLabel(alert)),
             [
                 For(Strings.TrafficAlert_Mute30Minutes, TimeSpan.FromMinutes(30)),
                 For(Strings.TrafficAlert_Mute1Hour, TimeSpan.FromHours(1)),
@@ -183,23 +184,20 @@ internal sealed class FleetAlertToast : IDisposable
 
     private static string Title(FleetAlert[] alerts) => alerts is [var only]
         ? SingleTitle(only)
-        : Format(Strings.FleetAlert_SeveralTitleFormat, alerts.Length);
+        : Strings.FleetAlert_SeveralTitle.Format(alerts.Length);
 
     private static string SingleTitle(FleetAlert alert) =>
-        Format(Strings.FleetAlert_SingleTitleFormat, KindTitle(alert.Kind), VesselLabel(alert));
+        Format(Strings.FleetAlert_SingleTitleFormat, KindTitle(alert.Kind), FleetAlertText.VesselLabel(alert));
 
     private static string Announcement(FleetAlert[] added) => added is [var only]
-        ? Format(Strings.FleetAlert_AnnounceSingleFormat, SingleTitle(only), only.Summary)
-        : Format(Strings.FleetAlert_AnnounceSeveralFormat, added.Length, SingleTitle(added[0]), added[0].Summary);
+        ? Format(Strings.FleetAlert_AnnounceSingleFormat, SingleTitle(only), FleetAlertText.Summary(only))
+        : Strings.FleetAlert_AnnounceSeveral.Format(added.Length, SingleTitle(added[0]), FleetAlertText.Summary(added[0]));
 
     private static FleetAlertRow ToRow(FleetAlert alert) => new(
-        VesselLabel(alert),
+        FleetAlertText.VesselLabel(alert),
         KindTitle(alert.Kind),
-        alert.Summary,
+        FleetAlertText.Summary(alert),
         alert.Severity == FleetAlertSeverity.Critical);
-
-    private static string VesselLabel(FleetAlert alert) =>
-        !string.IsNullOrWhiteSpace(alert.VesselName) ? alert.VesselName.Trim() : alert.VesselKey.Value;
 
     private static bool IsVoyageRisk(FleetAlertKind kind) =>
         kind is FleetAlertKind.VoyageRiskAdded or FleetAlertKind.VoyageRiskWorsened;

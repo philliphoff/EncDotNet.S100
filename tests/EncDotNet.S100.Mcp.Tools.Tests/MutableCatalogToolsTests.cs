@@ -32,6 +32,8 @@ public class MutableCatalogToolsTests
         Assert.Equal("S-101", opened.Spec);
         Assert.Equal(10, opened.NorthLatitude);
         Assert.True(value.LoadDurationMs >= 0);
+        Assert.Equal(0, value.Deferred);
+        Assert.Null(value.Note);
         Assert.Single(catalog.Datasets);
     }
 
@@ -47,6 +49,25 @@ public class MutableCatalogToolsTests
         var error = Assert.IsType<HostNotReady>(
             AssertErr(await new OpenDatasetTool(catalog).InvokeAsync(new OpenDatasetRequest(file.Path), TestContext.Current.CancellationToken)));
         Assert.Contains("not ready", error.What);
+    }
+
+    [Fact]
+    public async Task OpenDataset_OnlyDeferredDatasets_SucceedsAndSaysTheyAreReadOnDemand()
+    {
+        var catalog = new FakeMutableDatasetCatalog
+        {
+            NextKind = DatasetSourceKind.ExchangeSet,
+            NextDeferred = 60,
+        };
+        using var file = new TempFile();
+
+        var value = AssertOk(await new OpenDatasetTool(catalog)
+            .InvokeAsync(new OpenDatasetRequest(file.Path), TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, value.Count);
+        Assert.Empty(value.Datasets);
+        Assert.Equal(60, value.Deferred);
+        Assert.Contains("read on demand", value.Note);
     }
 
     [Fact]
@@ -178,6 +199,21 @@ public class MutableCatalogToolsTests
     }
 
     [Fact]
+    public async Task CloseDataset_DatasetNotReadYet_IsRemoved()
+    {
+        var catalog = new FakeMutableDatasetCatalog();
+        catalog.DeferredDatasets.Add(new RemovedDataset("GB5X0001", "S-57", Deferred: true));
+
+        var value = AssertOk(await new CloseDatasetTool(catalog)
+            .InvokeAsync(new CloseDatasetRequest("GB5X0001"), TestContext.Current.CancellationToken));
+
+        Assert.True(value.Removed);
+        Assert.Equal(1, value.Count);
+        Assert.True(Assert.Single(value.RemovedDatasets).Deferred);
+        Assert.Empty(catalog.DeferredDatasets);
+    }
+
+    [Fact]
     public async Task CloseDataset_EmptyId_IsInvalidArgument()
     {
         var catalog = new FakeMutableDatasetCatalog();
@@ -210,6 +246,24 @@ public class MutableCatalogToolsTests
         Assert.Equal(2, value.Count);
         Assert.Equal(2, value.RemovedDatasets.Count);
         Assert.Empty(catalog.Datasets);
+    }
+
+    [Fact]
+    public async Task CloseAll_CountsDatasetsNotReadYetWithoutListingThem()
+    {
+        var catalog = new FakeMutableDatasetCatalog
+        {
+            NextLoad = [FakeMutableDatasetCatalog.MakeDataset("a", "S-101")],
+        };
+        await catalog.LoadAsync("a", cancellationToken: TestContext.Current.CancellationToken);
+        catalog.DeferredDatasets.Add(new RemovedDataset("b", "S-57", Deferred: true));
+
+        var value = AssertOk(await new CloseAllDatasetsTool(catalog).InvokeAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, value.Count);
+        Assert.Equal(1, value.Deferred);
+        Assert.Equal("a", Assert.Single(value.RemovedDatasets).Id);
+        Assert.Empty(catalog.DeferredDatasets);
     }
 
     [Fact]

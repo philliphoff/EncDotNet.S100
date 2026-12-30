@@ -5,6 +5,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -87,6 +88,8 @@ public sealed class NdbcObservationSource :
     private readonly ILogger _logger;
     private readonly object _lock = new();
     private readonly SemaphoreSlim _pollGate = new(1, 1);
+    private static readonly TimeSpan MinimumDelay = TimeSpan.FromSeconds(1);
+
     private readonly Dictionary<string, StationState> _states = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _disposeCts = new();
 
@@ -107,7 +110,10 @@ public sealed class NdbcObservationSource :
     /// <c>User-Agent</c> (NDBC asks automated clients to identify themselves).
     /// </param>
     /// <param name="options">The options; <see langword="null"/> for the defaults.</param>
-    /// <param name="timeProvider">The clock.</param>
+    /// <param name="timeProvider">
+    /// The clock observations age on. Polling keeps the pace of the real clock
+    /// behind it (<see cref="RealTimeExtensions.GetRealTime"/>).
+    /// </param>
     /// <param name="logger">The logger; <see langword="null"/> for none.</param>
     public NdbcObservationSource(
         HttpClient httpClient,
@@ -338,7 +344,7 @@ public sealed class NdbcObservationSource :
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, wake);
             try
             {
-                await Task.Delay(NextDelay(), _time, linked.Token).ConfigureAwait(false);
+                await WaitForNextAsync(linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -360,17 +366,44 @@ public sealed class NdbcObservationSource :
         }
     }
 
-    // The time until the next thing the loop has to do: a station falls due,
-    // the table can be retried, or an observation turns stale or drops. Never
-    // more than the poll interval, never under a second.
-    private TimeSpan NextDelay()
+    // Waits for the next thing the loop has to do. A station falling due and a
+    // table retry follow the real clock, so the service is asked as often however
+    // the source's own clock runs; an observation turning stale or dropping
+    // follows the source's clock. Never longer than the poll interval in real
+    // time, never under a second.
+    private async Task WaitForNextAsync(CancellationToken cancellationToken)
+    {
+        var (due, edge) = NextDelays();
+        using var done = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var waits = new List<Task> { Task.Delay(due, _time.GetRealTime(), done.Token) };
+        if (edge is { } wait)
+        {
+            // At least a second of each clock, so a fast one can't make the loop spin.
+            waits.Add(Task.WhenAll(
+                Task.Delay(wait, _time, done.Token),
+                Task.Delay(MinimumDelay, _time.GetRealTime(), done.Token)));
+        }
+
+        try
+        {
+            await (await Task.WhenAny(waits).ConfigureAwait(false)).ConfigureAwait(false);
+        }
+        finally
+        {
+            await done.CancelAsync().ConfigureAwait(false);
+        }
+    }
+
+    private (TimeSpan Due, TimeSpan? Edge) NextDelays()
     {
         var now = _time.GetUtcNow();
-        var next = now + _options.PollInterval;
+        var realNow = _time.GetRealTime().GetUtcNow();
+        var next = realNow + _options.PollInterval;
+        DateTimeOffset? edge = null;
         lock (_lock)
         {
             var fetchArea = FetchArea(_area);
-            foreach (var (id, state) in _states)
+            foreach (var state in _states.Values)
             {
                 if (fetchArea is not null && state.Station is { } s
                     && NdbcStationTable.Contains(fetchArea, s.Latitude, s.Longitude)
@@ -381,25 +414,27 @@ public sealed class NdbcObservationSource :
 
                 if (state.Observation is { } o)
                 {
-                    foreach (var edge in (DateTimeOffset[])[o.Time + _options.StaleAfter, o.Time + _options.DropAfter])
+                    foreach (var at in (DateTimeOffset[])[o.Time + _options.StaleAfter, o.Time + _options.DropAfter])
                     {
-                        if (edge > now && edge < next)
-                            next = edge;
+                        if (at > now && at - now < _options.PollInterval && !(at >= edge))
+                            edge = at;
                     }
                 }
             }
 
-            if (_table is null && _tableRetryAt > now && _tableRetryAt < next)
+            if (_table is null && _tableRetryAt > realNow && _tableRetryAt < next)
                 next = _tableRetryAt;
         }
 
-        var delay = next - now;
-        return delay < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : delay;
+        return (AtLeastMinimum(next - realNow), edge is { } e ? AtLeastMinimum(e - now) : null);
     }
+
+    private static TimeSpan AtLeastMinimum(TimeSpan delay) => delay < MinimumDelay ? MinimumDelay : delay;
 
     private async Task<NdbcPollResult> PollCoreAsync(CancellationToken cancellationToken)
     {
         var now = _time.GetUtcNow();
+        var realNow = _time.GetRealTime().GetUtcNow();
         BoundingBox? area;
         bool active;
         lock (_lock)
@@ -415,7 +450,7 @@ public sealed class NdbcObservationSource :
             return new NdbcPollResult(NdbcPollOutcome.Gated, 0, 0);
         }
 
-        var table = await EnsureStationTableAsync(now, cancellationToken).ConfigureAwait(false);
+        var table = await EnsureStationTableAsync(realNow, cancellationToken).ConfigureAwait(false);
         if (table is null)
         {
             Publish(now);
@@ -428,7 +463,7 @@ public sealed class NdbcObservationSource :
         lock (_lock)
         {
             due = table.MeteorologicalStationsWithin(fetchArea)
-                .Where(s => !_states.TryGetValue(s.Id, out var st) || st.NextDue <= now)
+                .Where(s => !_states.TryGetValue(s.Id, out var st) || st.NextDue <= realNow)
                 .OrderBy(s => SquaredDistance(s, centreLat, centreLon))
                 .Take(_options.MaxStationsPerPoll)
                 .ToList();
@@ -447,7 +482,7 @@ public sealed class NdbcObservationSource :
                 {
                     var state = State(station);
                     state.Failures = 0;
-                    state.NextDue = now + _options.PollInterval;
+                    state.NextDue = realNow + _options.PollInterval;
                     if (observation is not null && (state.Observation is null || observation.Time >= state.Observation.Time))
                         state.Observation = observation;
                 }
@@ -459,7 +494,7 @@ public sealed class NdbcObservationSource :
                 {
                     var state = State(station);
                     state.Failures++;
-                    state.NextDue = now + Backoff(_options.PollInterval, state.Failures);
+                    state.NextDue = realNow + Backoff(_options.PollInterval, state.Failures);
                     lastError = ex;
                 }
                 Interlocked.Increment(ref failed);
@@ -481,13 +516,13 @@ public sealed class NdbcObservationSource :
         return new NdbcPollResult(NdbcPollOutcome.Polled, fetched, failed);
     }
 
-    private async Task<NdbcStationTable?> EnsureStationTableAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<NdbcStationTable?> EnsureStationTableAsync(DateTimeOffset realNow, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
-            if (_table is not null && now < _tableExpires)
+            if (_table is not null && realNow < _tableExpires)
                 return _table;
-            if (now < _tableRetryAt)
+            if (realNow < _tableRetryAt)
                 return _table;
         }
 
@@ -501,7 +536,7 @@ public sealed class NdbcObservationSource :
             lock (_lock)
             {
                 _table = table;
-                _tableExpires = now + _options.StationTableRefreshInterval;
+                _tableExpires = realNow + _options.StationTableRefreshInterval;
                 _tableFailures = 0;
                 foreach (var station in table.Stations)
                 {
@@ -516,7 +551,7 @@ public sealed class NdbcObservationSource :
             lock (_lock)
             {
                 _tableFailures++;
-                _tableRetryAt = now + Backoff(_options.InitialBackoff, _tableFailures);
+                _tableRetryAt = realNow + Backoff(_options.InitialBackoff, _tableFailures);
                 LastError = ex;
                 _logger.LogWarning(ex, "NDBC station table failed to load; retrying at {RetryAt}.", _tableRetryAt);
                 return _table;
@@ -686,6 +721,7 @@ public sealed class NdbcObservationSource :
     {
         public NdbcStation? Station { get; set; }
         public NdbcObservation? Observation { get; set; }
+        /// <summary>When it can be fetched again, in real time.</summary>
         public DateTimeOffset NextDue { get; set; }
         public int Failures { get; set; }
     }

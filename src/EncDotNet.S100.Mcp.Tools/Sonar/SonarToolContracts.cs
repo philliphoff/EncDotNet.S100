@@ -48,18 +48,6 @@ public enum LiveSonarStatus
     Running,
 }
 
-/// <summary>Whether a host's sonar depths are measured now.</summary>
-public enum LiveSonarSourceKind
-{
-    /// <summary>Measured now by a sonar.</summary>
-    Live,
-
-    /// <summary>Made up, by SoundCharts from the loaded charts or by an add-in.</summary>
-    Simulated,
-
-    /// <summary>Measured earlier, and played back.</summary>
-    Replayed,
-}
 
 /// <summary>What one of a host's sonar inputs is doing.</summary>
 public enum LiveSonarInputState
@@ -97,7 +85,7 @@ public enum LiveSonarInputState
 /// <param name="Error">Why it failed, or <see langword="null"/>.</param>
 /// <param name="LastPing">When its last usable ping was taken, or <see langword="null"/> for none.</param>
 public sealed record LiveSonarInput(
-    string Id, string Name, LiveSonarSourceKind Kind, LiveSonarInputState State, string? Error = null, DateTimeOffset? LastPing = null);
+    string Id, string Name, DynamicSourceKind Kind, LiveSonarInputState State, string? Error = null, DateTimeOffset? LastPing = null);
 
 /// <summary>A host's live sonar at one moment.</summary>
 public sealed class LiveSonarSnapshot
@@ -109,7 +97,7 @@ public sealed class LiveSonarSnapshot
     public required LiveSonarStatus Status { get; init; }
 
     /// <summary>Whether depths are measured now, made up by a simulator or played back.</summary>
-    public required LiveSonarSourceKind SourceKind { get; init; }
+    public required DynamicSourceKind SourceKind { get; init; }
 
     /// <summary>Every input, switched on or not.</summary>
     public IReadOnlyList<LiveSonarInput> Inputs { get; init; } = [];

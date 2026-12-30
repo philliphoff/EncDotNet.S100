@@ -756,8 +756,8 @@ public class ExchangeSetVerifier : IExchangeSetVerifier
         trustedRoot = null;
 
         // Check expiry
-        var now = DateTimeOffset.UtcNow;
-        if (now < cert.NotBefore || now > cert.NotAfter)
+        var at = trustAnchors.VerificationTime ?? DateTimeOffset.UtcNow;
+        if (at < cert.NotBefore || at > cert.NotAfter)
         {
             return VerificationOutcome.CertificateExpired;
         }
@@ -793,12 +793,12 @@ public class ExchangeSetVerifier : IExchangeSetVerifier
             // Some platforms' chain builders (OpenSSL on Linux) try only the
             // first trusted root with a matching name, so when roots share a
             // subject, try each one on its own before giving up.
-            var anchor = BuildChain(cert, trustAnchors.TrustedRoots, intermediates);
+            var anchor = BuildChain(cert, trustAnchors.TrustedRoots, intermediates, at);
             if (anchor is null && trustAnchors.TrustedRoots.Count > 1)
             {
                 foreach (var root in trustAnchors.TrustedRoots)
                 {
-                    anchor = BuildChain(cert, [root], intermediates);
+                    anchor = BuildChain(cert, [root], intermediates, at);
                     if (anchor is not null)
                         break;
                 }
@@ -829,14 +829,17 @@ public class ExchangeSetVerifier : IExchangeSetVerifier
 
     /// <summary>
     /// Builds <paramref name="cert"/>'s chain to one of <paramref name="roots"/>
-    /// and returns the encoded root it ended at, or <see langword="null"/>.
+    /// and returns the encoded root it ended at, or <see langword="null"/>. The
+    /// whole chain must be valid at <paramref name="at"/>.
     /// </summary>
     private static byte[]? BuildChain(
         X509Certificate2 cert,
         IReadOnlyCollection<X509Certificate2> roots,
-        IReadOnlyList<X509Certificate2> intermediates)
+        IReadOnlyList<X509Certificate2> intermediates,
+        DateTimeOffset at)
     {
         using var chain = new X509Chain();
+        chain.ChainPolicy.VerificationTime = at.LocalDateTime;
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         foreach (var root in roots)

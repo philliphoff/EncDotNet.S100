@@ -379,6 +379,18 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     /// <summary>Of those, how many have an update available.</summary>
     public int UpdatesCount { get; private set; }
 
+    /// <summary>
+    /// True when the state segment strip (All / Local / Online / Updates) adds
+    /// value: hidden when every item belongs to a single bucket (e.g., a purely
+    /// local folder) unless the user is currently filtered to a non-All state.
+    /// </summary>
+    public bool ShowStateSegments =>
+        _stateFilter != LibraryStateFilter.All
+        || (AllCount > 0 && ((LocalCount > 0 ? 1 : 0) + (OnlineCount > 0 ? 1 : 0) + (UpdatesCount > 0 ? 1 : 0)) > 1);
+
+    /// <summary>True when the Updates segment should appear (only when updates exist or it is selected).</summary>
+    public bool ShowUpdatesSegment => UpdatesCount > 0 || _stateFilter == LibraryStateFilter.Updates;
+
     /// <summary>Whether the listed datasets' coverage is drawn on the map.</summary>
     public bool ShowCoverage
     {
@@ -410,8 +422,13 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     /// <summary>True while a bulk download runs (the bulk bar shows its progress and Cancel).</summary>
     public bool IsBulkDownloading => _downloader.Progress is not null;
 
-    /// <summary>True when there are listed datasets for the bulk bar to act on.</summary>
-    public bool HasBulkBar => _items.Count > 0 || IsBulkDownloading;
+    /// <summary>
+    /// True when the slim contextual bulk bar should appear: when datasets can
+    /// be downloaded or updated, a download is running, forecast runs have
+    /// expired, or the remote catalogue is offline. Hidden for purely local
+    /// sets with nothing to download.
+    /// </summary>
+    public bool HasBulkBar => IsBulkDownloading || HasDownloadable || IsCheckForRuns || IsBulkOffline;
 
     /// <summary>
     /// The bulk bar's first line: "6 to download · 16,4 MB" (or, while
@@ -434,21 +451,20 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
             if (NewRunModels() is { Count: > 0 } newRuns)
             {
                 var bytes = LibraryItemViewModel.FormatBytes(Downloadable().Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0));
-                return string.Format(c, newRuns.Count == 1 ? Strings.Library_BulkNewRunFormat : Strings.Library_BulkNewRunsFormat, newRuns.Count, bytes);
+                return Strings.Library_BulkNewRuns.Format(newRuns.Count, bytes);
             }
 
             if (ExpiredModels() is { Count: > 0 } expired)
-                return string.Format(c, expired.Count == 1 ? Strings.Library_BulkRunExpired : Strings.Library_BulkRunsExpiredFormat, expired.Count);
+                return Strings.Library_BulkRunsExpired.Format(expired.Count);
 
             var downloadable = Downloadable().ToArray();
             if (IsUpdateMode)
             {
-                return string.Format(CultureInfo.CurrentCulture, Strings.Library_BulkUpdatesFormat, downloadable.Length,
-                    LibraryItemViewModel.FormatBytes(downloadable.Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
+                return Strings.Library_BulkUpdates.Format(downloadable.Length, LibraryItemViewModel.FormatBytes(downloadable.Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
             }
 
             return downloadable.Length == 0
-                ? string.Format(CultureInfo.CurrentCulture, Strings.Library_BulkListedFormat, ListedCount)
+                ? Strings.Library_BulkListed.Format(ListedCount)
                 : string.Format(CultureInfo.CurrentCulture, Strings.Library_BulkToDownloadFormat, downloadable.Length,
                     LibraryItemViewModel.FormatBytes(downloadable.Sum(i => (i.Item.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
         }
@@ -1044,6 +1060,8 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
         OnPropertyChanged(nameof(LocalCount));
         OnPropertyChanged(nameof(OnlineCount));
         OnPropertyChanged(nameof(UpdatesCount));
+        OnPropertyChanged(nameof(ShowStateSegments));
+        OnPropertyChanged(nameof(ShowUpdatesSegment));
     }
 
 }

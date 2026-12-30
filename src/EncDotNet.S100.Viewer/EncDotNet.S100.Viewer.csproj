@@ -11,6 +11,8 @@
     <AssemblyName>SoundCharts</AssemblyName>
     <RootNamespace>EncDotNet.S100.Viewer</RootNamespace>
     <IsPackable>false</IsPackable>
+    <!-- The language of Strings.resx, so English looks for no satellite assembly. -->
+    <NeutralLanguage>en</NeutralLanguage>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Branding\AppIcon.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
@@ -22,6 +24,8 @@
     <UseSkiaSharpLinuxNoDependencies>true</UseSkiaSharpLinuxNoDependencies>
     <!-- See Directory.Build.targets: ship the tide station snapshot when the build is given one (#1674). -->
     <ShipTideStationsSnapshot>true</ShipTideStationsSnapshot>
+    <!-- See Directory.Build.targets: ship the third-party licences with the download. -->
+    <ShipThirdPartyNotices>true</ShipThirdPartyNotices>
     <!-- Trim analyzers run on every build (issue #764): reflection they cannot
          follow is an error, as in the libraries. The app is not published trimmed. -->
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
@@ -48,6 +52,18 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="BuildDate" Value="$(BuildDate)" />
+  </ItemGroup>
+
+  <!--
+    The languages the UI is translated into (#2248), one per
+    Resources/Strings.<language>.resx, read by UiLanguages. The publish
+    workflow declares the same files in the macOS bundle's Info.plist.
+  -->
+  <ItemGroup>
+    <_UiLanguageFile Include="Resources\Strings.*.resx">
+      <Language>$([System.String]::Copy('%(Filename)').Substring(8))</Language>
+    </_UiLanguageFile>
+    <AssemblyMetadata Include="@(_UiLanguageFile->'UiLanguage')" Value="%(Language)" />
   </ItemGroup>
 
   <ItemGroup>

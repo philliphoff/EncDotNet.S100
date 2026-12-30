@@ -41,6 +41,11 @@ internal static class MeasureFormat
     /// <summary>Metres in one statute mile.</summary>
     public const double MetresPerStatuteMile = 1609.344;
 
+    private const string NauticalMilesNumber = "#,0.00";
+    private const string StatuteMilesNumber = "#,0.00";
+    private const string KilometresNumber = "#,0.000";
+    private const string BearingNumber = "000.0";
+
     private const double MetresPerNauticalMile = PassageGeodesy.MetersPerNauticalMile;
 
     /// <summary>
@@ -51,7 +56,7 @@ internal static class MeasureFormat
         unit switch
         {
             DistanceUnit.Metric => Metric(metres, provider),
-            DistanceUnit.Miles => string.Format(provider ?? CultureInfo.CurrentCulture, "{0:#,0.00} mi", metres / MetresPerStatuteMile),
+            DistanceUnit.Miles => Number(StatuteMilesNumber, metres / MetresPerStatuteMile, provider) + " mi",
             _ => NauticalMiles(metres, provider),
         };
 
@@ -62,11 +67,35 @@ internal static class MeasureFormat
     public static string OtherDistance(double metres, DistanceUnit unit, IFormatProvider? provider = null) =>
         unit == DistanceUnit.Metric ? NauticalMiles(metres, provider) : Metric(metres, provider);
 
+    /// <summary><see cref="Distance"/> with the unit in words, for a screen reader: <c>17.92 nautical miles</c>.</summary>
+    public static string SpokenDistance(double metres, DistanceUnit unit) =>
+        unit switch
+        {
+            DistanceUnit.Metric => SpokenMetric(metres),
+            DistanceUnit.Miles => Spoken(Resources.Strings.Measure_SpokenStatuteMilesFormat, StatuteMilesNumber, metres / MetresPerStatuteMile),
+            _ => SpokenNauticalMiles(metres),
+        };
+
+    /// <summary><see cref="OtherDistance"/> with the unit in words, for a screen reader.</summary>
+    public static string SpokenOtherDistance(double metres, DistanceUnit unit) =>
+        unit == DistanceUnit.Metric ? SpokenNauticalMiles(metres) : SpokenMetric(metres);
+
+    /// <summary><see cref="TrueBearing"/> in words, for a screen reader: <c>295.7 degrees true</c>.</summary>
+    public static string SpokenTrueBearing(double degrees) =>
+        Spoken(Resources.Strings.Measure_SpokenDegreesTrueFormat, BearingNumber, Wrapped(degrees));
+
+    /// <summary>Formats a true bearing marked as such, e.g. <c>295.7°T</c>.</summary>
+    public static string TrueBearing(double degrees) =>
+        string.Format(CultureInfo.CurrentCulture, Resources.Strings.Measure_TrueBearing, Bearing(degrees));
+
     /// <summary>
     /// A true bearing to 0.1°, zero-padded and wrapped so it never reads
     /// 360: <c>295.7°</c>, <c>005.0°</c>.
     /// </summary>
-    public static string Bearing(double degrees, IFormatProvider? provider = null)
+    public static string Bearing(double degrees, IFormatProvider? provider = null) =>
+        Number(BearingNumber, Wrapped(degrees), provider) + "°";
+
+    private static double Wrapped(double degrees)
     {
         var rounded = Math.Round(NormalizeBearing(degrees), 1, MidpointRounding.AwayFromZero);
         if (rounded >= 360.0)
@@ -74,7 +103,7 @@ internal static class MeasureFormat
             rounded -= 360.0;
         }
 
-        return string.Format(provider ?? CultureInfo.CurrentCulture, "{0:000.0}°", rounded);
+        return rounded;
     }
 
     /// <summary>
@@ -171,16 +200,35 @@ internal static class MeasureFormat
     }
 
     private static string NauticalMiles(double metres, IFormatProvider? provider) =>
-        string.Format(provider ?? CultureInfo.CurrentCulture, "{0:#,0.00} NM", metres / MetresPerNauticalMile);
+        Number(NauticalMilesNumber, metres / MetresPerNauticalMile, provider) + " NM";
+
+    private static string SpokenNauticalMiles(double metres) =>
+        Spoken(Resources.Strings.Measure_SpokenNauticalMilesFormat, NauticalMilesNumber, metres / MetresPerNauticalMile);
 
     private static string Metric(double metres, IFormatProvider? provider)
     {
-        // Round first so 999.6 m reads 1.000 km, not 1,000 m.
-        var wholeMetres = Math.Round(metres, MidpointRounding.AwayFromZero);
-        return wholeMetres < 1000.0
-            ? string.Format(provider ?? CultureInfo.CurrentCulture, "{0:0} m", wholeMetres)
-            : string.Format(provider ?? CultureInfo.CurrentCulture, "{0:#,0.000} km", metres / 1000.0);
+        var wholeMetres = WholeMetres(metres);
+        return wholeMetres < 1000
+            ? Number("0", wholeMetres, provider) + " m"
+            : Number(KilometresNumber, metres / 1000.0, provider) + " km";
     }
+
+    private static string SpokenMetric(double metres)
+    {
+        var wholeMetres = WholeMetres(metres);
+        return wholeMetres < 1000
+            ? Resources.Strings.Measure_SpokenMetres.Format(wholeMetres)
+            : Spoken(Resources.Strings.Measure_SpokenKilometresFormat, KilometresNumber, metres / 1000.0);
+    }
+
+    // Rounded first so 999.6 m reads 1.000 km, not 1,000 m.
+    private static long WholeMetres(double metres) => (long)Math.Round(metres, MidpointRounding.AwayFromZero);
+
+    private static string Spoken(string format, string number, double value) =>
+        string.Format(CultureInfo.CurrentCulture, format, Number(number, value, null));
+
+    private static string Number(string format, double value, IFormatProvider? provider) =>
+        value.ToString(format, provider ?? CultureInfo.CurrentCulture);
 
     private static double NormalizeBearing(double degrees) => ((degrees % 360.0) + 360.0) % 360.0;
 }

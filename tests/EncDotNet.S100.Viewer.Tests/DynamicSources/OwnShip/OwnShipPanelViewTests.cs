@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
@@ -725,6 +726,8 @@ public sealed class OwnShipPanelViewTests : IDisposable
         public PositionConnectionState ConnectionState { get; set; }
         public string? ActiveProviderId { get; set; }
         public string? ActiveProviderName { get; set; }
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix { get; set; }
         public string? LastLiveFixProviderName => ActiveProviderName;
         public DateTimeOffset? LastLiveFixReceivedAt { get; set; }

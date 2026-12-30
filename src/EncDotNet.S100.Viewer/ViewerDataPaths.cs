@@ -120,6 +120,15 @@ internal sealed class ViewerDataPaths
             ? Path.Combine(b, "tide-stations.json.gz")
             : Path.Combine(DefaultSettingsDirectory, "tide-stations.json.gz");
 
+    /// <summary>
+    /// Directory holding the installed S-100 Part 15 permits, one folder each.
+    /// Placed like <see cref="RoutesFilePath"/>.
+    /// </summary>
+    public string PermitsDirectory =>
+        _baseDirectory is { } b
+            ? Path.Combine(b, "permits")
+            : Path.Combine(DefaultSettingsDirectory, "permits");
+
     /// <summary>Directory holding unclean-shutdown crash markers.</summary>
     public string CrashMarkersDirectory =>
         _baseDirectory is { } b

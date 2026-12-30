@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
@@ -28,7 +29,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<IAisInputMonitor>(),
             sp.GetRequiredService<WatchEncounterService>(),
             sp.GetRequiredService<WatchAnchorService>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             UiThread.Post));
 
         // The shell needs the status bar, so the panel is opened through the provider, later.
@@ -50,14 +51,14 @@ internal static class TrafficAlertsServiceCollectionExtensions
         services.AddSingleton(sp => new TrafficAlertToast(
             sp.GetRequiredService<ITrafficAlertService>(),
             sp.GetRequiredService<INotificationService>(),
-            sp.GetRequiredService<TimeProvider>(),
+            sp.GetOperationalTime(),
             new TrafficAlertToastActions(
                 alert => ShowOnChart(sp, alert),
                 alert => ShowVessel(sp, alert.Anchor.Vessel.Id, alert.Anchor.Vessel.Report.Position),
                 () => OpenVessels(sp),
                 () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
                 () => OpenWatch(sp, WatchPanelViewModel.AnchoredTab),
-                () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
+                () => sp.GetService<IOwnShipPositionProvider>()?.Kind is null or DynamicSourceKind.Simulated)));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
             sp.GetRequiredService<ITrafficAlertService>(),

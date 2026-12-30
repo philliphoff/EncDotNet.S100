@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Sdk;
 using EncDotNet.S100.Addins.Sdk.Ais;
 
 /// <summary>
@@ -7,6 +8,8 @@ using EncDotNet.S100.Addins.Sdk.Ais;
 /// </summary>
 internal sealed class SampleAisProvider : AisProvider<SampleOptions>
 {
+    public override AddinSourceKind SourceKind => AddinSourceKind.Simulated;
+
     private const uint PugetSound = 366900001u;
     private const uint SanFrancisco = 366900002u;
 

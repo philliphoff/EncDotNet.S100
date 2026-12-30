@@ -73,7 +73,7 @@ public sealed partial class S421RouteFormat : IRouteFormat
         var notKept = new List<string>();
         var culture = CultureInfo.CurrentCulture;
 
-        keeps.Add(string.Format(culture, Strings.Copy_KeepsWaypointsFormat, received.Waypoints.Count));
+        keeps.Add(Strings.Copy_KeepsWaypoints.Format(received.Waypoints.Count));
         keeps.Add(Strings.Copy_KeepsGeometry);
         if (received.Legs.Any(HasEnvelope))
             keeps.Add(Strings.Copy_KeepsLegEnvelope);
@@ -90,9 +90,7 @@ public sealed partial class S421RouteFormat : IRouteFormat
         if (received.Preserved?.Model is S421Route s421)
         {
             if (s421.ActionPoints.Count > 0)
-                notKept.Add(s421.ActionPoints.Count == 1
-                    ? Strings.Copy_NotKeptActionPoint
-                    : string.Format(culture, Strings.Copy_NotKeptActionPointsFormat, s421.ActionPoints.Count));
+                notKept.Add(Strings.Copy_NotKeptActionPoints.Format(s421.ActionPoints.Count));
             var planning = RouteS421Mapping.Planning(s421);
             for (var i = 0; i < s421.Schedules.Count; i++)
             {
@@ -116,7 +114,7 @@ public sealed partial class S421RouteFormat : IRouteFormat
                 + s421.Waypoints.Count(w => w.ExtraAttributes.Count > 0)
                 + s421.Legs.Count(l => l.ExtraAttributes.Count > 0);
             if (extended > 0)
-                notKept.Add(string.Format(culture, Strings.Copy_NotKeptExtensionsFormat, extended));
+                notKept.Add(Strings.Copy_NotKeptExtensions.Format(extended));
         }
 
         return new RouteCopyDescription(keeps, notKept);
@@ -133,9 +131,7 @@ public sealed partial class S421RouteFormat : IRouteFormat
         if (route.Preserved?.Model is EncDotNet.S100.Routes.Rtz.RtzRoute)
             notes.Add(Strings.Export_S421NoRtzContent);
         if (route.Preserved?.Model is S421Route && route.HasStalePreservedSchedules && !route.KeepStalePreservedSchedules)
-            notes.Add(route.Preserved!.ScheduleCount == 1
-                ? Strings.Export_StaleScheduleDropped
-                : string.Format(CultureInfo.CurrentCulture, Strings.Export_StaleSchedulesDroppedFormat, route.Preserved.ScheduleCount));
+            notes.Add(Strings.Export_StaleSchedulesDropped.Format(route.Preserved.ScheduleCount));
         return notes;
     }
 

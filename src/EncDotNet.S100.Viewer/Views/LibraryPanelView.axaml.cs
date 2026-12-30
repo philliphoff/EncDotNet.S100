@@ -35,6 +35,8 @@ public partial class LibraryPanelView : UserControl
         }
     }
 
+    private const double DetailsMinHeight = 60;
+    private GridLength _savedDetailsHeight = new(1, GridUnitType.Star);
     private LibraryPanelViewModel? _viewModel;
 
     /// <summary>
@@ -91,14 +93,45 @@ public partial class LibraryPanelView : UserControl
 
         if (_viewModel is not null)
         {
+            _viewModel.PropertyChanged -= OnPanelPropertyChanged;
             _viewModel.List.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.List.Revealed -= OnRevealed;
         }
         _viewModel = DataContext as LibraryPanelViewModel;
         if (_viewModel is not null)
         {
+            _viewModel.PropertyChanged += OnPanelPropertyChanged;
             _viewModel.List.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.List.Revealed += OnRevealed;
+            UpdateDetailsRowVisibility(_viewModel.IsDetailsVisible);
+        }
+    }
+
+    private void OnPanelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LibraryPanelViewModel.IsDetailsVisible) && _viewModel is not null)
+            UpdateDetailsRowVisibility(_viewModel.IsDetailsVisible);
+    }
+
+    private void UpdateDetailsRowVisibility(bool visible)
+    {
+        var grid = this.FindControl<Grid>("PanelGrid");
+        if (grid is null || grid.RowDefinitions.Count < 6)
+            return;
+        var row = grid.RowDefinitions[5];
+        if (visible)
+        {
+            row.MinHeight = DetailsMinHeight;
+            row.Height = _savedDetailsHeight.IsStar && _savedDetailsHeight.Value > 0
+                ? _savedDetailsHeight
+                : new GridLength(1, GridUnitType.Star);
+        }
+        else
+        {
+            if (row.Height.IsStar && row.Height.Value > 0)
+                _savedDetailsHeight = row.Height;
+            row.MinHeight = 0;
+            row.Height = new GridLength(0);
         }
     }
 

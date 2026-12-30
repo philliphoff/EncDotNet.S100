@@ -43,6 +43,16 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release -p:Version=${{ steps.version.outputs.version }}
 
+      - name: Check translations
+        # Fails on translations that would show wrong text or throw: orphaned
+        # keys, placeholders unlike the English. Missing and outdated ones, and
+        # safety wording nobody has approved, are only counted in the summary.
+        # It never translates, so it needs no secrets and runs on forks.
+        run: >
+          dotnet run --no-build --configuration Release
+          --project tools/EncDotNet.S100.Translations --
+          check --github --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Cache S-164 test data
         # The IHO S-164 exchange sets (about 30 MB) aren't committed. The S-164
         # tests download them into ~/.cache when S100_S164_DOWNLOAD is set, and

@@ -97,7 +97,12 @@ public sealed record SampleCoverageResult(
     [property: Description("Windowed requests only: true when the requested window extends past the dataset's time range, so the series covers only part of it.")] bool? Truncated = null,
     [property: Description("Windowed requests only: start of the requested window clipped to the dataset's time range, UTC ISO-8601.")] DateTimeOffset? CoveredFrom = null,
     [property: Description("Windowed requests only: end of the requested window clipped to the dataset's time range, UTC ISO-8601.")] DateTimeOffset? CoveredTo = null,
-    [property: Description("Where a value that isn't from a loaded dataset came from: a tide prediction where no S-104 covers the point and time, or a tidal current prediction where no S-111 does. Null for a dataset's value.")] SampleSource? Source = null);
+    [property: Description("Where a value that isn't from a loaded dataset came from: a tide prediction where no S-104 covers the point and time, or a tidal current prediction where no S-111 does. Null for a dataset's value.")] SampleSource? Source = null)
+{
+    /// <summary>Datasets at the point the host has open but couldn't read, one of which may have a better value; <c>null</c> when there are none.</summary>
+    [Description("Datasets at the point the host has open but couldn't read, one of which may have a better value; null when there are none.")]
+    public UnreadDatasets? DatasetsNotRead { get; init; }
+}
 
 /// <summary>
 /// Where a sampled value came from when it isn't a loaded dataset's: a

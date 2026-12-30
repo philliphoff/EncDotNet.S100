@@ -39,6 +39,159 @@ month. For package versions and release assets, see
   in `tools/EncDotNet.S100.Addins.FleetWatch.Sample`. See
   [Add-ins](addins.md#host-services) and
   [Add-in protocol](addin-protocol.md#hostfleetv1).
+- **Chinese, Japanese and Korean text shows on Linux.** With a font that has the
+  characters installed, such as `fonts-noto-cjk`, chart labels and SoundCharts'
+  own text use it; they were drawn as empty boxes. On every platform, labels
+  drawn in such a font are now centred and spaced by their real size. In the
+  libraries, see `FontFallback` and `FallbackText`. The `s100` container image
+  includes such a font, Noto Sans CJK, which adds about 19 MB to it. See
+  [Fonts for Chinese, Japanese and Korean text](cli.md#fonts-for-chinese-japanese-and-korean-text).
+- **Chinese, Japanese and Korean text shows in more places.** Names of watch
+  areas and routes, the outlines of AML cells, SoundCharts' graphs and the legends
+  of `s100 tiles serve` draw it too; it could be missing or show as boxes. On
+  macOS, Japanese chart names and text are drawn in one font, instead of a
+  Chinese one for kanji and a Japanese one for kana.
+- **S-101 charts draw everything a feature repeats.** Only the first of an
+  S-101 feature's names, light sectors or seabed materials was drawn. All of
+  them are now, so names in the preferred language, every sector of a light and
+  seabeds such as `S Sh` appear. The colours of a topmark no longer count as the
+  mark's own: a north cardinal mark could be drawn with the black, yellow and
+  black bands of an east one. S-101 updates to nested attributes are applied as
+  S-100 Part 10a §10a-5.1.2 describes, and S-101 files written by
+  `s100 s57 convert` number repeated attributes. In the libraries,
+  `S101Attribute.Index` is the position among repeats, and
+  `S101FeatureView.ComplexAttributes`, which nothing used, is removed.
+- **National names on S-57 charts are drawn.** Choosing a language other than
+  English in **Preferred Languages**, or with `--national-language`, now draws
+  the national names of S-57 cells, such as Chinese ones; they stayed in
+  English. S-57 doesn't record the language, so it's inferred from the producing
+  agency where that settles it. Otherwise the name is used for any language
+  other than English. S-101 text labelled `und` is treated the same way. Object
+  Information lists both names and leads with the one you prefer, and now shows
+  an S-57 feature's notes. `s100 s57 convert` has a new `--national-language`,
+  and S-101 files it writes keep text outside ASCII, which became `?`. In the
+  libraries, see `S57NationalLanguage` and `PreferredLanguages.BestMatch`. See
+  [National names and texts](s57-to-s101.md#national-names-and-texts).
+- **Three-digit soundings are readable again.** With the S-101 2.1.0 catalogue,
+  added in 0.32.0, soundings such as 10.3 m and 123 m were drawn with the first
+  digit on top of the second, so 10.3 could be read as 8.3. This affected S-101
+  and S-57 charts. `DrawingInstructionParser` now keeps `LocalOffset`,
+  `Rotation`, `ScaleFactor` and text alignment until a rule changes them, as
+  S-100 Part 9a §9a-11.2.2 requires. A few other symbols and labels that follow
+  an offset label in the same feature move with it.
+- **`open_dataset` opens large S-57 exchange sets.** In SoundCharts, the MCP
+  tool reported an exchange set of more than 50 cells as failed, although it had
+  opened. It now succeeds: `deferred` counts the cells still to be read, and
+  `note` says they're read on demand. Opening a large set whose catalogue lists
+  only missing files now fails, instead of listing cells that can't be read.
+  `close_dataset` and `close_all_datasets` also close cells that haven't been
+  read. Closing a set of thousands of cells, there or in the **Datasets** panel,
+  takes seconds instead of minutes. In the libraries,
+  `IMutableDatasetCatalog.Remove` and `RemoveAll` return the datasets removed.
+  See [Session tools](mcp-server.md#session-tools).
+- **The `s100` CLI rejects options it doesn't have.** A misspelt or made-up
+  option was ignored; now the command stops and suggests the closest one. A
+  script that passed such an option needs it removed. `--symbol-scale` and
+  `--text-scale` must be greater than 0. See
+  [Text or symbols too small](cli.md#text-or-symbols-too-small).
+- **Check route names S-57 and S-401 cells in its footer.** The verdict card
+  said "no data loaded for this route" when the route's only charts were S-57 or
+  S-401 cells, although the check used them.
+- **Depths from S-57 and S-401 cells are named as such.** Check route, its
+  findings and **Clearance** tab, the depth in Object Information, `check_route`
+  and `s100 route check` called them S-101. In the libraries,
+  `ChartedDepth.Product`, `PassageSources.FallbackProducts` and
+  `ClearanceDetails.DepthProducts` carry the product, and
+  `RouteFindingFormatter.ChartedDepthFromFormat` replaces `ChartedDepthFromS101`.
+- **Restricted, caution and other areas from S-57 and S-401 cells are named as
+  such** in route check findings, which called them S-101. `product` in a
+  `check_route` area finding's details can now be `S-57` or `S-401`. In the
+  libraries, `RouteArea.ProductName` and `AreaDetails.ProductName` carry it.
+- **Check route covers the whole route in a large exchange set.** In an exchange
+  set of more than 50 cells, **Check route** and the MCP tool `check_route` saw
+  only the cells the map had shown, so they could miss land, wrecks and shoals
+  elsewhere on the route. They now read the cells along the route first. The new
+  finding `data.datasets_not_read` names cells that couldn't be read. In the
+  libraries, see `IDatasetCatalog.ReadAreaAsync`, `RouteReadArea` and
+  `RouteCheckSettings.UnreadDatasets`. See
+  [Route checks](route-checks.md#land-drying-ground-and-coverage).
+- **More answers cover cells the map hasn't shown.** In an exchange set of more
+  than 50 cells, the cross section, the checks of the fleet's voyages and the
+  MCP tools `plan_route`, `repair_route`, `get_navigability_grid`, `sample`,
+  `sample_cross_section`, `identify_features`, `query_features`,
+  `search_features`, `nearest_features`, `list_datasets` and `add_watch_area`
+  also used only the cells the map had shown. They now read the cells they need
+  first. The cross section notes how many cells on the line couldn't be read,
+  and the tools return `datasetsNotRead`. An add-in's `SampleDepthAsync` for
+  several points now returns a `SampleDepthResponse`, with `Samples` and
+  `DatasetsNotRead`. In the libraries, see `CatalogAreaReader`,
+  `IDatasetCatalog.ListUnread` and `RoutePlanRequest.ReadArea`. See
+  [Datasets that haven't been read](mcp-server.md#datasets-that-havent-been-read).
+- **NMEA recordings replay at the times they were made.** An AIS or position
+  input that is a file sends each line when it was received, from the times in
+  its tag blocks, its `RMC` and `ZDA` sentences or its AIS base station reports.
+  A recording without times still plays at 10 lines a second. In the libraries,
+  `NmeaRecording` gives a recording's start, end and line times, and
+  `NmeaReplayOptions` has `UseRecordedTimes` and `Start`. See
+  [Replay a recording at its own times](../src/EncDotNet.S100.Nmea/README.md#replay-a-recording-at-its-own-times).
+- **Removing a live source says what happens to what it reported.**
+  `AggregatedAisFeatureSource.RemoveProviderAsync` and
+  `AggregatedPositionProvider.RemoveProviderAsync` have a required `forget`
+  parameter: `true` takes the provider's vessels, or its last fix, away at once,
+  so a recording's don't stay beside live data; `false` is what they did before.
+  `AggregatedAisFeatureSource.ForgetVessels` clears every vessel and keeps the
+  providers. See [AIS tracking](ais-tracking.md).
+- A looping recording of a single line pauses before it starts again, instead of
+  repeating without a break.
+- **Moving, pausing or speeding up the clock no longer affects the network.**
+  Live sources poll, time out and reconnect at real pace, using the new
+  `GetRealTime()` extension. `RetryAt` in `AisConnectionStatus` and
+  `PositionConnectionStatus` is in real time.
+- **Systems and permits in SoundCharts' settings.** **Settings** > **Keys &
+  certificates** > **Protected data** keeps the system IDs and permits that open
+  protected exchange sets, so a permit no longer has to be inside the exchange
+  set. A system ID is kept in the operating system's secret store. Permits are
+  checked when you add them and each time they're used, and the list says when
+  one is about to expire. When a dataset stays closed, the notification has a
+  button that leads to the fix, the exchange set's **Protection** line in the
+  **Datasets** panel keeps the reason, and **Open again** opens the dataset once
+  its system or permit is there. In the libraries, `TrustAnchorOptions.VerificationTime`
+  checks certificates as of a given time, and
+  `PermitSignatureVerificationResult.TrustedRoot` is the root that a permit's
+  signer chains to. See
+  [Protected exchange sets](../src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets).
+- **SoundCharts says when the map isn't showing what happens now.** While the
+  operational clock is moved, paused or at another speed, or an AIS, position or
+  sonar source in use is simulated or a recording, every map shows **Not
+  happening now** and what isn't live. It also shows for own ship steered at the
+  helm. Click it for the reasons; it can't be dismissed. The new MCP tool
+  `get_live_status` returns the same state and lists the sources in use. Close
+  approach alerts, the Vessels panel, Traffic ahead and `get_own_ship` now also
+  treat a simulated position input as simulated. For add-ins, `host.ownship.v1`
+  has a new mode, `OWN_SHIP_FIX_MODE_REPLAYED`, and a simulated position input is
+  `OWN_SHIP_FIX_MODE_SIMULATED`. In the libraries, `HostOwnShipFix.Kind` (required)
+  replaces `IsSimulated`. See
+  [Know when the map isn't live](../src/EncDotNet.S100.Viewer/README.md#know-when-the-map-isnt-live).
+- **AIS and position inputs say when they aren't live.** In SoundCharts, a
+  recording (`file://`) and a simulated input are marked in the lists of AIS and
+  position inputs, and the MCP tool `get_own_ship` returns the position input's
+  `kind`. An add-in declares it with `SourceKind`, or `source_kind` in its
+  capabilities. In the libraries, `DynamicSourceKind` (`Live`, `Simulated` or
+  `Replayed`) replaces `SonarSourceKind` and is required on `AisSourceMetadata`
+  and `PositionSourceMetadata`; `INmeaLineSource` has a new `IsLive`. See
+  [Dynamic feature sources](../src/EncDotNet.S100.Core/README.md#dynamic-feature-sources).
+- **A clock that can be moved, paused and sped up.** In the libraries,
+  `AdjustableTimeProvider` in `EncDotNet.S100.Timing` is a `TimeProvider` whose
+  timers follow it, for replays and tests, and `VesselPortrayalOptions.Time` is
+  the clock a silent vessel's age is taken at. In SoundCharts, vessels, alerts,
+  own ship, routes and forecasts follow one operational clock, and
+  certificates, downloads and notifications always keep real time. The
+  test-only MCP tool `set_test_clock` can now set the clock's speed, and own
+  ship follows it. See
+  [Adjustable clock](../src/EncDotNet.S100.Core/README.md#adjustable-clock).
+- **Route findings use SoundCharts' own wording throughout.** Some route-check
+  text, such as hazards in the corridor and areas whose indication is off, came
+  from the library and couldn't be translated.
 - **Predicted tide and current stations are easier to pick.** In SoundCharts, a
   click anywhere on a station's gauge or current arrow picks it, not only a
   click close to the station's position. In the libraries,

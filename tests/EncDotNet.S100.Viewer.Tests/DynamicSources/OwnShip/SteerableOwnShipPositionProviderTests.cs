@@ -1,5 +1,7 @@
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using Microsoft.Extensions.Time.Testing;
 
 namespace EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
 
@@ -11,6 +13,79 @@ public sealed class SteerableOwnShipPositionProviderTests
         => new(Latitude: lat, Longitude: lon,
             CourseOverGround: Angle.FromDegrees(cog), SpeedOverGround: Speed.FromMetresPerSecond(sogMs),
             Timestamp: DateTimeOffset.UnixEpoch, Heading: heading is { } h ? Angle.FromDegrees(h) : null);
+
+    // ---- The operational clock (#2234) ----------------------------------
+
+    private static AdjustableTimeProvider Clock(out FakeTimeProvider real) =>
+        new(real = new FakeTimeProvider(DateTimeOffset.UnixEpoch));
+
+    [Fact]
+    public void Sails_at_the_clocks_rate()
+    {
+        var clock = Clock(out var real);
+        using var provider = new SteerableOwnShipPositionProvider(Start(sogMs: 1.0), clock);
+        clock.SetRate(60);
+
+        for (var second = 0; second < 60; second++)
+            real.Advance(TimeSpan.FromSeconds(1));
+
+        // An hour at 1 m/s, as in Tick_DueEast.
+        Assert.InRange(provider.Current!.Longitude, 0.032, 0.033);
+        Assert.Equal(clock.GetUtcNow(), provider.Current.Timestamp);
+    }
+
+    [Fact]
+    public void Setting_the_clock_does_not_move_the_vessel()
+    {
+        var clock = Clock(out var real);
+        using var provider = new SteerableOwnShipPositionProvider(Start(sogMs: 10.0), clock);
+
+        clock.SetNow(clock.GetUtcNow().AddDays(180));
+        clock.SetNow(clock.GetUtcNow().AddDays(-90));
+        Assert.Equal(0, provider.Current!.Longitude);
+
+        // It sails on as usual afterwards, whichever way the clock went.
+        real.Advance(TimeSpan.FromSeconds(1));
+        Assert.InRange(provider.Current!.Longitude, 0.00008, 0.0001);
+    }
+
+    [Fact]
+    public void Stands_still_while_the_clock_is_paused()
+    {
+        var clock = Clock(out var real);
+        using var provider = new SteerableOwnShipPositionProvider(Start(sogMs: 10.0), clock);
+        clock.Pause();
+
+        real.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.Equal(0, provider.Current!.Longitude);
+    }
+
+    // In one step the vessel would finish the turn and then sail the whole minute on the new course.
+    [Fact]
+    public void Letting_time_pass_at_once_sails_the_same_turn_as_second_by_second()
+    {
+        OwnShipPosition Sail(Action<AdjustableTimeProvider> pass)
+        {
+            var clock = Clock(out _);
+            clock.Pause();
+            using var provider = new SteerableOwnShipPositionProvider(Start(cog: 0, sogMs: 10.0), clock);
+            provider.SetCourse(90);
+            pass(clock);
+            return provider.Current!;
+        }
+
+        var steps = Sail(clock =>
+        {
+            for (var second = 0; second < 60; second++)
+                clock.Advance(TimeSpan.FromSeconds(1));
+        });
+        var atOnce = Sail(clock => clock.Advance(TimeSpan.FromMinutes(1)));
+
+        Assert.True(steps.Latitude > 0.0001);
+        Assert.Equal(steps.Latitude, atOnce.Latitude, 1e-9);
+        Assert.Equal(steps.Longitude, atOnce.Longitude, 1e-9);
+    }
 
     // ---- Parity with the previous synthetic driver --------------------
 

@@ -42,7 +42,7 @@ internal static class VesselsPanelServiceCollectionExtensions
                 sp.GetRequiredService<VoyageRiskService>(),
                 sp.GetRequiredService<ViewerSettingsService>(),
                 () => aisSession.Current?.Tracker,
-                sp.GetRequiredService<TimeProvider>(),
+                sp.GetOperationalTime(),
                 UiThread.Post);
         });
 
@@ -112,10 +112,10 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Selection = sp.GetService<SelectedVessel>(),
                     Helm = sp.GetService<PirateModeController>(),
                     TimeFormat = sp.GetService<ITimeFormatProvider>(),
-                    Time = sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                    Time = sp.GetOperationalTime(),
                     Notifications = sp.GetService<INotificationService>(),
                     Dispatch = UiThread.RunOrPost,
-                    IsOwnShipSimulatedProvider = () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true,
+                    IsOwnShipSimulatedProvider = () => sp.GetService<IOwnShipPositionProvider>()?.Kind is null or DynamicSourceKind.Simulated,
                     ShowOwnShip = () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
                     ShowInputs = () =>
                     {

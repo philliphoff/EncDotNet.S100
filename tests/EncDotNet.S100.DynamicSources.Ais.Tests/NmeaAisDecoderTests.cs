@@ -7,6 +7,18 @@ public sealed class NmeaAisDecoderTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
+    [Theory]
+    [InlineData("udp:10110", DynamicSourceKind.Live)]
+    [InlineData("tcp://localhost:10110", DynamicSourceKind.Live)]
+    [InlineData("file:///tmp/recorded.nmea", DynamicSourceKind.Replayed)]
+    public void A_recording_is_replayed_and_a_receiver_live(string input, DynamicSourceKind expected)
+    {
+        var lines = NmeaInput.Parse(input);
+
+        Assert.NotNull(lines);
+        Assert.Equal(expected, new NmeaAisMessageSource(lines).Metadata.Kind);
+    }
+
     [Fact]
     public void Decodes_class_a_position_report_type_1()
     {
@@ -165,6 +177,8 @@ public sealed class NmeaAisDecoderTests
 
         public string Description => "synchronous";
 
+        public bool IsLive => true;
+
         public int Opened => Volatile.Read(ref _opened);
 
         public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -183,6 +197,8 @@ public sealed class NmeaAisDecoderTests
     private sealed class InMemoryLineSource(IReadOnlyList<string> lines) : INmeaLineSource
     {
         public string Description => "in-memory";
+
+        public bool IsLive => true;
 
         public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {

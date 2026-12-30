@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>Close approach alerts: the toast, the TRAFFIC cell, the Vessels badge and Settings › Vessels.</summary>
@@ -8,7 +10,7 @@ internal static partial class Strings
     public static string TrafficAlert_TitleFormat => Get(nameof(TrafficAlert_TitleFormat));
     public static string TrafficAlert_CloserTitleFormat => Get(nameof(TrafficAlert_CloserTitleFormat));
     public static string TrafficAlert_LostTitleFormat => Get(nameof(TrafficAlert_LostTitleFormat));
-    public static string TrafficAlert_SeveralTitleFormat => Get(nameof(TrafficAlert_SeveralTitleFormat));
+    public static PluralText TrafficAlert_SeveralTitle => Plural(nameof(TrafficAlert_SeveralTitle));
     public static string TrafficAlert_PredictedFormat => Get(nameof(TrafficAlert_PredictedFormat));
     public static string TrafficAlert_PredictedGeometryFormat => Get(nameof(TrafficAlert_PredictedGeometryFormat));
     public static string TrafficAlert_NowPredictedFormat => Get(nameof(TrafficAlert_NowPredictedFormat));
@@ -36,12 +38,11 @@ internal static partial class Strings
     public static string TrafficAlert_Mute2Hours => Get(nameof(TrafficAlert_Mute2Hours));
     public static string TrafficAlert_ShowOnChart => Get(nameof(TrafficAlert_ShowOnChart));
     public static string TrafficAlert_OpenVessels => Get(nameof(TrafficAlert_OpenVessels));
-    public static string TrafficAlert_AnnounceSeveralFormat => Get(nameof(TrafficAlert_AnnounceSeveralFormat));
+    public static PluralText TrafficAlert_AnnounceSeveral => Plural(nameof(TrafficAlert_AnnounceSeveral));
     public static string Traffic_Label => Get(nameof(Traffic_Label));
     public static string Traffic_AccessibleNameFormat => Get(nameof(Traffic_AccessibleNameFormat));
-    public static string Traffic_CloseApproachOne => Get(nameof(Traffic_CloseApproachOne));
-    public static string Traffic_CloseApproachesFormat => Get(nameof(Traffic_CloseApproachesFormat));
-    public static string Traffic_WithNewFormat => Get(nameof(Traffic_WithNewFormat));
+    public static PluralText Traffic_CloseApproaches => Plural(nameof(Traffic_CloseApproaches));
+    public static PluralText Traffic_WithNew => Plural(nameof(Traffic_WithNew));
     public static string Traffic_WithNotWatchingFormat => Get(nameof(Traffic_WithNotWatchingFormat));
     public static string Traffic_NoneWithinLimits => Get(nameof(Traffic_NoneWithinLimits));
     public static string Traffic_NotWatchingFormat => Get(nameof(Traffic_NotWatchingFormat));
@@ -56,8 +57,7 @@ internal static partial class Strings
     public static string Tooltip_Traffic_OutsideArea => Get(nameof(Tooltip_Traffic_OutsideArea));
     public static string Traffic_TurnOnAlerts => Get(nameof(Traffic_TurnOnAlerts));
     public static string Traffic_TurnOnOwnShip => Get(nameof(Traffic_TurnOnOwnShip));
-    public static string Traffic_BadgeOne => Get(nameof(Traffic_BadgeOne));
-    public static string Traffic_BadgeFormat => Get(nameof(Traffic_BadgeFormat));
+    public static PluralText Traffic_Badge => Plural(nameof(Traffic_Badge));
     public static string ActivityBar_NameWithBadgeFormat => Get(nameof(ActivityBar_NameWithBadgeFormat));
     public static string Settings_CloseApproach_Section => Get(nameof(Settings_CloseApproach_Section));
     public static string Settings_CloseApproach_Help => Get(nameof(Settings_CloseApproach_Help));
@@ -80,8 +80,7 @@ internal static partial class Strings
     public static string Settings_CloseApproach_StationaryHelp => Get(nameof(Settings_CloseApproach_StationaryHelp));
     public static string Settings_CloseApproach_ClearsFormat => Get(nameof(Settings_CloseApproach_ClearsFormat));
     public static string Settings_CloseApproach_CurrentNone => Get(nameof(Settings_CloseApproach_CurrentNone));
-    public static string Settings_CloseApproach_CurrentOne => Get(nameof(Settings_CloseApproach_CurrentOne));
-    public static string Settings_CloseApproach_CurrentFormat => Get(nameof(Settings_CloseApproach_CurrentFormat));
+    public static PluralText Settings_CloseApproach_Current => Plural(nameof(Settings_CloseApproach_Current));
     public static string Settings_CloseApproach_Disclaimer => Get(nameof(Settings_CloseApproach_Disclaimer));
     public static string TrafficAlert_Crossing => Get(nameof(TrafficAlert_Crossing));
     public static string TrafficAlert_Overtaking => Get(nameof(TrafficAlert_Overtaking));
@@ -89,12 +88,11 @@ internal static partial class Strings
     public static string TrafficAlert_MoreInBothFormat => Get(nameof(TrafficAlert_MoreInBothFormat));
     public static string TrafficAlert_OpenWatch => Get(nameof(TrafficAlert_OpenWatch));
     public static string Traffic_WatchClear => Get(nameof(Traffic_WatchClear));
-    public static string Traffic_NewFirstFormat => Get(nameof(Traffic_NewFirstFormat));
-    public static string Traffic_EncounterOne => Get(nameof(Traffic_EncounterOne));
-    public static string Traffic_EncountersFormat => Get(nameof(Traffic_EncountersFormat));
+    public static PluralText Traffic_NewFirst => Plural(nameof(Traffic_NewFirst));
+    public static PluralText Traffic_Encounters => Plural(nameof(Traffic_Encounters));
     public static string Traffic_OwnShipCountFormat => Get(nameof(Traffic_OwnShipCountFormat));
     public static string Traffic_WatchCountFormat => Get(nameof(Traffic_WatchCountFormat));
-    public static string Traffic_CountWithNewFormat => Get(nameof(Traffic_CountWithNewFormat));
+    public static PluralText Traffic_CountWithNew => Plural(nameof(Traffic_CountWithNew));
     public static string Traffic_WithOwnShipNotWatchedFormat => Get(nameof(Traffic_WithOwnShipNotWatchedFormat));
     public static string Tooltip_Traffic_MySectorFormat => Get(nameof(Tooltip_Traffic_MySectorFormat));
     public static string Tooltip_Traffic_OtherSectorFormat => Get(nameof(Tooltip_Traffic_OtherSectorFormat));

@@ -109,7 +109,7 @@ public class DatasetLoadGatewayTests
 
         var removed = await gateway.RemoveAsync(entry.DisplayName, TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, removed);
+        Assert.Equal(entry.DisplayName, Assert.Single(removed).Id);
         Assert.DoesNotContain(entry, datasets.Entries);
         // Self-sufficient: drops the loader's layers without relying on the
         // window's CollectionChanged → RemoveEntry wiring.
@@ -124,7 +124,7 @@ public class DatasetLoadGatewayTests
 
         var removed = await gateway.RemoveAsync("not-loaded.000", TestContext.Current.CancellationToken);
 
-        Assert.Equal(0, removed);
+        Assert.Empty(removed);
         Assert.Single(datasets.Entries);
     }
 
@@ -139,7 +139,7 @@ public class DatasetLoadGatewayTests
 
         var removed = await gateway.RemoveAsync("chart.000", TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, removed);
+        Assert.Equal(2, removed.Count);
         Assert.Empty(datasets.Entries);
     }
 

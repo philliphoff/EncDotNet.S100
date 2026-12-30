@@ -34,7 +34,8 @@ public static class S101PortrayalWorkarounds
     /// <c>nameUsage</c> on every <c>featureName</c>, which the S-101 Feature
     /// Catalogue binds <c>0..1</c>, so a name without it draws no label. The
     /// prelude reimplements it with a missing <c>nameUsage</c> read as 1
-    /// (default name display).
+    /// (default name display). It also reads names and texts labelled
+    /// <c>und</c> as national ones.
     /// </summary>
     public static PortrayalWorkaround FeatureNameUsage { get; } = new(
         "s101.feature-name-usage",
@@ -93,6 +94,8 @@ public static class S101PortrayalWorkarounds
     /// each such name as its later equivalent (<see cref="S101LegacyFeatureNames"/>).
     /// A data defect, not a catalogue one: it applies to every S-101 and S-401
     /// Lua catalogue, and changes only the features that carry a legacy name.
+    /// The view also finds the <c>orientationValue</c> of a stream where earlier
+    /// editions nest it.
     /// </summary>
     public static PortrayalWorkaround LegacyFeatureNames { get; } = new(
         "s101.legacy-feature-names",

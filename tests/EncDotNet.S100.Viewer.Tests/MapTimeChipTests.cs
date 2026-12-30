@@ -98,8 +98,8 @@ public sealed class MapTimeChipTests
         {
             var left = new MapPane();
             var right = new MapPane();
-            left.Bind(Split.Panes[0], MapPaneTests.NoDatasets(Split.Panes[0]), Left);
-            right.Bind(Split.Panes[1], MapPaneTests.NoDatasets(Split.Panes[1]), Right);
+            left.Bind(Split.Panes[0], MapPaneTests.NoDatasets(Split.Panes[0]), Left, TestLiveStatus.Live());
+            right.Bind(Split.Panes[1], MapPaneTests.NoDatasets(Split.Panes[1]), Right, TestLiveStatus.Live());
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
             Grid.SetColumn(right, 1);
             grid.Children.Add(left);

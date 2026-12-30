@@ -77,7 +77,7 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
     public string StatusText => SonarText.Status(_sonar.Current);
 
     /// <summary>That what's shown is made up by the simulator or played back; <see langword="null"/> when it's live.</summary>
-    public string? NotLiveText => IsOn ? SonarText.NotLive(Configuration.SourceKind) : null;
+    public string? NotLiveText => IsOn ? SonarText.NotLive(_state.InUse.SourceKind) : null;
 
     /// <summary>Whether what's shown isn't live.</summary>
     public bool IsNotLive => NotLiveText is not null;
@@ -86,7 +86,7 @@ internal sealed class SonarPanelViewModel : ViewModelBase, IDisposable
     public SonarInputsViewModel Inputs { get; }
 
     /// <summary>Whether pings come from the simulator.</summary>
-    public bool IsSimulator => Configuration.InputsOn.Any(static i => i.Kind == SonarInputKind.Simulator);
+    public bool IsSimulator => _state.InUse.InputsOn.Any(static i => i.Kind == SonarInputKind.Simulator);
 
     /// <summary>The swath's mode: the index of Depth, Difference and Off.</summary>
     public int SwathIndex

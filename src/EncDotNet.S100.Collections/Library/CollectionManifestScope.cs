@@ -129,12 +129,10 @@ public sealed class CollectionManifestScope : LibraryCatalogueScope
     /// <inheritdoc />
     public override string SelectionSummary => _manifest is null
         ? string.Empty
-        : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Manifest_SelectionOfFormat"), SelectedCount, ManifestGroups.Count);
+        : LibraryText.Plural("Manifest_SelectionOf").Format(ManifestGroups.Count, SelectedCount);
 
     /// <inheritdoc />
-    public override string EverythingSummary => ManifestGroups.Count == 1
-        ? LibraryText.Get("Manifest_EverythingOne")
-        : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Manifest_EverythingFormat"), ManifestGroups.Count);
+    public override string EverythingSummary => LibraryText.Plural("Manifest_Everything").Format(ManifestGroups.Count);
 
     /// <inheritdoc />
     public override string ScopeSummary
@@ -146,20 +144,14 @@ public sealed class CollectionManifestScope : LibraryCatalogueScope
 
             if (MissingInScope is { Count: > 0 } missing)
             {
-                return string.Format(
-                    CultureInfo.CurrentCulture,
-                    LibraryText.Get(missing.Count == 1 ? "Manifest_SummaryMissingOneFormat" : "Manifest_SummaryMissingManyFormat"),
-                    JoinNames(missing));
+                return LibraryText.Plural("Manifest_SummaryMissing").Format(missing.Count, JoinNames(missing));
             }
 
             if (IncludeAll)
                 return LibraryText.Get("Manifest_SummaryEverything");
 
             var names = string.Join(", ", ManifestGroups.Where(o => o.IsSelected).Select(o => o.Label));
-            var count = SelectedCount;
-            return count == 1
-                ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Manifest_SummaryOneFormat"), names)
-                : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Manifest_SummaryManyFormat"), count, names);
+            return LibraryText.Plural("Manifest_Summary").Format(SelectedCount, names);
         }
     }
 

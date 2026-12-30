@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Viewer.McpTools;
 using EncDotNet.S100.Viewer.McpTools.Groups;
 using EncDotNet.S100.Viewer.Services;
@@ -21,8 +22,8 @@ public sealed class UiAutomationToolsTests
     {
         var automation = new RecordingAutomation();
 
-        var withoutHooks = Names(new TestHooksMcpToolGroup(new ViewerSettings(), testClock: null, uiAutomation: automation));
-        var withHooks = Names(new TestHooksMcpToolGroup(new ViewerSettings { McpTestHooks = true }, testClock: null, uiAutomation: automation));
+        var withoutHooks = Names(new TestHooksMcpToolGroup(new ViewerSettings(), new AdjustableTimeProvider(TimeProvider.System), uiAutomation: automation));
+        var withHooks = Names(new TestHooksMcpToolGroup(new ViewerSettings { McpTestHooks = true }, new AdjustableTimeProvider(TimeProvider.System), uiAutomation: automation));
 
         Assert.DoesNotContain(withoutHooks, name => name.StartsWith("ui_", StringComparison.Ordinal));
         Assert.Equal(AllToolNames.Order(), withHooks.Where(n => n.StartsWith("ui_", StringComparison.Ordinal)).Order());

@@ -5,9 +5,11 @@ using EncDotNet.S100.Addins.Position;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -22,7 +24,7 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 /// shares NMEA 0183 streams through <see cref="NmeaLineHub"/>, and integrates
 /// local <c>position.provider.v1</c> add-ins via <see cref="AddinHostManager"/>.
 /// </summary>
-internal sealed class PositionInputService : IAsyncDisposable, IDisposable
+internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, IDisposable
 {
     public const string DeviceLocationId = "device-location";
     public const string RuntimeInputId = "runtime-position-input";
@@ -51,6 +53,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
     private readonly HashSet<string> _ephemeralIds = new(StringComparer.Ordinal);
     private List<PositionInputSettings> _inputs = [];
     private volatile PositionInput[] _snapshot = [];
+    private volatile InputSet? _set;
     private ITimer? _timer;
     private bool _disposed;
 
@@ -95,8 +98,13 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
     /// <summary>Ordered snapshot of all configured position inputs (highest priority first).</summary>
     public IReadOnlyList<PositionInput> Inputs => _snapshot;
 
-    /// <summary>Whether at least one enabled position input is configured.</summary>
-    public bool HasEnabledInputs => _snapshot.Any(i => i.IsOn);
+    /// <summary>Whether there's an input for own ship to follow: one of the user's that's on, unless a set replaces them, or one of an applied set.</summary>
+    public bool HasEnabledInputs => _set is { Positions.Count: > 0 } || (!IsHeld && _snapshot.Any(i => i.IsOn));
+
+    /// <summary>The input set used beside or in place of <see cref="Inputs"/>, or <see langword="null"/>.</summary>
+    public InputSet? AppliedSet => _set;
+
+    private bool IsHeld => _set is { Replaces: true };
 
     /// <summary>Whether live position aggregation is currently active.</summary>
     public bool IsLiveActive => _aggregate.IsStarted;
@@ -125,10 +133,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
             _inputs = [.. (_settings.PositionInputs ?? []).Where(i => !string.IsNullOrWhiteSpace(i.Id)).DistinctBy(i => i.Id)];
             AddMissingAddinsLocked();
 
-            foreach (var input in _inputs)
-            {
-                ReconnectLocked(input.Id);
-            }
+            ReconnectAllLocked();
         }
 
         _aggregate.StatusChanged += OnAggregateStatusChanged;
@@ -552,6 +557,76 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <inheritdoc />
+    async Task IInputSetHost.HoldAsync(InputSet set)
+    {
+        lock (_gate)
+        {
+            _set = set;
+            if (set.Replaces)
+            {
+                ReconnectAllLocked();
+            }
+        }
+
+        if (set.Replaces)
+        {
+            await WhenIdleAsync().ConfigureAwait(false);
+        }
+
+        RefreshForSet();
+    }
+
+    /// <inheritdoc />
+    Task IInputSetHost.ConnectAsync(InputSet set)
+    {
+        for (var i = 0; i < set.Positions.Count; i++)
+        {
+            var source = set.Positions[i];
+            _registry.RegisterProvider(new PositionProviderEntry
+            {
+                ProviderId = InputSet.ProviderId(source.Id),
+                Source = source.Source,
+                Priority = InputSet.Priority(i),
+                StandbyMode = source.StandbyMode,
+            });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    async Task IInputSetHost.ReleaseAsync(InputSet set)
+    {
+        foreach (var source in set.Positions)
+        {
+            await _registry.UnregisterProviderAsync(InputSet.ProviderId(source.Id), forget: true).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    void IInputSetHost.Resume()
+    {
+        lock (_gate)
+        {
+            var wasHeld = IsHeld;
+            _set = null;
+            if (wasHeld)
+            {
+                ReconnectAllLocked();
+            }
+        }
+
+        RefreshForSet();
+    }
+
+    // HasEnabledInputs changes with the set, even when no input's state does.
+    private void RefreshForSet()
+    {
+        Refresh();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnAggregateStatusChanged(object? sender, EventArgs e) => Refresh();
 
     private void OnAddinManagerChanged(object? sender, EventArgs e)
@@ -612,6 +687,14 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         connection.Work = ReconnectAsync(id, connection, connection.Work, connection.Cancellation.Token);
     }
 
+    private void ReconnectAllLocked()
+    {
+        foreach (var input in _inputs)
+        {
+            ReconnectLocked(input.Id);
+        }
+    }
+
     private async Task ReconnectAsync(string id, Connection connection, Task previous, CancellationToken ct)
     {
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ForceYielding);
@@ -627,7 +710,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
                 priority = _inputs.Count - index;
             }
 
-            if (input is { IsOn: true } && !ct.IsCancellationRequested)
+            if (input is { IsOn: true } && !IsHeld && !ct.IsCancellationRequested)
             {
                 Connect(input, priority, connection, ct);
             }
@@ -692,7 +775,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
                 connection.Channel = AddinChannelFactory.CreateRemoteChannel(address);
                 source = new GrpcPositionSource(
                     connection.Channel,
-                    new PositionSourceMetadata { DisplayName = displayName, ProvidesPosition = true, ProvidesHeading = true, SupportsOneShotQuery = true },
+                    new PositionSourceMetadata { DisplayName = displayName, Kind = DynamicSourceKind.Live, ProvidesPosition = true, ProvidesHeading = true, SupportsOneShotQuery = true },
                     ResolveSecrets(input.Options),
                     _loggerFactory,
                     _time);
@@ -768,6 +851,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         var metadata = new PositionSourceMetadata
         {
             DisplayName = NameOfLocked(input, connection.Manifest),
+            Kind = DynamicSourceKind.Live,
             Description = discovered.Manifest.Description,
             ProvidesPosition = true,
             ProvidesHeading = true,
@@ -789,7 +873,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         if (connection.IsRegistered)
         {
             connection.IsRegistered = false;
-            await _registry.UnregisterProviderAsync(id).ConfigureAwait(false);
+            await _registry.UnregisterProviderAsync(id, forget: false).ConfigureAwait(false);
         }
 
         connection.Channel?.Dispose();
@@ -809,6 +893,9 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         {
             ProviderId = input.Id,
             DisplayName = name,
+            Kind = input.Kind == PositionInputKind.NmeaReceiver && NmeaInput.Parse(input.Address, _time) is { IsLive: false }
+                ? DynamicSourceKind.Replayed
+                : DynamicSourceKind.Live,
             Priority = priority,
             StandbyMode = input.Kind is PositionInputKind.Addin or PositionInputKind.DeviceLocation
                 ? PositionStandbyMode.WakeOnFailover
@@ -822,6 +909,10 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
             state = input.Kind == PositionInputKind.Addin && addin is { IsAllowed: false }
                 ? MapTrustState(addin.TrustState)
                 : PositionInputState.Off;
+        }
+        else if (IsHeld)
+        {
+            state = PositionInputState.Held;
         }
         else if (connection?.Problem is { } problem)
         {

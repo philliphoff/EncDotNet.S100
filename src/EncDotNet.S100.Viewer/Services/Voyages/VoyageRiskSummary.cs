@@ -29,7 +29,7 @@ internal sealed record VoyageRiskSummary(string Text, VoyageTone Tone, bool HasR
         var newWarnings = risks.Where(f => f.Category == RouteFindingCategory.Warning && fresh.Contains(f)).ToList();
         var parts = new List<string>();
         if (newWarnings.Count > 0)
-            parts.Add(newWarnings.Count == 1 ? Strings.Voyage_Risk_NewWarning : Format(Strings.Voyage_Risk_NewWarningsFormat, newWarnings.Count));
+            parts.Add(Strings.Voyage_Risk_NewWarnings.Format(newWarnings.Count));
 
         var worst = risks.Except(newWarnings)
             .OrderBy(f => f.Group)
@@ -45,7 +45,7 @@ internal sealed record VoyageRiskSummary(string Text, VoyageTone Tone, bool HasR
 
         var more = risks.Count - newWarnings.Count - (worst is null ? 0 : 1);
         if (more > 0)
-            parts.Add(Format(Strings.Voyage_Risk_MoreFormat, more));
+            parts.Add(Strings.Voyage_Risk_More.Format(more));
         return new(
             string.Join(Strings.RouteCheck_Separator, parts),
             risks.Any(f => f.Group == RouteFindingGroup.MustReview) ? VoyageTone.Warning : VoyageTone.Caution,

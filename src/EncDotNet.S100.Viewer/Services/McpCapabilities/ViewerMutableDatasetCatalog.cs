@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.Datasets.Pipelines.Geometry;
 
 namespace EncDotNet.S100.Viewer.Services.McpCapabilities;
 
@@ -18,6 +19,12 @@ namespace EncDotNet.S100.Viewer.Services.McpCapabilities;
 /// GUI load path, wait for an exchange set to quiesce, then diff the catalog to
 /// report exactly which datasets were added. That logic lives here so the
 /// shared tool stays a thin, renderer-neutral shell.
+/// </para>
+/// <para>
+/// A large exchange set only registers its cells, which load as the map shows
+/// them or a tool needs them (<see cref="LazyLoading.ExchangeSetLazyLoadCoordinator"/>). There is
+/// nothing to wait for then: the outcome counts them as
+/// <see cref="DatasetLoadOutcome.Deferred"/>.
 /// </para>
 /// <para>
 /// <see cref="Remove"/> and <see cref="RemoveAll"/> are synchronous on the
@@ -70,6 +77,16 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
     }
 
     /// <inheritdoc />
+    public Task<DatasetAreaRead> ReadAreaAsync(
+        IReadOnlyList<GeoBoundingBox> area,
+        IReadOnlyCollection<string>? products = null,
+        CancellationToken cancellationToken = default) =>
+        _inner.ReadAreaAsync(area, products, cancellationToken);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ListUnread(IReadOnlyCollection<string>? products = null) => _inner.ListUnread(products);
+
+    /// <inheritdoc />
     public async Task<DatasetLoadOutcome> LoadAsync(
         string path, string? specHint = null, CancellationToken cancellationToken = default)
     {
@@ -99,6 +116,8 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
         _inner.Changed += OnChanged;
 
         var timedOut = false;
+        var dispatched = 0;
+        var deferred = 0;
         IReadOnlyList<string> problems = [];
         try
         {
@@ -129,8 +148,12 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
                     return new DatasetLoadOutcome(
                         path, DatasetSourceKind.ExchangeSet, [], TimedOut: false, problems);
                 }
+                dispatched = dispatch.Dispatched;
+                deferred = dispatch.Deferred;
+                // Deferred cells load when something needs them, maybe never, so
+                // only the loads that were started are waited for.
                 timedOut = await WaitForQuiescenceAsync(
-                    activity, dispatch.Dispatched, () => CountAdded(before), cancellationToken).ConfigureAwait(false);
+                    activity, dispatched - deferred, () => CountAdded(before), cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -152,35 +175,37 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
             kind == DatasetPathKind.File ? DatasetSourceKind.File : DatasetSourceKind.ExchangeSet,
             added,
             timedOut,
-            problems);
+            problems,
+            // A deferred cell already in view can have loaded by now.
+            Deferred: Math.Min(deferred, Math.Max(0, dispatched - added.Count)));
     }
 
     /// <inheritdoc />
-    public bool Remove(DatasetId id) => RemoveByIdAsync(id.Value).GetAwaiter().GetResult() > 0;
+    public IReadOnlyList<RemovedDataset> Remove(DatasetId id) => RemoveByIdAsync(id.Value).GetAwaiter().GetResult();
 
     /// <inheritdoc />
-    public int RemoveAll() => RemoveAllAsync().GetAwaiter().GetResult();
+    public IReadOnlyList<RemovedDataset> RemoveAll() => RemoveAllAsync().GetAwaiter().GetResult();
 
-    private async Task<int> RemoveByIdAsync(string id)
+    private async Task<IReadOnlyList<RemovedDataset>> RemoveByIdAsync(string id)
     {
         using var _ = await _gateway.LockAsync().ConfigureAwait(false);
-        return await _gateway.RemoveAsync(id).ConfigureAwait(false);
+        var read = ReadIds();
+        return MarkUnread(await _gateway.RemoveAsync(id).ConfigureAwait(false), read);
     }
 
-    private async Task<int> RemoveAllAsync()
+    private async Task<IReadOnlyList<RemovedDataset>> RemoveAllAsync()
     {
         using var _ = await _gateway.LockAsync().ConfigureAwait(false);
-        var ids = _inner.Datasets
-            .Select(d => d.Id.Value)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-        var total = 0;
-        foreach (var id in ids)
-        {
-            total += await _gateway.RemoveAsync(id).ConfigureAwait(false);
-        }
-        return total;
+        var read = ReadIds();
+        return MarkUnread(await _gateway.RemoveAllAsync(read).ConfigureAwait(false), read);
     }
+
+    private HashSet<string> ReadIds() => _inner.Datasets.Select(d => d.Id.Value).ToHashSet(StringComparer.Ordinal);
+
+    // The catalog says what was read, not the entry's own deferred state: a cell
+    // that was read and then unloaded is deferred again but stays in the catalog.
+    private static IReadOnlyList<RemovedDataset> MarkUnread(IReadOnlyList<RemovedDataset> removed, HashSet<string> read) =>
+        [.. removed.Select(d => d with { Deferred = !read.Contains(d.Id) })];
 
     private int CountAdded(HashSet<string> before)
         => _inner.Datasets.Count(d => !before.Contains(d.Id.Value));

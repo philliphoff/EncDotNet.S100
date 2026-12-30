@@ -85,7 +85,8 @@ internal sealed class SteerableOwnShipPositionProvider
 
     private readonly object _gate = new();
     private readonly TimeProvider _time;
-    private readonly Timer? _timer;
+    private readonly ITimer? _timer;
+    private readonly TimeSpan _cadence;
 
     private double _lat;
     private double _lon;
@@ -104,7 +105,7 @@ internal sealed class SteerableOwnShipPositionProvider
     private double _trackFallbackKnots;
     private OwnShipTrackStatus? _trackStatus;
     private OwnShipPosition _current;
-    private DateTimeOffset _lastAdvanceUtc;
+    private long _lastAdvance;
     private int _disposed;
 
     /// <summary>
@@ -142,13 +143,12 @@ internal sealed class SteerableOwnShipPositionProvider
         _headingDeg = start.Heading is { } h ? Normalize360(h.TotalDegrees) : null;
         OrderSpeedLocked(_speedMs);
         _current = Snapshot(start.Timestamp);
-        _lastAdvanceUtc = start.Timestamp;
+        _lastAdvance = _time.GetTimestamp();
+        _cadence = cadence ?? TimeSpan.FromSeconds(1);
 
         if (startTimer)
         {
-            var period = cadence ?? TimeSpan.FromSeconds(1);
-            _lastAdvanceUtc = _time.GetUtcNow();
-            _timer = new Timer(_ => OnTimer(), state: null, period, period);
+            _timer = _time.CreateTimer(_ => OnTimer(), state: null, _cadence, _cadence);
         }
     }
 
@@ -335,16 +335,17 @@ internal sealed class SteerableOwnShipPositionProvider
         OwnShipPosition next;
         lock (_gate)
         {
-            var now = _time.GetUtcNow();
-            var elapsed = now - _lastAdvanceUtc;
+            // What passed, not how far now moved: setting the clock doesn't move the vessel.
+            var timestamp = _time.GetTimestamp();
+            var elapsed = _time.GetElapsedTime(_lastAdvance, timestamp);
             if (elapsed <= TimeSpan.Zero)
-            {
-                // Clock did not advance (or went backwards); re-base and
-                // skip this tick rather than integrating a non-positive
-                // interval.
-                _lastAdvanceUtc = now;
                 return;
-            }
+            _lastAdvance = timestamp;
+
+            // A fast clock lets several fixes' worth pass at once; step through them to keep the turns.
+            var now = _time.GetUtcNow();
+            for (; elapsed > _cadence; elapsed -= _cadence)
+                AdvanceLocked(_cadence, now - elapsed + _cadence);
             next = AdvanceLocked(elapsed, now);
         }
         Updated?.Invoke(this, next);
@@ -354,8 +355,7 @@ internal sealed class SteerableOwnShipPositionProvider
     /// Integrates one step under the lock: ramps the actual speed toward the
     /// ordered speed, turns the actual course toward the ordered course at the
     /// turn rate, advances the position along the resulting course at the
-    /// mean speed of the step, and updates the cached fix and dead-reckoning
-    /// clock. Returns the new
+    /// mean speed of the step, and updates the cached fix and returns the new
     /// fix; the caller raises <see cref="Updated"/> outside the lock.
     /// </summary>
     private OwnShipPosition AdvanceLocked(TimeSpan elapsed, DateTimeOffset timestamp)
@@ -387,7 +387,6 @@ internal sealed class SteerableOwnShipPositionProvider
             (_lat, _lon) = GeodeticDestination(_lat, _lon, _courseDeg, distanceMetres);
         }
 
-        _lastAdvanceUtc = timestamp;
         UpdateTrackStatusLocked();
         _current = Snapshot(timestamp);
         return _current;
@@ -772,7 +771,7 @@ internal sealed class SteerableOwnShipPositionProvider
             mutate();
             UpdateTrackStatusLocked();
             var now = _time.GetUtcNow();
-            _lastAdvanceUtc = now;
+            _lastAdvance = _time.GetTimestamp();
             _current = Snapshot(now);
             next = _current;
         }

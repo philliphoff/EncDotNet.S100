@@ -1,5 +1,6 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
@@ -161,7 +162,7 @@ public sealed class AggregatedAisViewerTests
 
     private sealed class TestAisMessageSource(string name) : IAisMessageSource
     {
-        public AisSourceMetadata Metadata { get; } = new() { DisplayName = name };
+        public AisSourceMetadata Metadata { get; } = new() { DisplayName = name, Kind = DynamicSourceKind.Live };
         public List<TestAisSubscription> Subscriptions { get; } = [];
 
         public IAisSubscription Subscribe(AisSubscriptionRequest request)

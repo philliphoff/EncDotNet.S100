@@ -76,7 +76,7 @@ public sealed class AmlDatasetsTests : IDisposable
 
         Assert.True(entry.ShowsAmlDrawnIcon);
         Assert.False(entry.ShowsAmlNotDrawnIcon);
-        Assert.Equal(string.Format(Strings.Aml_Row_DrawnFormat, 12), entry.AmlStateText);
+        Assert.Equal(Strings.Aml_Row_Drawn.Format(12), entry.AmlStateText);
         Assert.False(entry.ShowsAmlCoverageOutline);
     }
 

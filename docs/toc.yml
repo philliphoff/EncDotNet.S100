@@ -178,6 +178,8 @@
           href: design/cross-section.md
         - name: Predefined display combinations
           href: design/predefined-display-combinations.md
+        - name: My boat, Plan a trip and GPX
+          href: design/trip-planning.md
         - name: Legends
           href: design/legends.md
         - name: Viewer view model dependencies

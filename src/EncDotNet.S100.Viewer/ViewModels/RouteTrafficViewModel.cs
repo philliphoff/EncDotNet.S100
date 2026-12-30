@@ -188,9 +188,7 @@ internal sealed class RouteTrafficViewModel : ViewModelBase
     private string CheckedText()
     {
         var miles = Current.DistanceChecked.TotalNauticalMiles;
-        return Current.VesselsChecked == 1
-            ? string.Format(CultureInfo.CurrentCulture, Strings.RouteTraffic_CheckedOneFormat, miles)
-            : string.Format(CultureInfo.CurrentCulture, Strings.RouteTraffic_CheckedFormat, Current.VesselsChecked, miles);
+        return Strings.RouteTraffic_Checked.Format(Current.VesselsChecked, miles);
     }
 
     private static string Join(string first, string? second) => second is null ? first : first + " " + second;

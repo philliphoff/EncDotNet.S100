@@ -15,12 +15,21 @@
 # needs nothing from Docker Hub, whose anonymous pull limits and outages failed
 # CI runs.
 
-# Folders the image runs with, made on the build machine: the final stage has
-# no shell, and nothing here runs under emulation for the other architecture.
-# This stage only needs a shell; nothing from it but the folders is copied.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble AS folders
+# Folders and fonts the image runs with, made on the build machine: the final
+# stage has no shell, and nothing here runs under emulation for the other
+# architecture. Nothing from this stage but /out is copied.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble AS files
 RUN mkdir -p /out/data /out/cache /out/state \
     && chown 1654:1654 /out/cache /out/state
+
+# The font built into s100 has Latin, Greek and Cyrillic letters. This one file
+# adds Chinese, Japanese and Korean, in each region's own forms. s100 draws text
+# it falls back for in the regular weight, so the package's bold and serif files
+# (73 MB) stay out. The font's licence (SIL OFL 1.1) has to go with it.
+RUN apt-get update -o Acquire::Retries=3 \
+    && apt-get install -y --no-install-recommends -o Acquire::Retries=3 fonts-noto-cjk \
+    && install -D -m 644 -t /out/usr/share/fonts/opentype/noto /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc \
+    && install -D -m 644 -t /out/usr/share/doc/fonts-noto-cjk /usr/share/doc/fonts-noto-cjk/copyright
 
 # Ubuntu chiseled: no shell or package manager. The "extra" flavour adds ICU and
 # tzdata, which .NET globalization and local-time output need.
@@ -38,7 +47,7 @@ LABEL org.opencontainers.image.title="s100" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
-COPY --from=folders /out/ /
+COPY --from=files /out/ /
 COPY linux-${TARGETARCH}/ /app/
 
 # /state holds what s100 keeps per user (the tide station catalogue): .NET's

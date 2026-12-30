@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -88,6 +89,7 @@ public sealed class GpsdPositionSource : IPositionSource
         Metadata = new PositionSourceMetadata
         {
             DisplayName = displayName,
+            Kind = DynamicSourceKind.Live,
             Description = description ?? "gpsd JSON stream.",
             ProvidesPosition = true,
             ProvidesHeading = true,
@@ -303,7 +305,7 @@ public sealed class GpsdPositionSource : IPositionSource
                     {
                         State = PositionConnectionState.WaitingToRetry,
                         Error = "gpsd closed the connection.",
-                        RetryAt = _timeProvider.GetUtcNow() + _reconnectDelay,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _reconnectDelay,
                     });
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -318,13 +320,13 @@ public sealed class GpsdPositionSource : IPositionSource
                         State = PositionConnectionState.WaitingToRetry,
                         Error = ex.Message,
                         Failure = PositionConnectionFailures.Classify(ex),
-                        RetryAt = _timeProvider.GetUtcNow() + _reconnectDelay,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _reconnectDelay,
                     });
                 }
 
                 try
                 {
-                    await Task.Delay(_reconnectDelay, _timeProvider, ct).ConfigureAwait(false);
+                    await Task.Delay(_reconnectDelay, _timeProvider.GetRealTime(), ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {

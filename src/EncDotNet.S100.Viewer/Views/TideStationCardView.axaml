@@ -80,7 +80,7 @@
 
         <!-- ±12 h round the view time. -->
         <StackPanel Spacing="2">
-            <TextBlock FontSize="10" LetterSpacing="1" Opacity="0.7">
+            <TextBlock FontSize="10" LetterSpacing="1" Opacity="0.7" TextWrapping="Wrap">
                 <Run Text="{Binding CurveTitle}" FontWeight="SemiBold" />
                 <Run Text="  " />
                 <Run Text="{Binding CurveDatum}" />
@@ -113,11 +113,17 @@
                        LetterSpacing="1"
                        Opacity="0.7" />
             <ItemsControl ItemsSource="{Binding Extremes}"
+                          Grid.IsSharedSizeScope="True"
                           AutomationProperties.AutomationId="Pick.TideStation.Extremes">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TideExtremeRow">
-                        <Grid ColumnDefinitions="56,*,Auto" Opacity="{Binding Opacity}" Margin="0,1">
-                            <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="12" FontWeight="SemiBold" />
+                        <Grid Opacity="{Binding Opacity}" Margin="0,1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="56" SharedSizeGroup="ExtremeKind" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Margin="0,0,8,0" Text="{Binding Kind}" FontSize="12" FontWeight="SemiBold" />
                             <TextBlock Grid.Column="1" Text="{Binding When}" FontSize="12" />
                             <TextBlock Grid.Column="2" Text="{Binding Height}" FontSize="12" FontWeight="SemiBold" />
                         </Grid>
@@ -147,7 +153,11 @@
         </StackPanel>
 
         <!-- Datum, MHHW, Used for depths, Station list. -->
-        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="102" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Tides_Card_Datum}" FontSize="12" Opacity="0.7" />
             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DatumText}" FontSize="12" TextWrapping="Wrap" />
             <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Tides_Card_Mhhw}" FontSize="12" Opacity="0.7" IsVisible="{Binding HasMhhw}" />

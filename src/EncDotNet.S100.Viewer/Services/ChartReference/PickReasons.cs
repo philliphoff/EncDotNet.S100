@@ -294,7 +294,7 @@ internal static class PickReasons
             .Distinct()
             .ToList();
         if (rest.Count > MaxCases)
-            rest = [.. rest.Take(MaxCases), string.Format(CultureInfo.CurrentCulture, Strings.ChartReference_MoreCases, rest.Count - MaxCases)];
+            rest = [.. rest.Take(MaxCases), Strings.ChartReference_MoreCases.Format(rest.Count - MaxCases)];
         lines.AddRange(rest);
         return lines;
     }

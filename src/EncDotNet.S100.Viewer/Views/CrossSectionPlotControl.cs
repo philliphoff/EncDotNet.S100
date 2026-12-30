@@ -47,7 +47,12 @@ internal sealed class CrossSectionPlotControl : Control
         AvaloniaProperty.Register<CrossSectionPlotControl, Color>(nameof(SurfaceColor), Colors.White);
 
     private const double LeftMargin = 40;
-    private const double RightMargin = 104;
+    private const double MinRightMargin = 104;
+    private const double LevelLabelInset = 6;
+
+    /// <summary>The most of the width the labels beside the plot take.</summary>
+    private const double MostLabelShare = 0.4;
+
     // The tide curve beside it has the same ones, so the two share heights (D13).
     internal const double TopMargin = 36;
     internal const double BottomMargin = 18;
@@ -104,16 +109,19 @@ internal sealed class CrossSectionPlotControl : Control
     /// <summary>The user marked a point on the line (metres from A), or none.</summary>
     public event EventHandler<double?>? CursorRequested;
 
+    /// <summary>The width beside the plot area for the levels' labels.</summary>
+    internal double? LabelRoom => Plot is { } plot && FrameOf(plot) is { } frame ? Bounds.Width - frame.Area.Right : null;
+
     /// <summary>How many times larger heights are drawn than distances (D6), or <c>null</c> with nothing drawn.</summary>
-    internal double? VerticalStretch => Plot is { } plot && Frame.Of(plot, Bounds.Size) is { } frame ? frame.Stretch : null;
+    internal double? VerticalStretch => Plot is { } plot && FrameOf(plot) is { } frame ? frame.Stretch : null;
 
     /// <summary>Where a height is down the control, for tests.</summary>
-    internal double? YOf(double height) => Plot is { } plot && Frame.Of(plot, Bounds.Size) is { } frame ? frame.Y(height) : null;
+    internal double? YOf(double height) => Plot is { } plot && FrameOf(plot) is { } frame ? frame.Y(height) : null;
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (Plot is not { } plot || Frame.Of(plot, Bounds.Size) is not { } frame)
+        if (Plot is not { } plot || FrameOf(plot) is not { } frame)
             return;
         CursorRequested?.Invoke(this, frame.DistanceAt(e.GetPosition(this).X));
     }
@@ -158,7 +166,7 @@ internal sealed class CrossSectionPlotControl : Control
         base.Render(context);
         // Hit-testable everywhere.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-        if (Plot is not { } plot || Frame.Of(plot, Bounds.Size) is not { } frame)
+        if (Plot is not { } plot || FrameOf(plot) is not { } frame)
             return;
 
         // The low-light chrome themes are dark too, so go by the surface.
@@ -459,7 +467,7 @@ internal sealed class CrossSectionPlotControl : Control
             limit = ys[i] - LabelGap;
         }
 
-        var x = frame.Area.Right + 6;
+        var x = frame.Area.Right + LevelLabelInset;
         for (var i = 0; i < ys.Length; i++)
         {
             var text = Text(labels[i].Text, labels[i].Color, FontSizePx, labels[i].Bold);
@@ -477,6 +485,16 @@ internal sealed class CrossSectionPlotControl : Control
         context.DrawLine(pen, new Point(x, frame.Area.Top), new Point(x, frame.Area.Bottom));
         if (point.Seabed is CrossSectionSeabed.Surveyed or CrossSectionSeabed.Area)
             context.DrawEllipse(Brush(SurfaceColor), new Pen(Brush(InkColor), 2), new Point(x, frame.Y(point.Height)), 4, 4);
+    }
+
+    /// <summary>The plot area, narrowed when the labels beside it need more than the usual room.</summary>
+    private Frame? FrameOf(CrossSectionPlot plot)
+    {
+        var size = Bounds.Size;
+        string?[] labels = [plot.SurfaceLabel, plot.HighWater?.Label, plot.LowWater?.Label, plot.Keel?.Label, plot.Needed?.Label];
+        var widest = labels.Max(l => l is null ? 0 : Text(l, InkColor, FontSizePx, bold: true).Width);
+        var margin = Math.Max(MinRightMargin, Math.Min(LevelLabelInset + Math.Ceiling(widest) + 2, size.Width * MostLabelShare));
+        return Frame.Of(plot, size, margin);
     }
 
     private static void Hatch(DrawingContext context, Rect rect, IBrush brush)
@@ -628,12 +646,12 @@ internal sealed class CrossSectionPlotControl : Control
 
         public Rect Span(double start, double end) => new(new Point(X(start), Area.Top), new Point(X(end), Area.Bottom));
 
-        public static Frame? Of(CrossSectionPlot plot, Size size)
+        public static Frame? Of(CrossSectionPlot plot, Size size, double rightMargin)
         {
             var area = new Rect(
                 LeftMargin,
                 TopMargin,
-                Math.Max(0, size.Width - LeftMargin - RightMargin),
+                Math.Max(0, size.Width - LeftMargin - rightMargin),
                 Math.Max(0, size.Height - TopMargin - BottomMargin));
             if (area.Width < 20 || area.Height < 20 || !(plot.Length > 0))
                 return null;

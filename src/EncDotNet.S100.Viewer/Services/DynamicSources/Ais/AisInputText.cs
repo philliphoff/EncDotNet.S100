@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Sources;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -11,8 +12,9 @@ internal static class AisInputText
 {
     /// <summary>An input's state with its rate, age or countdown, such as "Receiving · 312 messages/min".</summary>
     /// <param name="input">The input.</param>
-    /// <param name="now">The current time.</param>
-    public static string State(AisInput input, DateTimeOffset now)
+    /// <param name="now">The operational time.</param>
+    /// <param name="realNow">The real time, which reconnecting follows.</param>
+    public static string State(AisInput input, DateTimeOffset now, DateTimeOffset realNow)
     {
         ArgumentNullException.ThrowIfNull(input);
         var link = input.Status.Connection;
@@ -21,19 +23,17 @@ internal static class AisInputText
             case AisInputState.WaitingForZoom when AisInputService.SpanOf(input.Settings) is > 0 and var span:
                 return Format(Strings.AisInputs_State_WaitingForZoomFormat, span);
             case AisInputState.Receiving:
-                return input.Status.MessagesInLastMinute == 1
-                    ? Strings.AisInputs_State_ReceivingOne
-                    : Format(Strings.AisInputs_State_ReceivingFormat, input.Status.MessagesInLastMinute);
+                return Strings.AisInputs_State_ReceivingRate.Format(input.Status.MessagesInLastMinute);
             case AisInputState.Quiet when (input.Status.LastReceivedAt ?? input.ConnectedSince) is { } since:
                 return Format(Strings.AisInputs_State_QuietFormat, Duration(now - since));
             case AisInputState.Retrying:
-                return link.RetryAt is { } retryAt && retryAt > now
-                    ? Format(Strings.AisInputs_State_RetryingFormat, Duration(retryAt - now))
+                return link.RetryAt is { } retryAt && retryAt > realNow
+                    ? Format(Strings.AisInputs_State_RetryingFormat, Duration(retryAt - realNow))
                     : Strings.AisInputs_State_RetryingNow;
             case AisInputState.Restarting when link.MaxRestartAttempts > 0:
                 return Format(Strings.AisInputs_State_RestartingFormat, link.RestartAttempt, link.MaxRestartAttempts);
             case AisInputState.Stopped when link.RestartAttempt > 1:
-                return Format(Strings.AisInputs_State_StoppedFormat, link.RestartAttempt);
+                return Strings.AisInputs_State_StoppedAfterRestarts.Format(link.RestartAttempt);
             default:
                 return Name(input.State);
         }
@@ -43,6 +43,7 @@ internal static class AisInputText
     /// <param name="state">The state.</param>
     public static string Name(AisInputState state) => state switch
     {
+        AisInputState.Held => Strings.InputSet_State_Held,
         AisInputState.NotOnMap => Strings.AisInputs_State_NotOnMap,
         AisInputState.Connecting => Strings.AisInputs_State_Connecting,
         AisInputState.WaitingForZoom => Strings.AisInputs_State_WaitingForZoom,
@@ -110,9 +111,15 @@ internal static class AisInputText
 
     /// <summary>One line for all inputs, such as "2 of 5 inputs receiving · 1 not connecting".</summary>
     /// <param name="inputs">The inputs.</param>
-    public static (string Text, LibraryNodeStatusKind Kind) Summary(IReadOnlyList<AisInput> inputs)
+    /// <param name="set">The applied input set, or <see langword="null"/>.</param>
+    public static (string Text, LibraryNodeStatusKind Kind) Summary(IReadOnlyList<AisInput> inputs, InputSet? set)
     {
         ArgumentNullException.ThrowIfNull(inputs);
+        if (set is { Replaces: true })
+        {
+            return (Format(Strings.InputSet_SummaryFormat, set.Name), LibraryNodeStatusKind.None);
+        }
+
         if (inputs.Count == 0)
         {
             return (Strings.AisInputs_Summary_NoneYet, LibraryNodeStatusKind.None);
@@ -137,10 +144,10 @@ internal static class AisInputText
             return (Name(only.State), kind);
         }
 
-        var text = Format(Strings.AisInputs_Summary_ReceivingFormat, receiving, on.Length);
+        var text = Strings.AisInputs_Summary_Receiving.Format(on.Length, receiving);
         if (failing > 0)
         {
-            text = Format(Strings.AisInputs_Summary_FailingFormat, text, failing);
+            text = Strings.AisInputs_Summary_Failing.Format(failing, text);
         }
 
         if (waiting > 0)
@@ -153,9 +160,17 @@ internal static class AisInputText
 
     /// <summary>What the AIS targets row in the Datasets panel says.</summary>
     /// <param name="inputs">The inputs.</param>
-    public static SourceStatus RowStatus(IReadOnlyList<AisInput> inputs)
+    /// <param name="set">The applied input set, or <see langword="null"/>.</param>
+    /// <param name="inUse">What reports or tries to.</param>
+    public static SourceStatus RowStatus(IReadOnlyList<AisInput> inputs, InputSet? set, IReadOnlyList<AisProviderStatus> inUse)
     {
-        var (text, _) = Summary(inputs);
+        ArgumentNullException.ThrowIfNull(inUse);
+        var (text, _) = Summary(inputs, set);
+        if (set is { Replaces: true })
+        {
+            return new SourceStatus(inUse.Any(i => i.MessagesInLastMinute > 0) ? SourceStatusKind.Live : set.Ais.Count > 0 ? SourceStatusKind.Starting : SourceStatusKind.Paused, text, null);
+        }
+
         var failing = inputs.FirstOrDefault(i => IsFailing(i.State));
         var kind = inputs.Any(i => i.State == AisInputState.Receiving) ? SourceStatusKind.Live
             : failing is not null ? SourceStatusKind.Failed

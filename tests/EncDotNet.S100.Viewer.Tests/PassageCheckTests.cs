@@ -192,6 +192,28 @@ public sealed class PassageCheckTests : IDisposable
         Assert.All(Overlay(f).Segments, s => Assert.False(s.IsLowConfidence));
     }
 
+    /// <summary>
+    /// Charts arriving during a check start it again. Whoever waits for the
+    /// result must not take the cancelled run for the end of it.
+    /// </summary>
+    [Fact]
+    public async Task Waiting_for_a_check_that_starts_again_waits_for_the_new_one()
+    {
+        var f = new PassageCheckFixture();
+        f.Check.HoldHook = token => Task.Delay(Timeout.Infinite, token);
+        PassageCheckFixture.Serially(() => f.Routes.IsCheckModeActive = true);
+        f.Check.HoldHook = null;
+
+        // Changed is raised once the first run is cancelled and before the second starts.
+        bool? finishedEarly = null;
+        f.Check.Changed += (_, _) => finishedEarly ??= f.Check.WhenIdle().Wait(TimeSpan.FromMilliseconds(500));
+        PassageCheckFixture.Serially(f.Check.Recompute);
+        await f.Check.WhenIdle();
+
+        Assert.False(finishedEarly);
+        Assert.NotNull(f.Check.Report);
+    }
+
     [Fact]
     public async Task The_stale_state_shows_while_recomputing()
     {

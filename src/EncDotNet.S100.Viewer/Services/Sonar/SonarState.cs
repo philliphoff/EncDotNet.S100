@@ -1,4 +1,6 @@
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
+using EncDotNet.S100.Viewer.Services.InputSets;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
 
@@ -34,7 +36,13 @@ internal sealed record SonarConfiguration
     public IEnumerable<SonarInput> InputsOn => Inputs.Where(static i => i.IsOn);
 
     /// <summary>Whether depths are measured now, made up by the simulator or played back.</summary>
-    public SonarSourceKind SourceKind => InputsOn.FirstOrDefault()?.SourceKind ?? SonarSourceKind.Live;
+    public DynamicSourceKind SourceKind => InputsOn.FirstOrDefault()?.SourceKind ?? DynamicSourceKind.Live;
+
+    /// <summary>
+    /// Whether depths are where they were when they were recorded, instead of
+    /// where own ship is. A replayed source of an input set is placed at own ship.
+    /// </summary>
+    public bool HasRecordedPositions => InputsOn.Any(static i => i.Kind == SonarInputKind.Recording);
 
     /// <summary>What the swath shows.</summary>
     public SonarSwathMode Swath { get; init; }
@@ -132,7 +140,7 @@ internal sealed record SonarConfiguration
 
     // Made-up and recorded depths must never be taken for live ones.
     private static bool CanMix(SonarInput one, SonarInput other) =>
-        one.SourceKind == SonarSourceKind.Live && other.SourceKind == SonarSourceKind.Live;
+        one.SourceKind == DynamicSourceKind.Live && other.SourceKind == DynamicSourceKind.Live;
 
     private static IReadOnlyList<SonarInput> Saved(SonarSettings saved)
     {
@@ -152,7 +160,7 @@ internal sealed record SonarConfiguration
         foreach (var input in saved.Inputs)
         {
             if (input is null || string.IsNullOrWhiteSpace(input.Id) || !Enum.TryParse<SonarInputKind>(input.Kind, ignoreCase: true, out var kind)
-                || !Enum.IsDefined(kind) || (kind == SonarInputKind.Simulator) != (input.Id == SonarInput.SimulatorId))
+                || !Enum.IsDefined(kind) || kind == SonarInputKind.InputSet || (kind == SonarInputKind.Simulator) != (input.Id == SonarInput.SimulatorId))
             {
                 continue;
             }
@@ -209,7 +217,11 @@ internal sealed class SonarState
 {
     private readonly ViewerSettings _settings;
     private SonarConfiguration? _beforeStartupInput;
+    private readonly Lock _gate = new();
     private volatile SonarConfiguration _current;
+    private volatile SonarConfiguration _inUse;
+    private volatile InputSet? _set;
+    private Func<SonarConfiguration, SonarConfiguration>? _setInputs;
 
     /// <summary>Creates the state from the saved settings.</summary>
     /// <param name="settings">SoundCharts' settings.</param>
@@ -217,11 +229,31 @@ internal sealed class SonarState
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
-        _current = SonarConfiguration.From(settings.Sonar);
+        _inUse = _current = SonarConfiguration.From(settings.Sonar);
     }
 
-    /// <summary>The set-up now. Safe to read from any thread.</summary>
+    /// <summary>The user's set-up now. Safe to read from any thread.</summary>
     public SonarConfiguration Current => _current;
+
+    /// <summary>
+    /// <see cref="Current"/> with the inputs of an applied input set beside or
+    /// in place of the user's: what the sonar runs with. Safe to read from any thread.
+    /// </summary>
+    public SonarConfiguration InUse => _inUse;
+
+    /// <summary>The applied input set, or <see langword="null"/>.</summary>
+    public InputSet? AppliedSet => _set;
+
+    /// <summary>Whether a sonar is switched on but an input set keeps it off.</summary>
+    /// <param name="input">One of the user's inputs.</param>
+    public bool IsHeld(SonarInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        return input.IsOn && _set is not null && !_inUse.InputsOn.Any(i => i.Id == input.Id);
+    }
+
+    /// <summary>Raised after <see cref="InUse"/> changes, on any thread.</summary>
+    public event EventHandler? InUseChanged;
 
     /// <summary>Raised after <see cref="Current"/> changes, on the thread that changed it.</summary>
     public event EventHandler? Changed;
@@ -234,7 +266,7 @@ internal sealed class SonarState
         var next = change(_current);
         if (next == _current)
             return;
-        _current = next;
+        SetCurrent(next);
         _settings.Sonar = ToKeep(next).ToSaved();
         try
         {
@@ -245,7 +277,60 @@ internal sealed class SonarState
             // The change still applies to this session.
         }
 
+        RaiseChanged();
+    }
+
+    /// <summary>
+    /// Uses an input set's sonars beside or in place of the user's, or only the
+    /// user's again. Nothing is saved, and <see cref="Current"/> stays. A set
+    /// that adds a sonar whose soundings can't be mixed with the user's keeps
+    /// theirs off, as switching it on would.
+    /// </summary>
+    /// <param name="set">The applied set, or <see langword="null"/> for none.</param>
+    /// <param name="isConnected">Whether to use the set's own sonars yet.</param>
+    public void UseSet(InputSet? set, bool isConnected)
+    {
+        SonarInput[] sonars = set is null || !isConnected ? [] : [.. set.Sonars.Select(ToInput)];
+        lock (_gate)
+        {
+            _set = set;
+            _setInputs = set switch
+            {
+                null => null,
+                { Replaces: true } => c => c with { Inputs = sonars },
+                _ => c => sonars.Aggregate(c, static (now, sonar) => now.WithInput(sonar)),
+            };
+            _inUse = _setInputs?.Invoke(_current) ?? _current;
+        }
+
+        InUseChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static SonarInput ToInput(InputSetSonar sonar) => new()
+    {
+        Id = InputSet.ProviderId(sonar.Source.Metadata.Id),
+        Kind = SonarInputKind.InputSet,
+        Name = sonar.Source.Metadata.DisplayName,
+        Source = sonar.Source,
+        IsOn = true,
+        TransducerAftOfBow = sonar.TransducerAftOfBow,
+        TransducerStarboard = sonar.TransducerStarboard,
+        TransducerDepth = sonar.TransducerDepth,
+    };
+
+    private void SetCurrent(SonarConfiguration next)
+    {
+        lock (_gate)
+        {
+            _current = next;
+            _inUse = _setInputs?.Invoke(next) ?? next;
+        }
+    }
+
+    private void RaiseChanged()
+    {
         Changed?.Invoke(this, EventArgs.Empty);
+        InUseChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -261,8 +346,8 @@ internal sealed class SonarState
 
         // The simulator keeps the transducer it has.
         var next = input.Kind == SonarInputKind.Simulator ? _current.WithInputOn(input.Id, true) : _current.WithInput(input);
-        _current = next with { IsOn = true };
-        Changed?.Invoke(this, EventArgs.Empty);
+        SetCurrent(next with { IsOn = true });
+        RaiseChanged();
     }
 
     private SonarConfiguration ToKeep(SonarConfiguration now)

@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -17,6 +18,8 @@ namespace EncDotNet.S100.Viewer.Views;
 /// </summary>
 public partial class MapPane : UserControl
 {
+    private const double NotLiveGap = 8;
+
     private MapPaneViewModel? _pane;
     private MapPaneDatasetsViewModel? _datasets;
     private MapTimeViewModel? _time;
@@ -28,6 +31,11 @@ public partial class MapPane : UserControl
         // Tunnel, and even when handled: the window's Escape binding (leave
         // pick mode) would otherwise take Esc before the editor sees it.
         NameEditor.AddHandler(KeyDownEvent, OnNameEditorKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        NotLive.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty || e.Property == IsVisibleProperty)
+                UpdateNotLiveInset();
+        };
     }
 
     /// <summary>
@@ -40,6 +48,15 @@ public partial class MapPane : UserControl
     /// <summary>Where the pane keeps its own zoom buttons and compass.</summary>
     internal Panel NavigationSlot => NavigationHost;
 
+    /// <summary>
+    /// How far what sits below the "Not happening now" label moves down: the
+    /// label's height and a gap, or 0 while it's hidden.
+    /// </summary>
+    internal double NotLiveInset { get; private set; }
+
+    /// <summary>Raised when <see cref="NotLiveInset"/> changes.</summary>
+    internal event EventHandler? NotLiveInsetChanged;
+
     /// <summary>Where the window puts the one Time HUD while this pane is active (D8).</summary>
     internal Panel HudSlot => HudHost;
 
@@ -47,17 +64,20 @@ public partial class MapPane : UserControl
     /// Binds the header and the folded strip to the pane's view-model, the
     /// header's dataset count and checklist to <paramref name="datasets"/>
     /// (D18), the header's time chip and the map stamp to
-    /// <paramref name="time"/> (step 3 D22, D24), and names the pane's
+    /// <paramref name="time"/> (step 3 D22, D24), the "Not happening now"
+    /// label to <paramref name="notLive"/>, and names the pane's
     /// controls for UI automation after its map id.
     /// </summary>
     /// <param name="pane">The pane's view-model.</param>
     /// <param name="datasets">The pane's dataset count and checklist.</param>
     /// <param name="time">The pane's time.</param>
-    internal void Bind(MapPaneViewModel pane, MapPaneDatasetsViewModel datasets, MapTimeViewModel time)
+    /// <param name="notLive">Whether what the map shows is happening now.</param>
+    internal void Bind(MapPaneViewModel pane, MapPaneDatasetsViewModel datasets, MapTimeViewModel time, NotLiveIndicatorViewModel notLive)
     {
         ArgumentNullException.ThrowIfNull(pane);
         ArgumentNullException.ThrowIfNull(datasets);
         ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(notLive);
         if (_pane is not null)
             _pane.PropertyChanged -= OnPanePropertyChanged;
         if (_datasets is not null)
@@ -70,9 +90,11 @@ public partial class MapPane : UserControl
         _time = time;
         TimeChipButton.DataContext = time;
         Stamp.DataContext = time;
+        NotLive.DataContext = notLive;
         pane.PropertyChanged += OnPanePropertyChanged;
         datasets.PropertyChanged += OnDatasetsPropertyChanged;
         MapContent.IsVisible = !pane.IsFolded;
+        PlaceStamp();
 
         var prefix = AutomationPrefix(pane);
         AutomationProperties.SetAutomationId(this, prefix);
@@ -86,6 +108,22 @@ public partial class MapPane : UserControl
         AutomationProperties.SetAutomationId(OpenDatasetsButton, $"{prefix}.Datasets.Open");
         AutomationProperties.SetAutomationId(TimeChipButton, $"{prefix}.Header.TimeChip");
     }
+
+    // Bounds keep their last value while the label is hidden.
+    private void UpdateNotLiveInset()
+    {
+        var inset = NotLive.IsVisible ? NotLive.Bounds.Height + NotLiveGap : 0;
+        if (inset == NotLiveInset)
+            return;
+        NotLiveInset = inset;
+        PlaceStamp();
+        NotLiveInsetChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // The stamp sits beside the scale bar with one map and below it, where the
+    // label is, while the map is split.
+    private void PlaceStamp() =>
+        Stamp.RenderTransform = _pane is { IsSplit: true } && NotLiveInset > 0 ? new TranslateTransform(0, NotLiveInset) : null;
 
     /// <summary>The pane's time chip (step 3 D22).</summary>
     internal Button TimeChip => TimeChipButton;
@@ -165,6 +203,8 @@ public partial class MapPane : UserControl
             return;
         if (e.PropertyName == nameof(MapPaneViewModel.IsFolded))
             MapContent.IsVisible = !pane.IsFolded;
+        else if (e.PropertyName == nameof(MapPaneViewModel.IsSplit))
+            PlaceStamp();
         else if (e.PropertyName == nameof(MapPaneViewModel.IsRenaming) && pane.IsRenaming)
             // The editor shows on this layout pass; focus it once it can take focus.
             Dispatcher.UIThread.Post(FocusNameEditor, DispatcherPriority.Loaded);

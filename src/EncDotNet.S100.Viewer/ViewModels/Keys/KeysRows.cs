@@ -78,11 +78,17 @@ internal sealed class KeysRow
     /// <summary>True for a Scheme Administrator root (certificate icon).</summary>
     public bool IsSchemeAdministrator { get; init; }
 
+    /// <summary>True for a system on the Protected data tab (computer icon).</summary>
+    public bool IsSystem { get; init; }
+
+    /// <summary>True for an installed permit (key icon).</summary>
+    public bool IsPermit { get; init; }
+
     /// <summary>An extra warning line under the sub-line, e.g. that a root is for testing only.</summary>
     public string? WarningNote { get; init; }
 
     public bool HasWarningNote => WarningNote is not null;
-    public bool ShowsIdentityIcon => !IsAuthority && !IsSchemeAdministrator;
+    public bool ShowsIdentityIcon => !IsAuthority && !IsSchemeAdministrator && !IsSystem && !IsPermit;
     public bool ShowsAuthorityIcon => IsAuthority && !IsSchemeAdministrator;
 
     /// <summary>True for a turned-off authority, drawn faded.</summary>
@@ -165,7 +171,6 @@ internal static class CertificateText
     public static string EndsIn(int days) => days switch
     {
         <= 0 => Strings.Keys_Status_EndsToday,
-        1 => Strings.Keys_Status_EndsInOneDay,
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.Keys_Status_EndsInDaysFormat, days),
+        _ => Strings.Keys_Status_EndsInDays.Format(days),
     };
 }

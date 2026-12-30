@@ -30,6 +30,12 @@ internal sealed class PositionProviderService<[DynamicallyAccessedMembers(Dynami
             ProvidesSatellites = provider.ProvidesSatellites,
             SupportsRateControl = provider.SupportsRateControl,
             MaxUpdateRateHz = provider.MaxUpdateRateHz,
+            SourceKind = provider.SourceKind switch
+            {
+                AddinSourceKind.Simulated => PositionSourceKind.Simulated,
+                AddinSourceKind.Replayed => PositionSourceKind.Replayed,
+                _ => PositionSourceKind.Live,
+            },
         });
     }
 

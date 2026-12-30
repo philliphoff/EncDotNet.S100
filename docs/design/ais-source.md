@@ -485,6 +485,8 @@ public interface IAisMessageSource
 public sealed record AisSourceMetadata
 {
     public required string DisplayName { get; init; }
+    /// <summary>Live, simulated or replayed.</summary>
+    public required DynamicSourceKind Kind { get; init; }
     public string? Description { get; init; }
     /// <summary>True if the driver supports concurrent subscriptions
     /// without renegotiating upstream.</summary>

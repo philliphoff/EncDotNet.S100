@@ -172,7 +172,7 @@ public class DepthAssimilationServiceTests
         Assert.Null(applied.UncertaintyMeters);
         Assert.Equal(8.0, applied.DepthOverTime[0].DepthMeters);
         Assert.Equal(DatumAgreement.Different, refused.Refusal!.Agreement);
-        Assert.Equal(BaseDepthSource.DepthArea, refused.Refusal.DepthSource);
+        Assert.Equal("S-101", refused.Refusal.DepthProduct);
     }
 
     [Fact]

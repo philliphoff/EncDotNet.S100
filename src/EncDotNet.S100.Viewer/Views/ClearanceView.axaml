@@ -12,6 +12,7 @@
              secondary colour and weight carry the hierarchy. -->
         <Style Selector="TextBlock.readout">
             <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="TextBlock.readoutValue">
             <Setter Property="FontSize" Value="12" />

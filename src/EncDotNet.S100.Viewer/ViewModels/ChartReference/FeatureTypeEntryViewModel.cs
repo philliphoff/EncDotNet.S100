@@ -176,8 +176,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     public string InViewText => _inViewCount switch
     {
         0 => Strings.Reference_NoneInView,
-        1 => Strings.Reference_InViewOne,
-        _ => string.Format(CultureInfo.CurrentCulture, Strings.Reference_InViewCount, _inViewCount),
+        _ => Strings.Reference_InViewCount.Format(_inViewCount),
     };
 
     /// <summary>Whether Find has features to ring.</summary>
@@ -321,7 +320,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
         if (cases.Count > max)
         {
             var more = cases.Count - max;
-            cases = [.. cases.Take(max), string.Format(CultureInfo.CurrentCulture, Strings.ChartReference_MoreCases, more)];
+            cases = [.. cases.Take(max), Strings.ChartReference_MoreCases.Format(more)];
         }
 
         return [.. lead, .. cases];
@@ -380,7 +379,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     // an acronym keeps its capitals.
     private static string LowerFirst(string text) =>
         text.Length > 1 && char.IsUpper(text[0]) && !char.IsUpper(text[1])
-            ? char.ToLower(text[0], CultureInfo.CurrentCulture) + text[1..]
+            ? char.ToLowerInvariant(text[0]) + text[1..]
             : text;
 
     private List<TermText> CasesOf(IEnumerable<SymbolUse> uses, bool geometry) => CasesOf(uses, Index, geometry, DrawnWithCases);
@@ -428,7 +427,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
         string.Format(CultureInfo.CurrentCulture, Strings.Reference_HeadingCount, heading, count);
 
     private static string Capitalise(string text) =>
-        text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     // The symbol style a Drawn with item is drawn in.
     private enum SymbolStyle

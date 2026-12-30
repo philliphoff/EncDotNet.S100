@@ -21,6 +21,7 @@ public sealed class ViewerOwnShipHostSourceTests
     public void A_simulated_fix_and_the_vessel_are_shared()
     {
         var source = Create();
+        _position.Kind = DynamicSourceKind.Simulated;
         _position.Push(new OwnShipPosition(47.6, -122.4, Angle.FromDegrees(90), Speed.FromKnots(6), DateTimeOffset.UnixEpoch));
 
         var ownShip = source.Read();
@@ -28,7 +29,7 @@ public sealed class ViewerOwnShipHostSourceTests
         var fix = Assert.IsType<HostOwnShipFix>(ownShip.Fix);
         Assert.Equal(47.6, fix.Latitude);
         Assert.Equal(90, fix.CourseOverGround?.TotalDegrees);
-        Assert.True(fix.IsSimulated);
+        Assert.Equal(DynamicSourceKind.Simulated, fix.Kind);
         Assert.Null(fix.SourceId);
         Assert.Equal(50, ownShip.Vessel?.Length?.TotalMetres);
         Assert.Equal(25, ownShip.Vessel?.BowOffset?.TotalMetres);
@@ -43,13 +44,26 @@ public sealed class ViewerOwnShipHostSourceTests
         _position.Push(new OwnShipPosition(1, 2, null, null, DateTimeOffset.UnixEpoch, ProviderId: "nmea-1", ProviderName: "Bridge GPS"));
 
         var fromReceiver = Assert.IsType<HostOwnShipFix>(source.Read().Fix);
-        Assert.False(fromReceiver.IsSimulated);
+        Assert.Equal(DynamicSourceKind.Live, fromReceiver.Kind);
         Assert.True(fromReceiver.IsStale);
         Assert.Equal(("nmea-1", "Bridge GPS"), (fromReceiver.SourceId, fromReceiver.SourceName));
         Assert.Null(fromReceiver.SourceAddinId);
 
         _position.Push(new OwnShipPosition(1, 2, null, null, DateTimeOffset.UnixEpoch, ProviderId: "acme.gps"));
         Assert.Equal("acme.gps", source.Read().Fix?.SourceAddinId);
+    }
+
+    [Theory]
+    [InlineData(DynamicSourceKind.Simulated)]
+    [InlineData(DynamicSourceKind.Replayed)]
+    public void A_position_input_that_is_not_live_says_so(DynamicSourceKind kind)
+    {
+        var source = Create();
+        _controller.IsPositionInput = true;
+        _position.Kind = kind;
+        _position.Push(new OwnShipPosition(1, 2, null, null, DateTimeOffset.UnixEpoch, ProviderId: "nmea-1"));
+
+        Assert.Equal(kind, source.Read().Fix?.Kind);
     }
 
     [Fact]
@@ -104,6 +118,8 @@ public sealed class ViewerOwnShipHostSourceTests
         public PositionConnectionState ConnectionState => default;
         public string? ActiveProviderId => null;
         public string? ActiveProviderName => null;
+
+        public DynamicSourceKind? LiveFixKind { get; set; }
         public PositionFix? LastLiveFix => null;
         public string? LastLiveFixProviderName => null;
         public DateTimeOffset? LastLiveFixReceivedAt => null;

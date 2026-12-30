@@ -145,7 +145,22 @@ internal abstract class PassageCheckToolBase : RouteToolBase
     /// Waits for the scheduled recompute, then hops onto the UI thread so the
     /// result (posted there) has landed before the state is read.
     /// </summary>
+    /// <remarks>
+    /// Reading the charts on a long route can take longer than
+    /// <see cref="WaitTimeout"/>: the state then says the check is computing.
+    /// </remarks>
     protected async Task SettleAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SettleCoreAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+        }
+    }
+
+    private async Task SettleCoreAsync(CancellationToken cancellationToken)
     {
         for (var i = 0; i < 4; i++)
         {
@@ -601,7 +616,7 @@ internal sealed record ClearanceStateDto(
     [property: Description("Readout position, \"{NM} · {ETA}\".")] string? ReadoutPosition,
     [property: Description("Readout leg and place name.")] string? ReadoutLeg,
     [property: Description("Charted depth, formatted.")] string? Depth,
-    [property: Description("Charted depth source, e.g. \"S-102 · {cell} · ±0.3 m\" or \"S-101 DepthArea · lower confidence\".")] string? DepthSource,
+    [property: Description("Charted depth source, e.g. \"S-102 · {cell} · ±0.3 m\" or \"S-57 depth area · lower confidence\".")] string? DepthSource,
     [property: Description("Water level, formatted.")] string? WaterLevel,
     [property: Description("Water level source, e.g. \"S-104 · {station} · {step}\" or \"No S-104 at this ETA · water level not applied\".")] string? WaterLevelSource,
     [property: Description("Draft + squat, formatted.")] string? DraftSquat,

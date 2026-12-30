@@ -102,7 +102,7 @@ internal sealed class ValidationViewModel : ViewModelBase, IActivityTabShown
 
     /// <summary>"Showing 7 of 8 kinds, 90 of 104 findings" (D9); empty when nothing is filtered.</summary>
     public string ShowingText => IsFiltered && _totalFindings > 0
-        ? string.Format(CultureInfo.CurrentCulture, Strings.Validation_ShowingFormat, _shownKinds, _groups.Count, _shownFindings, _totalFindings)
+        ? Strings.Validation_Showing.Format(_totalFindings, _shownKinds, _groups.Count, _shownFindings)
         : string.Empty;
 
     /// <summary>True when <see cref="ShowingText"/> is shown.</summary>

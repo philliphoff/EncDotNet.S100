@@ -1,5 +1,6 @@
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -42,6 +43,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             DisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? $"NMEA AIS ({lineSource.Description})"
                 : displayName,
+            Kind = lineSource.IsLive ? DynamicSourceKind.Live : DynamicSourceKind.Replayed,
             Description = $"Live or replayed NMEA 0183 !AIVDM/!AIVDO stream from {lineSource.Description}.",
         };
     }
@@ -197,11 +199,11 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                         State = AisConnectionState.WaitingToRetry,
                         Error = ex.Message,
                         Failure = AisConnectionFailures.Classify(ex),
-                        RetryAt = _timeProvider.GetUtcNow() + _retryDelay,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _retryDelay,
                     });
                     try
                     {
-                        await Task.Delay(_retryDelay, _timeProvider, ct).ConfigureAwait(false);
+                        await Task.Delay(_retryDelay, _timeProvider.GetRealTime(), ct).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -218,7 +220,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                 {
                     State = AisConnectionState.WaitingToRetry,
                     Error = change.Error,
-                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetUtcNow() + wait : null,
+                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetRealTime().GetUtcNow() + wait : null,
                 });
 
         private void SetStatus(AisConnectionStatus status)

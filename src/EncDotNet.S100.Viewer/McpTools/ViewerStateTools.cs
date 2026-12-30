@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Timing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -269,7 +270,8 @@ internal sealed record DismissNotificationsDto(
 internal sealed record TestClockDto(
     [property: Description("The viewer's now, UTC ISO-8601.")] DateTimeOffset Now,
     [property: Description("True when the clock is frozen.")] bool Frozen,
-    [property: Description("Offset from the real clock in seconds while running (0 when frozen or reset).")] double OffsetSeconds);
+    [property: Description("How far now is ahead of the real time, in seconds; negative when behind.")] double OffsetSeconds,
+    [property: Description("How fast the clock runs when it isn't frozen; 1 is real pace.")] double Rate);
 
 /// <summary>set_view_time could not apply the requested time.</summary>
 [Description("Raised when set_view_time cannot apply the requested time, e.g. no time-aware dataset is loaded.")]
@@ -731,10 +733,10 @@ internal sealed class DismissNotificationTool(IViewerNotificationController noti
 // ---------------------------------------------------------------------------
 
 /// <summary>Request for <see cref="SetTestClockTool"/>.</summary>
-internal sealed record SetTestClockRequest(string? Now, string? Advance, bool? Freeze, bool? Reset);
+internal sealed record SetTestClockRequest(string? Now, string? Advance, bool? Freeze, bool? Reset, double? Rate);
 
 /// <summary>
-/// Moves, freezes or resets the viewer's notion of now (MCP
+/// Moves, freezes, speeds up or resets operational time (MCP
 /// <c>set_test_clock</c>). Registered only with <c>--mcp-test-hooks</c>.
 /// </summary>
 internal sealed class SetTestClockTool(AdjustableTimeProvider clock)
@@ -754,30 +756,47 @@ internal sealed class SetTestClockTool(AdjustableTimeProvider clock)
         if ((hasNow ? 1 : 0) + (hasAdvance ? 1 : 0) + (reset ? 1 : 0) > 1)
             return ToolResult<TestClockDto>.Err(new InvalidArgument("now", "supply at most one of 'now', 'advance' and 'reset'"));
 
-        if (reset)
+        if (request.Rate is { } rate && (!double.IsFinite(rate) || rate <= 0))
+            return ToolResult<TestClockDto>.Err(new InvalidArgument("rate", "expected a number greater than 0"));
+        if (reset && (request.Rate is not null || request.Freeze is not null))
+            return ToolResult<TestClockDto>.Err(new InvalidArgument("reset", "can't be combined with 'rate' or 'freeze'"));
+
+        DateTimeOffset? now = null;
+        if (hasNow)
         {
-            _clock.Reset();
-        }
-        else if (hasNow)
-        {
-            if (!DateTimeOffset.TryParse(request.Now, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var now))
+            if (!DateTimeOffset.TryParse(request.Now, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed))
                 return ToolResult<TestClockDto>.Err(new InvalidArgument("now", "expected an ISO-8601 time"));
-            _clock.SetNow(now.ToUniversalTime(), request.Freeze == true);
+            now = parsed.ToUniversalTime();
         }
-        else if (hasAdvance)
+
+        TimeSpan? advance = null;
+        if (hasAdvance)
         {
             if (!SetViewTimeTool.TryParseOffset(request.Advance!.Trim(), out var delta))
                 return ToolResult<TestClockDto>.Err(new InvalidArgument("advance", "expected an offset such as '+1h', '-30m' or '+2d'"));
-            _clock.Advance(delta);
-        }
-        else if (request.Freeze is { } freeze)
-        {
-            // Freeze (or release) at the current now.
-            _clock.SetNow(_clock.GetUtcNow(), freeze);
+            advance = delta;
         }
 
+        if (reset)
+            _clock.Reset();
+        if (request.Rate is { } pace)
+            _clock.SetRate(pace);
+
+        // A time given without 'freeze' runs on from there.
+        if (request.Freeze == true)
+            _clock.Pause();
+        else if (request.Freeze == false || now is not null)
+            _clock.Resume();
+
+        if (now is { } to)
+            _clock.SetNow(to);
+        else if (advance is { } forward && forward >= TimeSpan.Zero)
+            _clock.Advance(forward);
+        else if (advance is { } back)
+            _clock.SetNow(_clock.GetUtcNow() + back);
+
         return ToolResult<TestClockDto>.Ok(new TestClockDto(
-            _clock.GetUtcNow(), _clock.FrozenAt is not null, _clock.Offset.TotalSeconds));
+            _clock.GetUtcNow(), _clock.IsPaused, _clock.Offset.TotalSeconds, _clock.Rate));
     }
 }
 

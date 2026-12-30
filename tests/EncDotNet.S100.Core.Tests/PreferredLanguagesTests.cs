@@ -73,4 +73,21 @@ public sealed class PreferredLanguagesTests
             MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of("fra") },
             MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of("FRE") });
     }
+
+    [Theory]
+    [InlineData("zho", "eng,zho", 1)]
+    [InlineData("ZHO", "eng,zho", 1)]
+    [InlineData("zho", "eng,und", 1)]        // und stands for the national language
+    [InlineData("zho,eng", "eng,und", 1)]    // … ahead of English ranked lower
+    [InlineData("eng,zho", "eng,und", 0)]
+    [InlineData("zho,jpn", "und,jpn", 1)]    // a label beats und
+    [InlineData("eng", "und", -1)]
+    [InlineData("jpn", "eng,zho", -1)]
+    [InlineData("", "eng,und", -1)]
+    public void BestMatch_ReadsUndAsNationalText(string preferred, string languages, int expected)
+    {
+        Assert.True(PreferredLanguages.TryParse(preferred, out var list));
+
+        Assert.Equal(expected, list.BestMatch(languages.Split(',')));
+    }
 }

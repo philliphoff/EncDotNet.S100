@@ -7,6 +7,7 @@ using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
+using EncDotNet.S100.Viewer.Services.InputSets;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -61,6 +62,12 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
     public ObservableCollection<PositionInputItemViewModel> Items { get; } = [];
 
     public bool HasItems => Items.Count > 0;
+
+    /// <summary>What an applied input set does to these inputs, or <see langword="null"/>.</summary>
+    public string? InputSetBanner => InputSetText.Banner(_service.AppliedSet, _service.AppliedSet?.Positions.Count ?? 0);
+
+    /// <summary>Whether there's an <see cref="InputSetBanner"/>.</summary>
+    public bool HasInputSetBanner => InputSetBanner is not null;
 
     public bool CanAddDeviceLocation => !Items.Any(i => i.Input.Kind == PositionInputKind.DeviceLocation);
 
@@ -244,6 +251,8 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
         }
 
         OnPropertyChanged(nameof(HasItems));
+        OnPropertyChanged(nameof(InputSetBanner));
+        OnPropertyChanged(nameof(HasInputSetBanner));
         OnPropertyChanged(nameof(CanAddDeviceLocation));
         AddDeviceLocationCommand.NotifyCanExecuteChanged();
     }

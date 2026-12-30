@@ -30,6 +30,7 @@ internal static class TestMapChrome
             new DisplayModeToolbarViewModel(display, loader),
             new DisplayCombinationsViewModel(new DisplayCombinationService(display, loader, datasets, settings, post: null), ui: null),
             TestNavigationalWarnings.Panel(warnings, pick: null, viewTime: viewTime, timeFormat: null, viewport: null, loader: null, clock: TimeProvider.System, drawing: drawing),
-            drawing);
+            drawing,
+            TestLiveStatus.Live());
     }
 }

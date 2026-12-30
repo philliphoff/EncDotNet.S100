@@ -348,7 +348,7 @@ public static partial class LibraryNodeText
             var active = storms.Items.Count(i => !Weather.WeatherRuns.IsPinned(i));
             return (active == 0
                 ? LibraryText.Get("Weather_NoActiveStorms")
-                : string.Format(c, LibraryText.Get("Weather_ActiveStormsFormat"), active), LibraryNodeStatusKind.Info);
+                : LibraryText.Plural("Weather_ActiveStorms").Format(active), LibraryNodeStatusKind.Info);
         }
 
         if (sources is [{ Definition: WeatherFeedSource, Index.PublishedAt: { } latestRun }] && problems == 0)
@@ -358,7 +358,7 @@ public static partial class LibraryNodeText
         if (sync is { } synced && problems == 0)
             return SyncStatus(synced, c);
         if (problems > 0)
-            return (string.Format(c, LibraryText.Get("Library_StatusLine_ProblemsFormat"), problems), LibraryNodeStatusKind.Warning);
+            return (LibraryText.Plural("Library_StatusLine_Problems").Format(problems), LibraryNodeStatusKind.Warning);
         if (input.Collection.IsSession)
             return (LibraryText.Get("Library_StatusLine_Session"), LibraryNodeStatusKind.Info);
         return (null, LibraryNodeStatusKind.None);
@@ -453,7 +453,7 @@ public static partial class LibraryNodeText
         switch (counts)
         {
             case { Outdated: > 0 }:
-                parts.Add(string.Format(c, LibraryText.Get("Library_StatusLine_UpdatesFormat"), counts.Outdated));
+                parts.Add(LibraryText.Plural("Library_StatusLine_Updates").Format(counts.Outdated));
                 kind = LibraryNodeStatusKind.Warning;
                 break;
             case { Local: 0 }:
@@ -485,7 +485,7 @@ public static partial class LibraryNodeText
         {
             var offline = string.Format(c, LibraryText.Get("Library_StatusLine_ForecastOfflineFormat"), LibraryTextFormat.When(cached.ToLocalTime()));
             if (counts is { Local: > 0 })
-                offline += " · " + string.Format(c, LibraryText.Get("Library_StatusLine_RunsOnDiskFormat"), counts.Local);
+                offline += " · " + LibraryText.Plural("Library_StatusLine_RunsOnDisk").Format(counts.Local);
             return (offline, LibraryNodeStatusKind.Info);
         }
 
@@ -494,13 +494,13 @@ public static partial class LibraryNodeText
         switch (counts)
         {
             case { NewerRun: > 0 }:
-                var newer = string.Format(c, LibraryText.Get(counts.NewerRun == 1 ? "Library_StatusLine_NewerRunOne" : "Library_StatusLine_NewerRunFormat"), counts.NewerRun);
+                var newer = LibraryText.Plural("Library_StatusLine_NewerRun").Format(counts.NewerRun);
                 return ($"{checkedText} · {newer}", LibraryNodeStatusKind.Warning);
             case { Expired: > 0 }:
-                return ($"{checkedText} · {string.Format(c, LibraryText.Get("Library_StatusLine_RunsExpiredFormat"), counts.Expired)} · {LibraryText.Get("Library_StatusLine_RefreshForRuns")}",
+                return ($"{checkedText} · {LibraryText.Plural("Library_StatusLine_RunsExpired").Format(counts.Expired)} · {LibraryText.Get("Library_StatusLine_RefreshForRuns")}",
                     LibraryNodeStatusKind.Error);
             case { Local: > 0 } some:
-                var line = $"{checkedText} · {string.Format(c, LibraryText.Get("Library_StatusLine_RunsLocalFormat"), some.Local, some.Models)}";
+                var line = $"{checkedText} · {LibraryText.Plural("Library_StatusLine_RunsLocal").Format(some.Models, some.Local)}";
                 if (some.Left is { } left)
                     line += " · " + LibraryTextFormat.TimeLeft(left);
                 return (line, LibraryNodeStatusKind.Ok);

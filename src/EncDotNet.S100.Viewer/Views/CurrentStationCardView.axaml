@@ -35,7 +35,7 @@
         </Panel>
 
         <StackPanel Spacing="2">
-            <TextBlock FontSize="10" LetterSpacing="1" Opacity="0.7">
+            <TextBlock FontSize="10" LetterSpacing="1" Opacity="0.7" TextWrapping="Wrap">
                 <Run Text="{Binding CurveTitle}" FontWeight="SemiBold" />
                 <Run Text="  " />
                 <Run Text="{x:Static loc:Strings.Tides_Currents_CurveCaption}" />
@@ -50,21 +50,33 @@
 
         <StackPanel Spacing="2">
             <TextBlock Text="{x:Static loc:Strings.Tides_Currents_SlacksAndMaxima}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Opacity="0.7" />
-            <ItemsControl ItemsSource="{Binding Events}" AutomationProperties.AutomationId="Pick.CurrentStation.Events">
+            <ItemsControl ItemsSource="{Binding Events}" Grid.IsSharedSizeScope="True" AutomationProperties.AutomationId="Pick.CurrentStation.Events">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:CurrentEventRow">
-                        <Grid ColumnDefinitions="76,*,Auto,8,Auto" Opacity="{Binding Opacity}" Margin="0,1">
+                        <Grid Opacity="{Binding Opacity}" Margin="0,1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="68" SharedSizeGroup="EventKind" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{Binding Kind}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock Grid.Column="1" Text="{Binding When}" FontSize="12" />
-                            <TextBlock Grid.Column="2" Text="{Binding Speed}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock Grid.Column="4" Text="{Binding Direction}" FontSize="12" />
+                            <TextBlock Grid.Column="2" Text="{Binding When}" FontSize="12" />
+                            <TextBlock Grid.Column="3" Text="{Binding Speed}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Grid.Column="5" Text="{Binding Direction}" FontSize="12" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </StackPanel>
 
-        <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="2">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="102" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <TextBlock Grid.Row="0" Grid.Column="0" Text="{x:Static loc:Strings.Tides_Currents_FloodDirection}" FontSize="12" Opacity="0.7" />
             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding FloodDirection}" FontSize="12" />
             <TextBlock Grid.Row="1" Grid.Column="0" Text="{x:Static loc:Strings.Tides_Currents_EbbDirection}" FontSize="12" Opacity="0.7" />

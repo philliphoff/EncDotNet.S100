@@ -9,13 +9,23 @@ namespace EncDotNet.S100.Viewer.Services;
 /// MainWindow calls it during shutdown so the last splitter drag is
 /// always captured.
 /// </summary>
+/// <remarks>
+/// Saves never overlap, and <see cref="Flush"/> and <see cref="Dispose"/>
+/// wait for one that is running on another thread, so the file is closed when
+/// they return. They don't wait for a save that was dispatched but hasn't
+/// started: they are called on the UI thread, which has to run it. The save
+/// action must not block on a thread that may be in either method.
+/// </remarks>
 internal sealed class DebouncedSettingsSaver : IDisposable
 {
     public const int DefaultDelayMilliseconds = 500;
 
     private readonly Action _save;
     private readonly Action<Action>? _dispatch;
-    private readonly object _gate = new();
+    // Held while a save runs. Taken before _gate, never while holding it.
+    private readonly Lock _saveLock = new();
+    // Guards the fields below; never held while a save runs.
+    private readonly Lock _gate = new();
     private readonly Timer _timer;
     private bool _isPending;
     private bool _disposed;
@@ -57,44 +67,49 @@ internal sealed class DebouncedSettingsSaver : IDisposable
     }
 
     /// <summary>
-    /// Cancels any pending timer and writes immediately if a save was queued.
+    /// Cancels any pending timer and writes immediately if a save was queued,
+    /// after waiting for a save already running on another thread.
     /// Called on shutdown so the final splitter drag isn't lost.
     /// </summary>
+    /// <remarks>
+    /// Called from the save action itself, it does nothing: a save requested
+    /// by the action stays scheduled.
+    /// </remarks>
     public void Flush()
     {
-        bool shouldSave;
+        if (_saveLock.IsHeldByCurrentThread) return;
         lock (_gate)
         {
-            if (_disposed) return;
-            _timer.Change(Timeout.Infinite, Timeout.Infinite);
-            shouldSave = _isPending;
-            _isPending = false;
+            if (!_disposed)
+                _timer.Change(Timeout.Infinite, Timeout.Infinite);
         }
-        if (shouldSave)
-            RunSave();
+
+        RunSave();
+
+        // With a dispatcher the call above doesn't wait for a save that is
+        // already running, so do that here.
+        lock (_saveLock)
+        {
+        }
     }
 
-    private void OnTimerFired(object? state)
-    {
-        bool shouldSave;
-        lock (_gate)
-        {
-            if (_disposed) return;
-            shouldSave = _isPending;
-            _isPending = false;
-        }
-        if (shouldSave)
-            RunSave();
-    }
+    private void OnTimerFired(object? state) => RunSave();
 
     private void RunSave()
     {
         try
         {
             if (_dispatch is { } d)
-                d(_save);
+            {
+                lock (_gate)
+                {
+                    if (!_isPending) return;
+                }
+
+                d(SavePending);
+            }
             else
-                _save();
+                SavePending();
         }
         catch
         {
@@ -104,17 +119,53 @@ internal sealed class DebouncedSettingsSaver : IDisposable
     }
 
     /// <summary>
-    /// Flushes any pending save and releases the timer. Safe to call
-    /// multiple times.
+    /// Runs the save if one is still pending. The request is taken only once
+    /// the save lock is held: taken earlier, <see cref="Flush"/> could find
+    /// nothing pending and nothing running just before the save starts.
+    /// </summary>
+    private void SavePending()
+    {
+        if (_saveLock.IsHeldByCurrentThread) return;
+        lock (_saveLock)
+        {
+            // Again only when the save action requested another save and then
+            // disposed the saver: no timer is left to run that one.
+            do
+            {
+                lock (_gate)
+                {
+                    if (!_isPending) return;
+                    _isPending = false;
+                }
+
+                _save();
+            }
+            while (IsDisposed());
+        }
+    }
+
+    private bool IsDisposed()
+    {
+        lock (_gate)
+            return _disposed;
+    }
+
+    /// <summary>
+    /// Releases the timer and flushes any pending save, waiting as
+    /// <see cref="Flush"/> does. Safe to call multiple times.
     /// </summary>
     public void Dispose()
     {
-        Flush();
+        // Disposed first, so no request can start another save after the flush.
         lock (_gate)
         {
-            if (_disposed) return;
-            _disposed = true;
-            _timer.Dispose();
+            if (!_disposed)
+            {
+                _disposed = true;
+                _timer.Dispose();
+            }
         }
+
+        Flush();
     }
 }

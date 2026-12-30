@@ -10,6 +10,7 @@ internal sealed class FakeAisMessageSource : IAisMessageSource
 {
     public AisSourceMetadata Metadata { get; } = new()
     {
+        Kind = DynamicSourceKind.Live,
         DisplayName = "Fake AIS source",
         Description = "Test fake.",
     };

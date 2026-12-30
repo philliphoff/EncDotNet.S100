@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels.Keys;
 using ShadUI;
@@ -26,6 +27,24 @@ internal sealed class KeysDialogs(DialogManager dialogs, IFileDialogService file
     /// <inheritdoc />
     public Task<string?> PickAuthorityFileAsync() =>
         testPick?.Invoke() is { Length: > 0 } path ? Task.FromResult<string?>(path) : files.OpenCertificateAsync(MainTopLevel());
+
+    /// <inheritdoc />
+    public Task<string?> PickPermitFileAsync() =>
+        testPick?.Invoke() is { Length: > 0 } path ? Task.FromResult<string?>(path) : files.OpenPermitAsync(MainTopLevel());
+
+    /// <inheritdoc />
+    public async void Copy(string text)
+    {
+        try
+        {
+            if (MainTopLevel()?.Clipboard is { } clipboard)
+                await clipboard.SetTextAsync(text);
+        }
+        catch
+        {
+            // Best-effort; clipboard access can fail on some Linux WMs.
+        }
+    }
 
     /// <inheritdoc />
     public void Show<T>(T dialog, double maxWidth)

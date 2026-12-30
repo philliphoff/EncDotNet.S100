@@ -350,15 +350,16 @@
                     </ItemsControl>
 
                     <!-- In view: the products loaded but not in view, as one muted line (D4). -->
-                    <Button Classes="legendLink"
+                    <Button Classes="legendLink wrapping"
                             AutomationProperties.AutomationId="Legend.NotInView"
+                            Height="NaN"
                             AutomationProperties.Name="{Binding NotInViewText}"
                             IsVisible="{Binding HasNotInView}"
                             Command="{Binding ShowAllLoadedCommand}"
                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_LegendScopeAllLoaded}"
                             Margin="10,4,0,0"
                             Opacity="0.75">
-                        <TextBlock Text="{Binding NotInViewText}" />
+                        <TextBlock Text="{Binding NotInViewText}" TextWrapping="Wrap" />
                     </Button>
                 </StackPanel>
             </ScrollViewer>

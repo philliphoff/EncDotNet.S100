@@ -22,6 +22,11 @@ The summary line names the product and edition written (`as S-401 1.3.0`). The
 `auto` would have chosen). The output file name is taken as given; `s100 info`
 on the result reports `S-401` or `S-101`.
 
+S-57 doesn't record the language of national names and texts (`NOBJNM`,
+`NINFOM`, `NTXTDS`). It's inferred from the producing agency where that settles
+it, and is `und` otherwise; the report's `nationalLanguage` says which was used.
+Pass `--national-language <ISO 639-2>` when you know it.
+
 #### Update outcome
 
 Discovering an update file doesn't mean it applied. An update for another

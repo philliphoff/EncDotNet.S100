@@ -83,8 +83,8 @@ public class SonarMcpToolsTests
         {
             Time = Now,
             Status = LiveSonarStatus.WaitingForPings,
-            SourceKind = LiveSonarSourceKind.Live,
-            Inputs = [new("bow", "Bow sonar", LiveSonarSourceKind.Live, LiveSonarInputState.Waiting)],
+            SourceKind = DynamicSourceKind.Live,
+            Inputs = [new("bow", "Bow sonar", DynamicSourceKind.Live, LiveSonarInputState.Waiting)],
             Extent = new BoundingBox(49, -2, 51, 0),
             Draught = Depth.FromMetres(6.5),
         };

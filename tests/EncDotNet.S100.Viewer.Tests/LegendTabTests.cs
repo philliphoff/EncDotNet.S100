@@ -619,13 +619,31 @@ public sealed class LegendTabTests : IDisposable
         Assert.Equal("Legend", ToolTip.GetTip(legendTab));
         Assert.Equal("Legend", AutomationProperties.GetName(legendTab));
         Assert.True(panel.Bounds.Width <= 60);
+        Assert.All(host.All<TextBlock>().Where(t => t.Classes.Contains("dockTabLabel")), t => Assert.False(t.IsVisible));
+        Assert.All(host.All<Viewbox>().Where(v => v.Classes.Contains("dockTabIcon")), v => Assert.True(v.IsVisible));
+        Assert.True(panel.DesiredSize.Width <= 60);
 
         // Wide again: the labels come back.
         holder.Width = 318;
         host.Settle();
         Assert.False(panel.IsCompact);
+        Assert.All(host.All<TextBlock>().Where(t => t.Classes.Contains("dockTabLabel")), t => Assert.True(t.IsVisible));
 
         host.Click(legendTab);
         Assert.True(d.Layout.IsLegendTabShown);
+    }
+
+    [AvaloniaFact]
+    public void The_strip_falls_back_to_icons_when_a_label_grows()
+    {
+        var label = new TextBlock { Width = 100, Height = 20 };
+        var panel = new DockTabStripPanel { Children = { label } };
+        using var host = ViewHost.Show(new Border { Width = 150, Child = panel }, width: 400, height: 60);
+        Assert.False(panel.IsCompact);
+
+        label.Width = 200;
+        host.Settle();
+
+        Assert.True(panel.IsCompact);
     }
 }

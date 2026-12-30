@@ -60,12 +60,12 @@
                     IsEnabled="{Binding HasAreas}"
                     AutomationProperties.AutomationId="Watch.Tabs"
                     SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
-            <!-- Equal widths would cut off the longer tabs and their counts. -->
-            <TabControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <Grid ColumnDefinitions="Auto,Auto,Auto,*" />
-                </ItemsPanelTemplate>
-            </TabControl.ItemsPanel>
+            <!-- Four tabs with counts in a narrow panel: less padding leaves room for longer languages. -->
+            <TabControl.Styles>
+                <Style Selector="TabControl.segmentTabs.compact > TabItem">
+                    <Setter Property="Padding" Value="3,0" />
+                </Style>
+            </TabControl.Styles>
             <TabItem AutomationProperties.AutomationId="Watch.Tab.Encounters"
                      AutomationProperties.Name="{Binding Encounters.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Encounters}">
@@ -76,8 +76,7 @@
                     </StackPanel>
                 </TabItem.Header>
             </TabItem>
-            <TabItem Grid.Column="1"
-                     AutomationProperties.AutomationId="Watch.Tab.Reports"
+            <TabItem AutomationProperties.AutomationId="Watch.Tab.Reports"
                      AutomationProperties.Name="{Binding Reports.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Reports}">
                 <TabItem.Header>
@@ -87,8 +86,7 @@
                     </StackPanel>
                 </TabItem.Header>
             </TabItem>
-            <TabItem Grid.Column="2"
-                     AutomationProperties.AutomationId="Watch.Tab.Anchored"
+            <TabItem AutomationProperties.AutomationId="Watch.Tab.Anchored"
                      AutomationProperties.Name="{Binding Anchored.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Anchored}">
                 <TabItem.Header>
@@ -98,8 +96,7 @@
                     </StackPanel>
                 </TabItem.Header>
             </TabItem>
-            <TabItem Grid.Column="3"
-                     AutomationProperties.AutomationId="Watch.Tab.Areas"
+            <TabItem AutomationProperties.AutomationId="Watch.Tab.Areas"
                      AutomationProperties.Name="{Binding AreasHeader.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Areas}">
                 <TabItem.Header>
@@ -293,7 +290,8 @@
                                         <!-- #2050: the navigational warnings in force here, at that panel's time.
                                              The one place Watch says "warning"; it lists none itself. -->
                                         <Panel IsVisible="{Binding AreWarningsCounted}">
-                                            <Button Classes="watchLink"
+                                            <Button Classes="watchLink wrapping"
+                                                    Height="NaN"
                                                     HorizontalAlignment="Left"
                                                     IsVisible="{Binding HasWarningsInForce}"
                                                     Command="{Binding ShowWarningsCommand}"
@@ -301,11 +299,11 @@
                                                     AutomationProperties.Name="{Binding ShowWarningsName}"
                                                     AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ShowWarnings}"
                                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ShowWarnings}">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                                     <ic:FluentIcon Icon="Warning" FontSize="13" VerticalAlignment="Center" />
-                                                    <TextBlock Text="{Binding WarningsText}" VerticalAlignment="Center" />
-                                                    <ic:FluentIcon Icon="ChevronRight" FontSize="11" VerticalAlignment="Center" />
-                                                </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding WarningsText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    <ic:FluentIcon Grid.Column="2" Icon="ChevronRight" FontSize="11" VerticalAlignment="Center" />
+                                                </Grid>
                                             </Button>
                                             <TextBlock Classes="watchMuted"
                                                        Text="{Binding WarningsText}"
@@ -470,7 +468,7 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <WrapPanel ItemSpacing="12" LineSpacing="4">
                                                 <Button Classes="panelLink"
                                                         Command="{Binding DrawLineCommand}"
                                                         Content="{x:Static loc:Strings.Watch_DrawLine}"
@@ -484,7 +482,7 @@
                                                         AutomationProperties.Name="{Binding FindLinesName}"
                                                         AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_FindLines}"
                                                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_FindLines}" />
-                                            </StackPanel>
+                                            </WrapPanel>
                                             <TextBlock Classes="watchMuted"
                                                        Text="{Binding FindLinesResult}"
                                                        IsVisible="{Binding FindLinesResult, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -504,8 +502,11 @@
                                   FontSize="12"
                                   AutomationProperties.AutomationId="Watch.Areas.QuietServicePairs"
                                   AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_QuietServicePairs}"
-                                  ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_QuietServicePairs}"
-                                  Content="{x:Static loc:Strings.Watch_QuietServicePairs}" />
+                                  AutomationProperties.Name="{x:Static loc:Strings.Watch_QuietServicePairs}"
+                                  ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_QuietServicePairs}">
+                            <!-- The theme's check box gives its content unlimited width. -->
+                            <TextBlock Text="{x:Static loc:Strings.Watch_QuietServicePairs}" TextWrapping="Wrap" MaxWidth="240" />
+                        </CheckBox>
                     </StackPanel>
                 </StackPanel>
             </Panel>

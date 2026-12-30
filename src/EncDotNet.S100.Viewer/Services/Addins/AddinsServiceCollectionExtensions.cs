@@ -51,10 +51,10 @@ internal static class AddinsServiceCollectionExtensions
                     HostServices = new AddinHostServiceCatalog(
                         "SoundCharts",
                         [
-                            AddinHostServiceDefinition.OwnShip(new ViewerOwnShipHostSource(sp), sp.GetRequiredService<TimeProvider>()),
+                            AddinHostServiceDefinition.OwnShip(new ViewerOwnShipHostSource(sp), sp.GetOperationalTime()),
                             AddinHostServiceDefinition.Environment(new ViewerEnvironmentHostSource(sp)),
-                            AddinHostServiceDefinition.View(new ViewerViewHostSource(sp), sp.GetRequiredService<TimeProvider>()),
-                            AddinHostServiceDefinition.Fleet(new ViewerFleetHostSource(sp), sp.GetRequiredService<TimeProvider>()),
+                            AddinHostServiceDefinition.View(new ViewerViewHostSource(sp), sp.GetOperationalTime()),
+                            AddinHostServiceDefinition.Fleet(new ViewerFleetHostSource(sp), sp.GetOperationalTime()),
                         ]),
                 },
                 dataRootDirectory: paths.AddinDataDirectory,
@@ -70,7 +70,7 @@ internal static class AddinsServiceCollectionExtensions
                 sp.GetRequiredService<Notifications.INotificationService>(),
                 position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current?.CenterOn(position.Latitude, position.Longitude),
                 UiThread.Post,
-                AddinAlertService.FeedFactory(addins, sp.GetService<Secrets.ISecretStore>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<ILoggerFactory>()),
+                AddinAlertService.FeedFactory(addins, sp.GetService<Secrets.ISecretStore>(), sp.GetOperationalTime(), sp.GetService<ILoggerFactory>()),
                 sp.GetService<ILogger<AddinAlertService>>());
         });
         services.AddSingleton<IAddinReviewShell, AddinReviewShell>();

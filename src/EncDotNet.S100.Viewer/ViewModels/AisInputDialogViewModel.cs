@@ -216,7 +216,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
     public string? OptionsHeader => !AisInputService.IsInternetFeed(_kind) && _known is { Manifest: var manifest }
         ? Format(
             Strings.AisInputDialog_OptionsHeaderFormat,
-            (string.IsNullOrWhiteSpace(manifest.DisplayName) ? manifest.Id : manifest.DisplayName).ToUpper(CultureInfo.CurrentCulture))
+            (string.IsNullOrWhiteSpace(manifest.DisplayName) ? manifest.Id : manifest.DisplayName).ToUpperInvariant())
         : null;
 
     /// <summary>Whether there's an <see cref="OptionsHeader"/> over options.</summary>

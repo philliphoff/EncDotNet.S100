@@ -222,7 +222,7 @@ internal sealed partial class NavigationalWarningCardViewModel : LongTextCardVie
         var last = Math.Max(first, warning?.EndLegIndex ?? first);
         return last == first
             ? string.Format(CultureInfo.CurrentCulture, crosses ? Strings.Pick_Warning_CrossesRouteLegFormat : Strings.Pick_Warning_NearRouteLegFormat, first + 1, first + 2)
-            : string.Format(CultureInfo.CurrentCulture, crosses ? Strings.Pick_Warning_CrossesRouteLegsFormat : Strings.Pick_Warning_NearRouteLegsFormat, last - first + 1);
+            : (crosses ? Strings.Pick_Warning_CrossesRouteLegs : Strings.Pick_Warning_NearRouteLegs).Format(last - first + 1);
     }
 
     /// <summary>Sets the listed warnings that numbers in the text may link to.</summary>

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 
 namespace EncDotNet.S100.Collections.Library;
@@ -22,8 +21,7 @@ public sealed class LibraryChoice : INotifyPropertyChanged
         : this(
             (value ?? throw new ArgumentNullException(nameof(value))).Value,
             label,
-            string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_FacetDetailFormat"),
-                value.CellCount, LibraryTextFormat.Bytes(value.TotalBytes)))
+            LibraryText.Plural("Library_FacetDetail").Format(value.CellCount, LibraryTextFormat.Bytes(value.TotalBytes)))
     {
     }
 

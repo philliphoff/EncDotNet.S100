@@ -783,7 +783,9 @@
                 </Border>
                 <!-- The tool cards (#1130 D13) take the slot under the time stamp;
                      the warning note moves down below them (D19). The measure card
-                     goes first, then Range & bearing. -->
+                     goes first, then Range & bearing. PlaceTopLeftOverlays moves the
+                     stack, the route editing chip and the watch card down while the
+                     map says "Not happening now". -->
                 <StackPanel x:Name="MapTopLeftStack"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"
@@ -828,7 +830,8 @@
                 </StackPanel>
                 <!-- Route editing chip (#896, handoff A6), below the scale bar and
                      clear of the map buttons so it never covers them. -->
-                <Border HorizontalAlignment="Left"
+                <Border x:Name="RouteEditChip"
+                        HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         Margin="12,44,64,0"
                         IsHitTestVisible="False"
@@ -858,7 +861,8 @@
                 <!-- Drawing a watch area (#2043): what is being drawn, Done and
                      Cancel, and the area's name, colour and limits. It sits where
                      the route editing chip does; the two never show together. -->
-                <Border HorizontalAlignment="Left"
+                <Border x:Name="WatchDrawCard"
+                        HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         Margin="12,44,64,0"
                         MaxWidth="380"

@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keys="using:EncDotNet.S100.Viewer.ViewModels.Keys"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.PermitDetailsDialogView"
+             x:DataType="keys:PermitDetailsDialogViewModel"
+             Width="520">
+
+    <!-- What an installed permit opens. Its encrypted keys are never shown. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="18,14,18,14" RowSpacing="12">
+        <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <Border Grid.Row="1">
+                <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="7" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="keys:KeysField">
+                            <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
+                                <TextBlock Text="{Binding Label}" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
+                                <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+        </Border>
+        <StackPanel Grid.Row="2" Spacing="8">
+            <TextBox Text="{Binding Filter}" PlaceholderText="{x:Static loc:Strings.Keys_PermitDetails_Filter_Placeholder}"
+                     AutomationProperties.AutomationId="PermitDetails.Filter"
+                     AutomationProperties.Name="{x:Static loc:Strings.Keys_PermitDetails_Filter}" />
+            <ListBox ItemsSource="{Binding Datasets}" Height="220"
+                     AutomationProperties.AutomationId="PermitDetails.Datasets"
+                     AutomationProperties.Name="{x:Static loc:Strings.Keys_PermitDetails_Datasets}">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="keys:PermitDatasetRow">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        <Setter Property="Padding" Value="8,4" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                    <Style Selector="TextBlock.expired">
+                        <Setter Property="Opacity" Value="0.55" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="keys:PermitDatasetRow">
+                        <Grid ColumnDefinitions="*,60,90,90" ColumnSpacing="8">
+                            <TextBlock Text="{Binding Dataset}" FontFamily="{StaticResource MonoFontFamily}" FontSize="12"
+                                       TextTrimming="CharacterEllipsis" Classes.expired="{Binding IsExpired}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Product}" FontSize="12" Classes.expired="{Binding IsExpired}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Edition}" FontSize="12" Classes.expired="{Binding IsExpired}" />
+                            <TextBlock Grid.Column="3" Text="{Binding Expiry}" FontSize="12" Classes.expired="{Binding IsExpired}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+        <Button Grid.Row="3" HorizontalAlignment="Right" Classes="Outline"
+                Content="{x:Static loc:Strings.Keys_Details_Close}" Command="{Binding CloseCommand}" IsDefault="True"
+                AutomationProperties.AutomationId="PermitDetails.Close" />
+    </Grid>
+</UserControl>

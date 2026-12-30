@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Windows.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -573,14 +572,14 @@ internal sealed partial class ChartReferenceViewModel : ViewModelBase, IChartRef
             Items = _mode == ChartReferenceMode.Features ? BrowseFeatures(index) : BrowseItems(index);
             var count = Rows.Count();
             Summary = _mode == ChartReferenceMode.Features
-                ? Count(count, Strings.ChartReference_FeatureCountOne, Strings.ChartReference_FeatureCount)
-                : Count(count, Strings.ChartReference_SymbolCountOne, Strings.ChartReference_SymbolCount);
+                ? Strings.ChartReference_FeatureCount.Format(count)
+                : Strings.ChartReference_SymbolCount.Format(count);
         }
         else
         {
             Items = Search(index, _query.Trim());
             var count = _items.Count;
-            Summary = count == 0 ? null : Count(count, Strings.ChartReference_MatchCountOne, Strings.ChartReference_MatchCount);
+            Summary = count == 0 ? null : Strings.ChartReference_MatchCount.Format(count);
         }
 
         OnPropertyChanged(nameof(SelectedItem));
@@ -595,10 +594,6 @@ internal sealed partial class ChartReferenceViewModel : ViewModelBase, IChartRef
         if (restart)
             ListRestarted?.Invoke(this, EventArgs.Empty);
     }
-
-    // "1 match", "N matches": the singular and plural are separate strings.
-    private static string Count(int count, string one, string many) =>
-        string.Format(CultureInfo.CurrentCulture, count == 1 ? one : many, count);
 
     private List<ChartReferenceListItem> BrowseFeatures(ChartReferenceIndex index)
     {

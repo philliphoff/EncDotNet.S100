@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>A feature type entry's variant table (symbol dictionary design note §4.4, C1; R13b, #1721).</summary>
@@ -7,7 +9,7 @@ internal static partial class Strings
 
     public static string Reference_Variants_Working => Get(nameof(Reference_Variants_Working));
 
-    public static string Reference_Variants_Partial => Get(nameof(Reference_Variants_Partial));
+    public static PluralText Reference_Variants_Partial => Plural(nameof(Reference_Variants_Partial));
 
     public static string Label_ReferenceVariantsStyle => Get(nameof(Label_ReferenceVariantsStyle));
 
@@ -38,6 +40,4 @@ internal static partial class Strings
     public static string Reference_Variants_FallbackDrawn => Get(nameof(Reference_Variants_FallbackDrawn));
 
     public static string Reference_Variants_InputValue => Get(nameof(Reference_Variants_InputValue));
-
-    public static string Reference_Variants_Picked => Get(nameof(Reference_Variants_Picked));
 }

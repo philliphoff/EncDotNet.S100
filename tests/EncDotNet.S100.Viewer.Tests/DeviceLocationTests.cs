@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
@@ -750,6 +751,7 @@ public sealed class DeviceLocationTests
 
         public PositionSourceMetadata Metadata { get; } = new()
         {
+            Kind = DynamicSourceKind.Live,
             DisplayName = "Primary NMEA",
             ProvidesPosition = true,
             ProvidesHeading = true,
@@ -802,6 +804,8 @@ public sealed class DeviceLocationTests
     private sealed class IdleNmeaLineSource : INmeaLineSource
     {
         public string Description => "idle-nmea";
+
+        public bool IsLive => true;
 
         public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {

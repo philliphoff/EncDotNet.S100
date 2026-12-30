@@ -329,6 +329,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
             SummaryRows.Clear();
             StatusText = !_service.IsActive ? null
                 : _service.Error is { } error ? string.Format(CultureInfo.CurrentCulture, Strings.Check_ErrorFormat, error)
+                : _service.IsReadingCharts ? Strings.Check_ReadingCharts
                 : _service.IsComputing ? Strings.Check_Computing
                 : null;
             return;
@@ -478,9 +479,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
     internal static string VerdictTitle(PassageCheckResult result) => result.Verdict switch
     {
         PassageVerdict.WaterLevelEndsBeforeArrival => Strings.Check_VerdictWaterLevelEnds,
-        PassageVerdict.BelowSetting => result.PlacesBelow == 1
-            ? Strings.Check_VerdictBelowOne
-            : string.Format(CultureInfo.CurrentCulture, Strings.Check_VerdictBelowFormat, result.PlacesBelow),
+        PassageVerdict.BelowSetting => Strings.Check_VerdictBelow.Format(result.PlacesBelow),
         PassageVerdict.IncompleteData => Strings.Check_VerdictIncomplete,
         PassageVerdict.MeetsSettingsTight => Strings.Check_VerdictTight,
         _ => Strings.Check_VerdictMeets,
@@ -495,7 +494,7 @@ internal sealed class PassageCheckViewModel : ViewModelBase
             var meters = result.LowConfidence
                 .Where(s => s.Kind == PassageStretchKind.ChartedDepthFromS101)
                 .Sum(s => s.LengthMeters);
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_ConfidenceS101Format, meters / PassageGeodesy.MetersPerNauticalMile));
+            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Check_ConfidenceChartFormat, PassageFormatting.FallbackProducts(result.Sources), meters / PassageGeodesy.MetersPerNauticalMile));
         }
 
         if (result.Confidence.HasFlag(ConfidenceReasons.DatumUnconfirmed))

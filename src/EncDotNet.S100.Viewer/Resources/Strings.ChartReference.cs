@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The Chart reference activity's strings (symbol dictionary design note, #1637).</summary>
@@ -47,17 +49,11 @@ internal static partial class Strings
 
     public static string ChartReference_NoMatchesSymbols => Get(nameof(ChartReference_NoMatchesSymbols));
 
-    public static string ChartReference_FeatureCount => Get(nameof(ChartReference_FeatureCount));
+    public static PluralText ChartReference_FeatureCount => Plural(nameof(ChartReference_FeatureCount));
 
-    public static string ChartReference_SymbolCount => Get(nameof(ChartReference_SymbolCount));
+    public static PluralText ChartReference_SymbolCount => Plural(nameof(ChartReference_SymbolCount));
 
-    public static string ChartReference_MatchCount => Get(nameof(ChartReference_MatchCount));
-
-    public static string ChartReference_MatchCountOne => Get(nameof(ChartReference_MatchCountOne));
-
-    public static string ChartReference_FeatureCountOne => Get(nameof(ChartReference_FeatureCountOne));
-
-    public static string ChartReference_SymbolCountOne => Get(nameof(ChartReference_SymbolCountOne));
+    public static PluralText ChartReference_MatchCount => Plural(nameof(ChartReference_MatchCount));
 
     public static string ChartReference_NoSection => Get(nameof(ChartReference_NoSection));
 
@@ -107,50 +103,17 @@ internal static partial class Strings
 
     public static string ChartReference_Always => Get(nameof(ChartReference_Always));
 
-    public static string ChartReference_MoreCases => Get(nameof(ChartReference_MoreCases));
+    public static PluralText ChartReference_MoreCases => Plural(nameof(ChartReference_MoreCases));
 
     public static string ChartReference_ViaRule => Get(nameof(ChartReference_ViaRule));
 
     public static string ChartReference_DefaultSymbolNote => Get(nameof(ChartReference_DefaultSymbolNote));
 
-    public static string ChartReference_FamilyNote => Get(nameof(ChartReference_FamilyNote));
-
     public static string ChartReference_UnreachedNote => Get(nameof(ChartReference_UnreachedNote));
-
-    public static string ChartReference_SourceFormat => Get(nameof(ChartReference_SourceFormat));
-
-    public static string Tooltip_ChartReferenceLink => Get(nameof(Tooltip_ChartReferenceLink));
-
-
-
-
-
-
-
-
 
     public static string ChartReference_Condition_On => Get(nameof(ChartReference_Condition_On));
 
     public static string ChartReference_Condition_Off => Get(nameof(ChartReference_Condition_Off));
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    public static string ChartReference_Condition_AndJoin => Get(nameof(ChartReference_Condition_AndJoin));
-
-
 
     public static string ChartReference_HeaderName => Get(nameof(ChartReference_HeaderName));
 

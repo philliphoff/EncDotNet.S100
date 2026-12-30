@@ -166,8 +166,7 @@ public sealed class SecomScope : LibraryCatalogueScope
         [
             new(LibraryText.Get("Library_FeedProducts"),
                 [.. service.Products.Select(f => new LibraryChoice(f.Value, f.Value,
-                    string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_SecomFacetDetailFormat"),
-                        f.CellCount, LibraryTextFormat.Bytes(f.TotalBytes))))]),
+                    LibraryText.Plural("Library_SecomFacetDetail").Format(f.CellCount, LibraryTextFormat.Bytes(f.TotalBytes))))]),
         ];
         _service = service;
     });
@@ -221,9 +220,8 @@ public sealed class SecomScope : LibraryCatalogueScope
     {
         var size = LibraryTextFormat.Bytes(bytes);
         if (_service is { Truncated: true, TotalItems: { } total })
-            return string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_SecomSelectionTruncatedFormat"), count, total, size);
-        return string.Format(CultureInfo.CurrentCulture,
-            LibraryText.Get(all ? "Library_SecomSelectionAllFormat" : "Library_SecomSelectionFormat"), count, size);
+            return LibraryText.Plural("Library_SecomSelectionTruncated").Format(total, count, size);
+        return LibraryText.Plural(all ? "Library_SecomSelectionAll" : "Library_SecomSelection").Format(count, size);
     }
 
     /// <summary>The selected products, or null for all (the source is then named after the service).</summary>

@@ -247,10 +247,10 @@ internal sealed class LogsViewModel : ViewModelBase, IActivityTabBadge, IActivit
     public bool HasNewEntries => NewEntriesCount > 0;
 
     /// <summary>"↓ 12 new" for the new-entries pill.</summary>
-    public string NewEntriesText => string.Format(CultureInfo.CurrentCulture, Strings.Logs_NewEntriesFormat, NewEntriesCount);
+    public string NewEntriesText => Strings.Logs_NewEntries.Format(NewEntriesCount);
 
     /// <summary>The accessible name of the new-entries pill.</summary>
-    public string NewEntriesName => string.Format(CultureInfo.CurrentCulture, Strings.Label_LogsNewEntriesFormat, NewEntriesCount);
+    public string NewEntriesName => Strings.Label_LogsNewEntries.Format(NewEntriesCount);
 
     private LogRowViewModel? _selectedEntry;
     /// <summary>The selected row, whose full message and exception the details pane shows.</summary>
@@ -391,7 +391,7 @@ internal sealed class LogsViewModel : ViewModelBase, IActivityTabBadge, IActivit
     public int BadgeCount => _isTabShown ? 0 : (int)Math.Min(int.MaxValue, Math.Max(0, _buffer.ProblemsAdded - _problemsSeen));
 
     /// <inheritdoc />
-    public string BadgeName => string.Format(CultureInfo.CurrentCulture, Strings.Logs_BadgeName, BadgeCount);
+    public string BadgeName => Strings.Logs_BadgeName.Format(BadgeCount);
 
     /// <inheritdoc />
     public bool IsTabShown
@@ -846,11 +846,7 @@ internal sealed class LogRowViewModel : ViewModelBase
 
     /// <summary>"Repeated 3 times, last at 10:42:07.120" for the details pane, else empty.</summary>
     public string RepeatedText => _entry.Count > 1
-        ? string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.Logs_Details_Repeated,
-            _entry.Count,
-            Time(_entry.LastTimestamp).ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture))
+        ? Strings.Logs_Details_Repeated.Format(_entry.Count, Time(_entry.LastTimestamp).ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture))
         : string.Empty;
 
     /// <summary>Whether the entry is a warning.</summary>

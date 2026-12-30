@@ -1,6 +1,7 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -50,6 +51,7 @@ public sealed class NmeaPositionSource : IPositionSource
             DisplayName = string.IsNullOrWhiteSpace(displayName)
                 ? $"NMEA 0183 ({lineSource.Description})"
                 : displayName,
+            Kind = lineSource.IsLive ? DynamicSourceKind.Live : DynamicSourceKind.Replayed,
             Description = $"Live or replayed NMEA 0183 GNSS/heading stream from {lineSource.Description}.",
             ProvidesPosition = true,
             ProvidesHeading = true,
@@ -170,11 +172,11 @@ public sealed class NmeaPositionSource : IPositionSource
                         State = PositionConnectionState.WaitingToRetry,
                         Error = ex.Message,
                         Failure = PositionConnectionFailures.Classify(ex),
-                        RetryAt = _timeProvider.GetUtcNow() + _retryDelay,
+                        RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _retryDelay,
                     });
                     try
                     {
-                        await Task.Delay(_retryDelay, _timeProvider, ct).ConfigureAwait(false);
+                        await Task.Delay(_retryDelay, _timeProvider.GetRealTime(), ct).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -430,7 +432,7 @@ public sealed class NmeaPositionSource : IPositionSource
                 {
                     State = PositionConnectionState.WaitingToRetry,
                     Error = change.Error,
-                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetUtcNow() + wait : null,
+                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetRealTime().GetUtcNow() + wait : null,
                 });
             }
         }

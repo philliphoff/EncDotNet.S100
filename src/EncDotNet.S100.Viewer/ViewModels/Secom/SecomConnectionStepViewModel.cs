@@ -212,7 +212,7 @@ internal sealed class SecomConnectionStepViewModel : ViewModelBase
                 string.Format(CultureInfo.CurrentCulture, Strings.Secom_Block_ReadableWithCertificateBodyFormat, provider, name, _source.Product ?? ServiceName),
                 Strings.Secom_Block_Presented, mrn, []),
             SecomConnectionState.NeedsCertificate => hasIdentities
-                ? (string.Format(CultureInfo.CurrentCulture, Strings.Secom_Block_NeedsCertificateBodyFormat, ServiceName, acceptable.Length, provider), null, null,
+                ? (Strings.Secom_Block_NeedsCertificateBody.Format(acceptable.Length, ServiceName, provider), null, null,
                     [acceptable.Length == 1 ? Use(acceptable[0]) : ChooseIdentity()])
                 : (string.Format(CultureInfo.CurrentCulture, Strings.Secom_Block_NeedsCertificateNoIdentitiesBodyFormat, ServiceName), null, null, [ImportIdentity()]),
             SecomConnectionState.NeedsSignedRequest => hasIdentities
@@ -236,17 +236,17 @@ internal sealed class SecomConnectionStepViewModel : ViewModelBase
         };
 
         // C5: what Add and wait waits for.
-        var fix = state switch
+        var note = state switch
         {
             SecomConnectionState.NeedsCertificate or SecomConnectionState.NeedsSignedRequest =>
-                hasIdentities ? Strings.Secom_Wait_ChooseIdentity : Strings.Secom_Wait_ImportIdentity,
+                hasIdentities ? Strings.Secom_Wait_ChooseIdentityFormat : Strings.Secom_Wait_ImportIdentityFormat,
             SecomConnectionState.CertificateRefused or SecomConnectionState.SignedRequestRefused =>
-                string.Format(CultureInfo.CurrentCulture, Strings.Secom_Wait_AcceptedIdentityFormat, provider),
-            SecomConnectionState.ServerUntrusted => Strings.Secom_Wait_TrustServer,
-            SecomConnectionState.NotReachable => Strings.Secom_Wait_Reachable,
+                Strings.Secom_Wait_AcceptedIdentityFormat,
+            SecomConnectionState.ServerUntrusted => Strings.Secom_Wait_TrustServerFormat,
+            SecomConnectionState.NotReachable => Strings.Secom_Wait_ReachableFormat,
             _ => null,
         };
-        WaitNote = fix is null ? null : string.Format(CultureInfo.CurrentCulture, Strings.Secom_Wait_NoteFormat, ServiceName, fix);
+        WaitNote = note is null ? null : string.Format(CultureInfo.CurrentCulture, note, ServiceName, provider);
     }
 
     private SecomIdentityHint Hint(string id, SecomClientIdentity identity) =>

@@ -555,9 +555,9 @@ public sealed class S101InformationRecord
 
 /// <summary>Attribute value from the ATTR field.</summary>
 /// <param name="NumericCode">Numeric attribute code resolved against <see cref="S101Document.AttributeTypeCatalogue"/>.</param>
-/// <param name="Index">Sequence index within a complex attribute (1 marks the start of an instance); maps to ATIX.</param>
+/// <param name="Index">Position (from 1) among the attributes with the same code and parent, so a repeat is numbered 1, 2, 3; maps to ATIX (S-100 Part 10a §10a-5.1.1).</param>
 /// <param name="Value">Attribute value as a string; numeric and enumerated values are stringified.</param>
-/// <param name="ParentIndex">Parent attribute index for nested/complex attributes (PAIX); 0 when top-level.</param>
+/// <param name="ParentIndex">Position (from 1) in the attribute list of the complex attribute this one belongs to; 0 when top-level. Maps to PAIX. A parent comes before its children.</param>
 /// <param name="UpdateInstruction">Per-attribute update instruction (ATIN) used during update application; <see cref="S101UpdateInstruction.None"/> in base cells.</param>
 public readonly record struct S101Attribute(
     ushort NumericCode,

@@ -25,6 +25,7 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
 {
     private readonly VesselTrafficState _traffic;
     private readonly SelectedVessel _selected;
+    private readonly TimeProvider _time;
     private readonly PortrayedDynamicFeatureRenderer? _ownShipRenderer;
     private readonly OwnShipSource? _ownShip;
     private readonly VesselTagState? _tags;
@@ -40,6 +41,7 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     /// <summary>Creates the link and draws own ship as the settings ask for.</summary>
     /// <param name="traffic">The user's vessel settings.</param>
     /// <param name="selected">The selected vessel.</param>
+    /// <param name="time">The clock vessels' ages are taken at.</param>
     /// <param name="ownShipRenderer">What draws own ship, or <see langword="null"/> when nothing does.</param>
     /// <param name="ownShip">The own ship layer.</param>
     /// <param name="tags">The tags on vessels, which the map marks; none without them.</param>
@@ -48,6 +50,7 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     public VesselPortrayalLink(
         VesselTrafficState traffic,
         SelectedVessel selected,
+        TimeProvider time,
         PortrayedDynamicFeatureRenderer? ownShipRenderer = null,
         OwnShipSource? ownShip = null,
         VesselTagState? tags = null,
@@ -56,8 +59,10 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     {
         ArgumentNullException.ThrowIfNull(traffic);
         ArgumentNullException.ThrowIfNull(selected);
+        ArgumentNullException.ThrowIfNull(time);
         _traffic = traffic;
         _selected = selected;
+        _time = time;
         _ownShipRenderer = ownShipRenderer;
         _ownShip = ownShip;
         _tags = tags;
@@ -110,9 +115,8 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
 
     private void RebuildMarkAndFleetOptions()
     {
-        var time = _tags?.Time ?? _fleets?.Time ?? TimeProvider.System;
         _marks = _tags is not null || _fleets is not null
-            ? FleetState.CreateCompositeMarkProvider(_tags?.Current, _fleets, time)
+            ? FleetState.CreateCompositeMarkProvider(_tags?.Current, _fleets, _time)
             : null;
 
         if (_fleets is { IsFleetScopeActive: true } fleets)
@@ -181,6 +185,7 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
         };
         return new VesselPortrayalOptions
         {
+            Time = _time,
             CourseVectorLength = settings.ToTrafficOptions().PredictionHorizon,
             PastTracks = tracks,
             // The selection only matters, and so only redraws, for this choice.

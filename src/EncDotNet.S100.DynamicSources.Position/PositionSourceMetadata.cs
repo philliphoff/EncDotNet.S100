@@ -6,6 +6,12 @@ public sealed record PositionSourceMetadata
     /// <summary>Human-readable display name (e.g. "NMEA 0183 (tcp://boat:10110)", "gpsd").</summary>
     public required string DisplayName { get; init; }
 
+    /// <summary>
+    /// Whether its fixes are real and current. A fix can also say that it's
+    /// simulated; see <see cref="PositionProviderStatus.Kind"/>.
+    /// </summary>
+    public required DynamicSourceKind Kind { get; init; }
+
     /// <summary>Optional longer description.</summary>
     public string? Description { get; init; }
 

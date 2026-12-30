@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 // Managed fleets in the Vessels panel (#2149).
@@ -80,10 +82,10 @@ internal static partial class Strings
     public static string Fleet_Profile_Save => Get(nameof(Fleet_Profile_Save));
     public static string Fleet_Profile_TitleFormat => Get(nameof(Fleet_Profile_TitleFormat));
     public static string Fleet_Rollup_Empty => Get(nameof(Fleet_Rollup_Empty));
-    public static string Fleet_Rollup_LiveFormat => Get(nameof(Fleet_Rollup_LiveFormat));
-    public static string Fleet_Rollup_SilentFormat => Get(nameof(Fleet_Rollup_SilentFormat));
-    public static string Fleet_Rollup_StaleFormat => Get(nameof(Fleet_Rollup_StaleFormat));
-    public static string Fleet_Rollup_WaitingFormat => Get(nameof(Fleet_Rollup_WaitingFormat));
+    public static PluralText Fleet_Rollup_Live => Plural(nameof(Fleet_Rollup_Live));
+    public static PluralText Fleet_Rollup_Silent => Plural(nameof(Fleet_Rollup_Silent));
+    public static PluralText Fleet_Rollup_Stale => Plural(nameof(Fleet_Rollup_Stale));
+    public static PluralText Fleet_Rollup_Waiting => Plural(nameof(Fleet_Rollup_Waiting));
     public static string Fleet_Row_SilentFormat => Get(nameof(Fleet_Row_SilentFormat));
     public static string Fleet_Row_SilentNoPosFormat => Get(nameof(Fleet_Row_SilentNoPosFormat));
     public static string Fleet_Scope_AllFleets => Get(nameof(Fleet_Scope_AllFleets));
@@ -95,7 +97,7 @@ internal static partial class Strings
     public static string Fleet_Toast_ErrorTitle => Get(nameof(Fleet_Toast_ErrorTitle));
     public static string Fleet_Toast_ExportedFormat => Get(nameof(Fleet_Toast_ExportedFormat));
     public static string Fleet_Toast_ExportedTitle => Get(nameof(Fleet_Toast_ExportedTitle));
-    public static string Fleet_Toast_ImportedFormat => Get(nameof(Fleet_Toast_ImportedFormat));
+    public static PluralText Fleet_Toast_Imported => Plural(nameof(Fleet_Toast_Imported));
     public static string Fleet_Toast_ImportedTitle => Get(nameof(Fleet_Toast_ImportedTitle));
     public static string Fleet_Validation_FleetRequired => Get(nameof(Fleet_Validation_FleetRequired));
     public static string Fleet_Validation_IdentityRequired => Get(nameof(Fleet_Validation_IdentityRequired));
@@ -123,10 +125,9 @@ internal static partial class Strings
     public static string Vessels_PositionFormat => Get(nameof(Vessels_PositionFormat));
 
     // Proactive fleet and voyage alerts (#2223).
-    public static string FleetAlert_AnnounceSeveralFormat => Get(nameof(FleetAlert_AnnounceSeveralFormat));
+    public static PluralText FleetAlert_AnnounceSeveral => Plural(nameof(FleetAlert_AnnounceSeveral));
     public static string FleetAlert_AnnounceSingleFormat => Get(nameof(FleetAlert_AnnounceSingleFormat));
-    public static string FleetAlert_BadgeFormat => Get(nameof(FleetAlert_BadgeFormat));
-    public static string FleetAlert_BadgeOne => Get(nameof(FleetAlert_BadgeOne));
+    public static PluralText FleetAlert_Badge => Plural(nameof(FleetAlert_Badge));
     public static string FleetAlert_Kind_DraftDiscrepancy => Get(nameof(FleetAlert_Kind_DraftDiscrepancy));
     public static string FleetAlert_Kind_MmsiRebound => Get(nameof(FleetAlert_Kind_MmsiRebound));
     public static string FleetAlert_Kind_VesselSilent => Get(nameof(FleetAlert_Kind_VesselSilent));
@@ -138,8 +139,22 @@ internal static partial class Strings
     public static string FleetAlert_Kind_VoyageRiskWorsened => Get(nameof(FleetAlert_Kind_VoyageRiskWorsened));
     public static string FleetAlert_Kind_VoyageSignalLost => Get(nameof(FleetAlert_Kind_VoyageSignalLost));
     public static string FleetAlert_MoreFormat => Get(nameof(FleetAlert_MoreFormat));
-    public static string FleetAlert_SeveralTitleFormat => Get(nameof(FleetAlert_SeveralTitleFormat));
+    public static PluralText FleetAlert_SeveralTitle => Plural(nameof(FleetAlert_SeveralTitle));
     public static string FleetAlert_SingleTitleFormat => Get(nameof(FleetAlert_SingleTitleFormat));
+    public static string FleetAlert_SilentFormat => Get(nameof(FleetAlert_SilentFormat));
+    public static string FleetAlert_StoppedReportingFormat => Get(nameof(FleetAlert_StoppedReportingFormat));
+    public static string FleetAlert_DraftDiffersByFormat => Get(nameof(FleetAlert_DraftDiffersByFormat));
+    public static string FleetAlert_DraftDiffersFormat => Get(nameof(FleetAlert_DraftDiffersFormat));
+    public static string FleetAlert_MmsiChangedFormat => Get(nameof(FleetAlert_MmsiChangedFormat));
+    public static string FleetAlert_MmsiNowFormat => Get(nameof(FleetAlert_MmsiNowFormat));
+    public static string FleetAlert_DivertedFormat => Get(nameof(FleetAlert_DivertedFormat));
+    public static string FleetAlert_OffTrackFormat => Get(nameof(FleetAlert_OffTrackFormat));
+    public static string FleetAlert_SignalLostFormat => Get(nameof(FleetAlert_SignalLostFormat));
+    public static string FleetAlert_SignalLostForFormat => Get(nameof(FleetAlert_SignalLostForFormat));
+    public static string FleetAlert_ArrivedFormat => Get(nameof(FleetAlert_ArrivedFormat));
+    public static string FleetAlert_DelayedFormat => Get(nameof(FleetAlert_DelayedFormat));
+    public static string FleetAlert_DelayedByFormat => Get(nameof(FleetAlert_DelayedByFormat));
+    public static string FleetAlert_AssignedRoute => Get(nameof(FleetAlert_AssignedRoute));
     public static string FleetAlert_WorstFirst => Get(nameof(FleetAlert_WorstFirst));
     public static string Settings_FleetAlerts_DraftDiscrepancy => Get(nameof(Settings_FleetAlerts_DraftDiscrepancy));
     public static string Settings_FleetAlerts_DraftDiscrepancy_Help => Get(nameof(Settings_FleetAlerts_DraftDiscrepancy_Help));
@@ -177,10 +192,8 @@ internal static partial class Strings
     public static string FleetSources_AddRemote => Get(nameof(FleetSources_AddRemote));
     public static string FleetSources_Cancel => Get(nameof(FleetSources_Cancel));
     public static string FleetSources_Close => Get(nameof(FleetSources_Close));
-    public static string FleetSources_CountFleetsFormat => Get(nameof(FleetSources_CountFleetsFormat));
-    public static string FleetSources_CountOneFleet => Get(nameof(FleetSources_CountOneFleet));
-    public static string FleetSources_CountOneVessel => Get(nameof(FleetSources_CountOneVessel));
-    public static string FleetSources_CountVesselsFormat => Get(nameof(FleetSources_CountVesselsFormat));
+    public static PluralText FleetSources_CountFleets => Plural(nameof(FleetSources_CountFleets));
+    public static PluralText FleetSources_CountVessels => Plural(nameof(FleetSources_CountVessels));
     public static string FleetSources_Edit => Get(nameof(FleetSources_Edit));
     public static string FleetSources_EditNameFormat => Get(nameof(FleetSources_EditNameFormat));
     public static string FleetSources_Editor_AddAddinTitle => Get(nameof(FleetSources_Editor_AddAddinTitle));

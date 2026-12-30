@@ -47,6 +47,10 @@ public sealed class ExchangeSetOpenResult
     /// See issue #458.</summary>
     public int Loaded { get; init; }
 
+    /// <summary>How many of the <see cref="Loaded"/> datasets are only
+    /// registered for on-demand loading. 0 when the open loaded them all.</summary>
+    public int Deferred { get; init; }
+
     /// <summary>Datasets skipped because their product identifier is not
     /// supported (no per-spec processor available).</summary>
     public int SkippedUnsupported { get; init; }

@@ -41,6 +41,23 @@ public sealed class ViewerUiAutomationTests
     }
 
     [AvaloniaFact]
+    public async Task A_masked_fields_text_is_not_in_the_tree()
+    {
+        using var data = new Keys.ProtectedDataTestSupport();
+        var dialog = new EncDotNet.S100.Viewer.ViewModels.Keys.AddSystemDialogViewModel(data.Keyring, TimeProvider.System)
+        {
+            HardwareIdText = Keys.ProtectedDataTestSupport.HardwareIdText,
+            Name = "Bridge",
+        };
+        using var host = ViewHost.Show(new AddSystemDialogView { DataContext = dialog });
+
+        var tree = await Automation(host).GetTreeAsync(Interactive);
+
+        Assert.Equal("Bridge", tree.Roots.SelectMany(r => Flatten(r.Element)).Single(e => e.Id == "AddSystem.Name").Value);
+        Assert.DoesNotContain(Keys.ProtectedDataTestSupport.HardwareIdText, System.Text.Json.JsonSerializer.Serialize(tree), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [AvaloniaFact]
     public async Task Selecting_and_invoking_drive_the_datasets_panel_and_within_scopes_a_rows_button()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());

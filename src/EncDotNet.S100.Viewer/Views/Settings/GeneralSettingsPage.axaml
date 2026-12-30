@@ -6,13 +6,55 @@
              x:Class="EncDotNet.S100.Viewer.Views.Settings.GeneralSettingsPage"
              x:DataType="vm:GeneralSettingsPageViewModel">
 
-    <!-- Settings → General: units and time format (#845). -->
+    <!-- Settings → General: UI language, units and time format (#845). -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
         <StackPanel Classes="settingsPage">
             <StackPanel Spacing="3">
                 <TextBlock Classes="settingsPageTitle" Text="{x:Static loc:Strings.Settings_Category_General}" />
                 <TextBlock Classes="settingsPageHelp" Text="{x:Static loc:Strings.Settings_Category_General_Help}" />
+            </StackPanel>
+
+            <!-- Language: hidden while English is the only one shipped -->
+            <StackPanel Spacing="6" IsVisible="{Binding HasLanguageChoice}">
+                <TextBlock Text="{x:Static loc:Strings.Settings_Language}"
+                           FontSize="12"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_Language_Help}"
+                           FontSize="11"
+                           Opacity="0.6"
+                           TextWrapping="Wrap" />
+                <ComboBox ItemsSource="{Binding AvailableLanguages}"
+                          AutomationProperties.AutomationId="Settings.Language"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Language}"
+                          SelectedItem="{Binding SelectedLanguage}"
+                          IsEnabled="{Binding IsLanguageEditable}"
+                          MinWidth="180"
+                          HorizontalAlignment="Left">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="vm:UiLanguageOption">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="{x:Static loc:Strings.Settings_Language_CommandLine}"
+                           IsVisible="{Binding !IsLanguageEditable}"
+                           AutomationProperties.AutomationId="Settings.Language.CommandLine"
+                           FontSize="11"
+                           Opacity="0.6"
+                           TextWrapping="Wrap" />
+                <StackPanel Spacing="6" IsVisible="{Binding NeedsLanguageRestart}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Language_RestartHint}"
+                               AutomationProperties.AutomationId="Settings.Language.RestartHint"
+                               AutomationProperties.LiveSetting="Polite"
+                               FontSize="11"
+                               TextWrapping="Wrap" />
+                    <Button Content="{x:Static loc:Strings.Settings_Language_Restart}"
+                            Command="{Binding RestartCommand}"
+                            AutomationProperties.AutomationId="Settings.Language.Restart"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_LanguageRestart}"
+                            HorizontalAlignment="Left" />
+                </StackPanel>
             </StackPanel>
 
             <!-- Distance Unit -->

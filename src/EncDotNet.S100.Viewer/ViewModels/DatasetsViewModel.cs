@@ -929,15 +929,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// Localised tooltip for the count badge, e.g.
     /// <c>"3 validation findings (0 critical, 1 errors, 2 warnings, 0 info, 0 expected)"</c>.
     /// </summary>
-    public string ValidationBadgeTooltip => string.Format(
-        CultureInfo.CurrentCulture,
-        Strings.Tooltip_ValidationBadge,
-        ValidationFindingCount,
-        ValidationCriticalCount,
-        ValidationErrorCount,
-        ValidationWarningCount,
-        ValidationInfoCount,
-        ValidationExpectedCount);
+    public string ValidationBadgeTooltip => Strings.Tooltip_ValidationBadge.Format(ValidationFindingCount, ValidationCriticalCount, ValidationErrorCount, ValidationWarningCount, ValidationInfoCount, ValidationExpectedCount);
 
     /// <summary>
     /// <c>true</c> when the dataset's row shows a findings badge: it has
@@ -961,14 +953,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
         get
         {
             if (!HasRowBadge) return string.Empty;
-            var format = (BadgeIsCritical, RowBadgeCount) switch
-            {
-                (true, 1) => Strings.Tooltip_ValidationRowBadge_Critical_One,
-                (true, _) => Strings.Tooltip_ValidationRowBadge_Critical,
-                (false, 1) => Strings.Tooltip_ValidationRowBadge_Error_One,
-                (false, _) => Strings.Tooltip_ValidationRowBadge_Error,
-            };
-            return string.Format(CultureInfo.CurrentCulture, format, RowBadgeCount);
+            return (BadgeIsCritical ? Strings.Tooltip_ValidationRowBadge_Critical : Strings.Tooltip_ValidationRowBadge_Error).Format(RowBadgeCount);
         }
     }
 
@@ -993,15 +978,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// Localised counts summary shown above the findings list when
     /// findings are present.
     /// </summary>
-    public string ValidationCountsSummary => string.Format(
-        CultureInfo.CurrentCulture,
-        Strings.Pane_Validation_CountsSummaryFormat,
-        ValidationFindingCount,
-        ValidationCriticalCount,
-        ValidationErrorCount,
-        ValidationWarningCount,
-        ValidationInfoCount,
-        ValidationExpectedCount);
+    public string ValidationCountsSummary => Strings.Pane_Validation_CountsSummary.Format(ValidationFindingCount, ValidationCriticalCount, ValidationErrorCount, ValidationWarningCount, ValidationInfoCount, ValidationExpectedCount);
 
     /// <summary>
     /// Localised message shown when there are no findings to list, which says
@@ -1010,10 +987,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// </summary>
     public string ValidationEmptyStateMessage => ValidationState switch
     {
-        DatasetValidationState.Ready => string.Format(
-            CultureInfo.CurrentCulture,
-            Validation?.RulesEvaluated == 1 ? Strings.Pane_Validation_NoFindings_One : Strings.Pane_Validation_NoFindings,
-            Validation?.RulesEvaluated ?? 0),
+        DatasetValidationState.Ready => Strings.Pane_Validation_NoFindings.Format(Validation?.RulesEvaluated ?? 0),
         DatasetValidationState.NoRulePack => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_NoRulePack, ProductSpec),
         DatasetValidationState.Checking => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_Checking, DisplayName),
         DatasetValidationState.Failed => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_Failed, DisplayName),
@@ -1839,6 +1813,19 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
 
     private RelayCommand? _openSchemeAdministratorsCommand;
 
+    /// <summary>Opens Settings → Keys &amp; certificates on the Protected data tab (the inspector's Protection line).</summary>
+    public ICommand OpenProtectedDataCommand => _openProtectedDataCommand ??= new RelayCommand(() => _openProtectedData?.Invoke());
+
+    private RelayCommand? _openProtectedDataCommand;
+    private Action? _openProtectedData;
+
+    /// <summary>Connects <see cref="OpenProtectedDataCommand"/> to Settings.</summary>
+    internal void AttachProtectedData(Action open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        _openProtectedData = open;
+    }
+
     /// <summary>Connects <see cref="OpenSchemeAdministratorsCommand"/> to Settings.</summary>
     internal void AttachSchemeAdministrators(Action open)
     {
@@ -2177,6 +2164,35 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         // AddFromExchangeSet's single-item semantics.
         Entries.InsertRange(0, created);
         return created;
+    }
+
+    /// <summary>
+    /// Removes entries from the panel and the map. Deferred cells go in one
+    /// batch, with one collection-changed notification, as
+    /// <see cref="AddRangeFromExchangeSet"/> added them: a large exchange set
+    /// has thousands, and rebuilding the panel for each would freeze the UI.
+    /// </summary>
+    /// <param name="entries">The entries to remove.</param>
+    public void RemoveEntries(IReadOnlyCollection<DatasetEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        var deferred = entries.Where(e => e.IsDeferred).ToList();
+        if (deferred.Count > 0)
+        {
+            Entries.RemoveRange(deferred);
+            // A Reset doesn't name what went, so do here what the listeners
+            // to a single removal do: drop the selection and the map's state.
+            if (_selectedDataset is { } selected && deferred.Contains(selected))
+                SelectedDataset = null;
+            if (_selectedSourceNode is DatasetEntry node && deferred.Contains(node))
+                SelectedSourceNode = null;
+            _loader.RemoveEntries(deferred);
+        }
+
+        // One at a time: the loader releases a dataset on its Remove event.
+        foreach (var entry in entries.Where(e => !e.IsDeferred).ToList())
+            Entries.Remove(entry);
     }
 
     /// <summary>

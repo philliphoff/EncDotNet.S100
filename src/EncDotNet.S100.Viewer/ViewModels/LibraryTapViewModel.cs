@@ -78,13 +78,8 @@ internal sealed class LibraryTapViewModel : ViewModelBase
     /// <summary>The selected dataset's 1-based position among them, or 0 when none is selected.</summary>
     public int LocationHitIndex => _location is null || _list.SelectedItem is not { } selected ? 0 : IndexIn(_list.Items, selected) + 1;
 
-    /// <summary>"3 datasets" for the map-tap banner.</summary>
-    public string LocationHitsText => LocationHitCount == 1
-        ? Strings.Library_LocationHitsOne
-        : string.Format(CultureInfo.CurrentCulture, Strings.Library_LocationHitsFormat, LocationHitCount);
-
-    /// <summary>"cover this point" (or "covers" for one).</summary>
-    public string LocationCoverText => LocationHitCount == 1 ? Strings.Library_LocationCovers : Strings.Library_LocationCover;
+    /// <summary>"3 datasets cover this point" for the map-tap banner.</summary>
+    public string LocationHitsText => Strings.Library_LocationHits.Format(LocationHitCount);
 
     /// <summary>"1 / 3" for the map-tap banner.</summary>
     public string LocationPositionText =>
@@ -199,7 +194,6 @@ internal sealed class LibraryTapViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(LocationHitCount));
         OnPropertyChanged(nameof(LocationHitsText));
-        OnPropertyChanged(nameof(LocationCoverText));
         OnPropertyChanged(nameof(LocationPositionText));
         ((RelayCommand)NextAtLocationCommand).NotifyCanExecuteChanged();
     }

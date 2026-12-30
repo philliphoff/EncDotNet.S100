@@ -66,14 +66,14 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:OwnShipPickCardRow">
-                    <StackPanel Margin="0,0,0,6">
-                        <TextBlock Text="{Binding Label}" FontSize="11" Opacity="0.6" />
-                        <TextBlock Text="{Binding Value}" FontSize="13" FontFeatures="+tnum" />
+                    <StackPanel Margin="0,0,8,6">
+                        <TextBlock Text="{Binding Label}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Value}" FontSize="13" FontFeatures="+tnum" TextWrapping="Wrap" />
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <StackPanel Orientation="Horizontal" Spacing="6">
+        <WrapPanel ItemSpacing="6" LineSpacing="6">
             <Button Classes="Outline"
                     Content="{x:Static loc:Strings.OwnShipCard_Open}"
                     Command="{Binding OpenOwnShipCommand}"
@@ -101,6 +101,6 @@
                     AutomationProperties.AutomationId="PickReport.OwnShip.Release"
                     AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}"
                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}" />
-        </StackPanel>
+        </WrapPanel>
     </StackPanel>
 </UserControl>

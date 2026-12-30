@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 
@@ -84,6 +85,19 @@ public sealed record RouteArea(
     IReadOnlyList<SurfacePart> Surfaces,
     RouteFindingFeature? Feature = null)
 {
+    /// <summary>
+    /// The name of the product it comes from, such as <c>S-122</c>,
+    /// <c>S-101</c>, <c>S-401</c> or <c>S-57</c>: a cell translated to S-101
+    /// keeps its own. When not set, <c>S-122</c> for
+    /// <see cref="RouteAreaProduct.S122"/> and <c>S-101</c> otherwise.
+    /// </summary>
+    [AllowNull]
+    public string ProductName
+    {
+        get => field ?? (Product == RouteAreaProduct.S122 ? "S-122" : "S-101");
+        init;
+    }
+
     /// <summary>Its name (<c>featureName</c>), or <c>null</c>.</summary>
     public string? Name { get; init; }
 

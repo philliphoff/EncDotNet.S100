@@ -232,7 +232,7 @@ public sealed partial class SonarServiceTests
         rig.State.Update(c => c.WithInput(SonarRig.Sonar("1")) with { IsOn = true });
         rig.Run(1);
         Assert.Equal(SonarStatus.WaitingForPings, rig.Service.Current.Status);
-        Assert.Equal(SonarSourceKind.Live, rig.Service.SourceKind);
+        Assert.Equal(DynamicSourceKind.Live, rig.Service.SourceKind);
 
         rig.ReportPosition();
         transport.Send(Ping(rig.Time.GetUtcNow()));
@@ -321,7 +321,7 @@ public sealed partial class SonarServiceTests
     }
 
     private static PacketSonarSource Source(SonarInput input, ISonarPingTransport transport) => new(
-        new SonarSourceMetadata { Id = input.Id, DisplayName = input.DisplayName, Kind = SonarSourceKind.Live },
+        new SonarSourceMetadata { Id = input.Id, DisplayName = input.DisplayName, Kind = DynamicSourceKind.Live },
         transport,
         static () => new SonarPingFrame(),
         TimeProvider.System);

@@ -587,7 +587,7 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
 
         var mostRecent = crashed[^1];
         var body = crashed.Count > 1
-            ? string.Format(Strings.Toast_PreviousCrashBodyMultiple, crashed.Count)
+            ? Strings.Toast_PreviousCrashBodyMultiple.Format(crashed.Count)
             : string.Format(Strings.Toast_PreviousCrashBody, mostRecent.StartedUtc.ToLocalTime());
 
         App.Services.GetRequiredService<INotificationService>()
@@ -1243,9 +1243,21 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         if (e.DataTransfer.TryGetFiles() is not { } files)
             return;
 
+        // A permit goes to Settings' Add permit dialog, not to the map. Its two
+        // files are often dropped together; either one finds the other.
+        var dropped = files.ToArray();
+        if (dropped.Select(f => f.TryGetLocalPath()).FirstOrDefault(IsPermitPath) is { } permitPath)
+        {
+            if (App.Services.GetRequiredService<ViewModels.Keys.KeysAndCertificatesViewModel>().ProtectedData is { } protectedData)
+                await protectedData.AddPermitAsync(permitPath);
+            dropped = [.. dropped.Where(f => !IsPermitPath(f.TryGetLocalPath()))];
+            if (dropped.Length == 0)
+                return;
+        }
+
         _viewModel.Layout.SelectDefaultTab();
 
-        foreach (var item in files)
+        foreach (var item in dropped)
         {
             var path = item.TryGetLocalPath();
             if (path is null)
@@ -1307,6 +1319,10 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             await _viewModel.Datasets.LoadFromPathAsync(path);
         }
     }
+
+    private static bool IsPermitPath(string? path) => Path.GetFileName(path) is { } name
+        && (name.Equals(EncDotNet.S100.ExchangeSets.Protection.PermitFileWriter.PermitFileName, StringComparison.OrdinalIgnoreCase)
+            || name.Equals(EncDotNet.S100.ExchangeSets.Protection.PermitFileWriter.SignatureFileName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// After opening a dropped exchange set, offers (via a notification

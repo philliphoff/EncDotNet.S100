@@ -85,7 +85,7 @@
                        TextWrapping="Wrap"
                        MaxLines="6"
                        TextTrimming="WordEllipsis" />
-            <StackPanel Orientation="Horizontal" Spacing="16">
+            <WrapPanel ItemSpacing="16" LineSpacing="2">
                 <!-- An action, so blue (§4.6). -->
                 <Button x:Name="OpenLink"
                         Classes="peekLink"
@@ -111,7 +111,7 @@
                         <ic:FluentIcon Icon="Open" FontSize="12" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            </WrapPanel>
         </StackPanel>
     </Border>
 </UserControl>

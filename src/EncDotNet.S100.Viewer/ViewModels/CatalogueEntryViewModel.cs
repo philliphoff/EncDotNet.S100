@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Collections.KnownSources;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -216,7 +217,7 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
     public string? GroupTitle { get; }
 
     /// <summary>The region header as shown (upper case).</summary>
-    public string? HeaderText => GroupTitle?.ToUpper(CultureInfo.CurrentCulture);
+    public string? HeaderText => GroupTitle is null ? null : DisplayCase.ToUpper(GroupTitle);
 
     /// <summary>True when this catalogue is the chosen one (its details are shown).</summary>
     public bool IsSelected

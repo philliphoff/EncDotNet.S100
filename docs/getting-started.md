@@ -41,6 +41,9 @@ sudo apt-get install -y libicu74 fontconfig fonts-dejavu-core \
   libgl1 libegl1
 ```
 
+To show Chinese, Japanese or Korean names, also install a font that has them,
+such as `fonts-noto-cjk`.
+
 For details, see
 [Linux runtime prerequisites](../src/EncDotNet.S100.Viewer/README.md#linux-runtime-prerequisites)
 in the viewer guide.

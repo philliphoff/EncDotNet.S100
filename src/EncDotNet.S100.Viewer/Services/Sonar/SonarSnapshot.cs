@@ -1,5 +1,4 @@
 using EncDotNet.S100.DynamicSources;
-using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.Navigation;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
@@ -51,7 +50,7 @@ internal sealed record SonarSnapshot(SonarConfiguration Configuration, SonarStat
     public bool IsOn => Status != SonarStatus.Off;
 
     /// <summary>Whether depths are measured now, made up by the simulator or played back.</summary>
-    public SonarSourceKind SourceKind => Configuration.SourceKind;
+    public DynamicSourceKind SourceKind => Configuration.SourceKind;
 
     /// <summary>Every input, and what it's doing.</summary>
     public IReadOnlyList<SonarInputStatus> Inputs { get; init; } = [];
@@ -85,7 +84,7 @@ internal sealed record SonarSnapshot(SonarConfiguration Configuration, SonarStat
 internal interface ISonarDepths
 {
     /// <summary>Whether the depths are measured now, made up by the simulator or played back.</summary>
-    SonarSourceKind SourceKind { get; }
+    DynamicSourceKind SourceKind { get; }
 
     /// <summary>The live depth at a place beside the chart's, by the rules the look-ahead uses.</summary>
     /// <param name="position">The place.</param>

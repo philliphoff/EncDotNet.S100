@@ -154,6 +154,16 @@ internal sealed class LibraryItemViewModel : ViewModelBase
     public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
 
     /// <summary>
+    /// Single secondary line shown on compact 2-line list rows: the human
+    /// <see cref="Subtitle"/> when present, otherwise <see cref="Summary"/>
+    /// (e.g., forecast run summary or unpacked package header).
+    /// </summary>
+    public string RowSecondaryText => HasSubtitle ? Subtitle! : Summary;
+
+    /// <summary>True when <see cref="RowSecondaryText"/> has text to display.</summary>
+    public bool HasRowSecondaryText => !string.IsNullOrWhiteSpace(RowSecondaryText);
+
+    /// <summary>
     /// True for a package not yet listed by its datasets (a community-list
     /// entry or a SECOM exchange set): one row that may hold several datasets.
     /// </summary>
@@ -310,7 +320,7 @@ internal sealed class LibraryItemViewModel : ViewModelBase
 
     /// <summary>For the AML section header: "ADDITIONAL MILITARY LAYERS · 19".</summary>
     public string? SectionHeader => IsAmlSection
-        ? string.Format(CultureInfo.CurrentCulture, "{0} · {1:N0}", Item.Name.ToUpper(CultureInfo.CurrentCulture), GroupCount)
+        ? string.Format(CultureInfo.CurrentCulture, "{0} · {1:N0}", DisplayCase.ToUpper(Item.Name), GroupCount)
         : null;
 
     private AmlDatasetInfo? _aml;
@@ -401,13 +411,10 @@ internal sealed class LibraryItemViewModel : ViewModelBase
     public string? StaleRunText => IsStaleRun && ShownRun is { } run
         ? IsStorm && StormItemText.ShownAdvisory(Item, EffectiveItem) is { } advisory
             ? StormItemText.StaleText(advisory, EncDotNet.S100.Collections.Weather.WeatherRuns.StaleAfterOf(Item))
-            : string.Format(
-            CultureInfo.CurrentCulture,
-            Item.Properties.GetValueOrDefault(EncDotNet.S100.Collections.Weather.WeatherFeedIndexer.BulletinKindProperty) == "analysis"
-                ? Strings.Library_StaleAnalysisFormat
-                : Strings.Library_StaleRunFormat,
-            FormatRun(run),
-            (int)Math.Round(EncDotNet.S100.Collections.Weather.WeatherRuns.StaleAfterOf(Item).TotalHours))
+            : (Item.Properties.GetValueOrDefault(EncDotNet.S100.Collections.Weather.WeatherFeedIndexer.BulletinKindProperty) == "analysis"
+                ? Strings.Library_StaleAnalysis
+                : Strings.Library_StaleRun)
+                .Format((int)Math.Round(EncDotNet.S100.Collections.Weather.WeatherRuns.StaleAfterOf(Item).TotalHours), FormatRun(run))
         : null;
 
     /// <summary>
@@ -483,6 +490,8 @@ internal sealed class LibraryItemViewModel : ViewModelBase
             return;
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(RowSecondaryText));
+        OnPropertyChanged(nameof(HasRowSecondaryText));
         OnPropertyChanged(nameof(Details));
     }
 
@@ -512,6 +521,8 @@ internal sealed class LibraryItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsWindowEnded));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(RowSecondaryText));
+        OnPropertyChanged(nameof(HasRowSecondaryText));
         OnPropertyChanged(nameof(Tags));
         OnPropertyChanged(nameof(PrimaryAvailability));
     }
@@ -530,7 +541,7 @@ internal sealed class LibraryItemViewModel : ViewModelBase
             if (ShownValidTo is { } end)
                 parts.Add(string.Format(c, Strings.Library_Forecast_ToFormat, FormatRun(end)));
             if (IsModelHeader)
-                parts.Add(string.Format(c, Strings.Library_Forecast_TilesFormat, _members.Count));
+                parts.Add(Strings.Library_Forecast_Tiles.Format(_members.Count));
         }
 
         // Where the data covers, when narrower than its area (WPC's domain, V36).
@@ -579,9 +590,8 @@ internal sealed class LibraryItemViewModel : ViewModelBase
             {
                 // "116 datasets · published 23.10.2025 15:17" — the package number is already in its name.
                 return _publishedAt is { } published
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.Library_PackageGroupFormat, GroupCount,
-                        published.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
-                    : string.Format(CultureInfo.CurrentCulture, Strings.Library_PackageGroupNoDateFormat, GroupCount);
+                    ? Strings.Library_PackageGroup.Format(GroupCount, published.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
+                    : Strings.Library_PackageGroupNoDate.Format(GroupCount);
             }
             if (IsPackageEntry)
             {
@@ -679,11 +689,16 @@ internal sealed class LibraryItemViewModel : ViewModelBase
         OnPropertyChanged(nameof(PrimaryStateText));
         OnPropertyChanged(nameof(Tags));
         if (QuietUpdates)
+        {
             OnPropertyChanged(nameof(Summary));
+            OnPropertyChanged(nameof(RowSecondaryText));
+            OnPropertyChanged(nameof(HasRowSecondaryText));
+        }
         if (IsForecast)
             RaiseForecast();
         OnPropertyChanged(nameof(CanLoadAfterDownload));
         OnPropertyChanged(nameof(LoadTooltip));
+        OnPropertyChanged(nameof(LoadActionText));
         RefreshDownload();
         OnPropertyChanged(nameof(CanLoad));
         OnPropertyChanged(nameof(CanDownload));
@@ -796,6 +811,9 @@ internal sealed class LibraryItemViewModel : ViewModelBase
 
     /// <summary>The Load button's tooltip: "Load after download" for an online dataset, else "Load".</summary>
     public string LoadTooltip => CanLoadAfterDownload ? Strings.Button_LoadAfterDownload : Strings.Button_Load;
+
+    /// <summary>Short label for the details header's primary action button ("Download &amp; load" or "Load").</summary>
+    public string LoadActionText => CanLoadAfterDownload ? Strings.Library_DownloadAndLoad : Strings.Button_Load;
 
     /// <summary>True when the item is online and can be downloaded and then loaded in one step.</summary>
     public bool CanLoadAfterDownload => !CanLoad && CanDownload;

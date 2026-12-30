@@ -827,7 +827,7 @@ internal sealed class ClearanceViewModel : ViewModelBase
                 ? depth.UncertaintyMeters is { } u
                     ? string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS102Format, Cell(depth), PassageFormatting.Format(u, PassageQuantity.Depth, unit))
                     : string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS102NoUncertaintyFormat, Cell(depth))
-                : string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS101Format, depth.Kind);
+                : ChartedSource(depth);
         }
         else
         {
@@ -879,6 +879,16 @@ internal sealed class ClearanceViewModel : ViewModelBase
         };
     }
 
+    /// <summary>Where a depth that isn't from an S-102 surface comes from.</summary>
+    internal static string ChartedSource(ChartedDepth depth) => depth.Kind switch
+    {
+        ChartedDepthKind.DredgedArea => string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceChartDredgedAreaFormat, depth.Product),
+        ChartedDepthKind.DepthArea => string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceChartDepthAreaFormat, depth.Product),
+        ChartedDepthKind.Sounding => string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceChartSoundingFormat, depth.Product),
+        ChartedDepthKind.LiveSonar => Strings.Clearance_SourceLiveSonar,
+        _ => throw new ArgumentOutOfRangeException(nameof(depth), depth.Kind, "The depth has no chart or sonar source."),
+    };
+
     private static string Cell(ChartedDepth depth) =>
         depth.Reference is { } r ? $"{depth.DatasetId} ({r})" : depth.DatasetId ?? string.Empty;
 
@@ -907,7 +917,9 @@ internal sealed class ClearanceViewModel : ViewModelBase
             .ToList();
         if (fallback.Count > 0)
             fallback.Insert(0, string.Join(", ", sources.FallbackDatasets));
-        SourceGroups.Add(new ClearanceSourceGroup(Strings.Clearance_SourcesS101, OrNone(fallback)));
+        SourceGroups.Add(new ClearanceSourceGroup(
+            string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourcesFallbackFormat, PassageFormatting.FallbackProducts(sources)),
+            OrNone(fallback)));
         SourceGroups.Add(new ClearanceSourceGroup(
             Strings.Clearance_SourcesS104,
             OrNone(sources.WaterLevelSources
@@ -980,7 +992,6 @@ internal sealed class ClearanceViewModel : ViewModelBase
         PassageStretchKind.WaterLevelAfterEnd => Strings.Clearance_Gap_WaterLevelAfterEnd,
         PassageStretchKind.WaterLevelNoData => Strings.Clearance_Gap_WaterLevelNoData,
         PassageStretchKind.DatumMismatch => Strings.Clearance_Gap_DatumMismatch,
-        PassageStretchKind.ChartedDepthFromS101 => Strings.Clearance_Gap_ChartedDepthFromS101,
         PassageStretchKind.WaterLevelPredicted => Strings.Clearance_Gap_WaterLevelPredicted,
         _ => Strings.Clearance_Gap_DatumUnconfirmed,
     };

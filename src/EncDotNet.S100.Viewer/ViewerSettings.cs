@@ -49,8 +49,7 @@ internal sealed partial class ViewerSettings
 
     /// <summary>
     /// When <see langword="true"/> (set from <c>--mcp-test-hooks</c>), the MCP
-    /// host registers test-only tools such as <c>set_test_clock</c>, and the
-    /// viewer's clock is an <see cref="Services.AdjustableTimeProvider"/>.
+    /// host registers test-only tools such as <c>set_test_clock</c>.
     /// Never persisted.
     /// </summary>
     [JsonIgnore]
@@ -380,6 +379,22 @@ internal sealed partial class ViewerSettings
     /// <c>ChartEngine.Options.Profile</c> / <c>S100_PERF_PROFILE</c>.
     /// </summary>
     public string? PerformanceProfile { get; set; }
+
+    /// <summary>
+    /// The language the UI is shown in, as a language tag such as <c>fr</c>;
+    /// <see langword="null"/> follows the system. Read when the viewer starts
+    /// (<see cref="Services.UiLanguages"/>), so a change applies after a
+    /// restart. Chart text has its own <see cref="PreferredLanguages"/>.
+    /// </summary>
+    public string? UiLanguage { get; set; }
+
+    /// <summary>
+    /// The UI language is set for this run only (from <c>--language</c> or
+    /// <c>--pseudo-language</c>), so <see cref="UiLanguage"/> doesn't apply.
+    /// Never persisted.
+    /// </summary>
+    [JsonIgnore]
+    public bool UiLanguageFromCommandLine { get; set; }
 
     /// <summary>
     /// The languages for chart text, most preferred first: ISO 639-2/T codes,
@@ -869,6 +884,12 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public List<ProtectedSystemReference> ProtectedSystems { get; set; } = new();
 
+    /// <summary>
+    /// The installed permits (S-100 Part 15 §15-7.4). Their files are in the
+    /// data folder's <c>permits</c> folder.
+    /// </summary>
+    public List<InstalledPermitReference> InstalledPermits { get; set; } = new();
+
     /// <summary>Maximum number of dataset paths kept in <see cref="RecentDatasetPaths"/>.</summary>
     public const int MaxRecentDatasets = 10;
 
@@ -1236,7 +1257,26 @@ public sealed class ProtectedSystemReference
     /// <summary>The <c>sc-secret:</c> reference to the hardware ID.</summary>
     public string HardwareId { get; set; } = "";
 
+    /// <summary>
+    /// The user permit made for the system (§15-7.3.1), or <see langword="null"/>
+    /// when unknown. The hardware ID in it is encrypted, so it isn't secret.
+    /// </summary>
+    public string? UserPermit { get; set; }
+
     /// <summary>When it was added.</summary>
+    public DateTimeOffset AddedAt { get; set; }
+}
+
+/// <summary>A permit installed from a file (S-100 Part 15 §15-7.4).</summary>
+public sealed class InstalledPermitReference
+{
+    /// <summary>The SHA-256 of its <c>PERMIT.XML</c> (hex), which also names its folder.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Who issued it, as verified when it was added.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>When it was added, which is when its certificates had to be valid.</summary>
     public DateTimeOffset AddedAt { get; set; }
 }
 

@@ -28,6 +28,12 @@ internal sealed class AisProviderService<[DynamicallyAccessedMembers(Dynamically
             SupportsLiveMmsiUpdate = true,
             SupportsTargetLost = provider.ReportsLostTargets,
             MaxViewportSpanDegrees = provider.MaxAreaSpanDegrees,
+            SourceKind = provider.SourceKind switch
+            {
+                AddinSourceKind.Simulated => AisSourceKind.Simulated,
+                AddinSourceKind.Replayed => AisSourceKind.Replayed,
+                _ => AisSourceKind.Live,
+            },
         });
     }
 

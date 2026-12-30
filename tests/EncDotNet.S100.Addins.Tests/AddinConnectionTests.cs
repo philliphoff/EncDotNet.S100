@@ -2,6 +2,7 @@ using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Addins.Tests;
@@ -38,7 +39,7 @@ public sealed class AddinConnectionTests
         using var channel = AddinChannelFactory.CreateRemoteChannel(new Uri("http://127.0.0.1:1"));
         var source = new GrpcAisMessageSource(
             channel,
-            new AisSourceMetadata { DisplayName = "Nothing there", Description = "Nothing there" },
+            new AisSourceMetadata { DisplayName = "Nothing there", Kind = DynamicSourceKind.Live, Description = "Nothing there" },
             initialReconnectDelay: TimeSpan.FromMinutes(1),
             maxReconnectDelay: TimeSpan.FromMinutes(1));
         await using var subscription = source.Subscribe(new AisSubscriptionRequest());

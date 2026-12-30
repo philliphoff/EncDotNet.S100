@@ -8,6 +8,9 @@ namespace EncDotNet.S100.Viewer.Tests;
 /// </summary>
 public sealed class DebouncedSettingsSaverTests
 {
+    /// <summary>A debounce window that never elapses during a test.</summary>
+    private const int NeverElapses = 600_000;
+
     [Fact]
     public void RequestSave_FiresAfterDelay()
     {
@@ -104,5 +107,134 @@ public sealed class DebouncedSettingsSaverTests
         var ex = Record.Exception(() => saver.Flush());
 
         Assert.Null(ex);
+    }
+
+    [Fact]
+    public void Dispose_WaitsForSaveRunningOnTimerThread() =>
+        AssertWaitsForRunningSave(saver => saver.Dispose(), requestDuringSave: false, expectedSaves: 1);
+
+    [Fact]
+    public void Flush_WaitsForSaveRunningOnTimerThread() =>
+        AssertWaitsForRunningSave(saver => saver.Flush(), requestDuringSave: false, expectedSaves: 1);
+
+    [Fact]
+    public void Dispose_RequestDuringRunningSave_SavesAgainWithoutOverlap() =>
+        AssertWaitsForRunningSave(saver => saver.Dispose(), requestDuringSave: true, expectedSaves: 2);
+
+    [Fact]
+    public void Flush_RequestDuringRunningSave_SavesAgainWithoutOverlap() =>
+        AssertWaitsForRunningSave(saver => saver.Flush(), requestDuringSave: true, expectedSaves: 2);
+
+    [Fact]
+    public void FlushAndDispose_WithPostedSave_DoNotWaitForIt()
+    {
+        var saves = 0;
+        var posted = new Queue<Action>();
+        var saver = new DebouncedSettingsSaver(() => saves++, posted.Enqueue, delayMilliseconds: NeverElapses);
+
+        // This thread stands in for the UI thread: a posted save can only run
+        // once it is back in its loop, so waiting for one would deadlock.
+        saver.RequestSave();
+        saver.Flush();
+        saver.Dispose();
+        Assert.Equal(0, saves);
+
+        while (posted.TryDequeue(out var action))
+            action();
+        Assert.Equal(1, saves);
+    }
+
+    [Fact]
+    public void Save_CallingBackIntoSaver_DoesNotNestOrLoseRequest()
+    {
+        var saves = 0;
+        var depth = 0;
+        var maxDepth = 0;
+        DebouncedSettingsSaver? saver = null;
+        saver = new DebouncedSettingsSaver(
+            () =>
+            {
+                maxDepth = Math.Max(maxDepth, ++depth);
+                saves++;
+                saver?.RequestSave();
+                saver?.Flush();
+                saver?.Dispose();
+                depth--;
+            },
+            dispatch: null,
+            delayMilliseconds: NeverElapses);
+
+        saver.RequestSave();
+        saver.Flush();
+
+        Assert.Equal(1, maxDepth);
+        // The request made during the first save is written before Flush returns;
+        // the one made during the second comes after disposal and is ignored.
+        Assert.Equal(2, saves);
+    }
+
+    /// <summary>
+    /// Blocks a save on the timer thread, calls <paramref name="act"/> on another
+    /// thread and checks that it returns only once the save has finished.
+    /// </summary>
+    private static void AssertWaitsForRunningSave(Action<DebouncedSettingsSaver> act, bool requestDuringSave, int expectedSaves)
+    {
+        var timeout = TimeSpan.FromSeconds(30);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var saves = 0;
+        var running = 0;
+        var overlapped = false;
+        var firstFinished = false;
+        var finishedOnReturn = false;
+
+        using var saver = new DebouncedSettingsSaver(
+            () =>
+            {
+                if (Interlocked.Increment(ref running) > 1)
+                    Volatile.Write(ref overlapped, true);
+                if (Interlocked.Increment(ref saves) == 1)
+                {
+                    started.Set();
+                    release.Wait(timeout);
+                    Volatile.Write(ref firstFinished, true);
+                }
+
+                Interlocked.Decrement(ref running);
+            },
+            dispatch: null,
+            delayMilliseconds: 0);
+        var caller = new Thread(() =>
+        {
+            act(saver);
+            Volatile.Write(ref finishedOnReturn, Volatile.Read(ref firstFinished));
+        })
+        { IsBackground = true };
+
+        try
+        {
+            saver.RequestSave();
+            Assert.True(started.Wait(timeout, cancellationToken), "The save did not start");
+            if (requestDuringSave)
+                saver.RequestSave();
+
+            // The caller either blocks on the running save or, if it doesn't wait, ends.
+            caller.Start();
+            Assert.True(
+                SpinWait.SpinUntil(
+                    () => (caller.ThreadState & (ThreadState.WaitSleepJoin | ThreadState.Stopped)) != 0,
+                    timeout),
+                "The caller neither waited nor returned");
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        Assert.True(caller.Join(timeout), "The caller did not return after the save finished");
+        Assert.True(finishedOnReturn, "The caller returned while the save was still running");
+        Assert.False(overlapped, "Two saves ran at the same time");
+        Assert.Equal(expectedSaves, saves);
     }
 }

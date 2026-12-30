@@ -1,9 +1,14 @@
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
+using Avalonia.Media;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Renderers.Skia;
 using EncDotNet.S100.Rendering.Engine;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
 using Spectre.Console.Cli;
 
 namespace EncDotNet.S100.Viewer;
@@ -51,7 +56,7 @@ internal sealed class ViewerCommandSettings : CommandSettings
     public string? McpToolsets { get; set; }
 
     [CommandOption("--mcp-test-hooks")]
-    [Description("Register test-only MCP tools such as set_test_clock, which moves or freezes the viewer's notion of now. For scripted testing only. Implies --mcp.")]
+    [Description("Register test-only MCP tools such as set_test_clock, which moves, freezes or speeds up the viewer's notion of now. For scripted testing only. Implies --mcp.")]
     public bool McpTestHooks { get; set; }
 
     // ── Settings isolation ───────────────────────────────────────────
@@ -155,6 +160,14 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [CommandOption("--demo-notifications")]
     [Description("Seed a set of sample notification cards on launch to visually exercise the notification overlay (developer aid).")]
     public bool DemoNotifications { get; set; }
+
+    [CommandOption("--language <TAG>")]
+    [Description("Show the UI in this language for this run only, such as en, overriding Settings > General > Language. It must be one SoundCharts is translated into.")]
+    public string? Language { get; set; }
+
+    [CommandOption("--pseudo-language")]
+    [Description("Show the UI in a made-up language for this run: accented, about 40% longer and in brackets. Text that stays plain English isn't localizable; text without its closing bracket is cut off (developer aid).")]
+    public bool UsePseudoLanguage { get; set; }
 
     // ── Positional ───────────────────────────────────────────────────
 
@@ -280,6 +293,15 @@ internal sealed class ViewerCommandSettings : CommandSettings
         if (SonarInput is not null && Services.Sonar.SonarInput.FromStartupValue(SonarInput, out var sonarError) is null)
             return Spectre.Console.ValidationResult.Error($"--sonar-input: {sonarError}");
 
+        if (Language is not null)
+        {
+            if (UsePseudoLanguage)
+                return Spectre.Console.ValidationResult.Error("--language and --pseudo-language are mutually exclusive.");
+            if (UiLanguages.Installed.Find(Language) is null)
+                return Spectre.Console.ValidationResult.Error(
+                    $"--language must be one of {string.Join(", ", UiLanguages.Installed.Shipped.Select(l => l.Name))} (got '{Language}').");
+        }
+
         if (CatalogueVersion is not null && CatalogueVersionError(CatalogueVersion) is { } versionError)
             return Spectre.Console.ValidationResult.Error(versionError);
 
@@ -341,6 +363,10 @@ internal sealed class ViewerCommand : Command<ViewerCommandSettings>
     {
         App.StartupOptions = settings;
 
+        // Before anything reads a string: a {x:Static} value is read once.
+        UiLanguages.UseFor(settings);
+        UseGraphFontFor(CultureInfo.CurrentUICulture);
+
         // Route crash logging to the user-chosen path (or temp default)
         // before any startup code can fault.
         CrashLog.ConfigurePath(settings.CrashLog);
@@ -390,10 +416,66 @@ internal sealed class ViewerCommand : Command<ViewerCommandSettings>
     /// macOS and Segoe UI on Windows, but on Linux it is Skia's fontconfig
     /// fallback for an unnamed family, which is often a serif (DejaVu Serif)
     /// even when the desktop's sans-serif is set. Glyphs Inter lacks still
-    /// fall back to the system's fonts.
+    /// fall back to the system's fonts. The Linux build of Skia can't look those
+    /// up by character, so there every installed family is listed as a fallback.
+    /// Elsewhere a Japanese, Korean or Chinese UI lists the platform's fonts for
+    /// its language: macOS would give Japanese a Chinese font for its kanji only.
     /// </remarks>
-    internal static Avalonia.Media.FontManagerOptions CreateFontOptions() => new()
+    internal static FontManagerOptions CreateFontOptions() => new()
     {
         DefaultFamilyName = DefaultFontFamilyName,
+        FontFallbacks = Renderers.Skia.FontFallback.PlatformMatchesCharacters
+            ? CreateEastAsianFallbacks(CultureInfo.CurrentUICulture)
+            : CreateFontFallbacks(Renderers.Skia.FontFallback.FamiliesFor(HanStyleFor(CultureInfo.CurrentUICulture))),
+    };
+
+    /// <summary>One fallback, for any character, per family in <paramref name="families"/>.</summary>
+    internal static IReadOnlyList<Avalonia.Media.FontFallback> CreateFontFallbacks(IEnumerable<string> families) =>
+        [.. families.Select(family => new Avalonia.Media.FontFallback { FontFamily = new FontFamily(family) })];
+
+    /// <summary>
+    /// The platform's fonts for a UI in <paramref name="culture"/>, for East Asian
+    /// characters only so that symbols such as arrows keep their font, or
+    /// <see langword="null"/> when the language needs none.
+    /// </summary>
+    internal static IReadOnlyList<Avalonia.Media.FontFallback>? CreateEastAsianFallbacks(CultureInfo culture)
+    {
+        if (culture.TwoLetterISOLanguageName is not ("ja" or "ko" or "zh"))
+            return null;
+
+        // The blocks FontFallback takes as East Asian.
+        var range = UnicodeRange.Parse(
+            "U+1100-11FF,U+2E80-9FFF,U+A960-A97F,U+AC00-D7FF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF,U+20000-3FFFF");
+        return
+        [
+            .. Renderers.Skia.FontFallback.PreferredFamiliesFor(HanStyleFor(culture))
+                .Select(family => new Avalonia.Media.FontFallback { FontFamily = new FontFamily(family), UnicodeRange = range }),
+        ];
+    }
+
+    /// <summary>
+    /// Gives the graphs a font for a Japanese, Korean or Chinese UI. LiveCharts
+    /// draws a whole label in one font, which it finds by the first character
+    /// the default font lacks: a Chinese font for Japanese on macOS, without kana.
+    /// </summary>
+    internal static void UseGraphFontFor(CultureInfo culture)
+    {
+        if (culture.TwoLetterISOLanguageName is not ("ja" or "ko" or "zh"))
+            return;
+
+        var style = HanStyleFor(culture);
+        var letter = style switch { HanStyle.Japanese => 'あ', HanStyle.Korean => '가', _ => '海' };
+        if (Renderers.Skia.FontFallback.Match(letter, style) is { } typeface)
+            LiveCharts.Configure(config => config.HasTextSettings(new TextSettings { DefaultTypeface = typeface }));
+    }
+
+    /// <summary>The regional forms of Han characters a UI in <paramref name="culture"/> uses.</summary>
+    internal static HanStyle HanStyleFor(CultureInfo culture) => culture.TwoLetterISOLanguageName switch
+    {
+        "ja" => HanStyle.Japanese,
+        "ko" => HanStyle.Korean,
+        "zh" when culture.Name.Contains("Hant", StringComparison.OrdinalIgnoreCase)
+            || culture.Name is "zh-TW" or "zh-HK" or "zh-MO" => HanStyle.TraditionalChinese,
+        _ => HanStyle.SimplifiedChinese,
     };
 }

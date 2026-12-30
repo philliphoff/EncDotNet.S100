@@ -755,13 +755,6 @@ public sealed partial class S57ToS101Translator
     // and OBJNAM bucket.
     private const string LanguageEng = "eng";
 
-    // ISO 639-2 "undetermined", the language of the national-language
-    // NINFOM/NTXTDS and NOBJNM. S-57 doesn't say which language they're in,
-    // and an empty language reads as English (S-65 Annex C §27.177,
-    // §2.4.12.1), which would merge them into INFORM/TXTDSC/OBJNAM on the
-    // way back (#1221). Data producers can set the real one after conversion.
-    private const string LanguageNational = "und";
-
     // S-101 DCEG 2.5.8 nameUsage: OBJNAM is the default name for chart
     // display, NOBJNM the alternate one (S-65 Annex C §2.5.8 / §27.132 read
     // them back the same way). The S-101 portrayal shows only names with a
@@ -870,10 +863,17 @@ public sealed partial class S57ToS101Translator
     /// Translates an <see cref="S57Dataset"/> into an <see cref="S101Document"/>,
     /// recording what was dropped into <paramref name="diagnostics"/>.
     /// </summary>
-    public S101Document Translate(S57Dataset dataset, S57TranslationDiagnostics? diagnostics)
+    /// <param name="dataset">The S-57 cell.</param>
+    /// <param name="diagnostics">Optional collector of what was dropped.</param>
+    /// <param name="nationalLanguage">
+    /// The ISO 639-2 language of the cell's national text (<c>NOBJNM</c>,
+    /// <c>NINFOM</c>, <c>NTXTDS</c>); <see langword="null"/> infers it from the
+    /// producing agency (<see cref="S57NationalLanguage"/>).
+    /// </param>
+    public S101Document Translate(S57Dataset dataset, S57TranslationDiagnostics? diagnostics, string? nationalLanguage = null)
     {
         ArgumentNullException.ThrowIfNull(dataset);
-        return Translate(dataset.Document, diagnostics);
+        return Translate(dataset.Document, diagnostics, nationalLanguage);
     }
 
     /// <summary>
@@ -893,13 +893,18 @@ public sealed partial class S57ToS101Translator
     /// enumerate values dropped during translation. Pass <c>null</c> (the
     /// default) to disable collection with zero overhead.
     /// </param>
+    /// <param name="nationalLanguage">
+    /// The ISO 639-2 language of the cell's national text (<c>NOBJNM</c>,
+    /// <c>NINFOM</c>, <c>NTXTDS</c>); <see langword="null"/> infers it from the
+    /// producing agency (<see cref="S57NationalLanguage"/>).
+    /// </param>
     /// <exception cref="ArgumentException">
     /// <paramref name="s57"/> is a NATO Additional Military Layers cell
     /// (<c>DSID</c> <c>PRSP</c> 51–57). AML is military overlay data, not a
     /// chart: translating it to S-101 would drop its AML classes and draw the
     /// rest as chart content, so it's opened as AML instead.
     /// </exception>
-    public S101Document Translate(EncDotNet.S57.S57Document s57, S57TranslationDiagnostics? diagnostics)
+    public S101Document Translate(EncDotNet.S57.S57Document s57, S57TranslationDiagnostics? diagnostics, string? nationalLanguage = null)
     {
         ArgumentNullException.ThrowIfNull(s57);
         if (AmlDatasetInfo.IsAml(s57))
@@ -915,7 +920,8 @@ public sealed partial class S57ToS101Translator
         activity?.SetTag("s100.s57.feature.count", s57.FeatureRecords.Count);
 
         var ctx = new TranslationContext(
-            s57, _mapping, _allowedEnumValues, _featureBindings, diagnostics, _target);
+            s57, _mapping, _allowedEnumValues, _featureBindings, diagnostics, _target,
+            nationalLanguage ?? S57NationalLanguage.For(s57));
         using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.spatial"))
         {
             ctx.IndexVectorRecords();
@@ -993,6 +999,11 @@ public sealed partial class S57ToS101Translator
         private readonly S101AllowedEnumValues? _allowedEnumValues;
         private readonly S101FeatureAttributeBindings _featureBindings;
         private readonly bool _inlineTextualInformation;
+
+        // The language of NINFOM/NTXTDS and NOBJNM. Never empty: that reads as
+        // English (S-65 Annex C §27.177, §2.4.12.1), which would merge them
+        // into INFORM/TXTDSC/OBJNAM on the way back (#1221).
+        private readonly string _nationalLanguage;
         private readonly bool _wreckTakesSoundingOrCategory;
         private readonly S57TranslationDiagnostics? _diagnostics;
 
@@ -1063,9 +1074,11 @@ public sealed partial class S57ToS101Translator
             S101AllowedEnumValues? allowedEnumValues,
             S101FeatureAttributeBindings featureBindings,
             S57TranslationDiagnostics? diagnostics,
-            S57TranslationTarget target)
+            S57TranslationTarget target,
+            string nationalLanguage)
         {
             _s57 = s57;
+            _nationalLanguage = nationalLanguage;
             _featureRecords = s57.FeatureRecords.Select(WithNationalAttributes).ToList();
             _mapping = mapping;
             _allowedEnumValues = allowedEnumValues;
@@ -3828,9 +3841,9 @@ public sealed partial class S57ToS101Translator
                 if (txtdscFile is not null)
                     AppendInformationInstance(builder, text: null, fileReference: txtdscFile, language: LanguageEng);
                 if (ninfomText is not null)
-                    AppendInformationInstance(builder, text: ninfomText, fileReference: null, language: LanguageNational);
+                    AppendInformationInstance(builder, text: ninfomText, fileReference: null, language: _nationalLanguage);
                 if (ntxtdsFile is not null)
-                    AppendInformationInstance(builder, text: null, fileReference: ntxtdsFile, language: LanguageNational);
+                    AppendInformationInstance(builder, text: null, fileReference: ntxtdsFile, language: _nationalLanguage);
             }
             else if (_featureBindings.BindsInformationType(
                 feature.S101Code, S101AssocAdditionalInformation, S101InfoTypeNauticalInformation))
@@ -3854,14 +3867,13 @@ public sealed partial class S57ToS101Translator
 
             // Append `featureName` complex-attribute instances only on feature
             // classes that bind the complex. OBJNAM carries the English, default
-            // name; NOBJNM the national-language, alternate one (its language
-            // is undetermined, as for NINFOM above).
+            // name; NOBJNM the national-language, alternate one.
             if (bindsFeatureName)
             {
                 if (objnamText is not null)
                     AppendFeatureNameInstance(builder, name: objnamText, language: LanguageEng, NameUsageIfAllowed(NameUsageDefault));
                 if (nobjnmText is not null)
-                    AppendFeatureNameInstance(builder, name: nobjnmText, language: LanguageNational, NameUsageIfAllowed(NameUsageAlternate));
+                    AppendFeatureNameInstance(builder, name: nobjnmText, language: _nationalLanguage, NameUsageIfAllowed(NameUsageAlternate));
             }
 
             // Append the `rhythmOfLight` complex-attribute instance. The FC
@@ -4168,7 +4180,7 @@ public sealed partial class S57ToS101Translator
             if (informText is not null || txtdscFile is not null)
                 AppendInformationInstance(builder, text: informText, fileReference: txtdscFile, language: LanguageEng);
             if (ninfomText is not null || ntxtdsFile is not null)
-                AppendInformationInstance(builder, text: ninfomText, fileReference: ntxtdsFile, language: LanguageNational);
+                AppendInformationInstance(builder, text: ninfomText, fileReference: ntxtdsFile, language: _nationalLanguage);
         }
 
         // S-57 lets a WRECKS carry both CATWRK and VALSOU; an S-101 Wreck takes
@@ -5537,7 +5549,9 @@ public sealed partial class S57ToS101Translator
             return candidate;
         }
 
-        // Returns rows with ParentIndex (PAIX) set from the Feature Catalogue:
+        // Returns rows with ParentIndex (PAIX) set from the Feature Catalogue,
+        // and Index (ATIX) numbering the repeats of a code under one parent
+        // (S-100 Part 10a §10a-5.1.1):
         // a row is a child of the innermost open complex row whose complex
         // binds it as a sub-attribute, otherwise it closes that complex and is
         // tried against the next one out, ending at the top level (PAIX 0). A
@@ -5549,6 +5563,7 @@ public sealed partial class S57ToS101Translator
         {
             var result = new List<S101Attribute>(rows.Count);
             var open = new List<(string Code, ushort Position)>();
+            var repeats = new Dictionary<(ushort Code, ushort Parent), ushort>();
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
@@ -5557,7 +5572,9 @@ public sealed partial class S57ToS101Translator
                     open.RemoveAt(open.Count - 1);
 
                 var parent = open.Count > 0 ? open[^1].Position : (ushort)0;
-                result.Add(row with { ParentIndex = parent });
+                var index = (ushort)(repeats.GetValueOrDefault((row.NumericCode, parent)) + 1);
+                repeats[(row.NumericCode, parent)] = index;
+                result.Add(row with { Index = index, ParentIndex = parent });
 
                 if (code is not null && _featureBindings.IsComplexAttribute(code))
                     open.Add((code, (ushort)(i + 1)));

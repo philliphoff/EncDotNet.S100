@@ -7,7 +7,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
@@ -388,6 +390,21 @@ public sealed class CrossSectionTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void The_plot_makes_room_for_long_level_labels()
+    {
+        double? Room(string label)
+        {
+            var plot = new CrossSectionPlotControl { Plot = new() { Length = 100, Points = [], SurfaceLabel = label } };
+            using var host = ViewHost.Show(plot, width: 600, height: 300);
+            return plot.LabelRoom;
+        }
+
+        Assert.Equal(104, Room("Level +0.5 m"));
+        Assert.True(Room("Vannstand i sentrum +0.5 m") > 104);
+        Assert.Equal(240, Room(new string('W', 200)));
+    }
+
+    [AvaloniaFact]
     public void A_typed_draft_is_marked_and_reset_goes_back_to_the_routes()
     {
         using var fixture = new Fixture();
@@ -669,6 +686,39 @@ public sealed class CrossSectionTests : IDisposable
     private static ShownCrossSectionDto Value(ToolResult<ShownCrossSectionDto> result) =>
         result.TryGetValue(out var value) ? value : throw new Xunit.Sdk.XunitException(result.TryGetError(out var e) ? e.Message : "error");
 
+    [AvaloniaFact]
+    public void The_section_is_the_same_whether_or_not_a_map_has_shown_its_charts()
+    {
+        using var loaded = new Fixture();
+        loaded.Place(OverShoalA, OverShoalB);
+        using var unshown = new Fixture(host: datasets => new LazyDatasetCatalog(datasets));
+        unshown.Place(OverShoalA, OverShoalB);
+
+        Assert.Empty(unshown.Current.Unread);
+        Assert.Equal(
+            loaded.Current.Section.Samples.Select(s => s.Depth?.DepthMeters),
+            unshown.Current.Section.Samples.Select(s => s.Depth?.DepthMeters));
+        Assert.Equal(loaded.Current.Active.NavigableWidth, unshown.Current.Active.NavigableWidth);
+        Assert.Equal(loaded.Current.HighWater, unshown.Current.HighWater);
+        Assert.Equal(loaded.Tab.Notes, unshown.Tab.Notes);
+    }
+
+    [AvaloniaFact]
+    public void Charts_on_the_line_that_could_not_be_read_are_noted()
+    {
+        using var fixture = new Fixture(host: datasets => new LazyDatasetCatalog(datasets, unreadable: ["102FIXTURE"]));
+
+        fixture.Place(OverShoalA, OverShoalB);
+
+        Assert.Equal(["102FIXTURE"], fixture.Current.Unread);
+        Assert.Contains("1 dataset on the line wasn't read, so the section doesn't show it.", fixture.Tab.Notes);
+
+        // Another time keeps the section, and with it what it lacks.
+        fixture.Time.Times.SetTime(null, PassageCheckFixture.WaterStart.AddHours(2));
+        fixture.Settle();
+        Assert.Equal(["102FIXTURE"], fixture.Current.Unread);
+    }
+
     private static void Wait(Func<bool> done)
     {
         var deadline = DateTime.UtcNow.AddSeconds(20);
@@ -747,14 +797,14 @@ public sealed class CrossSectionTests : IDisposable
 
     private sealed class Fixture : IDisposable
     {
-        public Fixture(Func<DateTime, float>? tide = null, int? depthDatum = PassageCheckFixture.Lat, bool withRoute = true)
+        public Fixture(Func<DateTime, float>? tide = null, int? depthDatum = PassageCheckFixture.Lat, bool withRoute = true, Func<IReadOnlyList<LoadedDataset>, IDatasetCatalog>? host = null)
         {
             var data = new PassageCheckFixture(tide: tide, depthDatum: depthDatum);
             Route = data.Route;
             Time = TestTime.PinnedAt(PassageCheckFixture.Departure);
             Service = new CrossSectionService(
                 State,
-                data.Catalog,
+                host?.Invoke(data.Catalog.Datasets) ?? data.Catalog,
                 PassageCheckFixture.NewSources(),
                 Time.Times,
                 withRoute ? data.Routes : new RoutesService(new ClockViewTime(TimeProvider.System)),

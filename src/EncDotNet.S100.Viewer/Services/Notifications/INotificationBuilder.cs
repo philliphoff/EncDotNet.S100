@@ -20,6 +20,12 @@ internal interface INotificationBuilder
     INotificationBuilder WithContent(string? message);
 
     /// <summary>
+    /// Shows the body text whole instead of its first two lines and "Show more".
+    /// For alerts: a translation can be longer than the English text.
+    /// </summary>
+    INotificationBuilder WithWholeMessage();
+
+    /// <summary>
     /// Marks the notification ephemeral, auto-dismissing after the given delay.
     /// This is the default when neither <see cref="AutoDismiss"/> nor
     /// <see cref="Persistent"/> is called (using a severity-derived delay).

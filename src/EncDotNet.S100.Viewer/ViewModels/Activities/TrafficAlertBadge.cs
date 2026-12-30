@@ -68,8 +68,7 @@ internal sealed class TrafficAlertBadge : IActivityTabBadge
         : string.Join(", ", new[]
         {
             _new == 0 && _overdue + _newAnchors > 0 ? null
-                : _new == 1 ? Strings.Watch_BadgeOne
-                : TrafficAlertText.Format(Strings.Watch_BadgeFormat, _new),
+                : Strings.Watch_Badge.Format(_new),
             _anchors,
             _overdue == 0 ? null : WatchReportText.Overdue(_overdue),
         }.OfType<string>());
@@ -80,15 +79,13 @@ internal sealed class TrafficAlertBadge : IActivityTabBadge
     private string OwnShipBadgeName()
     {
         if (_newFleet == 0)
-            return _new == 1 ? Strings.Traffic_BadgeOne : TrafficAlertText.Format(Strings.Traffic_BadgeFormat, _new);
+            return Strings.Traffic_Badge.Format(_new);
 
-        var fleet = _newFleet == 1
-            ? Strings.FleetAlert_BadgeOne
-            : TrafficAlertText.Format(Strings.FleetAlert_BadgeFormat, _newFleet);
+        var fleet = Strings.FleetAlert_Badge.Format(_newFleet);
         if (_new == 0)
             return fleet;
 
-        var traffic = _new == 1 ? Strings.Traffic_BadgeOne : TrafficAlertText.Format(Strings.Traffic_BadgeFormat, _new);
+        var traffic = Strings.Traffic_Badge.Format(_new);
         return string.Join(", ", traffic, fleet);
     }
 

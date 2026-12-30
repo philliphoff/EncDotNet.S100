@@ -139,7 +139,7 @@ internal sealed partial class TimelineViewModel
     public bool HasOutsideLanes => IsFiltering && _outsideLanes.Count > 0;
 
     /// <summary>"12 more outside the map view".</summary>
-    public string OutsideLabel => string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_OutsideMapViewFormat, _outsideLanes.Count);
+    public string OutsideLabel => Strings.TimelinePanel_OutsideMapView.Format(_outsideLanes.Count);
 
     /// <summary>The folded lanes' data, as one grey band.</summary>
     public IReadOnlyList<NormalizedCoverageBand> OutsideBands => _outsideBands;
@@ -210,7 +210,7 @@ internal sealed partial class TimelineViewModel
     /// <summary>"2 of 14 layers in map view", or null while the filter is off.</summary>
     private string? InMapViewCount =>
         IsFiltering
-            ? string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_InMapViewCountFormat, ScopedDatasets.Count, _service.TimedDatasets.Count)
+            ? Strings.TimelinePanel_InMapViewCount.Format(_service.TimedDatasets.Count, ScopedDatasets.Count)
             : null;
 
     /// <summary>The lane key of a dataset: its session id, else its name.</summary>
@@ -473,15 +473,7 @@ internal sealed partial class TimelineViewModel
                 + (lane.LayerTime.Length > 0 ? "\n" + lane.LayerTime : string.Empty);
             if (LayerTimes.IsTropicalCyclone(dataset) && dataset.Samples.Count > 0)
             {
-                lane.Tooltip = string.Format(
-                    CultureInfo.CurrentCulture,
-                    Strings.TimelinePanel_LaneCycloneTooltipFormat,
-                    lane.Code,
-                    dataset.Samples.Count,
-                    TimeFormatting.Format(dataset.Samples[0], format),
-                    TimeFormatting.Format(dataset.Samples[^1], format),
-                    dataset.IssueTime is { } issued ? TimeFormatting.Format(issued, format) : string.Empty,
-                    dataset.NextIssueTime is { } next ? TimeFormatting.Format(next, format) : string.Empty)
+                lane.Tooltip = Strings.TimelinePanel_LaneCycloneTooltip.Format(dataset.Samples.Count, lane.Code, TimeFormatting.Format(dataset.Samples[0], format), TimeFormatting.Format(dataset.Samples[^1], format), dataset.IssueTime is { } issued ? TimeFormatting.Format(issued, format) : string.Empty, dataset.NextIssueTime is { } next ? TimeFormatting.Format(next, format) : string.Empty)
                     + (lane.LayerTime.Length > 0 ? "\n" + lane.LayerTime : string.Empty);
             }
         }

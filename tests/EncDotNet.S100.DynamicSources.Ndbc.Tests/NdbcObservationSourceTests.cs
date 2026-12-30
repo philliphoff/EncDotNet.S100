@@ -1,6 +1,7 @@
 using System.Net;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Time.Testing;
 
 namespace EncDotNet.S100.DynamicSources.Ndbc.Tests;
@@ -360,6 +361,50 @@ public sealed class NdbcObservationSourceTests : IAsyncLifetime
 
         Assert.Equal(2, _handler.CountRequests(StationPath(NdbcFixtures.Buoy)));
         Assert.Equal(1, _handler.CountRequests("/activestations.xml"));
+    }
+
+    [Fact]
+    public async Task Stations_are_fetched_at_real_pace_however_the_clock_runs()
+    {
+        var clock = new AdjustableTimeProvider(_time);
+        await using var source = new NdbcObservationSource(_http, timeProvider: clock, options: null);
+        source.UpdateArea(NewEngland);
+        await source.PollAsync(TestContext.Current.CancellationToken);
+
+        clock.Advance(TimeSpan.FromHours(4));
+        await source.PollAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(1, _handler.CountRequests(StationPath(NdbcFixtures.Buoy)));
+        Assert.All(source.CurrentFeatures, f => Assert.True(NdbcObservationSource.IsStale(f)));
+
+        clock.Pause();
+        _time.Advance(source.Options.PollInterval);
+        await source.PollAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, _handler.CountRequests(StationPath(NdbcFixtures.Buoy)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_polling_loop_keeps_real_pace(bool isPaused)
+    {
+        var clock = new AdjustableTimeProvider(_time);
+        if (isPaused)
+            clock.Pause();
+        else
+            clock.SetRate(60);
+        await using var source = new NdbcObservationSource(_http, timeProvider: clock, options: null);
+        source.Start();
+        source.UpdateArea(NewEngland);
+        await WaitUntil(() => _handler.CountRequests(StationPath(NdbcFixtures.Buoy)) == 1, TimeSpan.FromSeconds(30), throwOnTimeout: true);
+
+        var minutes = 0;
+        for (; minutes < 60 && _handler.CountRequests(StationPath(NdbcFixtures.Buoy)) < 2; minutes++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(1));
+            await WaitUntil(() => _handler.CountRequests(StationPath(NdbcFixtures.Buoy)) >= 2, TimeSpan.FromMilliseconds(100), throwOnTimeout: false);
+        }
+
+        Assert.InRange(minutes, source.Options.PollInterval.TotalMinutes, 59);
     }
 
     [Fact]

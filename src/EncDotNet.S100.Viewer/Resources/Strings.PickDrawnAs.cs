@@ -1,3 +1,5 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>Object information's Drawn as: the parts the renderer drew for the picked feature (symbol dictionary R10, #1679).</summary>
@@ -11,9 +13,7 @@ internal static partial class Strings
 
     public static string Pick_Portrayal_MainPlusMoreFormat => Get(nameof(Pick_Portrayal_MainPlusMoreFormat));
 
-    public static string Pick_Portrayal_OnePart => Get(nameof(Pick_Portrayal_OnePart));
-
-    public static string Pick_Portrayal_ManyPartsFormat => Get(nameof(Pick_Portrayal_ManyPartsFormat));
+    public static PluralText Pick_Portrayal_Parts => Plural(nameof(Pick_Portrayal_Parts));
 
     public static string Pick_Depth_CompactAdjusted => Get(nameof(Pick_Depth_CompactAdjusted));
 
@@ -62,9 +62,6 @@ internal static partial class Strings
     public static string Pick_Why_ReasonName => Get(nameof(Pick_Why_ReasonName));
 
     public static string Pick_Why_AlsoDepends => Get(nameof(Pick_Why_AlsoDepends));
-
-
-
 
     public static string Pick_Why_Likely => Get(nameof(Pick_Why_Likely));
 

@@ -5,6 +5,28 @@ namespace EncDotNet.S100.DynamicSources.Position.Tests;
 
 public sealed class AggregatedPositionProviderTests
 {
+    [Theory]
+    [InlineData(DynamicSourceKind.Live, PositionFixQuality.Autonomous, DynamicSourceKind.Live)]
+    [InlineData(DynamicSourceKind.Live, PositionFixQuality.Simulated, DynamicSourceKind.Simulated)]
+    [InlineData(DynamicSourceKind.Replayed, PositionFixQuality.Autonomous, DynamicSourceKind.Replayed)]
+    [InlineData(DynamicSourceKind.Replayed, PositionFixQuality.Simulated, DynamicSourceKind.Replayed)]
+    [InlineData(DynamicSourceKind.Simulated, PositionFixQuality.Autonomous, DynamicSourceKind.Simulated)]
+    public async Task Status_SaysWhetherTheFixesAreReal(DynamicSourceKind declared, PositionFixQuality quality, DynamicSourceKind expected)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero));
+        var source = new FakePositionSource("Input")
+        {
+            Metadata = new PositionSourceMetadata { DisplayName = "Input", Kind = declared },
+        };
+        await using var aggregate = new AggregatedPositionProvider(
+            [new PositionProviderEntry { ProviderId = "input", Source = source, Priority = 1 }], timeProvider: clock);
+        Assert.Equal(declared, Assert.Single(aggregate.ProviderStatuses).Kind);
+
+        source.EmitFix(MakeFix(50.8, -1.3, clock.GetUtcNow(), quality));
+
+        Assert.Equal(expected, Assert.Single(aggregate.ProviderStatuses).Kind);
+    }
+
     [Fact]
     public async Task HybridStandby_KeepsWakeOnFailoverDormantUntilPrimaryFailsThenReleasesAfterCooldown()
     {
@@ -181,6 +203,32 @@ public sealed class AggregatedPositionProviderTests
         Assert.Equal(51.1, fix.Latitude, 5);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_removed_provider_takes_the_last_fix_along_only_when_asked(bool forget)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero));
+        var gps = new FakePositionSource("GPS");
+        var recording = new FakePositionSource("Recording");
+        await using var agg = new AggregatedPositionProvider(
+            [
+                new PositionProviderEntry { ProviderId = "gps", Source = gps, Priority = 10, StandbyMode = PositionStandbyMode.HotStandby },
+                new PositionProviderEntry { ProviderId = "recording", Source = recording, StandbyMode = PositionStandbyMode.HotStandby },
+            ],
+            timeProvider: clock);
+        recording.EmitFix(MakeFix(51, -1, clock.GetUtcNow()));
+        Assert.Equal("recording", agg.CurrentFix?.ProviderId);
+
+        // It isn't the one that's removed.
+        Assert.True(await agg.RemoveProviderAsync("gps", forget));
+        Assert.Equal("recording", agg.CurrentFix?.ProviderId);
+
+        Assert.True(await agg.RemoveProviderAsync("recording", forget));
+        Assert.Equal(forget, agg.CurrentFix is null);
+        Assert.True(agg.IsStale);
+    }
+
     private static PositionFix MakeFix(
         double lat,
         double lon,
@@ -214,6 +262,7 @@ public sealed class AggregatedPositionProviderTests
             Metadata = new PositionSourceMetadata
             {
                 DisplayName = displayName,
+                Kind = DynamicSourceKind.Live,
                 ProvidesPosition = providesPosition,
                 ProvidesHeading = providesHeading,
             };
@@ -226,7 +275,7 @@ public sealed class AggregatedPositionProviderTests
             _hasOneShotOverride = true;
         }
 
-        public PositionSourceMetadata Metadata { get; }
+        public PositionSourceMetadata Metadata { get; init; }
         public int SubscribeCount => Volatile.Read(ref _subscribeCount);
         public int DisposeCount => Volatile.Read(ref _disposeCount);
 

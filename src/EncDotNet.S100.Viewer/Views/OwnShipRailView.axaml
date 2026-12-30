@@ -88,9 +88,11 @@
                             <StackPanel Spacing="4" IsVisible="{Binding IsShown}">
                                 <TextBlock Text="{Binding OrderText}"
                                            AutomationProperties.AutomationId="OwnShipPopover.Order"
+                                           TextWrapping="Wrap"
                                            FontFamily="Menlo,Consolas,Courier New,monospace" />
                                 <TextBlock Text="{Binding SteerByText}"
                                            AutomationProperties.AutomationId="OwnShipPopover.SteerBy"
+                                           TextWrapping="Wrap"
                                            FontSize="12"
                                            Opacity="0.8" />
                             </StackPanel>

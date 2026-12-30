@@ -1,9 +1,11 @@
+using EncDotNet.S100.Collections.Library;
+
 namespace EncDotNet.S100.Viewer.Resources;
 
 /// <summary>The legend service's strings (legends design note, #1402).</summary>
 internal static partial class Strings
 {
-    public static string Legend_SourceCountFormat => Get(nameof(Legend_SourceCountFormat));
+    public static PluralText Legend_SourceCount => Plural(nameof(Legend_SourceCount));
 
     public static string Legend_ProductS102 => Get(nameof(Legend_ProductS102));
 
@@ -41,9 +43,7 @@ internal static partial class Strings
 
     public static string Tooltip_LegendCollapseAll => Get(nameof(Tooltip_LegendCollapseAll));
 
-    public static string Legend_SectionNameFormat => Get(nameof(Legend_SectionNameFormat));
-
-    public static string Legend_SectionNameOneFormat => Get(nameof(Legend_SectionNameOneFormat));
+    public static PluralText Legend_SectionName => Plural(nameof(Legend_SectionName));
 
     public static string Legend_SectionTooltipFormat => Get(nameof(Legend_SectionTooltipFormat));
 
@@ -51,9 +51,7 @@ internal static partial class Strings
 
     public static string Legend_NoDataAtFormat => Get(nameof(Legend_NoDataAtFormat));
 
-    public static string Legend_NotInViewFormat => Get(nameof(Legend_NotInViewFormat));
-
-    public static string Legend_NotInViewOneFormat => Get(nameof(Legend_NotInViewOneFormat));
+    public static PluralText Legend_NotInView => Plural(nameof(Legend_NotInView));
 
     public static string Legend_EmptyTitle => Get(nameof(Legend_EmptyTitle));
 
@@ -75,15 +73,13 @@ internal static partial class Strings
 
     public static string Legend_LibraryTitle => Get(nameof(Legend_LibraryTitle));
 
-    public static string Legend_LibraryOutlinedFormat => Get(nameof(Legend_LibraryOutlinedFormat));
-
-    public static string Legend_LibraryOutlinedOneFormat => Get(nameof(Legend_LibraryOutlinedOneFormat));
+    public static PluralText Legend_LibraryOutlined => Plural(nameof(Legend_LibraryOutlined));
 
     public static string Legend_LibrarySelected => Get(nameof(Legend_LibrarySelected));
 
     public static string Legend_ProductS101 => Get(nameof(Legend_ProductS101));
 
-    public static string Legend_CatalogueSomeFormat => Get(nameof(Legend_CatalogueSomeFormat));
+    public static PluralText Legend_CatalogueSome => Plural(nameof(Legend_CatalogueSome));
 
     public static string Legend_CatalogueAll => Get(nameof(Legend_CatalogueAll));
 }

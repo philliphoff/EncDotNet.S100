@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keys="using:EncDotNet.S100.Viewer.ViewModels.Keys"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.AddSystemDialogView"
+             x:DataType="keys:AddSystemDialogViewModel"
+             Width="480">
+
+    <!-- Add a system: its hardware ID, or its user permit and the manufacturer key. Both secrets are masked. -->
+    <Grid RowDefinitions="Auto,*,Auto" Margin="18,14,18,14" RowSpacing="12">
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.Keys_AddSystem_Title}" FontSize="14.5" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Intro}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="12">
+            <StackPanel Spacing="4">
+                <RadioButton GroupName="AddSystemBy" IsChecked="{Binding UsesHardwareId}"
+                             Content="{x:Static loc:Strings.Keys_AddSystem_ByHardwareId}"
+                             AutomationProperties.AutomationId="AddSystem.ByHardwareId" />
+                <RadioButton GroupName="AddSystemBy" IsChecked="{Binding UsesUserPermit}"
+                             Content="{x:Static loc:Strings.Keys_AddSystem_ByUserPermit}"
+                             AutomationProperties.AutomationId="AddSystem.ByUserPermit" />
+            </StackPanel>
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12" IsVisible="{Binding UsesHardwareId}">
+                <TextBlock Text="{x:Static loc:Strings.Keys_AddSystem_HardwareId}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBox Grid.Column="1" Text="{Binding HardwareIdText}" PasswordChar="•"
+                         AutomationProperties.AutomationId="AddSystem.HardwareId"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_AddSystem_HardwareId}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddSystem_HardwareId_Help}"
+                         ToolTip.Tip="{x:Static loc:Strings.Keys_AddSystem_HardwareId_Help}" />
+            </Grid>
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12" IsVisible="{Binding UsesHardwareId}">
+                <TextBlock Text="{x:Static loc:Strings.Keys_AddSystem_UserPermit}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBox Grid.Column="1" Text="{Binding UserPermitText}" PlaceholderText="{x:Static loc:Strings.Keys_AddSystem_UserPermit_Optional}"
+                         AutomationProperties.AutomationId="AddSystem.OptionalUserPermit"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_AddSystem_UserPermit}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddSystem_UserPermit_Help}"
+                         ToolTip.Tip="{x:Static loc:Strings.Keys_AddSystem_UserPermit_Help}" />
+            </Grid>
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12" IsVisible="{Binding UsesUserPermit}">
+                <TextBlock Text="{x:Static loc:Strings.Keys_AddSystem_UserPermit}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBox Grid.Column="1" Text="{Binding UserPermitText}"
+                         AutomationProperties.AutomationId="AddSystem.UserPermit"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_AddSystem_UserPermit}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddSystem_UserPermit_Help}"
+                         ToolTip.Tip="{x:Static loc:Strings.Keys_AddSystem_UserPermit_Help}" />
+            </Grid>
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12" IsVisible="{Binding UsesUserPermit}">
+                <TextBlock Text="{x:Static loc:Strings.Keys_AddSystem_ManufacturerKey}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBox Grid.Column="1" Text="{Binding ManufacturerKeyText}" PasswordChar="•"
+                         AutomationProperties.AutomationId="AddSystem.ManufacturerKey"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_AddSystem_ManufacturerKey}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddSystem_ManufacturerKey_Help}"
+                         ToolTip.Tip="{x:Static loc:Strings.Keys_AddSystem_ManufacturerKey_Help}" />
+            </Grid>
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
+                <TextBlock Text="{x:Static loc:Strings.Keys_AddAuthority_Name}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBox Grid.Column="1" Text="{Binding Name}"
+                         AutomationProperties.AutomationId="AddSystem.Name"
+                         AutomationProperties.Name="{x:Static loc:Strings.Keys_AddAuthority_Name}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Keys_AddSystem_Name_Help}"
+                         ToolTip.Tip="{x:Static loc:Strings.Keys_AddSystem_Name_Help}" />
+            </Grid>
+            <TextBlock Text="{x:Static loc:Strings.Keys_AddSystem_CannotCheck}" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
+                       FontSize="11.5" Foreground="{DynamicResource DestructiveColor}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="AddSystem.Error" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Classes="Outline" Content="{x:Static loc:Strings.Button_Cancel}" Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="AddSystem.Cancel" />
+            <Button Classes="Primary" Content="{x:Static loc:Strings.Keys_AddSystem_Title}" Command="{Binding AddCommand}"
+                    IsEnabled="{Binding CanAdd}" IsDefault="True"
+                    AutomationProperties.AutomationId="AddSystem.Add" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -158,7 +158,7 @@ public sealed class ValidationTabTests
         Assert.Equal(2, tab.Rows.Count);
         Assert.Equal(5, critical.Count);
         Assert.True(tab.IsFiltered);
-        Assert.Equal(string.Format(Strings.Validation_ShowingFormat, 2, 4, 2, 7), tab.ShowingText);
+        Assert.Equal(Strings.Validation_Showing.Format(7, 2, 4, 2), tab.ShowingText);
     }
 
     [Fact]

@@ -134,3 +134,7 @@ real one). A built tile set
 is read at each request, so exporting it again while it is served is picked up
 without a restart. The process runs until Ctrl-C or SIGTERM, so start it in
 the background in scripts.
+
+To enlarge text labels use `--text-scale`; to enlarge symbols and soundings use
+`--symbol-scale`. For sharper rather than larger output, request `@2x` tiles or
+use `--tile-size 512`.

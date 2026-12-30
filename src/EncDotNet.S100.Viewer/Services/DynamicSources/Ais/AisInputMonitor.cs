@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 /// </summary>
 internal interface IAisInputMonitor
 {
-    /// <summary>The inputs that are on, highest first; empty when AIS targets aren't added.</summary>
+    /// <summary>The inputs in use, an applied input set's too, highest first; empty when AIS targets aren't added.</summary>
     IReadOnlyList<AisProviderStatus> Inputs { get; }
 
     /// <summary>How many inputs received a message in the last 60 seconds.</summary>
@@ -21,7 +21,7 @@ internal interface IAisInputMonitor
     event EventHandler? Changed;
 }
 
-/// <summary>Reports <see cref="AisInputService.Inputs"/> while AIS targets are on the map.</summary>
+/// <summary>Reports <see cref="AisInputService.InUse"/> while AIS targets are on the map.</summary>
 internal sealed class AisInputMonitor : IAisInputMonitor, IDisposable
 {
     private readonly AisInputService _service;
@@ -37,7 +37,7 @@ internal sealed class AisInputMonitor : IAisInputMonitor, IDisposable
 
     /// <inheritdoc />
     public IReadOnlyList<AisProviderStatus> Inputs =>
-        _service.IsLayerLoaded ? [.. _service.Inputs.Where(i => i.IsOn).Select(i => i.Status)] : [];
+        _service.IsLayerLoaded ? _service.InUse : [];
 
     /// <inheritdoc />
     public int ReceivingCount => Inputs.Count(i => i.MessagesInLastMinute > 0);

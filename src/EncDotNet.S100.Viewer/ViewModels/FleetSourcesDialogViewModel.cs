@@ -782,12 +782,8 @@ internal sealed class FleetSourceRowViewModel : ViewModelBase
 
     private static string FormatSyncedStatus(FleetSourceStatus status)
     {
-        var fleetsText = status.FleetCount == 1
-            ? Strings.FleetSources_CountOneFleet
-            : string.Format(CultureInfo.CurrentCulture, Strings.FleetSources_CountFleetsFormat, status.FleetCount);
-        var vesselsText = status.VesselCount == 1
-            ? Strings.FleetSources_CountOneVessel
-            : string.Format(CultureInfo.CurrentCulture, Strings.FleetSources_CountVesselsFormat, status.VesselCount);
+        var fleetsText = Strings.FleetSources_CountFleets.Format(status.FleetCount);
+        var vesselsText = Strings.FleetSources_CountVessels.Format(status.VesselCount);
         return VesselText.Join(Strings.FleetSources_State_Synced, fleetsText, vesselsText);
     }
 }

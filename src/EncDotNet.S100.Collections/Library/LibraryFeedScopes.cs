@@ -42,8 +42,7 @@ public sealed class S100FeedScope : LibraryCatalogueScope
         [
             new(LibraryText.Get("Library_FeedProducts"),
                 [.. S100FeedIndexer.Products(feed).Select(f => new LibraryChoice(f.Value, f.Value,
-                    string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_FeedFacetDetailFormat"),
-                        f.CellCount, LibraryTextFormat.Bytes(f.TotalBytes))))]),
+                    LibraryText.Plural("Library_FeedFacetDetail").Format(f.CellCount, LibraryTextFormat.Bytes(f.TotalBytes))))]),
         ];
         CatalogueDate = DateOnly.FromDateTime(feed.GeneratedAt.UtcDateTime);
         _feed = feed;
@@ -58,9 +57,7 @@ public sealed class S100FeedScope : LibraryCatalogueScope
                 return string.Empty;
             var filter = CurrentFilter;
             var selected = _feed.Items.Where(filter.Matches).ToArray();
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                LibraryText.Get(filter.IsUnscoped ? "Library_FeedSelectionAllFormat" : "Library_FeedSelectionFormat"),
+            return LibraryText.Plural(filter.IsUnscoped ? "Library_FeedSelectionAll" : "Library_FeedSelection").Format(
                 selected.Length,
                 LibraryTextFormat.Bytes(selected.Sum(i => (i.Location as RemoteItemLocation)?.SizeBytes ?? 0)));
         }
@@ -146,15 +143,15 @@ public sealed class CommunityListScope : LibraryCatalogueScope
                 return string.Empty;
             var selected = SelectedCount;
             return selected == 0
-                ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_CommunitySelectionAllFormat"), Charts.Count)
-                : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Library_CommunitySelectionFormat"), selected);
+                ? LibraryText.Plural("Library_CommunitySelectionAll").Format(Charts.Count)
+                : LibraryText.Plural("Library_CommunitySelection").Format(selected);
         }
     }
 
     /// <inheritdoc />
     public override string EverythingSummary => _catalog is null
         ? string.Empty
-        : string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Wizard_EverythingDownloadsFormat"), Charts.Count);
+        : LibraryText.Plural("Wizard_EverythingDownloads").Format(Charts.Count);
 
     /// <inheritdoc />
     public override LibraryChoice? SingleEntry => _catalog is not null && Charts is [var chart] ? chart : null;
