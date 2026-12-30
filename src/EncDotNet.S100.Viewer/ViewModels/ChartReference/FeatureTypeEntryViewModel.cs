@@ -379,7 +379,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     // an acronym keeps its capitals.
     private static string LowerFirst(string text) =>
         text.Length > 1 && char.IsUpper(text[0]) && !char.IsUpper(text[1])
-            ? char.ToLower(text[0], CultureInfo.CurrentCulture) + text[1..]
+            ? char.ToLowerInvariant(text[0]) + text[1..]
             : text;
 
     private List<TermText> CasesOf(IEnumerable<SymbolUse> uses, bool geometry) => CasesOf(uses, Index, geometry, DrawnWithCases);
@@ -427,7 +427,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
         string.Format(CultureInfo.CurrentCulture, Strings.Reference_HeadingCount, heading, count);
 
     private static string Capitalise(string text) =>
-        text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     // The symbol style a Drawn with item is drawn in.
     private enum SymbolStyle

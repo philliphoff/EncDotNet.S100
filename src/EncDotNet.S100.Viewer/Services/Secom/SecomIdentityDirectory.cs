@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels.Keys;
@@ -131,7 +132,7 @@ internal sealed class SecomIdentityDirectory
         if (InstanceText(entry.Mrn) is { } instance)
             parts.Add(instance);
         if (EndsInDays(entry) is { } days)
-            parts.Add(CertificateText.EndsIn(days).ToLower(CultureInfo.CurrentCulture));
+            parts.Add(DisplayCase.LowerFirst(CertificateText.EndsIn(days)));
         return string.Join(" · ", parts);
     }
 

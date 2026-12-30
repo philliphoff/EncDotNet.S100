@@ -320,7 +320,7 @@ internal sealed class LibraryItemViewModel : ViewModelBase
 
     /// <summary>For the AML section header: "ADDITIONAL MILITARY LAYERS · 19".</summary>
     public string? SectionHeader => IsAmlSection
-        ? string.Format(CultureInfo.CurrentCulture, "{0} · {1:N0}", Item.Name.ToUpper(CultureInfo.CurrentCulture), GroupCount)
+        ? string.Format(CultureInfo.CurrentCulture, "{0} · {1:N0}", DisplayCase.ToUpper(Item.Name), GroupCount)
         : null;
 
     private AmlDatasetInfo? _aml;

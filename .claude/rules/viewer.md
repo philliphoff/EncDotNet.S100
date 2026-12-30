@@ -47,6 +47,10 @@ When modifying viewer code:
   (`UiLanguages.UseFor`), and a change needs a restart. For the operating
   system's language, such as for chart text, use `UiLanguages.SystemCulture`,
   not `CultureInfo.CurrentUICulture`.
+- Change the capitals of localized text with `DisplayCase`, not
+  `ToUpper(CultureInfo.CurrentCulture)`: that is the language of the user's
+  numbers, and turns a Turkish "i" into the wrong letter. Use the invariant
+  methods for text that is always English, such as catalogue names.
 - `LocalizationGuardTests` fails on literal text in XAML and on literals
   assigned to text properties in code. Codes that are the same in every
   language ("JSON") go in its short list, with the reason.

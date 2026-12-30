@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
@@ -415,7 +416,7 @@ internal static class CatalogueText
     {
         var origin = Lower(source.Origin);
         if (capitalise && origin.Length > 0)
-            origin = char.ToUpper(origin[0], CultureInfo.CurrentCulture) + origin[1..];
+            origin = DisplayCase.UpperFirst(origin);
         return source.Metadata?.Version is { } version ? $"{origin} {version}" : origin;
     }
 
