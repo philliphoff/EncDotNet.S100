@@ -7333,7 +7333,7 @@
     <comment>machine 8ee4cf41</comment>
   </data>
   <data name="TimelinePanel_LaneRunFormat" xml:space="preserve">
-    <value>běh modelu {0}</value>
+    <value>běh {0}</value>
     <comment>machine 26f072a0</comment>
   </data>
   <data name="TimelinePanel_LaneTooltipFormat" xml:space="preserve">
@@ -11761,7 +11761,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Limity větru a vln nastavte v části Nastavení › Zobrazení námořní mapy › Nastavení navigátora › Počasí na trase.</value>
+    <value>Limity větru a vln nastavte v části Nastavení › Zobrazení námořních map › Nastavení navigátora › Počasí na trase.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -12377,7 +12377,7 @@
     <comment>machine b77da98c</comment>
   </data>
   <data name="Legend_ScopeAllLoaded" xml:space="preserve">
-    <value>Všechny načtené</value>
+    <value>Vše</value>
     <comment>machine e7615eb4</comment>
   </data>
   <data name="Tooltip_LegendScopeInView" xml:space="preserve">
@@ -17925,7 +17925,7 @@ Kliknutím otevřete panel Vlastní loď.</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShipStatus_NoFixText" xml:space="preserve">
-    <value>Bez určené polohy</value>
+    <value>Bez polohy</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="OwnShipStatus_TooltipLiveFormat" xml:space="preserve">
@@ -22072,7 +22072,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>Jazyk vlastních textů programu SoundCharts. Texty v námořních mapách mají svůj seznam v části „Zobrazení námořní mapy“, čísla a data se řídí systémem.</value>
+    <value>Jazyk vlastních textů programu SoundCharts. Texty v námořních mapách mají svůj seznam v části „Zobrazení námořních map“, čísla a data se řídí systémem.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">

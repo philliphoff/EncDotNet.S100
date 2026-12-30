@@ -7061,7 +7061,7 @@
     <comment>machine 8ee4cf41</comment>
   </data>
   <data name="TimelinePanel_LaneRunFormat" xml:space="preserve">
-    <value>{0} model koşusu</value>
+    <value>koşu {0}</value>
     <comment>machine 26f072a0</comment>
   </data>
   <data name="TimelinePanel_LaneTooltipFormat" xml:space="preserve">
@@ -11300,7 +11300,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Rüzgâr ve dalga limitlerini şuradan belirleyin: Ayarlar › Seyir haritası görünümü › Denizci Ayarları › Rotadaki hava durumu.</value>
+    <value>Rüzgâr ve dalga limitlerini şuradan belirleyin: Ayarlar › Seyir haritası gösterimi › Denizci Ayarları › Rotada hava durumu.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -11872,7 +11872,7 @@
     <comment>machine b77da98c</comment>
   </data>
   <data name="Legend_ScopeAllLoaded" xml:space="preserve">
-    <value>Tüm yüklenenler</value>
+    <value>Tümü</value>
     <comment>machine e7615eb4</comment>
   </data>
   <data name="Tooltip_LegendScopeInView" xml:space="preserve">
@@ -17140,7 +17140,7 @@ Kendi gemimiz panelini açmak için tıklayın.</value>
     <comment>machine 35e0d036</comment>
   </data>
   <data name="OwnShip_StaleChip" xml:space="preserve">
-    <value>GÜNCELLİĞİNİ YİTİRMİŞ</value>
+    <value>GÜNCEL DEĞİL</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShip_NoFixChip" xml:space="preserve">
@@ -17268,15 +17268,15 @@ Kendi gemimiz panelini açmak için tıklayın.</value>
     <comment>machine 176c7866</comment>
   </data>
   <data name="OwnShipStatus_TagNoFix" xml:space="preserve">
-    <value>MEVKİ TESPİTİ YOK</value>
+    <value>MEVKİ YOK</value>
     <comment>machine 2a6feca5</comment>
   </data>
   <data name="OwnShipStatus_TagStale" xml:space="preserve">
-    <value>GÜNCELLİĞİNİ YİTİRMİŞ</value>
+    <value>GÜNCEL DEĞİL</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShipStatus_NoFixText" xml:space="preserve">
-    <value>Mevki tespiti yok</value>
+    <value>Mevki yok</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="OwnShipStatus_TooltipLiveFormat" xml:space="preserve">
@@ -21291,7 +21291,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>SoundCharts arayüz metinlerinin dili. Seyir haritası metinlerinin dili “Seyir haritası görünümü” altındaki ayrı listeden seçilir; sayılar ve tarihler sisteminize uyar.</value>
+    <value>SoundCharts arayüz metinlerinin dili. Seyir haritası metinlerinin dili “Seyir haritası gösterimi” altındaki ayrı listeden seçilir; sayılar ve tarihler sisteminize uyar.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">

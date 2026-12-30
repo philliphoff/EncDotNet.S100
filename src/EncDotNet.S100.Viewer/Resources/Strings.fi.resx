@@ -2573,7 +2573,7 @@
     <comment>machine 7e610af7</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied" xml:space="preserve">
-    <value>Kartan mukaiset · vedenkorkeutta ei käytetty</value>
+    <value>Kartan mukaiset · vedenkorkeus ei mukana</value>
     <comment>machine 47c73b79</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied_Short" xml:space="preserve">
@@ -7061,7 +7061,7 @@
     <comment>machine 8ee4cf41</comment>
   </data>
   <data name="TimelinePanel_LaneRunFormat" xml:space="preserve">
-    <value>ennusteajo {0}</value>
+    <value>ajo {0}</value>
     <comment>machine 26f072a0</comment>
   </data>
   <data name="TimelinePanel_LaneTooltipFormat" xml:space="preserve">
@@ -8424,7 +8424,7 @@
     <comment>machine ebf12ef4</comment>
   </data>
   <data name="Routes_LegCrossTrack" xml:space="preserve">
-    <value>Sivusuuntainen raja, paapuuri / tyyrpuuri</value>
+    <value>Sivuraja, paapuuri / tyyrpuuri</value>
     <comment>machine e461231b</comment>
   </data>
   <data name="Routes_LegNote" xml:space="preserve">
@@ -11300,7 +11300,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Aseta tuuli- ja aaltorajat kohdassa Asetukset › Merikartan näyttö › Merenkulkijan asetukset › Sää reitillä.</value>
+    <value>Aseta tuuli- ja aaltorajat kohdassa Asetukset › Merikartan esitystapa › Merenkulkijan asetukset › Sää reitillä.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -12249,7 +12249,7 @@
     <comment>machine ce937755</comment>
   </data>
   <data name="Tides_Card_NowFormat" xml:space="preserve">
-    <value>ENNALTA LASKETTU KORKEUS KLO {0}</value>
+    <value>ENNALTA LASK. KORKEUS KLO {0}</value>
     <comment>machine 6ee4adcd</comment>
   </data>
   <data name="Tides_Card_TrendRateFormat" xml:space="preserve">
@@ -12581,7 +12581,7 @@
     <comment>machine be71c562</comment>
   </data>
   <data name="Tides_Card_NowAtFormat" xml:space="preserve">
-    <value>ENNALTA LASKETTU ARVO KLO {0}</value>
+    <value>ENNALTA LASK. KLO {0}</value>
     <comment>machine 65b171d8</comment>
   </data>
   <data name="Tides_Currents_Slack" xml:space="preserve">
@@ -17268,7 +17268,7 @@ Avaa Oma alus napsauttamalla.</value>
     <comment>machine 176c7866</comment>
   </data>
   <data name="OwnShipStatus_TagNoFix" xml:space="preserve">
-    <value>EI PAIKANMÄÄRITYSTÄ</value>
+    <value>EI SIJAINTIA</value>
     <comment>machine 2a6feca5</comment>
   </data>
   <data name="OwnShipStatus_TagStale" xml:space="preserve">
@@ -17276,7 +17276,7 @@ Avaa Oma alus napsauttamalla.</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShipStatus_NoFixText" xml:space="preserve">
-    <value>Ei paikanmääritystä</value>
+    <value>Ei sijaintia</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="OwnShipStatus_TooltipLiveFormat" xml:space="preserve">
@@ -21291,7 +21291,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>SoundCharts-ohjelman omien tekstien kieli. Merikartan teksteille on oma luettelo kohdassa Merikartan näyttö, ja luvut ja päivämäärät noudattavat järjestelmän asetuksia.</value>
+    <value>SoundCharts-ohjelman omien tekstien kieli. Merikartan teksteille on oma luettelo kohdassa Merikartan esitystapa, ja luvut ja päivämäärät noudattavat järjestelmän asetuksia.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">

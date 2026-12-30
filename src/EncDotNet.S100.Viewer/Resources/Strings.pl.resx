@@ -769,7 +769,7 @@
     <comment>machine 33b93476</comment>
   </data>
   <data name="Logs_Column_Level" xml:space="preserve">
-    <value>Poziom</value>
+    <value>Poz.</value>
     <comment>machine 1709305c</comment>
   </data>
   <data name="Logs_Column_Area" xml:space="preserve">
@@ -2685,7 +2685,7 @@
     <comment>machine 7e610af7</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied" xml:space="preserve">
-    <value>Według mapy · nie uwzględniono poziomu wody</value>
+    <value>Według mapy · bez poziomu wody</value>
     <comment>machine 47c73b79</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied_Short" xml:space="preserve">
@@ -7049,7 +7049,7 @@
     <comment>machine fa665d95</comment>
   </data>
   <data name="TimelinePanel_StepSampleOf" xml:space="preserve">
-    <value>Próbka warstwy</value>
+    <value>Próbka z</value>
     <comment>machine 59f29953</comment>
   </data>
   <data name="TimelinePanel_StepBoundary" xml:space="preserve">
@@ -7333,7 +7333,7 @@
     <comment>machine 8ee4cf41</comment>
   </data>
   <data name="TimelinePanel_LaneRunFormat" xml:space="preserve">
-    <value>przebieg {0}</value>
+    <value>model {0}</value>
     <comment>machine 26f072a0</comment>
   </data>
   <data name="TimelinePanel_LaneTooltipFormat" xml:space="preserve">
@@ -8733,7 +8733,7 @@
     <comment>machine ebf12ef4</comment>
   </data>
   <data name="Routes_LegCrossTrack" xml:space="preserve">
-    <value>Poprzecznie do trasy: lewa / prawa burta</value>
+    <value>Poprzecznie: lewa / prawa burta</value>
     <comment>machine e461231b</comment>
   </data>
   <data name="Routes_LegNote" xml:space="preserve">
@@ -11761,7 +11761,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Limity wiatru i fal ustawia się w: Ustawienia › Wyświetlanie mapy morskiej › Ustawienia nawigatora › Pogoda na trasie.</value>
+    <value>Limity wiatru i fal ustawia się w: Ustawienia › Wyświetlanie map morskich › Ustawienia nawigatora › Pogoda na trasie.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -12377,7 +12377,7 @@
     <comment>machine b77da98c</comment>
   </data>
   <data name="Legend_ScopeAllLoaded" xml:space="preserve">
-    <value>Wszystkie wczytane</value>
+    <value>Wszystko</value>
     <comment>machine e7615eb4</comment>
   </data>
   <data name="Tooltip_LegendScopeInView" xml:space="preserve">
@@ -17925,7 +17925,7 @@ Kliknij, aby otworzyć panel „Statek własny”.</value>
     <comment>machine 4db5905d</comment>
   </data>
   <data name="OwnShipStatus_NoFixText" xml:space="preserve">
-    <value>Brak pozycji obserwowanej</value>
+    <value>Brak pozycji</value>
     <comment>machine 46e5efc8</comment>
   </data>
   <data name="OwnShipStatus_TooltipLiveFormat" xml:space="preserve">
@@ -22072,7 +22072,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>Język tekstów samego programu SoundCharts. Język tekstów na mapie morskiej ma osobną listę na stronie „Wyświetlanie mapy morskiej”, a liczby i daty są zgodne z ustawieniami systemu.</value>
+    <value>Język tekstów samego programu SoundCharts. Język tekstów na mapie morskiej ma osobną listę na stronie „Wyświetlanie map morskich”, a liczby i daty są zgodne z ustawieniami systemu.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">

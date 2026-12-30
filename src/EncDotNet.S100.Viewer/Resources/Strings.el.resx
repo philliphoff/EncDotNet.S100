@@ -733,7 +733,7 @@
     <comment>machine 33b93476</comment>
   </data>
   <data name="Logs_Column_Level" xml:space="preserve">
-    <value>Επίπεδο</value>
+    <value>Επίπ.</value>
     <comment>machine 1709305c</comment>
   </data>
   <data name="Logs_Column_Area" xml:space="preserve">
@@ -2573,7 +2573,7 @@
     <comment>machine 7e610af7</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied" xml:space="preserve">
-    <value>Κατά τον χάρτη · η στάθμη νερού δεν εφαρμόζεται</value>
+    <value>Κατά τον χάρτη · χωρίς τη στάθμη νερού</value>
     <comment>machine 47c73b79</comment>
   </data>
   <data name="Status_DepthBasis_ChartedNotApplied_Short" xml:space="preserve">
@@ -4049,7 +4049,7 @@
     <comment>machine 0e9cc780</comment>
   </data>
   <data name="Settings_CloseApproach_Stationary" xml:space="preserve">
-    <value>Συμπερίληψη αγκυροβολημένων, προσδεμένων ή σταματημένων πλοίων</value>
+    <value>Και αγκυροβολημένα, προσδεμένα ή σταματημένα πλοία</value>
     <comment>machine 4a0da89f</comment>
   </data>
   <data name="Settings_CloseApproach_StationaryName" xml:space="preserve">
@@ -4097,7 +4097,7 @@
     <comment>machine 7b80f12b</comment>
   </data>
   <data name="Vessels_Empty_DisabledDescription" xml:space="preserve">
-    <value>Προσθέστε στόχους AIS με την επιλογή «Προσθήκη ροής δεδομένων σε πραγματικό χρόνο» στον πίνακα «Σύνολα δεδομένων», για να εμφανίζονται τα κοντινά πλοία.</value>
+    <value>Προσθέστε στόχους AIS με την επιλογή «Προσθήκη ροής δεδομένων» στον πίνακα «Σύνολα δεδομένων», για να εμφανίζονται τα κοντινά πλοία.</value>
     <comment>machine c737da3f</comment>
   </data>
   <data name="Vessels_Empty_NoDataTitle" xml:space="preserve">
@@ -4953,7 +4953,7 @@
     <comment>machine 641d1ef6</comment>
   </data>
   <data name="OwnShipMap_Open" xml:space="preserve">
-    <value>Άνοιγμα ημέτερου πλοίου</value>
+    <value>Άνοιγμα πίνακα</value>
     <comment>machine d5261b17</comment>
   </data>
   <data name="OwnShipMap_Hide" xml:space="preserve">
@@ -6345,7 +6345,7 @@
     <comment>machine 7f5fc320</comment>
   </data>
   <data name="Library_Reachability_CertificateRefused" xml:space="preserve">
-    <value>Το πιστοποιητικό απορρίφθηκε</value>
+    <value>Απόρριψη πιστοποιητικού</value>
     <comment>machine 9a8a13f9</comment>
   </data>
   <data name="Library_Reachability_OpenWithCertificateExplanationFormat" xml:space="preserve">
@@ -6693,7 +6693,7 @@
     <comment>machine b136cf22</comment>
   </data>
   <data name="TimelinePanel_GoLive" xml:space="preserve">
-    <value>Μετάβαση σε πραγματικό χρόνο</value>
+    <value>Μετάβαση στο τώρα</value>
     <comment>machine a9f69016</comment>
   </data>
   <data name="TimelinePanel_OffsetNow" xml:space="preserve">
@@ -6789,7 +6789,7 @@
     <comment>machine fa665d95</comment>
   </data>
   <data name="TimelinePanel_StepSampleOf" xml:space="preserve">
-    <value>Δείγμα επιπέδου</value>
+    <value>Δείγμα από</value>
     <comment>machine 59f29953</comment>
   </data>
   <data name="TimelinePanel_StepBoundary" xml:space="preserve">
@@ -6825,7 +6825,7 @@
     <comment>machine be53c444</comment>
   </data>
   <data name="TimelinePanel_PresetThisRun" xml:space="preserve">
-    <value>Αυτή η εκτέλεση μοντέλου</value>
+    <value>Αυτή η εκτέλεση</value>
     <comment>machine 0dbde8fd</comment>
   </data>
   <data name="TimelinePanel_PresetAllLoaded" xml:space="preserve">
@@ -6837,7 +6837,7 @@
     <comment>machine 494ca78f</comment>
   </data>
   <data name="TimeHud_Live" xml:space="preserve">
-    <value>Σε πραγματικό χρόνο</value>
+    <value>Σε πραγμ. χρόνο</value>
     <comment>machine b64ac05f</comment>
   </data>
   <data name="Tooltip_TimeHudLive" xml:space="preserve">
@@ -7025,7 +7025,7 @@
     <comment>machine b5e7ec28</comment>
   </data>
   <data name="Tooltip_TimelineActivePane" xml:space="preserve">
-    <value>Το ενεργό τμήμα παραθύρου: ο ρυθμιστής, τα βήματα και η «Μετάβαση σε πραγματικό χρόνο» ορίζουν την ώρα του</value>
+    <value>Το ενεργό τμήμα παραθύρου: ο ρυθμιστής, τα βήματα και η «Μετάβαση στο τώρα» ορίζουν την ώρα του</value>
     <comment>machine 1a76224d</comment>
   </data>
   <data name="Timeline_LaneDrawnInFormat" xml:space="preserve">
@@ -7061,7 +7061,7 @@
     <comment>machine 8ee4cf41</comment>
   </data>
   <data name="TimelinePanel_LaneRunFormat" xml:space="preserve">
-    <value>εκτέλεση μοντέλου {0}</value>
+    <value>εκτέλ. {0}</value>
     <comment>machine 26f072a0</comment>
   </data>
   <data name="TimelinePanel_LaneTooltipFormat" xml:space="preserve">
@@ -8424,7 +8424,7 @@
     <comment>machine ebf12ef4</comment>
   </data>
   <data name="Routes_LegCrossTrack" xml:space="preserve">
-    <value>Εγκάρσια στη διαδρομή αριστερά / δεξιά</value>
+    <value>Εγκάρσια: αριστερά / δεξιά</value>
     <comment>machine e461231b</comment>
   </data>
   <data name="Routes_LegNote" xml:space="preserve">
@@ -10304,15 +10304,15 @@
     <comment>machine 41f20a5c</comment>
   </data>
   <data name="RouteTraffic_Title" xml:space="preserve">
-    <value>ΚΙΝΗΣΗ ΣΤΗ ΣΥΝΕΧΕΙΑ ΤΗΣ ΔΙΑΔΡΟΜΗΣ</value>
+    <value>ΚΙΝΗΣΗ ΣΤΗ ΣΥΝΕΧΕΙΑ</value>
     <comment>machine 67a9e2c1</comment>
   </data>
   <data name="RouteTraffic_Live" xml:space="preserve">
-    <value>Σε πραγματικό χρόνο</value>
+    <value>Σε πραγμ. χρόνο</value>
     <comment>machine b64ac05f</comment>
   </data>
   <data name="RouteTraffic_Horizon" xml:space="preserve">
-    <value>επόμενα 30 min</value>
+    <value>επόμ. 30 min</value>
     <comment>machine 662df534</comment>
   </data>
   <data name="RouteTraffic_NotUnderWay" xml:space="preserve">
@@ -11300,7 +11300,7 @@
     <comment>machine 81f206ce</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherNoLimits" xml:space="preserve">
-    <value>Ορίστε όρια ανέμου και κυμάτων στις Ρυθμίσεις › Εμφάνιση ναυτικού χάρτη › Ρυθμίσεις ναυτιλλομένου › Καιρός σε διαδρομή.</value>
+    <value>Ορίστε όρια ανέμου και κυμάτων στις Ρυθμίσεις › Απεικόνιση ναυτικών χαρτών › Ρυθμίσεις ναυτιλλομένου › Καιρός σε διαδρομή.</value>
     <comment>machine be8d9206</comment>
   </data>
   <data name="Tooltip_CheckSummaryWeatherFormat" xml:space="preserve">
@@ -11872,7 +11872,7 @@
     <comment>machine b77da98c</comment>
   </data>
   <data name="Legend_ScopeAllLoaded" xml:space="preserve">
-    <value>Όλα τα φορτωμένα</value>
+    <value>Όλα</value>
     <comment>machine e7615eb4</comment>
   </data>
   <data name="Tooltip_LegendScopeInView" xml:space="preserve">
@@ -12729,7 +12729,7 @@
     <comment>machine ca0da2bd</comment>
   </data>
   <data name="Button_AddLiveFeed" xml:space="preserve">
-    <value>Προσθήκη ροής δεδομένων σε πραγματικό χρόνο</value>
+    <value>Προσθήκη ροής δεδομένων</value>
     <comment>machine 598e30bf</comment>
   </data>
   <data name="SourceStatus_LiveJustNow" xml:space="preserve">
@@ -12857,7 +12857,7 @@
     <comment>machine 6a813231</comment>
   </data>
   <data name="AisInputs_Add" xml:space="preserve">
-    <value>Προσθήκη εισόδου δεδομένων</value>
+    <value>Προσθήκη εισόδου</value>
     <comment>machine fa516e16</comment>
   </data>
   <data name="AisInputs_AddTooltip" xml:space="preserve">
@@ -21291,7 +21291,7 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>machine a4fe6526</comment>
   </data>
   <data name="Settings_Language_Help" xml:space="preserve">
-    <value>Η γλώσσα των κειμένων του ίδιου του SoundCharts. Τα κείμενα του ναυτικού χάρτη έχουν δική τους λίστα στη σελίδα «Εμφάνιση ναυτικού χάρτη», ενώ οι αριθμοί και οι ημερομηνίες ακολουθούν το σύστημά σας.</value>
+    <value>Η γλώσσα των κειμένων του ίδιου του SoundCharts. Τα κείμενα του ναυτικού χάρτη έχουν δική τους λίστα στη σελίδα «Απεικόνιση ναυτικών χαρτών», ενώ οι αριθμοί και οι ημερομηνίες ακολουθούν το σύστημά σας.</value>
     <comment>machine 0523f985</comment>
   </data>
   <data name="Settings_Language_SystemFormat" xml:space="preserve">
