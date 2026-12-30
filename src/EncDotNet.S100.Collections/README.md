@@ -448,6 +448,9 @@ SoundCharts Library panel is built on it, and a headless host such as the
 - `LibraryText` looks up the shared text in a UI culture. `PseudoLanguage` is a
   made-up culture (`qps-ploc`) that shows which text isn't localizable or
   doesn't fit; it is made from the English text on lookup.
+- `DisplayCase` changes capitals by the rules of the UI language, not
+  `CurrentCulture`, which is how the user writes numbers and can be another
+  language.
 - `PluralText` is text about a number of things. Its resource entries are named
   for the CLDR plural categories (`Foo_one`, `Foo_other`, and `_few`, `_many`,
   `_zero` or `_two` where a language needs them), and `{0}` is the number.

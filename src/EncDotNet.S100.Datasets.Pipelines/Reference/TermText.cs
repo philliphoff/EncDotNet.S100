@@ -182,7 +182,7 @@ public sealed partial class TermText : IEquatable<TermText>
         var t = first.Text;
         if (t.Length < 2 || !char.IsUpper(t[0]) || char.IsUpper(t[1]))
             return this;
-        return Of([first with { Text = char.ToLower(t[0], CultureInfo.CurrentCulture) + t[1..] }, .. Runs.Skip(1)]);
+        return Of([first with { Text = char.ToLowerInvariant(t[0]) + t[1..] }, .. Runs.Skip(1)]);
     }
 
     /// <inheritdoc />

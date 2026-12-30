@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.ExchangeSets;
 using EncDotNet.S100.Viewer.Resources;
@@ -333,7 +334,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
         }
         else if (days <= EndingSoonDays)
         {
-            StatusText = string.Format(CultureInfo.CurrentCulture, Strings.Keys_StatusLine_EndsFormat, name, CertificateText.EndsIn(days).ToLower(CultureInfo.CurrentCulture));
+            StatusText = string.Format(CultureInfo.CurrentCulture, Strings.Keys_StatusLine_EndsFormat, name, DisplayCase.LowerFirst(CertificateText.EndsIn(days)));
         }
     }
 
