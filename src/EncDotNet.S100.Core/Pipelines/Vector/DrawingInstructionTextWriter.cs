@@ -218,6 +218,8 @@ public static class DrawingInstructionTextWriter
         Field(sb, "halo", t.HaloColor);
         if (t.HaloWidth != 0)
             Field(sb, "haloWidth", t.HaloWidth);
+        if (t.KnockoutLine)
+            Field(sb, "knockoutLine", "true");
     }
 
     private static void Field(StringBuilder sb, string key, string? value)

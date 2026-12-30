@@ -40,14 +40,14 @@ Line "100" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordi
 Line "101" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.231566,62.127575;-32.231566,62.127575;-32.2314833,62.1276215;-32.2271985,62.1279511;-32.2225841,62.1276215;-32.2215953,62.1248199;-32.2250561,62.1231719;-32.2250561,62.1231719"
 Line "101" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.2250561,62.1231719;-32.2250561,62.1231719;-32.2311537,62.1228423;-32.2315366,62.1229699;-32.2315366,62.1229699"
 Line "101" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.2315366,62.1229699;-32.2315366,62.1229699;-32.2346145,62.1239959;-32.2341201,62.1261383;-32.231566,62.127575;-32.231566,62.127575"
-Text "94" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "95" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "96" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "97" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "98" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "99" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "100" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
-Text "101" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "94" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "95" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "96" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "97" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "98" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "99" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "100" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
+Text "101" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5 knockoutLine="true"
 Point "79" vg=27230 priority=18 symbol="RADRFL03"
 Point "82" vg=27080 priority=18 symbol="RETRFL01"
 Point "83" vg=27080 priority=18 symbol="FOGSIG01"
