@@ -116,6 +116,8 @@
       href: coding-style.md
     - name: Documentation style
       href: docs-style.md
+    - name: Translations
+      href: translations.md
     - name: Test scenario generator
       href: scenario-generator.md
     - name: Design notes

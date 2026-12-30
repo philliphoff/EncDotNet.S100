@@ -247,6 +247,11 @@ offline basemap (Natural Earth land; OpenStreetMap optional). Headline features:
   [Open Waters](https://openwaters.io/ais/), [aisstream.io](https://aisstream.io),
   remote endpoints and add-ins,
   rendered with a per-class palette using the same hull/arrowhead vocabulary.
+- **UI in several languages**, including Chinese, French, German, Japanese
+  and Spanish; see
+  [the full list](src/EncDotNet.S100.Viewer/README.md#ui-language). The
+  translations are made by machine; to correct one, see
+  [Translations](docs/translations.md).
 - **Optional MCP server** (off by default) exposing the loaded
   datasets to AI agents.
 - **NATO Additional Military Layers** (AML) cells, drawn with
