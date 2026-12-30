@@ -393,6 +393,7 @@ internal sealed partial class Translator
         // "Zones : {0}" mustn't wrap before the colon.
         "fr" => FrenchSpaces().Replace(StraightApostrophes().Replace(translation, "’"), "\u00A0"),
         "it" => StraightApostrophes().Replace(translation, "’"),
+        "tr" => SuffixApostrophes().Replace(translation, "’"),
         _ => translation,
     };
 
@@ -403,6 +404,10 @@ internal sealed partial class Translator
     // Those of "l'eau" and "l'{0}", but not quotes in a placeholder's format.
     [GeneratedRegex(@"(?<=\p{L})'(?=[\p{L}\p{N}{«])(?![^{}]*\})")]
     private static partial Regex StraightApostrophes();
+
+    // Those before a suffix, as in "AIS'in" and "S-104'ün", but not the minutes of "42'N".
+    [GeneratedRegex(@"(?<=[\p{L}\p{N}])'(?=\p{Ll})(?![^{}]*\})")]
+    private static partial Regex SuffixApostrophes();
 
     // Only spaces that are there: "12:30" and "https:" have none.
     [GeneratedRegex(@"[ \u202F](?=[:;!?»])(?![^{}]*\})|(?<=«)[ \u202F]")]
