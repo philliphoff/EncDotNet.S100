@@ -15,6 +15,7 @@ using EncDotNet.S100.Mcp.Library;
 using EncDotNet.S100.Mcp.MutableTools;
 using EncDotNet.S100.Mcp.Tides;
 using EncDotNet.S100.Mcp.Tools.Library;
+using EncDotNet.S100.Mcp.Watch;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -175,7 +176,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         public bool AllowChanges { get; init; }
 
         [CommandOption("--toolsets <NAMES>")]
-        [Description("Serve only these toolsets, comma-separated, so a client's context holds only the tools its task needs: query, datasets, presentation, routes, tides, library, fleet (passage, warnings, display, map, ui and diagnostics are SoundCharts' own), or a profile: route-planning, visual-check. Default: all.")]
+        [Description("Serve only these toolsets, comma-separated, so a client's context holds only the tools its task needs: query, datasets, presentation, routes, tides, library, watch, fleet (passage, warnings, display, map, ui and diagnostics are SoundCharts' own), or a profile: route-planning, visual-check. Default: all.")]
         public string? Toolsets { get; init; }
 
         /// <summary>The toolsets <see cref="Toolsets"/> selects; <c>null</c> for all. Valid after <see cref="Validate"/>.</summary>
@@ -462,6 +463,11 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             }
 
             additionalTools.AddRange(FleetMcpTools.Create(fleet, allowChanges));
+
+            // Chart-driven compliance tools (#2221): zones come from the loaded dataset catalog
+            // even with zero AIS feeds; violations evaluate live fleet/AIS traffic when active.
+            var compliance = new HeadlessComplianceHost(catalog, fleet, time: TimeProvider.System);
+            additionalTools.AddRange(WatchMcpTools.Create(watch: null, tagging: null, compliance: compliance));
 
             if (settings.IsHttp)
                 return await ServeHttpAsync(settings, catalog, additionalTools, routeCheckSources, output, loggers, cancellationToken).ConfigureAwait(false);

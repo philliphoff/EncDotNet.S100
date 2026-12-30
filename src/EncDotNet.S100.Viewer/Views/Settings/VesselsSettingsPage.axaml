@@ -190,8 +190,8 @@
             <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left"
                         IsEnabled="{Binding CloseApproachAlertsEnabled}">
                 <Border Classes="segmentTrack">
-                    <Grid ColumnDefinitions="*,*,*,*">
-                        <RadioButton Grid.Column="0" Classes="segment" GroupName="CloseApproachPreset"
+                    <views:SegmentPanel>
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
                                      IsChecked="{Binding IsHarbourPreset, Mode=TwoWay}"
@@ -199,7 +199,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
                                      AutomationProperties.HelpText="{Binding HarbourTooltip}"
                                      ToolTip.Tip="{Binding HarbourTooltip}" />
-                        <RadioButton Grid.Column="1" Classes="segment" GroupName="CloseApproachPreset"
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
                                      IsChecked="{Binding IsStandardPreset, Mode=TwoWay}"
@@ -207,7 +207,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
                                      AutomationProperties.HelpText="{Binding StandardTooltip}"
                                      ToolTip.Tip="{Binding StandardTooltip}" />
-                        <RadioButton Grid.Column="2" Classes="segment" GroupName="CloseApproachPreset"
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
                                      IsChecked="{Binding IsCoastalPreset, Mode=TwoWay}"
@@ -215,7 +215,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
                                      AutomationProperties.HelpText="{Binding CoastalTooltip}"
                                      ToolTip.Tip="{Binding CoastalTooltip}" />
-                        <RadioButton Grid.Column="3" Classes="segment" GroupName="CloseApproachPreset"
+                        <RadioButton Classes="segment" GroupName="CloseApproachPreset"
                                      HorizontalAlignment="Stretch"
                                      Content="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
                                      IsChecked="{Binding IsCustomPreset, Mode=TwoWay}"
@@ -223,7 +223,7 @@
                                      AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
                                      AutomationProperties.HelpText="{Binding CustomTooltip}"
                                      ToolTip.Tip="{Binding CustomTooltip}" />
-                    </Grid>
+                    </views:SegmentPanel>
                 </Border>
                 <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
                     <TextBlock Text="{x:Static loc:Strings.Settings_CloseApproach_Distance}" VerticalAlignment="Center" />
@@ -415,6 +415,137 @@
                     </Grid>
                     <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Tags_ShiftChange_Help}" />
                 </StackPanel>
+            </StackPanel>
+
+            <!-- Chart-driven compliance monitoring (#2220). -->
+            <Separator Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_Compliance_Section}"
+                           VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" Classes="setting"
+                              IsChecked="{Binding ComplianceEnabled}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_Help}"
+                              AutomationProperties.AutomationId="Settings.Compliance.Enabled"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_Section}" />
+            </Grid>
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_Compliance_Help}" />
+            <StackPanel Spacing="8" MaxWidth="480" HorizontalAlignment="Left"
+                        IsEnabled="{Binding ComplianceEnabled}">
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_TssWrongWay}"
+                          IsChecked="{Binding ComplianceTssWrongWay}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_TssWrongWay_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.TssWrongWay"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_TssWrongWay}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_TssWrongWay_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_TssObliqueCrossing}"
+                          IsChecked="{Binding ComplianceTssObliqueCrossing}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_TssObliqueCrossing_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.TssObliqueCrossing"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_TssObliqueCrossing}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_TssObliqueCrossing_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_SeparationZone}"
+                          IsChecked="{Binding ComplianceSeparationZone}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_SeparationZone_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.SeparationZone"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_SeparationZone}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_SeparationZone_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_SpeedLimit}"
+                          IsChecked="{Binding ComplianceSpeedLimit}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_SpeedLimit_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.SpeedLimit"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_SpeedLimit}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_SpeedLimit_Help}" />
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
+                      IsEnabled="{Binding ComplianceSpeedLimit}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Compliance_SpeedMargin}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding ComplianceSpeedMarginKnots}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinComplianceSpeedMargin}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxComplianceSpeedMargin}"
+                                   Increment="0.5"
+                                   FormatString="0.0"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.Compliance.SpeedMargin"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_SpeedMargin}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_SpeedMargin_Help}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Compliance_KnotsUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_UseDefaultMpaSpeed}"
+                          IsChecked="{Binding ComplianceUseDefaultMpaSpeed}"
+                          Margin="28,0,0,0"
+                          IsEnabled="{Binding ComplianceSpeedLimit}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_UseDefaultMpaSpeed_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.UseDefaultMpaSpeed"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_UseDefaultMpaSpeed}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_UseDefaultMpaSpeed_Help}" />
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="56,0,0,0"
+                      IsVisible="{Binding ComplianceUseDefaultMpaSpeed}"
+                      IsEnabled="{Binding ComplianceSpeedLimit}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Compliance_DefaultMpaSpeed}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding ComplianceDefaultMpaSpeedKnots}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinComplianceMpaSpeed}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxComplianceMpaSpeed}"
+                                   Increment="0.5"
+                                   FormatString="0.0"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.Compliance.DefaultMpaSpeed"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_DefaultMpaSpeed}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_UseDefaultMpaSpeed_Help}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Compliance_KnotsUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_EntryProhibited}"
+                          IsChecked="{Binding ComplianceEntryProhibited}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_EntryProhibited_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.EntryProhibited"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_EntryProhibited}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_EntryProhibited_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_AnchoringProhibited}"
+                          IsChecked="{Binding ComplianceAnchoringProhibited}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_AnchoringProhibited_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.AnchoringProhibited"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_AnchoringProhibited}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_AnchoringProhibited_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_FishingProhibited}"
+                          IsChecked="{Binding ComplianceFishingProhibited}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_FishingProhibited_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.FishingProhibited"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_FishingProhibited}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_FishingProhibited_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_NavWarning}"
+                          IsChecked="{Binding ComplianceNavWarning}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_NavWarning_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.NavWarning"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_NavWarning}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_NavWarning_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_AlertCautionWarnings}"
+                          IsChecked="{Binding ComplianceAlertCautionWarnings}"
+                          Margin="28,0,0,0"
+                          IsEnabled="{Binding ComplianceNavWarning}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_AlertCautionWarnings_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.AlertCautionWarnings"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_AlertCautionWarnings}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_AlertCautionWarnings_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_DimensionLimit}"
+                          IsChecked="{Binding ComplianceDimensionLimit}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_DimensionLimit_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.DimensionLimit"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_DimensionLimit}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_DimensionLimit_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_EntryRestricted}"
+                          IsChecked="{Binding ComplianceEntryRestricted}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_EntryRestricted_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.EntryRestricted"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_EntryRestricted}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_EntryRestricted_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft}"
+                          IsChecked="{Binding ComplianceExemptServiceCraft}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.ExemptServiceCraft"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft_Help}" />
             </StackPanel>
 
             <Separator Margin="0,8,0,0" />

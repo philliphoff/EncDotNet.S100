@@ -72,6 +72,7 @@ which registers the options too.
 | [`EncDotNet.S100.Addins.Sdk.Position`](../EncDotNet.S100.Addins.Sdk.Position/README.md) | `position.provider.v1` |
 | [`EncDotNet.S100.Addins.Sdk.Sonar`](../EncDotNet.S100.Addins.Sdk.Sonar/README.md) | `sonar.provider.v1` |
 | [`EncDotNet.S100.Addins.Sdk.Alerts`](../EncDotNet.S100.Addins.Sdk.Alerts/README.md) | `alerts.provider.v1` |
+| [`EncDotNet.S100.Addins.Sdk.Fleet`](../EncDotNet.S100.Addins.Sdk.Fleet/README.md) | `fleet.provider.v1` |
 | [`EncDotNet.S100.Addins.Sdk.Testing`](../EncDotNet.S100.Addins.Sdk.Testing/README.md) | Tests and conformance suites for all of them |
 
 For a capability without a package, serve its gRPC service from
@@ -89,7 +90,7 @@ namespace has the parts the capability packages share.
     A capability package's `Add…Provider` calls it for the provider's options.
   - `AddCapability<TService>(id)` serves a capability's gRPC service and lists it
     in the manifest.
-  - `UseHostServices(services => services.OwnShip().Environment().View())`
+  - `UseHostServices(services => services.OwnShip().Environment().View().Fleet())`
     lists the host services the add-in reads in the manifest and
     `addin.json`, and registers `IHostContext` to read them; see
     [Host context](#host-context). `AddHostService(id)` lists one by its
@@ -154,6 +155,7 @@ builder.UseHostServices(services => services.OwnShip().Environment());
 | `OwnShip` | `host.ownship.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `OwnShipState` with the fix and the vessel |
 | `Environment` | `host.environment.v1` | `SampleDepthAsync(points, time)` or `SampleDepthAsync(latitude, longitude, time)`: a `DepthSample` per point; the first also names the datasets round the points that SoundCharts has open but couldn't read (`DatasetsNotRead`) |
 | `View` | `host.view.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `ViewState` with each map and the palette |
+| `Fleet` | `host.fleet.v1` | `GetAsync`, `WatchAsync(minimumInterval)`: `HostFleetState` with managed fleets, vessels, voyages and active fleet alerts |
 
 The calls return the protocol's messages from
 [`EncDotNet.S100.Addins.Protocol`](../EncDotNet.S100.Addins.Protocol/README.md).

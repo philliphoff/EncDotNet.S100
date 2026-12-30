@@ -26,6 +26,7 @@ internal static class WatchServiceCollectionExtensions
 
         services.AddSingleton(sp => new WatchAreaState(sp.GetRequiredService<ViewerSettings>()));
         services.AddSingleton(sp => new ChartWatchFeatures(sp.GetRequiredService<ViewerDatasetCatalog>()));
+        services.AddSingleton(sp => new ChartComplianceZones(sp.GetRequiredService<ViewerDatasetCatalog>()));
         services.AddSingleton(sp =>
         {
             var features = sp.GetRequiredService<ChartWatchFeatures>();
@@ -72,6 +73,43 @@ internal static class WatchServiceCollectionExtensions
             sp.GetOperationalTime(),
             static read => _ = Task.Run(read),
             UiThread.Post));
+        services.AddSingleton(sp => new WatchComplianceService(
+            sp.GetRequiredService<AisLayerSession>(),
+            sp.GetRequiredService<WatchAreaState>(),
+            () => sp.GetRequiredService<ChartComplianceZones>().Current,
+            sp.GetOperationalTime(),
+            static read => _ = Task.Run(read),
+            UiThread.Post,
+            sp.GetService<FleetState>(),
+            sp.GetRequiredService<WatchReportingService>().Log,
+            sp.GetRequiredService<ViewerSettingsService>()));
+        services.AddSingleton<IWatchCompliance>(sp => sp.GetRequiredService<WatchComplianceService>());
+        services.AddSingleton<SelectedComplianceViolation>();
+        services.AddSingleton(sp => new WatchComplianceDrawing(
+            sp.GetRequiredService<IWatchCompliance>(),
+            sp.GetRequiredService<ITrafficAlertService>(),
+            sp.GetRequiredService<SelectedComplianceViolation>()));
+        services.AddSingleton(sp => new WatchComplianceViewModel(
+            sp.GetRequiredService<ITrafficAlertService>(),
+            sp.GetRequiredService<IWatchCompliance>(),
+            sp.GetRequiredService<SelectedComplianceViolation>(),
+            new WatchComplianceServices
+            {
+                Areas = sp.GetRequiredService<WatchAreaState>(),
+                Vessels = sp.GetRequiredService<WatchVessels>(),
+                VesselSelection = sp.GetRequiredService<SelectedVessel>(),
+                TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
+                Time = sp.GetOperationalTime(),
+                CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
+                    ?.CenterOn(position.Latitude, position.Longitude),
+                ZoomToBounds = bounds =>
+                {
+                    var (west, south) = SphericalMercator.FromLonLat(bounds.WestLongitude, bounds.SouthLatitude);
+                    var (east, north) = SphericalMercator.FromLonLat(bounds.EastLongitude, bounds.NorthLatitude);
+                    sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
+                        ?.ZoomToExtent(new MRect(west, south, east, north).Grow((east - west) * 0.1, (north - south) * 0.1));
+                },
+            }));
         services.AddSingleton(sp => new WatchAnchorDrawing(
             sp.GetRequiredService<WatchAnchorService>(),
             sp.GetRequiredService<WatchAreaState>(),
@@ -130,6 +168,7 @@ internal static class WatchServiceCollectionExtensions
                         ? Task.FromResult<string?>(path)
                         : sp.GetRequiredService<IFileDialogService>().SaveTrafficLogAsync(MainTopLevel(), name),
                 Notifications = sp.GetService<INotificationService>(),
+                Post = UiThread.Post,
             }));
 
         services.AddSingleton(sp => new WatchPanelViewModel(
@@ -151,7 +190,8 @@ internal static class WatchServiceCollectionExtensions
                         ?.ZoomToExtent(new MRect(west, south, east, north).Grow((east - west) * 0.1, (north - south) * 0.1));
                 },
             },
-            UiThread.Post));
+            UiThread.Post,
+            sp.GetRequiredService<WatchComplianceViewModel>()));
         return services;
     }
 

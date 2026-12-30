@@ -20,6 +20,12 @@ internal interface INotificationBuilder
     INotificationBuilder WithContent(string? message);
 
     /// <summary>
+    /// Shows the body text whole instead of its first two lines and "Show more".
+    /// For alerts: a translation can be longer than the English text.
+    /// </summary>
+    INotificationBuilder WithWholeMessage();
+
+    /// <summary>
     /// Marks the notification ephemeral, auto-dismissing after the given delay.
     /// This is the default when neither <see cref="AutoDismiss"/> nor
     /// <see cref="Persistent"/> is called (using a severity-derived delay).
@@ -47,6 +53,11 @@ internal interface INotificationBuilder
         Action invoke,
         bool isPrimary = false,
         bool dismissOnInvoke = true);
+
+    /// <summary>Adds an action button that opens a menu of choices.</summary>
+    /// <param name="label">The button caption (caller-localized).</param>
+    /// <param name="menu">The menu shown when the button is clicked.</param>
+    INotificationBuilder WithActionMenu(string label, NotificationActionMenu menu);
 
     /// <summary>Adds caller-supplied custom content rendered via data templates.</summary>
     INotificationBuilder WithCustomContent(object content);

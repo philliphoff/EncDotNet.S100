@@ -26,7 +26,9 @@ internal sealed record ListedTerm(string Term, string Meaning, string? Translati
 /// <summary>The content of <c>glossary.json</c>.</summary>
 /// <param name="Terms">The terms.</param>
 /// <param name="Keep">The text not to translate.</param>
-internal sealed record GlossaryContent(IReadOnlyList<GlossaryTerm> Terms, IReadOnlyList<KeptText> Keep);
+/// <param name="Styles">How to write each language, by its tag, where well-made programs differ.</param>
+internal sealed record GlossaryContent(
+    IReadOnlyList<GlossaryTerm> Terms, IReadOnlyList<KeptText> Keep, IReadOnlyDictionary<string, string>? Styles = null);
 
 /// <summary>Reads and writes <c>glossary.json</c> and the chosen terms of each language.</summary>
 [JsonSourceGenerationOptions(
@@ -114,6 +116,10 @@ internal sealed partial class Glossary
     /// <param name="language">The language tag.</param>
     public string? Translation(string term, string language)
         => _translations.GetValueOrDefault(language)?.GetValueOrDefault(term);
+
+    /// <summary>How to write <paramref name="language"/>, such as how to address the user, or <see langword="null"/>.</summary>
+    /// <param name="language">The language tag.</param>
+    public string? Style(string language) => Content.Styles?.GetValueOrDefault(language);
 
     /// <summary>Uses these translations of the terms in one language, instead of any it had.</summary>
     /// <param name="language">The language tag.</param>

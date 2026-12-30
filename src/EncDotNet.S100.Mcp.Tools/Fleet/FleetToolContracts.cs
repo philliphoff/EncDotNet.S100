@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Mcp.Tools.Watch;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Tracking.Voyage;
@@ -322,7 +323,8 @@ public sealed record FleetStatusDto(
 public sealed record FleetStatusResult(
     [property: Description("When it was read, UTC.")] DateTimeOffset Time,
     [property: Description("The AIS sources listened to. Empty when there are none, so no vessel can be live.")] IReadOnlyList<string> Sources,
-    [property: Description("The fleets.")] IReadOnlyList<FleetStatusDto> Fleets);
+    [property: Description("The fleets.")] IReadOnlyList<FleetStatusDto> Fleets,
+    [property: Description("Active chart-driven compliance violations for the fleet when compliance checking was requested; null otherwise.")] ComplianceViolationsResultDto? Compliance = null);
 
 /// <summary>A vessel's voyage.</summary>
 [Description("A fleet vessel's voyage. Null values aren't known.")]

@@ -89,6 +89,33 @@ public sealed class LibraryLoadServiceTests : IDisposable
         Assert.Equal(LibraryLoadState.None, loader.StateOf(items[0]));
     }
 
+    [Fact]
+    public void Multiple_load_problems_coalesce_into_one_warning_notification()
+    {
+        var notifications = Notifications.TestNotifications.Create();
+
+        LibraryLoadService.NotifyProblems(notifications, ["Cell A failed", "Cell B failed", "Cell C failed"]);
+
+        var card = Assert.Single(notifications.Active);
+        Assert.Equal(Services.Notifications.NotificationSeverity.Warning, card.Severity);
+        Assert.Equal("3 items couldn't be opened", card.Title);
+        Assert.Contains("Cell A failed", card.Message);
+        Assert.Contains("Cell B failed", card.Message);
+        Assert.Contains("Cell C failed", card.Message);
+    }
+
+    [Fact]
+    public void Single_load_problem_shows_one_warning_notification()
+    {
+        var notifications = Notifications.TestNotifications.Create();
+
+        LibraryLoadService.NotifyProblems(notifications, ["Cell A failed"]);
+
+        var card = Assert.Single(notifications.Active);
+        Assert.Equal(Services.Notifications.NotificationSeverity.Warning, card.Severity);
+        Assert.Equal("Cell A failed", card.Message);
+    }
+
     internal sealed class NoopDatasetLoader : IDatasetLoaderService
     {
         public IReadOnlyDictionary<DatasetEntry, IDatasetProcessor> Processors { get; } = new Dictionary<DatasetEntry, IDatasetProcessor>();

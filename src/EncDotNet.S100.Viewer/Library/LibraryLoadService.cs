@@ -95,13 +95,7 @@ internal sealed class LibraryLoadService : ILibraryLoader, IDisposable
     {
         var result = await _loader.LoadAsync(items, defer, sourceOf, cancellationToken).ConfigureAwait(true);
 
-        foreach (var problem in result.Problems ?? [])
-        {
-            _notifications?.Create(Strings.Toast_Warning)
-                .WithSeverity(NotificationSeverity.Warning)
-                .WithContent(problem)
-                .Show();
-        }
+        NotifyProblems(_notifications, result.Problems);
 
         if (notify && defer && _notifications is not null && result.Opened > 0)
         {
@@ -113,6 +107,27 @@ internal sealed class LibraryLoadService : ILibraryLoader, IDisposable
         }
 
         return result;
+    }
+
+    internal static void NotifyProblems(INotificationService? notifications, IReadOnlyList<string>? problems)
+    {
+        if (notifications is null || problems is not { Count: > 0 })
+            return;
+
+        if (problems.Count == 1)
+        {
+            notifications.Create(Strings.Toast_Warning)
+                .WithSeverity(NotificationSeverity.Warning)
+                .WithContent(problems[0])
+                .Show();
+        }
+        else
+        {
+            notifications.Create(Strings.Toast_LibraryLoadProblemsTitle.Format(problems.Count))
+                .WithSeverity(NotificationSeverity.Warning)
+                .WithContent(string.Join(Environment.NewLine, problems))
+                .Show();
+        }
     }
 
     public int Close(IReadOnlyList<CollectionItem> items)

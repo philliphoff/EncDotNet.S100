@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Anthropic;
 
 namespace EncDotNet.S100.Translations.Tests;
@@ -89,10 +90,22 @@ public sealed class TranslatorTests : IDisposable
     [InlineData("nb", "Laster inn …", "Laster inn …")]
     [InlineData("nb", "Laster inn {0}…", "Laster inn {0} …")]
     [InlineData("nb", "Laster inn {0} fra https://…/a.xml", "Laster inn {0} fra https://…/a.xml")]
+    [InlineData("sv", "Ansluter…", "Ansluter …")]
+    [InlineData("da", "Omdøb kort…", "Omdøb kort …")]
     [InlineData("fr", "Chargement de {0}…", "Chargement de {0}…")]
-    public async Task Dots_are_spaced_as_the_language_does(string language, string answer, string expected)
+    [InlineData("fr", "Zones : {0} ; prêt ?", "Zones\u00A0: {0}\u00A0; prêt\u00A0?")]
+    [InlineData("fr", "Ouvrir « {0}\u202F»", "Ouvrir «\u00A0{0}\u00A0»")]
+    [InlineData("fr", "à 12:30, https://a", "à 12:30, https://a")]
+    [InlineData("fr", "L'heure d'{0}", "L’heure d’{0}")]
+    [InlineData("fr", "Le {0:d' de 'MMMM ; yyyy}", "Le {0:d' de 'MMMM ; yyyy}")]
+    [InlineData("it", "Livello dell'acqua", "Livello dell’acqua")]
+    [InlineData("it", "Pronto ?", "Pronto ?")]
+    [InlineData("tr", "SoundCharts'ın S-104'ün", "SoundCharts’ın S-104’ün")]
+    [InlineData("tr", "42'N {0:d' de 'MMMM}", "42'N {0:d' de 'MMMM}")]
+    [InlineData("nl", "ETA's", "ETA's")]
+    public async Task Punctuation_is_as_the_language_has_it(string language, string answer, string expected)
     {
-        Write("Strings.resx", "", ("Loading", answer.Contains("{0}") ? "Loading {0}…" : "Loading…", null));
+        Write("Strings.resx", "", ("Loading", "Loading" + string.Concat(Regex.Matches(answer, @"\{.*?\}")), null));
 
         await Run(new FakeService(_ => answer), language);
 
@@ -138,6 +151,21 @@ public sealed class TranslatorTests : IDisposable
         Assert.True(result.Failed);
         Assert.False(File.Exists(Path.Combine(_root, "src", "Strings.nb.resx")));
         Assert.Contains("1 glossary terms have no translation", Translator.Report(result));
+    }
+
+    [Theory]
+    [InlineData("de", true)]
+    [InlineData("fr", false)]
+    public async Task Every_question_says_how_to_write_the_language(string language, bool hasStyle)
+    {
+        Write("Strings.resx", "", [.. Enumerable.Range(0, Translator.StringsPerRequest + 1).Select(i => ($"Key{i}", $"Text {i}", (string?)null))]);
+        WriteGlossary("""{ "terms": [], "keep": [], "styles": { "de": "Address the user as \"Sie\"." } }""");
+        var service = new FakeService(t => t.Key);
+
+        await Run(service, language);
+
+        Assert.Equal(2, service.Requests.Count);
+        Assert.All(service.Requests, r => Assert.Equal(hasStyle, r.Instructions.Contains("\n- Address the user as \"Sie\".")));
     }
 
     [Theory]

@@ -198,11 +198,11 @@ Slots, left to right (regular class):
 |---|---|---|
 | Status | 14 px | dot: green (Live), accent (pinned), grey pulsing (drawing), warning (not real time) |
 | Time | measured, see D6 | `CurrentTimeLabel`, mono, left-aligned |
-| Offset | 84 px, left-aligned, ellipsis, full text in tooltip | `now` (muted) · `in 23 min` · `5 h 37 ago` · `in 2 d 4 h` |
+| Offset | 84 px, or as much as "12 months ago" needs in the language; left-aligned, ellipsis, full text in tooltip | `now` (muted) · `in 23 min` · `5 h 37 ago` · `in 2 d 4 h` |
 | Separator | 9 px | — |
 | ‹ | 28 px | previous step |
 | › | 28 px | next step |
-| Live | 64 px | toggle, D5 |
+| Live | 64 px, or more when a language needs it | toggle, D5 |
 | Separator | 9 px | — |
 | Dock | 28 px | D9 |
 

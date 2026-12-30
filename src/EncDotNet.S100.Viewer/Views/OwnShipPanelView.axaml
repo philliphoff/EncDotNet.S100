@@ -94,15 +94,15 @@
                 <StackPanel Spacing="6">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_SourceHeader}" />
                     <Border Classes="segmentTrack">
-                        <Grid ColumnDefinitions="*,*,*">
-                            <RadioButton Grid.Column="0" Classes="segment" GroupName="OwnShipSource"
+                        <views:SegmentPanel>
+                            <RadioButton Classes="segment" GroupName="OwnShipSource" Padding="4,0"
                                          HorizontalAlignment="Stretch"
                                          Content="{x:Static loc:Strings.OwnShipPanel_Source_Simulated}"
                                          IsChecked="{Binding IsSourceSimulated}"
                                          AutomationProperties.AutomationId="OwnShip.Source.Simulated"
                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Simulated}"
                                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Simulated}" />
-                            <RadioButton Grid.Column="1" Classes="segment" GroupName="OwnShipSource"
+                            <RadioButton Classes="segment" GroupName="OwnShipSource" Padding="4,0"
                                          HorizontalAlignment="Stretch"
                                          Content="{x:Static loc:Strings.OwnShipPanel_Source_Ais}"
                                          IsChecked="{Binding IsSourceAis}"
@@ -111,7 +111,7 @@
                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Ais}"
                                          ToolTip.ShowOnDisabled="True"
                                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Ais}" />
-                            <RadioButton Grid.Column="2" Classes="segment" GroupName="OwnShipSource"
+                            <RadioButton Classes="segment" GroupName="OwnShipSource" Padding="4,0"
                                          HorizontalAlignment="Stretch"
                                          Content="{x:Static loc:Strings.OwnShipPanel_Source_Input}"
                                          IsChecked="{Binding IsSourcePositionInput}"
@@ -120,7 +120,7 @@
                                          AutomationProperties.HelpText="{Binding PositionInputTooltip}"
                                          ToolTip.ShowOnDisabled="True"
                                          ToolTip.Tip="{Binding PositionInputTooltip}" />
-                        </Grid>
+                        </views:SegmentPanel>
                     </Border>
                     <StackPanel Spacing="4" IsVisible="{Binding IsSourceAis}">
                         <TextBlock Text="{Binding FollowedVesselText}"
@@ -431,7 +431,7 @@
                         <ItemsControl ItemsSource="{Binding TurnPresets}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <UniformGrid Rows="1" />
+                                    <views:SegmentPanel />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>

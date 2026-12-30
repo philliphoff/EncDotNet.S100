@@ -34,6 +34,8 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
 
     public IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; set; } = [];
 
+    public IReadOnlyList<ComplianceAlert> ComplianceAlerts { get; set; } = [];
+
     public AreaWatchState AreaWatch { get; set; }
 
     public List<(TrafficAlertSubject Subject, TimeSpan Duration)> Mutes { get; } = [];
@@ -52,6 +54,7 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
     public void Acknowledge(TrafficAlertSubject subject)
     {
         AnchorAlerts = [.. AnchorAlerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)];
+        ComplianceAlerts = [.. ComplianceAlerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)];
         Set(WatchState, [.. Alerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)]);
     }
 
@@ -61,11 +64,18 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SetCompliance(params ComplianceAlert[] alerts)
+    {
+        ComplianceAlerts = alerts;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     public void AcknowledgeAll() => throw new NotSupportedException("It would acknowledge alerts the user hasn't seen.");
 
     public void Mute(TrafficAlertSubject subject, TimeSpan duration)
     {
         Mutes.Add((subject, duration));
+        ComplianceAlerts = [.. ComplianceAlerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Muted } : a)];
         Set(WatchState, [.. Alerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Muted } : a)]);
     }
 
@@ -223,6 +233,7 @@ public sealed class TrafficAlertToastTests : IDisposable
 
         Assert.Equal("Possible close approach: NORTHERN PETREL", Card.Title);
         Assert.Equal("Predicted 0.20 NM in 8 min, crossing from starboard. Own ship is simulated.", Card.Message);
+        Assert.True(Card.ShowsWholeMessage);
         Assert.Equal(["Mute…", "Show on chart", "Acknowledge"], Card.Actions.Select(a => a.Label));
 
         Click("Show on chart");

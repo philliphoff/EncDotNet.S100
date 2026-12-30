@@ -403,5 +403,6 @@ language: `AddinTestHost.StartProcessAsync` starts it as SoundCharts does.
 
 - [Add-ins](addins.md)
 - [Create an add-in](create-an-addin.md)
+- [Fleet and voyage monitoring](fleet-monitoring.md)
 - [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md)
 - [Add-in host-context services](design/addin-host-context.md)

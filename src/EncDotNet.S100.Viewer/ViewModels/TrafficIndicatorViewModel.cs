@@ -22,12 +22,15 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     private readonly Action _openWatch;
     private readonly Action _openReports;
     private readonly Action _openAnchored;
+    private readonly Action _openCompliance;
     private readonly Action _turnOnOwnShip;
     private readonly Action _turnOnAlerts;
     private Counts _ownShip;
     private Counts _watched;
     private Counts _anchored;
+    private Counts _compliance;
     private string? _anchorText;
+    private string? _complianceText;
     private int _overdue;
     private TrafficWatchState _watch;
     private AreaWatchState _areaWatch;
@@ -43,9 +46,10 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     /// <param name="openAnchored">Opens the Watch panel's Anchored tab.</param>
     /// <param name="turnOnOwnShip">Turns own ship on.</param>
     /// <param name="turnOnAlerts">Turns close approach alerts on.</param>
+    /// <param name="openCompliance">Optional: opens the Watch panel's Compliance tab; defaults to <paramref name="openWatch"/>.</param>
     public TrafficIndicatorViewModel(
         ITrafficAlertService alerts, IWatchReports reports, Action openVessels, Action openWatch, Action openReports,
-        Action openAnchored, Action turnOnOwnShip, Action turnOnAlerts)
+        Action openAnchored, Action turnOnOwnShip, Action turnOnAlerts, Action? openCompliance = null)
     {
         ArgumentNullException.ThrowIfNull(alerts);
         ArgumentNullException.ThrowIfNull(reports);
@@ -61,6 +65,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
         _openWatch = openWatch;
         _openReports = openReports;
         _openAnchored = openAnchored;
+        _openCompliance = openCompliance ?? openWatch;
         _turnOnOwnShip = turnOnOwnShip;
         _turnOnAlerts = turnOnAlerts;
         OpenVesselsCommand = new RelayCommand(openVessels);
@@ -72,10 +77,10 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     }
 
     /// <summary>Whether AIS targets are added.</summary>
-    public bool IsVisible => _watch != TrafficWatchState.NotAvailable || HasAreas;
+    public bool IsVisible => _watch != TrafficWatchState.NotAvailable || HasWatchSurface;
 
     /// <summary>Whether an alert is new.</summary>
-    public bool HasNew => _ownShip.New + _watched.New + _anchored.New > 0;
+    public bool HasNew => _ownShip.New + _watched.New + _anchored.New + _compliance.New > 0;
 
     /// <summary>Whether there are alerts and all are acknowledged or muted.</summary>
     public bool IsQuiet => Total > 0 && !HasNew;
@@ -102,7 +107,7 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     /// own ship off"; with watch areas "1 new · 2 encounters · 1 dragging · 1 report
     /// overdue", "Watch clear" or "Own ship 1 · Watch 3, 1 new".
     /// </summary>
-    public string Text => !HasAreas ? OwnShipText : IsWatchOnly ? WatchText : BothText;
+    public string Text => !HasWatchSurface ? OwnShipText : IsWatchOnly ? WatchText : BothText;
 
     /// <summary>"Traffic: 3 close approaches · 1 new".</summary>
     public string AccessibleName => TrafficAlertText.Format(Strings.Traffic_AccessibleNameFormat, Text);
@@ -125,9 +130,11 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     /// <summary>Turns on what's off.</summary>
     public ICommand FixCommand { get; }
 
-    private int Total => _ownShip.Total + _watched.Total + _anchored.Total;
+    private int Total => _ownShip.Total + _watched.Total + _anchored.Total + _compliance.Total;
 
     private bool HasAreas => _areaWatch != AreaWatchState.None;
+
+    private bool HasWatchSurface => HasAreas || _compliance.Total > 0;
 
     private bool IsAreaWatched => _areaWatch == AreaWatchState.Watching;
 
@@ -137,13 +144,17 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     private bool IsWatchOnly => _ownShip.Total == 0
         && _watch is (TrafficWatchState.NotAvailable or TrafficWatchState.AlertsOff or TrafficWatchState.OwnShipOff);
 
-    private bool OpensVessels => !HasAreas || _ownShip.New > 0 || (_ownShip.Total > 0 && _watched.Total == 0 && _anchored.Total == 0 && _overdue == 0);
+    private bool OpensVessels => !HasWatchSurface || _ownShip.New > 0
+        || (_ownShip.Total > 0 && _watched.Total == 0 && _anchored.Total == 0 && _compliance.Total == 0 && _overdue == 0);
 
-    private bool OpensAnchored => !OpensVessels && _watched.New == 0
+    private bool OpensCompliance => !OpensVessels && _watched.New == 0 && _anchored.New == 0
+        && (_compliance.New > 0 || (_compliance.Total > 0 && _watched.Total == 0 && _anchored.Total == 0 && _overdue == 0));
+
+    private bool OpensAnchored => !OpensVessels && !OpensCompliance && _watched.New == 0
         && (_anchored.New > 0 || (_anchored.Total > 0 && _watched.Total == 0 && _overdue == 0));
 
     // An alert already seen can wait; an overdue report can't.
-    private bool OpensReports => !OpensVessels && !OpensAnchored && _watched.New == 0 && _overdue > 0;
+    private bool OpensReports => !OpensVessels && !OpensCompliance && !OpensAnchored && _watched.New == 0 && _overdue > 0;
 
     private string? OverdueText => _overdue == 0 ? null : WatchReportText.Overdue(_overdue);
 
@@ -178,11 +189,12 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
                     : TrafficAlertText.Format(Strings.Traffic_NotWatchingFormat, Strings.Traffic_Reason_NoInput);
             }
 
-            var alerts = VesselText.Join(_watched.Total == 0 ? null : Encounters(_watched.Total), _anchorText);
-            if (_watched.New + _anchored.New > 0)
-                alerts = Strings.Traffic_NewFirst.Format(_watched.New + _anchored.New, alerts);
+            var alerts = VesselText.Join(_watched.Total == 0 ? null : Encounters(_watched.Total), _anchorText, _complianceText);
+            var newCount = _watched.New + _anchored.New + _compliance.New;
+            if (newCount > 0)
+                alerts = Strings.Traffic_NewFirst.Format(newCount, alerts);
             var text = VesselText.Join(alerts, OverdueText);
-            return IsAreaWatched ? text : TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text);
+            return !HasAreas || IsAreaWatched ? text : TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text);
         }
     }
 
@@ -197,11 +209,13 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
                 return Strings.Traffic_NoneWithinLimits;
             var text = isClear ? Strings.Traffic_WatchClear : VesselText.Join(
                 _ownShip.Total == 0 && (IsOwnShipMissed || _watched.Total == 0) ? null : Part(Strings.Traffic_OwnShipCountFormat, _ownShip),
-                _watched.Total == 0 && _overdue + _anchored.Total > 0 ? null : Part(Strings.Traffic_WatchCountFormat, _watched),
+                _watched.Total == 0 && _overdue + _anchored.Total + _compliance.Total > 0 ? null : Part(Strings.Traffic_WatchCountFormat, _watched),
                 _anchorText is null || _anchored.New == 0 ? _anchorText
                     : Strings.Traffic_CountWithNew.Format(_anchored.New, _anchorText),
+                _complianceText is null || _compliance.New == 0 ? _complianceText
+                    : Strings.Traffic_CountWithNew.Format(_compliance.New, _complianceText),
                 OverdueText);
-            return !IsAreaWatched ? TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text)
+            return HasAreas && !IsAreaWatched ? TrafficAlertText.Format(Strings.Traffic_WithNotWatchingFormat, text)
                 : IsOwnShipMissed ? TrafficAlertText.Format(Strings.Traffic_WithOwnShipNotWatchedFormat, text)
                 : text;
         }
@@ -227,6 +241,8 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
     {
         if (OpensVessels)
             _openVessels();
+        else if (OpensCompliance)
+            _openCompliance();
         else if (OpensAnchored)
             _openAnchored();
         else if (OpensReports)
@@ -253,20 +269,27 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
             TrafficWatchState.OwnShipOutsideArea => Strings.Tooltip_Traffic_OutsideArea,
             _ => null,
         };
-        if (!HasAreas)
+        if (!HasWatchSurface)
             return reason ?? Strings.Tooltip_Traffic;
 
         var lines = new List<string>();
-        if (!IsAreaWatched)
+        if (HasAreas && !IsAreaWatched)
             lines.Add(Strings.Tooltip_Traffic_NoInput);
         else if (IsOwnShipMissed)
             lines.Add(Strings.Tooltip_Traffic_OutsideArea);
         if (_ownShip.Total > 0)
             lines.Add(Part(Strings.Traffic_OwnShipCountFormat, _ownShip));
+        if (_complianceText is not null)
+        {
+            lines.Add(_compliance.New > 0
+                ? Strings.Traffic_CountWithNew.Format(_compliance.New, _complianceText)
+                : _complianceText);
+        }
+
         foreach (var (place, text) in ByPlace(_alerts.Alerts, _alerts.AnchorAlerts, isMine: true))
             lines.Add(TrafficAlertText.Format(Strings.Tooltip_Traffic_MySectorFormat, place, text));
 
-        if (_watched.Total == 0 && IsAreaWatched)
+        if (HasAreas && _watched.Total == 0 && IsAreaWatched)
             lines.Add(Strings.Watch_Encounters_ClearTitle);
         foreach (var (place, text) in ByPlace(_alerts.OtherSectorAlerts, _alerts.OtherSectorAnchorAlerts, isMine: false))
             lines.Add(TrafficAlertText.Format(Strings.Tooltip_Traffic_OtherSectorFormat, place, text));
@@ -304,17 +327,20 @@ internal sealed class TrafficIndicatorViewModel : ViewModelBase
 
     private void Update()
     {
-        var before = (_ownShip, _watched, _anchored, _anchorText, _overdue, _watch, _areaWatch, _tooltip);
+        var before = (_ownShip, _watched, _anchored, _compliance, _anchorText, _complianceText, _overdue, _watch, _areaWatch, _tooltip);
         _ownShip = Counts.Of(_alerts.Alerts.Where(a => a.Watch is null));
         _watched = Counts.Of(_alerts.Alerts.Where(a => a.Watch is not null));
         _anchored = new Counts(
             _alerts.AnchorAlerts.Count, _alerts.AnchorAlerts.Count(a => a.Response == TrafficAlertResponse.New));
+        _compliance = new Counts(
+            _alerts.ComplianceAlerts.Count, _alerts.ComplianceAlerts.Count(a => a.Response == TrafficAlertResponse.New));
         _anchorText = WatchAnchorText.Counts(_alerts.AnchorAlerts);
+        _complianceText = _compliance.Total == 0 ? null : WatchComplianceText.Count(_compliance.Total);
         _overdue = _reports.Current.OverdueCount;
         _watch = _alerts.WatchState;
         _areaWatch = _alerts.AreaWatch;
         _tooltip = ToTooltip();
-        if (before != (_ownShip, _watched, _anchored, _anchorText, _overdue, _watch, _areaWatch, _tooltip))
+        if (before != (_ownShip, _watched, _anchored, _compliance, _anchorText, _complianceText, _overdue, _watch, _areaWatch, _tooltip))
             OnPropertyChanged(string.Empty);
     }
 

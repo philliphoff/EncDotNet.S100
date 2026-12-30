@@ -44,13 +44,12 @@ internal sealed partial class AddToLibraryDialogViewModel
     }
 
     /// <summary>"REGIONS · 14", over the region list.</summary>
-    public string RegionsHeader => string.Format(
-        CultureInfo.CurrentCulture, Strings.Wizard_RegionsHeaderFormat, _facetGroups.Count).ToUpper(CultureInfo.CurrentCulture);
+    public string RegionsHeader => DisplayCase.ToUpper(string.Format(
+        CultureInfo.CurrentCulture, Strings.Wizard_RegionsHeaderFormat, _facetGroups.Count));
 
     /// <summary>"NORTHEAST · 9 AREAS", over the area list.</summary>
     public string AreasHeader => _selectedFacetGroup is { } region
-        ? Strings.Wizard_AreasHeader.Format(region.AllOptions.Count(), region.Title)
-            .ToUpper(CultureInfo.CurrentCulture)
+        ? DisplayCase.ToUpper(Strings.Wizard_AreasHeader.Format(region.AllOptions.Count(), region.Title))
         : string.Empty;
 
     /// <summary>Raises what follows a remote S-100 catalogue's regions, and starts sizing the region shown.</summary>

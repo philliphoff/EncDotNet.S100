@@ -1406,14 +1406,16 @@ public static partial class S100VectorTileRenderer
                     // band-scaled, so symbols must not be baked into them). Each
                     // world copy draws (and declutters) its own overlay. A cell
                     // whose base plane has not appeared yet keeps its symbols
-                    // back too, so they appear with its fills, not before them.
+                    // back too, so they appear with its fills, not before them
+                    // (but not a layer that prefers live drawing: see
+                    // UnrevealedLayers).
                     if (chart is not null)
                     {
                         DrawChartOverlay(
                             canvas, chart, offscreen ? null : prepared.Outcome.Unrevealed, viewport, copies,
                             centerX, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale, liveDenominator);
                     }
-                    else if (offscreen || prepared.Outcome.ShowsBase)
+                    else if (offscreen || prepared.Outcome.ShowsBase || scene?.PreferLiveDrawing == true)
                     {
                         foreach (var offset in copies)
                         {

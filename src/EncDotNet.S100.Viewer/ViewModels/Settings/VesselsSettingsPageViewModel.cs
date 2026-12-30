@@ -44,6 +44,7 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         if (_alerts is not null)
             _alerts.Changed += (_, _) => OnPropertyChanged(nameof(CloseApproachSummary));
         Settings.FleetAlertsChanged += (_, _) => OnFleetAlertsChanged();
+        Settings.WatchComplianceChanged += (_, _) => OnWatchComplianceChanged();
     }
 
     /// <inheritdoc />
@@ -493,5 +494,163 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         OnPropertyChanged(nameof(FleetAlertDraftDiscrepancy));
         OnPropertyChanged(nameof(FleetAlertVesselSilent));
         OnPropertyChanged(nameof(FleetAlertVoyageArrived));
+    }
+
+    /// <summary>Smallest speed limit margin the page takes, in knots.</summary>
+    public static decimal MinComplianceSpeedMargin => (decimal)ComplianceSettings.MinSpeedLimitMarginKnots;
+
+    /// <summary>Largest speed limit margin the page takes, in knots.</summary>
+    public static decimal MaxComplianceSpeedMargin => (decimal)ComplianceSettings.MaxSpeedLimitMarginKnots;
+
+    /// <summary>Smallest default MPA speed limit the page takes, in knots.</summary>
+    public static decimal MinComplianceMpaSpeed => (decimal)ComplianceSettings.MinDefaultMpaSpeedLimitKnots;
+
+    /// <summary>Largest default MPA speed limit the page takes, in knots.</summary>
+    public static decimal MaxComplianceMpaSpeed => (decimal)ComplianceSettings.MaxDefaultMpaSpeedLimitKnots;
+
+    /// <inheritdoc cref="ComplianceSettings.Enabled" />
+    public bool ComplianceEnabled
+    {
+        get => Settings.WatchCompliance.Enabled;
+        set => Settings.UpdateWatchCompliance(s => s with { Enabled = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.TssWrongWay" />
+    public bool ComplianceTssWrongWay
+    {
+        get => Settings.WatchCompliance.TssWrongWay;
+        set => Settings.UpdateWatchCompliance(s => s with { TssWrongWay = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.TssObliqueCrossing" />
+    public bool ComplianceTssObliqueCrossing
+    {
+        get => Settings.WatchCompliance.TssObliqueCrossing;
+        set => Settings.UpdateWatchCompliance(s => s with { TssObliqueCrossing = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.SeparationZoneIncursion" />
+    public bool ComplianceSeparationZone
+    {
+        get => Settings.WatchCompliance.SeparationZoneIncursion;
+        set => Settings.UpdateWatchCompliance(s => s with { SeparationZoneIncursion = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.SpeedLimit" />
+    public bool ComplianceSpeedLimit
+    {
+        get => Settings.WatchCompliance.SpeedLimit;
+        set => Settings.UpdateWatchCompliance(s => s with { SpeedLimit = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.EntryProhibited" />
+    public bool ComplianceEntryProhibited
+    {
+        get => Settings.WatchCompliance.EntryProhibited;
+        set => Settings.UpdateWatchCompliance(s => s with { EntryProhibited = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.AnchoringOrStoppingProhibited" />
+    public bool ComplianceAnchoringProhibited
+    {
+        get => Settings.WatchCompliance.AnchoringOrStoppingProhibited;
+        set => Settings.UpdateWatchCompliance(s => s with { AnchoringOrStoppingProhibited = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.FishingProhibited" />
+    public bool ComplianceFishingProhibited
+    {
+        get => Settings.WatchCompliance.FishingProhibited;
+        set => Settings.UpdateWatchCompliance(s => s with { FishingProhibited = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.NavigationalWarning" />
+    public bool ComplianceNavWarning
+    {
+        get => Settings.WatchCompliance.NavigationalWarning;
+        set => Settings.UpdateWatchCompliance(s => s with { NavigationalWarning = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.DimensionLimit" />
+    public bool ComplianceDimensionLimit
+    {
+        get => Settings.WatchCompliance.DimensionLimit;
+        set => Settings.UpdateWatchCompliance(s => s with { DimensionLimit = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.EntryRestricted" />
+    public bool ComplianceEntryRestricted
+    {
+        get => Settings.WatchCompliance.EntryRestricted;
+        set => Settings.UpdateWatchCompliance(s => s with { EntryRestricted = value });
+    }
+
+    /// <summary>Additive margin above a charted speed limit before alerting, in knots.</summary>
+    public decimal? ComplianceSpeedMarginKnots
+    {
+        get => Math.Round((decimal)Settings.WatchCompliance.SpeedLimitMarginKnots, 1);
+        set
+        {
+            if (value is { } knots)
+            {
+                var clamped = Math.Clamp((double)knots, ComplianceSettings.MinSpeedLimitMarginKnots, ComplianceSettings.MaxSpeedLimitMarginKnots);
+                Settings.UpdateWatchCompliance(s => s with { SpeedLimitMarginKnots = Math.Round(clamped, 1) });
+            }
+        }
+    }
+
+    /// <summary>Whether a fallback speed limit applies to speed-restricted MPAs without a numeric limit.</summary>
+    public bool ComplianceUseDefaultMpaSpeed
+    {
+        get => Settings.WatchCompliance.DefaultMpaSpeedLimitKnots is > 0;
+        set => Settings.UpdateWatchCompliance(s => s with { DefaultMpaSpeedLimitKnots = value ? s.DefaultMpaSpeedLimitKnots ?? 10.0 : null });
+    }
+
+    /// <summary>Fallback speed limit for speed-restricted MPAs without a numeric limit, in knots.</summary>
+    public decimal? ComplianceDefaultMpaSpeedKnots
+    {
+        get => Math.Round((decimal)(Settings.WatchCompliance.DefaultMpaSpeedLimitKnots ?? 10.0), 1);
+        set
+        {
+            if (value is { } knots)
+            {
+                var clamped = Math.Clamp((double)knots, ComplianceSettings.MinDefaultMpaSpeedLimitKnots, ComplianceSettings.MaxDefaultMpaSpeedLimitKnots);
+                Settings.UpdateWatchCompliance(s => s with { DefaultMpaSpeedLimitKnots = Math.Round(clamped, 1) });
+            }
+        }
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.AlertCautionWarnings" />
+    public bool ComplianceAlertCautionWarnings
+    {
+        get => Settings.WatchCompliance.AlertCautionWarnings;
+        set => Settings.UpdateWatchCompliance(s => s with { AlertCautionWarnings = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.ExemptServiceCraft" />
+    public bool ComplianceExemptServiceCraft
+    {
+        get => Settings.WatchCompliance.ExemptServiceCraft;
+        set => Settings.UpdateWatchCompliance(s => s with { ExemptServiceCraft = value });
+    }
+
+    private void OnWatchComplianceChanged()
+    {
+        OnPropertyChanged(nameof(ComplianceEnabled));
+        OnPropertyChanged(nameof(ComplianceTssWrongWay));
+        OnPropertyChanged(nameof(ComplianceTssObliqueCrossing));
+        OnPropertyChanged(nameof(ComplianceSeparationZone));
+        OnPropertyChanged(nameof(ComplianceSpeedLimit));
+        OnPropertyChanged(nameof(ComplianceEntryProhibited));
+        OnPropertyChanged(nameof(ComplianceAnchoringProhibited));
+        OnPropertyChanged(nameof(ComplianceFishingProhibited));
+        OnPropertyChanged(nameof(ComplianceNavWarning));
+        OnPropertyChanged(nameof(ComplianceDimensionLimit));
+        OnPropertyChanged(nameof(ComplianceEntryRestricted));
+        OnPropertyChanged(nameof(ComplianceSpeedMarginKnots));
+        OnPropertyChanged(nameof(ComplianceUseDefaultMpaSpeed));
+        OnPropertyChanged(nameof(ComplianceDefaultMpaSpeedKnots));
+        OnPropertyChanged(nameof(ComplianceAlertCautionWarnings));
+        OnPropertyChanged(nameof(ComplianceExemptServiceCraft));
     }
 }

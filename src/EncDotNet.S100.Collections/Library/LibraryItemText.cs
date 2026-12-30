@@ -51,7 +51,7 @@ public sealed record LibraryTag(string Text, LibraryTagKind Kind, string? ToolTi
 public sealed record LibraryDetailGroup(string Title, IReadOnlyList<LibraryDetailField> Fields)
 {
     /// <summary>The title in capitals, as a section header shows it.</summary>
-    public string Header => Title.ToUpper(CultureInfo.CurrentCulture);
+    public string Header => DisplayCase.ToUpper(Title);
 }
 
 /// <summary>A labelled value in an item's details.</summary>

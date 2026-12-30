@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Mcp.Tools.Watch;
 using EncDotNet.S100.Mcp.Watch;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
@@ -100,13 +102,67 @@ public class WatchMcpToolsTests
         Assert.Equal("end_of_shift", json.RootElement.GetProperty("expiry").GetString());
     }
 
+    [Fact]
+    public async Task Compliance_tools_round_trip_zones_violations_and_rules_over_mcp()
+    {
+        var watch = new Watch();
+        await using var server = await StartAsync(watch);
+        await using var client = await McpTestClient.ConnectAsync(server, TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+
+        var zones = await client.CallToolAsync(
+            "list_compliance_zones",
+            new Dictionary<string, object?> { ["kind"] = "tss_lane" },
+            cancellationToken: ct);
+        Assert.False(zones.IsError, Text(zones));
+        using (var doc = JsonDocument.Parse(Text(zones)))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("count").GetInt32());
+            var zone = Assert.Single(doc.RootElement.GetProperty("zones").EnumerateArray());
+            Assert.Equal("enc-1/1", zone.GetProperty("id").GetString());
+            Assert.Equal("tss_lane", zone.GetProperty("kind").GetString());
+            Assert.Equal(45.0, zone.GetProperty("orientationDegrees").GetDouble(), 3);
+        }
+
+        var violations = await client.CallToolAsync(
+            "get_compliance_violations",
+            new Dictionary<string, object?> { ["minSeverity"] = "critical" },
+            cancellationToken: ct);
+        Assert.False(violations.IsError, Text(violations));
+        using (var doc = JsonDocument.Parse(Text(violations)))
+        {
+            Assert.Equal(1, doc.RootElement.GetProperty("count").GetInt32());
+            var item = Assert.Single(doc.RootElement.GetProperty("violations").EnumerateArray());
+            Assert.Equal("tss_wrong_way", item.GetProperty("rule").GetString());
+            Assert.Equal("critical", item.GetProperty("severity").GetString());
+        }
+
+        var updated = await client.CallToolAsync(
+            "set_compliance_rules",
+            new Dictionary<string, object?>
+            {
+                ["entryRestricted"] = true,
+                ["speedLimitMarginKnots"] = 1.5,
+                ["defaultMpaSpeedLimitKnots"] = 10.0,
+            },
+            cancellationToken: ct);
+        Assert.False(updated.IsError, Text(updated));
+        using (var doc = JsonDocument.Parse(Text(updated)))
+        {
+            Assert.True(doc.RootElement.GetProperty("enabled").GetBoolean());
+            Assert.True(doc.RootElement.GetProperty("entryRestricted").GetBoolean());
+            Assert.Equal(1.5, doc.RootElement.GetProperty("speedLimitMarginKnots").GetDouble(), 3);
+            Assert.Equal(10.0, doc.RootElement.GetProperty("defaultMpaSpeedLimitKnots").GetDouble(), 3);
+        }
+    }
+
     private static async Task<S100McpServer> StartAsync(Watch watch)
     {
         var server = new S100McpServer(McpTestHelpers.NewCatalog(), new S100McpServerOptions
         {
             BindAddress = IPAddress.Loopback,
             Port = 0,
-            AdditionalTools = WatchMcpTools.Create(watch, watch),
+            AdditionalTools = WatchMcpTools.Create(watch, watch, watch),
         });
         await server.StartAsync(TestContext.Current.CancellationToken);
         return server;
@@ -115,12 +171,16 @@ public class WatchMcpToolsTests
     private static string Text(CallToolResult result) =>
         result.Content.OfType<TextContentBlock>().Select(t => t.Text).FirstOrDefault() ?? "";
 
-    /// <summary>A watch with one area and one overdue report; tags kept in memory.</summary>
-    private sealed class Watch : IShoreWatch, IVesselTagging
+    /// <summary>A watch with one area, one overdue report, and one compliance zone/violation; tags kept in memory.</summary>
+    private sealed class Watch : IShoreWatch, IVesselTagging, IComplianceHost
     {
         private static readonly DateTimeOffset Now = new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
         private readonly List<ReportItem> _reports;
+        private readonly ComplianceZoneSet _zones;
+        private readonly IReadOnlyList<ComplianceViolation> _violations;
         private VesselTagEntryInfo? _entry;
+        private bool _complianceEnabled = true;
+        private ComplianceOptions _complianceOptions = ComplianceOptions.Default;
 
         public Watch()
         {
@@ -144,6 +204,38 @@ public class WatchMcpToolsTests
                 },
             ];
             Areas = [area];
+            _zones = new ComplianceZoneSet(
+            [
+                new ComplianceZone("enc-1/1", ComplianceZoneKind.TssLane, [new SurfacePart([new(50.0, -1.0), new(50.0, -0.9), new(50.1, -0.9), new(50.1, -1.0)], [])])
+                {
+                    SourceProduct = "S-101",
+                    Name = "Approach Lane",
+                    Orientation = Angle.FromDegrees(45),
+                },
+            ]);
+            var vesselId = TargetId.ForMmsi(235000001);
+            _violations =
+            [
+                new ComplianceViolation
+                {
+                    ViolationKey = new ComplianceViolationKey(vesselId, "enc-1/1", ComplianceRuleKind.TssWrongWay),
+                    VesselId = vesselId,
+                    VesselName = "ALPHA",
+                    ZoneId = "enc-1/1",
+                    ZoneName = "Approach Lane",
+                    ZoneKind = ComplianceZoneKind.TssLane,
+                    Rule = ComplianceRuleKind.TssWrongWay,
+                    Severity = ComplianceSeverity.Critical,
+                    Position = new GeoPosition(50.05, -0.95),
+                    EnteredAt = Now.AddMinutes(-2),
+                    RaisedAt = Now.AddMinutes(-1),
+                    UpdatedAt = Now,
+                    ObservedCourse = Angle.FromDegrees(225),
+                    ExpectedOrientation = Angle.FromDegrees(45),
+                    CourseDeviation = Angle.FromDegrees(180),
+                    Summary = "Proceeding against traffic in Approach Lane",
+                },
+            ];
         }
 
         public List<WatchArea> Areas { get; }
@@ -184,6 +276,24 @@ public class WatchMcpToolsTests
         {
             _entry = new VesselTagEntryInfo(mmsi, [.. Tags.Where(t => change.TagIds.Contains(t.Id))], change.Note, change.Expiry, null);
             return Task.FromResult<VesselTagEntryInfo?>(_entry);
+        }
+
+        Task<ComplianceHostSnapshot> IComplianceHost.ReadAsync(CancellationToken ct) => Task.FromResult(new ComplianceHostSnapshot
+        {
+            Time = Now,
+            Enabled = _complianceEnabled,
+            Options = _complianceOptions,
+            Violations = _complianceEnabled ? _violations : [],
+        });
+
+        public Task<ComplianceZoneSet> GetZonesAsync(BoundingBox? extent = null, DateTimeOffset? at = null, CancellationToken ct = default) =>
+            Task.FromResult(extent is null ? _zones : new ComplianceZoneSet(_zones.Near(extent)));
+
+        public Task<ComplianceRuleConfig> SetRulesAsync(bool enabled, ComplianceOptions options, CancellationToken ct = default)
+        {
+            _complianceEnabled = enabled;
+            _complianceOptions = options;
+            return Task.FromResult(new ComplianceRuleConfig(_complianceEnabled, _complianceOptions));
         }
     }
 }

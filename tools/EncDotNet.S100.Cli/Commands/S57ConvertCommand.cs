@@ -5,6 +5,7 @@ using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Pipelines;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -82,7 +83,10 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 
             var translator = S57ToS101Translator.ForTarget(target);
             var diagnostics = new S57TranslationDiagnostics();
-            var document = translator.Translate(dataset, diagnostics);
+            var nationalLanguage = LanguageCodes.TryNormalize(settings.NationalLanguage, out var language)
+                ? language
+                : S57NationalLanguage.For(dataset.Document);
+            var document = translator.Translate(dataset, diagnostics, nationalLanguage);
 
             using (CliTelemetry.ActivitySource.StartActivity("s100.cli.s101.write"))
             {
@@ -97,7 +101,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 
             if (!string.IsNullOrWhiteSpace(settings.ReportPath))
             {
-                WriteReport(settings.ReportPath, settings.SourcePath, settings.OutputPath, settings.NoUpdates, updates, dataset, target, detected, diagnostics);
+                WriteReport(settings.ReportPath, settings.SourcePath, settings.OutputPath, settings.NoUpdates, updates, dataset, target, detected, nationalLanguage, diagnostics);
                 AnsiConsole.MarkupLineInterpolated($"[grey]Diagnostics report written to[/] {settings.ReportPath}.");
             }
 
@@ -258,6 +262,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         S57Dataset dataset,
         S57TranslationTarget target,
         S57TranslationTarget detected,
+        string nationalLanguage,
         S57TranslationDiagnostics diagnostics)
     {
         var report = new JsonObject
@@ -267,6 +272,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             ["product"] = target.Spec,
             ["productEdition"] = target.Edition,
             ["detectedProduct"] = detected.Spec,
+            ["nationalLanguage"] = nationalLanguage,
             ["updates"] = UpdatesJson(noUpdates, updates, dataset),
             ["featureRecordsRead"] = diagnostics.FeatureRecordsRead,
             ["featuresEmitted"] = diagnostics.FeaturesEmitted,

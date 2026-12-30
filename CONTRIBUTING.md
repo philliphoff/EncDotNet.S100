@@ -188,6 +188,13 @@ dotnet format EncDotNet.S100.slnx --diagnostics IDE0005 IDE1006 --severity warn 
   localization and UI rules in [`.claude/rules/viewer.md`](https://github.com/philliphoff/EncDotNet.S100/blob/main/.claude/rules/viewer.md)
   (every user-facing string lives in `Resources/Strings.resx`).
 
+## Translations
+
+SoundCharts' text is translated by machine, by a scheduled workflow. Pull
+requests only add English text; don't add translations of new text by hand. To
+correct a translation or add a language, see
+[Translations](docs/translations.md).
+
 ## Release signing
 
 The reusable [`.github/workflows/publish.yml`](https://github.com/philliphoff/EncDotNet.S100/blob/main/.github/workflows/publish.yml)

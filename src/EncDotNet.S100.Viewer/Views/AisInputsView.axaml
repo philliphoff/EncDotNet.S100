@@ -225,7 +225,7 @@
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="12,8,8,4">
                     <TextBlock Text="{x:Static loc:Strings.AisInputs_Header}" VerticalAlignment="Center"
                                FontSize="11.5" FontWeight="SemiBold" Opacity="0.55" />
-                    <TextBlock Grid.Column="1" Text="{Binding OnCount}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                    <TextBlock Grid.Column="1" Text="{Binding OnCount}" VerticalAlignment="Center" TextWrapping="Wrap"
                                FontSize="{StaticResource SecondaryFontSize}" Opacity="0.75"
                                AutomationProperties.AutomationId="AisInputs.OnCount" />
                     <Button Grid.Column="2" Classes="Outline" Height="32" MinHeight="32" FontSize="13" Padding="10,0"

@@ -102,6 +102,10 @@ the workaround.
   degrees at the source boundary (`S101VectorSource`), not in pipeline
   or renderer code.
 - Surfaces carry interior rings (`RIAS`, `USAG` = 2); don't drop them.
+- Attributes form a tree through `PAIX` (the parent's 1-based position in the
+  field). `ATIX` numbers the repeats of a code under one parent, so a second
+  `featureName` or `lightSector` has index 2: don't treat index 1 as "an
+  instance starts here", and don't read nested values as the feature's own.
 - Soundings are multipoint records (`RCNM` = 115) with many depths per
   feature — pick/search per depth point (`S101SoundingSampler`).
 - Drawing priority and display-plane ordering are spec-defined; do not

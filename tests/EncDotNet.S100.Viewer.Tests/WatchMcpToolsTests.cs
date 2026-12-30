@@ -2,10 +2,12 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Mcp;
 using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Mcp.Tools.Watch;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.McpTools.Groups;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Watch;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -159,6 +161,32 @@ public sealed class WatchMcpToolsTests : IAsyncDisposable
         var cleared = Value(await tool.InvokeAsync(WatchRig.Sprite, null, null, null, true, TestContext.Current.CancellationToken));
         Assert.Empty(cleared.Tags);
         Assert.Null(_rig.Tags.Entry(WatchRig.Sprite));
+    }
+
+    [Fact]
+    public async Task Watch_group_exposes_compliance_tools_and_viewer_host_updates_rules()
+    {
+        using var fleets = new FleetState(new ViewerSettings(), _rig.Fixture.Clock);
+        var compliance = new ViewerComplianceHost(new EmptyCatalog(), _rig.Fixture.Session, fleets, _rig.Areas, _rig.Fixture.Clock);
+        var group = new WatchMcpToolGroup(_watch, new ViewerVesselTagging(_rig.Tags, Run), compliance);
+
+        var tools = group.CreateTools().ToList();
+        Assert.Contains(tools, t => t.ProtocolTool.Name == "get_compliance_violations" && McpToolsets.Of(t) == McpToolsets.Watch);
+        Assert.Contains(tools, t => t.ProtocolTool.Name == "list_compliance_zones" && McpToolsets.Of(t) == McpToolsets.Watch);
+        Assert.Contains(tools, t => t.ProtocolTool.Name == "set_compliance_rules" && McpToolsets.Of(t) == McpToolsets.Watch);
+
+        var ct = TestContext.Current.CancellationToken;
+        var zones = Value(await new ListComplianceZonesTool(compliance).InvokeAsync(ct: ct));
+        Assert.Empty(zones.Zones);
+
+        var updated = Value(await new SetComplianceRulesTool(compliance).InvokeAsync(
+            new SetComplianceRulesRequest { EntryRestricted = true, SpeedLimitMarginKnots = 1.0 }, ct));
+        Assert.True(updated.EntryRestricted);
+        Assert.Equal(1.0, updated.SpeedLimitMarginKnots, 3);
+
+        var violations = Value(await new GetComplianceViolationsTool(compliance).InvokeAsync(ct: ct));
+        Assert.Empty(violations.Violations);
+        Assert.True(violations.Rules.EntryRestricted);
     }
 
     private static Task Run(Action action)

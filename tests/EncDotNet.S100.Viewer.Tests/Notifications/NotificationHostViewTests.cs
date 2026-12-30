@@ -119,6 +119,76 @@ public sealed class NotificationHostViewTests
         Assert.True(body.Bounds.Height > clamped);
     }
 
+    [AvaloniaFact]
+    public void Stack_caps_at_three_cards_and_expands_with_overflow_toggle()
+    {
+        var notifications = TestNotifications.Create();
+        for (var i = 1; i <= 5; i++)
+            notifications.Create($"Notice {i}").WithContent($"Body {i}").Persistent().Show();
+
+        using var host = Show(notifications);
+
+        Assert.Equal(NotificationHost.MaxVisibleCards, host.FindAll<Border>("Notification.Card").Count);
+        Assert.True(host.IsShown("Notification.StackHeader"));
+        var overflow = host.Find<Button>("Notification.OverflowToggle");
+        Assert.Equal("+2 more", overflow.Content);
+
+        // Expanding reveals all 5 cards and flips the toggle to "Show less".
+        host.Click(overflow);
+        Assert.Equal(5, host.FindAll<Border>("Notification.Card").Count);
+        Assert.Equal("Show less", overflow.Content);
+
+        // Collapsing restores the 3-card cap.
+        host.Click(overflow);
+        Assert.Equal(NotificationHost.MaxVisibleCards, host.FindAll<Border>("Notification.Card").Count);
+    }
+
+    [AvaloniaFact]
+    public void Stack_prioritizes_persistent_warnings_and_errors_when_capped()
+    {
+        var notifications = TestNotifications.Create();
+        notifications.Create("Critical fleet alert").WithSeverity(NotificationSeverity.Error).WithContent("UKC").Persistent().Show();
+        for (var i = 1; i <= 4; i++)
+            notifications.Create($"Info {i}").WithContent($"Body {i}").Show();
+
+        using var host = Show(notifications);
+
+        var visibleTitles = host.FindAll<Border>("Notification.Card")
+            .Select(b => ((EncDotNet.S100.Viewer.ViewModels.Notifications.NotificationViewModel)b.DataContext!).Title)
+            .ToArray();
+        Assert.Equal(3, visibleTitles.Length);
+        Assert.Contains("Critical fleet alert", visibleTitles);
+    }
+
+    [AvaloniaFact]
+    public void Dismiss_all_button_clears_every_active_notification()
+    {
+        var notifications = TestNotifications.Create();
+        for (var i = 1; i <= 4; i++)
+            notifications.Create($"Notice {i}").WithContent($"Body {i}").Persistent().Show();
+
+        using var host = Show(notifications);
+        Assert.True(host.IsShown("Notification.DismissAll"));
+
+        host.Click(host.Find<Button>("Notification.DismissAll"));
+
+        Assert.Empty(notifications.Active);
+        Assert.False(host.IsShown("Notification.Card"));
+        Assert.False(host.IsShown("Notification.StackHeader"));
+    }
+
+    [AvaloniaFact]
+    public void Compact_ephemeral_confirmation_renders_with_compact_class()
+    {
+        var notifications = TestNotifications.Create();
+        notifications.Create("Removed source").WithSeverity(NotificationSeverity.Info).Show();
+
+        using var host = Show(notifications);
+
+        var card = Assert.Single(host.FindAll<Border>("Notification.Card"));
+        Assert.Contains("compact", card.Classes);
+    }
+
     private static ViewHost Show(NotificationService notifications)
         => ViewHost.Show(new NotificationHost { ItemsSource = notifications.Active }, width: 420, height: 600);
 }

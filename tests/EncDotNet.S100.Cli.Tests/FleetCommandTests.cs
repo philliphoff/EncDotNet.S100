@@ -89,6 +89,139 @@ public sealed class FleetCommandTests : IDisposable
     }
 
     [Fact]
+    public void Status_with_compliance_reports_active_chart_violations_in_json_and_table()
+    {
+        var warningDataset = ActiveWarningDataset();
+
+        // Place HARBOUR HAWK inside the unbounded S-124 warning surface (51.05..51.12 N, 1.20..1.40 E).
+        var recording = Recording(Aivdm.Position(HawkMmsi, 51.085, 1.300, 10, 90));
+
+        var (jsonExit, jsonStdout, _) = Run(
+            "fleet", "status",
+            "--fleet", Fleet(),
+            "--source", "ais.aisstream:NmeaInput=" + recording,
+            "--compliance",
+            "--dataset", warningDataset,
+            "--wait", "3",
+            "--format", "json");
+
+        Assert.Equal(0, jsonExit);
+        var json = JsonNode.Parse(jsonStdout)!;
+        var compliance = json["compliance"];
+        Assert.NotNull(compliance);
+        Assert.True(compliance!["monitoring"]!.GetValue<bool>());
+        Assert.True(compliance["count"]!.GetValue<int>() >= 1);
+        var violation = compliance["violations"]!.AsArray().First()!;
+        Assert.Equal("navigational_warning", Text(violation, "rule"));
+        Assert.Equal("HARBOUR HAWK", Text(violation["vessel"]!, "name"));
+
+        var (tableExit, tableStdout, _) = Run(
+            "fleet", "status",
+            "--fleet", Fleet(),
+            "--source", "ais.aisstream:NmeaInput=" + recording,
+            "--compliance",
+            "-d", warningDataset,
+            "--wait", "3");
+
+        Assert.Equal(0, tableExit);
+        Assert.Contains("Compliance", tableStdout, StringComparison.Ordinal);
+        Assert.Contains("1 active violation(s)", tableStdout, StringComparison.Ordinal);
+        Assert.Contains("navigational_warning", tableStdout, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Status_validates_compliance_and_dataset_flags()
+    {
+        var (missingChartsExit, _, _) = Run(
+            "fleet", "status", "--fleet", Fleet(), "--source", "ais.openwaters", "--compliance");
+        Assert.NotEqual(0, missingChartsExit);
+
+        var missingChartsValidation = new Commands.FleetStatusCommand.Settings
+        {
+            Fleet = Fleet(),
+            Sources = ["ais.openwaters"],
+            Compliance = true,
+        }.Validate();
+        Assert.False(missingChartsValidation.Successful);
+        Assert.Contains("--compliance requires", missingChartsValidation.Message, StringComparison.Ordinal);
+
+        var (chartsWithoutFlagExit, _, _) = Run(
+            "fleet", "status", "--fleet", Fleet(), "--source", "ais.openwaters", "--charts", "dummy.gml");
+        Assert.NotEqual(0, chartsWithoutFlagExit);
+
+        var chartsWithoutFlagValidation = new Commands.FleetStatusCommand.Settings
+        {
+            Fleet = Fleet(),
+            Sources = ["ais.openwaters"],
+            Datasets = ["dummy.gml"],
+        }.Validate();
+        Assert.False(chartsWithoutFlagValidation.Successful);
+        Assert.Contains("applies only with --compliance", chartsWithoutFlagValidation.Message, StringComparison.Ordinal);
+    }
+
+    private string ActiveWarningDataset()
+    {
+        var path = Path.Combine(_root, "active_warning.gml");
+        File.WriteAllText(path, """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <S124:Dataset xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:S124="http://www.iho.int/S124/gml/2.0" xmlns:S100="http://www.iho.int/s100gml/5.0" xmlns:xlink="http://www.w3.org/1999/xlink" gml:id="ZZ.S124.TEST.1">
+                <S100:DatasetIdentificationInformation>
+                    <S100:encodingSpecification>S-100 Part 10b</S100:encodingSpecification>
+                    <S100:encodingSpecificationEdition>1.0</S100:encodingSpecificationEdition>
+                    <S100:productIdentifier>S-124</S100:productIdentifier>
+                    <S100:productEdition>2.0.0</S100:productEdition>
+                    <S100:applicationProfile>1</S100:applicationProfile>
+                    <S100:datasetFileIdentifier>active_warning.gml</S100:datasetFileIdentifier>
+                    <S100:datasetTitle>Dover Exclusion Zone</S100:datasetTitle>
+                    <S100:datasetReferenceDate>2026-01-01</S100:datasetReferenceDate>
+                    <S100:datasetLanguage>eng</S100:datasetLanguage>
+                    <S100:datasetTopicCategory>oceans</S100:datasetTopicCategory>
+                    <S100:datasetPurpose>base</S100:datasetPurpose>
+                    <S100:updateNumber>0</S100:updateNumber>
+                </S100:DatasetIdentificationInformation>
+                <S124:members>
+                    <S124:NavwarnPreamble gml:id="ZZ.S124.TEST.1.0">
+                        <S124:generalArea>
+                            <S124:locationName><S124:language>eng</S124:language><S124:text>English Channel</S124:text></S124:locationName>
+                        </S124:generalArea>
+                        <S124:messageSeriesIdentifier>
+                            <S124:agencyResponsibleForProduction>Test</S124:agencyResponsibleForProduction>
+                            <S124:nameOfSeries>NAVAREA I</S124:nameOfSeries>
+                            <S124:nationality>Zz</S124:nationality>
+                            <S124:warningNumber>217</S124:warningNumber>
+                            <S124:warningType code="4">NAVAREA Navigational Warning</S124:warningType>
+                            <S124:year>2026</S124:year>
+                        </S124:messageSeriesIdentifier>
+                        <S124:navwarnTitle><S124:language>eng</S124:language><S124:text>Live firing exclusion</S124:text></S124:navwarnTitle>
+                        <S124:intService>true</S124:intService>
+                        <S124:navwarnTypeGeneral code="11">Military</S124:navwarnTypeGeneral>
+                        <S124:publicationTime>2026-01-01T00:00:00Z</S124:publicationTime>
+                    </S124:NavwarnPreamble>
+                    <S124:NavwarnPart gml:id="ZZ.S124.TEST.1.1">
+                        <S124:warningInformation>
+                            <S124:information><S124:language>eng</S124:language><S124:text>EXCLUSION ZONE IN FORCE.</S124:text></S124:information>
+                            <S124:navwarnTypeDetails code="111">Exclusion Zone</S124:navwarnTypeDetails>
+                        </S124:warningInformation>
+                        <S124:header xlink:href="#ZZ.S124.TEST.1.0"/>
+                        <S124:geometry>
+                            <S100:surfaceProperty>
+                                <S100:Polygon gml:id="ZZ.S124.TEST.1.1.poly" srsName="https://www.opengis.net/def/crs/EPSG/0/4326" srsDimension="2">
+                                    <gml:exterior>
+                                        <gml:LinearRing>
+                                            <gml:posList>51.0500 1.2000 51.0500 1.4000 51.1200 1.4000 51.1200 1.2000 51.0500 1.2000</gml:posList>
+                                        </gml:LinearRing>
+                                    </gml:exterior>
+                                </S100:Polygon>
+                            </S100:surfaceProperty>
+                        </S124:geometry>
+                    </S124:NavwarnPart>
+                </S124:members>
+            </S124:Dataset>
+            """);
+        return path;
+    }
+
+    [Fact]
     public void Check_finds_the_warnings_on_a_vessels_whole_route()
     {
         var (charts, routes, _) = Scenario();

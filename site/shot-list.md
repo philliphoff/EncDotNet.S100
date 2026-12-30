@@ -302,6 +302,21 @@ as a desktop app.
   F15 is three crowded columns, and it doesn't show the decoded attributes the
   row's copy leads with.
 
+### L1 · Languages (Viewer section, full row with tabs)
+- **Recipes `L1-nb`, `L1-fr`, `L1-ja`.** The same view of Elliott Bay (NOAA ENCs
+  and S-102) with **Display controls** open, in Norwegian Bokmål, French and
+  Japanese. The viewer starts with `--language` and that language's number and
+  date formats.
+- That panel, because nearly all its text is translated. Panels that list
+  names from the S-100 catalogues, such as **Legend** and **Object Information**,
+  show them in English in every language.
+- The **Chart + bathymetry** view is on, so its row is highlighted, the panel
+  shows S-101 and S-102 as loaded, and the chart draws no English names.
+- **Another language:** add a recipe with its tag, then add the tag to
+  `languageShots` in `src/data/languages.ts`. The row's list of languages needs
+  no edit.
+- **Light twin:** yes (`--theme light`).
+
 ## R: Legend and reference section
 
 NOAA data only, both themes (`--theme light`).

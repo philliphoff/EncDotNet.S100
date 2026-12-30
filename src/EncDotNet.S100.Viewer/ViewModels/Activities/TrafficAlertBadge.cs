@@ -22,6 +22,7 @@ internal sealed class TrafficAlertBadge : IActivityTabBadge
     private int _overdue;
     private string? _anchors;
     private int _newAnchors;
+    private int _newCompliance;
     private int _newFleet;
 
     private TrafficAlertBadge(ITrafficAlertService alerts, IWatchReports? reports, IFleetAlertService? fleetAlerts)
@@ -29,7 +30,7 @@ internal sealed class TrafficAlertBadge : IActivityTabBadge
         _alerts = alerts;
         _reports = reports;
         _fleetAlerts = fleetAlerts;
-        (_new, _overdue, _newAnchors, _anchors, _newFleet) = Count();
+        (_new, _overdue, _newAnchors, _anchors, _newCompliance, _newFleet) = Count();
         alerts.Changed += (_, _) => Update();
         if (reports is not null)
             reports.Changed += (_, _) => Update();
@@ -60,16 +61,17 @@ internal sealed class TrafficAlertBadge : IActivityTabBadge
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <inheritdoc />
-    public int BadgeCount => _new + _overdue + _newAnchors + _newFleet;
+    public int BadgeCount => _new + _overdue + _newAnchors + _newCompliance + _newFleet;
 
     /// <inheritdoc />
     public string BadgeName => _reports is null
         ? OwnShipBadgeName()
         : string.Join(", ", new[]
         {
-            _new == 0 && _overdue + _newAnchors > 0 ? null
+            _new == 0 && _overdue + _newAnchors + _newCompliance > 0 ? null
                 : Strings.Watch_Badge.Format(_new),
             _anchors,
+            _newCompliance == 0 ? null : WatchComplianceText.Badge(_newCompliance),
             _overdue == 0 ? null : WatchReportText.Overdue(_overdue),
         }.OfType<string>());
 
@@ -92,20 +94,22 @@ internal sealed class TrafficAlertBadge : IActivityTabBadge
     private void Update()
     {
         var counts = Count();
-        if (counts == (_new, _overdue, _newAnchors, _anchors, _newFleet))
+        if (counts == (_new, _overdue, _newAnchors, _anchors, _newCompliance, _newFleet))
             return;
-        (_new, _overdue, _newAnchors, _anchors, _newFleet) = counts;
+        (_new, _overdue, _newAnchors, _anchors, _newCompliance, _newFleet) = counts;
         PropertyChanged?.Invoke(this, CountChanged);
     }
 
-    private (int New, int Overdue, int NewAnchors, string? Anchors, int NewFleet) Count()
+    private (int New, int Overdue, int NewAnchors, string? Anchors, int NewCompliance, int NewFleet) Count()
     {
         AnchorAlert[] anchors = _reports is null ? [] : [.. _alerts.AnchorAlerts.Where(a => a.Response == TrafficAlertResponse.New)];
+        var newCompliance = _reports is null ? 0 : _alerts.ComplianceAlerts.Count(a => a.Response == TrafficAlertResponse.New);
         return (
             _alerts.Alerts.Count(a => a.Response == TrafficAlertResponse.New && a.Watch is not null == _reports is not null),
             _reports?.Current.OverdueCount ?? 0,
             anchors.Length,
             WatchAnchorText.Counts(anchors),
+            newCompliance,
             _reports is null ? _fleetAlerts?.Current.UnacknowledgedCount ?? 0 : 0);
     }
 }

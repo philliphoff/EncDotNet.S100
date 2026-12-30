@@ -50,8 +50,13 @@ public sealed class UpdateNotificationCoordinatorTests
         Assert.Equal("Viewer update available", notification.Title);
         Assert.Contains("2.5.0", notification.Message);
         Assert.Equal(
-            new[] { "View release", "Remind me later", "Skip this version", "Stop checking" },
+            new[] { "Later…", "View release" },
             notification.Actions.Select(action => action.Label));
+        Assert.True(notification.Actions[0].HasMenu);
+        Assert.Equal(
+            new[] { "Remind me later", "Skip this version", "Stop checking" },
+            notification.Actions[0].MenuItems.Where(i => i.IsChoice).Select(i => i.Label));
+        Assert.True(notification.Actions[1].IsPrimary);
         Assert.Equal(1, service.CheckCount);
     }
 
@@ -99,7 +104,7 @@ public sealed class UpdateNotificationCoordinatorTests
         var (coordinator, notifications, _, opener) = Create(AvailableStatus());
         await coordinator.CheckAndNotifyAsync(TestContext.Current.CancellationToken);
 
-        notifications.Active.Single().Actions[0].Command.Execute(null);
+        notifications.Active.Single().Actions.Single(a => a.Label == "View release").Command.Execute(null);
 
         Assert.Equal("https://example/v2.5.0", opener.OpenedUrl);
         Assert.Empty(notifications.Active);
@@ -124,7 +129,7 @@ public sealed class UpdateNotificationCoordinatorTests
         var (coordinator, notifications, _, opener) = Create(status);
         await coordinator.CheckAndNotifyAsync(TestContext.Current.CancellationToken);
 
-        notifications.Active.Single().Actions[0].Command.Execute(null);
+        notifications.Active.Single().Actions.Single(a => a.Label == "View release").Command.Execute(null);
 
         Assert.Equal(GitHubReleaseClient.ReleasesPageUrl, opener.OpenedUrl);
     }
@@ -135,7 +140,8 @@ public sealed class UpdateNotificationCoordinatorTests
         var (coordinator, notifications, service, _) = Create(AvailableStatus());
         await coordinator.CheckAndNotifyAsync(TestContext.Current.CancellationToken);
 
-        notifications.Active.Single().Actions[1].Command.Execute(null);
+        notifications.Active.Single().Actions.Single(a => a.Label == "Later…")
+            .MenuItems.Single(i => i.Label == "Remind me later").Command!.Execute(null);
 
         Assert.Null(service.SkippedVersion);
         Assert.Null(service.ChecksEnabled);
@@ -148,7 +154,8 @@ public sealed class UpdateNotificationCoordinatorTests
         var (coordinator, notifications, service, _) = Create(AvailableStatus());
         await coordinator.CheckAndNotifyAsync(TestContext.Current.CancellationToken);
 
-        notifications.Active.Single().Actions[2].Command.Execute(null);
+        notifications.Active.Single().Actions.Single(a => a.Label == "Later…")
+            .MenuItems.Single(i => i.Label == "Skip this version").Command!.Execute(null);
 
         Assert.Equal("2.5.0", service.SkippedVersion);
         Assert.Empty(notifications.Active);
@@ -160,7 +167,8 @@ public sealed class UpdateNotificationCoordinatorTests
         var (coordinator, notifications, service, _) = Create(AvailableStatus());
         await coordinator.CheckAndNotifyAsync(TestContext.Current.CancellationToken);
 
-        notifications.Active.Single().Actions[3].Command.Execute(null);
+        notifications.Active.Single().Actions.Single(a => a.Label == "Later…")
+            .MenuItems.Single(i => i.Label == "Stop checking").Command!.Execute(null);
 
         Assert.False(service.ChecksEnabled);
         Assert.Empty(notifications.Active);

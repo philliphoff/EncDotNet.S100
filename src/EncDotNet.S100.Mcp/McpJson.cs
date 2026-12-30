@@ -119,7 +119,7 @@ public static class McpJson
 [JsonSerializable(typeof(RemoveSourceResult))]
 [JsonSerializable(typeof(SetSourceOptionsResult))]
 [JsonSerializable(typeof(LibraryIdleResult))]
-// Shore watch tool results (#2051).
+// Shore watch tool results (#2051) and chart compliance tools (#2221).
 [JsonSerializable(typeof(ListWatchAreasResult))]
 [JsonSerializable(typeof(AddWatchAreaResult))]
 [JsonSerializable(typeof(ListEncountersResult))]
@@ -127,6 +127,14 @@ public static class McpJson
 [JsonSerializable(typeof(AnswerReportResult))]
 [JsonSerializable(typeof(ListAnchoredResult))]
 [JsonSerializable(typeof(TagVesselResult))]
+[JsonSerializable(typeof(ComplianceViolationsResultDto))]
+[JsonSerializable(typeof(ComplianceZonesResultDto))]
+[JsonSerializable(typeof(ComplianceRulesDto))]
+[JsonSerializable(typeof(SetComplianceRulesRequest))]
+[JsonSerializable(typeof(ComplianceViolationDto))]
+[JsonSerializable(typeof(ComplianceZoneDto))]
+[JsonSerializable(typeof(ComplianceSpeedLimitDto))]
+[JsonSerializable(typeof(ComplianceDateRangeDto))]
 // Fleet and voyage tool results, and the vessel they take (#2153).
 [JsonSerializable(typeof(ListFleetsResult))]
 [JsonSerializable(typeof(UpsertFleetResult))]

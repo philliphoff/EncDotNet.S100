@@ -270,7 +270,7 @@
 
         <!-- Column headers; widths match the row template. -->
         <Grid Grid.Row="1"
-              ColumnDefinitions="14,96,44,92,*"
+              ColumnDefinitions="14,96,44,108,*"
               Margin="16,0,8,2">
             <TextBlock Grid.Column="1" Classes="logsHeader" Text="{x:Static loc:Strings.Logs_Column_Time}" />
             <TextBlock Grid.Column="2" Classes="logsHeader" Text="{x:Static loc:Strings.Logs_Column_Level}" />
@@ -339,7 +339,7 @@
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:LogRowViewModel">
-                            <Grid ColumnDefinitions="14,96,44,92,*" RowDefinitions="Auto,Auto" Background="Transparent" TextElement.FontWeight="Normal">
+                            <Grid ColumnDefinitions="14,96,44,108,*" RowDefinitions="Auto,Auto" Background="Transparent" TextElement.FontWeight="Normal">
                                 <!--
                                     Date divider (#1174, D14): above the first
                                     row of each day while the shown rows span

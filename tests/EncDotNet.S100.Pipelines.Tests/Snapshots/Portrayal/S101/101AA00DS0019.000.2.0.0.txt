@@ -15,7 +15,7 @@ Area "90" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
 Area "118" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
 Area "3" vg=90010 priority=12 fill="DQUALB01"
 
-## layer s101.linework plane=BaseChartOver priority=0 instructions=240
+## layer s101.linework plane=BaseChartOver priority=0 instructions=284
 Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
 Line "49" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.1922666,62.8388515;-32.1922666,62.8388515;-32.1357333,62.8388515;-32.1357333,62.8388515"
 Line "50" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.1357333,62.8388515;-32.1357333,62.8388515;-32.1357333,62.9915182;-32.1357333,62.9915182"
@@ -57,14 +57,38 @@ Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes=
 Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2108952426,62.8462722871"
 Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2107269997,62.8468937485;-32.2106891482,62.846752545;-32.2106409777,62.8466157593;-32.2105828548,62.8464844325"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2107269997,62.8468937485;-32.2106891482,62.846752545;-32.2106409777,62.8466157593;-32.2105828548,62.8464844325"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2108952426,62.8462722871"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2106086156,62.8458329301"
+Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2105828548,62.8464844325;-32.210515222,62.8463595641;-32.210438594,62.8462421044;-32.2103535539,62.8461329474"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITRD" dashInterval=5.4 coordinates="-32.2105828548,62.8464844325;-32.210515222,62.8463595641;-32.210438594,62.8462421044;-32.2103535539,62.8461329474"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2106086156,62.8458329301"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2102350773,62.8454958046"
+Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2103535539,62.8461329474;-32.210260749,62.8460329238;-32.2101608857,62.8459427949;-32.210054724,62.8458632465"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2103535539,62.8461329474;-32.210260749,62.8460329238;-32.2101608857,62.8459427949;-32.210054724,62.8458632465"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2110754244,62.8467839335"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2108952426,62.8462722871"
 Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2107269997,62.8468937485;-32.2106891482,62.846752545;-32.2106409777,62.8466157593;-32.2105828548,62.8464844325"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2107269997,62.8468937485;-32.2106891482,62.846752545;-32.2106409777,62.8466157593;-32.2105828548,62.8464844325"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2108952426,62.8462722871"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2106086156,62.8458329301"
+Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2105828548,62.8464844325;-32.210515222,62.8463595641;-32.210438594,62.8462421044;-32.2103535539,62.8461329474"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITRD" dashInterval=5.4 coordinates="-32.2105828548,62.8464844325;-32.210515222,62.8463595641;-32.210438594,62.8462421044;-32.2103535539,62.8461329474"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2106086156,62.8458329301"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2102350773,62.8454958046"
+Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2103535539,62.8461329474;-32.210260749,62.8460329238;-32.2101608857,62.8459427949;-32.210054724,62.8458632465"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2103535539,62.8461329474;-32.210260749,62.8460329238;-32.2101608857,62.8459427949;-32.210054724,62.8458632465"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2110754244,62.8467839335"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2108952426,62.8462722871"
 Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2107269997,62.8468937485;-32.2106891482,62.846752545;-32.2106409777,62.8466157593;-32.2105828548,62.8464844325"
 Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2107269997,62.8468937485;-32.2106891482,62.846752545;-32.2106409777,62.8466157593;-32.2105828548,62.8464844325"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2108952426,62.8462722871"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2106086156,62.8458329301"
+Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2105828548,62.8464844325;-32.210515222,62.8463595641;-32.210438594,62.8462421044;-32.2103535539,62.8461329474"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITRD" dashInterval=5.4 coordinates="-32.2105828548,62.8464844325;-32.210515222,62.8463595641;-32.210438594,62.8462421044;-32.2103535539,62.8461329474"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2106086156,62.8458329301"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.847333;-32.2102350773,62.8454958046"
+Line "62" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2103535539,62.8461329474;-32.210260749,62.8460329238;-32.2101608857,62.8459427949;-32.210054724,62.8458632465"
+Line "62" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2103535539,62.8461329474;-32.210260749,62.8460329238;-32.2101608857,62.8459427949;-32.210054724,62.8458632465"
 Line "64" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.864296;-32.2102350773,62.8624588046"
 Line "64" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.864296;-32.2098000846,62.8622468845"
 Line "64" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.210054724,62.8628262465;-32.2099430717,62.8627578842;-32.2098267788,62.862701228;-32.2097067303,62.8626567093"
@@ -128,6 +152,14 @@ Line "74" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes=
 Line "74" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.9491108;-32.2816414925,62.899961715"
 Line "74" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2107269997,62.9486715485;-32.2106891482,62.948530345;-32.2106409777,62.9483935593;-32.2105828548,62.9482622325"
 Line "74" vg=27070 priority=24 style="_simple_" width=0.64 color="LITRD" dashInterval=5.4 coordinates="-32.2107269997,62.9486715485;-32.2106891482,62.948530345;-32.2106409777,62.9483935593;-32.2105828548,62.9482622325"
+Line "74" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.9491108;-32.2454898894,62.9245459929;-32.2816414925,62.899961715;-32.3177880985,62.8753579262;-32.3539296971,62.8507345865"
+Line "74" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.9491108;-32.2388522238,62.9143734418;-32.2683614548,62.879613614;-32.2978609761,62.8448312838;-32.3273507705,62.8100264183"
+Line "74" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2105828548,62.9482622325;-32.210515222,62.9481373641;-32.210438594,62.9480199044;-32.2103535539,62.9479107474"
+Line "74" vg=27070 priority=24 style="_simple_" width=0.64 color="LITYW" dashInterval=5.4 coordinates="-32.2105828548,62.9482622325;-32.210515222,62.9481373641;-32.210438594,62.9480199044;-32.2103535539,62.9479107474"
+Line "74" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashes="0:3.6" dashInterval=5.4 coordinates="-32.2093333,62.9491108;-32.2683614548,62.879613614"
+Line "74" vg=27070 priority=24 style="_simple_" width=0.32 color="CHBLK" dashInterval=5.4 coordinates="-32.2093333,62.9491108;-32.251057433,62.8640106136"
+Line "74" vg=27070 priority=24 style="_simple_" width=1.28 color="OUTLW" dashInterval=5.4 coordinates="-32.2103535539,62.9479107474;-32.210260749,62.9478107238;-32.2101608857,62.9477205949;-32.210054724,62.9476410465"
+Line "74" vg=27070 priority=24 style="_simple_" width=0.64 color="LITGN" dashInterval=5.4 coordinates="-32.2103535539,62.9479107474;-32.210260749,62.9478107238;-32.2101608857,62.9477205949;-32.210054724,62.9476410465"
 Point "6" vg=27070 priority=24 symbol="LIGHTS13" rotation=135
 Point "8" vg=27070 priority=24 symbol="LIGHTS11" rotation=135
 Point "10" vg=27070 priority=24 symbol="LIGHTS12" rotation=135
@@ -209,16 +241,28 @@ Text "58" vg=26 vgMore="21060" priority=24 text="2"
 Text "59" vg=26 vgMore="21060" priority=24 text="2"
 Text "60" vg=26 vgMore="21060" priority=24 text="2"
 Text "62" vg=23 vgMore="27070" priority=24 text="F GR 25m8M" hAlign="Start" offsetX=7.02
+Text "62" vg=23 vgMore="27070" priority=24 text="F GR 25m8M" hAlign="Start" offsetX=7.02
+Text "62" vg=23 vgMore="27070" priority=24 text="F GR 25m8M" hAlign="Start" offsetX=7.02
 Text "62" vg=32 vgMore="27070" priority=24 text="Sector Light A" vAlign="Top" offsetY=-3.51
-Text "64" vg=23 vgMore="27070" priority=24 text="F RGW 25m8M" hAlign="Start" offsetX=7.02
+Text "64" vg=23 vgMore="27070" priority=24 text="F R 25m8M" hAlign="Start" offsetX=7.02
+Text "64" vg=23 vgMore="27070" priority=24 text="Fl G 25m8M" hAlign="Start" offsetX=7.02
+Text "64" vg=23 vgMore="27070" priority=24 text="Q W 25m8M" hAlign="Start" offsetX=7.02
 Text "64" vg=32 vgMore="27070" priority=24 text="Sector Light B" vAlign="Top" offsetY=-3.51
-Text "66" vg=23 vgMore="27070" priority=24 text="Iso GRW 25m15/8M" hAlign="Start" offsetX=7.02
+Text "66" vg=23 vgMore="27070" priority=24 text="Iso R 25m8M" hAlign="Start" offsetX=7.02
+Text "66" vg=23 vgMore="27070" priority=24 text="Fl G 25m15M" hAlign="Start" offsetX=7.02
+Text "66" vg=23 vgMore="27070" priority=24 text="Oc W 25m8M" hAlign="Start" offsetX=7.02
 Text "66" vg=32 vgMore="27070" priority=24 text="Sector Light C" vAlign="Top" offsetY=-3.51
-Text "68" vg=23 vgMore="27070" priority=24 text="F RGW 25m15-8M" hAlign="Start" offsetX=7.02
+Text "68" vg=23 vgMore="27070" priority=24 text="F G 25m12M" hAlign="Start" offsetX=7.02
+Text "68" vg=23 vgMore="27070" priority=24 text="Iso R 25m15M" hAlign="Start" offsetX=7.02
+Text "68" vg=23 vgMore="27070" priority=24 text="Oc W 25m8M" hAlign="Start" offsetX=7.02
 Text "68" vg=32 vgMore="27070" priority=24 text="Sector Light D" vAlign="Top" offsetY=-3.51
-Text "70" vg=23 vgMore="27070" priority=24 text="Q GWR 25m15/8M" hAlign="Start" offsetX=7.02
+Text "70" vg=23 vgMore="27070" priority=24 text="Q G 25m15M" hAlign="Start" offsetX=7.02
+Text "70" vg=23 vgMore="27070" priority=24 text="FFl R 25m8M" hAlign="Start" offsetX=7.02
+Text "70" vg=23 vgMore="27070" priority=24 text="Oc W 25m15M" hAlign="Start" offsetX=7.02
 Text "70" vg=32 vgMore="27070" priority=24 text="Sector Light E" vAlign="Top" offsetY=-3.51
-Text "72" vg=23 vgMore="27070" priority=24 text="Q WRY 25m15/6M" hAlign="Start" offsetX=7.02
+Text "72" vg=23 vgMore="27070" priority=24 text="Q Y 25m6M" hAlign="Start" offsetX=7.02
+Text "72" vg=23 vgMore="27070" priority=24 text="FFl R 25m15M" hAlign="Start" offsetX=7.02
+Text "72" vg=23 vgMore="27070" priority=24 text="Oc W 25m15M" hAlign="Start" offsetX=7.02
 Text "72" vg=32 vgMore="27070" priority=24 text="Sector Light F" vAlign="Top" offsetY=-3.51
 Text "74" vg=23 vgMore="27070" priority=24 text="F RWG 25m8M" hAlign="Start" offsetX=7.02
 Text "74" vg=32 vgMore="27070" priority=24 text="Sector Light G" vAlign="Top" offsetY=-3.51

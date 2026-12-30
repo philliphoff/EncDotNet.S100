@@ -38,6 +38,7 @@ docfx docfx.json && (cd site && npm run build) && cp -R site/dist/. _site/
 | `src/pages/index.astro` | The page, made up of the section components |
 | `src/components/` | One component per section. `Shot.astro` is the image slot. |
 | `src/data/content.ts` | Product tiles, standards list, links |
+| `src/data/languages.ts` | The languages SoundCharts is translated into, read from its `Strings.<tag>.resx` files at build time, and which of them have a screenshot |
 | `src/data/release.ts` | Latest release assets, fetched at build time for the download button, and whether a `nightly` prerelease exists for the hero and footer links |
 | `src/assets/shots/` | Final captures, named `<ID>.png`, plus `<ID>.light.png` twins (see the shot list) |
 | `shot-list.md` | What to capture for each shot ID, and how |
@@ -70,7 +71,7 @@ a `Permalink`.
 | Section | Section id | Rows and cards |
 |---|---|---|
 | S-100 products | `data` | one per product, by spec: `s-101`, `s-102`, `s-104`, … |
-| The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect`, `viewer-split` |
+| The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect`, `viewer-split`, `viewer-languages` |
 | Legend and reference | `reference` | `reference-legend`, `reference-why`, `reference-chart`, `reference-settings`, `reference-export` |
 | Passage planning | `passage` | `passage-plan`, `passage-check`, `passage-warnings`, `passage-warning-findings`, `passage-ci` |
 | Traffic | `traffic` | `traffic-ais`, `traffic-encounters`, `traffic-watch`, `traffic-own-ship`, `traffic-developers` |

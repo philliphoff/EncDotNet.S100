@@ -2,7 +2,11 @@ using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
+using EncDotNet.S100.Crs.ProjNet;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Mcp.Tools.Fleet;
+using EncDotNet.S100.Mcp.Tools.Watch;
+using EncDotNet.S100.Tracking.Watch;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -21,7 +25,7 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
     /// <summary>The longest wait <c>--wait</c> takes, in seconds.</summary>
     internal const double LongestWaitSeconds = 3600;
 
-    internal sealed class Settings : CliSettings, IDebugSettings
+    internal sealed class Settings : ProtectedDataSettings, IDebugSettings
     {
         [CommandOption("--fleet <FILE>")]
         [Description("The fleet: a JSON fleet file or a CSV vessel table, as SoundCharts exports them.")]
@@ -35,6 +39,18 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
         [Description("How long to listen, in seconds; it ends sooner once every vessel is live. Default 30. A vessel at anchor reports only every 3 minutes.")]
         [DefaultValue(30.0)]
         public double WaitSeconds { get; init; } = 30.0;
+
+        [CommandOption("--compliance")]
+        [Description("Evaluate active chart-driven compliance violations (TSS lanes, separation zones, speed limits, restricted areas, MPAs, S-124 warnings) for the fleet against the datasets given with --charts / --dataset.")]
+        public bool Compliance { get; init; }
+
+        [CommandOption("-d|--dataset|--charts <PATH>")]
+        [Description("With --compliance: datasets, an exchange set, or a folder of S-101/S-122/S-124 charts to evaluate compliance against (repeatable).")]
+        public string[] Datasets { get; init; } = [];
+
+        [CommandOption("--only <SPECS>")]
+        [Description("With --compliance on exchange sets and folders: restrict loading to a comma-separated list of product specifications (e.g. --only S101,S122,S124).")]
+        public string? Only { get; init; }
 
         [CommandOption("--format <FORMAT>")]
         [Description("Output format: 'table' (default) or 'json'.")]
@@ -53,6 +69,12 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
                 return ValidationResult.Error($"--source is required: {FleetAis.Hint}.");
             if (!(WaitSeconds >= 0 && WaitSeconds <= LongestWaitSeconds))
                 return ValidationResult.Error($"--wait must be from 0 to {LongestWaitSeconds} seconds.");
+            if (Compliance && Datasets.Length == 0)
+                return ValidationResult.Error("--compliance requires at least one --charts / --dataset path.");
+            if (!Compliance && Datasets.Length > 0)
+                return ValidationResult.Error("--charts / --dataset applies only with --compliance.");
+            if (Compliance && ProtectedDataOptions.Validate(this) is { Successful: false } protectedDataError)
+                return protectedDataError;
             if (Format.ToLowerInvariant() is not ("table" or "json"))
                 return ValidationResult.Error("--format must be 'table' or 'json'.");
             return ValidationResult.Success();
@@ -61,9 +83,36 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
 
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
+        IDisposable? resolution = null;
         try
         {
             var fleets = FleetFiles.Read(settings.Fleet);
+
+            FileDatasetCatalog? complianceCatalog = null;
+            if (settings.Compliance)
+            {
+                var warnings = new List<string>();
+                using var keys = ProtectedDataKeys.Load(settings);
+                if (!RouteCheckCommand.TryResolveDatasets(
+                        settings.Datasets, settings.Only, [], warnings, out var inputs, out resolution, out var inputError, keys))
+                {
+                    CliLog.Warn(LogCategories.Datasets, warnings);
+                    Console.Error.WriteLine(inputError);
+                    return 2;
+                }
+
+                CliLog.Warn(LogCategories.Datasets, warnings);
+                warnings.Clear();
+                var transforms = new ProjNetCrsTransformFactory();
+                complianceCatalog = FileDatasetCatalog.Build(inputs, transforms, LuaEngineFactory.Create());
+                CliLog.Warn(LogCategories.Datasets, complianceCatalog.Warnings);
+                if (complianceCatalog.Datasets.Count == 0)
+                {
+                    Console.Error.WriteLine("No datasets could be loaded to check compliance against.");
+                    return 2;
+                }
+            }
+
             if (FleetAis.TryCreate(settings.Sources, out var problem, CliLog.Loggers) is not { } ais)
             {
                 Console.Error.WriteLine(problem);
@@ -76,11 +125,29 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
             foreach (var warning in fleet.AisWarnings(now))
                 CliLog.Warn(LogCategories.Fleet, warning);
 
-            var status = new FleetStatusResult(now.Time, now.Sources, [.. now.Fleets.Select(f => FleetDtos.Status(f, now))]);
+            ComplianceViolationsResultDto? compliance = null;
+            int? complianceZoneCount = null;
+            if (complianceCatalog is not null)
+            {
+                var complianceHost = new HeadlessComplianceHost(
+                    complianceCatalog,
+                    fleet,
+                    options: ComplianceOptions.Default with { DwellToRaise = TimeSpan.Zero },
+                    time: TimeProvider.System);
+                var zones = await complianceHost.GetZonesAsync(at: now.Time, ct: cancellationToken).ConfigureAwait(false);
+                complianceZoneCount = zones.Count;
+                var toolResult = await new GetComplianceViolationsTool(complianceHost)
+                    .InvokeAsync(scope: "fleet", ct: cancellationToken)
+                    .ConfigureAwait(false);
+                if (toolResult.TryGetValue(out var resultValue))
+                    compliance = resultValue;
+            }
+
+            var status = new FleetStatusResult(now.Time, now.Sources, [.. now.Fleets.Select(f => FleetDtos.Status(f, now))], compliance);
             if (string.Equals(settings.Format, "json", StringComparison.OrdinalIgnoreCase))
                 Console.Out.WriteLine(McpResultJson.Serialize(status));
             else
-                WriteTable(status);
+                WriteTable(status, complianceZoneCount);
             return 0;
         }
         catch (FleetFileException ex)
@@ -95,9 +162,13 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
                 AnsiConsole.WriteException(ex);
             return 1;
         }
+        finally
+        {
+            resolution?.Dispose();
+        }
     }
 
-    private static void WriteTable(FleetStatusResult status)
+    private static void WriteTable(FleetStatusResult status, int? complianceZoneCount)
     {
         // Through Console.Out as it is now, so redirected output (and tests) see it.
         var console = CliConsoleWidth.Create(Console.Out);
@@ -124,6 +195,36 @@ internal sealed class FleetStatusCommand : AsyncCommand<FleetStatusCommand.Setti
             {
                 foreach (var note in Notes(v))
                     console.MarkupLineInterpolated($"{v.Name}: {note}");
+            }
+        }
+
+        if (status.Compliance is { } compliance)
+        {
+            var zoneNote = complianceZoneCount is { } z ? $" ({z} zone(s) checked)" : "";
+            if (compliance.Count == 0)
+            {
+                console.MarkupLineInterpolated($"[bold]Compliance[/]: no active violations{zoneNote}");
+            }
+            else
+            {
+                console.MarkupLineInterpolated($"[bold]Compliance[/]: {compliance.Count} active violation(s){zoneNote}");
+                var table = new Table().Border(TableBorder.Rounded);
+                table.AddColumn(new TableColumn("Vessel").NoWrap());
+                table.AddColumn(new TableColumn("Severity").NoWrap());
+                table.AddColumn(new TableColumn("Rule").NoWrap());
+                table.AddColumn(new TableColumn("Zone"));
+                table.AddColumn(new TableColumn("Details"));
+                foreach (var v in compliance.Violations)
+                {
+                    table.AddRow(
+                        Markup.Escape(v.Vessel.Name ?? v.Vessel.Id),
+                        Markup.Escape(v.Severity),
+                        Markup.Escape(v.Rule),
+                        Markup.Escape(v.ZoneName ?? v.ZoneId),
+                        Markup.Escape(v.Summary ?? "-"));
+                }
+
+                console.Write(table);
             }
         }
     }

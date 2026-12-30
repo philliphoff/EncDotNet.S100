@@ -226,7 +226,7 @@ internal sealed partial class Translator
             return;
 
         var answers = await AskAsync(
-            [.. questions.Select(q => new ServiceRequest(q.Key, Prompts.Strings(q.Value.Work.Culture), JsonSerializer.Serialize(
+            [.. questions.Select(q => new ServiceRequest(q.Key, Prompts.Strings(q.Value.Work.Culture, _glossary.Style(q.Value.Work.Language)), JsonSerializer.Serialize(
                 Question(q.Value.Work, q.Value.Texts), ServiceJson.Readable.StringQuestion)))],
             cancellationToken);
 
@@ -239,7 +239,7 @@ internal sealed partial class Translator
                 var problem = error ?? "It wasn't in the answer.";
                 if (translations.GetValueOrDefault(i) is { } text)
                 {
-                    var translation = WithSpacedDots(WithEdgesOf(source.English, text), w.Culture);
+                    var translation = WithPunctuationOf(w.Culture, WithEdgesOf(source.English, text));
                     problem = Problem(source, translation);
                     if (problem is null)
                     {
@@ -385,14 +385,33 @@ internal sealed partial class Translator
         return start + translation.ReplaceLineEndings("\n").Trim() + end;
     }
 
-    // Norwegian has a space before dots that stand for left-out words, as in
-    // "Laster inn …". Answers to separate questions differ in this.
-    private static string WithSpacedDots(string translation, CultureInfo culture)
-        => culture.TwoLetterISOLanguageName is "nb" or "nn" or "no" ? UnspacedDots().Replace(translation, " …") : translation;
+    // Answers to separate questions differ in these, and they are hard to see.
+    private static string WithPunctuationOf(CultureInfo culture, string translation) => culture.TwoLetterISOLanguageName switch
+    {
+        // A space before dots that stand for left-out words, as in "Laster inn …".
+        "nb" or "nn" or "no" or "sv" or "da" => UnspacedDots().Replace(translation, " …"),
+        // "Zones : {0}" mustn't wrap before the colon.
+        "fr" => FrenchSpaces().Replace(StraightApostrophes().Replace(translation, "’"), "\u00A0"),
+        "it" => StraightApostrophes().Replace(translation, "’"),
+        "tr" => SuffixApostrophes().Replace(translation, "’"),
+        _ => translation,
+    };
 
     // Not the dots of a shortened address, "https://…".
     [GeneratedRegex(@"(?<=[\p{L}\p{N}}])…")]
     private static partial Regex UnspacedDots();
+
+    // Those of "l'eau" and "l'{0}", but not quotes in a placeholder's format.
+    [GeneratedRegex(@"(?<=\p{L})'(?=[\p{L}\p{N}{«])(?![^{}]*\})")]
+    private static partial Regex StraightApostrophes();
+
+    // Those before a suffix, as in "AIS'in" and "S-104'ün", but not the minutes of "42'N".
+    [GeneratedRegex(@"(?<=[\p{L}\p{N}])'(?=\p{Ll})(?![^{}]*\})")]
+    private static partial Regex SuffixApostrophes();
+
+    // Only spaces that are there: "12:30" and "https:" have none.
+    [GeneratedRegex(@"[ \u202F](?=[:;!?»])(?![^{}]*\})|(?<=«)[ \u202F]")]
+    private static partial Regex FrenchSpaces();
 
     /// <summary>A string that needs translating.</summary>
     private sealed record WaitingText(TableWork Table, int Index, TranslationEntry Entry);

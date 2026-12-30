@@ -234,31 +234,33 @@
         <!-- How it is drawn as a variant table (C1; R13b, #1721). -->
         <DataTemplate DataType="cr:VariantTableViewModel">
             <StackPanel Classes="crPart" Spacing="6">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                     <TextBlock Text="{x:Static loc:Strings.Reference_HowItIsDrawn}"
                                Classes="crHeading"
                                VerticalAlignment="Center" />
                     <!-- Shows the other style without changing the chart's setting. -->
                     <Border Grid.Column="1"
                             Classes="segmentTrack"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
                             IsVisible="{Binding HasStyleSwitch}"
                             AutomationProperties.AutomationId="Reference.Entry.Variants.Style"
                             AutomationProperties.Name="{x:Static loc:Strings.Label_ReferenceVariantsStyle}"
                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_ReferenceVariantsStyle}">
-                        <UniformGrid Rows="1">
-                            <RadioButton Classes="segment compact"
+                        <views:SegmentPanel>
+                            <RadioButton Classes="segment compact" Padding="6,0"
                                          IsChecked="{Binding ShowsSimplified}"
                                          Content="{x:Static loc:Strings.Reference_Variants_Simplified}"
                                          AutomationProperties.AutomationId="Reference.Entry.Variants.Style.Simplified"
                                          AutomationProperties.Name="{x:Static loc:Strings.Reference_Variants_Simplified}"
                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ReferenceVariantsStyle}" />
-                            <RadioButton Classes="segment compact"
+                            <RadioButton Classes="segment compact" Padding="6,0"
                                          IsChecked="{Binding ShowsPaperChart}"
                                          Content="{x:Static loc:Strings.Reference_Variants_PaperChart}"
                                          AutomationProperties.AutomationId="Reference.Entry.Variants.Style.PaperChart"
                                          AutomationProperties.Name="{x:Static loc:Strings.Reference_Variants_PaperChart}"
                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ReferenceVariantsStyle}" />
-                        </UniformGrid>
+                        </views:SegmentPanel>
                     </Border>
                 </Grid>
                 <!-- Inputs that change the drawing but aren't rows or columns. -->

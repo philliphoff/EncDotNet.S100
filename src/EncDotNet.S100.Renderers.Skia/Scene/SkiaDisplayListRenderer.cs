@@ -150,47 +150,52 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
     }
 
     /// <summary>
-    /// Process-wide cache of "does this typeface contain every glyph in this
-    /// string" results, keyed by (face, text). The glyph-coverage probe
-    /// (<see cref="SKTypeface.ContainsGlyphs(string)"/>) allocates a
-    /// <c>ushort[text.Length]</c> and runs a full codepoint→glyph mapping pass,
-    /// so calling it per text op per frame would heap-allocate and double the
-    /// glyph mapping on the live overlay's hot path (the dominant all-ASCII
-    /// soundings/labels case). Caching by text makes stable frames re-scan
-    /// nothing. Entries are never evicted; the natural bound on distinct label
-    /// strings (feature names and sounding values in a cell) keeps it small. A
-    /// <see cref="ConcurrentDictionary{TKey,TValue}"/> because tiles and the
-    /// overlay may probe coverage from different threads.
+    /// Process-wide cache of how a label splits into runs, keyed by the primary
+    /// face and the text. <see langword="null"/> means the primary face has every
+    /// glyph, the common case for soundings and most labels. Working this out
+    /// probes every codepoint, so it must not be repeated for each label in each
+    /// frame. Entries are never evicted; the number of distinct label strings in
+    /// the loaded cells keeps it small. Concurrent because tiles and the overlay
+    /// draw text from different threads.
     /// </summary>
-    private static readonly ConcurrentDictionary<(SKTypeface Face, string Text), bool> PrimaryCoverageCache = new();
-
-    /// <summary>
-    /// Process-wide cache of fallback typefaces resolved via
-    /// <see cref="SKFontManager.MatchCharacter(int)"/>, keyed by Unicode
-    /// codepoint. <c>MatchCharacter</c> enumerates the platform font set and is
-    /// expensive, so this must outlive any single frame: held for the app
-    /// lifetime (entries never evicted, faces never disposed), mirroring
-    /// <see cref="SymbolPictureCache"/>. A <see langword="null"/> value caches
-    /// "no platform fallback exists" so the miss is not re-probed every frame.
-    /// </summary>
-    private static readonly ConcurrentDictionary<int, SKTypeface?> FallbackFaceCache = new();
+    private static readonly ConcurrentDictionary<(SKTypeface Face, string Text), TextRun[]?> TextRunCache = new();
 
     /// <summary>
     /// Process-wide cache of fallback <see cref="SKFont"/>s keyed by their
     /// typeface and pixel size, so a non-ASCII label does not allocate and
-    /// destroy a native font handle every frame. App-lifetime, like
-    /// <see cref="FallbackFaceCache"/>.
+    /// destroy a native font handle every frame. App-lifetime, like the faces
+    /// <see cref="FontFallback"/> returns.
     /// </summary>
     private static readonly ConcurrentDictionary<(SKTypeface Face, float SizePx), SKFont> FallbackFontCache = new();
 
+    /// <summary>Part of a label drawn with one face; a null face is the label's own.</summary>
+    private readonly record struct TextRun(string Text, SKTypeface? Face);
+
     /// <summary>
-    /// Returns whether <paramref name="face"/> can render every glyph in
-    /// <paramref name="text"/>, caching the result per (face, text) so the
-    /// allocating full-string probe runs at most once per distinct string. See
-    /// <see cref="PrimaryCoverageCache"/>.
+    /// The runs <paramref name="text"/> is drawn in, or <see langword="null"/>
+    /// when <paramref name="primary"/> can draw all of it. Characters it lacks
+    /// go to an installed face from <see cref="FontFallback"/>, which avoids
+    /// <c>.notdef</c> boxes.
     /// </summary>
-    private static bool PrimaryRendersAll(SKTypeface face, string text) =>
-        PrimaryCoverageCache.GetOrAdd((face, text), static key => key.Face.ContainsGlyphs(key.Text));
+    private static TextRun[]? RunsFor(SKTypeface? primary, string text)
+    {
+        if (primary is null || string.IsNullOrEmpty(text))
+            return null;
+
+        return TextRunCache.GetOrAdd((primary, text), static key =>
+        {
+            var (face, text) = key;
+            if (face.ContainsGlyphs(text))
+                return null;
+
+            var style = FontFallback.StyleOf(text);
+            return
+            [
+                .. SegmentRuns(text, cp => face.ContainsGlyph(cp) ? null : FontFallback.Match(cp, style))
+                    .Select(run => new TextRun(text.Substring(run.Start, run.Length), run.Face as SKTypeface)),
+            ];
+        });
+    }
 
     /// <summary>
     /// Process-wide cache of decoded raster pattern tiles keyed weakly by the
@@ -1002,7 +1007,7 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         var font = scratch.FontFor(op);
         var paint = scratch.Paint;
 
-        var layout = LayoutText(op, ax, ay, font, paint);
+        var layout = LayoutText(op, ax, ay, scratch);
 
         if (op.BackColor is { } back)
         {
@@ -1016,11 +1021,11 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
             var haloPaint = scratch.HaloPaint;
             haloPaint.Color = halo.ToSkia();
             haloPaint.StrokeWidth = (float)op.HaloWidthPx;
-            DrawRunsWithFallback(canvas, op.Text, layout.X, layout.Baseline, (float)op.FontSizePx, font, haloPaint, scratch);
+            DrawRunsWithFallback(canvas, op.Text, layout.X, layout.Baseline, font, haloPaint, scratch);
         }
 
         paint.Color = op.ForeColor.ToSkia();
-        DrawRunsWithFallback(canvas, op.Text, layout.X, layout.Baseline, (float)op.FontSizePx, font, paint, scratch);
+        DrawRunsWithFallback(canvas, op.Text, layout.X, layout.Baseline, font, paint, scratch);
     }
 
     /// <summary>
@@ -1054,9 +1059,9 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
     /// the optional background box.
     /// </summary>
     internal static (float X, float Baseline, SKRect Background) LayoutText(
-        TextPaintOp op, float ax, float ay, SKFont font, SKPaint paint)
+        TextPaintOp op, float ax, float ay, TextDrawScratch scratch)
     {
-        font.MeasureText(op.Text, out var textBounds, paint);
+        var textBounds = MeasureInk(op.Text, scratch.FontFor(op), scratch);
         float textWidth = textBounds.Width;
         float textHeight = textBounds.Height;
 
@@ -1088,35 +1093,54 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
     }
 
     /// <summary>
-    /// Draws <paramref name="text"/> with per-run font fallback. When the primary
-    /// face has every glyph (the common ASCII case for soundings and most
-    /// labels) the whole string is drawn in one call. Otherwise the string is
-    /// split into runs of consecutive codepoints the primary face can render and
-    /// runs it cannot; each missing run is drawn with a fallback face resolved
-    /// via <see cref="SKFontManager.MatchCharacter(int)"/>, advancing the pen by
-    /// each run's measured width. This avoids <c>.notdef</c> "tofu" boxes for
-    /// codepoints absent from the primary face.
+    /// The ink bounds of <paramref name="text"/> about its draw origin, measured
+    /// with the faces <see cref="DrawRunsWithFallback"/> draws it with.
+    /// </summary>
+    private static SKRect MeasureInk(string text, SKFont primary, TextDrawScratch scratch)
+    {
+        SKRect ink;
+        if (RunsFor(primary.Typeface, text) is not { } runs)
+        {
+            primary.MeasureText(text, out ink, scratch.Paint);
+            return ink;
+        }
+
+        ink = SKRect.Empty;
+        float penX = 0f;
+        foreach (var run in runs)
+        {
+            float advance = scratch.FontFor(run.Face, primary).MeasureText(run.Text, out var runInk, scratch.Paint);
+            if (!runInk.IsEmpty)
+            {
+                runInk.Offset(penX, 0f);
+                ink = ink.IsEmpty ? runInk : SKRect.Union(ink, runInk);
+            }
+            penX += advance;
+        }
+
+        return ink;
+    }
+
+    /// <summary>
+    /// Draws <paramref name="text"/> in the runs <see cref="RunsFor"/> gives,
+    /// advancing the pen by each run's width.
     /// </summary>
     private static void DrawRunsWithFallback(
-        SKCanvas canvas, string text, float x, float baseline, float sizePx,
+        SKCanvas canvas, string text, float x, float baseline,
         SKFont primary, SKPaint paint, TextDrawScratch scratch)
     {
-        if (string.IsNullOrEmpty(text) || primary.Typeface is null || PrimaryRendersAll(primary.Typeface, text))
+        if (RunsFor(primary.Typeface, text) is not { } runs)
         {
             canvas.DrawText(text, x, baseline, SKTextAlign.Left, primary, paint);
             return;
         }
 
-        var primaryFace = primary.Typeface;
-        var runs = SegmentRuns(text, cp => primaryFace.ContainsGlyph(cp) ? null : scratch.FallbackFor(cp));
-
         float penX = x;
-        foreach (var (start, length, face) in runs)
+        foreach (var run in runs)
         {
-            var runFont = face is SKTypeface fallback ? scratch.FallbackFontFor(fallback, sizePx) : primary;
-            string run = text.Substring(start, length);
-            canvas.DrawText(run, penX, baseline, SKTextAlign.Left, runFont, paint);
-            penX += runFont.MeasureText(run, paint);
+            var font = scratch.FontFor(run.Face, primary);
+            canvas.DrawText(run.Text, penX, baseline, SKTextAlign.Left, font, paint);
+            penX += font.MeasureText(run.Text, paint);
         }
     }
 
@@ -1190,8 +1214,7 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
     /// <summary>
     /// Per-render scratch for text drawing: a single reusable
     /// <see cref="SKPaint"/> (its colour is reset per op) and a cache of
-    /// <see cref="SKFont"/> keyed by pixel size, plus per-codepoint fallback
-    /// faces (and their fonts) resolved on demand for missing-glyph runs. Avoids
+    /// <see cref="SKFont"/> keyed by pixel size. Avoids
     /// allocating native font and paint handles per text op, which matters for
     /// the live overlay that redraws thousands of soundings/labels every frame.
     /// Not thread-safe; one instance per
@@ -1241,28 +1264,13 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         }
 
         /// <summary>
-        /// Returns a typeface that can render <paramref name="codepoint"/> when
-        /// the primary face cannot, or <see langword="null"/> when the platform
-        /// font manager has no match. Resolved via the app-lifetime
-        /// <see cref="FallbackFaceCache"/> (the platform lookup is expensive
-        /// and must not re-run per frame).
+        /// Returns the font a run is drawn with: <paramref name="primary"/>, or a
+        /// cached font of its size for a fallback <paramref name="face"/>.
         /// </summary>
-        public SKTypeface? FallbackFor(int codepoint) =>
-            FallbackFaceCache.GetOrAdd(codepoint, static cp =>
-            {
-                try
-                {
-                    return SKFontManager.Default.MatchCharacter(cp);
-                }
-                catch
-                {
-                    return null;
-                }
-            });
-
-        /// <summary>Returns a cached font for a fallback <paramref name="face"/> at <paramref name="sizePx"/> from the app-lifetime <see cref="FallbackFontCache"/>.</summary>
-        public SKFont FallbackFontFor(SKTypeface face, float sizePx) =>
-            FallbackFontCache.GetOrAdd((face, sizePx), static key => new SKFont(key.Face, key.SizePx));
+        public SKFont FontFor(SKTypeface? face, SKFont primary) =>
+            face is null
+                ? primary
+                : FallbackFontCache.GetOrAdd((face, primary.Size), static key => new SKFont(key.Face, key.SizePx));
 
         public void Dispose()
         {

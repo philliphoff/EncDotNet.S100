@@ -86,6 +86,7 @@ that each string needs, and `translate` uses them too.
 | Part | What's in it |
 |---|---|
 | `terms` | Nautical and product terms, with what each means in SoundCharts. `forms` has other spellings and short forms. |
+| `styles` | How to write each language, where well-made programs differ: how to address the user, and the form of commands such as "Open". |
 | `keep` | Text that's the same in every language: product names, S-100 numbers, units and abbreviations. Each group lists `words`, or has a regular expression in `pattern`. |
 
 Add a term when its everyday meaning would mislead a translator, such as
@@ -176,8 +177,11 @@ words.
 
 Each string is sent with its note, its glossary terms and the strings near it.
 A translation that would fail [`check`](#check) isn't written. The report lists
-it, and the next run tries again. In Norwegian, it puts a space before "…", as
-in "Laster inn …".
+it, and the next run tries again.
+
+It also makes punctuation the same everywhere: a space before "…" in Norwegian,
+Swedish and Danish, no-break spaces before ":", ";", "!" and "?" and inside
+« » in French, and curly apostrophes in French, Italian and Turkish.
 
 It uses the API's
 [message batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
@@ -233,10 +237,12 @@ correct those in the file.
 The workflow runs every Monday and brings the languages on `main` up to date. If
 its pull request is still open, it adds to it, and keeps corrections made there.
 
-To start a new language, run it by hand with the language tag. Set the limit to
-150 for a sample to check first, then run it again with a limit above the number
-of strings. The weekly run includes the language once the pull request is
-merged.
+To start a new language, add its style to the [glossary](#glossary) on `main`.
+Strings are translated in separate requests, so without one a language can mix
+formal and informal address. Then run the workflow by hand with the language
+tag. Set the limit to 150 for a sample to check first, then run it again with a
+limit above the number of strings. The weekly run includes the language once the
+pull request is merged.
 
 ### Set up the workflow
 

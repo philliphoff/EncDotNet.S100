@@ -49,6 +49,82 @@ public class S101UpdateApplicatorTests
         Assert.Equal(10u, result.Features[0].RecordId);
     }
 
+    /// <summary>
+    /// The worked example of S-100 Part 10a §10a-5.1.2 (its tables, except that
+    /// B3 is 22 as in the field): an update's PAIX refers to its own rows, and
+    /// an insertion renumbers the repeats after it.
+    /// </summary>
+    [Fact]
+    public void ApplyChanges_UpdatesNestedAttributes_AsTheStandardsExample()
+    {
+        const S101UpdateInstruction insert = S101UpdateInstruction.Insert, modify = S101UpdateInstruction.Modify, delete = S101UpdateInstruction.Delete;
+        var existing = Feature(10, attributes:
+        [
+            new(21, 1, "Vachon"),
+            new(22, 1, ""),
+            new(25, 1, "42.0", 2),
+            new(26, 1, "", 2),
+            new(29, 1, "17", 4),
+            new(29, 2, "43", 4),
+            new(23, 1, "12"),
+            new(24, 1, ""),
+            new(27, 1, "123", 8),
+            new(28, 1, "Canada", 8),
+        ]);
+        var update = Feature(10, instruction: modify, attributes:
+        [
+            new(22, 1, "", 0, modify),
+            new(26, 1, "", 1, modify),
+            new(29, 2, "32", 2, insert),
+            new(29, 3, "7", 2, modify),
+            new(35, 1, "", 2, insert),
+            new(36, 1, "22", 5, insert),
+            new(37, 1, "123", 5, insert),
+            new(32, 1, "abc", 0, insert),
+            new(23, 1, "", 0, delete),
+            new(24, 1, "", 0, modify),
+            new(28, 1, "Germany", 10, modify),
+        ]);
+
+        var result = Doc(0, "1", features: [existing]).ApplyChanges(Doc(1, "2", features: [update]));
+
+        S101Attribute[] expected =
+        [
+            new(21, 1, "Vachon"),
+            new(22, 1, ""),
+            new(25, 1, "42.0", 2),
+            new(26, 1, "", 2),
+            new(29, 1, "17", 4),
+            new(29, 2, "32", 4),
+            new(29, 3, "7", 4),
+            new(35, 1, "", 4),
+            new(36, 1, "22", 8),
+            new(37, 1, "123", 8),
+            new(24, 1, ""),
+            new(27, 1, "123", 11),
+            new(28, 1, "Germany", 11),
+            new(32, 1, "abc"),
+        ];
+        Assert.Equal(expected, Assert.Single(result.Features).Attributes);
+    }
+
+    /// <summary>Deleting a complex attribute takes its sub-attributes with it, and what follows keeps its parents.</summary>
+    [Fact]
+    public void ApplyChanges_DeletingAComplexAttribute_DeletesItsSubAttributes()
+    {
+        var existing = Feature(10, attributes:
+        [
+            new(1, 1, ""), new(2, 1, "North Bay", 1),
+            new(1, 2, ""), new(2, 1, "北湾", 3),
+        ]);
+        var update = Feature(10, instruction: S101UpdateInstruction.Modify, attributes: [new(1, 1, "", 0, S101UpdateInstruction.Delete)]);
+
+        var result = Doc(0, "1", features: [existing]).ApplyChanges(Doc(1, "2", features: [update]));
+
+        S101Attribute[] expected = [new(1, 1, ""), new(2, 1, "北湾", 1)];
+        Assert.Equal(expected, Assert.Single(result.Features).Attributes);
+    }
+
     [Fact]
     public void ApplyChanges_ModifyFeature_MergesAttributesByInstruction()
     {

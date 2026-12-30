@@ -85,7 +85,7 @@
             <Flyout Placement="Top">
                 <StackPanel Margin="14,12" Spacing="10" MaxWidth="300">
                     <TextBlock Text="{Binding Tooltip}" FontSize="13" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
                         <Button Classes="Outline"
                                 Content="{x:Static loc:Strings.TrafficAlert_OpenVessels}"
                                 Command="{Binding OpenVesselsCommand}"
@@ -98,7 +98,7 @@
                                 Click="OnFlyoutClick"
                                 ToolTip.Tip="{Binding FixText}"
                                 AutomationProperties.AutomationId="Map.Traffic.Fix" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </Flyout>
         </FlyoutBase.AttachedFlyout>

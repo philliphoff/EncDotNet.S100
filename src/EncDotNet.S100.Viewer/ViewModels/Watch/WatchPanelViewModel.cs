@@ -88,8 +88,11 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     /// <summary>The Anchored tab's index.</summary>
     public const int AnchoredTab = 2;
 
+    /// <summary>The Compliance tab's index.</summary>
+    public const int ComplianceTab = 3;
+
     /// <summary>The Areas tab's index.</summary>
-    public const int AreasTab = 3;
+    public const int AreasTab = 4;
 
     private readonly WatchAreaState _state;
     private readonly WatchPanelActions _actions;
@@ -104,9 +107,10 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     /// <param name="anchored">What the Anchored tab shows.</param>
     /// <param name="actions">What its buttons do outside it.</param>
     /// <param name="post">Runs an action on the UI thread; inline when omitted (tests).</param>
+    /// <param name="compliance">Optional: what the Compliance tab shows.</param>
     public WatchPanelViewModel(
         WatchAreaState state, WatchEncountersViewModel encounters, WatchReportsViewModel reports, WatchAnchoredViewModel anchored,
-        WatchPanelActions actions, Action<Action>? post = null)
+        WatchPanelActions actions, Action<Action>? post = null, WatchComplianceViewModel? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(encounters);
@@ -116,6 +120,7 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         EncounterList = encounters;
         ReportList = reports;
         AnchoredList = anchored;
+        ComplianceList = compliance;
         _state = state;
         _actions = actions;
         _post = post ?? (a => a());
@@ -132,6 +137,12 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         Reports.Count = ReportList.OverdueCount;
         AnchoredList.PropertyChanged += (_, _) => Anchored.Count = AnchoredList.NewCount;
         Anchored.Count = AnchoredList.NewCount;
+        if (ComplianceList is not null)
+        {
+            ComplianceList.PropertyChanged += (_, _) => OnComplianceChanged();
+            Compliance.Count = ComplianceList.NewCount;
+        }
+
         Refresh();
     }
 
@@ -144,6 +155,9 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     /// <summary>What the Anchored tab shows.</summary>
     public WatchAnchoredViewModel AnchoredList { get; }
 
+    /// <summary>What the Compliance tab shows, when configured.</summary>
+    public WatchComplianceViewModel? ComplianceList { get; }
+
     /// <summary>The Encounters tab's header.</summary>
     public WatchTabHeader Encounters { get; } = new(Strings.Watch_Tab_Encounters);
 
@@ -152,6 +166,9 @@ internal sealed class WatchPanelViewModel : ViewModelBase
 
     /// <summary>The Anchored tab's header; it counts the new anchor alerts in the operator's sectors.</summary>
     public WatchTabHeader Anchored { get; } = new(Strings.Watch_Tab_Anchored);
+
+    /// <summary>The Compliance tab's header; it counts new chart-driven compliance violations.</summary>
+    public WatchTabHeader Compliance { get; } = new(Strings.Watch_Tab_Compliance);
 
     /// <summary>The Areas tab's header; it never counts.</summary>
     public WatchTabHeader AreasHeader { get; } = new(Strings.Watch_Tab_Areas);
@@ -168,14 +185,23 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Whether the segmented tabs are enabled: when watch areas exist, or chart compliance is unlocked (zero-drawing).</summary>
+    public bool IsTabsEnabled => HasAreas || (ComplianceList is { } c && (c.IsEnabled || c.HasZones));
+
+    /// <summary>Whether the "Nothing watched" prompt shows (no areas drawn, and either tabs are locked or the Areas tab is selected).</summary>
+    public bool ShowsEmptyAreas => IsEmpty && (!IsTabsEnabled || _selectedTab == AreasTab);
+
     /// <summary>Whether the Encounters tab's content shows.</summary>
-    public bool ShowsEncounters => !IsEmpty && _selectedTab == EncountersTab;
+    public bool ShowsEncounters => IsTabsEnabled && _selectedTab == EncountersTab;
 
     /// <summary>Whether the Reports tab's content shows.</summary>
-    public bool ShowsReports => !IsEmpty && _selectedTab == ReportsTab;
+    public bool ShowsReports => IsTabsEnabled && _selectedTab == ReportsTab;
 
     /// <summary>Whether the Anchored tab's content shows.</summary>
-    public bool ShowsAnchored => !IsEmpty && _selectedTab == AnchoredTab;
+    public bool ShowsAnchored => IsTabsEnabled && _selectedTab == AnchoredTab;
+
+    /// <summary>Whether the Compliance tab's content shows.</summary>
+    public bool ShowsCompliance => IsTabsEnabled && ComplianceList is not null && _selectedTab == ComplianceTab;
 
     /// <summary>Whether the Areas tab's content shows.</summary>
     public bool ShowsAreas => !IsEmpty && _selectedTab == AreasTab;
@@ -248,6 +274,7 @@ internal sealed class WatchPanelViewModel : ViewModelBase
             SelectedTab = AreasTab;
         _wasEmpty = snapshot.IsEmpty;
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsTabsEnabled));
         RaiseShows();
         OnPropertyChanged(nameof(HasAreas));
         OnPropertyChanged(nameof(AreasSummary));
@@ -256,11 +283,21 @@ internal sealed class WatchPanelViewModel : ViewModelBase
 
     private void CountEncounters() => Encounters.Count = EncounterList.Mine.Count(r => r.IsNew);
 
+    private void OnComplianceChanged()
+    {
+        if (ComplianceList is not null)
+            Compliance.Count = ComplianceList.NewCount;
+        OnPropertyChanged(nameof(IsTabsEnabled));
+        RaiseShows();
+    }
+
     private void RaiseShows()
     {
+        OnPropertyChanged(nameof(ShowsEmptyAreas));
         OnPropertyChanged(nameof(ShowsEncounters));
         OnPropertyChanged(nameof(ShowsReports));
         OnPropertyChanged(nameof(ShowsAnchored));
+        OnPropertyChanged(nameof(ShowsCompliance));
         OnPropertyChanged(nameof(ShowsAreas));
     }
 }

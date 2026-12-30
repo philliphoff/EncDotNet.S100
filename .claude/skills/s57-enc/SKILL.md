@@ -116,7 +116,8 @@ description: |
   Using CSCL as the cut-off hides USACE inland cells (CSCL 1:5,000, SCAMIN up
   to 1:300,000). Feature `SCAMIN` → `scaleMinimum` (also on soundings).
 - **Text and charsets**: `NINFOM`/`NOBJNM`/`NPLDST`/`NTXTDS` live in `NATF`
-  (`NationalAttributes`), not ATTF. National text gets `language = "und"`
+  (`NationalAttributes`), not ATTF. National text gets its
+  language from `S57NationalLanguage` (DSID AGEN), else `und`
   (empty would read as English and merge back into INFORM). `OBJNAM` →
   `featureName` nameUsage 1, `NOBJNM` → nameUsage 2. Reverse: ATTF is level 0/1
   (ASCII/ISO 8859-1), NATF up to 2 (UCS-2, BMP only); out-of-Latin-1 ATTF text

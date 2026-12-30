@@ -1,0 +1,1223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SpecName_S101" xml:space="preserve">
+    <value>Ηλεκτρονικός ναυτικός χάρτης</value>
+    <comment>machine cbd402b1</comment>
+  </data>
+  <data name="SpecName_S102" xml:space="preserve">
+    <value>Βαθυμετρική επιφάνεια</value>
+    <comment>machine 3b8d5ce1</comment>
+  </data>
+  <data name="SpecName_S104" xml:space="preserve">
+    <value>Πληροφορίες στάθμης νερού για ναυσιπλοΐα επιφανείας</value>
+    <comment>machine ffe313c5</comment>
+  </data>
+  <data name="SpecName_S111" xml:space="preserve">
+    <value>Επιφανειακά ρεύματα</value>
+    <comment>machine 3d7c1867</comment>
+  </data>
+  <data name="SpecName_S122" xml:space="preserve">
+    <value>Θαλάσσιες προστατευόμενες περιοχές</value>
+    <comment>machine a23664a3</comment>
+  </data>
+  <data name="SpecName_S124" xml:space="preserve">
+    <value>Ναυτιλιακές προειδοποιήσεις</value>
+    <comment>machine 95bf4e60</comment>
+  </data>
+  <data name="SpecName_S125" xml:space="preserve">
+    <value>Θαλάσσια ναυτιλιακά βοηθήματα</value>
+    <comment>machine 8c4120ba</comment>
+  </data>
+  <data name="SpecName_S127" xml:space="preserve">
+    <value>Θαλάσσιοι πόροι και υπηρεσίες</value>
+    <comment>machine 8e0a3b64</comment>
+  </data>
+  <data name="SpecName_S128" xml:space="preserve">
+    <value>Κατάλογος ναυτικών προϊόντων</value>
+    <comment>machine 79753585</comment>
+  </data>
+  <data name="SpecName_S129" xml:space="preserve">
+    <value>Διαχείριση περιθωρίου κάτω από την τρόπιδα</value>
+    <comment>machine f1e1f085</comment>
+  </data>
+  <data name="SpecName_S131" xml:space="preserve">
+    <value>Θαλάσσιες λιμενικές υποδομές</value>
+    <comment>machine ed0a07e5</comment>
+  </data>
+  <data name="SpecName_S201" xml:space="preserve">
+    <value>Πληροφορίες ναυτιλιακών βοηθημάτων</value>
+    <comment>machine e1f9d62b</comment>
+  </data>
+  <data name="SpecName_S401" xml:space="preserve">
+    <value>Ηλεκτρονικός ναυτικός χάρτης εσωτερικών υδάτων</value>
+    <comment>machine 7a5df943</comment>
+  </data>
+  <data name="SpecName_S411" xml:space="preserve">
+    <value>Πληροφορίες θαλάσσιου πάγου</value>
+    <comment>machine 84d514c4</comment>
+  </data>
+  <data name="SpecName_S412" xml:space="preserve">
+    <value>Προειδοποιήσεις θαλάσσιου καιρού</value>
+    <comment>machine 10f04534</comment>
+  </data>
+  <data name="SpecName_S421" xml:space="preserve">
+    <value>Σχέδιο διαδρομής</value>
+    <comment>machine a9dcd466</comment>
+  </data>
+  <data name="Library_Field_Band" xml:space="preserve">
+    <value>Ζώνη χρήσης</value>
+    <comment>machine b3852c56</comment>
+  </data>
+  <data name="Library_Field_CompilationScale" xml:space="preserve">
+    <value>Κλίμακα σύνταξης</value>
+    <comment>machine 67a7b189</comment>
+  </data>
+  <data name="Library_Field_DisplayScales" xml:space="preserve">
+    <value>Κλίμακες εμφάνισης</value>
+    <comment>machine c7530ea6</comment>
+  </data>
+  <data name="Library_Field_Download" xml:space="preserve">
+    <value>Λήψη</value>
+    <comment>machine d6eafe82</comment>
+  </data>
+  <data name="Library_Field_Edition" xml:space="preserve">
+    <value>Έκδοση</value>
+    <comment>machine f37695a2</comment>
+  </data>
+  <data name="Library_Field_Issued" xml:space="preserve">
+    <value>Ημερομηνία έκδοσης</value>
+    <comment>machine 0221e487</comment>
+  </data>
+  <data name="Library_Field_Location" xml:space="preserve">
+    <value>Θέση αρχείου</value>
+    <comment>machine 15b61974</comment>
+  </data>
+  <data name="Library_Field_NorthEast" xml:space="preserve">
+    <value>Βορειοανατολικά</value>
+    <comment>machine f97c4a48</comment>
+  </data>
+  <data name="Library_Field_Size" xml:space="preserve">
+    <value>Μέγεθος</value>
+    <comment>machine 1af85190</comment>
+  </data>
+  <data name="Library_Field_SouthWest" xml:space="preserve">
+    <value>Νοτιοδυτικά</value>
+    <comment>machine 13bd56b6</comment>
+  </data>
+  <data name="Library_Field_Spec" xml:space="preserve">
+    <value>Προϊόν</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Field_Status" xml:space="preserve">
+    <value>Κατάσταση</value>
+    <comment>machine 920e413c</comment>
+  </data>
+  <data name="Library_ItemStatus_Active" xml:space="preserve">
+    <value>Σε ισχύ</value>
+    <comment>machine 92340695</comment>
+  </data>
+  <data name="Library_ItemStatus_Superseded" xml:space="preserve">
+    <value>Αντικαταστάθηκε</value>
+    <comment>machine e5830d26</comment>
+  </data>
+  <data name="Library_ItemStatus_Cancelled" xml:space="preserve">
+    <value>Ακυρωμένο</value>
+    <comment>machine d353a99e</comment>
+  </data>
+  <data name="Library_ItemStatus_Planned" xml:space="preserve">
+    <value>Προγραμματισμένο</value>
+    <comment>machine fb6f7c93</comment>
+  </data>
+  <data name="Library_Field_UpdateApplied" xml:space="preserve">
+    <value>Ενημερωμένο έως</value>
+    <comment>machine 16cfd6c8</comment>
+  </data>
+  <data name="Library_Field_Updates" xml:space="preserve">
+    <value>Αρχεία ενημέρωσης</value>
+    <comment>machine 05411797</comment>
+  </data>
+  <data name="Library_NoaaFeed" xml:space="preserve">
+    <value>NOAA ENC</value>
+    <comment>machine 693fcd62</comment>
+  </data>
+  <data name="Library_Status_Indexing" xml:space="preserve">
+    <value>Ευρετηρίαση…</value>
+    <comment>machine 740c08d6</comment>
+  </data>
+  <data name="Library_Availability_Deferred" xml:space="preserve">
+    <value>Κατά τη μετακίνηση</value>
+    <comment>machine bcaaf395</comment>
+  </data>
+  <data name="Library_Availability_Loaded" xml:space="preserve">
+    <value>Φορτωμένο</value>
+    <comment>machine d01476df</comment>
+  </data>
+  <data name="Library_Availability_Outdated" xml:space="preserve">
+    <value>Διαθέσιμη ενημέρωση</value>
+    <comment>machine ff8b555d</comment>
+  </data>
+  <data name="Library_UsaceFeed" xml:space="preserve">
+    <value>USACE Inland ENC</value>
+    <comment>machine 6cec6ec4</comment>
+  </data>
+  <data name="Library_Tag_EditionAvailableFormat" xml:space="preserve">
+    <value>Διαθέσιμη έκδ. {0}</value>
+    <comment>machine 45c6339a</comment>
+  </data>
+  <data name="Library_Tag_EditionUpdateAvailableFormat" xml:space="preserve">
+    <value>Διαθέσιμη έκδ. {0} ενημ. {1}</value>
+    <comment>machine 7f232231</comment>
+  </data>
+  <data name="Library_Tag_Queued" xml:space="preserve">
+    <value>Σε αναμονή</value>
+    <comment>machine 661ff40a</comment>
+  </data>
+  <data name="Library_Tag_FailedRetry" xml:space="preserve">
+    <value>Απέτυχε · επανάληψη</value>
+    <comment>machine e9413fd0</comment>
+  </data>
+  <data name="Library_Tag_Package" xml:space="preserve">
+    <value>Πακέτο</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Group_Product" xml:space="preserve">
+    <value>Προϊόν</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Library_Group_Coverage" xml:space="preserve">
+    <value>Κάλυψη</value>
+    <comment>machine 523487a5</comment>
+  </data>
+  <data name="Library_Group_Source" xml:space="preserve">
+    <value>Προέλευση</value>
+    <comment>machine 0e570ca6</comment>
+  </data>
+  <data name="Library_Field_Collection" xml:space="preserve">
+    <value>Συλλογή</value>
+    <comment>machine 7b790708</comment>
+  </data>
+  <data name="Library_Product_S57" xml:space="preserve">
+    <value>Κυψέλη ENC</value>
+    <comment>machine f86310de</comment>
+  </data>
+  <data name="Library_EditionUpdateLongFormat" xml:space="preserve">
+    <value>Έκδ. {0} · Ενημέρωση {1}</value>
+    <comment>machine 0e9105f0</comment>
+  </data>
+  <data name="Library_EditionLongFormat" xml:space="preserve">
+    <value>Έκδ. {0}</value>
+    <comment>machine 5442e9a2</comment>
+  </data>
+  <data name="Library_Property_river" xml:space="preserve">
+    <value>Ποταμός</value>
+    <comment>machine 07f18967</comment>
+  </data>
+  <data name="Library_Property_riverMiles" xml:space="preserve">
+    <value>Μίλια ποταμού</value>
+    <comment>machine cecf31c7</comment>
+  </data>
+  <data name="Library_Property_states" xml:space="preserve">
+    <value>Πολιτείες</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_Property_coastGuardDistricts" xml:space="preserve">
+    <value>Περιφέρειες Ακτοφυλακής</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_Property_regions" xml:space="preserve">
+    <value>Περιοχές</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_Property_producingAgency" xml:space="preserve">
+    <value>Φορέας παραγωγής</value>
+    <comment>machine 8f18b27a</comment>
+  </data>
+  <data name="Library_Property_intendedUsage" xml:space="preserve">
+    <value>Προβλεπόμενη χρήση</value>
+    <comment>machine 0a634626</comment>
+  </data>
+  <data name="Library_Property_package" xml:space="preserve">
+    <value>Πακέτο</value>
+    <comment>machine 59de121d</comment>
+  </data>
+  <data name="Library_Property_packageTitle" xml:space="preserve">
+    <value>Τίτλος πακέτου</value>
+    <comment>machine 062aa445</comment>
+  </data>
+  <data name="Library_Property_gridResolution" xml:space="preserve">
+    <value>Ανάλυση πλέγματος (m)</value>
+    <comment>machine f241e512</comment>
+  </data>
+  <data name="Library_Property_encodingFormat" xml:space="preserve">
+    <value>Μορφή κωδικοποίησης</value>
+    <comment>machine 604a3968</comment>
+  </data>
+  <data name="Library_Property_purpose" xml:space="preserve">
+    <value>Σκοπός</value>
+    <comment>machine d4e8830a</comment>
+  </data>
+  <data name="Library_Property_timeStart" xml:space="preserve">
+    <value>Ισχύει από</value>
+    <comment>machine 9a56d91b</comment>
+  </data>
+  <data name="Library_Property_timeEnd" xml:space="preserve">
+    <value>Ισχύει έως</value>
+    <comment>machine 70f9699f</comment>
+  </data>
+  <data name="Library_Property_classification" xml:space="preserve">
+    <value>Διαβάθμιση</value>
+    <comment>machine 72f04995</comment>
+  </data>
+  <data name="Library_Property_dataProtection" xml:space="preserve">
+    <value>Προστασία δεδομένων</value>
+    <comment>machine b8c21e4a</comment>
+  </data>
+  <data name="Library_Property_distributionStatus" xml:space="preserve">
+    <value>Κατάσταση διανομής</value>
+    <comment>machine 7ca0adc3</comment>
+  </data>
+  <data name="Library_Property_serviceStatus" xml:space="preserve">
+    <value>Κατάσταση υπηρεσίας</value>
+    <comment>machine cce5eda3</comment>
+  </data>
+  <data name="Library_StatusLine_FailedFormat" xml:space="preserve">
+    <value>Απέτυχε · {0}</value>
+    <comment>machine 406cd823</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_other" xml:space="preserve">
+    <value>{0:N0} προβλήματα</value>
+    <comment>machine 289303e3</comment>
+  </data>
+  <data name="Library_StatusLine_Problems_one" xml:space="preserve">
+    <value>{0:N0} πρόβλημα</value>
+    <comment>machine f53e4d5c</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsCertificate" xml:space="preserve">
+    <value>Απαιτείται πιστοποιητικό</value>
+    <comment>machine b5760c41</comment>
+  </data>
+  <data name="Library_StatusLine_SecomNeedsSignedRequest" xml:space="preserve">
+    <value>Απαιτείται υπογεγραμμένο αίτημα</value>
+    <comment>machine e9a4c37c</comment>
+  </data>
+  <data name="Library_StatusLine_SecomCertificateRefused" xml:space="preserve">
+    <value>Το πιστοποιητικό σας απορρίφθηκε</value>
+    <comment>machine 343d50a6</comment>
+  </data>
+  <data name="Library_StatusLine_SecomServerUntrusted" xml:space="preserve">
+    <value>Μη αξιόπιστο πιστοποιητικό διακομιστή</value>
+    <comment>machine bd973d0f</comment>
+  </data>
+  <data name="Library_StatusLine_SecomStaleFormat" xml:space="preserve">
+    <value>{0} · εμφανίζεται η τελευταία λίστα</value>
+    <comment>machine 557a6c6b</comment>
+  </data>
+  <data name="Library_StatusLine_Session" xml:space="preserve">
+    <value>Προσωρινό · Καρφιτσώστε για διατήρηση</value>
+    <comment>machine aa32fb97</comment>
+  </data>
+  <data name="Library_StatusLine_ReachableFormat" xml:space="preserve">
+    <value>Προσβάσιμη · {0}</value>
+    <comment>machine 2e4da6ae</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableFormat" xml:space="preserve">
+    <value>Μη προσβάσιμη από {0:t} · αποθηκευμένο ευρετήριο, ηλικία: {1}</value>
+    <comment>machine 8526b426</comment>
+  </data>
+  <data name="Library_StatusLine_UnreachableNoCopyFormat" xml:space="preserve">
+    <value>Μη προσβάσιμη · {0}</value>
+    <comment>machine 59d2276b</comment>
+  </data>
+  <data name="Library_StatusLine_AccessDenied" xml:space="preserve">
+    <value>Δεν επιτρέπεται η πρόσβαση · επικολλήστε το νέο URL που εμφάνισε ο διακομιστής</value>
+    <comment>machine fb4e0258</comment>
+  </data>
+  <data name="Library_StatusLine_DownloadingFormat" xml:space="preserve">
+    <value>Λήψη {0:N0} από {1:N0} · απομένουν {2}</value>
+    <comment>machine 3cb1ca62</comment>
+  </data>
+  <data name="Library_AgeMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>machine 96d15cf8</comment>
+  </data>
+  <data name="Library_AgeHoursFormat" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>machine 477a1b5f</comment>
+  </data>
+  <data name="Library_AgeDays_other" xml:space="preserve">
+    <value>{0} ημέρες</value>
+    <comment>machine af78beb0</comment>
+  </data>
+  <data name="Library_AgeDays_one" xml:space="preserve">
+    <value>{0} ημέρα</value>
+    <comment>machine c77c42f3</comment>
+  </data>
+  <data name="Library_Field_LastDownload" xml:space="preserve">
+    <value>Τελευταία λήψη</value>
+    <comment>machine fa5a02ca</comment>
+  </data>
+  <data name="Library_LastDownloadFailedFormat" xml:space="preserve">
+    <value>Απέτυχε: {0}</value>
+    <comment>machine 03154105</comment>
+  </data>
+  <data name="Library_StatusLine_SyncedFormat" xml:space="preserve">
+    <value>Συγχρονίστηκαν {0:N0} από {1:N0} · {2}</value>
+    <comment>machine 66b7b6ea</comment>
+  </data>
+  <data name="Library_StatusLine_SyncFailedFormat" xml:space="preserve">
+    <value>Συγχρονίστηκαν {0:N0} από {1:N0} · αποτυχίες: {2:N0}</value>
+    <comment>machine 4c9dd03d</comment>
+  </data>
+  <data name="Library_StatusLine_SyncTooLargeFormat" xml:space="preserve">
+    <value>Δεν συγχρονίστηκε: απαιτούνται {0}, πάνω από το όριο λήψης — επιλέξτε λιγότερα</value>
+    <comment>machine d43eb7f8</comment>
+  </data>
+  <data name="Library_StatusLine_PathNotFound" xml:space="preserve">
+    <value>Η διαδρομή δεν βρέθηκε</value>
+    <comment>machine cce25f6e</comment>
+  </data>
+  <data name="Library_Detail_Group" xml:space="preserve">
+    <value>Ομάδα</value>
+    <comment>machine 34ca0e76</comment>
+  </data>
+  <data name="Library_GroupValueFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>machine fa1e7180</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueFormat" xml:space="preserve">
+    <value>Κατάλογος {0}</value>
+    <comment>machine 1d8d3678</comment>
+  </data>
+  <data name="Library_StatusLine_CatalogueOfflineFormat" xml:space="preserve">
+    <value>Εκτός σύνδεσης · αντίγραφο καταλόγου: {0}</value>
+    <comment>machine 66d8da31</comment>
+  </data>
+  <data name="Library_StatusLine_NotForNavigation" xml:space="preserve">
+    <value>να μη χρησιμοποιείται για ναυσιπλοΐα</value>
+    <comment>machine bf5464c8</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_other" xml:space="preserve">
+    <value>{0:N0} ενημερώσεις</value>
+    <comment>machine 36f62e1d</comment>
+  </data>
+  <data name="Library_StatusLine_Updates_one" xml:space="preserve">
+    <value>{0:N0} ενημέρωση</value>
+    <comment>machine 1b48d395</comment>
+  </data>
+  <data name="Library_StatusLine_NothingLocal" xml:space="preserve">
+    <value>τίποτα τοπικά</value>
+    <comment>machine 296fc70c</comment>
+  </data>
+  <data name="Library_StatusLine_SomeLocalFormat" xml:space="preserve">
+    <value>{0:N0} από {1:N0} τοπικά</value>
+    <comment>machine dda4de23</comment>
+  </data>
+  <data name="Library_StatusLine_AllLocalFormat" xml:space="preserve">
+    <value>όλα τοπικά ({0:N0})</value>
+    <comment>machine a31dc16e</comment>
+  </data>
+  <data name="Library_StatusLine_LocalFormat" xml:space="preserve">
+    <value>{0:N0} τοπικά</value>
+    <comment>machine ae0a9fdf</comment>
+  </data>
+  <data name="Library_Forecast_HoursFormat" xml:space="preserve">
+    <value>{0:N0} h</value>
+    <comment>machine 2c6f70da</comment>
+  </data>
+  <data name="Library_Forecast_DaysFormat" xml:space="preserve">
+    <value>{0:N0} ημ.</value>
+    <comment>machine 9a9f225e</comment>
+  </data>
+  <data name="Library_Forecast_LeftFormat" xml:space="preserve">
+    <value>Απομένουν {0}</value>
+    <comment>machine 7a07638d</comment>
+  </data>
+  <data name="Library_Forecast_EndedFormat" xml:space="preserve">
+    <value>Έληξε πριν από {0}</value>
+    <comment>machine 4bd61277</comment>
+  </data>
+  <data name="Library_Tag_NewRun" xml:space="preserve">
+    <value>Νέα εκτέλεση μοντέλου</value>
+    <comment>machine dcb34ce2</comment>
+  </data>
+  <data name="Library_Tag_Expired" xml:space="preserve">
+    <value>Έληξε</value>
+    <comment>machine 424a2551</comment>
+  </data>
+  <data name="Library_Field_Run" xml:space="preserve">
+    <value>Εκτέλεση μοντέλου</value>
+    <comment>machine 00d60e31</comment>
+  </data>
+  <data name="Library_Field_Valid" xml:space="preserve">
+    <value>Ισχύς</value>
+    <comment>machine f5162206</comment>
+  </data>
+  <data name="Library_Field_NewerRun" xml:space="preserve">
+    <value>Νεότερη εκτέλεση μοντέλου</value>
+    <comment>machine 309ec78f</comment>
+  </data>
+  <data name="Library_NewerRunOnlineFormat" xml:space="preserve">
+    <value>{0} διαθέσιμη online</value>
+    <comment>machine 71d40935</comment>
+  </data>
+  <data name="Library_NewerRunNoneFormat" xml:space="preserve">
+    <value>Καμία (έλεγχος: {0})</value>
+    <comment>machine 5412cc89</comment>
+  </data>
+  <data name="Library_Group_Forecast" xml:space="preserve">
+    <value>Πρόγνωση</value>
+    <comment>machine 75205de8</comment>
+  </data>
+  <data name="Library_StatusLine_ForecastOfflineFormat" xml:space="preserve">
+    <value>Εκτός σύνδεσης · αντίγραφο: {0}</value>
+    <comment>machine e74f832d</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_other" xml:space="preserve">
+    <value>{0:N0} εκτελέσεις μοντέλου στον δίσκο</value>
+    <comment>machine 5a59c183</comment>
+  </data>
+  <data name="Library_StatusLine_RunsOnDisk_one" xml:space="preserve">
+    <value>{0:N0} εκτέλεση μοντέλου στον δίσκο</value>
+    <comment>machine 5ffe7f56</comment>
+  </data>
+  <data name="Library_StatusLine_CheckedFormat" xml:space="preserve">
+    <value>Έλεγχος: {0}</value>
+    <comment>machine 2d5f61dd</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_other" xml:space="preserve">
+    <value>νεότερες εκτελέσεις για {0:N0} μοντέλα</value>
+    <comment>machine 1f268e5b</comment>
+  </data>
+  <data name="Library_StatusLine_NewerRun_one" xml:space="preserve">
+    <value>νεότερη εκτέλεση για {0:N0} μοντέλο</value>
+    <comment>machine 434d422a</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_other" xml:space="preserve">
+    <value>{0:N0} εκτελέσεις μοντέλου έληξαν</value>
+    <comment>machine a61208e5</comment>
+  </data>
+  <data name="Library_StatusLine_RunsExpired_one" xml:space="preserve">
+    <value>{0:N0} εκτέλεση μοντέλου έληξε</value>
+    <comment>machine 28bffd97</comment>
+  </data>
+  <data name="Library_StatusLine_RefreshForRuns" xml:space="preserve">
+    <value>Κάντε ανανέωση για αναζήτηση νέων εκτελέσεων μοντέλου</value>
+    <comment>machine 8da665d5</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_other" xml:space="preserve">
+    <value>{1:N0} από {0:N0} εκτελέσεις μοντέλου τοπικά</value>
+    <comment>machine 8110ddf3</comment>
+  </data>
+  <data name="Library_StatusLine_RunsLocal_one" xml:space="preserve">
+    <value>{1:N0} από {0:N0} εκτέλεση μοντέλου τοπικά</value>
+    <comment>machine 1bfa2906</comment>
+  </data>
+  <data name="Library_StatusLine_LatestRunsFormat" xml:space="preserve">
+    <value>Τελευταίες εκτελέσεις μοντέλου: {0}</value>
+    <comment>machine 4a9b301d</comment>
+  </data>
+  <data name="Library_FacetDetail_other" xml:space="preserve">
+    <value>{0:N0} σύνολα δεδομένων · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FacetDetail_one" xml:space="preserve">
+    <value>{0:N0} σύνολο δεδομένων · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_AddTitle" xml:space="preserve">
+    <value>Προσθήκη στη Βιβλιοθήκη</value>
+    <comment>machine b95ee050</comment>
+  </data>
+  <data name="Library_AddNoaaTitle" xml:space="preserve">
+    <value>Προσθήκη ροής δεδομένων NOAA ENC</value>
+    <comment>machine ad77d108</comment>
+  </data>
+  <data name="Library_AndMoreFormat" xml:space="preserve">
+    <value>{0} και {1} ακόμη</value>
+    <comment>machine 531d105a</comment>
+  </data>
+  <data name="Library_DistrictFormat" xml:space="preserve">
+    <value>Περιφέρεια {0}</value>
+    <comment>machine 06b10230</comment>
+  </data>
+  <data name="Library_NoaaDistricts" xml:space="preserve">
+    <value>Περιφέρειες Ακτοφυλακής</value>
+    <comment>machine 187533af</comment>
+  </data>
+  <data name="Library_NoaaRegions" xml:space="preserve">
+    <value>Περιοχές</value>
+    <comment>machine 610c65d8</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_other" xml:space="preserve">
+    <value>Και τα {0:N0} σύνολα δεδομένων · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_NoaaSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} σύνολο δεδομένων · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_NoaaSelection_other" xml:space="preserve">
+    <value>{0:N0} σύνολα δεδομένων · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_NoaaSelection_one" xml:space="preserve">
+    <value>{0:N0} σύνολο δεδομένων · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_NoaaStates" xml:space="preserve">
+    <value>Πολιτείες</value>
+    <comment>machine 2f6e9dae</comment>
+  </data>
+  <data name="Library_RegionFormat" xml:space="preserve">
+    <value>Περιοχή {0}</value>
+    <comment>machine e0f09718</comment>
+  </data>
+  <data name="Library_UsaceRivers" xml:space="preserve">
+    <value>Ποταμοί</value>
+    <comment>machine 2e996c75</comment>
+  </data>
+  <data name="Library_AddUsaceTitle" xml:space="preserve">
+    <value>Προσθήκη ροής δεδομένων USACE Inland ENC</value>
+    <comment>machine 9b361d63</comment>
+  </data>
+  <data name="Wizard_TickAtLeastOne" xml:space="preserve">
+    <value>Επιλέξτε τουλάχιστον ένα στοιχείο ή «Όλα».</value>
+    <comment>machine 3f726c1a</comment>
+  </data>
+  <data name="Wizard_KeptPicks_other" xml:space="preserve">
+    <value>Περιλαμβάνονται όλα· οι {0:N0} επιλογές σας διατηρούνται, αν επιστρέψετε σε αυτές</value>
+    <comment>machine 753c4cef</comment>
+  </data>
+  <data name="Wizard_KeptPicks_one" xml:space="preserve">
+    <value>Περιλαμβάνονται όλα· η {0:N0} επιλογή σας διατηρείται, αν επιστρέψετε σε αυτήν</value>
+    <comment>machine 569744ea</comment>
+  </data>
+  <data name="Wizard_EverythingCells_other" xml:space="preserve">
+    <value>{0:N0} κυψέλες · {1}</value>
+    <comment>machine 9c1b74a2</comment>
+  </data>
+  <data name="Wizard_EverythingCells_one" xml:space="preserve">
+    <value>{0:N0} κυψέλη · {1}</value>
+    <comment>machine 3fbcacbf</comment>
+  </data>
+  <data name="Wizard_DatedFormat" xml:space="preserve">
+    <value>{0} · κατάλογος με ημερομηνία {1}</value>
+    <comment>machine cbd4bbae</comment>
+  </data>
+  <data name="Manifest_DialogTitle" xml:space="preserve">
+    <value>Προσθήκη δηλωτικού συλλογής</value>
+    <comment>machine 780b9b29</comment>
+  </data>
+  <data name="Manifest_ChooseGroupsTitle" xml:space="preserve">
+    <value>Επιλογή ομάδων</value>
+    <comment>machine e6074939</comment>
+  </data>
+  <data name="Wizard_NothingDownloadsFormat" xml:space="preserve">
+    <value>{0} · δεν γίνεται ακόμη λήψη δεδομένων</value>
+    <comment>machine 046b7d82</comment>
+  </data>
+  <data name="Library_CommunityCharts" xml:space="preserve">
+    <value>Πακέτα</value>
+    <comment>machine 40a20853</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_other" xml:space="preserve">
+    <value>Και τα {0:N0} πακέτα · άγνωστα μεγέθη</value>
+    <comment>machine 836116a8</comment>
+  </data>
+  <data name="Library_CommunitySelectionAll_one" xml:space="preserve">
+    <value>{0:N0} πακέτο · άγνωστο μέγεθος</value>
+    <comment>machine c94b0463</comment>
+  </data>
+  <data name="Library_CommunitySelection_other" xml:space="preserve">
+    <value>{0:N0} πακέτα · άγνωστα μεγέθη</value>
+    <comment>machine 686d5925</comment>
+  </data>
+  <data name="Library_CommunitySelection_one" xml:space="preserve">
+    <value>{0:N0} πακέτο · άγνωστο μέγεθος</value>
+    <comment>machine c94b0463</comment>
+  </data>
+  <data name="Library_PublishedFormat" xml:space="preserve">
+    <value>Δημοσίευση: {0}</value>
+    <comment>machine 4d645c3d</comment>
+  </data>
+  <data name="Library_FeedProducts" xml:space="preserve">
+    <value>Προϊόντα</value>
+    <comment>machine 4edc8bfa</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_other" xml:space="preserve">
+    <value>Και τα {0:N0} σύνολα δεδομένων · {1}</value>
+    <comment>machine 09c7b345</comment>
+  </data>
+  <data name="Library_FeedSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} σύνολο δεδομένων · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_FeedSelection_other" xml:space="preserve">
+    <value>{0:N0} σύνολα δεδομένων · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FeedSelection_one" xml:space="preserve">
+    <value>{0:N0} σύνολο δεδομένων · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_other" xml:space="preserve">
+    <value>{0:N0} σύνολα δεδομένων · {1}</value>
+    <comment>machine a8774fd5</comment>
+  </data>
+  <data name="Library_FeedFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} σύνολο δεδομένων · {1}</value>
+    <comment>machine d90c417f</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_other" xml:space="preserve">
+    <value>{0:N0} λήψεις · άγνωστα μεγέθη</value>
+    <comment>machine caa28c48</comment>
+  </data>
+  <data name="Wizard_EverythingDownloads_one" xml:space="preserve">
+    <value>{0:N0} λήψη · άγνωστο μέγεθος</value>
+    <comment>machine f0354125</comment>
+  </data>
+  <data name="Manifest_GroupsTitle" xml:space="preserve">
+    <value>Ομάδες</value>
+    <comment>machine 39bbb719</comment>
+  </data>
+  <data name="Manifest_MorePathsFormat" xml:space="preserve">
+    <value>+{0}</value>
+    <comment>machine e6f36eec</comment>
+  </data>
+  <data name="Manifest_Everything_other" xml:space="preserve">
+    <value>{0} ομάδες · βάσει του αρχείου</value>
+    <comment>machine b16b867e</comment>
+  </data>
+  <data name="Manifest_Everything_one" xml:space="preserve">
+    <value>{0} ομάδα · βάσει του αρχείου</value>
+    <comment>machine cead561b</comment>
+  </data>
+  <data name="Manifest_SelectionOf_other" xml:space="preserve">
+    <value>{1} από {0} ομάδες</value>
+    <comment>machine 3addf080</comment>
+  </data>
+  <data name="Manifest_SelectionOf_one" xml:space="preserve">
+    <value>{1} από {0} ομάδα</value>
+    <comment>machine aea7d594</comment>
+  </data>
+  <data name="Manifest_SummaryEverything" xml:space="preserve">
+    <value>Περιλαμβάνονται όλα, καθώς και οι ομάδες που θα προστεθούν αργότερα στο αρχείο.</value>
+    <comment>machine 4cc04fac</comment>
+  </data>
+  <data name="Manifest_SummaryNothing" xml:space="preserve">
+    <value>Δεν έχει επιλεγεί τίποτα. Επιλέξτε τουλάχιστον μία ομάδα.</value>
+    <comment>machine b40f020a</comment>
+  </data>
+  <data name="Manifest_SummaryMissing_other" xml:space="preserve">
+    <value>Δεν βρέθηκαν στον δίσκο: {1}. Θα εμφανιστούν μόλις υπάρξει η διαδρομή.</value>
+    <comment>machine 4d9eeb74</comment>
+  </data>
+  <data name="Manifest_SummaryMissing_one" xml:space="preserve">
+    <value>Δεν βρέθηκε στον δίσκο: {1}. Θα εμφανιστεί μόλις υπάρξει η διαδρομή.</value>
+    <comment>machine 11287213</comment>
+  </data>
+  <data name="Manifest_Summary_other" xml:space="preserve">
+    <value>{0} ομάδες · {1}</value>
+    <comment>machine 228cbd06</comment>
+  </data>
+  <data name="Manifest_Summary_one" xml:space="preserve">
+    <value>{0} ομάδα · {1}</value>
+    <comment>machine fd385cd3</comment>
+  </data>
+  <data name="Manifest_ErrorLineFormat" xml:space="preserve">
+    <value>γραμμή {0} · {1}</value>
+    <comment>machine 67e67b02</comment>
+  </data>
+  <data name="Manifest_TwoFormat" xml:space="preserve">
+    <value>{0} και {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Manifest_AndMoreFormat" xml:space="preserve">
+    <value>{0}, {1} και {2} ακόμη</value>
+    <comment>machine 256dccb9</comment>
+  </data>
+  <data name="Wizard_ResolutionAll" xml:space="preserve">
+    <value>Όλες οι αναλύσεις</value>
+    <comment>machine e3ac586b</comment>
+  </data>
+  <data name="Wizard_JoinAndFormat" xml:space="preserve">
+    <value>{0} και {1}</value>
+    <comment>machine 8bfee721</comment>
+  </data>
+  <data name="Wizard_PurposeResolutionFormat" xml:space="preserve">
+    <value>{0} {1:0.##} m</value>
+    <comment>machine 3088b9b9</comment>
+  </data>
+  <data name="Wizard_Tiles_other" xml:space="preserve">
+    <value>{0:N0} πλακίδια</value>
+    <comment>machine 7e9adddb</comment>
+  </data>
+  <data name="Wizard_Tiles_one" xml:space="preserve">
+    <value>{0:N0} πλακίδιο</value>
+    <comment>machine 0cd1cc74</comment>
+  </data>
+  <data name="Wizard_TilesSize_other" xml:space="preserve">
+    <value>{0:N0} πλακίδια · {1}</value>
+    <comment>machine f0c5e3aa</comment>
+  </data>
+  <data name="Wizard_TilesSize_one" xml:space="preserve">
+    <value>{0:N0} πλακίδιο · {1}</value>
+    <comment>machine ff968b68</comment>
+  </data>
+  <data name="Wizard_TilesSizing_other" xml:space="preserve">
+    <value>{0:N0} πλακίδια · υπολογισμός μεγέθους…</value>
+    <comment>machine 44cc288c</comment>
+  </data>
+  <data name="Wizard_TilesSizing_one" xml:space="preserve">
+    <value>{0:N0} πλακίδιο · υπολογισμός μεγέθους…</value>
+    <comment>machine 87cab4e9</comment>
+  </data>
+  <data name="Wizard_TilesOnline_other" xml:space="preserve">
+    <value>{0:N0} πλακίδια · {1} online</value>
+    <comment>machine 38799748</comment>
+  </data>
+  <data name="Wizard_TilesOnline_one" xml:space="preserve">
+    <value>{0:N0} πλακίδιο · {1} online</value>
+    <comment>machine 7385960a</comment>
+  </data>
+  <data name="Wizard_AreasTiles_other" xml:space="preserve">
+    <value>{0:N0} περιοχές · {1}</value>
+    <comment>machine 7f96eb65</comment>
+  </data>
+  <data name="Wizard_AreasTiles_one" xml:space="preserve">
+    <value>{0:N0} περιοχή · {1}</value>
+    <comment>machine 1b14116d</comment>
+  </data>
+  <data name="Library_SecomSyncSizeFormat" xml:space="preserve">
+    <value>Άμεση λήψη {0}</value>
+    <comment>machine f885539c</comment>
+  </data>
+  <data name="Library_SecomSyncTooLargeFormat" xml:space="preserve">
+    <value>{0} — υπερβολικά μεγάλο μέγεθος για συγχρονισμό· περιορίστε την επιλογή στην προβολή χάρτη</value>
+    <comment>machine 51c9b31b</comment>
+  </data>
+  <data name="Library_SecomSyncTruncated" xml:space="preserve">
+    <value>Η υπηρεσία προσφέρει περισσότερα από όσα μπορούν να εμφανιστούν στη λίστα· περιορίστε την επιλογή στην προβολή χάρτη</value>
+    <comment>machine e091055f</comment>
+  </data>
+  <data name="Library_SecomAreaNameFormat" xml:space="preserve">
+    <value>{0} (περιοχή χάρτη)</value>
+    <comment>machine c2e0571a</comment>
+  </data>
+  <data name="Library_SecomMapArea" xml:space="preserve">
+    <value>περιοχή χάρτη</value>
+    <comment>machine d673dfa1</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_other" xml:space="preserve">
+    <value>{0:N0} αντικείμενα · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomFacetDetail_one" xml:space="preserve">
+    <value>{0:N0} αντικείμενο · {1}</value>
+    <comment>machine c41b95d0</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_other" xml:space="preserve">
+    <value>Όλα τα {0:N0} αντικείμενα · {1}</value>
+    <comment>machine f4831ea2</comment>
+  </data>
+  <data name="Library_SecomSelectionAll_one" xml:space="preserve">
+    <value>{0:N0} αντικείμενο · {1}</value>
+    <comment>machine c41b95d0</comment>
+  </data>
+  <data name="Library_SecomSelection_other" xml:space="preserve">
+    <value>{0:N0} αντικείμενα · {1}</value>
+    <comment>machine c13b329f</comment>
+  </data>
+  <data name="Library_SecomSelection_one" xml:space="preserve">
+    <value>{0:N0} αντικείμενο · {1}</value>
+    <comment>machine c41b95d0</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_other" xml:space="preserve">
+    <value>Τα πρώτα {1:N0} από {0:N0} αντικείμενα · {2} — περιορίστε σε μια περιοχή για να δείτε τα υπόλοιπα</value>
+    <comment>machine 28757722</comment>
+  </data>
+  <data name="Library_SecomSelectionTruncated_one" xml:space="preserve">
+    <value>Τα πρώτα {1:N0} από {0:N0} αντικείμενο · {2} — περιορίστε σε μια περιοχή για να δείτε τα υπόλοιπα</value>
+    <comment>machine e4749930</comment>
+  </data>
+  <data name="Wizard_ForecastModelsTitle" xml:space="preserve">
+    <value>Μοντέλα</value>
+    <comment>machine d17d2d78</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTiles" xml:space="preserve">
+    <value>Πλακίδια</value>
+    <comment>machine 4da22a36</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegional" xml:space="preserve">
+    <value>Ένα αρχείο ανά μοντέλο</value>
+    <comment>machine 626a786a</comment>
+  </data>
+  <data name="Wizard_ForecastShapeTilesHint" xml:space="preserve">
+    <value>Τα πλακίδια ακολουθούν το πλέγμα S-102 και μπορούν να φορτώνονται κατά τη μετακίνηση του χάρτη</value>
+    <comment>machine 8e99c8e1</comment>
+  </data>
+  <data name="Wizard_ForecastShapeRegionalHint" xml:space="preserve">
+    <value>Ένα αρχείο καλύπτει όλη την υδάτινη περιοχή του μοντέλου</value>
+    <comment>machine e518b073</comment>
+  </data>
+  <data name="Wizard_OverlapsFormat" xml:space="preserve">
+    <value>Επικάλυψη με {0}</value>
+    <comment>machine 607d023d</comment>
+  </data>
+  <data name="Wizard_ModelUnavailableFormat" xml:space="preserve">
+    <value>{0} · μη διαθέσιμος κατάλογος</value>
+    <comment>machine 6f2a25cd</comment>
+  </data>
+  <data name="Wizard_CadenceDaily" xml:space="preserve">
+    <value>καθημερινά</value>
+    <comment>machine 6f31304c</comment>
+  </data>
+  <data name="Wizard_CadenceHoursFormat" xml:space="preserve">
+    <value>κάθε {0:N0} h</value>
+    <comment>machine 5e7bbcf0</comment>
+  </data>
+  <data name="Wizard_OneFile" xml:space="preserve">
+    <value>ένα αρχείο</value>
+    <comment>machine 5a62d4db</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_other" xml:space="preserve">
+    <value>{0:N0} μοντέλα · {1} ανά εκτέλεση</value>
+    <comment>machine 0e42aa61</comment>
+  </data>
+  <data name="Wizard_ModelsPerRun_one" xml:space="preserve">
+    <value>{0:N0} μοντέλο · {1} ανά εκτέλεση</value>
+    <comment>machine 0156c39e</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_other" xml:space="preserve">
+    <value>{0:N0} μοντέλα · {1} ανά κύκλο εκτελέσεων</value>
+    <comment>machine 9bc0f76a</comment>
+  </data>
+  <data name="Wizard_ModelsPerRound_one" xml:space="preserve">
+    <value>{0:N0} μοντέλο · {1} ανά κύκλο εκτελέσεων</value>
+    <comment>machine 6effc195</comment>
+  </data>
+  <data name="Wizard_ForecastEndedFormat" xml:space="preserve">
+    <value>Η πρόγνωση έληξε: {0}. Δεν έχει δημοσιευτεί νεότερη εκτέλεση μοντέλου. Μετά τη λήψη, θα εμφανίζεται ως «Έληξε» μέχρι η NOAA να δημοσιεύσει νέα εκτέλεση, την οποία θα βρει η «Ανανέωση».</value>
+    <comment>machine 15839cee</comment>
+  </data>
+  <data name="Library_SecomWaitingDetail" xml:space="preserve">
+    <value>Θα εμφανιστεί στη λίστα μόλις είναι δυνατή η ανάγνωση της υπηρεσίας</value>
+    <comment>machine 83c41f50</comment>
+  </data>
+  <data name="Library_SecomWaitingSummary" xml:space="preserve">
+    <value>Κανένα σύνολο δεδομένων ακόμη · θα εμφανιστούν μόλις είναι δυνατή η ανάγνωση</value>
+    <comment>machine c9c98021</comment>
+  </data>
+  <data name="Library_SecomWaitingSyncHint" xml:space="preserve">
+    <value>Άγνωστο μέγεθος μέχρι να είναι δυνατή η ανάγνωση</value>
+    <comment>machine 2b7938b0</comment>
+  </data>
+  <data name="Weather_LatestRunFormat" xml:space="preserve">
+    <value>Τελευταία εκτέλεση μοντέλου: {0}</value>
+    <comment>machine 0f580a98</comment>
+  </data>
+  <data name="Weather_AreaFormat" xml:space="preserve">
+    <value>Περιοχή: {0}</value>
+    <comment>machine 699a245a</comment>
+  </data>
+  <data name="Weather_WholeGlobe" xml:space="preserve">
+    <value>Όλη η υδρόγειος</value>
+    <comment>machine fb2afe61</comment>
+  </data>
+  <data name="Weather_AllMarineZones" xml:space="preserve">
+    <value>Όλες οι θαλάσσιες ζώνες</value>
+    <comment>machine 8cc80826</comment>
+  </data>
+  <data name="Weather_Zones_other" xml:space="preserve">
+    <value>{0} θαλάσσιες ζώνες στην προβολή</value>
+    <comment>machine 436c905a</comment>
+  </data>
+  <data name="Weather_Zones_one" xml:space="preserve">
+    <value>{0} θαλάσσια ζώνη στην προβολή</value>
+    <comment>machine eee608ed</comment>
+  </data>
+  <data name="Weather_ParametersTitle" xml:space="preserve">
+    <value>Παράμετροι</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Weather_DatasetsTitle" xml:space="preserve">
+    <value>Σύνολα δεδομένων</value>
+    <comment>machine e9faf7b7</comment>
+  </data>
+  <data name="Weather_DaysTitle" xml:space="preserve">
+    <value>Ημέρες πρόγνωσης</value>
+    <comment>machine 0e4d802d</comment>
+  </data>
+  <data name="Weather_DayFormat" xml:space="preserve">
+    <value>Ημέρα {0}</value>
+    <comment>machine 24e4ff69</comment>
+  </data>
+  <data name="Weather_DayHoursFormat" xml:space="preserve">
+    <value>{0}–{1} h</value>
+    <comment>machine f01116ad</comment>
+  </data>
+  <data name="Weather_Parameters_other" xml:space="preserve">
+    <value>{0} παράμετροι</value>
+    <comment>machine 6e18eedb</comment>
+  </data>
+  <data name="Weather_Parameters_one" xml:space="preserve">
+    <value>{0} παράμετρος</value>
+    <comment>machine baac702a</comment>
+  </data>
+  <data name="Weather_Datasets_other" xml:space="preserve">
+    <value>{0} σύνολα δεδομένων</value>
+    <comment>machine f1957a10</comment>
+  </data>
+  <data name="Weather_Datasets_one" xml:space="preserve">
+    <value>{0} σύνολο δεδομένων</value>
+    <comment>machine 7e70ee7e</comment>
+  </data>
+  <data name="Weather_Hours_other" xml:space="preserve">
+    <value>{0} ώρες πρόγνωσης έως +{1} h</value>
+    <comment>machine 2aaebfc5</comment>
+  </data>
+  <data name="Weather_Hours_one" xml:space="preserve">
+    <value>{0} ώρα πρόγνωσης έως +{1} h</value>
+    <comment>machine c327e501</comment>
+  </data>
+  <data name="Weather_AlertsInForce_other" xml:space="preserve">
+    <value>{0} ειδοποιήσεις σε ισχύ</value>
+    <comment>machine 75b8f89d</comment>
+  </data>
+  <data name="Weather_AlertsInForce_one" xml:space="preserve">
+    <value>{0} ειδοποίηση σε ισχύ</value>
+    <comment>machine 61331467</comment>
+  </data>
+  <data name="Library_Property_licence" xml:space="preserve">
+    <value>Άδεια χρήσης</value>
+    <comment>machine f3ec8e88</comment>
+  </data>
+  <data name="Library_Property_attribution" xml:space="preserve">
+    <value>Αναφορά πηγής</value>
+    <comment>machine a902dcce</comment>
+  </data>
+  <data name="Library_Property_parameters" xml:space="preserve">
+    <value>Παράμετροι</value>
+    <comment>machine e68b36b1</comment>
+  </data>
+  <data name="Library_Property_hours" xml:space="preserve">
+    <value>Ώρες πρόγνωσης</value>
+    <comment>machine 67917add</comment>
+  </data>
+  <data name="Library_Property_variables" xml:space="preserve">
+    <value>Μεταβλητές</value>
+    <comment>machine 02db55ba</comment>
+  </data>
+  <data name="Library_Property_zones" xml:space="preserve">
+    <value>Θαλάσσιες ζώνες</value>
+    <comment>machine f61467ea</comment>
+  </data>
+  <data name="Library_Property_alerts" xml:space="preserve">
+    <value>Ειδοποιήσεις σε ισχύ</value>
+    <comment>machine 73504e55</comment>
+  </data>
+  <data name="Library_Tag_Pinned" xml:space="preserve">
+    <value>Καρφιτσωμένη</value>
+    <comment>machine f20c8794</comment>
+  </data>
+  <data name="Library_Tag_Stale" xml:space="preserve">
+    <value>Μη επίκαιρη</value>
+    <comment>machine 40c9e59c</comment>
+  </data>
+  <data name="Weather_StormTitleFormat" xml:space="preserve">
+    <value>{0} ({1}), ενημερωτικό δελτίο {2}</value>
+    <comment>machine fa03aadc</comment>
+  </data>
+  <data name="Weather_NhcBasins" xml:space="preserve">
+    <value>Ατλαντικός, Ανατολικός και Κεντρικός Ειρηνικός</value>
+    <comment>machine b7296c86</comment>
+  </data>
+  <data name="Weather_NoActiveStorms" xml:space="preserve">
+    <value>Καμία ενεργή καταιγίδα</value>
+    <comment>machine 193ab7c8</comment>
+  </data>
+  <data name="Weather_ActiveStorms_other" xml:space="preserve">
+    <value>{0} ενεργές</value>
+    <comment>machine b1f5ab35</comment>
+  </data>
+  <data name="Weather_ActiveStorms_one" xml:space="preserve">
+    <value>{0} ενεργή</value>
+    <comment>machine b1f5ab35</comment>
+  </data>
+  <data name="Weather_WpcDomain" xml:space="preserve">
+    <value>Βόρεια Αμερική και παρακείμενα ύδατα</value>
+    <comment>machine efdf4320</comment>
+  </data>
+  <data name="Weather_BulletinsTitle" xml:space="preserve">
+    <value>Δελτία</value>
+    <comment>machine b56c2156</comment>
+  </data>
+  <data name="SpecName_AML" xml:space="preserve">
+    <value>Additional Military Layers</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_Chip" xml:space="preserve">
+    <value>AML</value>
+    <comment>machine 55c849d9</comment>
+  </data>
+  <data name="Aml_Heading" xml:space="preserve">
+    <value>Additional Military Layers</value>
+    <comment>machine d936d8f8</comment>
+  </data>
+  <data name="Aml_ProtectiveMarking" xml:space="preserve">
+    <value>Σήμανση διαβάθμισης</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Aml_MarkingPill" xml:space="preserve">
+    <value>ΣΗΜΑΝΣΗ</value>
+    <comment>machine 9ebd9ed7</comment>
+  </data>
+  <data name="Aml_State_RecognisedNotDrawn" xml:space="preserve">
+    <value>Αναγνωρίστηκε, δεν σχεδιάζεται</value>
+    <comment>machine d79a0a20</comment>
+  </data>
+  <data name="Aml_ItemNote" xml:space="preserve">
+    <value>Δεδομένα στρατιωτικής επικάλυψης, όχι ναυτικός χάρτης. Το SoundCharts δείχνει πού βρίσκονται, αλλά δεν τα σχεδιάζει.</value>
+    <comment>machine 81c07045</comment>
+  </data>
+  <data name="Aml_Field_Product" xml:space="preserve">
+    <value>Προϊόν</value>
+    <comment>machine fb9ef894</comment>
+  </data>
+  <data name="Aml_Field_Version" xml:space="preserve">
+    <value>Έκδοση</value>
+    <comment>machine dd167905</comment>
+  </data>
+  <data name="Aml_Field_IdoStatus" xml:space="preserve">
+    <value>Κατάσταση IDO</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Aml_Field_OwnerAuthority" xml:space="preserve">
+    <value>Αρχή-κάτοχος</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Aml_Field_Caveat" xml:space="preserve">
+    <value>Περιορισμός πρόσβασης</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Aml_Field_ScaleBand" xml:space="preserve">
+    <value>Ζώνη κλίμακας</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Aml_ScaleBandFormat" xml:space="preserve">
+    <value>Ζώνη {0}</value>
+    <comment>machine e0e0ef7a</comment>
+  </data>
+  <data name="Aml_VersionFormat" xml:space="preserve">
+    <value>AML {0}</value>
+    <comment>machine e866a700</comment>
+  </data>
+  <data name="Aml_FromCellName" xml:space="preserve">
+    <value>Από το όνομα της κυψέλης</value>
+    <comment>machine 0bc7a289</comment>
+  </data>
+  <data name="Aml_MarkingFromCellNameFormat" xml:space="preserve">
+    <value>{0} (από το όνομα της κυψέλης)</value>
+    <comment>machine 0a07637d</comment>
+  </data>
+  <data name="Aml_NoDepthChecks" xml:space="preserve">
+    <value>Τα βάθη AML δεν χρησιμοποιούνται για απαντήσεις σχετικά με το βάθος ούτε για ελέγχους διαδρομής.</value>
+    <comment>machine 7d6e6fc2</comment>
+  </data>
+  <data name="Library_Property_amlProductSpecification" xml:space="preserve">
+    <value>Προδιαγραφή προϊόντος AML</value>
+    <comment>machine 60ea1664</comment>
+  </data>
+  <data name="Library_Property_amlProduct" xml:space="preserve">
+    <value>Προϊόν AML</value>
+    <comment>machine 179d1911</comment>
+  </data>
+  <data name="Library_Property_amlProductName" xml:space="preserve">
+    <value>Όνομα προϊόντος AML</value>
+    <comment>machine c27d5017</comment>
+  </data>
+  <data name="Library_Property_amlVersion" xml:space="preserve">
+    <value>Έκδοση AML</value>
+    <comment>machine 23fe7bbd</comment>
+  </data>
+  <data name="Library_Property_amlTitle" xml:space="preserve">
+    <value>Τίτλος</value>
+    <comment>machine 7e8cd205</comment>
+  </data>
+  <data name="Library_Property_amlProtectiveMarking" xml:space="preserve">
+    <value>Σήμανση διαβάθμισης</value>
+    <comment>machine 37ab6f81</comment>
+  </data>
+  <data name="Library_Property_amlMarkingSource" xml:space="preserve">
+    <value>Προέλευση διαβάθμισης</value>
+    <comment>machine bf986d6d</comment>
+  </data>
+  <data name="Library_Property_amlIdoStatus" xml:space="preserve">
+    <value>Κατάσταση IDO</value>
+    <comment>machine 39130f81</comment>
+  </data>
+  <data name="Library_Property_amlOwnerAuthority" xml:space="preserve">
+    <value>Αρχή-κάτοχος</value>
+    <comment>machine cd97b5c9</comment>
+  </data>
+  <data name="Library_Property_amlCaveat" xml:space="preserve">
+    <value>Περιορισμός πρόσβασης</value>
+    <comment>machine 863b9343</comment>
+  </data>
+  <data name="Library_Property_amlScaleBand" xml:space="preserve">
+    <value>Ζώνη κλίμακας</value>
+    <comment>machine 97872502</comment>
+  </data>
+  <data name="Library_Property_amlUpdate" xml:space="preserve">
+    <value>Κυψέλη ενημέρωσης AML</value>
+    <comment>machine e2a58927</comment>
+  </data>
+  <data name="Aml_ItemNoteDrawn" xml:space="preserve">
+    <value>Στρατιωτικά δεδομένα επικάλυψης, όχι ναυτικός χάρτης.</value>
+    <comment>machine 3dbbfc0e</comment>
+  </data>
+  <data name="Aml_Field_Producer" xml:space="preserve">
+    <value>Παραγωγός</value>
+    <comment>machine 98ee4021</comment>
+  </data>
+  <data name="Aml_FromName_MatchesFormat" xml:space="preserve">
+    <value>{0} · συμφωνεί με την κεφαλίδα</value>
+    <comment>machine 007ac140</comment>
+  </data>
+  <data name="Aml_FromName_HeaderWinsFormat" xml:space="preserve">
+    <value>{0} · η κεφαλίδα αναφέρει {1}, που υπερισχύει</value>
+    <comment>machine a9354d6d</comment>
+  </data>
+  <data name="Aml_FromName_UsedFormat" xml:space="preserve">
+    <value>{0} · χρησιμοποιείται, καθώς η κυψέλη δεν αναφέρει καμία</value>
+    <comment>machine 04b1b49f</comment>
+  </data>
+  <data name="Aml_Filter_AllProducts" xml:space="preserve">
+    <value>Όλα τα προϊόντα</value>
+    <comment>machine 718622df</comment>
+  </data>
+  <data name="Aml_Filter_Clear" xml:space="preserve">
+    <value>Εμφάνιση όλων των δεδομένων</value>
+    <comment>machine 66637898</comment>
+  </data>
+  <data name="Aml_Filter_ToolTip" xml:space="preserve">
+    <value>Εμφάνιση μόνο κυψελών Additional Military Layers, ανά προϊόν</value>
+    <comment>machine 7d3d9822</comment>
+  </data>
+  <data name="Aml_Field_Cells" xml:space="preserve">
+    <value>Κυψέλες</value>
+    <comment>machine 6e0aea05</comment>
+  </data>
+</root>

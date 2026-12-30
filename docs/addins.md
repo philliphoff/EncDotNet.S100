@@ -43,8 +43,8 @@ can start it with only the environment and secrets it was given.
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
 | [`EncDotNet.S100.Addins.Sonar`](../src/EncDotNet.S100.Addins.Sonar/README.md) | Hosts | `GrpcSonarSource`, an `ISonarSource` over `sonar.provider.v1` |
 | [`EncDotNet.S100.Addins.Alerts`](../src/EncDotNet.S100.Addins.Alerts/README.md) | Hosts | `AddinAlertFeed`, which holds the alerts of an `alerts.provider.v1` add-in and sends acknowledgements |
-| [`EncDotNet.S100.Addins.Fleet`](../src/EncDotNet.S100.Addins.Fleet/README.md) | Hosts | `AddinFleetFeed`, which syncs managed fleets, vessel profiles and voyages from a `fleet.provider.v1` add-in |
-| [`EncDotNet.S100.Addins.Routes`](../src/EncDotNet.S100.Addins.Routes/README.md) | Hosts | `AddinRouteFeed`, which syncs curated route catalogs from a `routes.provider.v1` add-in |
+| [`EncDotNet.S100.Addins.Fleet`](../src/EncDotNet.S100.Addins.Fleet/README.md) | Hosts | `AddinFleetFeed`, which syncs read-only fleets, vessel profiles and optional voyage assignments from a `fleet.provider.v1` add-in or endpoint |
+| [`EncDotNet.S100.Addins.Routes`](../src/EncDotNet.S100.Addins.Routes/README.md) | Hosts | `AddinRouteFeed`, which syncs curated read-only route catalogs from a `routes.provider.v1` add-in or endpoint |
 
 ## Capabilities
 
@@ -58,8 +58,8 @@ and SoundCharts uses it only for those.
 | `position.provider.v1` | `encdotnet.s100.addins.position.v1.PositionProvider` | An own-ship position input, in **Settings** > **Vessels** |
 | `sonar.provider.v1` | `encdotnet.s100.addins.sonar.v1.SonarProvider` | A sonar input, in **Sonar inputs**. See [Live sonar](live-sonar.md#use-an-add-in). |
 | `alerts.provider.v1` | `encdotnet.s100.addins.alerts.v1.AlertsProvider` | Alarms, warnings and cautions, shown as notifications once **Raise alerts** is on for the add-in in **Settings** > **Add-ins**. Acknowledging or closing a notification acknowledges the alert. |
-| `fleet.provider.v1` | `encdotnet.s100.addins.fleet.v1.FleetProvider` | Managed fleets, vessel profiles and optional voyage assignments, configured in **Vessels** > **Fleet sources…** |
-| `routes.provider.v1` | `encdotnet.s100.addins.routes.v1.RouteProvider` | Curated read-only route catalogs, configured in **Routes** > **Route sources…** |
+| `fleet.provider.v1` | `encdotnet.s100.addins.fleet.v1.FleetProvider` | Read-only managed fleets, vessel profiles and optional voyage route assignments in the **Vessels** panel via **Fleet sources…**. SoundCharts caches the last synced fleets offline while a source is disconnected. See [Fleet and voyage monitoring](fleet-monitoring.md#receive-fleets-from-fleetproviderv1). |
+| `routes.provider.v1` | `encdotnet.s100.addins.routes.v1.RouteProvider` | Curated read-only route catalogs in the **Routes** panel via **Route sources…**. SoundCharts caches the last synced routes offline while a source is disconnected. |
 
 Every add-in also serves `encdotnet.s100.addins.v1.AddinHost`:
 
@@ -81,7 +81,7 @@ grants when allowing the add-in.
 | `host.ownship.v1` | Own ship's position, course, speed, heading and rate of turn, where the fix came from, and the vessel's dimensions |
 | `host.environment.v1` | Every depth at given points, from S-102, the charts and the sonar, with where each came from, and the water level on each at a time |
 | `host.view.v1` | The area, scale and time each map shows, which map is active, and the palette |
-| `host.fleet.v1` | Managed fleets, fleet vessel presence, voyage status and active fleet alerts |
+| `host.fleet.v1` | Managed fleets, vessel presence and kinematics, assigned voyage adherence and passage risk, and active fleet alerts |
 
 An add-in lists the services it reads in `hostServices` in `addin.json`.
 SoundCharts serves them on a second socket for each start, with a token, and
@@ -207,7 +207,7 @@ add-in.
 
 An AIS, position, sonar, fleet or route provider can also run on another computer, or on this one
 outside SoundCharts' control. The user adds it by address with
-**Remote endpoint**. SoundCharts doesn't start or review it, and sends it no
+**Remote endpoint** (or **Add remote endpoint** in **Fleet sources…** or **Route sources…**). SoundCharts doesn't start or review it, and sends it no
 secrets from environment variables. Outside `localhost`, the address must use
 `https`.
 

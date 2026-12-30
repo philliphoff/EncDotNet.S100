@@ -104,6 +104,7 @@ internal sealed class NotificationService : INotificationService
             var entry = new Entry(vm, handle);
             _entries[vm.Id] = entry;
             vm.CloseRequested += OnCloseRequested;
+            vm.InteractionHoldChanged += OnInteractionHoldChanged;
             _active.Add(vm);
             if (autoDismissAfter is { } delay)
                 ScheduleAutoDismissCore(entry, delay);
@@ -139,7 +140,11 @@ internal sealed class NotificationService : INotificationService
     internal void CancelAutoDismiss(Guid id) => Post(() =>
     {
         if (_entries.TryGetValue(id, out var entry))
+        {
             entry.DisposeTimer();
+            entry.Remaining = null;
+            entry.StartedTimestamp = null;
+        }
     });
 
     /// <summary>Dismisses a notification by view-model.</summary>
@@ -155,14 +160,70 @@ internal sealed class NotificationService : INotificationService
             DismissCore(vm);
     }
 
+    private void OnInteractionHoldChanged(object? sender, bool held)
+    {
+        if (sender is not NotificationViewModel vm)
+            return;
+
+        Post(() =>
+        {
+            if (!_entries.TryGetValue(vm.Id, out var entry))
+                return;
+
+            if (held)
+                PauseAutoDismissCore(entry);
+            else
+                ResumeAutoDismissCore(entry);
+        });
+    }
+
     private void ScheduleAutoDismissCore(Entry entry, TimeSpan after)
     {
         entry.DisposeTimer();
         var clamped = after < TimeSpan.Zero ? TimeSpan.Zero : after;
+        entry.Remaining = clamped;
+        if (entry.IsPaused)
+        {
+            entry.StartedTimestamp = null;
+            return;
+        }
+
+        ArmTimerCore(entry, clamped);
+    }
+
+    private void PauseAutoDismissCore(Entry entry)
+    {
+        if (entry.IsPaused)
+            return;
+
+        entry.IsPaused = true;
+        if (entry.Timer is not null && entry.Remaining is { } remaining && entry.StartedTimestamp is { } started)
+        {
+            var elapsed = _time.GetElapsedTime(started);
+            entry.Remaining = remaining > elapsed ? remaining - elapsed : TimeSpan.Zero;
+            entry.DisposeTimer();
+            entry.StartedTimestamp = null;
+        }
+    }
+
+    private void ResumeAutoDismissCore(Entry entry)
+    {
+        if (!entry.IsPaused)
+            return;
+
+        entry.IsPaused = false;
+        if (entry.Remaining is { } remaining)
+            ArmTimerCore(entry, remaining);
+    }
+
+    private void ArmTimerCore(Entry entry, TimeSpan delay)
+    {
+        entry.DisposeTimer();
+        entry.StartedTimestamp = _time.GetTimestamp();
         entry.Timer = _time.CreateTimer(
             _ => OnTimerElapsed(entry),
             null,
-            clamped,
+            delay,
             Timeout.InfiniteTimeSpan);
     }
 
@@ -180,7 +241,10 @@ internal sealed class NotificationService : INotificationService
             return;
 
         entry.DisposeTimer();
+        entry.Remaining = null;
+        entry.StartedTimestamp = null;
         vm.CloseRequested -= OnCloseRequested;
+        vm.InteractionHoldChanged -= OnInteractionHoldChanged;
         _active.Remove(vm);
 
         vm.DismissedUtc = _time.GetUtcNow();
@@ -205,6 +269,12 @@ internal sealed class NotificationService : INotificationService
         public NotificationHandle Handle { get; }
 
         public ITimer? Timer { get; set; }
+
+        public TimeSpan? Remaining { get; set; }
+
+        public long? StartedTimestamp { get; set; }
+
+        public bool IsPaused { get; set; }
 
         public void DisposeTimer()
         {

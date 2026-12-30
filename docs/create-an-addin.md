@@ -356,11 +356,42 @@ To test the options without starting anything, read the descriptors from
 `new AddinOptionsBinder<HarbourOptions>([]).Bind(config)`, which returns the
 options or the error messages.
 
+## Serve the fleet capability
+
+To supply externally managed fleets, vessel profiles and optional planned
+voyage routes from a fleet management system, scaffold a `fleet.provider.v1`
+add-in with the template:
+
+```bash
+dotnet new s100-addin -n MyFleetSync --capability fleet --addin-id example.fleet-sync --publisher "Example Marine"
+```
+
+The project references
+[`EncDotNet.S100.Addins.Sdk.Fleet`](../src/EncDotNet.S100.Addins.Sdk.Fleet/README.md),
+subclasses `FleetProvider<TOptions>`, and registers it with
+`builder.AddFleetProvider<T>()`. Inside `RunAsync(IFleetSession<TOptions>
+session, CancellationToken cancellationToken)`:
+
+- call `session.PublishSnapshotAsync(fleets, voyages, syncedAt, cancellationToken)`
+  for a full replacement snapshot, or `session.PublishUpdateAsync(delta,
+  syncedAt, cancellationToken)` for incremental upserts and removals;
+- wait for on-demand refreshes from SoundCharts' **Sync now** button with
+  `session.WaitForRefreshAsync(cancellationToken)`;
+- test protocol compliance with `FleetProviderConformance.RunAsync(host.Channel)`
+  and `host.CreateFleetClient()` from `EncDotNet.S100.Addins.Sdk.Testing`, or
+  from the command line with `s100 addin probe --capability fleet`.
+
+In SoundCharts, connect the add-in from the **Vessels** panel via **Fleet
+sources…** > **Add add-in** (or **Add remote endpoint** when running with
+`--port 0`). See
+[`tools/EncDotNet.S100.Addins.Fleet.Sample`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/EncDotNet.S100.Addins.Fleet.Sample)
+for a complete working example.
+
 ## Read from SoundCharts
 
-An add-in can read own ship, the charted depths and the maps from SoundCharts
-through the [host services](addins.md#host-services). The alerts template
-does, as a depth alarm:
+An add-in can read own ship, the charted depths, the maps and managed fleets
+from SoundCharts through the [host services](addins.md#host-services). The
+alerts template reads own ship and depths for a depth alarm:
 
 ```bash
 dotnet new s100-addin -n DepthAlarm --capability alerts --addin-id example.depth-alarm --publisher "Example Marine"
@@ -420,8 +451,26 @@ other than `Available` with `session.SetStatus(AlertsProviderState.Error, …)`
 instead of failing. To show the alerts, switch on **Raise alerts** for the
 add-in in **Settings**, **Add-ins**.
 
-The `tools/EncDotNet.S100.Addins.DepthAlarm.Sample` project in the repository
-also looks ahead along the course, and takes the draught from own ship.
+The [`tools/EncDotNet.S100.Addins.DepthAlarm.Sample`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/EncDotNet.S100.Addins.DepthAlarm.Sample)
+project in the repository also looks ahead along the course, and takes the
+draught from own ship.
+
+To watch SoundCharts' managed fleets, vessel presence, assigned voyage
+adherence, underway passage risk and active fleet alerts instead, declare
+`host.fleet.v1` with `AddinHostServicesBuilder.Fleet()` and read through
+`IHostContext.Fleet`:
+
+```csharp
+var builder = AddinApplication.CreateBuilder(args);
+builder.UseHostServices(services => services.Fleet());
+builder.AddAlertProvider<FleetWatchAlertProvider>();
+```
+
+Inside the provider, call `host.Fleet.GetAsync(cancellationToken)` or iterate
+`host.Fleet.WatchAsync(TimeSpan.FromSeconds(1), cancellationToken)`. The
+[`tools/EncDotNet.S100.Addins.FleetWatch.Sample`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/EncDotNet.S100.Addins.FleetWatch.Sample)
+project combines `host.fleet.v1` with `alerts.provider.v1` and optional JSON
+webhook forwarding for diverted, off-track and risky voyages.
 
 ### Test it with fake host services
 
@@ -444,7 +493,8 @@ Assert.Contains(events.SelectMany(e => e.Raised), alert => alert.Id == "shallow"
 ```
 
 `services.SetStatus(AddinHostServices.EnvironmentV1, HostServiceStatus.NotGranted)`
-tests the add-in without the depths. `AlertsProviderConformance` checks the
+tests the add-in without the depths, and `services.Fleet.Set(new HostFleetState { ... })`
+drives `host.fleet.v1` watchers. `AlertsProviderConformance` checks the
 alerts it sends.
 
 ## Run without dotnet

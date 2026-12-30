@@ -15,6 +15,7 @@ internal sealed class NotificationBuilder : INotificationBuilder
 
     private NotificationSeverity _severity = NotificationSeverity.Info;
     private string? _message;
+    private bool _wholeMessage;
     private bool _persistent;
     private TimeSpan? _autoDismiss;
     private bool _hasProgress;
@@ -43,6 +44,13 @@ internal sealed class NotificationBuilder : INotificationBuilder
     {
         if (!string.IsNullOrEmpty(message))
             _message = message;
+        return this;
+    }
+
+    /// <inheritdoc />
+    public INotificationBuilder WithWholeMessage()
+    {
+        _wholeMessage = true;
         return this;
     }
 
@@ -85,6 +93,15 @@ internal sealed class NotificationBuilder : INotificationBuilder
     }
 
     /// <inheritdoc />
+    public INotificationBuilder WithActionMenu(string label, NotificationActionMenu menu)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(menu);
+        _actions.Add(new NotificationActionDescriptor(label, static () => { }, Menu: menu));
+        return this;
+    }
+
+    /// <inheritdoc />
     public INotificationBuilder WithCustomContent(object content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -97,6 +114,7 @@ internal sealed class NotificationBuilder : INotificationBuilder
     {
         var vm = new NotificationViewModel(Guid.NewGuid(), _severity, _title, _message, _persistent)
         {
+            ShowsWholeMessage = _wholeMessage,
             HasProgress = _hasProgress,
             Progress = _progress,
             IsIndeterminate = _indeterminate,

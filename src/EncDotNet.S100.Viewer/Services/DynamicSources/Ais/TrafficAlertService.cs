@@ -52,11 +52,13 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
     private readonly IAisInputMonitor _inputs;
     private readonly WatchEncounterService _watch;
     private readonly WatchAnchorService _anchors;
+    private readonly IWatchCompliance? _compliance;
     private readonly TimeProvider _time;
     private readonly Action<Action> _post;
     private readonly ITimer _timer;
     private readonly Dictionary<TrafficAlertSubject, Record> _records = [];
     private readonly Dictionary<TrafficAlertSubject, AnchorRecord> _anchorRecords = [];
+    private readonly Dictionary<TrafficAlertSubject, ComplianceRecord> _complianceRecords = [];
     private readonly Dictionary<TrafficAlertSubject, DateTimeOffset> _mutes = [];
     private readonly Dictionary<TargetId, string> _names = [];
     private int _refreshPending;
@@ -70,6 +72,7 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
     /// <param name="anchors">The vessels at anchor in them.</param>
     /// <param name="timeProvider">The clock.</param>
     /// <param name="post">Runs an action on the UI thread later.</param>
+    /// <param name="compliance">Optional chart-driven compliance monitor.</param>
     public TrafficAlertService(
         AisLayerSession session,
         VesselTrafficState traffic,
@@ -77,7 +80,8 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         WatchEncounterService watch,
         WatchAnchorService anchors,
         TimeProvider timeProvider,
-        Action<Action> post)
+        Action<Action> post,
+        IWatchCompliance? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(traffic);
@@ -91,6 +95,7 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         _inputs = inputs;
         _watch = watch;
         _anchors = anchors;
+        _compliance = compliance;
         _time = timeProvider;
         _post = post;
         _session.CurrentChanged += OnInputChanged;
@@ -98,6 +103,8 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         _inputs.Changed += OnInputChanged;
         _watch.Changed += OnInputChanged;
         _anchors.Changed += OnInputChanged;
+        if (_compliance is not null)
+            _compliance.Changed += OnInputChanged;
         Refresh();
         _timer = timeProvider.CreateTimer(_ => ScheduleRefresh(), null, Interval, Interval);
     }
@@ -113,6 +120,9 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
 
     /// <inheritdoc />
     public IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; private set; } = [];
+
+    /// <inheritdoc />
+    public IReadOnlyList<ComplianceAlert> ComplianceAlerts { get; private set; } = [];
 
     /// <inheritdoc />
     public TrafficWatchState WatchState { get; private set; }
@@ -132,10 +142,27 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             return;
         }
 
+        if (AcknowledgeCompliance(subject))
+        {
+            Refresh();
+            return;
+        }
+
         if (!_records.TryGetValue(subject, out var record))
             return;
         record.Acknowledge();
         Refresh();
+    }
+
+    private bool AcknowledgeCompliance(TrafficAlertSubject subject)
+    {
+        if (subject.Compliance is null || !_complianceRecords.TryGetValue(subject, out var record))
+            return false;
+        record.IsAcknowledged = true;
+        if (record.IsSignalLost)
+            record.IsOver = true;
+        _compliance?.RecordAcknowledged(record.Violation);
+        return true;
     }
 
     private bool AcknowledgeAnchor(TrafficAlertSubject subject)
@@ -164,6 +191,12 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
 
         foreach (var alert in AnchorAlerts)
             AcknowledgeAnchor(alert.Subject);
+
+        foreach (var alert in ComplianceAlerts)
+        {
+            if (alert.Response == TrafficAlertResponse.New)
+                AcknowledgeCompliance(alert.Subject);
+        }
 
         Refresh();
     }
@@ -220,10 +253,12 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         {
             _records.Clear();
             _anchorRecords.Clear();
+            _complianceRecords.Clear();
         }
         else
         {
             UpdateAnchorRecords(source);
+            UpdateComplianceRecords(source);
             UpdateRecords(source, traffic, watchState is not (TrafficWatchState.AlertsOff or TrafficWatchState.OwnShipOff), now);
         }
 
@@ -246,6 +281,15 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             .ToLookup(a => a.Anchor.IsMine);
         AnchorAlert[] anchorAlerts = [.. anchors[true]];
         AnchorAlert[] otherAnchors = [.. anchors[false]];
+        ComplianceAlert[] complianceAlerts =
+        [
+            .. _complianceRecords
+                .Where(r => !r.Value.IsOver)
+                .Select(r => r.Value.ToAlert(r.Key, MutedUntil(r.Key)))
+                .OrderByDescending(a => a.Violation.Severity)
+                .ThenBy(a => a.Since)
+                .ThenBy(a => a.Name, StringComparer.Ordinal),
+        ];
         // A lost vessel's prediction stays the same while the time to it runs on.
         if (!mutesChanged
             && watchState == WatchState
@@ -254,7 +298,9 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             && others.SequenceEqual(OtherSectorAlerts)
             && anchorAlerts.SequenceEqual(AnchorAlerts)
             && otherAnchors.SequenceEqual(OtherSectorAnchorAlerts)
-            && !alerts.Concat(others).Any(a => a.IsSignalLost))
+            && complianceAlerts.SequenceEqual(ComplianceAlerts)
+            && !alerts.Concat(others).Any(a => a.IsSignalLost)
+            && !complianceAlerts.Any(a => a.IsSignalLost))
         {
             return;
         }
@@ -263,6 +309,7 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         OtherSectorAlerts = others;
         AnchorAlerts = anchorAlerts;
         OtherSectorAnchorAlerts = otherAnchors;
+        ComplianceAlerts = complianceAlerts;
         WatchState = watchState;
         AreaWatch = areaWatch;
         Changed?.Invoke(this, EventArgs.Empty);
@@ -382,6 +429,49 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         }
     }
 
+    private void UpdateComplianceRecords(AggregatedAisFeatureSource source)
+    {
+        if (_compliance is null)
+        {
+            _complianceRecords.Clear();
+            return;
+        }
+
+        var active = new Dictionary<TrafficAlertSubject, ComplianceViolation>();
+        foreach (var violation in _compliance.Current)
+            active[TrafficAlertSubject.ForCompliance(violation.ViolationKey)] = violation;
+
+        foreach (var (subject, record) in _complianceRecords.ToArray())
+        {
+            if (active.ContainsKey(subject))
+                continue;
+            var signalLost = subject.Targets.Any(id => !source.Tracker.TryGetTarget(id, out var target)
+                || target is null or { LifecycleState: TargetLifecycleState.Lost or TargetLifecycleState.Silent });
+            record.IsSignalLost = signalLost;
+            var zoneStillLoaded = _compliance.IsEnabled && _compliance.Zones.Find(record.Violation.ZoneId) is not null;
+            if (!signalLost || record.IsAcknowledged || MutedUntil(subject) is not null || !zoneStillLoaded)
+                _complianceRecords.Remove(subject);
+        }
+
+        foreach (var (subject, violation) in active)
+        {
+            if (!_complianceRecords.TryGetValue(subject, out var record)
+                || record.Since != violation.RaisedAt
+                || violation.Severity > record.Violation.Severity)
+            {
+                _complianceRecords[subject] = record = new ComplianceRecord(violation);
+            }
+
+            record.Violation = violation;
+            record.IsSignalLost = subject.Targets.Any(id => !source.Tracker.TryGetTarget(id, out var target)
+                || target is null or { LifecycleState: TargetLifecycleState.Lost or TargetLifecycleState.Silent });
+            if (!record.IsSignalLost)
+                record.IsOver = false;
+            if (violation.IsAcknowledged)
+                record.IsAcknowledged = true;
+        }
+    }
+
     private void ReadNames(AggregatedAisFeatureSource source)
     {
         var wanted = _records.Keys.SelectMany(s => s.Targets).ToHashSet();
@@ -436,6 +526,8 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         _inputs.Changed -= OnInputChanged;
         _watch.Changed -= OnInputChanged;
         _anchors.Changed -= OnInputChanged;
+        if (_compliance is not null)
+            _compliance.Changed -= OnInputChanged;
     }
 
     /// <summary>What the trackers say about an alert now.</summary>
@@ -461,6 +553,33 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             Name = WatchAnchorText.Name(Anchor.Vessel),
             Since = Since,
             Response = IsAcknowledged ? TrafficAlertResponse.Acknowledged : TrafficAlertResponse.New,
+            IsSignalLost = IsSignalLost,
+        };
+    }
+
+    /// <summary>One chart-driven compliance violation alert, from when it is raised until it clears.</summary>
+    private sealed class ComplianceRecord(ComplianceViolation violation)
+    {
+        public ComplianceViolation Violation { get; set; } = violation;
+
+        public DateTimeOffset Since { get; } = violation.RaisedAt;
+
+        public bool IsAcknowledged { get; set; } = violation.IsAcknowledged;
+
+        public bool IsSignalLost { get; set; }
+
+        public bool IsOver { get; set; }
+
+        public ComplianceAlert ToAlert(TrafficAlertSubject subject, DateTimeOffset? mutedUntil) => new()
+        {
+            Subject = subject,
+            Violation = Violation,
+            Name = WatchComplianceText.Name(Violation),
+            Since = Since,
+            Response = mutedUntil is not null ? TrafficAlertResponse.Muted
+                : IsAcknowledged ? TrafficAlertResponse.Acknowledged
+                : TrafficAlertResponse.New,
+            MutedUntil = mutedUntil,
             IsSignalLost = IsSignalLost,
         };
     }

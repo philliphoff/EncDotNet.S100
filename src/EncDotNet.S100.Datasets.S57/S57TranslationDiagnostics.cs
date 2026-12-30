@@ -31,7 +31,7 @@ public readonly record struct S57StructureEquipmentPair(string Structure, string
 
 /// <summary>
 /// Optional, opt-in diagnostics collector for
-/// <see cref="S57ToS101Translator.Translate(EncDotNet.S57.S57Document, S57TranslationDiagnostics?)"/>.
+/// <see cref="S57ToS101Translator.Translate(EncDotNet.S57.S57Document, S57TranslationDiagnostics?, string?)"/>.
 /// It records — as compact aggregate counters rather than per-instance events —
 /// exactly what the translator dropped and why, so a caller (e.g. a corpus-wide
 /// conversion audit) can quantify coverage gaps in the embedded

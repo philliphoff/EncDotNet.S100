@@ -5,7 +5,8 @@ It includes:
 
 - **.NET libraries** that read each supported product, run its portrayal
   catalogue and render the result to an image or an interactive map.
-- **SoundCharts**, a desktop viewer for macOS, Windows and Linux.
+- **SoundCharts**, a desktop viewer for macOS, Windows and Linux, with its own
+  text in [several languages](../src/EncDotNet.S100.Viewer/README.md#ui-language).
 - **`s100`**, a command-line tool that inspects, validates, renders and
   converts datasets, checks routes, predicts tides, and serves datasets as map
   tiles, S-100 feeds and MCP tools. It's also published as a container image.
@@ -158,6 +159,8 @@ flowchart LR
 - [Contribution guide](../CONTRIBUTING.md)
 - [C# coding style](coding-style.md)
 - [Documentation style](docs-style.md)
+- [Translations](translations.md): how SoundCharts is translated, and how to
+  correct a translation or add a language.
 - Design notes, in [`docs/design/`](design/s98-interoperability.md), record the
   rationale behind shipped subsystems. Start with
   [S-98 interoperability](design/s98-interoperability.md) and

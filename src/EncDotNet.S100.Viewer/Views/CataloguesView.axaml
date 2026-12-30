@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              xmlns:bh="using:EncDotNet.S100.Viewer.Behaviors"
@@ -59,6 +60,8 @@
             <Setter Property="Opacity" Value="0.55" />
         </Style>
         <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Opacity" Value="0.6" />
         </Style>
@@ -112,7 +115,7 @@
         <DataTemplate x:Key="DetailsGroupTemplate" x:DataType="vm:CatalogueDetailsGroupViewModel">
             <StackPanel Spacing="3">
                 <TextBlock Classes="catalogueGroupHeader" Text="{Binding Header}" />
-                <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="2" Margin="12,0,0,0">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="2" Margin="12,0,0,0">
                     <TextBlock Grid.Row="0" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_Version}" IsVisible="{Binding HasSource}" />
                     <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="fieldValue" Text="{Binding VersionText}" IsVisible="{Binding HasSource}" />
                     <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_Source}" IsVisible="{Binding HasSource}" />
@@ -214,7 +217,7 @@
                         </TextBox.InnerRightContent>
                     </TextBox>
                     <Border Classes="segmentTrack">
-                        <UniformGrid Rows="1">
+                        <views:SegmentPanel>
                             <RadioButton Classes="segment" GroupName="CataloguesPill" Padding="4,0" IsChecked="{Binding IsAllPill}"
                                          AutomationProperties.AutomationId="Catalogues.Pill.All" AutomationProperties.Name="{Binding AllPillName}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
@@ -244,7 +247,7 @@
                                     <TextBlock Text="{Binding ProblemsCount}" Opacity="0.7" FontWeight="Normal" VerticalAlignment="Center" />
                                 </StackPanel>
                             </RadioButton>
-                        </UniformGrid>
+                        </views:SegmentPanel>
                     </Border>
                 </StackPanel>
 
@@ -425,7 +428,7 @@
                                 <SelectableTextBlock Classes="editionHelp" Classes.warning="{Binding IsHelpWarning, FallbackValue=False}"
                                                      Text="{Binding HelpText, FallbackValue={x:Null}}"
                                                      AutomationProperties.AutomationId="Catalogues.Details.Edition.Help" />
-                                <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto" RowSpacing="2">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="2">
                                     <TextBlock Grid.Row="0" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_Included}" />
                                     <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="fieldValue" Text="{Binding IncludedText, FallbackValue={x:Null}}"
                                                          AutomationProperties.AutomationId="Catalogues.Details.Edition.Included" />

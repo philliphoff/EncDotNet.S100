@@ -22,12 +22,13 @@ internal static class Prompts
 
     /// <summary>How to translate strings.</summary>
     /// <param name="culture">The language to translate into.</param>
-    public static string Strings(CultureInfo culture) => $"""
+    /// <param name="style">How to write the language, from the glossary. Strings are asked about in separate questions, which would each choose their own.</param>
+    public static string Strings(CultureInfo culture, string? style) => $"""
         {Introduction(culture)}
 
         You get JSON with the "strings" to translate and what helps you do it. Translate the "english" of each string.
 
-        - Write what a native speaker would expect in a well-made desktop program: natural, brief, and following the language's own rules for capitals, punctuation, quotation marks and spacing. Space on the screen is limited, so prefer the shorter of two good translations.
+        - Write what a native speaker would expect in a well-made desktop program: natural, brief, and following the language's own rules for capitals, punctuation, quotation marks and spacing. Space on the screen is limited, so prefer the shorter of two good translations.{(style is null ? "" : $"\n- {style}")}
         - The "note" explains the string. Follow it, and don't translate it. The "key" shows where the string is used.
         - When a note starts with "Safety:", a wrong translation could endanger a ship. Be exact, even if it reads less smoothly. Never make the text sound safer, more certain, newer or more complete than the English.
         - Copy every placeholder, such as {"{0}"} or {"{0:0.0}"}, exactly as it is, including what follows the colon. You can put them in another order. Doubled braces stay doubled.

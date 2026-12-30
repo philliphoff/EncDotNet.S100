@@ -542,7 +542,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 services.GetOperationalTime(),
                 services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
                 UiThread.RunOrPost,
-                Host.RequestRedraw);
+                Host.RequestRedraw,
+                services.GetService<Watch.WatchComplianceDrawing>());
         }
 
         // The live sonar (#2139): every map draws its swath and what it found ahead.

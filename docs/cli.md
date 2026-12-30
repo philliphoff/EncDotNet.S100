@@ -79,6 +79,21 @@ optional. Install `fontconfig` and a font package such as `fonts-dejavu-core`
 if you want labels in a system font, or to silence the `Fontconfig error:
 Cannot load default config file` warning.
 
+#### Fonts for Chinese, Japanese and Korean text
+
+The built-in font has no Chinese, Japanese or Korean characters, so names in
+those languages are drawn as empty boxes until a font that has them is
+installed. On Debian or Ubuntu:
+
+```bash
+sudo apt-get install -y fonts-noto-cjk
+```
+
+`s100` looks for fonts in `/usr/share/fonts` and its subfolders. Fonts in
+`~/.local/share/fonts` or `/usr/local/share/fonts` aren't found. After you add
+a font, restart `s100` and render cached tiles again. The container image comes
+with a font for all three: see [Draw Chinese, Japanese and Korean names](docker.md#draw-chinese-japanese-and-korean-names).
+
 ### Nightly builds
 
 Nightly builds of `s100` are published from `main` to the
@@ -165,7 +180,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
 | [`reference export`](#reference-export) | Writes a product's chart reference as a static HTML site that works offline. |
 | [`addin validate`](#addin-validate) | Checks an add-in folder as SoundCharts would: reads `addin.json`, starts the add-in and compares what it says about itself with `addin.json`. |
-| [`addin probe`](#addin-probe) | Connects to an add-in, subscribes to its AIS, position, sonar or alerts data and prints what arrives as JSON. |
+| [`addin probe`](#addin-probe) | Connects to an add-in, subscribes to its AIS, position, sonar, alerts or fleet data and prints what arrives as JSON. |
 | [`addin pack`](#addin-pack) | Publishes an add-in project as a folder ready to copy into an add-ins folder, and optionally a zip of it. |
 
 These options work without a command:
@@ -2147,7 +2162,11 @@ number has.
 | `--fleet <file>` | required | The fleet: a JSON fleet file, or a CSV table of vessels. See [Fleet files](#fleet-files). |
 | `--source <source>` | required | The AIS source. Repeat it for several. See below. |
 | `--wait <seconds>` | `30` | How long to listen, at most 3600. It ends sooner once every vessel is live. A vessel at anchor reports only every 3 minutes. |
-| `--format <format>` | `table` | `table` or `json`. The JSON is what the MCP tool [`get_fleet_status`](mcp-server.md#fleet-tools) returns. |
+| `--compliance` | off | Evaluate active chart-driven compliance violations (TSS lanes, separation zones, speed limits, restricted areas, MPAs, S-124 warnings) for the fleet against the charts given with `--charts` / `--dataset`. |
+| `-d`, `--dataset`, `--charts <path>` | none | With `--compliance`: dataset files, an exchange set, or a folder of S-101/S-122/S-124 charts (repeatable). |
+| `--only <specs>` | all | With `--compliance` on exchange sets and folders: load only these product specifications, comma-separated (e.g. `S101,S122,S124`). |
+| `--permit`, `--hardware-id-file`, `--user-permit-file`, `--manufacturer-key-file`, `--trust-root` | none | With `--compliance`: open data-protected datasets. See [Protected exchange sets](#protected-exchange-sets). |
+| `--format <format>` | `table` | `table` or `json`. The JSON is what the MCP tool [`get_fleet_status`](mcp-server.md#fleet-tools) returns, with an added `compliance` object when `--compliance` is passed. |
 | `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 
 `--source` takes:
@@ -2166,7 +2185,16 @@ A vessel is `live`, `stale` (late reporting), `silent` (heard, then not) or
 ```bash
 s100 fleet status --fleet fleet.json --source ais.openwaters
 s100 fleet status --fleet fleet.csv --source ais.aisstream:NmeaInput=udp:10110 --wait 60 --format json
+s100 fleet status --fleet fleet.json --source ais.aisstream:NmeaInput=track.nmea --compliance --charts charts/ --format json
 ```
+
+When `--compliance` is given, `fleet status` extracts compliance zones from the
+provided S-101, S-122 and S-124 datasets and evaluates each live fleet vessel
+against enabled COLREGs, speed-limit, restriction, dimension-limit and
+navigational-warning rules immediately (zero raise dwell for one-shot CLI
+snapshots). In `table` output, active violations appear in a **Compliance**
+section below the fleet table; in `json` output, they appear under the
+`compliance` field matching the MCP `get_compliance_violations` payload.
 
 The command exits with code `0` whatever the vessels' status, and with code `2`
 when the fleet file or the source can't be used.
@@ -2641,6 +2669,7 @@ didn't.
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-101 or S-401 file to write. |
 | `--target <target>` | `auto` | `auto` writes S-401 for an inland ENC and S-101 otherwise. `s101` or `s401` forces that product. |
+| `--national-language <code>` | from the producing agency, else `und` | The ISO 639-2 language, such as `zho`, of the cell's national names and texts, which S-57 doesn't record. See [National names and texts](s57-to-s101.md#national-names-and-texts). |
 | `--report <path>` | off | Also writes the full translation diagnostics as JSON. |
 | `--no-updates` | off | Converts the base cell without its update files. |
 | `--strict-updates` | off | Exits with code `10` when an update file isn't applied or an update cancels the cell. The output and report are still written. |
@@ -3304,7 +3333,7 @@ lists them all.
 | `--fleet-routes <folder>` | none | With `--fleet`: puts its vessels on the routes in a folder, as `--routes` of [`fleet check`](#fleet-check). |
 | `--live-feeds` | off | With `--collections` on SoundCharts' `collections.json`, also adds the live feeds subscribed to in its Library, such as NDBC observations or AIS targets, with their saved settings; keys come from environment variables. They run once `set_viewport` narrows the view to their range. |
 | `--allow-changes` | off | HTTP only. Also serves the tools that open datasets by path and change the Library. |
-| `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library` and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
+| `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library`, `watch` (chart compliance tools) and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
@@ -3702,7 +3731,7 @@ does, or the address of a running add-in, such as one started with
 
 | Option | Default | Description |
 |---|---|---|
-| `--capability <capability>` | the add-in's only one | `ais`, `position`, `sonar`, `alerts`, or a full identifier such as `ais.provider.v1`. |
+| `--capability <capability>` | the add-in's only one | `ais`, `position`, `sonar`, `alerts`, `fleet`, or a full identifier such as `fleet.provider.v1`. |
 | `--id <id>` | | The add-in to start, when the folder holds more than one. |
 | `--option <name=value>` | | An option to send, as SoundCharts sends the add-in's settings. Repeat it for more options. |
 | `--bbox <minLon,minLat,maxLon,maxLat>` | everywhere | AIS only: ask for positions in this box. A `minLon` greater than `maxLon` crosses the antimeridian. |
@@ -3716,6 +3745,7 @@ a target it can't use or a capability the add-in doesn't offer.
 ```bash
 s100 addin probe bin/Debug/net10.0 --bbox -122.6,47.4,-122.2,47.8 --count 10
 s100 addin probe http://127.0.0.1:5000 --capability position --option Interval=00:00:01
+s100 addin probe http://127.0.0.1:5000 --capability fleet --count 2
 ```
 
 ```text

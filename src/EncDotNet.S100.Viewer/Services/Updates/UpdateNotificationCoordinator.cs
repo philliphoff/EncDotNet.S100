@@ -71,23 +71,25 @@ internal sealed class UpdateNotificationCoordinator : IUpdateNotificationCoordin
         var version = status.LatestVersion;
         var releaseUrl = status.LatestRelease?.HtmlUrl ?? GitHubReleaseClient.ReleasesPageUrl;
 
+        var laterMenu = new NotificationActionMenu(
+            Strings.Toast_UpdateLaterHeader,
+            [
+                new(Strings.Toast_UpdateRemindLater, static () => { }, DismissOnInvoke: true),
+                new(Strings.Toast_UpdateSkipVersion, () => _updateService.SkipVersion(version), DismissOnInvoke: true),
+                new(Strings.Toast_UpdateStopChecking, () => _updateService.SetUpdateChecksEnabled(false), DismissOnInvoke: true),
+            ]);
+
         _notifications.Create(Strings.Toast_UpdateAvailableTitle)
             .WithSeverity(NotificationSeverity.Info)
             .WithContent(string.Format(
                 CultureInfo.CurrentCulture,
                 Strings.Toast_UpdateAvailableBodyFormat,
                 version))
+            .WithActionMenu(Strings.Toast_UpdateLater, laterMenu)
             .WithAction(
                 Strings.Toast_UpdateViewRelease,
                 () => _urlOpener.Open(releaseUrl),
                 isPrimary: true)
-            .WithAction(Strings.Toast_UpdateRemindLater, static () => { })
-            .WithAction(
-                Strings.Toast_UpdateSkipVersion,
-                () => _updateService.SkipVersion(version))
-            .WithAction(
-                Strings.Toast_UpdateStopChecking,
-                () => _updateService.SetUpdateChecksEnabled(false))
             .Persistent()
             .Show();
     }

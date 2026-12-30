@@ -1,6 +1,7 @@
 ---
 import Shot from './Shot.astro';
 import { links } from '../data/content';
+import { languages } from '../data/languages';
 import { getRelease, hasNightly } from '../data/release';
 
 const release = await getRelease();
@@ -18,7 +19,9 @@ const heroSizes = '(max-width: 1212px) calc(100vw - 32px), 1180px';
   </svg>
 
   <div class="wrap hero-copy">
-    <span class="eyebrow">Free &amp; open source · macOS · Windows · Linux</span>
+    <span class="eyebrow">
+      Free &amp; open source · macOS · Windows · Linux · {languages.length} languages
+    </span>
     <h1 id="hero-title">Next-generation marine data, <em>on one map.</em></h1>
     <p class="lede">
       SoundCharts opens IHO S-100 charts and the layers that come with them, including depths, tides, currents,

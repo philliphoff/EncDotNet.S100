@@ -24,7 +24,6 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 public sealed class S101FeatureView
 {
     private readonly Dictionary<string, List<S101AttributeView>> _byAcronym;
-    private readonly Dictionary<string, List<IReadOnlyList<S101AttributeView>>> _complexByAcronym;
 
     internal S101FeatureView(
         S101FeatureRecord raw,
@@ -45,53 +44,6 @@ public sealed class S101FeatureView
                 _byAcronym[a.Acronym] = list;
             }
             list.Add(a);
-        }
-
-        _complexByAcronym = new Dictionary<string, List<IReadOnlyList<S101AttributeView>>>(
-            System.StringComparer.OrdinalIgnoreCase);
-        BuildComplexIndex(raw, attributeTypeCatalogue);
-    }
-
-    private void BuildComplexIndex(
-        S101FeatureRecord raw,
-        IReadOnlyDictionary<ushort, string> attributeTypeCatalogue)
-    {
-        // S-101 complex attributes (S-100 Part 10a §4.4) encode each
-        // instance as a marker row (Index == 1, empty Value) followed
-        // by sub-attribute rows carrying Index > 1. We slice each
-        // marker-plus-children run and index it by the parent acronym
-        // so rules can iterate instances without re-walking the
-        // record.
-        var rows = raw.Attributes;
-        for (int i = 0; i < rows.Count; i++)
-        {
-            var row = rows[i];
-            if (row.Index != 1 || !string.IsNullOrEmpty(row.Value))
-                continue;
-            if (!attributeTypeCatalogue.TryGetValue(row.NumericCode, out var acronym))
-                continue;
-
-            var slice = new List<S101AttributeView>();
-            int j = i + 1;
-            while (j < rows.Count && rows[j].Index > 1)
-            {
-                attributeTypeCatalogue.TryGetValue(rows[j].NumericCode, out var subAcronym);
-                slice.Add(new S101AttributeView
-                {
-                    Acronym = subAcronym,
-                    NumericCode = rows[j].NumericCode,
-                    Index = rows[j].Index,
-                    Value = rows[j].Value,
-                });
-                j++;
-            }
-
-            if (!_complexByAcronym.TryGetValue(acronym, out var instances))
-            {
-                instances = new List<IReadOnlyList<S101AttributeView>>();
-                _complexByAcronym[acronym] = instances;
-            }
-            instances.Add(slice);
         }
     }
 
@@ -122,21 +74,6 @@ public sealed class S101FeatureView
     /// rule authors who need the raw ordering can iterate them.
     /// </summary>
     public IReadOnlyList<S101AttributeView> Attributes { get; }
-
-    /// <summary>
-    /// Returns every complex-attribute instance whose parent acronym
-    /// matches <paramref name="acronym"/>. Each instance is the
-    /// (possibly empty) slice of sub-attribute rows that followed its
-    /// marker row in the original record.
-    /// </summary>
-    public IReadOnlyList<IReadOnlyList<S101AttributeView>> ComplexAttributes(string acronym)
-    {
-        if (string.IsNullOrEmpty(acronym))
-            return System.Array.Empty<IReadOnlyList<S101AttributeView>>();
-        return _complexByAcronym.TryGetValue(acronym, out var list)
-            ? list
-            : System.Array.Empty<IReadOnlyList<S101AttributeView>>();
-    }
 
     /// <summary>
     /// Convenience accessor for a simple attribute identified by

@@ -88,13 +88,15 @@
                     <TextBlock Classes="muted" AutomationProperties.AutomationId="CrossSection.NextWidthNote"
                                Text="{Binding Tide.NextNote}" IsVisible="{Binding Tide.NextNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <Button AutomationProperties.AutomationId="CrossSection.NextWidth"
-                            Classes="Outline"
-                            Height="26" MinHeight="0" Padding="8,0" FontSize="11.5"
+                            Classes="Outline wrapping"
+                            AutomationProperties.Name="{Binding Tide.NextText}"
+                            Height="NaN" MinHeight="26" Padding="8,2" FontSize="11.5"
                             HorizontalAlignment="Left"
                             IsVisible="{Binding Tide.NextText, Converter={x:Static ObjectConverters.IsNotNull}}"
                             Command="{Binding Tide.GoToNextCommand}"
-                            Content="{Binding Tide.NextText}"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionNextWidth}" />
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionNextWidth}">
+                        <TextBlock Text="{Binding Tide.NextText}" TextWrapping="Wrap" />
+                    </Button>
                     <ItemsControl AutomationProperties.AutomationId="CrossSection.Others"
                                   ItemsSource="{Binding Others}" IsVisible="{Binding Others.Count}">
                         <ItemsControl.ItemTemplate>
@@ -108,13 +110,15 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Button AutomationProperties.AutomationId="CrossSection.GoToData"
-                            Classes="Outline"
-                            Height="26" MinHeight="0" Padding="8,0" FontSize="11.5"
+                            Classes="Outline wrapping"
+                            Height="NaN" MinHeight="26" Padding="8,2" FontSize="11.5"
                             HorizontalAlignment="Left"
+                            AutomationProperties.Name="{Binding GoToDataText}"
                             IsVisible="{Binding GoToDataText, Converter={x:Static ObjectConverters.IsNotNull}}"
                             Command="{Binding GoToDataCommand}"
-                            Content="{Binding GoToDataText}"
-                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionGoToTime}" />
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_CrossSectionGoToTime}">
+                        <TextBlock Text="{Binding GoToDataText}" TextWrapping="Wrap" />
+                    </Button>
                 </StackPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderColor}" />

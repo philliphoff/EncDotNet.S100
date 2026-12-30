@@ -533,7 +533,6 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="4,0" />
-            <Setter Property="Height" Value="24" />
             <Setter Property="MinHeight" Value="24" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="FontWeight" Value="Normal" />
@@ -1169,6 +1168,7 @@
                             </TextBox.KeyBindings>
                         </TextBox>
                         <TextBlock Text="{Binding ActiveRouteDetailMeta}"
+                                   TextWrapping="Wrap"
                                    FontSize="11"
                                    Opacity="0.6"
                                    IsVisible="{Binding !ShowCheckPanel}" />
@@ -1390,12 +1390,12 @@
                                     </Border>
                                     <TextBlock Grid.Column="2"
                                                AutomationProperties.AutomationId="Routes.Passage.Summary"
+                                               TextWrapping="Wrap"
                                                Text="{Binding Summary}"
                                                IsVisible="{Binding !IsExpanded}"
                                                FontSize="11.5"
                                                Opacity="0.65"
-                                               VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" />
+                                               VerticalAlignment="Center" />
                                     <ic:FluentIcon Grid.Column="3"
                                                    Icon="ChevronDown"
                                                    IconVariant="Regular"
@@ -1575,20 +1575,21 @@
                             <Border Classes="toneFill" CornerRadius="8" />
                             <Border Classes="toneEdge" CornerRadius="8" />
                             <StackPanel Margin="12,10,12,9" Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                                     <Panel VerticalAlignment="Center">
                                         <ic:FluentIcon Classes="toneInk" Icon="CheckmarkCircle" IconVariant="Filled" FontSize="16" IsVisible="{Binding IsSuccess}" />
                                         <ic:FluentIcon Classes="toneInk" Icon="Warning" IconVariant="Filled" FontSize="16" IsVisible="{Binding IsWarning}" />
                                         <ic:FluentIcon Classes="toneInk" Icon="ErrorCircle" IconVariant="Filled" FontSize="16" IsVisible="{Binding IsDestructive}" />
                                         <ic:FluentIcon Classes="toneInk" Icon="Prohibited" IconVariant="Regular" FontSize="16" IsVisible="{Binding IsNeutral}" />
                                     </Panel>
-                                    <TextBlock AutomationProperties.AutomationId="Routes.Check.VerdictTitle"
+                                    <TextBlock Grid.Column="1"
+                                               AutomationProperties.AutomationId="Routes.Check.VerdictTitle"
                                                Text="{Binding Title}"
                                                FontSize="12.5"
                                                FontWeight="SemiBold"
                                                TextWrapping="Wrap"
                                                VerticalAlignment="Center" />
-                                </StackPanel>
+                                </Grid>
                                 <!-- B2: where the worst item is, and what else there is. -->
                                 <TextBlock AutomationProperties.AutomationId="Routes.Check.Subtitle"
                                            Text="{Binding Subtitle}"
@@ -1598,6 +1599,7 @@
                                            TextWrapping="Wrap" />
                                 <!-- B3: Clearance / Route / Warnings / Weather (#1093). Each row filters the findings list. -->
                                 <ItemsControl AutomationProperties.AutomationId="Routes.Check.Summary"
+                                              Grid.IsSharedSizeScope="True"
                                               ItemsSource="{Binding SummaryRows}"
                                               Margin="0,4,0,0">
                                     <ItemsControl.ItemTemplate>
@@ -1605,14 +1607,21 @@
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <Button Grid.ColumnSpan="2"
                                                         Classes="summaryRow"
+                                                        Height="NaN"
                                                         AutomationProperties.AutomationId="{Binding Key, StringFormat='Routes.Check.Summary.{0}'}"
                                                         AutomationProperties.Name="{Binding Label}"
                                                         AutomationProperties.HelpText="{Binding Tooltip}"
                                                         ToolTip.Tip="{Binding Tooltip}"
                                                         Command="{Binding $parent[ItemsControl].((vm:PassageCheckViewModel)DataContext).SelectSummaryCommand}"
                                                         CommandParameter="{Binding}">
-                                                    <Grid ColumnDefinitions="66,*,Auto" Margin="0,0,4,0">
+                                                    <Grid Margin="0,0,4,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" MinWidth="66" SharedSizeGroup="CheckSummaryLabel" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
                                                         <TextBlock Grid.Column="0"
+                                                                   Margin="0,0,6,0"
                                                                    Text="{Binding Label}"
                                                                    FontSize="11.5"
                                                                    Opacity="0.6"
@@ -1621,7 +1630,7 @@
                                                                    AutomationProperties.AutomationId="Routes.Check.Summary.Text"
                                                                    Text="{Binding Text}"
                                                                    FontSize="11.5"
-                                                                   TextTrimming="CharacterEllipsis"
+                                                                   TextWrapping="Wrap"
                                                                    VerticalAlignment="Center" />
                                                         <Panel Grid.Column="2"
                                                                Classes="chip"

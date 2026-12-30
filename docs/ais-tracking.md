@@ -485,6 +485,13 @@ See the [`EncDotNet.S100.Tracking` README](../src/EncDotNet.S100.Tracking/README
 for `TargetKinematics`, `EncounterAnalyzer.EvaluateAgainstRoute` and
 `EncounterAlertTracker`.
 
+## Monitor managed fleets and voyages
+
+To track named fleets of vessels by IMO number across live AIS feeds — with
+automatic MMSI binding and reflagging, persisted last-known positions, voyage
+adherence, underway passage risk checks, proactive alerts and external fleet
+sync add-ins — see [Fleet and voyage monitoring](fleet-monitoring.md).
+
 ## Render AIS targets over charts
 
 Wrap `AisDynamicFeatureSource` or `AggregatedAisFeatureSource` with

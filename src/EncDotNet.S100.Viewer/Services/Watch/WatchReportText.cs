@@ -101,6 +101,21 @@ internal static partial class WatchReportText
                 entry.Course is { } course ? Direction(line, course) : null),
             TrafficLogEntryKind.AreaEntered => Format(Strings.Watch_Log_EnteredFormat, vessel, entry.SectorName ?? entry.AreaName),
             TrafficLogEntryKind.AreaExited => Format(Strings.Watch_Log_LeftFormat, vessel, entry.AreaName),
+            TrafficLogEntryKind.ComplianceEntered => Format(
+                Strings.Watch_Log_ComplianceEnteredFormat,
+                vessel,
+                entry.ComplianceRule is { } enteredRule ? WatchComplianceText.Rule(enteredRule) : Strings.Watch_Compliance_Rule_RestrictedArea,
+                string.IsNullOrWhiteSpace(entry.ZoneName) ? Strings.Watch_Compliance_UnnamedZone : entry.ZoneName),
+            TrafficLogEntryKind.ComplianceCleared => Format(
+                Strings.Watch_Log_ComplianceClearedFormat,
+                vessel,
+                entry.ComplianceRule is { } clearedRule ? WatchComplianceText.Rule(clearedRule) : Strings.Watch_Compliance_Rule_RestrictedArea,
+                string.IsNullOrWhiteSpace(entry.ZoneName) ? Strings.Watch_Compliance_UnnamedZone : entry.ZoneName),
+            TrafficLogEntryKind.ComplianceAcknowledged => Format(
+                Strings.Watch_Log_ComplianceAcknowledgedFormat,
+                vessel,
+                entry.ComplianceRule is { } ackRule ? WatchComplianceText.Rule(ackRule) : Strings.Watch_Compliance_Rule_RestrictedArea,
+                string.IsNullOrWhiteSpace(entry.ZoneName) ? Strings.Watch_Compliance_UnnamedZone : entry.ZoneName),
             _ => Format(
                 entry.Answer == ReportAnswer.NotRequired ? Strings.Watch_Log_NotRequiredFormat : Strings.Watch_Log_ReportedFormat,
                 vessel, entry.LineName),

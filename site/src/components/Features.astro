@@ -1,6 +1,8 @@
 ---
 import Permalink from './Permalink.astro';
 import Shot from './Shot.astro';
+import { docs, withBase } from '../data/content';
+import { languages, languageShots } from '../data/languages';
 
 const sizes = '(max-width: 900px) 100vw, 690px';
 ---
@@ -97,6 +99,42 @@ const sizes = '(max-width: 900px) 100vw, 690px';
           sizes={sizes}
         />
       </div>
+
+      <div id="viewer-languages" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">Languages</span>
+          <div class="anchored"><h3>Speaks your language.</h3><Permalink to="viewer-languages" label="Languages" /></div>
+          <p>
+            Menus, panels and settings follow your system's language, or the one you pick. SoundCharts comes
+            in {languages.length} languages so far:
+          </p>
+          <ul class="languages">
+            {languages.map(({ tag, name }) => <li lang={tag}>{name}</li>)}
+          </ul>
+          <p class="languages-note">
+            Translated by machine, with Claude, and not yet reviewed by people. Some messages are still in English.
+            Spotted a mistake? <a href={withBase(docs.translations)}>Help put it right</a>.
+          </p>
+        </div>
+        <div class="language-shots">
+          {languageShots.map(({ tag, name }, i) => (
+            <Shot
+              id={`L1-${tag}`}
+              alt={`SoundCharts in ${name}, with the display controls open beside a chart of Elliott Bay, Seattle`}
+              title={name}
+              detail="Display controls · Elliott Bay"
+              sizes={sizes}
+              data-language-shot={tag}
+              hidden={i > 0}
+            />
+          ))}
+          <div class="layer-tabs" role="group" aria-label="Screenshot language">
+            {languageShots.map(({ tag, name }, i) => (
+              <button type="button" lang={tag} data-language-btn={tag} aria-pressed={String(i === 0)}>{name}</button>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -108,6 +146,15 @@ const sizes = '(max-width: 900px) 100vw, 690px';
       document.querySelectorAll('[data-layer-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
       document.querySelectorAll<HTMLElement>('[data-layer]').forEach((s) => {
         s.style.opacity = Number(s.dataset.layer) <= n ? '1' : '0';
+      });
+    }),
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('[data-language-btn]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-language-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      document.querySelectorAll<HTMLElement>('[data-language-shot]').forEach((s) => {
+        s.hidden = s.dataset.languageShot !== btn.dataset.languageBtn;
       });
     }),
   );

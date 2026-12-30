@@ -34,6 +34,8 @@
       href: cross-section.md
     - name: AIS vessel tracking
       href: ais-tracking.md
+    - name: Fleet and voyage monitoring
+      href: fleet-monitoring.md
     - name: Forward-looking sonar
       href: live-sonar.md
 - name: Tasks
@@ -116,6 +118,8 @@
       href: coding-style.md
     - name: Documentation style
       href: docs-style.md
+    - name: Translations
+      href: translations.md
     - name: Test scenario generator
       href: scenario-generator.md
     - name: Design notes

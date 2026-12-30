@@ -65,6 +65,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// </summary>
     private readonly S57TranslationTarget _target;
     private Dictionary<long, EncDotNet.S100.Pipelines.Vector.Feature>? _featureIndex;
+    private Dictionary<long, S101FeatureRecord>? _featureRecords;
     private (CellRank? Rank, IReadOnlyList<CoverageArea> Coverage)? _cellExtent;
     private VectorCellSummary? _cellSummary;
     private IReadOnlyList<SoundingDatumArea>? _soundingDatums;
@@ -800,10 +801,17 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         if (feature.FeatureType == S57UnknownObject.FeatureTypeCode)
             return BuildUnknownObjectInfo(feature);
 
-        var attributes = FeatureInfoBuilder.BuildFlat(
-            feature.Attributes.Select(kv =>
-                new KeyValuePair<string, string?>(kv.Key, kv.Value?.ToString())),
-            _decoder);
+        // From the translated record, not the portrayal's attribute dictionary,
+        // which keeps one value per code: OBJNAM and NOBJNM are both featureName.
+        var document = _translatedDataset.Document;
+        _featureRecords ??= document.Features.GroupBy(f => (long)f.RecordId).ToDictionary(g => g.Key, g => g.First());
+        IReadOnlyList<PickAttribute> attributes = _featureRecords.TryGetValue(feature.Id, out var record)
+            ? [.. S101PickReport.Attributes(document, record.Attributes, _decoder),
+               .. S101PickReport.InformationRows(document, record, _decoder)]
+            : FeatureInfoBuilder.BuildFlat(
+                feature.Attributes.Select(kv =>
+                    new KeyValuePair<string, string?>(kv.Key, kv.Value?.ToString())),
+                _decoder);
 
         return new FeatureInfo
         {

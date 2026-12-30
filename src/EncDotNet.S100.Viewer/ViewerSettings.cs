@@ -759,6 +759,12 @@ internal sealed partial class ViewerSettings
     public WatchAreaSettings? Watch { get; set; }
 
     /// <summary>
+    /// Chart-driven watch compliance monitoring preferences (#2220);
+    /// <see langword="null"/> until the user changes a compliance setting.
+    /// </summary>
+    public ComplianceSettings? WatchCompliance { get; set; }
+
+    /// <summary>
     /// The forward-looking sonar's settings; <see langword="null"/> until the
     /// user changes one.
     /// </summary>

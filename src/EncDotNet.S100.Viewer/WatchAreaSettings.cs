@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Watch;
 
 namespace EncDotNet.S100.Viewer;
@@ -200,4 +201,114 @@ internal sealed record WatchAreaSettings
 
     /// <summary>Whether the map draws every anchored vessel's swing circle.</summary>
     public bool ShowSwingCircles { get; set; } = true;
+}
+
+/// <summary>
+/// Persisted chart-driven watch compliance monitoring preferences (#2220),
+/// stored under <see cref="ViewerSettings.WatchCompliance"/>.
+/// </summary>
+/// <remarks>The properties have setters, not <c>init</c>: source-generated JSON would otherwise drop their defaults.</remarks>
+internal sealed record ComplianceSettings
+{
+    /// <summary>Smallest speed limit margin, in knots.</summary>
+    public const double MinSpeedLimitMarginKnots = 0.0;
+
+    /// <summary>Largest speed limit margin, in knots.</summary>
+    public const double MaxSpeedLimitMarginKnots = 10.0;
+
+    /// <summary>Smallest default MPA speed limit, in knots.</summary>
+    public const double MinDefaultMpaSpeedLimitKnots = 0.5;
+
+    /// <summary>Largest default MPA speed limit, in knots.</summary>
+    public const double MaxDefaultMpaSpeedLimitKnots = 50.0;
+
+    /// <summary>Master switch for chart-driven compliance monitoring. Default <see langword="true"/>.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Monitor vessels proceeding against traffic flow in TSS lanes. Default <see langword="true"/>.</summary>
+    public bool TssWrongWay { get; set; } = true;
+
+    /// <summary>Monitor vessels crossing TSS lanes at an oblique angle. Default <see langword="true"/>.</summary>
+    public bool TssObliqueCrossing { get; set; } = true;
+
+    /// <summary>Monitor vessels entering traffic separation zones. Default <see langword="true"/>.</summary>
+    public bool SeparationZoneIncursion { get; set; } = true;
+
+    /// <summary>Monitor charted and preset speed limits. Default <see langword="true"/>.</summary>
+    public bool SpeedLimit { get; set; } = true;
+
+    /// <summary>Monitor entry-prohibited areas and areas to be avoided. Default <see langword="true"/>.</summary>
+    public bool EntryProhibited { get; set; } = true;
+
+    /// <summary>Monitor anchoring or stopping where prohibited. Default <see langword="true"/>.</summary>
+    public bool AnchoringOrStoppingProhibited { get; set; } = true;
+
+    /// <summary>Monitor fishing or trawling where prohibited. Default <see langword="true"/>.</summary>
+    public bool FishingProhibited { get; set; } = true;
+
+    /// <summary>Monitor active S-124 navigational warning areas. Default <see langword="true"/>.</summary>
+    public bool NavigationalWarning { get; set; } = true;
+
+    /// <summary>Monitor charted maximum permitted vessel draught and length limits. Default <see langword="true"/>.</summary>
+    public bool DimensionLimit { get; set; } = true;
+
+    /// <summary>Monitor entry-restricted areas (S-101 <c>restriction=8</c>). Off by default to reduce advisory noise.</summary>
+    public bool EntryRestricted { get; set; }
+
+    /// <summary>Additive margin above a charted speed limit before alerting, in knots. Default 0.5 kn.</summary>
+    public double SpeedLimitMarginKnots { get; set; } = 0.5;
+
+    /// <summary>Optional preset speed limit (knots) for speed-restricted MPAs that omit a numeric limit.</summary>
+    public double? DefaultMpaSpeedLimitKnots { get; set; }
+
+    /// <summary>Whether non-closure S-124 navigational warnings raise caution alerts. Default <see langword="true"/>.</summary>
+    public bool AlertCautionWarnings { get; set; } = true;
+
+    /// <summary>Whether service craft (AIS types 50–58) are exempt from TSS and separation-zone rules. Default <see langword="true"/>.</summary>
+    public bool ExemptServiceCraft { get; set; } = true;
+
+    /// <summary>Builds <see cref="ComplianceOptions"/> matching these settings.</summary>
+    public ComplianceOptions ToOptions()
+    {
+        var marginKnots = double.IsFinite(SpeedLimitMarginKnots)
+            ? Math.Clamp(SpeedLimitMarginKnots, MinSpeedLimitMarginKnots, MaxSpeedLimitMarginKnots)
+            : 0.5;
+
+        Speed? defaultMpaSpeed = DefaultMpaSpeedLimitKnots is { } mpa && double.IsFinite(mpa) && mpa > 0
+            ? Speed.FromKnots(Math.Clamp(mpa, MinDefaultMpaSpeedLimitKnots, MaxDefaultMpaSpeedLimitKnots))
+            : null;
+
+        if (!Enabled)
+        {
+            return new ComplianceOptions
+            {
+                EnabledRules = ComplianceRuleKind.None,
+                SpeedLimitMargin = Speed.FromKnots(marginKnots),
+                DefaultMpaSpeedLimit = defaultMpaSpeed,
+                AlertCautionWarnings = AlertCautionWarnings,
+                ExemptServiceCraft = ExemptServiceCraft,
+            };
+        }
+
+        var rules = ComplianceRuleKind.None;
+        if (TssWrongWay) rules |= ComplianceRuleKind.TssWrongWay;
+        if (TssObliqueCrossing) rules |= ComplianceRuleKind.TssObliqueCrossing;
+        if (SeparationZoneIncursion) rules |= ComplianceRuleKind.SeparationZoneIncursion;
+        if (SpeedLimit) rules |= ComplianceRuleKind.SpeedLimit;
+        if (EntryProhibited) rules |= ComplianceRuleKind.EntryProhibited;
+        if (AnchoringOrStoppingProhibited) rules |= ComplianceRuleKind.AnchoringOrStoppingProhibited;
+        if (FishingProhibited) rules |= ComplianceRuleKind.FishingProhibited;
+        if (NavigationalWarning) rules |= ComplianceRuleKind.NavigationalWarning;
+        if (DimensionLimit) rules |= ComplianceRuleKind.DimensionLimit;
+        if (EntryRestricted) rules |= ComplianceRuleKind.EntryRestricted;
+
+        return new ComplianceOptions
+        {
+            EnabledRules = rules,
+            SpeedLimitMargin = Speed.FromKnots(marginKnots),
+            DefaultMpaSpeedLimit = defaultMpaSpeed,
+            AlertCautionWarnings = AlertCautionWarnings,
+            ExemptServiceCraft = ExemptServiceCraft,
+        };
+    }
 }

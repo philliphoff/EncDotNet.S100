@@ -47,6 +47,10 @@ When modifying viewer code:
   (`UiLanguages.UseFor`), and a change needs a restart. For the operating
   system's language, such as for chart text, use `UiLanguages.SystemCulture`,
   not `CultureInfo.CurrentUICulture`.
+- Change the capitals of localized text with `DisplayCase`, not
+  `ToUpper(CultureInfo.CurrentCulture)`: that is the language of the user's
+  numbers, and turns a Turkish "i" into the wrong letter. Use the invariant
+  methods for text that is always English, such as catalogue names.
 - `LocalizationGuardTests` fails on literal text in XAML and on literals
   assigned to text properties in code. Codes that are the same in every
   language ("JSON") go in its short list, with the reason.
@@ -65,6 +69,11 @@ When modifying viewer code:
   more complete than it is, or change the meaning of an alert, a direction, a
   datum or a safety setting. A person should approve those translations; until
   then the machine translation is shown.
+- **Leave room for longer text.** A translation is often a third longer than
+  the English. Use `MinWidth` or `Auto` instead of a fixed width for text, let
+  labels and messages wrap, and put a row of buttons in a `WrapPanel`. Lay out
+  segments with `views:SegmentPanel`, not `UniformGrid` or equal columns.
+  Never cut off safety text.
 - To see what a translation would do to new UI, run the viewer with
   `--pseudo-language`: plain English text isn't localizable, and text without
   its closing bracket is cut off.
