@@ -239,16 +239,16 @@ public sealed class FleetAlertServiceTests : IAsyncDisposable
 
         Assert.Empty(notifications.Active);
 
-        // Single voyage risk alert with position shows Mute, Show on chart, Review findings, Acknowledge.
+        // Single voyage risk alert with position folds Show on chart + Mute into More… to stay on one row.
         var riskAlert = MakeAlert("a1", "MV AURORA", FleetAlertKind.VoyageRiskAdded, FleetAlertSeverity.Warning, position: new GeoPosition(47.6, -122.4));
         fake.Set(riskAlert);
 
         var card = Assert.Single(notifications.Active);
         Assert.Equal("New voyage risk: MV AURORA", card.Title);
-        Assert.Equal(["Mute…", "Show on chart", "Review findings", "Acknowledge"], card.Actions.Select(a => a.Label));
+        Assert.Equal(["More…", "Review findings", "Acknowledge"], card.Actions.Select(a => a.Label));
         Assert.Single(announced);
 
-        card.Actions.Single(a => a.Label == "Show on chart").Command.Execute(null);
+        card.Actions.Single(a => a.Label == "More…").MenuItems.Single(i => i.Label == "Show on chart").Command!.Execute(null);
         card.Actions.Single(a => a.Label == "Review findings").Command.Execute(null);
         Assert.Equal(["a1"], shown);
         Assert.Equal(["a1"], reviewed);

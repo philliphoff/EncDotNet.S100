@@ -205,4 +205,78 @@ public class NotificationServiceTests
         Assert.Empty(service.Active);
         Assert.Single(service.History);
     }
+
+    [Fact]
+    public void InteractionHold_PausesAndResumesAutoDismissWithRemainingTime()
+    {
+        var service = TestNotifications.Create(out var time);
+
+        service.Create("Saved").AutoDismiss(TimeSpan.FromSeconds(5)).Show();
+        var vm = service.Active.Single();
+
+        // Advance 3 s, then hover/focus the card: timer should pause with 2 s remaining.
+        time.Advance(TimeSpan.FromSeconds(3));
+        vm.SetInteractionHold(true);
+
+        // Even well past the original deadline, the held notification stays visible.
+        time.Advance(TimeSpan.FromSeconds(30));
+        Assert.Single(service.Active);
+
+        // Releasing the hold resumes only the remaining 2 s.
+        vm.SetInteractionHold(false);
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Single(service.Active);
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Empty(service.Active);
+        Assert.Single(service.History);
+    }
+
+    [Fact]
+    public void ActionMenuItem_WithDismissOnInvoke_DismissesNotification()
+    {
+        var service = TestNotifications.Create();
+        var ran = 0;
+        var menu = new NotificationActionMenu(
+            "Options",
+            [
+                new("Keep open", () => ran++, DismissOnInvoke: false),
+                new("Close after", () => ran += 10, DismissOnInvoke: true),
+            ]);
+
+        service.Create("Update").WithActionMenu("Later…", menu).Persistent().Show();
+        var vm = service.Active.Single();
+        var action = Assert.Single(vm.Actions);
+        Assert.True(action.HasMenu);
+        Assert.Equal(3, action.MenuItems.Count); // header + 2 items
+
+        action.MenuItems[1].Command!.Execute(null);
+        Assert.Equal(1, ran);
+        Assert.Single(service.Active);
+
+        action.MenuItems[2].Command!.Execute(null);
+        Assert.Equal(11, ran);
+        Assert.Empty(service.Active);
+    }
+
+    [Fact]
+    public void IsCompact_TrueOnlyForLightweightEphemeralConfirmations()
+    {
+        var service = TestNotifications.Create();
+
+        service.Create("Removed source").WithSeverity(NotificationSeverity.Info).Show();
+        Assert.True(service.Active[^1].IsCompact);
+
+        service.Create("Saved").WithSeverity(NotificationSeverity.Success).WithAction("Undo", static () => { }).Show();
+        Assert.True(service.Active[^1].IsCompact);
+
+        service.Create("Saved").WithSeverity(NotificationSeverity.Success).WithContent("Extra body").Show();
+        Assert.False(service.Active[^1].IsCompact);
+
+        service.Create("Warning").WithSeverity(NotificationSeverity.Warning).Show();
+        Assert.False(service.Active[^1].IsCompact);
+
+        service.Create("Persistent").WithSeverity(NotificationSeverity.Info).Persistent().Show();
+        Assert.False(service.Active[^1].IsCompact);
+    }
 }

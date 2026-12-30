@@ -39,6 +39,16 @@ month. For package versions and release assets, see
   in `tools/EncDotNet.S100.Addins.FleetWatch.Sample`. See
   [Add-ins](addins.md#host-services) and
   [Add-in protocol](addin-protocol.md#hostfleetv1).
+- **SoundCharts is available in more languages.** Its own text follows the
+  system's language, or the one chosen in **Settings** > **General** >
+  **Language**: Chinese (Simplified), Czech, Danish, Dutch, English, Finnish,
+  French, German, Greek, Italian, Japanese, Korean, Norwegian Bokmål, Polish,
+  Portuguese (Brazil), Spanish, Swedish or Turkish. The new `--language` option sets it for one run. The translations are
+  made by machine, with Claude, and no person has reviewed them. Messages from
+  the libraries, and names from the S-100 catalogues, are still in English. The
+  language of names on the chart is a separate setting, **Preferred Languages**.
+  See [UI language](../src/EncDotNet.S100.Viewer/README.md#ui-language), and
+  [Translations](translations.md) to correct a translation or add a language.
 - **Chinese, Japanese and Korean text shows on Linux.** With a font that has the
   characters installed, such as `fonts-noto-cjk`, chart labels and SoundCharts'
   own text use it; they were drawn as empty boxes. On every platform, labels

@@ -2952,7 +2952,7 @@ into categories:
 
 | Category | What it contains |
 |---|---|
-| **General** | **Language** (once SoundCharts is translated), **Distance Units** and **Time Format**. See [UI language](#ui-language). |
+| **General** | **Language**, **Distance Units** and **Time Format**. See [UI language](#ui-language). |
 | **Appearance** | **Accent Color**, **Chrome Theme**, **Color Profile** (Day, Dusk or Night), **Symbol Scale** and **Text Scale**. |
 | **Chart display** | **Map** (**Basemap**, **Out-of-scale dataset outlines**, **Overscale indication**) and **Mariner Settings**. |
 | **Vessels** | **Own Vessel**, **Close approach alerts** and **AIS Overlay**. |
@@ -2967,15 +2967,49 @@ returns SoundCharts to a just-installed state. Both restart SoundCharts.
 ### UI language
 
 SoundCharts' own text follows the system's language, or the one chosen in
-**Settings** > **General** > **Language**. The setting is hidden until
-SoundCharts is translated into a language other than English. A change applies
-after a restart, which **Restart now** does. Text with no translation is in
-English.
+**Settings** > **General** > **Language**. A change applies after a restart,
+which **Restart now** does. To try a language for one run, start SoundCharts
+with [`--language <TAG>`](#options).
 
+| Language | Tag |
+|---|---|
+| English | `en` |
+| Chinese (Simplified) | `zh-Hans` |
+| Czech | `cs` |
+| Danish | `da` |
+| Dutch | `nl` |
+| Finnish | `fi` |
+| French | `fr` |
+| German | `de` |
+| Greek | `el` |
+| Italian | `it` |
+| Japanese | `ja` |
+| Korean | `ko` |
+| Norwegian Bokmål | `nb` |
+| Polish | `pl` |
+| Portuguese (Brazil) | `pt-BR` |
+| Spanish | `es` |
+| Swedish | `sv` |
+| Turkish | `tr` |
+
+> [!IMPORTANT]
+> The translations are made by machine, with Claude, and no person has reviewed
+> them. If a warning, a setting or a unit doesn't make sense, check it in
+> English. To correct one, see [Translations](../../docs/translations.md).
+
+A system in any other language gets English.
 A regional form is shown in its main language (`fr-CA` in French). Norwegian
 systems set to `no` or Nynorsk (`nn`) are shown in Bokmål (`nb`), until there's
 a Nynorsk translation. Other Portuguese systems are shown in Brazilian
 Portuguese (`pt-BR`) in the same way.
+
+Some text is in English in every language:
+
+- messages from the libraries, such as the summary after opening a dataset and
+  validation findings
+- names and descriptions from the S-100 feature and portrayal catalogues, such
+  as those of features, attributes and symbols
+- text with no translation yet
 
 The setting doesn't change:
 
@@ -2984,7 +3018,7 @@ The setting doesn't change:
   system's language.
 - numbers and dates, which follow the system's format.
 
-To add a language, add `Resources/Strings.<language>.resx`, and
+The files behind a language are `Resources/Strings.<language>.resx` and
 `LibraryText.<language>.resx` beside `LibraryText.resx` in
 `EncDotNet.S100.Collections`. The build lists the language in Settings, and the
 publish workflow declares it in the macOS app, so that it can also be chosen in

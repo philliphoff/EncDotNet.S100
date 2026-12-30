@@ -3372,6 +3372,18 @@
     <value>Dismiss</value>
     <comment>Button (verb) on a message: close it.</comment>
   </data>
+  <data name="Notification_DismissAll" xml:space="preserve">
+    <value>Dismiss all</value>
+    <comment>Button (verb) above stacked notifications: close every visible and hidden notification.</comment>
+  </data>
+  <data name="Notification_MoreActions" xml:space="preserve">
+    <value>More…</value>
+    <comment>Button on a notification that opens a menu of additional actions.</comment>
+  </data>
+  <data name="Notification_OverflowMore" xml:space="preserve">
+    <value>+{0} more</value>
+    <comment>Button above stacked notifications that expands hidden cards. {0}: how many more notifications are hidden, e.g. "2".</comment>
+  </data>
   <data name="Notification_ShowMore" xml:space="preserve">
     <value>Show more</value>
     <comment>Button on a long message: show the whole text.</comment>
@@ -3458,6 +3470,14 @@
   <data name="Toast_UpdateStopChecking" xml:space="preserve">
     <value>Stop checking</value>
     <comment>Button in the update notification: never look for new SoundCharts versions again. Verb.</comment>
+  </data>
+  <data name="Toast_UpdateLater" xml:space="preserve">
+    <value>Later…</value>
+    <comment>Button in the update notification that opens a menu to postpone, skip, or stop update checks.</comment>
+  </data>
+  <data name="Toast_UpdateLaterHeader" xml:space="preserve">
+    <value>Update options</value>
+    <comment>Disabled header item at the top of the update notification's "Later…" menu.</comment>
   </data>
 
   <!-- MCP server -->
@@ -5198,6 +5218,14 @@
   <data name="Toast_LibraryDeferredSkipped_other" xml:space="preserve">
     <value>{0:N0} datasets will load as they come into view; {1:N0} could not be opened (online, missing or catalogue-only).</value>
     <comment>Notification after opening items from the Library. {0}: number of datasets that will load; {1}: number that couldn't be opened. "Catalogue-only": listed, but its data isn't available.</comment>
+  </data>
+  <data name="Toast_LibraryLoadProblemsTitle_one" xml:space="preserve">
+    <value>{0:N0} item couldn't be opened</value>
+    <comment>Warning notification title when library items fail to open. {0}: count of items that couldn't be opened.</comment>
+  </data>
+  <data name="Toast_LibraryLoadProblemsTitle_other" xml:space="preserve">
+    <value>{0:N0} items couldn't be opened</value>
+    <comment>Warning notification title when library items fail to open. {0}: count of items that couldn't be opened.</comment>
   </data>
   <data name="Library_DownloadListedFormat" xml:space="preserve">
     <value>Download {0:N0}</value>
