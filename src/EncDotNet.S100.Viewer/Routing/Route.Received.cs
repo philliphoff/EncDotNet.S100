@@ -218,6 +218,157 @@ public sealed partial class Route
         OnChanged();
     }
 
+    /// <summary>
+    /// Updates a provider-contributed route in place from a freshly decoded
+    /// <paramref name="incoming"/> route while preserving <see cref="LocalCheckSettings"/>
+    /// and <see cref="IsPinnedOnMap"/>. Returns <see langword="false"/> without
+    /// mutating or raising <see cref="Changed"/> when nothing changed.
+    /// </summary>
+    internal bool UpdateFromProvider(Route incoming, bool raiseChanged = true)
+    {
+        ArgumentNullException.ThrowIfNull(incoming);
+        if (Source is not { Kind: RouteSourceKind.Provider } currentSource
+            || incoming.Source is not { Kind: RouteSourceKind.Provider } incomingSource)
+        {
+            throw new InvalidOperationException("Only provider-contributed routes can be updated in place from a provider.");
+        }
+
+        if (HasSameProviderContent(incoming) && currentSource.ValueEquals(incomingSource))
+            return false;
+
+        _waypoints.Clear();
+        _waypoints.AddRange(incoming._waypoints.Select(static w => w.Clone()));
+        _legs.Clear();
+        _legs.AddRange(incoming._legs.Select(static l => l.Clone()));
+        Info.CopyFrom(incoming.Info);
+        Passage.CopyFrom(incoming.Passage);
+        Preserved = incoming.Preserved;
+        Source = incomingSource;
+        _fileDefaults = incoming._fileDefaults?.Clone() ?? Passage.Clone();
+        _fileLegValues = incoming._fileLegValues is not null
+            ? incoming._fileLegValues.ToDictionary(static p => p.Key, static p => (double?[])p.Value.Clone())
+            : RoutePassageFields.CheckSettings
+                .Where(RoutePassageFields.IsLegOverridable)
+                .ToDictionary(f => f, f => _legs.Select(l => l.GetOverride(f)).ToArray());
+
+        foreach (var field in RoutePassageFields.CheckSettings)
+            ApplyCheckSetting(field);
+        Passage.Departure = LocalCheckSettings.Departure ?? _fileDefaults.Departure;
+
+        if (raiseChanged)
+            OnChanged();
+        return true;
+    }
+
+    /// <summary>Marks a provider-contributed route as stale (showing cached offline data).</summary>
+    internal bool MarkProviderStale(bool raiseChanged = true)
+    {
+        if (Source is not { Kind: RouteSourceKind.Provider, IsStale: false } source)
+            return false;
+        Source = source with { IsStale = true };
+        if (raiseChanged)
+            OnChanged();
+        return true;
+    }
+
+    private bool HasSameProviderContent(Route incoming)
+    {
+        if (_waypoints.Count != incoming._waypoints.Count || _legs.Count != incoming._legs.Count)
+            return false;
+
+        for (var i = 0; i < _waypoints.Count; i++)
+        {
+            var a = _waypoints[i];
+            var b = incoming._waypoints[i];
+            if (a.Position.Latitude != b.Position.Latitude
+                || a.Position.Longitude != b.Position.Longitude
+                || a.Number != b.Number
+                || !string.Equals(a.Name, b.Name, StringComparison.Ordinal)
+                || a.Fixed != b.Fixed
+                || a.TurnRadiusNm != b.TurnRadiusNm)
+            {
+                return false;
+            }
+        }
+
+        for (var i = 0; i < _legs.Count; i++)
+        {
+            if (!_legs[i].HasSameAttributes(incoming._legs[i]))
+                return false;
+        }
+
+        if (!HasSameInfo(Info, incoming.Info))
+            return false;
+
+        var incomingDefaults = incoming._fileDefaults ?? incoming.Passage;
+        if (!HasSamePassage(_fileDefaults ?? Passage, incomingDefaults))
+            return false;
+
+        if (_fileLegValues is not null && incoming._fileLegValues is not null)
+        {
+            foreach (var field in RoutePassageFields.CheckSettings)
+            {
+                if (!RoutePassageFields.IsLegOverridable(field))
+                    continue;
+                _fileLegValues.TryGetValue(field, out var aVals);
+                incoming._fileLegValues.TryGetValue(field, out var bVals);
+                if (!NullableArrayEquals(aVals, bVals))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HasSameInfo(RouteInfo a, RouteInfo b)
+        => string.Equals(a.Name, b.Name, StringComparison.Ordinal)
+            && string.Equals(a.Author, b.Author, StringComparison.Ordinal)
+            && string.Equals(a.Description, b.Description, StringComparison.Ordinal)
+            && string.Equals(a.DeparturePortId, b.DeparturePortId, StringComparison.Ordinal)
+            && string.Equals(a.ArrivalPortId, b.ArrivalPortId, StringComparison.Ordinal)
+            && a.ValidityStart == b.ValidityStart
+            && a.ValidityEnd == b.ValidityEnd
+            && HasSameVessel(a.Vessel, b.Vessel);
+
+    private static bool HasSameVessel(RouteVesselInfo? a, RouteVesselInfo? b)
+    {
+        if (ReferenceEquals(a, b))
+            return true;
+        if (a is null || b is null)
+            return false;
+        return string.Equals(a.Name, b.Name, StringComparison.Ordinal)
+            && string.Equals(a.Mmsi, b.Mmsi, StringComparison.Ordinal)
+            && string.Equals(a.Imo, b.Imo, StringComparison.Ordinal)
+            && string.Equals(a.Callsign, b.Callsign, StringComparison.Ordinal)
+            && a.LengthMeters == b.LengthMeters
+            && a.BeamMeters == b.BeamMeters;
+    }
+
+    private static bool HasSamePassage(RoutePassage a, RoutePassage b)
+        => a.DraftMeters == b.DraftMeters
+            && a.SquatMeters == b.SquatMeters
+            && a.SpeedKnots == b.SpeedKnots
+            && a.Departure == b.Departure
+            && a.RequiredUkcMeters == b.RequiredUkcMeters
+            && a.AirDraftMeters == b.AirDraftMeters
+            && a.RequiredAirGapMeters == b.RequiredAirGapMeters
+            && a.PortCrossTrackMeters == b.PortCrossTrackMeters
+            && a.StarboardCrossTrackMeters == b.StarboardCrossTrackMeters;
+
+    private static bool NullableArrayEquals(double?[]? a, double?[]? b)
+    {
+        if (ReferenceEquals(a, b))
+            return true;
+        if (a is null || b is null || a.Length != b.Length)
+            return false;
+        for (var i = 0; i < a.Length; i++)
+        {
+            if (a[i] != b[i])
+                return false;
+        }
+        return true;
+    }
+
     // Pushes the layered value of one field into the passage and legs: the
     // local value on the route with no leg overrides, else the file's values.
     private void ApplyCheckSetting(RoutePassageField field)

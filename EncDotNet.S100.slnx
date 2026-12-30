@@ -10,10 +10,12 @@
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Position/EncDotNet.S100.Addins.Sdk.Position.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Alerts/EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Fleet/EncDotNet.S100.Addins.Sdk.Fleet.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Sdk.Routes/EncDotNet.S100.Addins.Sdk.Routes.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Sonar/EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sdk.Testing/EncDotNet.S100.Addins.Sdk.Testing.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Alerts/EncDotNet.S100.Addins.Alerts.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Fleet/EncDotNet.S100.Addins.Fleet.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Routes/EncDotNet.S100.Addins.Routes.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Sonar/EncDotNet.S100.Addins.Sonar.csproj" />
     <Project Path="src/EncDotNet.S100.Addins.Templates/EncDotNet.S100.Addins.Templates.csproj" />
     <Project Path="src/EncDotNet.S100.AppHost/EncDotNet.S100.AppHost.csproj" />
@@ -145,6 +147,7 @@
     <Project Path="tools/EncDotNet.S100.Addins.Ais.Sample/EncDotNet.S100.Addins.Ais.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.Addins.DepthAlarm.Sample/EncDotNet.S100.Addins.DepthAlarm.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.Addins.Fleet.Sample/EncDotNet.S100.Addins.Fleet.Sample.csproj" />
+    <Project Path="tools/EncDotNet.S100.Addins.Routes.Sample/EncDotNet.S100.Addins.Routes.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.Addins.FleetWatch.Sample/EncDotNet.S100.Addins.FleetWatch.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.Addins.Sonar.Sample/EncDotNet.S100.Addins.Sonar.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfRunner/EncDotNet.S100.PerfRunner.csproj" />

@@ -25,6 +25,10 @@ public sealed class PublicApiTests
         PublicApiBaseline.Verify(typeof(Position.PositionProvider).Assembly);
 
     [Fact]
+    public void Routes_public_api_matches_baseline() =>
+        PublicApiBaseline.Verify(typeof(Routes.RouteProvider).Assembly);
+
+    [Fact]
     public void Sonar_public_api_matches_baseline() =>
         PublicApiBaseline.Verify(typeof(Sonar.SonarProvider).Assembly);
 

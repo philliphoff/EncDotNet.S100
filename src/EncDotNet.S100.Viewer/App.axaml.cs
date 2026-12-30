@@ -19,6 +19,7 @@ using FluentIcons.Avalonia;
 using FluentIcons.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ShadUI;
 
 namespace EncDotNet.S100.Viewer;
 
@@ -280,6 +281,7 @@ public partial class App : Application
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
             .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
             .Register<Views.FleetSourcesDialogView, ViewModels.FleetSourcesDialogViewModel>()
+            .Register<Views.RouteSourcesDialogView, ViewModels.RouteSourcesDialogViewModel>()
             .Register<Views.AddinReviewDialogView, ViewModels.Addins.AddinReviewDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
@@ -611,6 +613,8 @@ public partial class App : Application
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.ReceivedRoutesService>();
             // RTZ files open at the last close come back (F8, #961).
             _ = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>().ReopenFilesAsync();
+            // External routes.provider.v1 add-in and remote HTTPS route catalog sync.
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteSyncService>().Start();
 
             // Load the dataset collections and start background re-indexing
             // (cached indexes appear immediately; nothing is loaded).
@@ -1621,23 +1625,50 @@ public partial class App : Application
         // initialized in OnFrameworkInitializationCompleted and flushed on
         // ShutdownRequested.
         services.AddSingleton<EncDotNet.S100.Viewer.Services.RoutePersistenceService>();
-        // Received routes (#960): S-421 datasets opened as routes (Import route…,
-        // the Library's Open as route) become read-only routes; their check
-        // settings are kept by route ID + edition.
+        // Shared check-settings and pin store for file-backed and provider-backed received routes.
         services.AddSingleton(sp =>
         {
             var checkSettings = new EncDotNet.S100.Viewer.Routing.Persistence.CheckSettingsStore(
                 sp.GetRequiredService<ViewerSettings>().IsReadOnly ? null : sp.GetRequiredService<ViewerDataPaths>().CheckSettingsFilePath);
             checkSettings.Load();
+            return checkSettings;
+        });
+        // Received routes (#960): S-421 datasets opened as routes (Import route…,
+        // the Library's Open as route) become read-only routes; their check
+        // settings are kept by route ID + edition.
+        services.AddSingleton(sp =>
+        {
             var datasets = sp.GetRequiredService<DatasetsViewModel>();
             return new EncDotNet.S100.Viewer.Services.ReceivedRoutesService(
                 sp.GetRequiredService<IDatasetLoaderService>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
-                checkSettings,
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Routing.Persistence.CheckSettingsStore>(),
                 entry => datasets.Entries.Remove(entry),
                 sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.FollowPassageService>(),
                 EncDotNet.S100.Viewer.Services.ReceivedRoutesService.ReadDataset);
+        });
+        // External routes.provider.v1 add-in and remote HTTPS route catalog sync + offline cache.
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Routing.Persistence.RouteSourceCache(
+            sp.GetRequiredService<ViewerDataPaths>().RouteSourcesCacheFilePath,
+            readOnly: sp.GetRequiredService<ViewerSettings>().IsReadOnly));
+        services.AddSingleton(sp =>
+        {
+            var settingsService = sp.GetRequiredService<ViewerSettingsService>();
+            return new EncDotNet.S100.Viewer.Services.RouteSyncService(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Routing.Persistence.CheckSettingsStore>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Routing.Persistence.RouteSourceCache>(),
+                sp.GetRequiredService<EncDotNet.S100.Addins.Host.AddinHostManager>(),
+                sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
+                () => settingsService.RouteSources,
+                settingsService.SaveRouteSources,
+                sp.GetRequiredService<TimeProvider>(),
+                UiThread.Post,
+                sp.GetService<ViewerDataPaths>()?.AddinsDirectory,
+                sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.FollowPassageService>(),
+                loggerFactory: sp.GetService<ILoggerFactory>());
         });
         // Import route…, Copy to edit and Export… (#960), shared by the Routes panel and MCP.
         services.AddSingleton(sp =>
@@ -2737,7 +2768,26 @@ public partial class App : Application
             sp.GetRequiredService<RouteExchangeFooterViewModel>(),
             route => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().Follow(route),
             sp.GetRequiredService<RouteTrafficViewModel>(),
-            sp.GetService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>()));
+            sp.GetService<EncDotNet.S100.Viewer.Services.Voyages.VoyageBindingService>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.RouteSyncService>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.RouteSyncService>() is { } routeSync
+                ? (Action)(() =>
+                {
+                    var dialogs = sp.GetRequiredService<ShadUI.DialogManager>();
+                    var dialog = new RouteSourcesDialogViewModel(
+                        routeSync,
+                        sp.GetService<EncDotNet.S100.Viewer.Services.Addins.IAddinReviewShell>(),
+                        time: sp.GetRequiredService<TimeProvider>(),
+                        post: UiThread.Post);
+                    dialog.Closed += (_, _) =>
+                    {
+                        dialogs.Close(dialog);
+                        dialog.Dispose();
+                    };
+                    dialogs.CreateDialog(dialog).Dismissible().WithMaxWidth(560).Show();
+                })
+                : null,
+            sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Aml.AmlNoticeStore(
             sp.GetRequiredService<ViewerDataPaths>().AmlNoticesFilePath,
             sp.GetRequiredService<ViewerSettings>().IsReadOnly,

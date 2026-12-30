@@ -24,7 +24,7 @@ the add-in's capabilities and options.
 
 | Option | Values | Default |
 |---|---|---|
-| `--capability` | `ais`, `position`, `sonar`, `alerts` or `fleet` | `ais` |
+| `--capability` | `ais`, `position`, `sonar`, `alerts`, `fleet` or `routes` | `ais` |
 | `--addin-id` | The add-in's identifier: ASCII letters, digits, `.`, `-` and `_` | The project name in lower case |
 | `--publisher` | Who publishes the add-in, as SoundCharts shows it | `Example` |
 

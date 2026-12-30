@@ -700,11 +700,11 @@ Each route keeps its own undo history. Every edit a route tool makes is one
 step in it, shared with edits made in the viewer, so `undo_route_edit` can
 revert a drag on the map and Ctrl+Z (⌘Z) can revert a tool's edit.
 
-There are two kinds of route:
+There are three kinds of route:
 
 - **Owned routes** are the ones you create. They're editable and saved
   between sessions.
-- **Received routes** come from a route you open. Loading an S-421 dataset
+- **Received routes (files)** come from a route file you open. Loading an S-421 dataset
   never adds a route by itself, however it's loaded (Datasets or Library
   panel, drag and drop, `open_dataset`, or as you pan). You open one as a
   route with **Import route…** or `import_route` (a file path or content), or
@@ -715,14 +715,24 @@ There are two kinds of route:
   the route has no dataset; it lasts until you close it, and it reopens after
   a restart while the file still exists. Received routes are read-only and
   aren't saved with your own routes. `list_routes` and `get_route` report
-  `readOnly: true` and the `source` (format, version, file, route ID,
+  `readOnly: true` and the `source` (`kind: "file"`, format, version, file, route ID,
   edition and status). RTZ gives a route no ID or edition, so an RTZ route's
   `routeId` and `edition` are null and the route is known by its file.
   Opening the same route again (the same file, or the same route ID and
   edition) selects the existing route, and a newer edition replaces it.
   Closing an S-421 route's dataset removes the route, and turns Check route
-  off if it was checking it. `delete_route` on a received route closes it,
+  off if it was checking it. `delete_route` on a file-backed received route closes it,
   and its dataset if it has one.
+- **Provider routes** come from external `routes.provider.v1` add-ins or remote
+  endpoints configured in **Routes** > **Route sources…**. They're read-only,
+  drawn in Planning mode, cached offline across restarts (`source.isStale: true`
+  when offline), and identified by a stable `provider:<sourceId>:<routeId>` ID
+  so fleet voyage assignments, local check settings and map pins survive syncs
+  and restarts. `list_routes` and `get_route` report `readOnly: true` and
+  `source.kind: "provider"` with `providerId`, `providerName`, `group`,
+  `category`, `tags`, `fleetIds`, `isBidirectional` and `isStale`. `delete_route`
+  on a provider route fails with `route_read_only`; disable or remove the source
+  instead.
 
 A tool that would edit a received route fails with `route_read_only`, which names
 `copy_route`. Only its **check settings** can change: draft, squat, required UKC and departure. These
@@ -776,9 +786,9 @@ reports this as the dataset's `viewingGroups`.
 | Tool | Changes state | What it does |
 |---|---|---|
 | `create_route` | Yes | Creates an empty route and makes it the active route. Optional `name` and `id` (a GUID is generated when you omit `id`; ids must be unique). Returns the route's full state, as `get_route` does. |
-| `list_routes` | No | Lists every route with its `routeId`, `name`, `waypointCount`, `legCount`, `totalDistanceNm`, `isActive`, `readOnly`, `source` (for a received route) and `displayMode` (`native` or `planning`), the collection's `activeRouteId`, `editMode` (whether the route editor is on), and `passageCardExpanded` (whether the **Routes** panel's Passage card is expanded). |
-| `get_route` | No | Returns one route: `routeId`, `name`, `isActive`, `info` (name, author, description, ports, validity, vessel), `passage` (as `get_passage` returns it), `waypoints` (`index`, `lat`, `lon`, and optional `number`, `name`, `fixed`, `turnRadiusNm`), `legs`, `totalDistanceNm`, the undo state (`canUndo`, `canRedo`, `undoLabel` and `redoLabel`, for example `move waypoint`), `readOnly`, `source` and `displayMode` (as `list_routes` reports them), `passageFields` (as `get_passage` reports `fields`), and, for the active route, the selection: `selectedWaypointIndex` and `selectedLegIndex`. Each leg has its `index`, `geometryType`, computed `distanceNm` and `initialBearingDegrees`, its passage values twice (`effective`, the values that apply, and `overrides`, only the leg's own values), the rest of its S-421 navigational envelope, and `durationMinutes` when it has a speed. Once any leg has a speed, each waypoint has an `eta` and the route has `times`: `departure` (the passage departure, or the view time when none is set, with `fromViewTime: true`), `arrival`, `durationMinutes`, and `etasStopAtLeg`, the first leg with no speed. ETAs use each leg's entered speed over ground; S-111 currents aren't applied. |
-| `delete_route` | Yes | Removes a route. Returns `routeId`, `deleted` and the new `activeRouteId`. |
+| `list_routes` | No | Lists every route with its `routeId`, `name`, `waypointCount`, `legCount`, `totalDistanceNm`, `isActive`, `readOnly`, `source` (for a received route), `displayMode` (`native` or `planning`) and `isPinnedOnMap`, the collection's `activeRouteId`, `editMode` (whether the route editor is on), and `passageCardExpanded` (whether the **Routes** panel's Passage card is expanded). |
+| `get_route` | No | Returns one route: `routeId`, `name`, `isActive`, `info` (name, author, description, ports, validity, vessel), `passage` (as `get_passage` returns it), `waypoints` (`index`, `lat`, `lon`, and optional `number`, `name`, `fixed`, `turnRadiusNm`), `legs`, `totalDistanceNm`, the undo state (`canUndo`, `canRedo`, `undoLabel` and `redoLabel`, for example `move waypoint`), `readOnly`, `source`, `displayMode` and `isPinnedOnMap` (as `list_routes` reports them), `passageFields` (as `get_passage` reports `fields`), and, for the active route, the selection: `selectedWaypointIndex` and `selectedLegIndex`. Each leg has its `index`, `geometryType`, computed `distanceNm` and `initialBearingDegrees`, its passage values twice (`effective`, the values that apply, and `overrides`, only the leg's own values), the rest of its S-421 navigational envelope, and `durationMinutes` when it has a speed. Once any leg has a speed, each waypoint has an `eta` and the route has `times`: `departure` (the passage departure, or the view time when none is set, with `fromViewTime: true`), `arrival`, `durationMinutes`, and `etasStopAtLeg`, the first leg with no speed. ETAs use each leg's entered speed over ground; S-111 currents aren't applied. |
+| `delete_route` | Yes | Removes an owned route or closes a file-backed received route (and its dataset). Fails with `route_read_only` on a provider-managed route. Returns `routeId`, `deleted` and the new `activeRouteId`. |
 | `append_waypoint` | Yes | Adds a waypoint (`latitude`, `longitude`; `lat`/`lon` also work) at the end of a route, with optional `number`, `name`, `fixed` and `turnRadiusNm`. Returns the updated route, with `water`: what the charts show at the point, as `sample` reads it (`waterMask`, `depth`). With `minDepthMeters`, or when the route has a draft (then draft + squat + required UKC, `minDepthFrom: "route"`), `water` also says whether the point is `navigable`, and if not, the `notNavigableReason` (`land`, `uncharted`, `shoal`, `hazard`, `no_depth`) and the `nearestNavigable` point to move it to. `validate: true` reports `water` without adding the waypoint (`applied: false`). |
 | `insert_waypoint` | Yes | Inserts a waypoint at `index` (`0` to `waypointCount`; `0` prepends and `waypointCount` appends), splitting the leg there. Takes the same fields as `append_waypoint`, including `minDepthMeters` and `validate`, and returns `water` the same way. |
 | `move_waypoint` | Yes | Moves the waypoint at `index` (`0` to `waypointCount - 1`) to a new `latitude` and `longitude` (`lat`/`lon` also work). Returns the updated route, with `water` for the new position as `append_waypoint` gives it; `minDepthMeters` and `validate` work the same way. |
@@ -792,6 +802,7 @@ reports this as the dataset's `viewingGroups`.
 | `select_route_item` | Yes | Selects a waypoint (`waypointIndex`) or a leg (`legIndex`), as clicking its row in the **Routes** panel does, or clears the selection when you pass neither. The map highlights the selected waypoint, or haloes the selected leg and always shows its label. Selecting makes the route active. Returns the updated route. |
 | `set_passage_card` | Yes | Expands (`expanded: true`) or collapses the **Routes** panel's Passage card, as clicking its header does. Switching the active route sets it again: expanded for a route with passage values, collapsed otherwise. To open a leg's detail, select the leg with `select_route_item`. Returns `expanded`. |
 | `set_route_edit_mode` | Yes | Turns the route editor on (`enabled: true`) or off, as the Routes panel's **Edit** toggle and Ctrl+E (⌘E) do. While it is on, clicks on the map add waypoints to the active route. Returns `enabled` and `activeRouteId`. Turning it on for a received route fails with `route_read_only`. |
+| `set_route_pinned` | Yes | Pins (`pinned: true`) or unpins a route on the map, as the route row's eye button and context menu do. The active route is always drawn on the chart; pinning keeps additional routes drawn when switching to another active route. Works on both owned and received routes. Returns the updated route. |
 | `import_route` | Yes | Opens a route file (`path`, or its `content`) as a received route, as the **Routes** header's **Import route…** does. The format comes from the file's content: RTZ 1.0, 1.1 or 1.2, or S-421. An RTZ route starts in Planning mode. An S-421 file also opens as a dataset, and its route starts in Native mode. A file that's already open, or one with the same route ID and edition, selects the existing route (`alreadyOpen: true`). A newer edition replaces it. Returns the route, now active. Fails with `route_import_failed`, whose `reason` is `not_a_route`, `unsupported_version`, `too_few_waypoints` or `older_edition`. |
 | `copy_route` | Yes | **Copy to edit**: makes an owned, editable copy of a received route (`routeId`, or the active route), named "{name} (copy)". The copy becomes active and opens in Edit mode, and one `undo_route_edit` removes it. Returns `keeps` and `notKept` (the Copy to edit dialog's two lists), the copy's `identity` (`routeId`, `edition`, `status`, `previousRouteId`, `previousEdition`, `kept`) and the `copy`. With `dryRun: true` it changes nothing and returns the lists and identity, with `identity.routeId` null. On an owned route it fails with `invalid_argument`. |
 | `export_route` | No | **Export…**: writes a route in a `format`: `RTZ` (`version` `1.2`, `1.1` or `1.0`; 1.2 when omitted) or `S-421` (version `1.0`). Pass `includeCheckSettings: true` to also write your draft, required UKC and departure; RTZ writes the departure as a calculated schedule and the draft and required UKC on each leg. Writes to `path`, or returns the file's `content` when you omit it. Returns the `identity`, `cannotHold` (the fields of this route the format can't hold, empty when nothing is lost) and the dialog's `suggestedFileName`. |

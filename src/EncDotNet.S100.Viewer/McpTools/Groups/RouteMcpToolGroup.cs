@@ -55,6 +55,7 @@ internal sealed class RouteMcpToolGroup : IViewerMcpToolGroup
         yield return UndoRouteEditMcpAdapter.Create(new UndoRouteEditTool(routes, invoker));
         yield return RedoRouteEditMcpAdapter.Create(new RedoRouteEditTool(routes, invoker));
         yield return SetRouteEditModeMcpAdapter.Create(new SetRouteEditModeTool(routes, invoker));
+        yield return SetRoutePinnedMcpAdapter.Create(new SetRoutePinnedTool(routes, invoker));
         yield return ReceivedRouteMcpAdapters.Create(new SetRouteDisplayModeTool(routes, invoker));
         yield return ReceivedRouteMcpAdapters.Create(new ImportRouteTool(routes, invoker, _routeExchange, Path.Combine(Path.GetTempPath(), "soundcharts-route-imports")));
         yield return ReceivedRouteMcpAdapters.Create(new CopyRouteTool(routes, invoker, _routeExchange));

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>gRPC route add-in adapter (AddinRouteFeed): keeps a routes.provider.v1 add-in or endpoint running, validates and merges full and incremental curated route snapshots, and sends refresh requests. Not for navigation.</Description>
+    <PackageTags>S-100;addins;gRPC;routes;passages;RTZ;S-421;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>

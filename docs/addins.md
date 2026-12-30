@@ -35,15 +35,16 @@ can start it with only the environment and secrets it was given.
 |---|---|---|
 | [`EncDotNet.S100.Addins.Protocol`](../src/EncDotNet.S100.Addins.Protocol/README.md) | Both sides | The `.proto` contracts and generated gRPC types, the capability identifiers and the handshake constants |
 | [`EncDotNet.S100.Addins.Sdk`](../src/EncDotNet.S100.Addins.Sdk/README.md) | .NET add-ins | The listener, `READY` handshake and `AddinHost` service, typed options, identity and environment |
-| [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md), [`.Position`](../src/EncDotNet.S100.Addins.Sdk.Position/README.md), [`.Sonar`](../src/EncDotNet.S100.Addins.Sdk.Sonar/README.md), [`.Alerts`](../src/EncDotNet.S100.Addins.Sdk.Alerts/README.md), [`.Fleet`](../src/EncDotNet.S100.Addins.Sdk.Fleet/README.md) | .NET add-ins | A provider base class per capability: the add-in reports records, and the package follows the capability's protocol |
+| [`EncDotNet.S100.Addins.Sdk.Ais`](../src/EncDotNet.S100.Addins.Sdk.Ais/README.md), [`.Position`](../src/EncDotNet.S100.Addins.Sdk.Position/README.md), [`.Sonar`](../src/EncDotNet.S100.Addins.Sdk.Sonar/README.md), [`.Alerts`](../src/EncDotNet.S100.Addins.Sdk.Alerts/README.md), [`.Fleet`](../src/EncDotNet.S100.Addins.Sdk.Fleet/README.md), [`.Routes`](../src/EncDotNet.S100.Addins.Sdk.Routes/README.md) | .NET add-ins | A provider base class per capability: the add-in reports records, and the package follows the capability's protocol |
 | [`EncDotNet.S100.Addins.Sdk.Testing`](../src/EncDotNet.S100.Addins.Sdk.Testing/README.md) | Add-in tests | Runs or starts an add-in, test clients per capability, fake host services, and conformance suites that work with an add-in in any language |
-| [`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md) | Add-in authors | `dotnet new s100-addin`, a project that serves the AIS, position, sonar, alerts or fleet capability |
+| [`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md) | Add-in authors | `dotnet new s100-addin`, a project that serves the AIS, position, sonar, alerts, fleet or routes capability |
 | [`EncDotNet.S100.Addins.Host`](../src/EncDotNet.S100.Addins.Host/README.md) | Hosts | Discovery, fingerprints, the trust store, process start, supervision and restart, secret scoping |
 | [`EncDotNet.S100.Addins.Ais`](../src/EncDotNet.S100.Addins.Ais/README.md) | Hosts | `GrpcAisMessageSource`, which turns an `ais.provider.v1` add-in into an `IAisMessageSource` |
 | [`EncDotNet.S100.Addins.Position`](../src/EncDotNet.S100.Addins.Position/README.md) | Hosts | `GrpcPositionSource`, the same for `position.provider.v1` |
 | [`EncDotNet.S100.Addins.Sonar`](../src/EncDotNet.S100.Addins.Sonar/README.md) | Hosts | `GrpcSonarSource`, an `ISonarSource` over `sonar.provider.v1` |
 | [`EncDotNet.S100.Addins.Alerts`](../src/EncDotNet.S100.Addins.Alerts/README.md) | Hosts | `AddinAlertFeed`, which holds the alerts of an `alerts.provider.v1` add-in and sends acknowledgements |
 | [`EncDotNet.S100.Addins.Fleet`](../src/EncDotNet.S100.Addins.Fleet/README.md) | Hosts | `AddinFleetFeed`, which syncs read-only fleets, vessel profiles and optional voyage assignments from a `fleet.provider.v1` add-in or endpoint |
+| [`EncDotNet.S100.Addins.Routes`](../src/EncDotNet.S100.Addins.Routes/README.md) | Hosts | `AddinRouteFeed`, which syncs curated read-only route catalogs from a `routes.provider.v1` add-in or endpoint |
 
 ## Capabilities
 
@@ -58,6 +59,7 @@ and SoundCharts uses it only for those.
 | `sonar.provider.v1` | `encdotnet.s100.addins.sonar.v1.SonarProvider` | A sonar input, in **Sonar inputs**. See [Live sonar](live-sonar.md#use-an-add-in). |
 | `alerts.provider.v1` | `encdotnet.s100.addins.alerts.v1.AlertsProvider` | Alarms, warnings and cautions, shown as notifications once **Raise alerts** is on for the add-in in **Settings** > **Add-ins**. Acknowledging or closing a notification acknowledges the alert. |
 | `fleet.provider.v1` | `encdotnet.s100.addins.fleet.v1.FleetProvider` | Read-only managed fleets, vessel profiles and optional voyage route assignments in the **Vessels** panel via **Fleet sources…**. SoundCharts caches the last synced fleets offline while a source is disconnected. See [Fleet and voyage monitoring](fleet-monitoring.md#receive-fleets-from-fleetproviderv1). |
+| `routes.provider.v1` | `encdotnet.s100.addins.routes.v1.RouteProvider` | Curated read-only route catalogs in the **Routes** panel via **Route sources…**. SoundCharts caches the last synced routes offline while a source is disconnected. |
 
 Every add-in also serves `encdotnet.s100.addins.v1.AddinHost`:
 
@@ -203,9 +205,9 @@ add-in.
 
 ## Remote endpoints
 
-An AIS, position, sonar or fleet provider can also run on another computer, or on this one
+An AIS, position, sonar, fleet or route provider can also run on another computer, or on this one
 outside SoundCharts' control. The user adds it by address with
-**Remote endpoint** (or **Add remote endpoint** in **Fleet sources…**). SoundCharts doesn't start or review it, and sends it no
+**Remote endpoint** (or **Add remote endpoint** in **Fleet sources…** or **Route sources…**). SoundCharts doesn't start or review it, and sends it no
 secrets from environment variables. Outside `localhost`, the address must use
 `https`.
 
@@ -221,5 +223,6 @@ on the `READY` line.
 - [AIS vessel tracking](ais-tracking.md#connect-an-out-of-process-or-remote-grpc-ais-add-in)
 - Design notes: [Target tracking, aggregated AIS and add-ins](design/ais-tracking-and-addins.md),
   [Add-in discovery, consent and lifecycle](design/addins-discovery-and-trust.md),
-  [Add-in SDK for .NET](design/addin-sdk.md) and
-  [Add-in host-context services](design/addin-host-context.md)
+  [Add-in SDK for .NET](design/addin-sdk.md),
+  [Add-in host-context services](design/addin-host-context.md) and
+  [Route providers and route map visibility](design/route-providers.md)

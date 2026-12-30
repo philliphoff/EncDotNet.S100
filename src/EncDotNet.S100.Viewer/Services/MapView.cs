@@ -66,6 +66,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private DynamicSources.Ais.VesselTrafficState? _vesselTraffic;
     private Voyages.VoyageBindingService? _voyages;
     private DynamicSources.Ais.SelectedVessel? _selectedVessel;
+    private DynamicSources.OwnShip.OwnShipRouteFollower? _ownShipFollower;
     private bool _drawsVoyages;
     private IMarinerSettingsProvider? _routeMariner;
     private ITimeFormatProvider? _routeTimeFormat;
@@ -759,6 +760,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (_selectedVessel is not null)
             _selectedVessel.Changed += OnRouteStoreChanged;
 
+        _ownShipFollower = services.GetService<DynamicSources.OwnShip.OwnShipRouteFollower>();
+        if (_ownShipFollower is not null)
+            _ownShipFollower.Changed += OnRouteStoreChanged;
+
         // #959 C6: clicking a finding's marker selects it; clicking a cluster zooms in.
         Pane.MapControl.AddHandler(InputElement.PointerPressedEvent, OnMapPointerPressedForCheck, RoutingStrategies.Tunnel);
 
@@ -907,7 +912,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 _routeAppearance.Current,
                 _routeTimeFormat?.Current ?? TimeFormat.Local),
             HighlightedVoyageRoute(),
-            voyages);
+            voyages,
+            _ownShipFollower?.FollowedRoute);
         Host.RequestRedraw();
     }
 
@@ -1028,6 +1034,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
 
         if (_selectedVessel is not null)
             _selectedVessel.Changed -= OnRouteStoreChanged;
+        if (_ownShipFollower is not null)
+            _ownShipFollower.Changed -= OnRouteStoreChanged;
 
         foreach (var reg in _dynamicSourceRegistrations) reg.Dispose();
         _dynamicSourceRegistrations.Clear();

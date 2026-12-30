@@ -73,14 +73,23 @@ internal sealed record PassageFieldDto(
     [property: Description("True when set_passage can't change it: a route value of a received route (copy the route to edit it).")] bool ReadOnly);
 
 /// <summary>Where a received route came from.</summary>
-[Description("Where a received (read-only) route came from: its exchange file and the identity the file gives it.")]
+[Description("Where a received (read-only) route came from: either an exchange file on disk or a routes.provider.v1 route provider.")]
 internal sealed record RouteSourceDto(
-    [property: Description("Exchange format: \"RTZ\" or \"S-421\".")] string Format,
-    [property: Description("The format version the file declares, e.g. \"1.0\", or null.")] string? FormatVersion,
-    [property: Description("Full path of the file the route was read from.")] string File,
-    [property: Description("The route identifier in the file (S-421 routeID), or null (always null for RTZ, which has none; the route is known by its file).")] string? RouteId,
-    [property: Description("The route edition in the file (S-421 routeEditionNo), or null (always null for RTZ).")] int? Edition,
-    [property: Description("The route status code in the file (S-421 routeInfoStatus: 1 Initial, 2 Planned, 3 Recommended, 4 Acknowledged, 5 Used for monitoring, 6 Terminated, 7 Errors, …), or null.")] int? Status);
+    [property: Description("Exchange format: \"RTZ\", \"S-421\", or \"Provider\".")] string Format,
+    [property: Description("The format version the source declares, e.g. \"1.0\", or null.")] string? FormatVersion,
+    [property: Description("Full path of the file the route was read from, or empty for provider routes.")] string File,
+    [property: Description("The route identifier in the source (S-421 routeID or provider route_id), or null.")] string? RouteId,
+    [property: Description("The route edition in the source (S-421 routeEditionNo or provider edition), or null.")] int? Edition,
+    [property: Description("The route status code in the file (S-421 routeInfoStatus), or null.")] int? Status,
+    [property: Description("Source kind: \"file\" or \"provider\".")] string Kind = "file",
+    [property: Description("Owning route provider source id when kind is \"provider\", or null.")] string? ProviderId = null,
+    [property: Description("Human-readable name of the owning route provider, or null.")] string? ProviderName = null,
+    [property: Description("Optional logical group within the route provider, or null.")] string? Group = null,
+    [property: Description("Optional category hint within the route provider, or null.")] string? Category = null,
+    [property: Description("Optional free-form tags supplied by the route provider, or null.")] IReadOnlyList<string>? Tags = null,
+    [property: Description("Optional associated fleet identifiers supplied by the route provider, or null.")] IReadOnlyList<string>? FleetIds = null,
+    [property: Description("Whether the route provider marks this route as commonly run in both directions.")] bool IsBidirectional = false,
+    [property: Description("Whether this provider route is currently showing cached offline data.")] bool IsStale = false);
 
 /// <summary>A route's timing: departure, arrival and where ETAs stop.</summary>
 [Description("A route's timing at each leg's effective speed over ground (S-111 currents aren't applied).")]
@@ -131,7 +140,8 @@ internal sealed record RouteSummary(
     [property: Description("Total route length in nautical miles.")] double TotalDistanceNm,
     [property: Description("True for a received route (from an opened S-421 dataset): read-only, not saved; edits fail with route_read_only. Copy it to edit.")] bool ReadOnly = false,
     [property: Description("Where a received route came from, or null for an owned route.")] RouteSourceDto? Source = null,
-    [property: Description("How the map draws the route: \"planning\" (the route renderer) or \"native\" (its S-421 dataset's own portrayal). Set it with set_route_display_mode.")] string DisplayMode = "planning");
+    [property: Description("How the map draws the route: \"planning\" (the route renderer) or \"native\" (its S-421 dataset's own portrayal). Set it with set_route_display_mode.")] string DisplayMode = "planning",
+    [property: Description("Whether the route is pinned on the map so it stays visible when it isn't the active route. Set it with set_route_pinned.")] bool IsPinnedOnMap = false);
 
 /// <summary>The full projection of a single route.</summary>
 [Description("The full state of one route: identity, metadata, passage values, ordered waypoints and legs, and total distance.")]
@@ -155,7 +165,8 @@ internal sealed record RouteDetail(
     [property: Description("Where a received route came from, or null for an owned route.")] RouteSourceDto? Source = null,
     [property: Description("How the map draws the route: \"planning\" (the route renderer) or \"native\" (its S-421 dataset's own portrayal). Set it with set_route_display_mode.")] string DisplayMode = "planning",
     [property: Description("What each passage value is: a check setting (draft, squat, required UKC, departure: yours, kept locally, editable on any route) or a route value (speed, cross-track: route content, read-only on a received route), and whether it comes from the route's file.")] IReadOnlyList<PassageFieldDto>? PassageFields = null,
-    [property: Description("From append_waypoint, insert_waypoint and move_waypoint only: the water at the placed point as sample reads it (charted depth, and with a minimum depth whether it's navigable and the nearest point that is). Null from other tools.")] WaypointWaterDto? Water = null);
+    [property: Description("From append_waypoint, insert_waypoint and move_waypoint only: the water at the placed point as sample reads it (charted depth, and with a minimum depth whether it's navigable and the nearest point that is). Null from other tools.")] WaypointWaterDto? Water = null,
+    [property: Description("Whether the route is pinned on the map so it stays visible when it isn't the active route. Set it with set_route_pinned.")] bool IsPinnedOnMap = false);
 
 /// <summary>Result of list_routes.</summary>
 [Description("Result of list_routes: every route in the collection plus the active route id.")]
@@ -256,7 +267,8 @@ internal static class RouteProjection
             route.IsReadOnly,
             SourceOf(route),
             DisplayModeToken(route.DisplayMode),
-            PassageFields(route));
+            PassageFields(route),
+            IsPinnedOnMap: route.IsPinnedOnMap);
     }
 
     /// <summary>The wire token of a display mode.</summary>
@@ -265,7 +277,22 @@ internal static class RouteProjection
 
     private static RouteSourceDto? SourceOf(Route route)
         => route.Source is { } s
-            ? new RouteSourceDto(s.Format, s.FormatVersion, s.FilePath, s.RouteId, s.Edition, s.Status)
+            ? new RouteSourceDto(
+                s.Format,
+                s.FormatVersion,
+                s.FilePath,
+                s.RouteId,
+                s.Edition,
+                s.Status,
+                Kind: s.Kind == RouteSourceKind.Provider ? "provider" : "file",
+                ProviderId: s.ProviderId,
+                ProviderName: s.ProviderName,
+                Group: s.Group,
+                Category: s.Category,
+                Tags: s.Tags,
+                FleetIds: s.FleetIds,
+                IsBidirectional: s.IsBidirectional,
+                IsStale: s.IsStale)
             : null;
 
     private static RouteTimesDto? Times(RouteEtas etas)
@@ -292,7 +319,8 @@ internal static class RouteProjection
             route.TotalDistanceNm(),
             route.IsReadOnly,
             SourceOf(route),
-            DisplayModeToken(route.DisplayMode));
+            DisplayModeToken(route.DisplayMode),
+            route.IsPinnedOnMap);
     }
 
     /// <summary>Projects a route's passage values to a <see cref="PassageDto"/>.</summary>

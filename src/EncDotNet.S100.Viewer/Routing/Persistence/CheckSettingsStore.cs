@@ -24,6 +24,7 @@ internal sealed partial class CheckSettingsStore
     });
 
     private readonly Dictionary<string, RouteCheckSettings> _entries = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _pinnedRoutes = new(StringComparer.Ordinal);
     private List<string> _openFiles = [];
     private readonly string? _path;
 
@@ -55,6 +56,20 @@ internal sealed partial class CheckSettingsStore
         return true;
     }
 
+    /// <summary>Whether the route identified by <paramref name="key"/> is pinned on the map.</summary>
+    /// <param name="key">A <see cref="RouteSource.CheckSettingsKey"/>.</param>
+    public bool IsPinned(string key) => _pinnedRoutes.Contains(key);
+
+    /// <summary>Sets whether the route identified by <paramref name="key"/> is pinned on the map.</summary>
+    /// <param name="key">A <see cref="RouteSource.CheckSettingsKey"/>.</param>
+    /// <param name="pinned"><c>true</c> to pin; <c>false</c> to unpin.</param>
+    /// <returns><c>true</c> when the pinned set changed.</returns>
+    public bool SetPinned(string key, bool pinned)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        return pinned ? _pinnedRoutes.Add(key) : _pinnedRoutes.Remove(key);
+    }
+
     /// <summary>The route files open without a dataset (RTZ), in the order they were opened.</summary>
     public IReadOnlyList<string> OpenFiles => _openFiles;
 
@@ -75,6 +90,7 @@ internal sealed partial class CheckSettingsStore
     public void Load()
     {
         _entries.Clear();
+        _pinnedRoutes.Clear();
         _openFiles = [];
         if (_path is null || !File.Exists(_path))
             return;
@@ -97,11 +113,20 @@ internal sealed partial class CheckSettingsStore
                     Departure = entry.Departure,
                 };
             }
+            if (document.PinnedRoutes is { } pinned)
+            {
+                foreach (var key in pinned)
+                {
+                    if (!string.IsNullOrEmpty(key))
+                        _pinnedRoutes.Add(key);
+                }
+            }
             _openFiles = document.OpenFiles?.Where(p => !string.IsNullOrEmpty(p)).ToList() ?? [];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             _entries.Clear();
+            _pinnedRoutes.Clear();
             _openFiles = [];
         }
     }
@@ -127,6 +152,7 @@ internal sealed partial class CheckSettingsStore
                 })
                 .ToList(),
             OpenFiles = _openFiles.Count > 0 ? _openFiles.ToList() : null,
+            PinnedRoutes = _pinnedRoutes.Count > 0 ? [.. _pinnedRoutes.OrderBy(k => k, StringComparer.Ordinal)] : null,
         };
         try
         {
@@ -165,6 +191,9 @@ internal sealed class CheckSettingsDocument
 
     /// <summary>Route files open without a dataset (RTZ), reopened at startup; absent when none.</summary>
     public List<string>? OpenFiles { get; set; }
+
+    /// <summary>Keys (<see cref="RouteSource.CheckSettingsKey"/>) of received routes pinned on the map; absent when none.</summary>
+    public List<string>? PinnedRoutes { get; set; }
 }
 
 /// <summary>One received route's check settings on disk.</summary>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <AddinId>sample.routes.catalog</AddinId>
+    <AddinVersion>1.0.0</AddinVersion>
+    <AddinDisplayName>Sample route catalog</AddinDisplayName>
+    <AddinDescription>Publishes a sample catalog of Puget Sound fleet passages (standard, contingency, and bidirectional ferry corridors) to show how a route provider add-in works.</AddinDescription>
+    <AddinPublisher>SoundCharts</AddinPublisher>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Routes\EncDotNet.S100.Addins.Sdk.Routes.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Generators\EncDotNet.S100.Addins.Sdk.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\EncDotNet.S100.Addins.Sdk\build\EncDotNet.S100.Addins.Sdk.targets" />
+
+</Project>

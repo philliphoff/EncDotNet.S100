@@ -148,7 +148,7 @@ internal sealed class ReceivedRoutesService
     /// <param name="filePath">The file opened.</param>
     /// <returns>The route for that file, or <c>null</c>.</returns>
     public Route? FindByFile(string filePath)
-        => _routes.Routes.Routes.FirstOrDefault(r => r.Source is { } s && SamePath(s.FilePath, filePath));
+        => _routes.Routes.Routes.FirstOrDefault(r => r.Source is { Kind: RouteSourceKind.File } s && SamePath(s.FilePath, filePath));
 
     /// <summary>
     /// Whether the map should draw <paramref name="route"/> with the route
@@ -254,7 +254,7 @@ internal sealed class ReceivedRoutesService
     {
         var source = route.Source!;
         if (source.RouteId is { Length: > 0 } routeId
-            && _routes.Routes.Routes.FirstOrDefault(r => !ReferenceEquals(r, route) && r.Source is { } s && s.RouteId == routeId) is { Source: { } existingSource } existing)
+            && _routes.Routes.Routes.FirstOrDefault(r => !ReferenceEquals(r, route) && r.Source is { Kind: RouteSourceKind.File } s && s.RouteId == routeId) is { Source: { } existingSource } existing)
         {
             var edition = source.Edition ?? 0;
             var existingEdition = existingSource.Edition ?? 0;
@@ -282,6 +282,8 @@ internal sealed class ReceivedRoutesService
 
         if (_checkSettings.Get(source.CheckSettingsKey) is { } kept)
             route.ApplyLocalCheckSettings(kept);
+        if (_checkSettings.IsPinned(source.CheckSettingsKey))
+            route.SetPinnedOnMap(true);
         if (entry is not null)
             _datasets[route] = entry;
         else
@@ -337,6 +339,7 @@ internal sealed class ReceivedRoutesService
         foreach (var route in _datasets.Keys.Concat(_fileRoutes))
         {
             saved |= _checkSettings.Set(route.Source!.CheckSettingsKey, route.LocalCheckSettings);
+            saved |= _checkSettings.SetPinned(route.Source!.CheckSettingsKey, route.IsPinnedOnMap);
             SyncVisibility(route);
         }
         if (_filesToReopen is null)
@@ -356,7 +359,8 @@ internal sealed class ReceivedRoutesService
         if (!_datasets.TryGetValue(route, out var entry))
             return;
         var isChecked = IsChecked(_routes, route);
-        var visible = route.DisplayMode == RouteDisplayMode.Native || isChecked;
+        var isVisibleOnMap = ReferenceEquals(_routes.Routes.ActiveRoute, route) || route.IsPinnedOnMap;
+        var visible = isVisibleOnMap && (route.DisplayMode == RouteDisplayMode.Native || isChecked);
 
         // Decision 15: while checked, the route renderer draws the legs and
         // waypoints, so the dataset keeps only its action points.
@@ -375,14 +379,29 @@ internal sealed class ReceivedRoutesService
         }
     }
 
-    // The dataset's eye follows the route's mode; toggling the eye sets it.
+    // The dataset's eye follows the route's mode and map visibility; toggling
+    // the eye sets the mode when active, or pins/unpins when inactive.
     private void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_syncing || e.PropertyName != nameof(DatasetEntry.IsVisibleAnywhere) || sender is not DatasetEntry entry)
             return;
         if (RouteOf(entry) is not { } route || IsChecked(_routes, route))
             return;
-        route.SetDisplayMode(entry.IsVisibleAnywhere ? RouteDisplayMode.Native : RouteDisplayMode.Planning);
+        var isActive = ReferenceEquals(_routes.Routes.ActiveRoute, route);
+        if (entry.IsVisibleAnywhere)
+        {
+            route.SetDisplayMode(RouteDisplayMode.Native);
+            if (!isActive)
+                route.SetPinnedOnMap(true);
+        }
+        else if (isActive)
+        {
+            route.SetDisplayMode(RouteDisplayMode.Planning);
+        }
+        else
+        {
+            route.SetPinnedOnMap(false);
+        }
     }
 
     // Reads the entry's own bytes: a Library entry's FilePath is relative to

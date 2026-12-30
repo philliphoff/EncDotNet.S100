@@ -8,6 +8,8 @@ using EncDotNet.S100.Addins.Sdk.Position;
 using EncDotNet.S100.Addins.Sdk.Alerts;
 #elif (fleet)
 using EncDotNet.S100.Addins.Sdk.Fleet;
+#elif (routes)
+using EncDotNet.S100.Addins.Sdk.Routes;
 #else
 using EncDotNet.S100.Addins.Sdk.Sonar;
 #endif
@@ -25,6 +27,8 @@ builder.UseHostServices(services => services.OwnShip().Environment());
 builder.AddAlertProvider<Addin1AlertProvider>();
 #elif (fleet)
 builder.AddFleetProvider<Addin1FleetProvider>();
+#elif (routes)
+builder.AddRouteProvider<Addin1RouteProvider>();
 #else
 builder.AddSonarProvider<Addin1SonarProvider>();
 #endif

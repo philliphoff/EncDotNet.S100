@@ -602,3 +602,33 @@ internal static class SetPassageCardMcpAdapter
         });
     }
 }
+
+/// <summary>Wraps <see cref="SetRoutePinnedTool"/> as an <see cref="McpServerTool"/>.</summary>
+internal static class SetRoutePinnedMcpAdapter
+{
+    private static readonly JsonSerializerOptions JsonOptions = McpAdapterShared.Options;
+
+    private const string Description =
+        "Pins or unpins a route on the map in the live viewer. The active route is always shown on the chart; " +
+        "pinning a route keeps it drawn when switching to another active route. Works on both owned and " +
+        "read-only routes. Omit routeId to target the active route. Returns the updated route. " +
+        "Viewer-injected tool — mutates live state.";
+
+    /// <summary>Creates the <see cref="McpServerTool"/>.</summary>
+    public static McpServerTool Create(SetRoutePinnedTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [System.ComponentModel.Description("True to pin the route on the map, false to unpin it.")] bool pinned,
+            [System.ComponentModel.Description("Id of the route; omit to use the active route.")] string? routeId = null,
+            CancellationToken ct = default) =>
+            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new SetRoutePinnedRequest(pinned, routeId), ct));
+
+        return McpServerTool.Create(del, new McpServerToolCreateOptions
+        {
+            Name = SetRoutePinnedTool.Name,
+            Description = Description,
+            SerializerOptions = JsonOptions,
+        });
+    }
+}

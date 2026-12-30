@@ -8,7 +8,10 @@ For how add-ins work, see [Add-ins](addins.md).
 To start from a template instead, install `EncDotNet.S100.Addins.Templates`
 and run `dotnet new s100-addin`; see
 [`EncDotNet.S100.Addins.Templates`](../src/EncDotNet.S100.Addins.Templates/README.md).
-The template creates the project that steps 1 to 5 build by hand.
+The template creates the project that steps 1 to 5 build by hand, and supports
+`--capability ais`, `position`, `sonar`, `alerts`, `fleet` or `routes`. For a
+complete `routes.provider.v1` example, see `tools/EncDotNet.S100.Addins.Routes.Sample`
+in the repository.
 
 ## Prerequisites
 

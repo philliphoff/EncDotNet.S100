@@ -75,11 +75,17 @@ internal sealed class RouteDocument
 
     /// <summary>Whether stale preserved schedules are kept on export.</summary>
     public bool? KeepStalePreservedSchedules { get; set; }
+
+    /// <summary>Whether this route is pinned on the map when not active; omitted when <c>false</c>.</summary>
+    public bool? IsPinnedOnMap { get; set; }
 }
 
 /// <summary>Persisted form of a <see cref="RouteSource"/>.</summary>
 internal sealed class RouteSourceDocument
 {
+    /// <summary>Source kind (<c>"Provider"</c> for provider origins; omitted for file origins).</summary>
+    public string? Kind { get; set; }
+
     /// <summary>The format name.</summary>
     public string? Format { get; set; }
 
@@ -97,6 +103,18 @@ internal sealed class RouteSourceDocument
 
     /// <summary>The source's status code.</summary>
     public int? Status { get; set; }
+
+    /// <summary>Owning route provider source id for provider origins.</summary>
+    public string? ProviderId { get; set; }
+
+    /// <summary>Human-readable owning route provider name for provider origins.</summary>
+    public string? ProviderName { get; set; }
+
+    /// <summary>Optional logical group within the provider.</summary>
+    public string? Group { get; set; }
+
+    /// <summary>Optional category label within the provider.</summary>
+    public string? Category { get; set; }
 }
 
 /// <summary>Persisted form of a <see cref="RouteInfo"/>.</summary>

@@ -1,9 +1,7 @@
 using System.Globalization;
-using System.Text;
 using EncDotNet.S100.Addins.Fleet;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
-using EncDotNet.S100.Routes.Rtz;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Tracking.Voyage;
@@ -40,8 +38,9 @@ internal sealed record VoyageBinding(
         if (IsProviderManaged)
             return false;
         if (RouteFilePath is { } path)
-            return route.Source is { } source && SamePath(source.FilePath, path);
-        return route.Source is null && string.Equals(route.Id, RouteId, StringComparison.Ordinal);
+            return route.Source is { Kind: RouteSourceKind.File } source && SamePath(source.FilePath, path);
+        return (route.Source is null || route.Source.Kind == RouteSourceKind.Provider)
+            && string.Equals(route.Id, RouteId, StringComparison.Ordinal);
     }
 
     private static bool SamePath(string a, string b)
@@ -227,7 +226,8 @@ internal sealed class VoyageBindingService : IDisposable
         if (_bindings.TryGetValue(vessel, out var existing) && existing.Names(route))
             return;
         _providerRoutes.Remove(vessel);
-        _bindings[vessel] = new VoyageBinding(vessel, route.Id, route.Source?.FilePath, route.Name, _time.GetUtcNow());
+        var filePath = route.Source is { Kind: RouteSourceKind.File } fileSource ? fileSource.FilePath : null;
+        _bindings[vessel] = new VoyageBinding(vessel, route.Id, filePath, route.Name, _time.GetUtcNow());
         Save();
         Resolve();
         EvaluateSoon();
@@ -462,7 +462,7 @@ internal sealed class VoyageBindingService : IDisposable
 
     private void OfferToAssign(Route route)
     {
-        if (_notifications is null || route.Source is null || route.Legs.Count == 0 || !_offered.Add(route))
+        if (_notifications is null || route.Source is not { Kind: RouteSourceKind.File } || route.Legs.Count == 0 || !_offered.Add(route))
             return;
         if (MatchFleetVessel(route.Info.Vessel, _fleets) is not { } vessel)
             return;
@@ -670,25 +670,21 @@ internal sealed class VoyageBindingService : IDisposable
             return new ProviderVoyageRoute(providerId, route, shape, assignment, saved);
         }
 
-        if (!string.IsNullOrWhiteSpace(voyage.RtzXml))
+        var viewerId = ProviderRouteDecoder.BuildRouteId(providerId, voyage.RouteId);
+        if (!string.IsNullOrWhiteSpace(voyage.RtzXml)
+            && ProviderRouteDecoder.TryDecodeRtzXml(voyage.RtzXml, viewerId, voyage.RouteName) is { } rtzRoute
+            && RouteShape.Of(rtzRoute) is { } rtzShape
+            && RouteVoyages.ToAssignment(rtzRoute, voyage.VesselKey) is { } rtzAssignment)
         {
-            try
-            {
-                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(voyage.RtzXml));
-                var rtz = RtzReader.Read(stream);
-                var route = RouteRtzMapping.FromRtz(rtz, $"provider:{providerId}:{voyage.RouteId}");
-                if (!string.IsNullOrWhiteSpace(voyage.RouteName) && string.IsNullOrWhiteSpace(route.Name))
-                    route.Name = voyage.RouteName;
-                if (RouteShape.Of(route) is { } shape && RouteVoyages.ToAssignment(route, voyage.VesselKey) is { } rtzAssignment)
-                {
-                    var saved = ExtractSavedWaypoints(route);
-                    return new ProviderVoyageRoute(providerId, route, shape, rtzAssignment, saved);
-                }
-            }
-            catch (Exception ex) when (ex is FormatException or InvalidDataException or System.Xml.XmlException)
-            {
-                // Ignore malformed RTZ payloads from external providers.
-            }
+            return new ProviderVoyageRoute(providerId, rtzRoute, rtzShape, rtzAssignment, ExtractSavedWaypoints(rtzRoute));
+        }
+
+        if (!voyage.S421Payload.IsEmpty
+            && ProviderRouteDecoder.TryDecodeS421Payload(voyage.S421Payload, viewerId, voyage.RouteName) is { } s421Route
+            && RouteShape.Of(s421Route) is { } s421Shape
+            && RouteVoyages.ToAssignment(s421Route, voyage.VesselKey) is { } s421Assignment)
+        {
+            return new ProviderVoyageRoute(providerId, s421Route, s421Shape, s421Assignment, ExtractSavedWaypoints(s421Route));
         }
 
         return null;

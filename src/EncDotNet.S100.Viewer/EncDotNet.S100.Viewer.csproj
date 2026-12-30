@@ -147,6 +147,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Addins.Position\EncDotNet.S100.Addins.Position.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Addins.Alerts\EncDotNet.S100.Addins.Alerts.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Addins.Fleet\EncDotNet.S100.Addins.Fleet.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Routes\EncDotNet.S100.Addins.Routes.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Addins.Sonar\EncDotNet.S100.Addins.Sonar.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo\EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />

@@ -325,6 +325,8 @@ internal sealed class DeleteRouteTool : RouteToolBase
             var route = Resolve(request.RouteId, out var error);
             if (route is null)
                 return ToolResult<DeleteRouteResult>.Err(error!);
+            if (route.Source is { Kind: RouteSourceKind.Provider })
+                return ToolResult<DeleteRouteResult>.Err(new RouteReadOnly(route.Id));
 
             var removed = Routes.Routes.Remove(route);
             return ToolResult<DeleteRouteResult>.Ok(
@@ -1284,6 +1286,47 @@ internal sealed class SetPassageCardTool : RouteToolBase
         {
             Routes.IsPassageCardExpanded = request.Expanded;
             return ToolResult<PassageCardResult>.Ok(new PassageCardResult(Routes.IsPassageCardExpanded));
+        });
+    }
+}
+
+// ---------------------------------------------------------------------------
+// set_route_pinned
+// ---------------------------------------------------------------------------
+
+/// <summary>Request for <see cref="SetRoutePinnedTool"/>.</summary>
+[Description("Request for set_route_pinned: pin or unpin a route on the map.")]
+internal sealed record SetRoutePinnedRequest(
+    [property: Description("True to keep the route drawn on the map when it isn't active; false to show it only while active.")] bool Pinned,
+    [property: Description("Id of the route; omit to use the active route.")] string? RouteId = null);
+
+/// <summary>
+/// Pins or unpins a route on the map so it stays visible when switching to
+/// another active route. Applies to both owned and read-only routes.
+/// </summary>
+internal sealed class SetRoutePinnedTool : RouteToolBase
+{
+    /// <summary>Public tool name as exposed over MCP.</summary>
+    public const string Name = "set_route_pinned";
+
+    /// <summary>Creates a new <see cref="SetRoutePinnedTool"/>.</summary>
+    public SetRoutePinnedTool(RoutesService routes, IRouteEditInvoker invoker)
+        : base(routes, invoker) { }
+
+    /// <summary>Executes the tool.</summary>
+    public Task<ToolResult<RouteDetail>> InvokeAsync(
+        SetRoutePinnedRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Invoker.InvokeAsync(() =>
+        {
+            var route = Resolve(request.RouteId, out var error);
+            if (route is null)
+                return ToolResult<RouteDetail>.Err(error!);
+            route.SetPinnedOnMap(request.Pinned);
+            return Ok(route, Routes);
         });
     }
 }

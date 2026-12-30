@@ -4,7 +4,7 @@
   "classifications": ["S-100", "SoundCharts", "Add-in", "gRPC"],
   "identity": "EncDotNet.S100.Addins.Templates.Addin",
   "name": "SoundCharts add-in",
-  "description": "An out-of-process add-in for SoundCharts that serves the AIS, position, sonar, alerts or fleet capability with the EncDotNet.S100 add-in SDK.",
+  "description": "An out-of-process add-in for SoundCharts that serves the AIS, position, sonar, alerts, fleet or routes capability with the EncDotNet.S100 add-in SDK.",
   "shortName": "s100-addin",
   "sourceName": "Addin1",
   "preferNameDirectory": true,
@@ -23,7 +23,8 @@
         { "choice": "position", "description": "Own ship's position: position.provider.v1" },
         { "choice": "sonar", "description": "Forward-looking sonar pings: sonar.provider.v1" },
         { "choice": "alerts", "description": "Alerts from own ship and the charted depths: alerts.provider.v1" },
-        { "choice": "fleet", "description": "Managed fleets and planned voyage routes: fleet.provider.v1" }
+        { "choice": "fleet", "description": "Managed fleets and planned voyage routes: fleet.provider.v1" },
+        { "choice": "routes", "description": "Curated route catalogs: routes.provider.v1" }
       ]
     },
     "addinId": {
@@ -60,7 +61,8 @@
     "position": { "type": "computed", "value": "(capability == 'position')" },
     "sonar": { "type": "computed", "value": "(capability == 'sonar')" },
     "alerts": { "type": "computed", "value": "(capability == 'alerts')" },
-    "fleet": { "type": "computed", "value": "(capability == 'fleet')" }
+    "fleet": { "type": "computed", "value": "(capability == 'fleet')" },
+    "routes": { "type": "computed", "value": "(capability == 'routes')" }
   },
   "sources": [
     {
@@ -69,7 +71,8 @@
         { "condition": "(!position)", "exclude": ["Addin1PositionProvider.cs"] },
         { "condition": "(!sonar)", "exclude": ["Addin1SonarProvider.cs"] },
         { "condition": "(!alerts)", "exclude": ["Addin1AlertProvider.cs"] },
-        { "condition": "(!fleet)", "exclude": ["Addin1FleetProvider.cs"] }
+        { "condition": "(!fleet)", "exclude": ["Addin1FleetProvider.cs"] },
+        { "condition": "(!routes)", "exclude": ["Addin1RouteProvider.cs"] }
       ]
     }
   ],

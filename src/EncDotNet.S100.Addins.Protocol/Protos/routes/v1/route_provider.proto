@@ -1,0 +1,182 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.routes.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Routes.V1";
+
+// Route provider capability service ("routes.provider.v1"). Supplies a synced
+// catalog of curated routes (company standard passages, fleet corridors,
+// contingency routes) from external systems or repositories.
+service RouteProvider {
+  // Returns provider metadata and sync capabilities. The host asks before
+  // opening a stream, without options, so answer even when disconnected.
+  rpc GetCapabilities(GetRouteCapabilitiesRequest) returns (RouteProviderCapabilities);
+
+  // Bi-directional subscription stream. The host sends Subscribe first and may
+  // send Refresh commands later; the provider streams full snapshots,
+  // incremental updates, and status changes until the host cancels the call.
+  rpc Stream(stream RouteClientCommand) returns (stream RouteServerEvent);
+}
+
+message GetRouteCapabilitiesRequest {}
+
+message RouteProviderCapabilities {
+  // Human-readable name of the route provider or upstream system.
+  string provider_name = 1;
+  // Set when the route data is synthetic, for a demonstration or a test.
+  bool is_simulated = 2;
+  // Whether this provider honours on-demand RouteRefreshRequest commands.
+  bool supports_refresh_command = 3;
+  // Suggested sync interval in seconds; 0 means no recommendation.
+  int32 recommended_sync_interval_seconds = 4;
+}
+
+message RouteClientCommand {
+  oneof command {
+    RouteSubscribeRequest subscribe = 1;
+    RouteRefreshRequest refresh = 2;
+  }
+}
+
+message RouteSubscribeRequest {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+}
+
+// Asks the provider to re-sync from its upstream source and publish updated
+// route state.
+message RouteRefreshRequest {
+  // Optional human-readable reason (for example "user" or "scheduled").
+  string reason = 1;
+}
+
+message RouteServerEvent {
+  // When true, routes replace the host's entire state for this provider.
+  // When false, entries are merged incrementally and removals are applied
+  // by route_id before upserts.
+  bool is_full_snapshot = 1;
+  // Routes to upsert (or the full set when is_full_snapshot is true).
+  repeated ContributedRouteProto routes = 2;
+  // Route ids removed since the previous update (ignored on full snapshots).
+  repeated string removed_route_ids = 3;
+  // Stream status update, if any.
+  optional RouteStreamStatusProto status = 4;
+}
+
+enum RouteCategoryProto {
+  ROUTE_CATEGORY_UNSPECIFIED = 0;
+  // Routine company or fleet standard passage.
+  ROUTE_CATEGORY_STANDARD = 1;
+  // Alternate, weather, or emergency contingency route.
+  ROUTE_CATEGORY_CONTINGENCY = 2;
+  // Corridor derived from historical traffic or fleet tracks.
+  ROUTE_CATEGORY_CORRIDOR = 3;
+  // Recommended or optimised passage from a routing service.
+  ROUTE_CATEGORY_RECOMMENDED = 4;
+}
+
+enum RouteLegGeometryProto {
+  ROUTE_LEG_GEOMETRY_UNSPECIFIED = 0;
+  ROUTE_LEG_GEOMETRY_LOXODROME = 1;
+  ROUTE_LEG_GEOMETRY_GEODESIC = 2;
+}
+
+message ContributedRouteProto {
+  // Stable unique identifier within this provider (1..128 characters).
+  string route_id = 1;
+  // Human-readable route name (1..200 characters).
+  string name = 2;
+  // Optional edition or revision number, matching S-421 routeEditionNo.
+  optional int32 edition = 3;
+  // Optional folder or group path for panel organization (for example "Standard Passages").
+  string group = 4;
+  // Optional category hint for filtering and subtle labeling.
+  RouteCategoryProto category = 5;
+  // Optional free-form tags (for example "winter", "night-approved").
+  repeated string tags = 6;
+  // Optional fleet ids (matching FleetDefinition.id) this route is associated with.
+  repeated string fleet_ids = 7;
+  // Hint that the route is commonly run in both directions (ferries, shuttles).
+  bool is_bidirectional = 8;
+
+  // Optional route-level metadata (mirrors RouteInfo / S-421 RouteInfo).
+  string author = 9;
+  string description = 10;
+  string departure_port_id = 11;
+  string arrival_port_id = 12;
+  optional int64 validity_start_unix_ms = 13;
+  optional int64 validity_end_unix_ms = 14;
+  optional int64 updated_at_unix_ms = 15;
+  map<string, string> metadata = 16;
+
+  // Optional route-level passage defaults inherited by legs.
+  optional RoutePassageDefaultsProto defaults = 17;
+
+  // Route geometry and leg details: supply structured waypoints (with optional
+  // parallel legs), raw RTZ XML, or a raw S-421 GML payload.
+  repeated RouteWaypointProto waypoints = 18;
+  // Optional leg attributes; when non-empty, length must equal waypoints.size - 1.
+  repeated RouteLegProto legs = 19;
+  // Optional raw IEC 61174 RTZ XML route document.
+  optional string rtz_xml = 20;
+  // Optional raw IHO S-421 route plan GML payload.
+  optional bytes s421_payload = 21;
+}
+
+message RoutePassageDefaultsProto {
+  optional double planned_speed_kn = 1;
+  optional double port_xtd_m = 2;
+  optional double starboard_xtd_m = 3;
+  optional double draft_m = 4;
+  optional double squat_m = 5;
+  optional double required_ukc_m = 6;
+  optional double air_draft_m = 7;
+  optional double required_air_gap_m = 8;
+}
+
+message RouteWaypointProto {
+  // WGS-84 latitude (-90..90) and longitude (-180..180) in decimal degrees.
+  double latitude = 1;
+  double longitude = 2;
+  optional int32 number = 3;
+  string name = 4;
+  optional bool fixed = 5;
+  optional double turn_radius_nm = 6;
+}
+
+message RouteLegProto {
+  RouteLegGeometryProto geometry = 1;
+  optional double planned_speed_kn = 2;
+  optional double port_xtd_m = 3;
+  optional double starboard_xtd_m = 4;
+  optional double port_channel_limit_m = 5;
+  optional double starboard_channel_limit_m = 6;
+  optional double safety_contour_m = 7;
+  optional double safety_depth_m = 8;
+  optional double sog_min_kn = 9;
+  optional double sog_max_kn = 10;
+  optional double draft_m = 11;
+  optional double static_ukc_m = 12;
+  optional double dynamic_ukc_m = 13;
+  optional double safety_margin_m = 14;
+  string note = 15;
+}
+
+enum RouteStreamState {
+  ROUTE_STREAM_STATE_UNKNOWN = 0;
+  // Connecting to the upstream route source.
+  ROUTE_STREAM_STATE_CONNECTING = 1;
+  // Fetching or applying a route sync.
+  ROUTE_STREAM_STATE_SYNCING = 2;
+  // Synchronised with the upstream route source.
+  ROUTE_STREAM_STATE_SYNCED = 3;
+  // Upstream source cannot be reached or returned an error; message says why.
+  ROUTE_STREAM_STATE_ERROR = 4;
+}
+
+message RouteStreamStatusProto {
+  RouteStreamState state = 1;
+  string message = 2;
+  // When the provider last completed a sync, in Unix milliseconds.
+  optional int64 last_synced_unix_ms = 3;
+}

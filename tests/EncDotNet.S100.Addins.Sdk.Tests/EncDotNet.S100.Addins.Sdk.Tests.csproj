@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Ais\EncDotNet.S100.Addins.Sdk.Ais.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Alerts\EncDotNet.S100.Addins.Sdk.Alerts.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Fleet\EncDotNet.S100.Addins.Sdk.Fleet.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Routes\EncDotNet.S100.Addins.Sdk.Routes.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Position\EncDotNet.S100.Addins.Sdk.Position.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Sonar\EncDotNet.S100.Addins.Sdk.Sonar.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Addins.Sdk.Testing\EncDotNet.S100.Addins.Sdk.Testing.csproj" />
@@ -40,6 +41,8 @@
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.DepthAlarm.Sample\EncDotNet.S100.Addins.DepthAlarm.Sample.csproj"
                       ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Fleet.Sample\EncDotNet.S100.Addins.Fleet.Sample.csproj"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.Routes.Sample\EncDotNet.S100.Addins.Routes.Sample.csproj"
                       ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\tools\EncDotNet.S100.Addins.FleetWatch.Sample\EncDotNet.S100.Addins.FleetWatch.Sample.csproj"
                       ReferenceOutputAssembly="false" />

@@ -224,6 +224,35 @@ and optional voyage route assignments.
   RTZ XML payload, or an S-421 payload.
 - A `refresh` command doesn't end the call.
 
+### routes.provider.v1
+
+`encdotnet.s100.addins.routes.v1.RouteProvider`, in
+`routes/v1/route_provider.proto`. A route provider supplies a synced catalog of
+curated, read-only routes—such as standard fleet passages, ferry crossings,
+approaches or contingency corridors.
+
+- `GetCapabilities` answers without options, before every `Stream`, and names
+  the provider in `provider_name`.
+- The first command of `Stream` must be `subscribe`. Otherwise the call ends
+  with `INVALID_ARGUMENT`.
+- The first message of `Stream` carries a status (`CONNECTING`, `SYNCING`,
+  `SYNCED` or `ERROR`).
+- A full snapshot (`is_full_snapshot = true`) replaces the host's route catalog
+  for this provider; an incremental event (`is_full_snapshot = false`) applies
+  `removed_route_ids` then upserts `routes`.
+- Each route specifies a stable `route_id` (1 to 128 characters), a `name` (1 to
+  200 characters), and either at least two structured WGS-84 `waypoints` (with
+  optional parallel `legs` of length `waypoints.size - 1` and route-level
+  `defaults`), an `rtz_xml` document, or an `s421_payload`.
+- Optional catalog fields carry `edition`, `group`, `category` (`STANDARD`,
+  `CONTINGENCY`, `CORRIDOR`, `RECOMMENDED`), `tags`, associated `fleet_ids`,
+  `is_bidirectional` (enabling **Copy reversed to edit** in SoundCharts),
+  author/port/validity metadata and arbitrary key/value `metadata`.
+- A `refresh` command doesn't end the call.
+- When a source disconnects or errors, the host retains its last synced routes
+  offline marked stale until the source reconnects or the user disables or
+  removes it.
+
 ## Host services
 
 An add-in can read SoundCharts' context, such as own ship, through the host
