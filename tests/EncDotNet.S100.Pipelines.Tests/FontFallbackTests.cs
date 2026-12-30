@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
+using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Renderers.Skia;
 using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Rendering.Scene;
@@ -182,6 +183,65 @@ public sealed class FontFallbackTests
         Assert.True(box.Contains(ink), $"box {box}, ink {ink}");
         Assert.InRange(ink.Width, box.Width - 8, box.Width);
         Assert.InRange(ink.Height, box.Height - 8, box.Height);
+    }
+
+    [Fact]
+    public void FallbackText_Draw_SlantsFallbackGlyphs_WhenPrimaryIsItalic()
+    {
+        Assert.SkipUnless(FontFallback.Match('测') is not null, "No installed font has Chinese characters.");
+        Assert.SkipWhen(RendererFonts.Default.ContainsGlyph('测'), "The label font has Chinese characters itself.");
+
+        using var uprightFont = new SKFont(RendererFonts.Default, 60);
+        var italicFace = RendererFonts.For(TextFontWeight.Medium, TextFontProportion.Proportional, TextFontSlant.Italics);
+        using var italicFont = new SKFont(italicFace, 60)
+        {
+            SkewX = RendererFonts.IsSlanted(italicFace) ? 0f : SkiaDisplayListRenderer.TextDrawScratch.ItalicSkewX,
+        };
+        using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true };
+
+        using var uprightBitmap = RenderLine("测", uprightFont, paint);
+        using var italicBitmap = RenderLine("测", italicFont, paint);
+
+        double shift = SlantOffset(italicBitmap) - SlantOffset(uprightBitmap);
+        Assert.True(shift > 2.0, $"Expected FallbackText italic glyph to lean right relative to upright (shift={shift:F2}px).");
+
+        static SKBitmap RenderLine(string text, SKFont font, SKPaint p)
+        {
+            var bitmap = new SKBitmap(200, 120);
+            using var canvas = new SKCanvas(bitmap);
+            canvas.Clear(SKColors.White);
+            FallbackText.Draw(canvas, text, 100f, 85f, SKTextAlign.Center, font, p);
+            return bitmap;
+        }
+
+        static double SlantOffset(SKBitmap bitmap)
+        {
+            var bounds = InkBounds(bitmap);
+            float topCutoff = bounds.Top + bounds.Height / 3f;
+            float bottomCutoff = bounds.Bottom - bounds.Height / 3f;
+            double topSum = 0, bottomSum = 0;
+            int topCount = 0, bottomCount = 0;
+            for (int y = (int)bounds.Top; y < (int)bounds.Bottom; y++)
+            {
+                for (int x = (int)bounds.Left; x < (int)bounds.Right; x++)
+                {
+                    if (bitmap.GetPixel(x, y).Red > 128)
+                        continue;
+                    if (y <= topCutoff)
+                    {
+                        topSum += x;
+                        topCount++;
+                    }
+                    else if (y >= bottomCutoff)
+                    {
+                        bottomSum += x;
+                        bottomCount++;
+                    }
+                }
+            }
+
+            return (topSum / topCount) - (bottomSum / bottomCount);
+        }
     }
 
     private static SKRect InkBounds(SKBitmap bitmap)

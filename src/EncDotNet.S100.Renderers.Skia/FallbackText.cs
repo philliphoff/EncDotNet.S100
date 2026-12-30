@@ -34,7 +34,7 @@ public static class FallbackText
     /// <param name="x">Where the text starts, is centred or ends, by <paramref name="align"/>.</param>
     /// <param name="baseline">The baseline.</param>
     /// <param name="align">How the text lies about <paramref name="x"/>.</param>
-    /// <param name="font">The font for the characters it has. Others are drawn at its size, and in bold when it is.</param>
+    /// <param name="font">The font for the characters it has. Others are drawn at its size, and in bold or italic when it is.</param>
     /// <param name="paint">The paint.</param>
     /// <param name="style">The language to prefer for Han characters when the text doesn't settle it.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
@@ -78,13 +78,13 @@ public static class FallbackText
                 continue;
             }
 
-            // Fallback faces are regular; bold is drawn from them.
+            // Fallback faces are regular; bold and italic are synthesised from them.
             using var fallback = new SKFont(typeface, font.Size)
             {
-                Embolden = font.Embolden || font.Typeface.IsBold,
+                Embolden = font.Embolden || font.Typeface is { IsBold: true },
                 Subpixel = font.Subpixel,
                 Edging = font.Edging,
-                SkewX = font.SkewX,
+                SkewX = SkiaDisplayListRenderer.TextDrawScratch.FallbackSkewX(typeface, font),
             };
             action(run, fallback);
         }

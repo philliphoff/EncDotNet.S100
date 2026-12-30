@@ -229,3 +229,8 @@ as the Mapsui tiled renderer does for its symbol overlay.
   families installed under `/usr/share/fonts`, preferring the Han forms that
   suit the text (`HanStyle`). `FallbackText` measures and draws other single
   lines of text this way.
+- **Italics.** `TextFontSlant.Italics` resolves a true italic (or oblique)
+  typeface from the host font family when available, falling back to synthetic
+  oblique (`SKFont.SkewX`) on the matching upright face otherwise. Upright
+  fallback runs paired with an italic primary font receive the same synthetic
+  oblique skew.
