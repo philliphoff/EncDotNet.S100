@@ -710,6 +710,12 @@ public static partial class S100VectorTileRenderer
     /// includes the layer shows a stand-in without it, or shows nothing at all
     /// (and no backdrop either). Call under <c>state.Sync</c>.
     /// </summary>
+    /// <remarks>
+    /// A layer that prefers live drawing (AIS, a route) never waits: it is only
+    /// tiled when it is over <see cref="LiveBaseMaxVertices"/>, its symbols
+    /// mean something without its lines, and a live source binds a new scene
+    /// at every update, so waiting made its symbols blink at each one.
+    /// </remarks>
     private static HashSet<ChartLayerState>? UnrevealedLayers(
         TileState state, IReadOnlyList<CopyTiles> copies, IReadOnlyList<IReadOnlyList<TileKey>> drawn, bool anyBackdrop)
     {
@@ -736,7 +742,9 @@ public static partial class S100VectorTileRenderer
                 {
                     foreach (var layer in targetPlan.Layers)
                     {
-                        if (Array.IndexOf(standPlan.Layers, layer) < 0)
+                        // By scene key: every stack resolves to new layer states.
+                        if (!layer.Base.PreferLiveDrawing
+                            && !Array.Exists(standPlan.Layers, shownLayer => shownLayer.Key == layer.Key))
                         {
                             (unrevealed ??= []).Add(layer);
                         }
@@ -744,7 +752,7 @@ public static partial class S100VectorTileRenderer
                 }
                 else if (!anyBackdrop)
                 {
-                    (unrevealed ??= []).UnionWith(targetPlan.Layers);
+                    (unrevealed ??= []).UnionWith(targetPlan.Layers.Where(static layer => !layer.Base.PreferLiveDrawing));
                 }
             }
         }
