@@ -111,6 +111,16 @@ internal sealed class ViewerDataPaths
             : Path.Combine(DefaultSettingsDirectory, "check-settings.json");
 
     /// <summary>
+    /// Absolute path of the persisted <c>route-sources-cache.json</c> file holding
+    /// the last synced routes from external <c>routes.provider.v1</c> sources for
+    /// offline resilience across restarts. Placed like <see cref="RoutesFilePath"/>.
+    /// </summary>
+    public string RouteSourcesCacheFilePath =>
+        _baseDirectory is { } b
+            ? Path.Combine(b, "route-sources-cache.json")
+            : Path.Combine(DefaultSettingsDirectory, "route-sources-cache.json");
+
+    /// <summary>
     /// Absolute path of the cached tide station list
     /// (<c>tide-stations.json.gz</c>, the <c>tide-stations</c> v1 file format),
     /// read when tide predictions are on. Placed like <see cref="RoutesFilePath"/>.

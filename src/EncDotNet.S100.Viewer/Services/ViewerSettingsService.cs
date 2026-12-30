@@ -1788,4 +1788,23 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
             // Keep the in-memory settings change for this session.
         }
     }
+
+    /// <summary>Configured external <c>routes.provider.v1</c> route sources; <see langword="null"/> until one is added.</summary>
+    public RouteSourcesSettings? RouteSources => _settings.RouteSources;
+
+    /// <summary>Persists <paramref name="routeSources"/> to the settings file.</summary>
+    /// <param name="routeSources">The route sources snapshot to save.</param>
+    public void SaveRouteSources(RouteSourcesSettings routeSources)
+    {
+        ArgumentNullException.ThrowIfNull(routeSources);
+        _settings.RouteSources = routeSources;
+        try
+        {
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the in-memory settings change for this session.
+        }
+    }
 }

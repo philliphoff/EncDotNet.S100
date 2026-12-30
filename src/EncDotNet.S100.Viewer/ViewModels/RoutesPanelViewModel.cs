@@ -38,9 +38,20 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     private readonly ICapabilityAccessor<IMapViewportController> _viewport;
     private readonly DisplayFormatting _formatting;
     private readonly VoyageBindingService? _voyages;
+    private readonly RouteSyncService? _routeSync;
+    private readonly Action? _openRouteSources;
+    private readonly TimeProvider _time;
+    private readonly HashSet<string> _collapsedSections = new(StringComparer.Ordinal);
+    private string _searchText = string.Empty;
+    private string _activeFilterKey = FilterAllKey;
     private bool _suppressSync;
     private Route? _shownRoute;
     private int? _openLegIndex;
+
+    internal const string FilterAllKey = "all";
+    internal const string FilterOnMapKey = "on-map";
+    internal const string FilterMineKey = "mine";
+    internal const string FilterFleetPrefix = "fleet:";
 
     /// <summary>Creates the panel.</summary>
     /// <param name="routes">The routes, the active route and the edit and check modes.</param>
@@ -51,6 +62,9 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     /// <param name="ownShipFollows">Makes own ship follow a route by Track (own-ship UX design P6).</param>
     /// <param name="traffic">Traffic ahead, or <see langword="null"/> where there's none.</param>
     /// <param name="voyages">The routes assigned to fleet vessels, for Assign to fleet vessel (#2151).</param>
+    /// <param name="routeSync">Optional route provider sync service for <c>routes.provider.v1</c> sources.</param>
+    /// <param name="openRouteSources">Optional action that opens the Route sources dialog.</param>
+    /// <param name="time">Optional clock for relative offline timestamps.</param>
     public RoutesPanelViewModel(
         RoutesService routes,
         ICapabilityAccessor<IMapViewportController> viewport,
@@ -59,7 +73,10 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         RouteExchangeFooterViewModel exchange,
         Action<Route> ownShipFollows,
         RouteTrafficViewModel? traffic = null,
-        VoyageBindingService? voyages = null)
+        VoyageBindingService? voyages = null,
+        RouteSyncService? routeSync = null,
+        Action? openRouteSources = null,
+        TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(ownShipFollows);
         ArgumentNullException.ThrowIfNull(routes);
@@ -71,6 +88,9 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         _viewport = viewport;
         _formatting = formatting;
         _voyages = voyages;
+        _routeSync = routeSync;
+        _openRouteSources = openRouteSources;
+        _time = time ?? TimeProvider.System;
         Passage = new RoutePassageCardViewModel(() => _routes.Routes.ActiveRoute, () => DepthUnit, () => TimeFormat);
         Check = check;
         Check.AddDraftRequested += (_, _) => Passage.FocusDraft();
@@ -81,12 +101,20 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         LegDetail = new RouteLegDetailViewModel(() => _routes.Routes.ActiveRoute, () => DepthUnit);
 
         Routes = new ObservableCollection<RouteRowViewModel>();
+        ListItems = new ObservableCollection<RouteListItemViewModel>();
+        FilterChips = new ObservableCollection<RouteFilterChipViewModel>();
         Timeline = new ObservableCollection<RouteTimelineRowViewModel>();
 
         AddRouteCommand = new RelayCommand(AddRoute);
+        OpenRouteSourcesCommand = new RelayCommand(() => _openRouteSources?.Invoke(), () => _openRouteSources is not null);
+        RetryActiveSourceCommand = new AsyncRelayCommand(RetryActiveSourceAsync, () => CanRetryActiveSource);
         RemoveRouteCommand = new RelayCommand<RouteRowViewModel>(RemoveRoute);
         RenameRouteCommand = new RelayCommand<RouteRowViewModel>(RenameRoute);
         ReverseRouteCommand = new RelayCommand<RouteRowViewModel>(row => Reverse(row?.Route));
+        TogglePinRouteCommand = new RelayCommand<RouteRowViewModel>(TogglePinRoute);
+        TogglePinActiveRouteCommand = new RelayCommand(
+            TogglePinActiveRoute,
+            () => _routes.Routes.ActiveRoute is not null);
         OwnShipFollowsRouteCommand = new RelayCommand<RouteRowViewModel>(row =>
         {
             if (row?.Route is { Legs.Count: > 0 } route)
@@ -142,14 +170,87 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         {
             // Rows offer the fleet vessels and say which are on them.
             _voyages.BindingsChanged += (_, _) => RefreshFleetVessels();
-            _voyages.Fleets.Changed += (_, _) => UiThread.RunOrPost(RefreshFleetVessels);
+            _voyages.Fleets.Changed += (_, _) => UiThread.RunOrPost(OnFleetsChanged);
         }
+        if (_routeSync is not null)
+            _routeSync.Changed += (_, _) => UiThread.RunOrPost(OnRouteSyncChanged);
 
         Rebuild();
     }
 
     /// <summary>The routes in the collection, in creation order.</summary>
     public ObservableCollection<RouteRowViewModel> Routes { get; }
+
+    /// <summary>The items displayed in the routes list: flat rows when no provider routes exist, or collapsible sections and filtered rows.</summary>
+    public ObservableCollection<RouteListItemViewModel> ListItems { get; }
+
+    /// <summary>Filter chips shown in the search/filter bar (All, On map, My routes, and associated fleets).</summary>
+    public ObservableCollection<RouteFilterChipViewModel> FilterChips { get; }
+
+    /// <summary>Currently selected item in <see cref="ListItems"/>; section headers are ignored.</summary>
+    public RouteListItemViewModel? SelectedListItem
+    {
+        get => _selectedRoute;
+        set
+        {
+            if (value is RouteRowViewModel row)
+            {
+                SelectedRoute = row;
+            }
+            else if (value is null && !_suppressSync && ListItems.Count > 0)
+            {
+                // Ignore transient null when switching filters; keep active route.
+                OnPropertyChanged(nameof(SelectedListItem));
+            }
+            else if (value is RouteSectionHeaderViewModel)
+            {
+                OnPropertyChanged(nameof(SelectedListItem));
+            }
+        }
+    }
+
+    /// <summary>Whether the Route sources… button is available.</summary>
+    public bool CanOpenRouteSources => _openRouteSources is not null;
+
+    /// <summary>Whether any enabled route source currently has an error or needs review.</summary>
+    public bool HasRouteSourceProblems => _routeSync?.HasAnyProblem == true;
+
+    /// <summary>Whether at least one provider-contributed route is in the collection.</summary>
+    public bool HasProviderRoutes => _routes.Routes.Routes.Any(static r => r.Source?.Kind == RouteSourceKind.Provider);
+
+    /// <summary>Whether at least one route provider source is configured.</summary>
+    public bool HasConfiguredRouteSources => _routeSync is { Sources.Count: > 0 };
+
+    /// <summary>Whether the search and filter bar should show above the route list.</summary>
+    public bool ShowFilterBar => HasProviderRoutes || HasConfiguredRouteSources || Routes.Count > 8;
+
+    /// <summary>Current search query filtering the routes list.</summary>
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            var next = value ?? string.Empty;
+            if (!SetProperty(ref _searchText, next))
+                return;
+            RebuildListItems();
+        }
+    }
+
+    /// <summary>Key of the active filter chip (<c>"all"</c>, <c>"on-map"</c>, <c>"mine"</c>, or <c>"fleet:&lt;id&gt;"</c>).</summary>
+    public string ActiveFilterKey => _activeFilterKey;
+
+    /// <summary>Whether at least one route row matches the current search and filter.</summary>
+    public bool HasMatchingRoutes => ListItems.OfType<RouteRowViewModel>().Any();
+
+    /// <summary>Whether routes exist but none match the current filter.</summary>
+    public bool ShowEmptyFilterNotice => HasRoutes && !HasMatchingRoutes;
+
+    /// <summary>Opens the Route sources dialog.</summary>
+    public ICommand OpenRouteSourcesCommand { get; }
+
+    /// <summary>Retries syncing the active stale provider route's source.</summary>
+    public IAsyncRelayCommand RetryActiveSourceCommand { get; }
 
     /// <summary>
     /// Ordered timeline rows for the active route: a
@@ -171,6 +272,7 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         {
             if (!SetProperty(ref _selectedRoute, value))
                 return;
+            OnPropertyChanged(nameof(SelectedListItem));
             if (!_suppressSync)
                 _routes.Routes.SetActiveRoute(value?.Route);
         }
@@ -272,17 +374,46 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     /// <summary>Whether the active route can be edited (the footer's Edit toggle).</summary>
     public bool CanEditActiveRoute => _routes.Routes.ActiveRoute is { IsReadOnly: false };
 
-    /// <summary>The "Received · read-only" badge after a received route's name.</summary>
-    public string ReceivedBadgeText => Strings.Routes_ReceivedBadge;
+    /// <summary>The read-only badge after a received or provider route's name.</summary>
+    public string ReceivedBadgeText => _routes.Routes.ActiveRoute?.Source is { Kind: RouteSourceKind.Provider } provider
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Routes_ProviderBadgeFormat, provider.ProviderName ?? provider.ProviderId ?? string.Empty)
+        : Strings.Routes_ReceivedBadge;
 
     /// <summary>
     /// A received route's source on the header sub-line, e.g.
-    /// "S-421 · 421ZZ00WARN ed. 1"; <c>null</c> for an owned route.
+    /// "S-421 · 421ZZ00WARN ed. 1" or "Standard Passages · ed. 2 · Bidirectional"; <c>null</c> for an owned route.
     /// </summary>
     public string? ActiveSourceText => _routes.Routes.ActiveRoute?.Source is { } source ? SourceText(source) : null;
 
-    /// <summary>Whether to show the Native / Planning control: the active route came from an S-421 dataset (A7).</summary>
-    public bool ShowDisplayMode => _routes.Routes.ActiveRoute?.Source?.Format == RouteSourceFormats.S421;
+    /// <summary>Whether the active route is a stale (cached offline) provider route.</summary>
+    public bool IsActiveStale => _routes.Routes.ActiveRoute?.Source is { Kind: RouteSourceKind.Provider, IsStale: true };
+
+    /// <summary>Stale notice text for an offline cached provider route, or <see langword="null"/>.</summary>
+    public string? ActiveStaleNoticeText
+    {
+        get
+        {
+            if (_routes.Routes.ActiveRoute?.Source is not { Kind: RouteSourceKind.Provider, IsStale: true } source)
+                return null;
+            return source.LastSyncedAt is { } ts
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Routes_StaleNoticeFormat, VesselText.Ago(ts, _time.GetUtcNow()))
+                : Strings.Routes_StaleNoticeNoTime;
+        }
+    }
+
+    /// <summary>Whether the Retry button can be clicked on the active stale provider route.</summary>
+    public bool CanRetryActiveSource => IsActiveStale
+        && _routeSync is not null
+        && _routes.Routes.ActiveRoute?.Source?.ProviderId is { Length: > 0 };
+
+    /// <summary>Free-form tags supplied for the active provider route.</summary>
+    public IReadOnlyList<string> ActiveTags => _routes.Routes.ActiveRoute?.Source?.Tags ?? [];
+
+    /// <summary>Whether the active route has tags to display.</summary>
+    public bool HasActiveTags => ActiveTags.Count > 0;
+
+    /// <summary>Whether to show the Native / Planning control: the active route came from an S-421 dataset file (A7).</summary>
+    public bool ShowDisplayMode => _routes.Routes.ActiveRoute?.Source is { Kind: RouteSourceKind.File, Format: RouteSourceFormats.S421 };
 
     /// <summary>
     /// Whether the Native / Planning control can change the mode: not while
@@ -328,9 +459,25 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         RaiseReceivedState();
     }
 
-    /// <summary>A received route's source text, e.g. "S-421 · 421ZZ00WARN ed. 1".</summary>
+    /// <summary>A received route's source text, e.g. "S-421 · 421ZZ00WARN ed. 1" or "Standard Passages · ed. 2".</summary>
     internal static string SourceText(RouteSource source)
     {
+        if (source.Kind == RouteSourceKind.Provider)
+        {
+            var parts = new List<string>(4);
+            if (!string.IsNullOrWhiteSpace(source.Group))
+                parts.Add(source.Group);
+            if (!string.IsNullOrWhiteSpace(source.Category))
+                parts.Add(source.Category);
+            if (source.Edition is { } providerEdition)
+                parts.Add(string.Format(CultureInfo.CurrentCulture, "ed. {0}", providerEdition));
+            if (source.IsBidirectional)
+                parts.Add(Strings.Routes_BidirectionalHint);
+            return parts.Count > 0
+                ? string.Join(" · ", parts)
+                : (source.ProviderName ?? source.ProviderId ?? source.Format);
+        }
+
         var name = source.RouteId ?? source.FileName;
         return source.Edition is { } edition
             ? string.Format(CultureInfo.CurrentCulture, Strings.Routes_ReceivedSourceFormat, source.Format, name, edition)
@@ -341,13 +488,20 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsActiveReadOnly));
         OnPropertyChanged(nameof(CanEditActiveRoute));
+        OnPropertyChanged(nameof(ReceivedBadgeText));
         OnPropertyChanged(nameof(ActiveSourceText));
+        OnPropertyChanged(nameof(IsActiveStale));
+        OnPropertyChanged(nameof(ActiveStaleNoticeText));
+        OnPropertyChanged(nameof(CanRetryActiveSource));
+        OnPropertyChanged(nameof(ActiveTags));
+        OnPropertyChanged(nameof(HasActiveTags));
         OnPropertyChanged(nameof(ShowDisplayMode));
         OnPropertyChanged(nameof(CanChangeDisplayMode));
         OnPropertyChanged(nameof(IsNativeMode));
         OnPropertyChanged(nameof(IsPlanningMode));
         OnPropertyChanged(nameof(DisplayModeTooltip));
         OnPropertyChanged(nameof(EditToggleTooltipText));
+        RetryActiveSourceCommand.NotifyCanExecuteChanged();
         Exchange.Refresh();
     }
 
@@ -419,6 +573,22 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     public ICommand UndoCommand { get; }
     public ICommand RedoCommand { get; }
     public ICommand ZoomToRouteCommand { get; }
+
+    /// <summary>Pins or unpins a route row on the map.</summary>
+    public ICommand TogglePinRouteCommand { get; }
+
+    /// <summary>Pins or unpins the active route on the map.</summary>
+    public ICommand TogglePinActiveRouteCommand { get; }
+
+    /// <summary>Whether the active route is pinned on the map.</summary>
+    public bool IsActivePinned => _routes.Routes.ActiveRoute?.IsPinnedOnMap == true;
+
+    /// <summary>Accessible name for the active route's pin toggle.</summary>
+    public string ActivePinLabel => IsActivePinned ? Strings.Label_UnpinRoute : Strings.Label_PinRoute;
+
+    /// <summary>Tooltip for the active route's pin toggle.</summary>
+    public string ActivePinTooltip => IsActivePinned ? Strings.Tooltip_UnpinRoute : Strings.Tooltip_PinActiveRoute;
+
     public ICommand BeginRenameCommand { get; }
     public ICommand CommitRenameCommand { get; }
     public ICommand CancelRenameCommand { get; }
@@ -447,8 +617,55 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     private void RemoveRoute(RouteRowViewModel? row)
     {
         var route = row?.Route ?? SelectedRoute?.Route;
-        if (route is not null)
+        if (route is not null && route.Source is not { Kind: RouteSourceKind.Provider })
             _routes.Routes.Remove(route);
+    }
+
+    private async Task RetryActiveSourceAsync()
+    {
+        if (_routeSync is null || _routes.Routes.ActiveRoute?.Source is not { Kind: RouteSourceKind.Provider, ProviderId: { Length: > 0 } providerId })
+            return;
+        await _routeSync.RefreshSourceAsync(providerId).ConfigureAwait(true);
+    }
+
+    /// <summary>Selects a filter chip by key (<c>"all"</c>, <c>"on-map"</c>, <c>"mine"</c>, or <c>"fleet:&lt;id&gt;"</c>).</summary>
+    public void SelectFilter(string filterKey)
+    {
+        if (string.IsNullOrWhiteSpace(filterKey))
+            filterKey = FilterAllKey;
+        if (string.Equals(_activeFilterKey, filterKey, StringComparison.Ordinal))
+            return;
+        _activeFilterKey = filterKey;
+        foreach (var chip in FilterChips)
+            chip.IsSelected = string.Equals(chip.Key, _activeFilterKey, StringComparison.Ordinal);
+        OnPropertyChanged(nameof(ActiveFilterKey));
+        RebuildListItems();
+    }
+
+    /// <summary>Toggles expanded/collapsed state for a section in the grouped routes list.</summary>
+    public void ToggleSection(string sectionKey)
+    {
+        if (string.IsNullOrWhiteSpace(sectionKey))
+            return;
+        if (!_collapsedSections.Add(sectionKey))
+            _collapsedSections.Remove(sectionKey);
+        RebuildListItems();
+    }
+
+    private void OnFleetsChanged()
+    {
+        RefreshFleetVessels();
+        RebuildFilterChips();
+        RebuildListItems();
+    }
+
+    private void OnRouteSyncChanged()
+    {
+        OnPropertyChanged(nameof(HasRouteSourceProblems));
+        OnPropertyChanged(nameof(HasConfiguredRouteSources));
+        OnPropertyChanged(nameof(ShowFilterBar));
+        RebuildListItems();
+        RaiseReceivedState();
     }
 
     private void RenameRoute(RouteRowViewModel? row)
@@ -464,6 +681,18 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     {
         if (route is { IsReadOnly: false })
             route.History.Execute(RouteEditLabels.Reverse, route.Reverse);
+    }
+
+    private static void TogglePinRoute(RouteRowViewModel? row)
+    {
+        if (row?.Route is { } route)
+            route.SetPinnedOnMap(!route.IsPinnedOnMap);
+    }
+
+    private void TogglePinActiveRoute()
+    {
+        if (_routes.Routes.ActiveRoute is { } route)
+            route.SetPinnedOnMap(!route.IsPinnedOnMap);
     }
 
     private void RefreshFleetVessels()
@@ -751,6 +980,8 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
             }
 
             SelectedRoute = activeRow;
+            RebuildFilterChips();
+            RebuildListItems();
             RebuildTimeline();
         }
         finally
@@ -760,6 +991,13 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HasRoutes));
         OnPropertyChanged(nameof(HasActiveRoute));
+        OnPropertyChanged(nameof(HasProviderRoutes));
+        OnPropertyChanged(nameof(HasConfiguredRouteSources));
+        OnPropertyChanged(nameof(HasRouteSourceProblems));
+        OnPropertyChanged(nameof(ShowFilterBar));
+        OnPropertyChanged(nameof(IsActivePinned));
+        OnPropertyChanged(nameof(ActivePinLabel));
+        OnPropertyChanged(nameof(ActivePinTooltip));
         OnPropertyChanged(nameof(HasDraft));
         OnPropertyChanged(nameof(CanCheckPassage));
         OnPropertyChanged(nameof(CheckPassageTooltip));
@@ -770,6 +1008,7 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
             _routes.IsCheckModeActive = false;
         ((RelayCommand)ReverseActiveRouteCommand).NotifyCanExecuteChanged();
         ((RelayCommand)ZoomToRouteCommand).NotifyCanExecuteChanged();
+        ((RelayCommand)TogglePinActiveRouteCommand).NotifyCanExecuteChanged();
         ((RelayCommand)DeleteWaypointCommand).NotifyCanExecuteChanged();
         ((RelayCommand)BeginRenameCommand).NotifyCanExecuteChanged();
         RefreshHistory();
@@ -967,12 +1206,223 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
+    private void RebuildFilterChips()
+    {
+        var chips = new List<(string Key, string Label, string AutomationId)>
+        {
+            (FilterAllKey, Strings.Routes_Filter_All, "Routes.Filter.All"),
+            (FilterOnMapKey, Strings.Routes_Filter_OnMap, "Routes.Filter.OnMap"),
+            (FilterMineKey, Strings.Routes_Filter_Mine, "Routes.Filter.Mine"),
+        };
+
+        if (_voyages is not null)
+        {
+            var referencedFleetIds = _routes.Routes.Routes
+                .Where(static r => r.Source?.FleetIds is { Count: > 0 })
+                .SelectMany(static r => r.Source!.FleetIds!)
+                .ToHashSet(StringComparer.Ordinal);
+
+            if (referencedFleetIds.Count > 0)
+            {
+                foreach (var fleet in _voyages.Fleets.Fleets)
+                {
+                    if (referencedFleetIds.Contains(fleet.Id))
+                        chips.Add((FilterFleetPrefix + fleet.Id, fleet.Name, "Routes.Filter.Fleet." + fleet.Id));
+                }
+            }
+        }
+
+        if (!chips.Any(c => string.Equals(c.Key, _activeFilterKey, StringComparison.Ordinal)))
+            _activeFilterKey = FilterAllKey;
+
+        FilterChips.Clear();
+        foreach (var (key, label, automationId) in chips)
+        {
+            FilterChips.Add(new RouteFilterChipViewModel(
+                key,
+                label,
+                automationId,
+                string.Equals(key, _activeFilterKey, StringComparison.Ordinal),
+                () => SelectFilter(key)));
+        }
+    }
+
+    private void RebuildListItems()
+    {
+        var previousSuppress = _suppressSync;
+        _suppressSync = true;
+        try
+        {
+            ListItems.Clear();
+            var filtered = Routes.Where(MatchesFilter).ToList();
+            var hasSearch = !string.IsNullOrWhiteSpace(_searchText);
+            var isFilterActive = hasSearch || !string.Equals(_activeFilterKey, FilterAllKey, StringComparison.Ordinal);
+
+            if (!HasProviderRoutes && !isFilterActive)
+            {
+                foreach (var row in filtered)
+                    ListItems.Add(row);
+            }
+            else
+            {
+                AddSection("mine", Strings.Routes_Section_MyRoutes, filtered.Where(static r => r.IsOwned).ToList(), status: null, hasSearch);
+                AddSection("files", Strings.Routes_Section_ReceivedFiles, filtered.Where(static r => r.IsFileReceived).ToList(), status: null, hasSearch);
+
+                var providerGroups = filtered
+                    .Where(static r => r.IsProviderRoute)
+                    .GroupBy(static r => r.Route.Source!.ProviderId ?? string.Empty, StringComparer.Ordinal)
+                    .ToDictionary(static g => g.Key, static g => g.ToList(), StringComparer.Ordinal);
+
+                var orderedProviderIds = new List<string>();
+                if (_routeSync is not null)
+                {
+                    foreach (var src in _routeSync.Sources)
+                    {
+                        if (providerGroups.ContainsKey(src.Id))
+                            orderedProviderIds.Add(src.Id);
+                    }
+                }
+
+                foreach (var id in providerGroups.Keys.OrderBy(static k => k, StringComparer.Ordinal))
+                {
+                    if (!orderedProviderIds.Contains(id, StringComparer.Ordinal))
+                        orderedProviderIds.Add(id);
+                }
+
+                foreach (var providerId in orderedProviderIds)
+                {
+                    var groupRows = providerGroups[providerId]
+                        .OrderBy(static r => string.IsNullOrWhiteSpace(r.GroupLabel) ? 1 : 0)
+                        .ThenBy(static r => r.GroupLabel, StringComparer.CurrentCultureIgnoreCase)
+                        .ThenBy(static r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList();
+                    var title = groupRows[0].Route.Source?.ProviderName ?? providerId;
+                    var status = _routeSync?.GetStatus(providerId);
+                    AddSection("provider:" + providerId, title, groupRows, status, hasSearch);
+                }
+            }
+        }
+        finally
+        {
+            _suppressSync = previousSuppress;
+        }
+
+        OnPropertyChanged(nameof(HasMatchingRoutes));
+        OnPropertyChanged(nameof(ShowEmptyFilterNotice));
+        OnPropertyChanged(nameof(SelectedListItem));
+    }
+
+    private void AddSection(
+        string key,
+        string title,
+        List<RouteRowViewModel> rows,
+        RouteSourceStatus? status,
+        bool forceExpand)
+    {
+        if (rows.Count == 0)
+            return;
+
+        var isExpanded = forceExpand || !_collapsedSections.Contains(key);
+        var anyStale = rows.Any(static r => r.IsStale);
+        var (statusLabel, isSynced, isStale, isError, isBusy) = ResolveSectionStatus(status, anyStale);
+
+        ListItems.Add(new RouteSectionHeaderViewModel(
+            key,
+            title,
+            rows.Count,
+            isExpanded,
+            statusLabel,
+            isSynced,
+            isStale,
+            isError,
+            isBusy,
+            () => ToggleSection(key)));
+
+        if (isExpanded)
+        {
+            foreach (var row in rows)
+                ListItems.Add(row);
+        }
+    }
+
+    private static (string? Label, bool IsSynced, bool IsStale, bool IsError, bool IsBusy) ResolveSectionStatus(
+        RouteSourceStatus? status,
+        bool anyStale)
+    {
+        if (status is null)
+            return anyStale ? (Strings.Routes_ProviderStaleBadge, false, true, false, false) : (null, false, false, false, false);
+
+        return status.State switch
+        {
+            RouteSourceState.Synced when !anyStale => (Strings.Routes_ProviderSyncedBadge, true, false, false, false),
+            RouteSourceState.Error => (Strings.Routes_ProviderErrorBadge, false, false, true, false),
+            RouteSourceState.Connecting or RouteSourceState.Syncing => (Strings.Routes_ProviderSyncingBadge, false, false, false, true),
+            _ => (Strings.Routes_ProviderStaleBadge, false, true, false, false),
+        };
+    }
+
+    private bool MatchesFilter(RouteRowViewModel row)
+    {
+        if (_activeFilterKey == FilterOnMapKey)
+        {
+            if (!row.IsActive && !row.IsPinnedOnMap)
+                return false;
+        }
+        else if (_activeFilterKey == FilterMineKey)
+        {
+            if (!row.IsOwned)
+                return false;
+        }
+        else if (_activeFilterKey.StartsWith(FilterFleetPrefix, StringComparison.Ordinal))
+        {
+            var fleetId = _activeFilterKey[FilterFleetPrefix.Length..];
+            var hasFleetId = row.Route.Source?.FleetIds?.Contains(fleetId, StringComparer.Ordinal) == true;
+            var hasAssignedVessel = _voyages is not null
+                && _voyages.Fleets.Fleets.FirstOrDefault(f => string.Equals(f.Id, fleetId, StringComparison.Ordinal)) is { } fleet
+                && _voyages.VesselsOn(row.Route).Any(v => fleet.Vessels.Any(fv => fv.Key == v));
+            if (!hasFleetId && !hasAssignedVessel)
+                return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(_searchText))
+            return true;
+
+        var needle = _searchText.Trim();
+        var route = row.Route;
+        var src = route.Source;
+        return ContainsIgnoreCase(route.Name, needle)
+            || ContainsIgnoreCase(route.Info.Author, needle)
+            || ContainsIgnoreCase(route.Info.DeparturePortId, needle)
+            || ContainsIgnoreCase(route.Info.ArrivalPortId, needle)
+            || ContainsIgnoreCase(src?.ProviderName, needle)
+            || ContainsIgnoreCase(src?.Group, needle)
+            || ContainsIgnoreCase(src?.Category, needle)
+            || (src?.Tags?.Any(t => ContainsIgnoreCase(t, needle)) == true);
+    }
+
+    private static bool ContainsIgnoreCase(string? haystack, string needle)
+        => !string.IsNullOrEmpty(haystack) && haystack.Contains(needle, StringComparison.CurrentCultureIgnoreCase);
+
     private static string RouteMeta(Route route)
-        => string.Format(
+    {
+        if (route.Source is { Kind: RouteSourceKind.Provider } src)
+        {
+            var baseMeta = string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.Routes_RouteMetaFormat,
+                route.Waypoints.Count,
+                route.TotalDistanceNm());
+            return string.IsNullOrWhiteSpace(src.Group)
+                ? baseMeta
+                : $"{src.Group} · {baseMeta}";
+        }
+
+        return string.Format(
             CultureInfo.CurrentCulture,
             route.IsReadOnly ? Strings.Routes_RouteMetaReceivedFormat : Strings.Routes_RouteMetaFormat,
             route.Waypoints.Count,
             route.TotalDistanceNm());
+    }
 
     private static string PredominantGeometry(Route route)
     {
@@ -992,8 +1442,83 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     }
 }
 
+/// <summary>Base class for items in the routes list (section headers and route rows).</summary>
+internal abstract class RouteListItemViewModel : ViewModelBase
+{
+    /// <summary>Accessible name announced for the list item.</summary>
+    public abstract string AccessibleName { get; }
+}
+
+/// <summary>Collapsible section header in the grouped routes list (My routes, Received files, or a route provider).</summary>
+internal sealed class RouteSectionHeaderViewModel : RouteListItemViewModel
+{
+    public RouteSectionHeaderViewModel(
+        string key,
+        string title,
+        int count,
+        bool isExpanded,
+        string? statusText,
+        bool isSynced,
+        bool isStale,
+        bool isError,
+        bool isBusy,
+        Action toggle)
+    {
+        Key = key;
+        Title = title;
+        Count = count;
+        IsExpanded = isExpanded;
+        StatusText = statusText;
+        IsSynced = isSynced;
+        IsStale = isStale;
+        IsError = isError;
+        IsBusy = isBusy;
+        ToggleCommand = new RelayCommand(toggle);
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+    public int Count { get; }
+    public string CountText => Count.ToString(CultureInfo.CurrentCulture);
+    public bool IsExpanded { get; }
+    public string? StatusText { get; }
+    public bool HasStatus => !string.IsNullOrEmpty(StatusText);
+    public bool IsSynced { get; }
+    public bool IsStale { get; }
+    public bool IsError { get; }
+    public bool IsBusy { get; }
+    public ICommand ToggleCommand { get; }
+    public string AutomationId => "Routes.Section." + Key;
+    public override string AccessibleName => $"{Title} ({Count})";
+}
+
+/// <summary>One filter pill in the Routes panel filter bar.</summary>
+internal sealed class RouteFilterChipViewModel : ViewModelBase
+{
+    private bool _isSelected;
+
+    public RouteFilterChipViewModel(string key, string label, string automationId, bool isSelected, Action select)
+    {
+        Key = key;
+        Label = label;
+        AutomationId = automationId;
+        _isSelected = isSelected;
+        SelectCommand = new RelayCommand(select);
+    }
+
+    public string Key { get; }
+    public string Label { get; }
+    public string AutomationId { get; }
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+    public ICommand SelectCommand { get; }
+}
+
 /// <summary>A single route row in the routes list.</summary>
-internal sealed class RouteRowViewModel : ViewModelBase
+internal sealed class RouteRowViewModel : RouteListItemViewModel
 {
     public RouteRowViewModel(Route route, bool isActive, string meta)
     {
@@ -1003,11 +1528,29 @@ internal sealed class RouteRowViewModel : ViewModelBase
         Meta = meta;
     }
 
+    /// <inheritdoc />
+    public override string AccessibleName => Name ?? string.Empty;
+
     /// <summary>The underlying editable route.</summary>
     public Route Route { get; }
 
-    /// <summary>Whether the route is a received, read-only route: its menu offers Close instead of Rename, Reverse and Remove.</summary>
+    /// <summary>Whether the route is a received, read-only route (file or provider).</summary>
     public bool IsReceived => Route.IsReadOnly;
+
+    /// <summary>Whether the route is a file-backed received route (offers Close).</summary>
+    public bool IsFileReceived => Route.Source is { Kind: RouteSourceKind.File };
+
+    /// <summary>Whether the route is contributed by a <c>routes.provider.v1</c> source.</summary>
+    public bool IsProviderRoute => Route.Source is { Kind: RouteSourceKind.Provider };
+
+    /// <summary>Whether the provider marks this route as bidirectional (offers Copy reversed to edit).</summary>
+    public bool IsBidirectional => Route.Source is { Kind: RouteSourceKind.Provider, IsBidirectional: true };
+
+    /// <summary>Whether this provider route is currently showing cached offline data.</summary>
+    public bool IsStale => Route.Source is { Kind: RouteSourceKind.Provider, IsStale: true };
+
+    /// <summary>Optional provider group label.</summary>
+    public string? GroupLabel => Route.Source?.Group;
 
     /// <summary>Whether the route is owned (editable).</summary>
     public bool IsOwned => !Route.IsReadOnly;
@@ -1066,8 +1609,38 @@ internal sealed class RouteRowViewModel : ViewModelBase
     public bool IsActive
     {
         get => _isActive;
-        set => SetProperty(ref _isActive, value);
+        set
+        {
+            if (SetProperty(ref _isActive, value))
+            {
+                OnPropertyChanged(nameof(IsActiveUnpinned));
+                OnPropertyChanged(nameof(IsHiddenOnMap));
+                OnPropertyChanged(nameof(PinTooltip));
+            }
+        }
     }
+
+    /// <summary>Whether this route is pinned on the map so it stays visible when inactive.</summary>
+    public bool IsPinnedOnMap => Route.IsPinnedOnMap;
+
+    /// <summary>Whether this route is currently shown only because it is active.</summary>
+    public bool IsActiveUnpinned => IsActive && !IsPinnedOnMap;
+
+    /// <summary>Whether this route is neither active nor pinned on the map.</summary>
+    public bool IsHiddenOnMap => !IsActive && !IsPinnedOnMap;
+
+    /// <summary>Context menu header for pinning or unpinning this route.</summary>
+    public string PinMenuText => IsPinnedOnMap ? Strings.Menu_UnpinRoute : Strings.Menu_PinRoute;
+
+    /// <summary>Accessible name for this row's pin button.</summary>
+    public string PinAutomationName => IsPinnedOnMap ? Strings.Label_UnpinRoute : Strings.Label_PinRoute;
+
+    /// <summary>Tooltip for this row's pin button.</summary>
+    public string PinTooltip => IsPinnedOnMap
+        ? Strings.Tooltip_UnpinRoute
+        : IsActive
+            ? Strings.Tooltip_PinActiveRoute
+            : Strings.Tooltip_PinRoute;
 }
 
 /// <summary>

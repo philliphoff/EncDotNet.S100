@@ -164,42 +164,49 @@ internal sealed class RouteExchangeService
     /// <param name="received">A received route.</param>
     /// <returns>The preview.</returns>
     /// <exception cref="ArgumentException"><paramref name="received"/> isn't a received route.</exception>
-    public RouteCopyPreview PreviewCopy(Route received)
+    public RouteCopyPreview PreviewCopy(Route received, bool reverse = false)
     {
         ArgumentNullException.ThrowIfNull(received);
         if (received.Source is not { } source)
             throw new ArgumentException("Only a received route is copied to edit.", nameof(received));
         var description = Formats.Find(source.Format)?.DescribeCopy(received)
-            ?? new RouteCopyDescription([], []);
+            ?? new RouteCopyDescription([Strings.Copy_KeepsWaypoints.Format(received.Waypoints.Count), Strings.Copy_KeepsGeometry], []);
+        if (reverse)
+            description = new RouteCopyDescription([.. description.Keeps, Strings.Copy_ReversedNote], []);
         return new RouteCopyPreview(
             received,
-            CopyName(received),
+            CopyName(received, reverse),
             description,
             new RouteExchangeIdentity(string.Empty, 1, RouteExchangeIdentity.StatusPlanned, source.RouteId, source.Edition, Kept: false));
     }
 
     /// <summary>
     /// Makes an owned, editable copy of <paramref name="received"/> (F5,
-    /// decision 17): named "{name} (copy)", with a new route ID, a reference
-    /// to the source's route ID and edition, and the content the model can't
-    /// hold kept for re-export. The copy becomes the active route and opens in
-    /// Edit mode; one undo removes it.
+    /// decision 17): named "{name} (copy)" (or "{name} (reversed copy)" when
+    /// <paramref name="reverse"/> is <see langword="true"/>), with a new route ID,
+    /// a reference to the source's route ID and edition, and (when not reversed)
+    /// the content the model can't hold kept for re-export. The copy becomes the
+    /// active route and opens in Edit mode; one undo removes it.
     /// </summary>
     /// <param name="received">A received route.</param>
+    /// <param name="reverse">Whether to reverse the waypoint and leg order in the copy.</param>
     /// <returns>The copy.</returns>
     /// <exception cref="ArgumentException"><paramref name="received"/> isn't a received route.</exception>
-    public Route Copy(Route received)
+    public Route Copy(Route received, bool reverse = false)
     {
         ArgumentNullException.ThrowIfNull(received);
         if (received.Source is not { } source)
             throw new ArgumentException("Only a received route is copied to edit.", nameof(received));
 
-        var copy = new Route(null, CopyName(received));
+        var copy = new Route(null, CopyName(received, reverse));
         var snapshot = received.CaptureSnapshot();
         snapshot.Info.Name = copy.Name;
         copy.RestoreSnapshot(snapshot);
+        if (reverse)
+            copy.Reverse();
         copy.Origin = source;
-        copy.Preserved = received.Preserved;
+        if (!reverse)
+            copy.Preserved = received.Preserved;
 
         _routes.Routes.Add(copy);
         copy.History.RecordCreation(RouteEditLabels.CopyRoute, () =>
@@ -225,7 +232,11 @@ internal sealed class RouteExchangeService
         if (copy.Origin is not { RouteId: { Length: > 0 } routeId } origin)
             return null;
         return _routes.Routes.Routes
-            .Where(r => r.Source is { } s && s.RouteId == routeId && (s.Edition ?? 0) > (origin.Edition ?? 0))
+            .Where(r => r.Source is { } s
+                && s.Kind == origin.Kind
+                && (origin.Kind != RouteSourceKind.Provider || string.Equals(s.ProviderId, origin.ProviderId, StringComparison.Ordinal))
+                && s.RouteId == routeId
+                && (s.Edition ?? 0) > (origin.Edition ?? 0))
             .Select(r => r.Source!.Edition)
             .Max();
     }
@@ -289,8 +300,11 @@ internal sealed class RouteExchangeService
         return preview;
     }
 
-    private static string CopyName(Route route)
-        => string.Format(CultureInfo.CurrentCulture, Strings.Copy_NameFormat, route.Name ?? route.Source?.RouteId ?? string.Empty);
+    private static string CopyName(Route route, bool reverse = false)
+        => string.Format(
+            CultureInfo.CurrentCulture,
+            reverse ? Strings.Copy_ReversedNameFormat : Strings.Copy_NameFormat,
+            route.Name ?? route.Source?.RouteId ?? string.Empty);
 
     private static string SuggestedFileName(Route route, IRouteFormat format)
     {

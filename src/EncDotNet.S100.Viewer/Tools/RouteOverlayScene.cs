@@ -74,7 +74,7 @@ internal sealed record RouteOverlayScene(
     /// <param name="Label">The leg label, e.g. <c>2,5 NM · 320° · 12 min</c>.</param>
     internal sealed record SceneLeg(IReadOnlyList<GeoPosition> Path, string Label);
 
-    /// <summary>Snapshots <paramref name="routes"/> for drawing.</summary>
+    /// <summary>Snapshots visible routes from <paramref name="routes"/> for drawing.</summary>
     public static RouteOverlayScene Build(
         RouteCollection routes,
         int? selectedWaypointIndex,
@@ -85,12 +85,23 @@ internal sealed record RouteOverlayScene(
         Func<Route, bool>? draws = null,
         RouteTrafficOverlay? traffic = null,
         Route? highlighted = null,
-        VoyageOverlay? voyages = null)
+        VoyageOverlay? voyages = null,
+        Route? followed = null)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        // The selected fleet vessel's route (#2151) is drawn even where its dataset draws it.
+        // Draw the active route, pinned routes, own ship's followed route, and
+        // the selected fleet vessel's route (#2151). Highlighted draws even
+        // where its dataset draws it; followed draws when it isn't otherwise shown.
         var scene = routes.Routes
-            .Where(r => ReferenceEquals(r, highlighted) || (draws?.Invoke(r) ?? true))
+            .Where(r =>
+            {
+                if (ReferenceEquals(r, highlighted))
+                    return true;
+                var shown = ReferenceEquals(r, routes.ActiveRoute) || r.IsPinnedOnMap;
+                if (shown)
+                    return draws?.Invoke(r) ?? true;
+                return ReferenceEquals(r, followed);
+            })
             .Select(r => SceneRoute.From(r, ReferenceEquals(r, routes.ActiveRoute), ReferenceEquals(r, highlighted)))
             .ToArray();
         return new RouteOverlayScene(

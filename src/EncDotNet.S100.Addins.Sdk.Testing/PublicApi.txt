@@ -53,6 +53,7 @@ namespace EncDotNet.S100.Addins.Sdk.Testing
         public EncDotNet.S100.Addins.Sdk.Testing.FleetTestClient CreateFleetClient() { }
         public EncDotNet.S100.Addins.Protocol.V1.AddinHost.AddinHostClient CreateHostClient() { }
         public EncDotNet.S100.Addins.Sdk.Testing.PositionTestClient CreatePositionClient() { }
+        public EncDotNet.S100.Addins.Sdk.Testing.RouteTestClient CreateRouteClient() { }
         public EncDotNet.S100.Addins.Sdk.Testing.SonarTestClient CreateSonarClient() { }
         public System.Threading.Tasks.ValueTask DisposeAsync() { }
         public System.Threading.Tasks.Task<int?> WaitForExitAsync(System.TimeSpan timeout) { }
@@ -155,6 +156,18 @@ namespace EncDotNet.S100.Addins.Sdk.Testing
         public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Position.V1.GetCurrentPositionResponse> GetCurrentPositionAsync(EncDotNet.S100.Addins.Protocol.Position.V1.GetCurrentPositionRequest request, System.Threading.CancellationToken cancellationToken = default) { }
         public EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Position.V1.PositionClientCommand, EncDotNet.S100.Addins.Protocol.Position.V1.PositionServerEvent> Open() { }
         public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Position.V1.PositionClientCommand, EncDotNet.S100.Addins.Protocol.Position.V1.PositionServerEvent>> SubscribeAsync(EncDotNet.S100.Addins.Protocol.Position.V1.PositionSubscribeCommand subscribe, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public static class RouteProviderConformance
+    {
+        public static System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceReport> RunAsync(Grpc.Core.ChannelBase channel, EncDotNet.S100.Addins.Sdk.Testing.AddinConformanceOptions? options = null, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class RouteTestClient
+    {
+        public RouteTestClient(Grpc.Core.ChannelBase channel) { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Protocol.Routes.V1.RouteProviderCapabilities> GetCapabilitiesAsync(System.Threading.CancellationToken cancellationToken = default) { }
+        public EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Routes.V1.RouteClientCommand, EncDotNet.S100.Addins.Protocol.Routes.V1.RouteServerEvent> Open() { }
+        public System.Threading.Tasks.Task<EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Routes.V1.RouteClientCommand, EncDotNet.S100.Addins.Protocol.Routes.V1.RouteServerEvent>> SubscribeAsync(System.Collections.Generic.IReadOnlyDictionary<string, string>? config = null, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Threading.Tasks.Task RefreshAsync(EncDotNet.S100.Addins.Sdk.Testing.AddinTestDuplexStream<EncDotNet.S100.Addins.Protocol.Routes.V1.RouteClientCommand, EncDotNet.S100.Addins.Protocol.Routes.V1.RouteServerEvent> stream, string? reason = null, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public static class SonarProviderConformance
     {

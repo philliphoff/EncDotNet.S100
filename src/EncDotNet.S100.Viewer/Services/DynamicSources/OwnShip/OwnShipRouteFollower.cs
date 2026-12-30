@@ -91,6 +91,11 @@ internal sealed class OwnShipRouteFollower : IDisposable
     /// <summary>Whether there is an active route with a leg to follow.</summary>
     public bool CanFollowActiveRoute => _routes.Routes.ActiveRoute is { Legs.Count: > 0 };
 
+    /// <summary>The route own ship is currently following by Track, or <see langword="null"/>.</summary>
+    public Route? FollowedRoute => _state.SteerBy == OwnShipSteerBy.Track && _state.Track is { } status
+        ? _routes.Routes.FindById(status.RouteId)
+        : null;
+
     /// <summary>
     /// Puts back the Track saved with own ship's state on launch (own-ship UX
     /// design P2, #2032): own ship, held, steers by Track along

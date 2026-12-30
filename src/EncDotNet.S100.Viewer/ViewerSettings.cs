@@ -747,6 +747,12 @@ internal sealed partial class ViewerSettings
     public VoyageSettings? Voyages { get; set; }
 
     /// <summary>
+    /// External <c>routes.provider.v1</c> route sources (local add-ins and remote
+    /// HTTPS endpoints); <see langword="null"/> until a route source is configured.
+    /// </summary>
+    public RouteSourcesSettings? RouteSources { get; set; }
+
+    /// <summary>
     /// The shore watch's areas, sectors and My sectors (shore watch design
     /// note P1); <see langword="null"/> until the user watches an area.
     /// </summary>

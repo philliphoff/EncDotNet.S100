@@ -20298,4 +20298,285 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Disconnected for now</value>
     <comment>Safety: State of an AIS, position or sonar input that the user turned on: it's kept disconnected while something else, such as a recording, takes its place. Little space.</comment>
   </data>
+  <data name="Menu_PinRoute" xml:space="preserve">
+    <value>Pin on map</value>
+    <comment>Item in a route's context menu (verb): keep the route drawn on the chart when switching to another route.</comment>
+  </data>
+  <data name="Menu_UnpinRoute" xml:space="preserve">
+    <value>Unpin from map</value>
+    <comment>Item in a route's context menu (verb): stop keeping the route drawn on the chart when it isn't the active route.</comment>
+  </data>
+  <data name="Label_PinRoute" xml:space="preserve">
+    <value>Pin route on map</value>
+    <comment>Accessible name of the eye button on an unpinned route row or toolbar.</comment>
+  </data>
+  <data name="Label_UnpinRoute" xml:space="preserve">
+    <value>Unpin route from map</value>
+    <comment>Accessible name of the eye button on a pinned route row or toolbar.</comment>
+  </data>
+  <data name="Tooltip_PinRoute" xml:space="preserve">
+    <value>Pin route on map so it stays visible when switching routes</value>
+  </data>
+  <data name="Tooltip_PinActiveRoute" xml:space="preserve">
+    <value>Shown while active; click to pin on map</value>
+  </data>
+  <data name="Tooltip_UnpinRoute" xml:space="preserve">
+    <value>Pinned on map; click to unpin</value>
+  </data>
+  <data name="Addins_Capability_RouteProviderV1" xml:space="preserve">
+    <value>Route catalog</value>
+    <comment>Friendly name for the routes.provider.v1 add-in capability.</comment>
+  </data>
+  <data name="Routes_Sources" xml:space="preserve">
+    <value>Route sources…</value>
+  </data>
+  <data name="Tooltip_RouteSources" xml:space="preserve">
+    <value>Configure external route catalog add-ins and endpoints</value>
+  </data>
+  <data name="Routes_SearchPlaceholder" xml:space="preserve">
+    <value>Filter routes…</value>
+  </data>
+  <data name="Routes_Filter_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Routes_Filter_OnMap" xml:space="preserve">
+    <value>On map</value>
+  </data>
+  <data name="Routes_Filter_Mine" xml:space="preserve">
+    <value>My routes</value>
+  </data>
+  <data name="Routes_Filter_Empty" xml:space="preserve">
+    <value>No routes match this filter.</value>
+  </data>
+  <data name="Routes_Section_MyRoutes" xml:space="preserve">
+    <value>My routes</value>
+  </data>
+  <data name="Routes_Section_ReceivedFiles" xml:space="preserve">
+    <value>Received files</value>
+  </data>
+  <data name="Routes_ProviderBadgeFormat" xml:space="preserve">
+    <value>{0} · read-only</value>
+  </data>
+  <data name="Routes_StaleNoticeFormat" xml:space="preserve">
+    <value>Showing cached route from {0}.</value>
+  </data>
+  <data name="Routes_StaleNoticeNoTime" xml:space="preserve">
+    <value>Showing cached route (source offline).</value>
+  </data>
+  <data name="Routes_StaleRetry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Routes_ProviderSyncedBadge" xml:space="preserve">
+    <value>Synced</value>
+  </data>
+  <data name="Routes_ProviderStaleBadge" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Routes_ProviderSyncingBadge" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="Routes_ProviderErrorBadge" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Menu_CopyReversedToEdit" xml:space="preserve">
+    <value>Copy reversed to edit</value>
+  </data>
+  <data name="Copy_ReversedNameFormat" xml:space="preserve">
+    <value>{0} (reversed copy)</value>
+  </data>
+  <data name="Copy_ReversedNote" xml:space="preserve">
+    <value>Waypoints and legs will be reversed in the editable copy.</value>
+  </data>
+  <data name="Routes_BidirectionalHint" xml:space="preserve">
+    <value>Bidirectional</value>
+  </data>
+  <data name="Toast_ProviderCheckRouteEndedFormat" xml:space="preserve">
+    <value>Check passage ended because {0} was removed from its route source.</value>
+  </data>
+  <data name="RouteSources_Title" xml:space="preserve">
+    <value>Route sources</value>
+  </data>
+  <data name="RouteSources_Subtitle" xml:space="preserve">
+    <value>Sync curated routes from local add-ins or remote endpoints.</value>
+  </data>
+  <data name="RouteSources_Empty" xml:space="preserve">
+    <value>No route sources configured. Add a local add-in or connect to a remote endpoint.</value>
+  </data>
+  <data name="RouteSources_AddAddin" xml:space="preserve">
+    <value>Add add-in…</value>
+  </data>
+  <data name="RouteSources_AddRemote" xml:space="preserve">
+    <value>Add remote endpoint…</value>
+  </data>
+  <data name="RouteSources_FindAddins" xml:space="preserve">
+    <value>Find add-ins</value>
+  </data>
+  <data name="RouteSources_OpenFolder" xml:space="preserve">
+    <value>Open add-ins folder</value>
+  </data>
+  <data name="RouteSources_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="RouteSources_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="RouteSources_EditNameFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="RouteSources_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RouteSources_RemoveNameFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="RouteSources_Review" xml:space="preserve">
+    <value>Review…</value>
+  </data>
+  <data name="RouteSources_ReviewNameFormat" xml:space="preserve">
+    <value>Review {0}</value>
+  </data>
+  <data name="RouteSources_SyncNow" xml:space="preserve">
+    <value>Sync now</value>
+  </data>
+  <data name="RouteSources_SyncNowNameFormat" xml:space="preserve">
+    <value>Sync {0} now</value>
+  </data>
+  <data name="RouteSources_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="RouteSources_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="RouteSources_Test" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="RouteSources_Testing" xml:space="preserve">
+    <value>Testing connection…</value>
+  </data>
+  <data name="RouteSources_TestedFormat" xml:space="preserve">
+    <value>Connected to {0}.</value>
+  </data>
+  <data name="RouteSources_TestedSimulatedFormat" xml:space="preserve">
+    <value>Connected to {0} (simulated data).</value>
+  </data>
+  <data name="RouteSources_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="RouteSources_Editor_AddAddinTitle" xml:space="preserve">
+    <value>Add route add-in</value>
+  </data>
+  <data name="RouteSources_Editor_AddRemoteTitle" xml:space="preserve">
+    <value>Add remote route endpoint</value>
+  </data>
+  <data name="RouteSources_Editor_EditTitleFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="RouteSources_Label_Addin" xml:space="preserve">
+    <value>Add-in</value>
+  </data>
+  <data name="RouteSources_Label_Endpoint" xml:space="preserve">
+    <value>Endpoint URL</value>
+  </data>
+  <data name="RouteSources_Label_Name" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="RouteSources_Label_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="RouteSources_Placeholder_Endpoint" xml:space="preserve">
+    <value>https://routes.example.com:50051</value>
+  </data>
+  <data name="RouteSources_Placeholder_Name" xml:space="preserve">
+    <value>Optional display name</value>
+  </data>
+  <data name="RouteSources_NoAddinsAvailable" xml:space="preserve">
+    <value>No route provider add-ins were found in the add-ins folder.</value>
+  </data>
+  <data name="RouteSources_NoAddinsFoundFormat" xml:space="preserve">
+    <value>No route provider add-ins found in {0}.</value>
+  </data>
+  <data name="RouteSources_Error_AddinRequired" xml:space="preserve">
+    <value>Choose an add-in.</value>
+  </data>
+  <data name="RouteSources_Error_EndpointInvalid" xml:space="preserve">
+    <value>Enter an https:// endpoint URL (or http://localhost for local testing).</value>
+  </data>
+  <data name="RouteSources_Error_EndpointPlain" xml:space="preserve">
+    <value>Enter just the scheme, host, and optional port (no path or query string).</value>
+  </data>
+  <data name="RouteSources_Error_NoSecretStore" xml:space="preserve">
+    <value>Cannot save secret options because no credential store is available.</value>
+  </data>
+  <data name="RouteSources_Error_Timeout" xml:space="preserve">
+    <value>Timed out waiting for the endpoint to respond.</value>
+  </data>
+  <data name="RouteSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
+    <value>This endpoint does not offer {0}.</value>
+  </data>
+  <data name="RouteSources_State_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="RouteSources_State_Syncing" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="RouteSources_State_Synced" xml:space="preserve">
+    <value>Synced</value>
+  </data>
+  <data name="RouteSources_State_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="RouteSources_State_ErrorFormat" xml:space="preserve">
+    <value>Error · {0}</value>
+  </data>
+  <data name="RouteSources_State_Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="RouteSources_LastSyncedFormat" xml:space="preserve">
+    <value>Synced {0}</value>
+  </data>
+  <data name="RouteSources_CountRoutes_one" xml:space="preserve">
+    <value>{0} route</value>
+  </data>
+  <data name="RouteSources_CountRoutes_other" xml:space="preserve">
+    <value>{0} routes</value>
+  </data>
+  <data name="Tooltip_RouteSources_AddAddin" xml:space="preserve">
+    <value>Add a local route catalog add-in</value>
+  </data>
+  <data name="Tooltip_RouteSources_AddRemote" xml:space="preserve">
+    <value>Connect to a remote route catalog endpoint</value>
+  </data>
+  <data name="Tooltip_RouteSources_FindAddins" xml:space="preserve">
+    <value>Rescan the add-ins folder for route providers</value>
+  </data>
+  <data name="Tooltip_RouteSources_OpenFolder" xml:space="preserve">
+    <value>Open the local add-ins folder</value>
+  </data>
+  <data name="Tooltip_RouteSources_SyncNow" xml:space="preserve">
+    <value>Request an immediate route sync</value>
+  </data>
+  <data name="Tooltip_RouteSources_Edit" xml:space="preserve">
+    <value>Edit source settings and options</value>
+  </data>
+  <data name="Tooltip_RouteSources_Remove" xml:space="preserve">
+    <value>Remove this route source and its synced routes</value>
+  </data>
+  <data name="Tooltip_RouteSources_Review" xml:space="preserve">
+    <value>Review this add-in before allowing it to run</value>
+  </data>
+  <data name="Tooltip_RouteSources_Toggle" xml:space="preserve">
+    <value>Enable or disable syncing from this route source</value>
+  </data>
+  <data name="Tooltip_RouteSources_Test" xml:space="preserve">
+    <value>Connect to this endpoint to inspect its manifest and options</value>
+  </data>
+  <data name="Tooltip_RouteSources_Save" xml:space="preserve">
+    <value>Save source configuration</value>
+  </data>
+  <data name="Tooltip_RouteSources_Cancel" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Tooltip_RouteSources_Close" xml:space="preserve">
+    <value>Close Route sources</value>
+  </data>
 </root>

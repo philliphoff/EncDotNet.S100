@@ -11,7 +11,7 @@
     <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <PackageId>EncDotNet.S100.Addins.Templates</PackageId>
-    <Description>dotnet new templates for EncDotNet.S100 out-of-process add-ins: s100-addin, an add-in that serves the AIS, position or sonar capability with the add-in SDK.</Description>
+    <Description>dotnet new templates for EncDotNet.S100 out-of-process add-ins: s100-addin, an add-in that serves the AIS, position, sonar, alerts, fleet or routes capability with the add-in SDK.</Description>
     <PackageTags>S-100;addins;plugins;gRPC;SDK;dotnet-new;templates</PackageTags>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeSymbols>false</IncludeSymbols>

@@ -31,15 +31,18 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
 
         ImportRouteCommand = new AsyncRelayCommand(ImportRouteAsync);
         CopyToEditCommand = new RelayCommand<RouteRowViewModel>(
-            row => CopyToEdit(row?.Route ?? _routes.Routes.ActiveRoute),
+            row => CopyToEdit(row?.Route ?? _routes.Routes.ActiveRoute, reverse: false),
             row => (row?.Route ?? _routes.Routes.ActiveRoute) is { IsReadOnly: true });
+        CopyReversedToEditCommand = new RelayCommand<RouteRowViewModel>(
+            row => CopyToEdit(row?.Route ?? _routes.Routes.ActiveRoute, reverse: true),
+            row => (row?.Route ?? _routes.Routes.ActiveRoute) is { Source: { Kind: RouteSourceKind.Provider, IsBidirectional: true } });
         ExportRouteCommand = new RelayCommand<RouteRowViewModel>(
             row => Export(row?.Route ?? _routes.Routes.ActiveRoute),
             row => (row?.Route ?? _routes.Routes.ActiveRoute) is { Waypoints.Count: >= 2 });
         DropStaleSchedulesCommand = new RelayCommand(() => _routes.Routes.ActiveRoute?.DropStalePreservedSchedules());
         KeepStaleSchedulesCommand = new RelayCommand(() => _routes.Routes.ActiveRoute?.SetKeepStalePreservedSchedules(true));
         // Ctrl+E and the Edit tool on a received route offer Copy to edit (A8).
-        _routes.CopyToEditRequested += (_, _) => CopyToEdit(_routes.Routes.ActiveRoute);
+        _routes.CopyToEditRequested += (_, _) => CopyToEdit(_routes.Routes.ActiveRoute, reverse: false);
     }
 
     /// <summary>Import route…: picks a file and opens it as a received route (F2).</summary>
@@ -47,6 +50,9 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
 
     /// <summary>Copy to edit: the footer, the ⋯ menu, Ctrl+E and the waypoint menu (F5, A8).</summary>
     public ICommand CopyToEditCommand { get; }
+
+    /// <summary>Copy reversed to edit: available for bidirectional provider routes.</summary>
+    public ICommand CopyReversedToEditCommand { get; }
 
     /// <summary>Export…: the route ⋯ menu (F7).</summary>
     public ICommand ExportRouteCommand { get; }
@@ -94,6 +100,7 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasStaleSchedules));
         OnPropertyChanged(nameof(IsKeepingStaleSchedules));
         ((RelayCommand<RouteRowViewModel>)CopyToEditCommand).NotifyCanExecuteChanged();
+        ((RelayCommand<RouteRowViewModel>)CopyReversedToEditCommand).NotifyCanExecuteChanged();
         ((RelayCommand<RouteRowViewModel>)ExportRouteCommand).NotifyCanExecuteChanged();
     }
 
@@ -110,12 +117,12 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
         Imported?.Invoke(this, EventArgs.Empty);
     }
 
-    private void CopyToEdit(Route? route)
+    private void CopyToEdit(Route? route, bool reverse = false)
     {
         if (route is not { IsReadOnly: true })
             return;
-        var preview = _exchange.PreviewCopy(route);
-        _dialogs.Show(new RouteCopyDialogViewModel(preview, () => _exchange.Copy(route), d => _dialogs.Close(d)), 520);
+        var preview = _exchange.PreviewCopy(route, reverse);
+        _dialogs.Show(new RouteCopyDialogViewModel(preview, () => _exchange.Copy(route, reverse), d => _dialogs.Close(d)), 520);
     }
 
     private void Export(Route? route)

@@ -62,7 +62,18 @@ public sealed class RouteCollection
     /// <exception cref="ArgumentNullException"><paramref name="route"/> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">A route with the same
     /// <see cref="Route.Id"/> already exists.</exception>
-    public void Add(Route route)
+    public void Add(Route route) => Add(route, activate: true);
+
+    /// <summary>
+    /// Adds an existing route to the collection, optionally leaving the
+    /// current <see cref="ActiveRoute"/> unchanged.
+    /// </summary>
+    /// <param name="route">The route to add.</param>
+    /// <param name="activate">Whether to make <paramref name="route"/> the active route.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="route"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">A route with the same
+    /// <see cref="Route.Id"/> already exists.</exception>
+    public void Add(Route route, bool activate)
     {
         ArgumentNullException.ThrowIfNull(route);
         if (_routes.Any(r => r.Id == route.Id))
@@ -71,8 +82,148 @@ public sealed class RouteCollection
         _routes.Add(route);
         route.Changed += OnRouteChanged;
         route.History.Changed += OnHistoryChanged;
-        _activeRoute = route;
+        if (activate)
+            _activeRoute = route;
         OnChanged();
+    }
+
+    /// <summary>
+    /// Atomically synchronizes the routes belonging to <paramref name="providerId"/>:
+    /// updates matching routes in place, adds new routes without changing
+    /// <see cref="ActiveRoute"/>, removes routes dropped from the snapshot, and
+    /// raises <see cref="Changed"/> at most once if anything changed.
+    /// </summary>
+    internal ProviderRouteSyncResult SyncProviderRoutes(
+        string providerId,
+        IReadOnlyList<Route> incoming,
+        Action<Route>? beforeAdd = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        ArgumentNullException.ThrowIfNull(incoming);
+
+        var existingById = new Dictionary<string, Route>(StringComparer.Ordinal);
+        foreach (var route in _routes)
+        {
+            if (route.Source is { Kind: RouteSourceKind.Provider } s
+                && string.Equals(s.ProviderId, providerId, StringComparison.Ordinal))
+            {
+                existingById[route.Id] = route;
+            }
+        }
+
+        var incomingIds = new HashSet<string>(StringComparer.Ordinal);
+        var added = new List<Route>();
+        var updated = new List<Route>();
+        var removed = new List<Route>();
+        var changed = false;
+
+        foreach (var candidate in incoming)
+        {
+            if (candidate is null || !incomingIds.Add(candidate.Id))
+                continue;
+
+            if (existingById.TryGetValue(candidate.Id, out var existing))
+            {
+                if (existing.UpdateFromProvider(candidate, raiseChanged: false))
+                {
+                    updated.Add(existing);
+                    changed = true;
+                }
+            }
+            else if (!_routes.Any(r => string.Equals(r.Id, candidate.Id, StringComparison.Ordinal)))
+            {
+                beforeAdd?.Invoke(candidate);
+                _routes.Add(candidate);
+                candidate.Changed += OnRouteChanged;
+                candidate.History.Changed += OnHistoryChanged;
+                added.Add(candidate);
+                changed = true;
+            }
+        }
+
+        for (var i = _routes.Count - 1; i >= 0; i--)
+        {
+            var route = _routes[i];
+            if (route.Source is { Kind: RouteSourceKind.Provider } s
+                && string.Equals(s.ProviderId, providerId, StringComparison.Ordinal)
+                && !incomingIds.Contains(route.Id))
+            {
+                _routes.RemoveAt(i);
+                route.Changed -= OnRouteChanged;
+                route.History.Changed -= OnHistoryChanged;
+                removed.Add(route);
+                changed = true;
+
+                if (ReferenceEquals(_activeRoute, route))
+                {
+                    _activeRoute = _routes.Count == 0
+                        ? null
+                        : _routes[Math.Min(i, _routes.Count - 1)];
+                }
+            }
+        }
+
+        if (changed)
+            OnChanged();
+
+        return new ProviderRouteSyncResult(added, updated, removed);
+    }
+
+    /// <summary>
+    /// Removes all provider-contributed routes owned by <paramref name="providerId"/>
+    /// in a single batch, raising <see cref="Changed"/> once if any were removed.
+    /// </summary>
+    internal IReadOnlyList<Route> RemoveProviderRoutes(string providerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        var removed = new List<Route>();
+        for (var i = _routes.Count - 1; i >= 0; i--)
+        {
+            var route = _routes[i];
+            if (route.Source is { Kind: RouteSourceKind.Provider } s
+                && string.Equals(s.ProviderId, providerId, StringComparison.Ordinal))
+            {
+                _routes.RemoveAt(i);
+                route.Changed -= OnRouteChanged;
+                route.History.Changed -= OnHistoryChanged;
+                removed.Add(route);
+
+                if (ReferenceEquals(_activeRoute, route))
+                {
+                    _activeRoute = _routes.Count == 0
+                        ? null
+                        : _routes[Math.Min(i, _routes.Count - 1)];
+                }
+            }
+        }
+
+        if (removed.Count > 0)
+            OnChanged();
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Marks all routes owned by <paramref name="providerId"/> as stale in a single
+    /// batch, raising <see cref="Changed"/> once if any route transitioned to stale.
+    /// </summary>
+    internal bool MarkProviderRoutesStale(string providerId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        var changed = false;
+        foreach (var route in _routes)
+        {
+            if (route.Source is { Kind: RouteSourceKind.Provider } s
+                && string.Equals(s.ProviderId, providerId, StringComparison.Ordinal))
+            {
+                changed |= route.MarkProviderStale(raiseChanged: false);
+            }
+        }
+
+        if (changed)
+            OnChanged();
+
+        return changed;
     }
 
     /// <summary>
@@ -137,4 +288,17 @@ public sealed class RouteCollection
     private void OnHistoryChanged(object? sender, EventArgs e) => HistoryChanged?.Invoke(this, EventArgs.Empty);
 
     private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);
+}
+
+/// <summary>Summary of one atomic provider-route synchronization pass.</summary>
+/// <param name="Added">Routes newly added to the collection.</param>
+/// <param name="Updated">Existing routes updated in place.</param>
+/// <param name="Removed">Routes removed because the provider omitted them.</param>
+internal sealed record ProviderRouteSyncResult(
+    IReadOnlyList<Route> Added,
+    IReadOnlyList<Route> Updated,
+    IReadOnlyList<Route> Removed)
+{
+    /// <summary>Whether any route was added, updated, or removed.</summary>
+    public bool HasChanges => Added.Count > 0 || Updated.Count > 0 || Removed.Count > 0;
 }

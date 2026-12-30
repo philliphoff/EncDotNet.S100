@@ -20,6 +20,8 @@
     <AddinDescription>Raises an alarm in shallow water.</AddinDescription>
 <!--#elif (fleet) -->
     <AddinDescription>A synthetic managed fleet and voyage feed.</AddinDescription>
+<!--#elif (routes) -->
+    <AddinDescription>A synthetic curated route catalog.</AddinDescription>
 <!--#else -->
     <AddinDescription>A synthetic forward-looking sonar.</AddinDescription>
 <!--#endif -->
@@ -36,6 +38,8 @@
     <PackageReference Include="EncDotNet.S100.Addins.Sdk.Alerts" Version="S100_SDK_VERSION" />
 <!--#elif (fleet) -->
     <PackageReference Include="EncDotNet.S100.Addins.Sdk.Fleet" Version="S100_SDK_VERSION" />
+<!--#elif (routes) -->
+    <PackageReference Include="EncDotNet.S100.Addins.Sdk.Routes" Version="S100_SDK_VERSION" />
 <!--#else -->
     <PackageReference Include="EncDotNet.S100.Addins.Sdk.Sonar" Version="S100_SDK_VERSION" />
 <!--#endif -->

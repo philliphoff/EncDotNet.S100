@@ -1,0 +1,256 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.RouteSourcesDialogView"
+             x:DataType="vm:RouteSourcesDialogViewModel"
+             Width="520">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="20,14,20,16">
+        <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,24,12">
+            <TextBlock Text="{x:Static loc:Strings.RouteSources_Title}"
+                       FontSize="16" FontWeight="SemiBold"
+                       AutomationProperties.AutomationId="RouteSources.Title" />
+            <TextBlock Text="{x:Static loc:Strings.RouteSources_Subtitle}"
+                       FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" MaxHeight="480" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="Outline" Margin="0,0,6,6"
+                            Content="{x:Static loc:Strings.RouteSources_AddAddin}"
+                            Command="{Binding AddAddinCommand}"
+                            AutomationProperties.AutomationId="RouteSources.AddAddin"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_AddAddin}" />
+                    <Button Classes="Outline" Margin="0,0,6,6"
+                            Content="{x:Static loc:Strings.RouteSources_AddRemote}"
+                            Command="{Binding AddRemoteCommand}"
+                            AutomationProperties.AutomationId="RouteSources.AddRemote"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_AddRemote}" />
+                    <Button Classes="Outline" Margin="0,0,6,6"
+                            Content="{x:Static loc:Strings.RouteSources_FindAddins}"
+                            Command="{Binding FindAddinsCommand}"
+                            AutomationProperties.AutomationId="RouteSources.FindAddins"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_FindAddins}" />
+                    <Button Classes="Outline" Margin="0,0,6,6"
+                            Content="{x:Static loc:Strings.RouteSources_OpenFolder}"
+                            Command="{Binding OpenFolderCommand}"
+                            IsVisible="{Binding CanOpenFolder}"
+                            AutomationProperties.AutomationId="RouteSources.OpenFolder"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_OpenFolder}" />
+                </WrapPanel>
+
+                <TextBlock Text="{Binding Notice}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                           IsVisible="{Binding HasNotice}"
+                           AutomationProperties.LiveSetting="Polite"
+                           AutomationProperties.AutomationId="RouteSources.Notice" />
+
+                <!-- Inline add / edit source form -->
+                <Border Background="{DynamicResource SecondaryColor}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="6" Padding="12"
+                        IsVisible="{Binding IsEditing}"
+                        AutomationProperties.AutomationId="RouteSources.Editor">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding EditorTitle}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="RouteSources.Editor.Title" />
+
+                        <StackPanel Spacing="4" IsVisible="{Binding ShowsAddinPicker}">
+                            <TextBlock Text="{x:Static loc:Strings.RouteSources_Label_Addin}" FontSize="12" />
+                            <ComboBox ItemsSource="{Binding AvailableAddins}"
+                                      SelectedItem="{Binding SelectedAddin, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch"
+                                      AutomationProperties.AutomationId="RouteSources.Editor.AddinPicker"
+                                      AutomationProperties.Name="{x:Static loc:Strings.RouteSources_Label_Addin}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RouteAddinChoice">
+                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{x:Static loc:Strings.RouteSources_NoAddinsAvailable}"
+                                       FontSize="12" Opacity="0.72" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasNoAvailableAddins}"
+                                       AutomationProperties.AutomationId="RouteSources.Editor.NoAddins" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{x:Static loc:Strings.RouteSources_Label_Name}" FontSize="12" />
+                            <TextBox Text="{Binding EditorName, Mode=TwoWay}"
+                                     PlaceholderText="{x:Static loc:Strings.RouteSources_Placeholder_Name}"
+                                     AutomationProperties.AutomationId="RouteSources.Editor.Name"
+                                     AutomationProperties.Name="{x:Static loc:Strings.RouteSources_Label_Name}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="4" IsVisible="{Binding IsRemoteEndpoint}">
+                            <TextBlock Text="{x:Static loc:Strings.RouteSources_Label_Endpoint}" FontSize="12" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <TextBox Text="{Binding EditorEndpointUrl, Mode=TwoWay}"
+                                         FontFamily="{StaticResource MonoFontFamily}"
+                                         PlaceholderText="{x:Static loc:Strings.RouteSources_Placeholder_Endpoint}"
+                                         AutomationProperties.AutomationId="RouteSources.Editor.EndpointUrl"
+                                         AutomationProperties.Name="{x:Static loc:Strings.RouteSources_Label_Endpoint}" />
+                                <Button Grid.Column="1" Classes="Outline"
+                                        Content="{x:Static loc:Strings.RouteSources_Test}"
+                                        Command="{Binding TestEndpointCommand}"
+                                        AutomationProperties.AutomationId="RouteSources.Editor.Test"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Test}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding TestResult}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasTestResult}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   AutomationProperties.AutomationId="RouteSources.Editor.TestResult" />
+
+                        <ItemsControl ItemsSource="{Binding Options}" IsVisible="{Binding HasOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LiveFeedOptionViewModel">
+                                    <views:SourceOptionEditor />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <CheckBox Content="{x:Static loc:Strings.RouteSources_Label_Enabled}"
+                                  IsChecked="{Binding EditorEnabled, Mode=TwoWay}"
+                                  AutomationProperties.AutomationId="RouteSources.Editor.Enabled"
+                                  AutomationProperties.Name="{x:Static loc:Strings.RouteSources_Label_Enabled}" />
+
+                        <TextBlock Text="{Binding EditorError}"
+                                   Foreground="{DynamicResource ErrorColor}"
+                                   FontSize="12" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasEditorError}"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   AutomationProperties.AutomationId="RouteSources.Editor.Error" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button Classes="Primary"
+                                    Content="{x:Static loc:Strings.RouteSources_Save}"
+                                    Command="{Binding SaveCommand}"
+                                    AutomationProperties.AutomationId="RouteSources.Editor.Save"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Save}" />
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.RouteSources_Cancel}"
+                                    Command="{Binding CancelEditorCommand}"
+                                    AutomationProperties.AutomationId="RouteSources.Editor.Cancel"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Cancel}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty state -->
+                <TextBlock Text="{x:Static loc:Strings.RouteSources_Empty}"
+                           FontSize="12" Opacity="0.72" TextWrapping="Wrap"
+                           Margin="2,6"
+                           IsVisible="{Binding !HasSources}"
+                           AutomationProperties.AutomationId="RouteSources.Empty" />
+
+                <!-- Configured sources list -->
+                <ItemsControl ItemsSource="{Binding Sources}"
+                              IsVisible="{Binding HasSources}"
+                              AutomationProperties.AutomationId="RouteSources.List">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RouteSourceRowViewModel">
+                            <Border Background="{DynamicResource SecondaryColor}"
+                                    BorderBrush="{DynamicResource BorderColor}"
+                                    BorderThickness="1"
+                                    CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto" RowSpacing="4" ColumnSpacing="8">
+                                    <Panel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
+                                        <ic:FluentIcon Icon="PuzzlePiece" FontSize="16" IsVisible="{Binding IsLocalAddin}" Opacity="0.85" />
+                                        <ic:FluentIcon Icon="Server" FontSize="16" IsVisible="{Binding IsRemoteEndpoint}" Opacity="0.85" />
+                                    </Panel>
+                                    <TextBlock Grid.Row="0" Grid.Column="1"
+                                               Text="{Binding DisplayName}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               AutomationProperties.AutomationId="RouteSources.Row.Name" />
+                                    <ToggleSwitch Grid.Row="0" Grid.Column="2" Classes="setting"
+                                                  IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                  AutomationProperties.AutomationId="RouteSources.Row.Enabled"
+                                                  AutomationProperties.Name="{Binding DisplayName}"
+                                                  ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Toggle}" />
+
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="2">
+                                        <TextBlock Text="{Binding TargetText}"
+                                                   FontSize="11.5" Opacity="0.68"
+                                                   FontFamily="{StaticResource MonoFontFamily}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   AutomationProperties.AutomationId="RouteSources.Row.Target" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                     Fill="{DynamicResource SuccessColor}"
+                                                     IsVisible="{Binding IsSynced}" />
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                     Fill="{DynamicResource WarningColor}"
+                                                     IsVisible="{Binding IsBusy}" />
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                     Fill="{DynamicResource ErrorColor}"
+                                                     IsVisible="{Binding IsError}" />
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                                                     Stroke="{DynamicResource ForegroundColor}" StrokeThickness="1.2" Opacity="0.55"
+                                                     IsVisible="{Binding IsDisconnected}" />
+                                            <TextBlock Text="{Binding StatusText}"
+                                                       FontSize="12" TextWrapping="Wrap"
+                                                       AutomationProperties.AutomationId="RouteSources.Row.Status" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding LastSyncedText}"
+                                                   FontSize="11" Opacity="0.68"
+                                                   IsVisible="{Binding HasLastSynced}"
+                                                   AutomationProperties.AutomationId="RouteSources.Row.LastSynced" />
+                                        <TextBlock Text="{x:Static loc:Strings.RouteSources_Simulated}"
+                                                   FontSize="11" Opacity="0.68"
+                                                   IsVisible="{Binding IsSimulated}"
+                                                   AutomationProperties.AutomationId="RouteSources.Row.Simulated" />
+                                    </StackPanel>
+
+                                    <WrapPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4,0,0">
+                                        <Button Classes="Outline" Margin="0,0,6,0" Padding="8,3" FontSize="12"
+                                                Content="{x:Static loc:Strings.RouteSources_SyncNow}"
+                                                Command="{Binding SyncNowCommand}"
+                                                AutomationProperties.AutomationId="RouteSources.Row.SyncNow"
+                                                AutomationProperties.Name="{Binding SyncNowName}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_SyncNow}" />
+                                        <Button Classes="Primary" Margin="0,0,6,0" Padding="8,3" FontSize="12"
+                                                Content="{x:Static loc:Strings.RouteSources_Review}"
+                                                Command="{Binding ReviewCommand}"
+                                                IsVisible="{Binding CanReview}"
+                                                AutomationProperties.AutomationId="RouteSources.Row.Review"
+                                                AutomationProperties.Name="{Binding ReviewName}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Review}" />
+                                        <Button Classes="Outline" Margin="0,0,6,0" Padding="8,3" FontSize="12"
+                                                Content="{x:Static loc:Strings.RouteSources_Edit}"
+                                                Command="{Binding EditCommand}"
+                                                AutomationProperties.AutomationId="RouteSources.Row.Edit"
+                                                AutomationProperties.Name="{Binding EditName}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Edit}" />
+                                        <Button Classes="Outline" Margin="0,0,6,0" Padding="8,3" FontSize="12"
+                                                Content="{x:Static loc:Strings.RouteSources_Remove}"
+                                                Command="{Binding RemoveCommand}"
+                                                AutomationProperties.AutomationId="RouteSources.Row.Remove"
+                                                AutomationProperties.Name="{Binding RemoveName}"
+                                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Remove}" />
+                                    </WrapPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.RouteSources_Close}"
+                    Command="{Binding CloseCommand}"
+                    IsCancel="True"
+                    AutomationProperties.AutomationId="RouteSources.Close"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteSources_Close}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

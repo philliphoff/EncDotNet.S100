@@ -18,6 +18,9 @@ public sealed partial record Addin1Options
 #elif (fleet)
     [AddinOption("Fleet name", Description = "The display name of the managed fleet.")]
     public string FleetName { get; init; } = "Addin1 Fleet";
+#elif (routes)
+    [AddinOption("Group name", Description = "The folder or group label for the sample routes.")]
+    public string GroupName { get; init; } = "Standard Passages";
 #else
     [AddinOption("Latitude", Description = "Where the synthetic data is, in degrees.")]
     [Range(-90.0, 90.0)]

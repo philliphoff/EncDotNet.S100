@@ -169,7 +169,9 @@ public sealed class RouteOverlayLayoutTests
     public void The_scene_snapshots_the_selection_and_edit_mode()
     {
         var routes = new RouteCollection();
-        routes.CreateRoute("Other").AppendWaypoint(new GeoPosition(1, 1));
+        var other = routes.CreateRoute("Other");
+        other.AppendWaypoint(new GeoPosition(1, 1));
+        other.SetPinnedOnMap(true);
         var active = routes.CreateRoute("Active");
         active.AppendWaypoint(new GeoPosition(0, 0));
         active.AppendWaypoint(new GeoPosition(0, 1));

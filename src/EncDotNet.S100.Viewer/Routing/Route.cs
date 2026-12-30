@@ -31,6 +31,7 @@ public sealed partial class Route
 {
     private readonly List<RouteWaypoint> _waypoints = new();
     private readonly List<RouteLeg> _legs = new();
+    private bool _isPinnedOnMap;
 
     /// <summary>
     /// Creates an empty route.
@@ -72,6 +73,29 @@ public sealed partial class Route
             Info.Name = value;
             OnChanged();
         }
+    }
+
+    /// <summary>
+    /// Whether this route stays visible on the map when it is not the active
+    /// route. Defaults to <c>false</c>: the active route is always shown, and
+    /// pinning keeps additional routes visible alongside it.
+    /// </summary>
+    public bool IsPinnedOnMap => _isPinnedOnMap;
+
+    /// <summary>
+    /// Sets whether this route stays visible on the map when it is not active.
+    /// Pinning is view state, not an undoable route edit, and applies to both
+    /// owned and read-only routes.
+    /// </summary>
+    /// <param name="pinned"><c>true</c> to keep the route on the map; <c>false</c> to show it only while active.</param>
+    /// <returns><c>true</c> when the pinned state changed.</returns>
+    public bool SetPinnedOnMap(bool pinned)
+    {
+        if (_isPinnedOnMap == pinned)
+            return false;
+        _isPinnedOnMap = pinned;
+        OnChanged();
+        return true;
     }
 
     /// <summary>Waypoints in route order.</summary>

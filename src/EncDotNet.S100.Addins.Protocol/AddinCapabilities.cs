@@ -24,6 +24,9 @@ public static class AddinCapabilities
     /// <summary>Capability identifier for the bi-directional gRPC fleet provider service (<c>fleet_provider.v1</c>).</summary>
     public const string FleetProviderV1 = "fleet.provider.v1";
 
+    /// <summary>Capability identifier for the bi-directional gRPC route provider service (<c>route_provider.v1</c>).</summary>
+    public const string RouteProviderV1 = "routes.provider.v1";
+
     /// <summary>
     /// Standard environment variable passed to local child-process add-ins
     /// specifying the Unix Domain Socket path to bind their gRPC server to.

@@ -96,6 +96,26 @@ public sealed class SampleAddinConformanceTests
         report.ThrowIfFailed();
     }
 
+    [Fact]
+    public async Task The_routes_sample_conforms()
+    {
+        await using var host = await StartAsync("sample.routes.catalog", "EncDotNet.S100.Addins.Routes.Sample", [AddinCapabilities.RouteProviderV1]);
+        var channel = Channel(host);
+
+        (await AddinLifecycleConformance.RunAsync(channel, cancellationToken: TestContext.Current.CancellationToken)).ThrowIfFailed();
+        (await RouteProviderConformance.RunAsync(channel, Quick, TestContext.Current.CancellationToken)).ThrowIfFailed();
+    }
+
+    [Fact]
+    public async Task The_routes_sample_conforms_when_upstream_is_offline()
+    {
+        await using var host = await StartAsync("sample.routes.catalog", "EncDotNet.S100.Addins.Routes.Sample", [AddinCapabilities.RouteProviderV1], "--fail");
+
+        var report = await RouteProviderConformance.RunAsync(Channel(host), Quick, TestContext.Current.CancellationToken);
+
+        report.ThrowIfFailed();
+    }
+
     private static async Task<OutOfProcAddinHost> StartAsync(string id, string sample, IReadOnlyList<string> capabilities, params string[] arguments)
     {
         var host = new OutOfProcAddinHost(new AddinManifestFile

@@ -1,0 +1,134 @@
+namespace EncDotNet.S100.Addins.Sdk.Routes
+{
+    public sealed class ContributedRoute
+    {
+        public const int MaxIdLength = 128;
+        public const int MaxNameLength = 200;
+        public ContributedRoute() { }
+        public string? ArrivalPortId { get; init; }
+        public string? Author { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Routes.RouteCategory Category { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Routes.RoutePassageDefaults? Defaults { get; init; }
+        public string? DeparturePortId { get; init; }
+        public string? Description { get; init; }
+        public int? Edition { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
+        public string? Group { get; init; }
+        public bool IsBidirectional { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Routes.RouteLeg> Legs { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> Metadata { get; init; }
+        public required string Name { get; init; }
+        public required string RouteId { get; init; }
+        public string? RtzXml { get; init; }
+        public System.ReadOnlyMemory<byte> S421Payload { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> Tags { get; init; }
+        public System.DateTimeOffset? UpdatedAt { get; init; }
+        public System.DateTimeOffset? ValidityEnd { get; init; }
+        public System.DateTimeOffset? ValidityStart { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Routes.RouteWaypoint> Waypoints { get; init; }
+    }
+    public interface IRouteSession<out TOptions>
+        where out TOptions :  class
+    {
+        TOptions Options { get; }
+        EncDotNet.S100.Addins.Protocol.Routes.V1.RouteSubscribeRequest Raw { get; }
+        event System.EventHandler<EncDotNet.S100.Addins.Sdk.Routes.RouteRefreshRequestedEventArgs>? RefreshRequested;
+        System.Threading.Tasks.ValueTask PublishSnapshotAsync(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Routes.ContributedRoute> routes, System.DateTimeOffset? syncedAt = default, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.ValueTask PublishUpdateAsync(EncDotNet.S100.Addins.Sdk.Routes.RouteDelta update, System.DateTimeOffset? syncedAt = default, System.Threading.CancellationToken cancellationToken = default);
+        void SetStatus(EncDotNet.S100.Addins.Sdk.Routes.RouteProviderState state, string? message = null, System.DateTimeOffset? lastSyncedAt = default);
+        System.Threading.Tasks.Task<string?> WaitForRefreshAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
+    public static class RouteAddinBuilderExtensions
+    {
+        public static EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder AddRouteProvider<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]  TProvider>(this EncDotNet.S100.Addins.Sdk.AddinApplicationBuilder builder)
+            where TProvider : EncDotNet.S100.Addins.Sdk.Routes.RouteProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider { }
+    }
+    public enum RouteCategory
+    {
+        Unspecified = 0,
+        Standard = 1,
+        Contingency = 2,
+        Corridor = 3,
+        Recommended = 4,
+    }
+    public sealed class RouteDelta
+    {
+        public RouteDelta() { }
+        public System.Collections.Generic.IReadOnlyList<string> RemovedRouteIds { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Addins.Sdk.Routes.ContributedRoute> UpsertedRoutes { get; init; }
+    }
+    public sealed class RouteLeg
+    {
+        public RouteLeg() { }
+        public double? DraftMetres { get; init; }
+        public double? DynamicUkcMetres { get; init; }
+        public EncDotNet.S100.Addins.Sdk.Routes.RouteLegGeometry Geometry { get; init; }
+        public string? Note { get; init; }
+        public double? PlannedSpeedKnots { get; init; }
+        public double? PortChannelLimitMetres { get; init; }
+        public double? PortCrossTrackMetres { get; init; }
+        public double? SafetyContourMetres { get; init; }
+        public double? SafetyDepthMetres { get; init; }
+        public double? SafetyMarginMetres { get; init; }
+        public double? SogMaxKnots { get; init; }
+        public double? SogMinKnots { get; init; }
+        public double? StarboardChannelLimitMetres { get; init; }
+        public double? StarboardCrossTrackMetres { get; init; }
+        public double? StaticUkcMetres { get; init; }
+    }
+    public enum RouteLegGeometry
+    {
+        Unspecified = 0,
+        Loxodrome = 1,
+        Geodesic = 2,
+    }
+    public sealed class RoutePassageDefaults
+    {
+        public RoutePassageDefaults() { }
+        public double? AirDraftMetres { get; init; }
+        public double? DraftMetres { get; init; }
+        public double? PlannedSpeedKnots { get; init; }
+        public double? PortCrossTrackMetres { get; init; }
+        public double? RequiredAirGapMetres { get; init; }
+        public double? RequiredUkcMetres { get; init; }
+        public double? SquatMetres { get; init; }
+        public double? StarboardCrossTrackMetres { get; init; }
+    }
+    public abstract class RouteProvider
+    {
+        public virtual bool IsSimulated { get; }
+        public abstract string ProviderName { get; }
+        public virtual System.TimeSpan? RecommendedSyncInterval { get; }
+        public virtual EncDotNet.S100.Addins.Sdk.Streaming.AddinStreamOptions StreamOptions { get; }
+        public virtual bool SupportsRefreshCommand { get; }
+    }
+    public enum RouteProviderState
+    {
+        Connecting = 0,
+        Syncing = 1,
+        Synced = 2,
+        Error = 3,
+    }
+    public abstract class RouteProvider<TOptions> : EncDotNet.S100.Addins.Sdk.Routes.RouteProvider, EncDotNet.S100.Addins.Sdk.IAddinProvider
+        where TOptions :  class, EncDotNet.S100.Addins.Sdk.IAddinOptions<TOptions>
+    {
+        protected RouteProvider() { }
+        protected virtual void OnRefreshRequested(EncDotNet.S100.Addins.Sdk.Routes.IRouteSession<TOptions> session, string? reason) { }
+        protected abstract System.Threading.Tasks.Task RunAsync(EncDotNet.S100.Addins.Sdk.Routes.IRouteSession<TOptions> session, System.Threading.CancellationToken cancellationToken);
+    }
+    public sealed class RouteRefreshRequestedEventArgs : System.EventArgs
+    {
+        public RouteRefreshRequestedEventArgs(string? reason) { }
+        public string? Reason { get; }
+    }
+    public sealed class RouteWaypoint : System.IEquatable<EncDotNet.S100.Addins.Sdk.Routes.RouteWaypoint>
+    {
+        public RouteWaypoint(double Latitude, double Longitude) { }
+        public bool? Fixed { get; init; }
+        public double Latitude { get; init; }
+        public double Longitude { get; init; }
+        public string? Name { get; init; }
+        public int? Number { get; init; }
+        public double? TurnRadiusNm { get; init; }
+    }
+}

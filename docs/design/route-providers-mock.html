@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route providers and route map visibility mocks</title>
+<style>
+:root{
+  --bg:#ffffff;
+  --fg:#09090b;
+  --muted:#71717a;
+  --subtle:#f4f4f5;
+  --border:#e4e4e7;
+  --border-strong:#d4d4d8;
+  --accent:#007ACC;
+  --accent-tint:rgba(0,122,204,.10);
+  --accent-hover:rgba(0,122,204,.06);
+  --success:#16a34a;
+  --warning:#d97706;
+  --warning-bg:rgba(217,119,6,.08);
+  --warning-edge:rgba(217,119,6,.35);
+  --destructive:#dc2626;
+  --page:#f4f4f5;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--page);
+  color:var(--fg);
+  font:13px/1.4 -apple-system,"Segoe UI",Inter,system-ui,sans-serif;
+  padding:24px 28px 48px;
+}
+h1{font-size:18px;font-weight:650;margin:0 0 4px}
+.lede{color:var(--muted);margin:0 0 28px;max-width:920px}
+.lede code{font-family:var(--mono);font-size:12px;background:#e8e8ec;padding:1px 5px;border-radius:4px;color:var(--fg)}
+.frame{margin:0 0 44px;width:fit-content;max-width:100%}
+.frame>h2{
+  font-size:12px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.6px;margin:0 0 6px;
+}
+.frame>p.cap{margin:0 0 14px;color:var(--muted);max-width:920px}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:8px}
+.sub{font-weight:600;font-size:12px;color:var(--muted);margin:0 0 6px}
+.card{
+  background:var(--bg);
+  border:1px solid var(--border-strong);
+  border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.07);
+  overflow:hidden;
+}
+.new{
+  font-size:9.5px;font-weight:700;color:var(--accent);
+  background:rgba(0,122,204,.12);padding:1px 5px;border-radius:3px;
+  margin-left:6px;vertical-align:1px;letter-spacing:.3px;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10.5px;font-weight:500;
+  border:1px solid var(--border);border-radius:999px;
+  padding:1px 7px;color:var(--muted);background:var(--bg);
+  white-space:nowrap;
+}
+.pill.accent{border-color:rgba(0,122,204,.35);background:rgba(0,122,204,.08);color:var(--accent);font-weight:600}
+.pill.warn{border-color:var(--warning-edge);background:var(--warning-bg);color:#b45309;font-weight:600}
+.pill.solid{background:var(--fg);border-color:var(--fg);color:#fff}
+.pill.tag{border-radius:4px;font-size:10px;padding:1px 6px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none}
+.dot.ok{background:var(--success)}
+.dot.warn{background:var(--warning)}
+.dot.err{background:var(--destructive)}
+.dot.off{border:1.4px solid var(--muted);background:transparent}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+svg text{font-family:-apple-system,"Segoe UI",Inter,system-ui,sans-serif}
+
+/* Side panel chrome */
+.panel{width:356px;display:flex;flex-direction:column}
+.panel-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 10px 9px 12px;border-bottom:1px solid var(--border);
+}
+.panel-title{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
+.icon-row{display:flex;align-items:center;gap:2px}
+.icon-btn{
+  width:26px;height:26px;border-radius:5px;border:none;background:transparent;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:var(--fg);position:relative;cursor:default;
+}
+.icon-btn.highlight{background:rgba(0,122,204,.10);color:var(--accent)}
+.icon-btn .badge-dot{
+  position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;
+  background:var(--warning);border:1.5px solid var(--bg);
+}
+
+/* Search + filter bar */
+.search-bar{padding:8px 10px 6px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.search-input{
+  display:flex;align-items:center;gap:6px;
+  border:1px solid var(--border);border-radius:6px;padding:4px 8px;
+  font-size:12px;color:var(--muted);background:var(--bg);
+}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{
+  font-size:11px;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--border);color:var(--fg);background:transparent;
+}
+.chip.sel{background:var(--fg);color:#fff;border-color:var(--fg)}
+
+/* Grouped route list */
+.route-list{padding:6px 8px 8px;display:flex;flex-direction:column;gap:2px}
+.sec-hdr{
+  display:flex;align-items:center;gap:6px;padding:5px 4px 3px;
+  font-size:10.5px;font-weight:700;letter-spacing:.45px;text-transform:uppercase;color:var(--muted);
+}
+.sec-hdr .sec-right{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-weight:500;text-transform:none;letter-spacing:0;font-size:10.5px}
+.sub-hdr{
+  display:flex;align-items:center;gap:5px;padding:3px 4px 2px 14px;
+  font-size:11px;font-weight:600;color:var(--muted);
+}
+.r-row{
+  display:grid;grid-template-columns:3px 18px 1fr auto auto;align-items:center;
+  gap:6px;padding:5px 6px 5px 0;border-radius:5px;position:relative;
+}
+.r-row.indent{padding-left:10px}
+.r-row.active{background:var(--accent-tint)}
+.r-row.hover{background:var(--accent-hover)}
+.r-bar{width:3px;height:26px;border-radius:2px;background:transparent}
+.r-row.active .r-bar{background:var(--accent)}
+.r-name{font-size:12.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-row.active .r-name{color:var(--accent)}
+.r-meta{font-size:11px;color:var(--muted);line-height:1.25;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.r-vessel{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-top:1px}
+.eye{
+  width:22px;height:22px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:12px;
+}
+.eye.pinned{color:var(--accent);background:rgba(0,122,204,.10)}
+.eye.active-only{color:var(--accent);opacity:.65}
+.eye.dim{opacity:.28}
+.splitter{height:1px;background:var(--border);width:100%}
+
+/* Active route detail */
+.detail-hdr{padding:9px 12px 8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.detail-title-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.detail-title{font-size:13.5px;font-weight:650}
+.detail-meta{font-size:11px;color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:4px;margin-top:2px}
+.sep-v{width:1px;height:14px;background:var(--border);margin:0 3px}
+.timeline{padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.wp{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:3px 0}
+.wp-circ{
+  width:20px;height:20px;border-radius:10px;border:1.5px solid var(--border-strong);
+  font-size:10.5px;font-weight:600;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);margin:0 auto;
+}
+.wp-name{font-size:12px;font-weight:600}
+.wp-coord{font-size:10.5px;font-family:var(--mono);color:var(--muted)}
+.leg-row{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:1px 0}
+.leg-spine{width:2px;height:20px;background:var(--border-strong);margin:0 auto}
+.leg-meta{font-size:11px;color:var(--muted)}
+.geo-chip{font-size:10px;border:1px solid var(--border);border-radius:8px;padding:1px 6px;color:var(--muted)}
+
+.footer{
+  padding:8px 12px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fafafa;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:500;padding:5px 10px;border-radius:6px;
+  border:1px solid var(--border-strong);background:var(--bg);color:var(--fg);
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{font-size:11.5px;padding:3px 8px}
+.btn.toggle-on{background:rgba(0,122,204,.12);border-color:rgba(0,122,204,.4);color:var(--accent);font-weight:600}
+
+/* Context menu card */
+.menu{width:236px;padding:5px;font-size:12.5px}
+.menu-item{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-radius:5px}
+.menu-item.hl{background:var(--accent-tint);color:var(--accent);font-weight:500}
+.menu-sep{height:1px;background:var(--border);margin:4px 4px}
+.menu-note{font-size:11px;color:var(--muted);padding:5px 9px 3px}
+
+/* Dialog */
+.dialog{width:520px;padding:16px 20px 16px}
+.dlg-title{font-size:16px;font-weight:650;margin:0 0 3px}
+.dlg-sub{font-size:12px;color:var(--muted);margin:0 0 12px}
+.btn-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.src-card{
+  background:#fafafa;border:1px solid var(--border);border-radius:7px;
+  padding:10px 12px;margin-bottom:8px;
+}
+.src-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.src-name{font-weight:600;font-size:13px;flex:1}
+.switch{
+  width:32px;height:18px;border-radius:9px;background:var(--accent);position:relative;flex:none;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#fff;
+}
+.switch.off{background:#d4d4d8}
+.switch.off::after{right:auto;left:2px}
+.src-body{padding-left:24px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.src-target{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.src-status{display:flex;align-items:center;gap:6px}
+.src-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.form-card{
+  background:#fafafa;border:1px solid var(--border-strong);border-radius:7px;
+  padding:12px;display:flex;flex-direction:column;gap:8px;
+}
+.field-lbl{font-size:11.5px;font-weight:500;margin-bottom:2px}
+.input-box{
+  border:1px solid var(--border-strong);border-radius:5px;padding:5px 8px;
+  background:var(--bg);font-size:12px;display:flex;align-items:center;justify-content:space-between;
+}
+
+/* Passage check card */
+.check-card{margin:8px 12px 6px;border:1px solid var(--warning-edge);background:var(--warning-bg);border-radius:7px;padding:8px 10px}
+.check-title{font-size:12.5px;font-weight:650;color:#b45309;display:flex;align-items:center;justify-content:space-between}
+.check-sub{font-size:11.5px;color:#92400e;margin-top:2px}
+.passage-grid{
+  margin:0 12px 8px;border:1px solid var(--border);border-radius:7px;padding:8px 10px;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11.5px;
+}
+.pf-k{color:var(--muted);font-size:10.5px}
+.pf-v{font-weight:600;display:flex;align-items:center;gap:5px}
+.ov-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block}
+.finding-row{
+  display:grid;grid-template-columns:3px 1fr auto;gap:8px;align-items:center;
+  padding:6px 12px 6px 0;margin:0 12px 4px;border-radius:4px;
+}
+.finding-bar{width:3px;height:28px;border-radius:2px;background:var(--warning)}
+.finding-bar.ok{background:var(--success)}
+.notice-banner{
+  margin:6px 12px 0;padding:7px 9px;border-radius:6px;
+  background:var(--warning-bg);border:1px solid var(--warning-edge);
+  font-size:11.5px;color:#92400e;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.link-txt{color:var(--accent);font-weight:600;font-size:11.5px;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<h1>Route providers (<code>routes.provider.v1</code>) and route map visibility</h1>
+<p class="lede">
+  Mocks for <code>docs/design/route-providers.md</code>. Examples use Puget Sound fleet routes
+  (<code>Puget Sound Express</code>, <code>MV OLYMPIC SOUND</code>, <code>MV CASCADE TRADER</code>)
+  matching <code>SampleFleetProvider</code>.
+</p>
+
+<!-- ===================================================================== -->
+<!-- 1 · Map visibility: Active + Pinned vs. old draw-all                  -->
+<!-- ===================================================================== -->
+<section class="frame" id="f1">
+  <h2>1 · Map visibility: Active + Pinned replaces "draw every route"</h2>
+  <p class="cap">
+    Instead of rendering every route in the Routes panel on the chart simultaneously, the map draws the
+    <b>active route</b> (accent), any <b>pinned</b> routes (muted reference line), and the selected fleet
+    vessel's assigned route (highlighted). Switching away from an unpinned route hides it automatically.
+  </p>
+  <div class="row">
+    <!-- Before -->
+    <div class="col">
+      <p class="sub">Today: all 7 routes in the panel drawn at once</p>
+      <svg width="390" height="250" class="card" viewBox="0 0 390 250">
+        <!-- Water -->
+        <rect width="390" height="250" fill="#d8edf6"/>
+        <!-- Landmasses (Bainbridge / Kitsap left, Seattle right, Vashon bottom) -->
+        <path d="M0 0 H120 L138 42 L116 86 L132 135 L108 175 L88 210 L110 250 H0 Z" fill="#e8ddb5" stroke="#c7b988"/>
+        <path d="M275 0 H390 V250 H290 L268 205 L286 155 L264 115 L292 78 L272 34 Z" fill="#e8ddb5" stroke="#c7b988"/>
+        <path d="M148 188 L196 180 L212 224 L176 244 L138 230 Z" fill="#e8ddb5" stroke="#c7b988"/>
+        <!-- 6 overlapping muted routes -->
+        <g fill="none" stroke="#64748b" stroke-width="2" stroke-opacity=".75">
+          <polyline points="274,98 220,96 176,84 126,76"/>
+          <polyline points="274,102 226,118 172,146 116,158"/>
+          <polyline points="274,94 236,68 186,44 134,32"/>
+          <polyline points="278,108 238,142 226,198 236,242"/>
+          <polyline points="274,104 224,132 162,172 118,224"/>
+          <polyline points="282,48 242,88 212,136 226,184 252,242"/>
+        </g>
+        <!-- Active route buried in overlap -->
+        <polyline points="274,98 224,90 176,72 128,68" fill="none" stroke="#ffffff" stroke-width="5"/>
+        <polyline points="274,98 224,90 176,72 128,68" fill="none" stroke="#007ACC" stroke-width="2.6"/>
+        <g fill="#ffffff" stroke="#007ACC" stroke-width="1.8">
+          <circle cx="274" cy="98" r="3.5"/><circle cx="224" cy="90" r="3.5"/>
+          <circle cx="176" cy="72" r="3.5"/><circle cx="128" cy="68" r="3.5"/>
+        </g>
+        <!-- Crowded waypoint dots from all other routes -->
+        <g fill="#64748b" opacity=".8">
+          <circle cx="220" cy="96" r="2.5"/><circle cx="176" cy="84" r="2.5"/><circle cx="126" cy="76" r="2.5"/>
+          <circle cx="226" cy="118" r="2.5"/><circle cx="172" cy="146" r="2.5"/><circle cx="116" cy="158" r="2.5"/>
+          <circle cx="236" cy="68" r="2.5"/><circle cx="186" cy="44" r="2.5"/><circle cx="238" cy="142" r="2.5"/>
+          <circle cx="226" cy="198" r="2.5"/><circle cx="224" cy="132" r="2.5"/><circle cx="162" cy="172" r="2.5"/>
+          <circle cx="242" cy="88" r="2.5"/><circle cx="212" cy="136" r="2.5"/>
+        </g>
+        <text x="16" y="106" font-size="10.5" fill="#7c6f46" font-weight="600">Bainbridge</text>
+        <text x="306" y="104" font-size="10.5" fill="#7c6f46" font-weight="600">Seattle</text>
+        <rect x="12" y="218" width="188" height="22" rx="5" fill="#ffffff" fill-opacity=".92" stroke="#d4d4d8"/>
+        <text x="20" y="232" font-size="10.5" fill="#52525b">7 routes rendered · hard to read chart</text>
+      </svg>
+    </div>
+
+    <!-- After -->
+    <div class="col">
+      <p class="sub">Proposed: Active + 1 Pinned corridor + Selected vessel's route<span class="new">P1</span></p>
+      <svg width="390" height="250" class="card" viewBox="0 0 390 250">
+        <rect width="390" height="250" fill="#d8edf6"/>
+        <path d="M0 0 H120 L138 42 L116 86 L132 135 L108 175 L88 210 L110 250 H0 Z" fill="#e8ddb5" stroke="#c7b988"/>
+        <path d="M275 0 H390 V250 H290 L268 205 L286 155 L264 115 L292 78 L272 34 Z" fill="#e8ddb5" stroke="#c7b988"/>
+        <path d="M148 188 L196 180 L212 224 L176 244 L138 230 Z" fill="#e8ddb5" stroke="#c7b988"/>
+
+        <!-- 1 Pinned corridor (muted reference) -->
+        <polyline points="274,104 224,132 162,172 118,224" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5,3" stroke-opacity=".85"/>
+        <g fill="#ffffff" stroke="#64748b" stroke-width="1.5">
+          <circle cx="224" cy="132" r="2.8"/><circle cx="162" cy="172" r="2.8"/><circle cx="118" cy="224" r="2.8"/>
+        </g>
+        <rect x="130" y="148" width="114" height="17" rx="4" fill="#ffffff" fill-opacity=".9" stroke="#d4d4d8"/>
+        <text x="136" y="160" font-size="9.5" fill="#475569">Pinned: Colvos Pass</text>
+
+        <!-- Active route (crisp accent blue) -->
+        <polyline points="274,98 224,90 176,72 128,68" fill="none" stroke="#ffffff" stroke-width="5.5"/>
+        <polyline points="274,98 224,90 176,72 128,68" fill="none" stroke="#007ACC" stroke-width="2.8"/>
+        <g fill="#ffffff" stroke="#007ACC" stroke-width="2">
+          <circle cx="274" cy="98" r="4"/><circle cx="224" cy="90" r="4"/>
+          <circle cx="176" cy="72" r="4"/><circle cx="128" cy="68" r="4"/>
+        </g>
+        <rect x="150" y="45" width="136" height="18" rx="4" fill="#ffffff" fill-opacity=".95" stroke="#007ACC" stroke-opacity=".5"/>
+        <text x="157" y="57" font-size="10" fill="#007ACC" font-weight="600">Active: Seattle – Bainbridge</text>
+
+        <!-- Fleet vessel underway on active route -->
+        <polygon points="196,80 208,76 205,86" fill="#007ACC" stroke="#ffffff" stroke-width="1.2"/>
+        <text x="192" y="102" font-size="9.5" fill="#0f172a" font-weight="600">MV OLYMPIC SOUND</text>
+
+        <text x="16" y="106" font-size="10.5" fill="#7c6f46" font-weight="600">Bainbridge</text>
+        <text x="306" y="104" font-size="10.5" fill="#7c6f46" font-weight="600">Seattle</text>
+
+        <rect x="12" y="218" width="212" height="22" rx="5" fill="#ffffff" fill-opacity=".94" stroke="#d4d4d8"/>
+        <text x="20" y="232" font-size="10.5" fill="#16a34a" font-weight="600">2 shown · 5 other routes hidden</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 2 · Routes panel: Grouped list, search, eye toggles, provider detail  -->
+<!-- ===================================================================== -->
+<section class="frame" id="f2">
+  <h2>2 · Routes panel: synced provider sections, filter chips, and pin toggles</h2>
+  <p class="cap">
+    Add-in routes live directly in the Routes panel under collapsible provider sections and optional
+    subgroups. Clicking any route previews it on the chart; the eye icon pins additional routes to stay
+    visible when switching away. Offline sources stay usable and clearly marked stale.
+  </p>
+  <div class="row">
+    <div class="card panel">
+      <!-- Panel header -->
+      <div class="panel-hdr">
+        <span class="panel-title">Routes</span>
+        <div class="icon-row">
+          <!-- Route sources button (NEW) -->
+          <span class="icon-btn highlight" title="Route sources… (1 source offline)">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/>
+              <rect x="2" y="9" width="12" height="4.5" rx="1.2"/>
+              <circle cx="4.5" cy="4.75" r=".7" fill="currentColor" stroke="none"/>
+              <circle cx="4.5" cy="11.25" r=".7" fill="currentColor" stroke="none"/>
+            </svg>
+            <span class="badge-dot"></span>
+          </span>
+          <!-- Import -->
+          <span class="icon-btn" title="Import route…">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M8 2.5v8M5 7.5l3 3 3-3M3 13h10"/>
+            </svg>
+          </span>
+          <!-- Promote measurement -->
+          <span class="icon-btn" title="Promote measurement to route">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="2" y="5" width="12" height="6" rx="1"/><path d="M5 5v2.5M8 5v2.5M11 5v2.5"/>
+            </svg>
+          </span>
+          <!-- Add route -->
+          <span class="icon-btn" title="New route">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M8 3v10M3 8h10"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Search + filter chips -->
+      <div class="search-bar">
+        <div class="search-input">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>
+          </svg>
+          <span>Filter routes, ports, or tags…</span>
+        </div>
+        <div class="chips">
+          <span class="chip sel">All 11</span>
+          <span class="chip">On map 2</span>
+          <span class="chip">My routes 2</span>
+          <span class="chip">Fleet: PSE</span>
+        </div>
+      </div>
+
+      <!-- Grouped routes list -->
+      <div class="route-list">
+        <!-- Section: My routes -->
+        <div class="sec-hdr">
+          <span>▾ My routes</span>
+          <span class="sec-right">2</span>
+        </div>
+        <div class="r-row">
+          <div class="r-bar"></div>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#52525b" stroke-width="1.5">
+            <circle cx="3.5" cy="12" r="1.8"/><circle cx="12.5" cy="4" r="1.8"/><path d="M5 10.7L11 5.3"/>
+          </svg>
+          <div style="min-width:0">
+            <div class="r-name">Elliott Bay Trial Run</div>
+            <div class="r-meta">4 WP · 6.1 NM</div>
+          </div>
+          <span class="eye dim" title="Pin on map">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M1.5 8s2.5-4.2 6.5-4.2S14.5 8 14.5 8s-2.5 4.2-6.5 4.2S1.5 8 1.5 8z"/>
+              <circle cx="8" cy="8" r="1.8"/>
+            </svg>
+          </span>
+          <span class="muted">⋯</span>
+        </div>
+
+        <!-- Section: Puget Sound Express (Synced provider) -->
+        <div class="sec-hdr" style="margin-top:4px">
+          <span>▾ Puget Sound Express</span>
+          <span class="sec-right">
+            <span class="dot ok"></span>
+            <span>Synced 2m ago · 6</span>
+          </span>
+        </div>
+
+        <div class="sub-hdr">▾ Standard Passages</div>
+
+        <!-- Active provider route -->
+        <div class="r-row indent active">
+          <div class="r-bar"></div>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#007ACC" stroke-width="1.5">
+            <circle cx="3.5" cy="12" r="1.8"/><circle cx="12.5" cy="4" r="1.8"/><path d="M5 10.7L11 5.3"/>
+          </svg>
+          <div style="min-width:0">
+            <div class="r-name">Seattle – Bainbridge Standard</div>
+            <div class="r-meta">4 WP · 8.4 NM · Ed. 3 · ⇄</div>
+            <div class="r-vessel">
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5L13 13l-5-2.2L3 13z"/></svg>
+              <span>MV OLYMPIC SOUND</span>
+            </div>
+          </div>
+          <span class="eye active-only" title="Shown while active · click to pin">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M1.5 8s2.5-4.2 6.5-4.2S14.5 8 14.5 8s-2.5 4.2-6.5 4.2S1.5 8 1.5 8z"/>
+              <circle cx="8" cy="8" r="1.8"/>
+            </svg>
+          </span>
+          <span class="muted">⋯</span>
+        </div>
+
+        <!-- Non-active unpinned provider route -->
+        <div class="r-row indent">
+          <div class="r-bar"></div>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#52525b" stroke-width="1.5">
+            <circle cx="3.5" cy="12" r="1.8"/><circle cx="12.5" cy="4" r="1.8"/><path d="M5 10.7L11 5.3"/>
+          </svg>
+          <div style="min-width:0">
+            <div class="r-name">Seattle – Bremerton Standard</div>
+            <div class="r-meta">7 WP · 14.1 NM · Ed. 2 · ⇄</div>
+          </div>
+          <span class="eye dim" title="Pin on map">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M1.5 8s2.5-4.2 6.5-4.2S14.5 8 14.5 8s-2.5 4.2-6.5 4.2S1.5 8 1.5 8z"/>
+              <circle cx="8" cy="8" r="1.8"/>
+            </svg>
+          </span>
+          <span class="muted">⋯</span>
+        </div>
+
+        <div class="sub-hdr">▾ Contingency</div>
+
+        <!-- Pinned provider route -->
+        <div class="r-row indent hover">
+          <div class="r-bar"></div>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#52525b" stroke-width="1.5">
+            <circle cx="3.5" cy="12" r="1.8"/><circle cx="12.5" cy="4" r="1.8"/><path d="M5 10.7L11 5.3"/>
+          </svg>
+          <div style="min-width:0">
+            <div class="r-name">Colvos Passage Southbound</div>
+            <div class="r-meta">6 WP · 18.6 NM · Ed. 1</div>
+          </div>
+          <span class="eye pinned" title="Pinned on map · click to unpin">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M1.5 8s2.5-4.2 6.5-4.2S14.5 8 14.5 8s-2.5 4.2-6.5 4.2S1.5 8 1.5 8z"/>
+              <circle cx="8" cy="8" r="2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="muted">⋯</span>
+        </div>
+
+        <!-- Section: Offline stale provider (collapsed) -->
+        <div class="sec-hdr" style="margin-top:4px">
+          <span>▸ Company SMS Routes</span>
+          <span class="sec-right" style="color:#b45309">
+            <span class="dot warn"></span>
+            <span>Offline · Stale (3)</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="splitter"></div>
+
+      <!-- Active route detail -->
+      <div class="detail-hdr">
+        <div class="detail-title-row">
+          <span class="detail-title">Seattle – Bainbridge Standard</span>
+          <span class="pill accent">Puget Sound Express</span>
+        </div>
+        <div class="detail-meta">4 WP · 8.4 NM · Rhumb · Ed. 3 · Standard Passages</div>
+        <div class="detail-meta">USSEA → USBIH · Synced 2m ago · Bidirectional</div>
+        <div class="chips" style="margin-top:2px">
+          <span class="pill tag">ferry</span>
+          <span class="pill tag">year-round</span>
+          <span class="pill tag">Puget Sound Express</span>
+        </div>
+        <div class="toolbar">
+          <span class="icon-btn" style="opacity:.3" title="Undo (read-only)">↶</span>
+          <span class="icon-btn" style="opacity:.3" title="Redo (read-only)">↷</span>
+          <span class="sep-v"></span>
+          <span class="icon-btn" title="Zoom to route">⌖</span>
+          <span class="icon-btn" title="Pin on map">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M1.5 8s2.5-4.2 6.5-4.2S14.5 8 14.5 8s-2.5 4.2-6.5 4.2S1.5 8 1.5 8z"/>
+              <circle cx="8" cy="8" r="1.8"/>
+            </svg>
+          </span>
+          <span class="muted" style="font-size:11px;margin-left:auto">Read-only · Copy to edit</span>
+        </div>
+      </div>
+
+      <!-- Waypoint timeline preview -->
+      <div class="timeline">
+        <div class="wp">
+          <div class="wp-circ">1</div>
+          <div><div class="wp-name">Colman Dock Slip 2</div><div class="wp-coord">47°36.15'N  122°20.32'W</div></div>
+          <span class="muted" style="font-size:11px">14:30</span>
+        </div>
+        <div class="leg-row">
+          <div class="leg-spine"></div>
+          <div class="leg-meta">3.1 NM · 292° · 12 min · 15.0 kn · XTD 90 m</div>
+          <span class="geo-chip">Rhumb</span>
+        </div>
+        <div class="wp">
+          <div class="wp-circ">2</div>
+          <div><div class="wp-name">Alki Traffic Lane Entry</div><div class="wp-coord">47°37.24'N  122°24.48'W</div></div>
+          <span class="muted" style="font-size:11px">14:42</span>
+        </div>
+        <div class="leg-row">
+          <div class="leg-spine"></div>
+          <div class="leg-meta">3.6 NM · 288° · 14 min · 15.0 kn</div>
+          <span class="geo-chip">Rhumb</span>
+        </div>
+        <div class="wp">
+          <div class="wp-circ">3</div>
+          <div><div class="wp-name">Tyee Shoal Buoy</div><div class="wp-coord">47°37.41'N  122°29.10'W</div></div>
+          <span class="muted" style="font-size:11px">14:56</span>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span class="btn">Check passage</span>
+        <span class="btn primary">Copy to edit</span>
+      </div>
+    </div>
+
+    <!-- Right-side callout: Offline stale active route detail -->
+    <div class="col">
+      <p class="sub">When a provider is offline, its cached routes remain readable and marked stale</p>
+      <div class="card panel">
+        <div class="detail-hdr">
+          <div class="detail-title-row">
+            <span class="detail-title">Admiralty Inlet Northbound</span>
+            <span class="pill warn">Stale</span>
+          </div>
+          <div class="detail-meta">9 WP · 31.4 NM · Ed. 5 · Company SMS Routes</div>
+        </div>
+        <div class="notice-banner">
+          <span>Source offline · showing cached route from 4h ago</span>
+          <span class="link-txt">Retry</span>
+        </div>
+        <div class="timeline" style="padding-top:10px">
+          <div class="wp">
+            <div class="wp-circ">1</div>
+            <div><div class="wp-name">Point No Point</div><div class="wp-coord">47°54.73'N  122°31.52'W</div></div>
+            <span class="muted" style="font-size:11px">—</span>
+          </div>
+          <div class="leg-row">
+            <div class="leg-spine"></div>
+            <div class="leg-meta">11.2 NM · 329° · 14.0 kn · XTD 185 m</div>
+            <span class="geo-chip">Rhumb</span>
+          </div>
+          <div class="wp">
+            <div class="wp-circ">2</div>
+            <div><div class="wp-name">Marrowstone Point</div><div class="wp-coord">48°06.10'N  122°41.20'W</div></div>
+            <span class="muted" style="font-size:11px">—</span>
+          </div>
+        </div>
+        <div class="footer">
+          <span class="btn">Check passage</span>
+          <span class="btn">Copy to edit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 3 · Context menu & Copy-to-edit edition tracking                      -->
+<!-- ===================================================================== -->
+<section class="frame" id="f3">
+  <h2>3 · Provider route menu and Copy-to-edit edition notice</h2>
+  <p class="cap">
+    Provider routes omit destructive or mutating actions (Rename, Reverse, Remove, Close) and add
+    <b>Pin on map</b> and <b>Copy reversed to edit</b> (for bidirectional routes). Copying forks an
+    owned route that keeps its provider origin so newer editions from the provider surface automatically.
+  </p>
+  <div class="row">
+    <div class="col">
+      <p class="sub">Row context menu (bidirectional provider route)</p>
+      <div class="card menu">
+        <div class="menu-item hl"><span>Pin on map</span><span class="muted" style="font-size:11px">Eye</span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-item"><span>Own ship follows route</span></div>
+        <div class="menu-item"><span>Assign to fleet vessel</span><span class="muted">▸</span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-item"><span>Copy to edit</span></div>
+        <div class="menu-item"><span>Copy reversed to edit</span><span class="new">⇄</span></div>
+        <div class="menu-item"><span>Export…</span></div>
+        <div class="menu-sep"></div>
+        <div class="menu-note">Managed by Puget Sound Express. Disable or remove in Route sources…</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <p class="sub">Forked owned copy after provider publishes Ed. 4</p>
+      <div class="card panel">
+        <div class="detail-hdr">
+          <div class="detail-title-row">
+            <span class="detail-title">Seattle – Bainbridge (Storm Detour)</span>
+            <span class="icon-btn" title="Rename">✎</span>
+          </div>
+          <div class="detail-meta">5 WP · 9.2 NM · Rhumb · Owned copy</div>
+          <div style="font-size:11.5px;color:var(--accent);margin-top:2px">
+            Newer edition (Ed. 4) available from Puget Sound Express (copied from Ed. 3).
+          </div>
+          <div class="toolbar">
+            <span class="icon-btn">↶</span>
+            <span class="icon-btn">↷</span>
+            <span class="sep-v"></span>
+            <span class="icon-btn">⌖</span>
+            <span class="icon-btn">⇄</span>
+            <span class="muted" style="font-size:11px;margin-left:auto">Editable</span>
+          </div>
+        </div>
+        <div class="footer">
+          <span class="btn">Edit</span>
+          <span class="btn">Check passage</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 4 · Route sources dialog                                              -->
+<!-- ===================================================================== -->
+<section class="frame" id="f4">
+  <h2>4 · Route sources dialog (parallels Fleet sources)</h2>
+  <p class="cap">
+    Opened from the Routes panel header. Reuses the exact <code>FleetSourcesDialogView</code> layout,
+    trust review flow, remote endpoint probing, and declarative <code>addin.json</code> option editors.
+  </p>
+  <div class="row">
+    <div class="card dialog">
+      <div class="dlg-title">Route sources</div>
+      <div class="dlg-sub">Sync curated route libraries from local add-ins (<code>routes.provider.v1</code>) or remote endpoints.</div>
+
+      <div class="btn-wrap">
+        <span class="btn">Add add-in…</span>
+        <span class="btn">Add remote endpoint…</span>
+        <span class="btn">Find add-ins</span>
+        <span class="btn">Open folder</span>
+      </div>
+
+      <!-- Source 1: Synced local add-in -->
+      <div class="src-card">
+        <div class="src-top">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3f3f46" stroke-width="1.4">
+            <path d="M6 2.5a1.5 1.5 0 0 1 3 0V4h3v3h1.5a1.5 1.5 0 0 1 0 3H12v3H3V4h3V2.5z"/>
+          </svg>
+          <span class="src-name">Puget Sound Express</span>
+          <span class="switch"></span>
+        </div>
+        <div class="src-body">
+          <div class="src-target">example.puget-sound-routes · local add-in</div>
+          <div class="src-status"><span class="dot ok"></span><span>Synced · 6 routes (2 groups)</span></div>
+          <div class="muted" style="font-size:11px">Last synced 2 minutes ago</div>
+          <div class="src-actions">
+            <span class="btn sm">Sync now</span>
+            <span class="btn sm">Edit</span>
+            <span class="btn sm">Remove</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source 2: Remote endpoint in error / cached offline state -->
+      <div class="src-card">
+        <div class="src-top">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3f3f46" stroke-width="1.4">
+            <rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/>
+            <rect x="2" y="9" width="12" height="4.5" rx="1.2"/>
+          </svg>
+          <span class="src-name">Company SMS Routes</span>
+          <span class="switch"></span>
+        </div>
+        <div class="src-body">
+          <div class="src-target">https://routes.example-marine.internal:50051</div>
+          <div class="src-status"><span class="dot err"></span><span>Could not reach server — showing 3 cached routes (stale)</span></div>
+          <div class="muted" style="font-size:11px">Last synced 4 hours ago · Retrying in 30 s</div>
+          <div class="src-actions">
+            <span class="btn sm">Sync now</span>
+            <span class="btn sm">Edit</span>
+            <span class="btn sm">Remove</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source 3: Needs review -->
+      <div class="src-card">
+        <div class="src-top">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#3f3f46" stroke-width="1.4">
+            <path d="M6 2.5a1.5 1.5 0 0 1 3 0V4h3v3h1.5a1.5 1.5 0 0 1 0 3H12v3H3V4h3V2.5z"/>
+          </svg>
+          <span class="src-name">Sample Route Catalog</span>
+          <span class="switch off"></span>
+        </div>
+        <div class="src-body">
+          <div class="src-target">encdotnet.sample-routes · local add-in</div>
+          <div class="src-status"><span class="dot warn"></span><span>New add-in · review before running</span></div>
+          <div class="muted" style="font-size:11px">Simulated data</div>
+          <div class="src-actions">
+            <span class="btn sm primary">Review…</span>
+            <span class="btn sm">Edit</span>
+            <span class="btn sm">Remove</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:10px">
+        <span class="btn">Close</span>
+      </div>
+    </div>
+
+    <!-- Inline add form preview -->
+    <div class="col">
+      <p class="sub">Inline "Add route add-in" form (options from <code>addin.json</code>)</p>
+      <div class="card" style="width:360px;padding:12px">
+        <div class="form-card">
+          <div style="font-weight:600">Add route add-in</div>
+          <div>
+            <div class="field-lbl">Add-in</div>
+            <div class="input-box"><span>Puget Sound Express Routes (v1.2.0)</span><span class="muted">▾</span></div>
+          </div>
+          <div>
+            <div class="field-lbl">Name</div>
+            <div class="input-box"><span>Puget Sound Express</span></div>
+          </div>
+          <div>
+            <div class="field-lbl">Fleet filter</div>
+            <div class="input-box"><span class="mono">sample-puget-sound</span></div>
+          </div>
+          <div>
+            <div class="field-lbl">API token <span class="muted">(stored in keychain)</span></div>
+            <div class="input-box"><span class="mono">••••••••••••••</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+            <input type="checkbox" checked readonly> <span>Enabled</span>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:2px">
+            <span class="btn primary sm">Save</span>
+            <span class="btn sm">Cancel</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 5 · Check passage on a contributed route                              -->
+<!-- ===================================================================== -->
+<section class="frame" id="f5">
+  <h2>5 · Check passage on a contributed route (local check-settings overlay)</h2>
+  <p class="cap">
+    Because contributed routes use <code>Route.LocalCheckSettings</code>, an operator can check a shared
+    fleet route for a specific vessel's draft, UKC, and departure time without mutating the provider's
+    route. Local check settings persist across routine provider refreshes under
+    <code>provider|{providerId}|{routeId}</code>.
+  </p>
+  <div class="card panel">
+    <div class="detail-hdr">
+      <div class="detail-title-row">
+        <span class="detail-title">Seattle – Bainbridge Standard</span>
+        <span class="pill accent">Puget Sound Express</span>
+      </div>
+      <div class="detail-meta">MV OLYMPIC SOUND · Draft 4.8 m · Dep 14:30 · Arr 15:04</div>
+    </div>
+
+    <div class="check-card">
+      <div class="check-title">
+        <span>Check — 1 clearance watch</span>
+        <span class="pill warn">1 warning</span>
+      </div>
+      <div class="check-sub">Checked against S-101, S-102, S-104 (tide +1.8 m), and S-124</div>
+    </div>
+
+    <div class="passage-grid">
+      <div>
+        <div class="pf-k">Draft (local)</div>
+        <div class="pf-v"><span class="ov-dot"></span> 4.8 m</div>
+      </div>
+      <div>
+        <div class="pf-k">Squat (local)</div>
+        <div class="pf-v"><span class="ov-dot"></span> 0.4 m</div>
+      </div>
+      <div>
+        <div class="pf-k">Required UKC (provider)</div>
+        <div class="pf-v">1.0 m</div>
+      </div>
+      <div>
+        <div class="pf-k">Departure (local)</div>
+        <div class="pf-v"><span class="ov-dot"></span> Today 14:30</div>
+      </div>
+    </div>
+
+    <div class="finding-row">
+      <div class="finding-bar"></div>
+      <div>
+        <div style="font-size:12px;font-weight:600">Leg 3 · Tyee Shoal sounding 6.8 m</div>
+        <div style="font-size:11px;color:var(--muted)">Available UKC 1.6 m (req 1.0 m) · Tide +1.8 m</div>
+      </div>
+      <span class="pill tag">S-102</span>
+    </div>
+    <div class="finding-row">
+      <div class="finding-bar ok"></div>
+      <div>
+        <div style="font-size:12px;font-weight:600">Legs 1–2 · Clear of charted hazards</div>
+        <div style="font-size:11px;color:var(--muted)">0 S-124 warnings intersecting corridor</div>
+      </div>
+      <span class="pill tag">Clear</span>
+    </div>
+
+    <div class="footer">
+      <span class="btn toggle-on">Check passage</span>
+      <span class="btn">Copy to edit</span>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

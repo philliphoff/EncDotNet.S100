@@ -376,7 +376,8 @@ public sealed class ReceivedRoutesTests(WarningsRouteScenarioFixture scenario) :
         Assert.False(basic.IsVisibleAnywhere);
 
         // A Planning route's hidden dataset comes back with its action points
-        // only; the other route's dataset is left alone.
+        // only; a pinned other route's dataset is left alone.
+        fullRoute.SetPinnedOnMap(true);
         h.Routes.Routes.SetActiveRoute(basicRoute);
         h.Routes.IsCheckModeActive = true;
         Assert.True(basic.IsVisibleAnywhere);

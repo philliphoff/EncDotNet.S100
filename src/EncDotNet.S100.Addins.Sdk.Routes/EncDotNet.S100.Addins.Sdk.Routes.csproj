@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>The routes.provider.v1 capability for EncDotNet.S100 add-ins written with EncDotNet.S100.Addins.Sdk: RouteProvider&lt;TOptions&gt;, IRouteSession&lt;TOptions&gt;, and the contributed route, waypoint, and leg records. A route provider supplies a synced catalog of curated routes to the host.</Description>
+    <PackageTags>S-100;addins;plugins;gRPC;SDK;routes;passages;RTZ;S-421;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Addins.Sdk.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Sdk\EncDotNet.S100.Addins.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

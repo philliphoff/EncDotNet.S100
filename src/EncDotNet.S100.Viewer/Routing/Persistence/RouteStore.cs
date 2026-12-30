@@ -121,8 +121,22 @@ internal static partial class RouteStore
                 Info = ToDocument(route.Info),
                 Passage = ToDocument(route.Passage),
                 Origin = route.Origin is { } o
-                    ? new RouteSourceDocument { Format = o.Format, FormatVersion = o.FormatVersion, FilePath = o.FilePath, RouteId = o.RouteId, Edition = o.Edition, Status = o.Status }
+                    ? new RouteSourceDocument
+                    {
+                        Kind = o.Kind == RouteSourceKind.Provider ? nameof(RouteSourceKind.Provider) : null,
+                        Format = o.Format,
+                        FormatVersion = o.FormatVersion,
+                        FilePath = o.Kind == RouteSourceKind.File ? o.FilePath : null,
+                        RouteId = o.RouteId,
+                        Edition = o.Edition,
+                        Status = o.Status,
+                        ProviderId = o.ProviderId,
+                        ProviderName = o.ProviderName,
+                        Group = o.Group,
+                        Category = o.Category,
+                    }
                     : null,
+                IsPinnedOnMap = route.IsPinnedOnMap ? true : null,
             };
             if (route.Preserved is { } preserved && Exchange.RouteFormatRegistry.Default.Find(preserved.Format) is { } format)
             {
@@ -232,8 +246,28 @@ internal static partial class RouteStore
 
             ApplyInfo(route.Info, routeDocument.Info);
             ApplyPassage(route.Passage, routeDocument.Passage);
-            if (routeDocument.Origin is { Format: { } originFormat, FilePath: { } originPath } origin)
-                route.Origin = new RouteSource(originFormat, origin.FormatVersion, originPath, origin.RouteId, origin.Edition, origin.Status);
+            if (routeDocument.Origin is { } origin)
+            {
+                if (string.Equals(origin.Kind, nameof(RouteSourceKind.Provider), StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(origin.ProviderId)
+                    && !string.IsNullOrWhiteSpace(origin.RouteId))
+                {
+                    route.Origin = RouteSource.ForProvider(
+                        origin.ProviderId,
+                        origin.ProviderName ?? origin.ProviderId,
+                        origin.RouteId,
+                        format: origin.Format ?? RouteSourceFormats.Provider,
+                        formatVersion: origin.FormatVersion,
+                        edition: origin.Edition,
+                        status: origin.Status,
+                        group: origin.Group,
+                        category: origin.Category);
+                }
+                else if (origin.Format is { } originFormat && origin.FilePath is { } originPath)
+                {
+                    route.Origin = new RouteSource(originFormat, origin.FormatVersion, originPath, origin.RouteId, origin.Edition, origin.Status);
+                }
+            }
             if (routeDocument.Preserved is { } preservedText
                 && Exchange.RouteFormatRegistry.Default.Find(routeDocument.PreservedFormat) is { } preservedFormat
                 && preservedFormat.DeserializePreserved(preservedText) is { } preserved)
@@ -263,6 +297,9 @@ internal static partial class RouteStore
             var legCount = Math.Min(route.Legs.Count, routeDocument.Legs.Count);
             for (var i = 0; i < legCount; i++)
                 ApplyLeg(route.Legs[i], routeDocument.Legs[i]);
+
+            if (routeDocument.IsPinnedOnMap == true)
+                route.SetPinnedOnMap(true);
 
             loadedAny = true;
         }
