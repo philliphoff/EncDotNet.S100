@@ -100,6 +100,8 @@ public sealed class TranslatorTests : IDisposable
     [InlineData("fr", "Le {0:d' de 'MMMM ; yyyy}", "Le {0:d' de 'MMMM ; yyyy}")]
     [InlineData("it", "Livello dell'acqua", "Livello dell’acqua")]
     [InlineData("it", "Pronto ?", "Pronto ?")]
+    [InlineData("tr", "SoundCharts'ın S-104'ün", "SoundCharts’ın S-104’ün")]
+    [InlineData("tr", "42'N {0:d' de 'MMMM}", "42'N {0:d' de 'MMMM}")]
     [InlineData("nl", "ETA's", "ETA's")]
     public async Task Punctuation_is_as_the_language_has_it(string language, string answer, string expected)
     {

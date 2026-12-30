@@ -4768,6 +4768,7 @@
   </data>
   <data name="Tooltip_OwnShipMore" xml:space="preserve">
     <value>Own ship options: centre, follow, hold or open own ship</value>
+    <comment>"hold" stops own ship where it is, for now. "open" opens the Own ship panel.</comment>
   </data>
   <data name="OwnShipMap_Title" xml:space="preserve">
     <value>Own ship</value>
@@ -4860,6 +4861,7 @@
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
     <value>Follow the active route by Track.</value>
+    <comment>"Track" is the choice of that name under "STEER BY" in the Own ship panel: own ship follows the active route by itself. Use the same word.</comment>
   </data>
   <data name="Menu_About" xml:space="preserve">
     <value>About SoundCharts</value>
@@ -15501,6 +15503,7 @@ Click to open Own ship.</value>
   </data>
   <data name="Tooltip_OwnShipPanel_SteerBy_TrackNone" xml:space="preserve">
     <value>Make a route active to follow it by Track.</value>
+    <comment>"Track" is the choice of that name under "STEER BY". Use the same word.</comment>
   </data>
   <data name="OwnShipPanel_FollowingFormat" xml:space="preserve">
     <value>Following {0}</value>
@@ -15540,6 +15543,7 @@ Click to open Own ship.</value>
   </data>
   <data name="OwnShipPanel_LeverLocked" xml:space="preserve">
     <value>Locked to the leg's speed in Track. Choose Heading to take control.</value>
+    <comment>"Track" and "Heading" are the choices of those names under "STEER BY". Use the same words.</comment>
   </data>
   <data name="OwnShipPanel_JoinPromptFormat" xml:space="preserve">
     <value>Own ship is {0:0.00} NM from {1}, outside its cross-track limit.</value>
