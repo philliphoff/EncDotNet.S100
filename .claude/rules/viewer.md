@@ -75,7 +75,7 @@ When modifying viewer code:
   segments with `views:SegmentPanel`, not `UniformGrid` or equal columns.
   Never cut off safety text.
 - To see what a translation would do to new UI, run the viewer with
-  `--pseudo-language`: plain English text isn't localizable, and text without
+  `--language qps-ploc`: plain English text isn't localizable, and text without
   its closing bracket is cut off.
 
 ## Tooltips

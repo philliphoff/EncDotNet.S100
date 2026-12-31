@@ -143,7 +143,18 @@ public sealed class UiLanguagesTests : IDisposable
     {
         Assert.True(new ViewerCommandSettings { Language = "en-GB" }.Validate().Successful);
         Assert.False(new ViewerCommandSettings { Language = "tlh" }.Validate().Successful);
-        Assert.False(new ViewerCommandSettings { Language = "en", UsePseudoLanguage = true }.Validate().Successful);
+    }
+
+    [Fact]
+    public void The_language_option_also_takes_the_made_up_language()
+    {
+        Assert.True(new ViewerCommandSettings { Language = "qps-ploc" }.Validate().Successful);
+        Assert.Equal("qps-ploc", Languages().FindForRun("QPS-ploc")?.Name, ignoreCase: true);
+        Assert.Equal("fr", Languages().FindForRun("fr-CA")?.Name);
+        Assert.Null(Languages().FindForRun("tlh"));
+
+        // It's for one run: neither the list nor a saved setting has it.
+        Assert.Null(Languages().Find("qps-ploc"));
     }
 
     [AvaloniaFact]

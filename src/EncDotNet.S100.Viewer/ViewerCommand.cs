@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Renderers.Skia;
 using EncDotNet.S100.Rendering.Engine;
@@ -162,12 +163,8 @@ internal sealed class ViewerCommandSettings : CommandSettings
     public bool DemoNotifications { get; set; }
 
     [CommandOption("--language <TAG>")]
-    [Description("Show the UI in this language for this run only, such as en, overriding Settings > General > Language. It must be one SoundCharts is translated into.")]
+    [Description("Show the UI in this language for this run only, such as en, overriding Settings > General > Language. It must be one SoundCharts is translated into, or qps-ploc: a made-up language that is accented, about 40% longer and in brackets, where text that stays plain English isn't localizable and text without its closing bracket is cut off (developer aid).")]
     public string? Language { get; set; }
-
-    [CommandOption("--pseudo-language")]
-    [Description("Show the UI in a made-up language for this run: accented, about 40% longer and in brackets. Text that stays plain English isn't localizable; text without its closing bracket is cut off (developer aid).")]
-    public bool UsePseudoLanguage { get; set; }
 
     // ── Positional ───────────────────────────────────────────────────
 
@@ -293,13 +290,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
         if (SonarInput is not null && Services.Sonar.SonarInput.FromStartupValue(SonarInput, out var sonarError) is null)
             return Spectre.Console.ValidationResult.Error($"--sonar-input: {sonarError}");
 
-        if (Language is not null)
+        if (Language is not null && UiLanguages.Installed.FindForRun(Language) is null)
         {
-            if (UsePseudoLanguage)
-                return Spectre.Console.ValidationResult.Error("--language and --pseudo-language are mutually exclusive.");
-            if (UiLanguages.Installed.Find(Language) is null)
-                return Spectre.Console.ValidationResult.Error(
-                    $"--language must be one of {string.Join(", ", UiLanguages.Installed.Shipped.Select(l => l.Name))} (got '{Language}').");
+            return Spectre.Console.ValidationResult.Error(
+                $"--language must be one of {string.Join(", ", UiLanguages.Installed.Shipped.Select(l => l.Name))} or {PseudoLanguage.CultureName} (got '{Language}').");
         }
 
         if (CatalogueVersion is not null && CatalogueVersionError(CatalogueVersion) is { } versionError)

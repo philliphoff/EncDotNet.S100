@@ -67,6 +67,23 @@ public class PluralTextTests
         Assert.NotEqual(text.Format(1, "A").Length, text.Format(2, "A").Length);
     }
 
+    // Looking up a string makes the resource manager keep the English table
+    // for a language it has none for. English text still has to follow the
+    // English rule (Russian counts 21 as "one"), and to be accented in the
+    // made-up language.
+    [Theory]
+    [InlineData("ru")]
+    [InlineData(PseudoLanguage.CultureName)]
+    public void A_language_without_a_table_uses_the_English_forms_after_a_lookup(string language)
+    {
+        var culture = CultureInfo.GetCultureInfo(language);
+        Assert.NotNull(LibraryText.Find("Library_Tag_Queued", culture));
+
+        var english = LibraryText.Plural("Library_StatusLine_Updates", CultureInfo.InvariantCulture).Format(21);
+
+        Assert.Equal(PseudoLanguage.Localize(english, culture), LibraryText.Plural("Library_StatusLine_Updates", culture).Format(21));
+    }
+
     [Fact]
     public void A_missing_text_shows_its_name()
         => Assert.Equal("Missing", new PluralText(new Table(), "Missing", CultureInfo.InvariantCulture).Format(1));

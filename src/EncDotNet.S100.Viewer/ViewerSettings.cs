@@ -396,8 +396,8 @@ internal sealed partial class ViewerSettings
     public string? UiLanguage { get; set; }
 
     /// <summary>
-    /// The UI language is set for this run only (from <c>--language</c> or
-    /// <c>--pseudo-language</c>), so <see cref="UiLanguage"/> doesn't apply.
+    /// The UI language is set for this run only (from <c>--language</c>),
+    /// so <see cref="UiLanguage"/> doesn't apply.
     /// Never persisted.
     /// </summary>
     [JsonIgnore]

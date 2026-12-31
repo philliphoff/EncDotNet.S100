@@ -90,6 +90,21 @@ internal sealed class UiLanguages
     }
 
     /// <summary>
+    /// The language the command line asks for with <paramref name="tag"/>: a
+    /// shipped one, or the made-up one (<see cref="PseudoLanguage"/>), which
+    /// isn't in <see cref="Shipped"/> and can't be saved as the setting.
+    /// </summary>
+    /// <param name="tag">A language tag such as <c>fr</c> or <c>qps-ploc</c>.</param>
+    /// <returns>The language, or <see langword="null"/> when there is none for it.</returns>
+    public CultureInfo? FindForRun(string tag)
+    {
+        ArgumentNullException.ThrowIfNull(tag);
+        return string.Equals(tag.Trim(), PseudoLanguage.CultureName, StringComparison.OrdinalIgnoreCase)
+            ? CultureInfo.GetCultureInfo(PseudoLanguage.CultureName)
+            : Find(tag);
+    }
+
+    /// <summary>
     /// The language the UI is shown in for the setting <paramref name="tag"/>:
     /// the system's when it is null or no longer shipped, and English when the
     /// system's isn't shipped either.
@@ -133,17 +148,17 @@ internal sealed class UiLanguages
     public CultureInfo? SwitchFor(string? tag) => Find(tag) ?? (FindSelfOrParent(System) is null ? Find(System) : null);
 
     /// <summary>
-    /// Shows the UI in the language this run asks for: the made-up one, the
-    /// command line's, or the saved one. With none of them, or one that isn't
-    /// shipped, it is the system's.
+    /// Shows the UI in the language this run asks for: the command line's, or
+    /// the saved one. With neither, or one that isn't shipped, it is the
+    /// system's.
     /// </summary>
     /// <param name="options">The command line.</param>
     public static void UseFor(ViewerCommandSettings options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        var culture = options.UsePseudoLanguage
-            ? CultureInfo.GetCultureInfo(PseudoLanguage.CultureName)
-            : Installed.SwitchFor(options.Language ?? StartupSettingsFactory.Create(options).UiLanguage);
+        var culture = options.Language is { } tag
+            ? Installed.FindForRun(tag)
+            : Installed.SwitchFor(StartupSettingsFactory.Create(options).UiLanguage);
         if (culture is not null)
             Use(culture);
     }
