@@ -159,6 +159,24 @@ public sealed class LookAheadCorridor
     /// <returns><c>true</c> when the position is inside the corridor.</returns>
     public bool TryLocate(GeoPosition position, out Length along, out Length across)
     {
+        var (s, offset, inside) = Project(position);
+        along = Length.FromMetres(s);
+        across = Length.FromMetres(offset);
+        return inside;
+    }
+
+    /// <summary>The corridor's area in square metres.</summary>
+    internal double AreaSquareMeters => Length.TotalMetres * (HalfWidth(0) + HalfWidth(Length.TotalMetres));
+
+    /// <summary>The WGS-84 position at a distance along and across the corridor in metres.</summary>
+    internal GeoPosition PositionAt(double along, double across) => At(along, across);
+
+    /// <summary>
+    /// Projects a WGS-84 position into corridor-local along/across metres,
+    /// testing containment with an optional boundary tolerance.
+    /// </summary>
+    internal (double Along, double Across, bool Inside) Project(GeoPosition position, double toleranceMeters = 0)
+    {
         var north = (position.Latitude - Origin.Latitude) * _metresNorth;
         var east = Math.IEEERemainder(position.Longitude - Origin.Longitude, 360.0) * _metresEast;
         var forward = (north * _cos) + (east * _sin);
@@ -177,20 +195,25 @@ public sealed class LookAheadCorridor
             var angle = Math.Atan2(forward, inward);
             if (angle < 0)
             {
-                angle += 2 * Math.PI;
+                if (toleranceMeters > 0 && -angle * _radius <= toleranceMeters)
+                {
+                    angle = 0;
+                }
+                else
+                {
+                    angle += 2 * Math.PI;
+                }
             }
 
             s = angle * _radius;
             offset = (_radius - Math.Sqrt((forward * forward) + (inward * inward))) * _turnSign;
         }
 
-        along = Length.FromMetres(s);
-        across = Length.FromMetres(offset);
-        return s >= 0 && s <= Length.TotalMetres && Math.Abs(offset) <= HalfWidth(s);
+        var inside = s >= -toleranceMeters
+            && s <= Length.TotalMetres + toleranceMeters
+            && Math.Abs(offset) <= HalfWidth(Math.Clamp(s, 0, Length.TotalMetres)) + toleranceMeters;
+        return (s, offset, inside);
     }
-
-    /// <summary>The corridor's area in square metres.</summary>
-    internal double AreaSquareMeters => Length.TotalMetres * (HalfWidth(0) + HalfWidth(Length.TotalMetres));
 
     /// <summary>The corridor's extent as metres north and east of the bow.</summary>
     internal (double South, double West, double North, double East) LocalExtent()

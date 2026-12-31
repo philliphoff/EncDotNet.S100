@@ -261,6 +261,21 @@ internal sealed class HostContext : IHostContext, IDisposable
             ReportedDraughtMetres = proto.HasReportedDraughtMetres ? proto.ReportedDraughtMetres : null,
             HasDraftDiscrepancy = proto.HasDraftDiscrepancy,
             DraftDiscrepancyMetres = proto.HasDraftDiscrepancyMetres ? proto.DraftDiscrepancyMetres : null,
+            LiveUkc = proto.LiveUkc is { } liveUkc ? MapLiveUkc(liveUkc) : null,
+        };
+
+        private static HostFleetLiveUkc MapLiveUkc(ProtoHost.LiveUkcSummary proto) => new()
+        {
+            UnderHullUkcMetres = proto.HasUnderHullUkcMetres ? proto.UnderHullUkcMetres : null,
+            MinimumLookAheadUkcMetres = proto.HasMinLookAheadUkcMetres ? proto.MinLookAheadUkcMetres : null,
+            RequiredUkcMetres = proto.HasRequiredUkcMetres ? proto.RequiredUkcMetres : null,
+            WaterDepthMetres = proto.HasWaterDepthMetres ? proto.WaterDepthMetres : null,
+            DepthBasis = NullIfEmpty(proto.DepthBasis),
+            IsUkcBreach = proto.IsUkcBreach,
+            IsGroundingAhead = proto.IsGroundingAhead,
+            TimeToReach = proto.HasTimeToReachSeconds ? TimeSpan.FromSeconds(proto.TimeToReachSeconds) : null,
+            HazardSummary = NullIfEmpty(proto.HazardSummary),
+            EvaluatedAt = proto.HasEvaluatedAtUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.EvaluatedAtUnixMs) : null,
         };
 
         private static HostFleetVoyage MapVoyage(ProtoHost.HostFleetVoyage proto) => new()
@@ -321,6 +336,8 @@ internal sealed class HostContext : IHostContext, IDisposable
                 FleetHostAlertKind.DraftDiscrepancy => HostFleetAlertKind.DraftDiscrepancy,
                 FleetHostAlertKind.VesselSilent => HostFleetAlertKind.VesselSilent,
                 FleetHostAlertKind.VoyageArrived => HostFleetAlertKind.VoyageArrived,
+                FleetHostAlertKind.UkcBreach => HostFleetAlertKind.UkcBreach,
+                FleetHostAlertKind.GroundingAhead => HostFleetAlertKind.GroundingAhead,
                 _ => HostFleetAlertKind.Unknown,
             },
             Severity = proto.Severity switch

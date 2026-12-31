@@ -26,6 +26,8 @@ public sealed class FleetAlertMonitorTests
         Assert.True(options.IsEnabled(FleetAlertKind.VoyageRiskAdded));
         Assert.True(options.IsEnabled(FleetAlertKind.VoyageRiskWorsened));
         Assert.True(options.IsEnabled(FleetAlertKind.MmsiRebound));
+        Assert.True(options.IsEnabled(FleetAlertKind.UkcBreach));
+        Assert.True(options.IsEnabled(FleetAlertKind.GroundingAhead));
 
         Assert.False(options.IsEnabled(FleetAlertKind.VoyageDelayed));
         Assert.False(options.IsEnabled(FleetAlertKind.DraftDiscrepancy));
@@ -63,6 +65,12 @@ public sealed class FleetAlertMonitorTests
             VesselKey = KeyAlpha,
             EvaluatedAt = T0,
             WorstSeverity = (FleetAlertSeverity)42,
+        });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new FleetVesselUkcStatus
+        {
+            VesselKey = KeyAlpha,
+            EvaluatedAt = T0,
+            TimeToReach = TimeSpan.FromSeconds(-1),
         });
     }
 
@@ -965,6 +973,273 @@ public sealed class FleetAlertMonitorTests
 
         Assert.True(changedSnapshots > 0);
         Assert.NotNull(monitor.Current);
+    }
+
+    [Fact]
+    public void Ukc_and_grounding_alerts_noop_when_absent_or_clear_and_fire_for_off_route_fleet_vessels()
+    {
+        var monitor = new FleetAlertMonitor();
+        var posAlpha = new GeoPosition(52.10, 4.10);
+        var posBravo = new GeoPosition(52.20, 4.20);
+        var fleet = MakeFleet(
+            "f1",
+            "Coastal Fleet",
+            T0,
+            MakeMember(KeyAlpha, "MV Alpha", FleetVesselPresence.Live, position: posAlpha),
+            MakeMember(KeyBravo, "MV Bravo", FleetVesselPresence.Live, position: posBravo));
+
+        // No UKC statuses supplied (existing overload / null) -> safe no-op.
+        Assert.Empty(monitor.Evaluate(T0, [fleet]).Alerts);
+
+        // Non-breaching UKC status -> safe no-op.
+        var safeStatus = new FleetVesselUkcStatus
+        {
+            VesselKey = KeyAlpha,
+            EvaluatedAt = T0,
+            UnderHullUkc = Length.FromMetres(4.5),
+            MinimumLookAheadUkc = Length.FromMetres(3.8),
+            RequiredUkc = Depth.FromMetres(1.5),
+            WaterDepth = Depth.FromMetres(12.5),
+            DepthBasis = "adjusted",
+            IsUkcBreach = false,
+            IsGroundingAhead = false,
+        };
+        Assert.Empty(monitor.Evaluate(T0, [fleet], ukcStatuses: [safeStatus]).Alerts);
+
+        // Off-route / no-voyage fleet vessels: Alpha has look-ahead UKC breach (Warning),
+        // Bravo has immediate grounding ahead (Critical) + under-hull UKC breach (Critical).
+        var t1 = T0 + TimeSpan.FromMinutes(1);
+        var ukcStatuses = new[]
+        {
+            new FleetVesselUkcStatus
+            {
+                VesselKey = KeyAlpha,
+                EvaluatedAt = t1,
+                UnderHullUkc = Length.FromMetres(3.0),
+                MinimumLookAheadUkc = Length.FromMetres(0.9),
+                RequiredUkc = Depth.FromMetres(1.5),
+                WaterDepth = Depth.FromMetres(9.9),
+                DepthBasis = "adjusted",
+                IsUkcBreach = true,
+                IsGroundingAhead = false,
+                TimeToReach = TimeSpan.FromMinutes(8),
+            },
+            new FleetVesselUkcStatus
+            {
+                VesselKey = KeyBravo,
+                EvaluatedAt = t1,
+                UnderHullUkc = Length.FromMetres(0.6),
+                MinimumLookAheadUkc = Length.FromMetres(-0.4),
+                RequiredUkc = Depth.FromMetres(1.2),
+                WaterDepth = Depth.FromMetres(7.6),
+                DepthBasis = "charted_only",
+                IsUkcBreach = true,
+                IsGroundingAhead = true,
+                TimeToReach = TimeSpan.FromMinutes(3),
+                HazardSummary = "Charted drying shoal 500 m ahead",
+            },
+        };
+
+        var snap = monitor.Evaluate(t1, [fleet], voyages: null, risks: null, ukcStatuses: ukcStatuses);
+        Assert.Equal(3, snap.Alerts.Count);
+
+        var alphaUkc = Assert.Single(snap.Alerts, a => a.VesselKey == KeyAlpha && a.Kind == FleetAlertKind.UkcBreach);
+        Assert.Equal(FleetAlertSeverity.Warning, alphaUkc.Severity);
+        Assert.Equal(FleetAlertState.New, alphaUkc.State);
+        Assert.Equal("MV Alpha", alphaUkc.VesselName);
+        Assert.Equal(["f1"], alphaUkc.FleetIds);
+        Assert.Equal(posAlpha, alphaUkc.Position);
+        Assert.Equal(Length.FromMetres(0.9), alphaUkc.ObservedUkc);
+        Assert.Equal(Depth.FromMetres(1.5), alphaUkc.RequiredUkc);
+        Assert.Equal(Depth.FromMetres(9.9), alphaUkc.WaterDepth);
+        Assert.Equal(TimeSpan.FromMinutes(8), alphaUkc.TimeToReach);
+        Assert.Equal("adjusted", alphaUkc.DepthBasis);
+        Assert.Null(alphaUkc.RouteId);
+        Assert.Contains("0.9 m", alphaUkc.Summary, StringComparison.Ordinal);
+
+        var bravoUkc = Assert.Single(snap.Alerts, a => a.VesselKey == KeyBravo && a.Kind == FleetAlertKind.UkcBreach);
+        Assert.Equal(FleetAlertSeverity.Critical, bravoUkc.Severity);
+        Assert.Equal(Length.FromMetres(-0.4), bravoUkc.ObservedUkc);
+        Assert.Equal("charted_only", bravoUkc.DepthBasis);
+
+        var bravoGrounding = Assert.Single(snap.Alerts, a => a.VesselKey == KeyBravo && a.Kind == FleetAlertKind.GroundingAhead);
+        Assert.Equal(FleetAlertSeverity.Critical, bravoGrounding.Severity);
+        Assert.Equal("Grounding ahead", bravoGrounding.Title);
+        Assert.Equal("Charted drying shoal 500 m ahead", bravoGrounding.Summary);
+        Assert.Equal(TimeSpan.FromMinutes(3), bravoGrounding.TimeToReach);
+        Assert.Equal(posBravo, bravoGrounding.Position);
+    }
+
+    [Fact]
+    public void Ukc_breach_deduplicates_worsens_mutes_dismisses_and_clears()
+    {
+        var monitor = new FleetAlertMonitor();
+        var changedCount = 0;
+        monitor.Changed += (_, _) => changedCount++;
+
+        var fleet = MakeFleet("f1", "North Sea", T0, MakeMember(KeyAlpha, "MV Alpha", FleetVesselPresence.Live));
+
+        // 1. Raise look-ahead UKC breach (Warning, 1.0 m UKC, 10m TTR).
+        var status1 = new FleetVesselUkcStatus
+        {
+            VesselKey = KeyAlpha,
+            EvaluatedAt = T0,
+            UnderHullUkc = Length.FromMetres(2.5),
+            MinimumLookAheadUkc = Length.FromMetres(1.0),
+            RequiredUkc = Depth.FromMetres(1.5),
+            WaterDepth = Depth.FromMetres(10.0),
+            DepthBasis = "adjusted",
+            IsUkcBreach = true,
+            TimeToReach = TimeSpan.FromMinutes(10),
+        };
+        var snap1 = monitor.Evaluate(T0, [fleet], ukcStatuses: [status1]);
+        var alert1 = Assert.Single(snap1.Alerts);
+        Assert.Equal(FleetAlertKind.UkcBreach, alert1.Kind);
+        Assert.Equal(FleetAlertSeverity.Warning, alert1.Severity);
+        Assert.Equal(1, changedCount);
+
+        // Identical tick suppresses Changed.
+        var snapSame = monitor.Evaluate(T0 + TimeSpan.FromSeconds(10), [fleet], ukcStatuses: [status1]);
+        Assert.Same(snap1, snapSame);
+        Assert.Equal(1, changedCount);
+
+        // 2. Acknowledge, then minor fluctuation (0.8 m -> drop 0.2 m < 0.5 m) updates in place without resetting ack.
+        var ackAt = T0 + TimeSpan.FromSeconds(20);
+        Assert.True(monitor.Acknowledge(alert1.AlertId, ackAt));
+        Assert.Equal(2, changedCount);
+
+        var tMinor = T0 + TimeSpan.FromMinutes(1);
+        var statusMinor = status1 with
+        {
+            EvaluatedAt = tMinor,
+            MinimumLookAheadUkc = Length.FromMetres(0.8),
+            TimeToReach = TimeSpan.FromMinutes(9),
+        };
+        var snapMinor = monitor.Evaluate(tMinor, [fleet], ukcStatuses: [statusMinor]);
+        var alertMinor = Assert.Single(snapMinor.Alerts);
+        Assert.Equal(FleetAlertState.Acknowledged, alertMinor.State);
+        Assert.Equal(ackAt, alertMinor.AcknowledgedAt);
+        Assert.Equal(Length.FromMetres(0.8), alertMinor.ObservedUkc);
+        Assert.Equal(3, changedCount);
+
+        // 3. Gradual shoaling reaches >= 0.5 m drop from acknowledged baseline (1.0 m -> 0.45 m) -> re-alerts as New!
+        var tWorse = T0 + TimeSpan.FromMinutes(2);
+        var statusWorse = status1 with
+        {
+            EvaluatedAt = tWorse,
+            MinimumLookAheadUkc = Length.FromMetres(0.45),
+            TimeToReach = TimeSpan.FromMinutes(8),
+        };
+        var snapWorse = monitor.Evaluate(tWorse, [fleet], ukcStatuses: [statusWorse]);
+        var alertWorse = Assert.Single(snapWorse.Alerts);
+        Assert.Equal(FleetAlertState.New, alertWorse.State);
+        Assert.Null(alertWorse.AcknowledgedAt);
+        Assert.Equal(Length.FromMetres(0.45), alertWorse.ObservedUkc);
+
+        // 4. Acknowledge and mute for 10m; escalate Warning -> Critical (imminent <= 5m) while muted.
+        Assert.True(monitor.Acknowledge(alertWorse.AlertId, tWorse + TimeSpan.FromSeconds(5)));
+        Assert.True(monitor.Mute(alertWorse.AlertId, tWorse + TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(10)));
+
+        var tImminent = tWorse + TimeSpan.FromMinutes(3);
+        var statusCritical = statusWorse with
+        {
+            EvaluatedAt = tImminent,
+            TimeToReach = TimeSpan.FromMinutes(4),
+        };
+        var snapMuted = monitor.Evaluate(tImminent, [fleet], ukcStatuses: [statusCritical]);
+        var alertMuted = Assert.Single(snapMuted.Alerts);
+        Assert.Equal(FleetAlertState.Muted, alertMuted.State);
+        Assert.Equal(FleetAlertSeverity.Critical, alertMuted.Severity);
+
+        // Once mute expires, escalated alert resumes as New!
+        var tExpired = tWorse + TimeSpan.FromMinutes(11);
+        var snapExpired = monitor.Evaluate(tExpired, [fleet], ukcStatuses: [statusCritical]);
+        var alertExpired = Assert.Single(snapExpired.Alerts);
+        Assert.Equal(FleetAlertState.New, alertExpired.State);
+        Assert.Equal(FleetAlertSeverity.Critical, alertExpired.Severity);
+
+        // 5. Dismiss suppresses unchanged breach, but crossing UKC <= 0 re-alerts immediately.
+        Assert.True(monitor.Dismiss(alertExpired.AlertId));
+        Assert.Empty(monitor.Evaluate(tExpired + TimeSpan.FromSeconds(10), [fleet], ukcStatuses: [statusCritical]).Alerts);
+
+        var statusZero = statusCritical with
+        {
+            EvaluatedAt = tExpired + TimeSpan.FromSeconds(20),
+            MinimumLookAheadUkc = Length.FromMetres(0.0),
+        };
+        var snapRealert = monitor.Evaluate(tExpired + TimeSpan.FromSeconds(20), [fleet], ukcStatuses: [statusZero]);
+        Assert.Equal(FleetAlertState.New, Assert.Single(snapRealert.Alerts).State);
+
+        // 6. Clearing breach resolves the alert automatically.
+        var statusClear = statusZero with
+        {
+            EvaluatedAt = tExpired + TimeSpan.FromSeconds(30),
+            IsUkcBreach = false,
+            MinimumLookAheadUkc = Length.FromMetres(3.5),
+        };
+        Assert.Empty(monitor.Evaluate(tExpired + TimeSpan.FromSeconds(30), [fleet], ukcStatuses: [statusClear]).Alerts);
+    }
+
+    [Fact]
+    public void Grounding_ahead_escalates_on_new_hazard_or_imminent_ttr_and_respects_option_toggle()
+    {
+        var monitor = new FleetAlertMonitor();
+        var fleet = MakeFleet("f1", "North Sea", T0, MakeMember(KeyAlpha, "MV Alpha", FleetVesselPresence.Live));
+
+        // Grounding ahead 10m away with positive UKC starts as Warning.
+        var status1 = new FleetVesselUkcStatus
+        {
+            VesselKey = KeyAlpha,
+            EvaluatedAt = T0,
+            MinimumLookAheadUkc = Length.FromMetres(1.2),
+            WaterDepth = Depth.FromMetres(8.2),
+            DepthBasis = "charted_only",
+            IsGroundingAhead = true,
+            TimeToReach = TimeSpan.FromMinutes(10),
+            HazardSummary = "Shoal bank ahead",
+        };
+        var snap1 = monitor.Evaluate(T0, [fleet], ukcStatuses: [status1]);
+        var alert1 = Assert.Single(snap1.Alerts);
+        Assert.Equal(FleetAlertKind.GroundingAhead, alert1.Kind);
+        Assert.Equal(FleetAlertSeverity.Warning, alert1.Severity);
+
+        // Acknowledge, then new hazard summary arrives -> re-alerts!
+        Assert.True(monitor.Acknowledge(alert1.AlertId, T0 + TimeSpan.FromSeconds(10)));
+        var statusNewHazard = status1 with
+        {
+            EvaluatedAt = T0 + TimeSpan.FromMinutes(1),
+            HazardSummary = "Isolated wreck ahead",
+        };
+        var snap2 = monitor.Evaluate(T0 + TimeSpan.FromMinutes(1), [fleet], ukcStatuses: [statusNewHazard]);
+        var alert2 = Assert.Single(snap2.Alerts);
+        Assert.Equal(FleetAlertState.New, alert2.State);
+        Assert.Equal("Isolated wreck ahead", alert2.Summary);
+
+        // Acknowledge at TTR 4m (Critical), then TTR drops to <= 1m -> re-alerts!
+        var statusCrit = statusNewHazard with
+        {
+            EvaluatedAt = T0 + TimeSpan.FromMinutes(2),
+            TimeToReach = TimeSpan.FromMinutes(4),
+        };
+        var snapCrit = monitor.Evaluate(T0 + TimeSpan.FromMinutes(2), [fleet], ukcStatuses: [statusCrit]);
+        var alertCrit = Assert.Single(snapCrit.Alerts);
+        Assert.Equal(FleetAlertSeverity.Critical, alertCrit.Severity);
+        Assert.True(monitor.Acknowledge(alertCrit.AlertId, T0 + TimeSpan.FromMinutes(2) + TimeSpan.FromSeconds(5)));
+
+        var statusFinal = statusCrit with
+        {
+            EvaluatedAt = T0 + TimeSpan.FromMinutes(5),
+            TimeToReach = TimeSpan.FromSeconds(45),
+        };
+        var snapFinal = monitor.Evaluate(T0 + TimeSpan.FromMinutes(5), [fleet], ukcStatuses: [statusFinal]);
+        Assert.Equal(FleetAlertState.New, Assert.Single(snapFinal.Alerts).State);
+
+        // Disabling GroundingAhead in Options auto-clears the alert.
+        monitor.Options = new FleetAlertOptions
+        {
+            EnabledKinds = new HashSet<FleetAlertKind> { FleetAlertKind.UkcBreach },
+        };
+        Assert.Empty(monitor.Evaluate(T0 + TimeSpan.FromMinutes(6), [fleet], ukcStatuses: [statusFinal]).Alerts);
     }
 
     private static FleetSnapshot MakeFleet(

@@ -22,6 +22,8 @@ public sealed class FleetAlertOptions
         FleetAlertKind.VoyageRiskAdded,
         FleetAlertKind.VoyageRiskWorsened,
         FleetAlertKind.MmsiRebound,
+        FleetAlertKind.UkcBreach,
+        FleetAlertKind.GroundingAhead,
     ]);
 
     private static readonly FrozenSet<FleetAlertKind> AllKindsSet = FrozenSet.ToFrozenSet(
@@ -33,8 +35,10 @@ public sealed class FleetAlertOptions
     /// <see cref="FleetAlertKind.VoyageOffTrack"/>,
     /// <see cref="FleetAlertKind.VoyageSignalLost"/>,
     /// <see cref="FleetAlertKind.VoyageRiskAdded"/>,
-    /// <see cref="FleetAlertKind.VoyageRiskWorsened"/>, and
-    /// <see cref="FleetAlertKind.MmsiRebound"/>.
+    /// <see cref="FleetAlertKind.VoyageRiskWorsened"/>,
+    /// <see cref="FleetAlertKind.MmsiRebound"/>,
+    /// <see cref="FleetAlertKind.UkcBreach"/>, and
+    /// <see cref="FleetAlertKind.GroundingAhead"/>.
     /// </summary>
     public static IReadOnlySet<FleetAlertKind> DefaultEnabledKinds => DefaultEnabledKindsSet;
 

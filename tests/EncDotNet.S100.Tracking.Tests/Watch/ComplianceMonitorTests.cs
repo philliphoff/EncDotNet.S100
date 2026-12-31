@@ -612,6 +612,109 @@ public sealed class ComplianceMonitorTests
     }
 
     [Fact]
+    public void Ukc_and_grounding_rule_kinds_are_enabled_by_default_and_record_cleanly_in_traffic_log()
+    {
+        Assert.True(ComplianceOptions.DefaultEnabledRules.HasFlag(ComplianceRuleKind.UnderKeelClearance));
+        Assert.True(ComplianceOptions.DefaultEnabledRules.HasFlag(ComplianceRuleKind.GroundingAhead));
+        Assert.True(ComplianceOptions.Default.EnabledRules.HasFlag(ComplianceRuleKind.UnderKeelClearance));
+        Assert.True(ComplianceOptions.Default.EnabledRules.HasFlag(ComplianceRuleKind.GroundingAhead));
+        Assert.False(ComplianceOptions.DefaultEnabledRules.HasFlag(ComplianceRuleKind.EntryRestricted));
+        Assert.False(ComplianceOptions.DefaultEnabledRules.HasFlag(ComplianceRuleKind.RestrictedArea));
+
+        // Optional UKC/grounding fields default to null on non-UKC violations.
+        var nonUkc = new ComplianceViolation
+        {
+            ViolationKey = new ComplianceViolationKey(TargetId.ForMmsi(235000001), "zone-1", ComplianceRuleKind.SpeedLimit),
+            VesselId = TargetId.ForMmsi(235000001),
+            ZoneId = "zone-1",
+            ZoneKind = ComplianceZoneKind.SpeedZone,
+            Rule = ComplianceRuleKind.SpeedLimit,
+            Severity = ComplianceSeverity.Warning,
+            Position = new GeoPosition(50.05, 0.05),
+            EnteredAt = T0,
+            RaisedAt = T0,
+            UpdatedAt = T0,
+        };
+        Assert.Null(nonUkc.ObservedUkc);
+        Assert.Null(nonUkc.RequiredUkc);
+        Assert.Null(nonUkc.ObservedWaterDepth);
+        Assert.Null(nonUkc.TimeToReach);
+        Assert.Null(nonUkc.DistanceAhead);
+        Assert.Null(nonUkc.DepthBasis);
+
+        var ukcViolation = new ComplianceViolation
+        {
+            ViolationKey = new ComplianceViolationKey(TargetId.ForMmsi(235000002), "ukc:live", ComplianceRuleKind.UnderKeelClearance),
+            VesselId = TargetId.ForMmsi(235000002),
+            VesselName = "MV DEEP",
+            ZoneId = "ukc:live",
+            ZoneName = "Live UKC",
+            ZoneKind = ComplianceZoneKind.RestrictedArea,
+            Rule = ComplianceRuleKind.UnderKeelClearance,
+            Severity = ComplianceSeverity.Critical,
+            Position = new GeoPosition(50.10, 0.12),
+            EnteredAt = T0,
+            RaisedAt = T0,
+            UpdatedAt = T0,
+            ObservedUkc = Length.FromMetres(0.4),
+            RequiredUkc = Depth.FromMetres(1.5),
+            ObservedWaterDepth = Depth.FromMetres(11.4),
+            TimeToReach = TimeSpan.FromMinutes(3),
+            DistanceAhead = Length.FromMetres(650),
+            DepthBasis = "adjusted",
+            Summary = "UKC 0.4 m below 1.5 m required",
+        };
+        Assert.Equal(Length.FromMetres(0.4), ukcViolation.ObservedUkc);
+        Assert.Equal(Depth.FromMetres(1.5), ukcViolation.RequiredUkc);
+        Assert.Equal(Depth.FromMetres(11.4), ukcViolation.ObservedWaterDepth);
+        Assert.Equal(TimeSpan.FromMinutes(3), ukcViolation.TimeToReach);
+        Assert.Equal(Length.FromMetres(650), ukcViolation.DistanceAhead);
+        Assert.Equal("adjusted", ukcViolation.DepthBasis);
+
+        var groundingViolation = new ComplianceViolation
+        {
+            ViolationKey = new ComplianceViolationKey(TargetId.ForMmsi(235000003), "grounding:rock-7", ComplianceRuleKind.GroundingAhead),
+            VesselId = TargetId.ForMmsi(235000003),
+            VesselName = "MV SHOAL",
+            ZoneId = "grounding:rock-7",
+            ZoneName = "Charted Rock",
+            ZoneKind = ComplianceZoneKind.RestrictedArea,
+            Rule = ComplianceRuleKind.GroundingAhead,
+            Severity = ComplianceSeverity.Critical,
+            Position = new GeoPosition(50.15, 0.18),
+            EnteredAt = T0,
+            RaisedAt = T0,
+            UpdatedAt = T0,
+            ObservedUkc = Length.FromMetres(-1.2),
+            RequiredUkc = Depth.FromMetres(1.0),
+            ObservedWaterDepth = Depth.FromMetres(4.8),
+            TimeToReach = TimeSpan.FromMinutes(2),
+            DistanceAhead = Length.FromMetres(420),
+            DepthBasis = "charted_only",
+            Summary = "Charted drying rock 420 m ahead",
+        };
+
+        var log = new TrafficLog();
+        var ukcEntry = log.RecordCompliance(TrafficLogEntryKind.ComplianceEntered, ukcViolation, T0);
+        var groundingEntry = log.RecordCompliance(TrafficLogEntryKind.ComplianceEntered, groundingViolation, T0.AddSeconds(5));
+        log.RecordCompliance(TrafficLogEntryKind.ComplianceCleared, groundingViolation, T0.AddSeconds(30));
+
+        Assert.Equal(ComplianceRuleKind.UnderKeelClearance, ukcEntry.ComplianceRule);
+        Assert.Equal(ComplianceRuleKind.GroundingAhead, groundingEntry.ComplianceRule);
+
+        // CSV column order is preserved and new rule kinds format in snake_case.
+        Assert.Equal(20, TrafficLog.CsvColumns.Count);
+        var csv = log.ToCsv();
+        var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(4, lines.Length);
+        Assert.Equal(string.Join(",", TrafficLog.CsvColumns), lines[0]);
+        Assert.Contains(",ukc:live,Live UKC,under_keel_clearance,critical,UKC 0.4 m below 1.5 m required", lines[1], StringComparison.Ordinal);
+        Assert.Contains(",grounding:rock-7,Charted Rock,grounding_ahead,critical,Charted drying rock 420 m ahead", lines[2], StringComparison.Ordinal);
+        Assert.Contains(",compliance_cleared,ais:235000003,MV SHOAL,", lines[3], StringComparison.Ordinal);
+        Assert.Contains(",grounding_ahead,critical,", lines[3], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Remove_and_clear_drop_violations_and_notify_changed()
     {
         var sep = new ComplianceZone("sep", ComplianceZoneKind.SeparationZone, [Square(50.0, 0.0, 50.1, 0.1)]);

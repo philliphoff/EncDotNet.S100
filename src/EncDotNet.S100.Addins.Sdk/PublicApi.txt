@@ -202,6 +202,8 @@ namespace EncDotNet.S100.Addins.Sdk
         DraftDiscrepancy = 8,
         VesselSilent = 9,
         VoyageArrived = 10,
+        UkcBreach = 11,
+        GroundingAhead = 12,
     }
     public enum HostFleetAlertSeverity
     {
@@ -231,6 +233,20 @@ namespace EncDotNet.S100.Addins.Sdk
         public int UnheardCount { get; init; }
         public int VesselCount { get; init; }
     }
+    public sealed class HostFleetLiveUkc : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetLiveUkc>
+    {
+        public HostFleetLiveUkc() { }
+        public string? DepthBasis { get; init; }
+        public System.DateTimeOffset? EvaluatedAt { get; init; }
+        public string? HazardSummary { get; init; }
+        public bool IsGroundingAhead { get; init; }
+        public bool IsUkcBreach { get; init; }
+        public double? MinimumLookAheadUkcMetres { get; init; }
+        public double? RequiredUkcMetres { get; init; }
+        public System.TimeSpan? TimeToReach { get; init; }
+        public double? UnderHullUkcMetres { get; init; }
+        public double? WaterDepthMetres { get; init; }
+    }
     public sealed class HostFleetMember : System.IEquatable<EncDotNet.S100.Addins.Sdk.HostFleetMember>
     {
         public HostFleetMember() { }
@@ -243,6 +259,7 @@ namespace EncDotNet.S100.Addins.Sdk
         public int? Imo { get; init; }
         public System.DateTimeOffset? LastSeenAt { get; init; }
         public double? Latitude { get; init; }
+        public EncDotNet.S100.Addins.Sdk.HostFleetLiveUkc? LiveUkc { get; init; }
         public double? Longitude { get; init; }
         public uint? Mmsi { get; init; }
         public string? Name { get; init; }

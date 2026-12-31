@@ -66,4 +66,16 @@ public enum FleetAlertKind
     /// voyage (<see cref="Voyage.VoyageStatus.Arrived"/>).
     /// </summary>
     VoyageArrived,
+
+    /// <summary>
+    /// High-signal default: a vessel's live under-hull or look-ahead
+    /// under-keel clearance (UKC) is below its required margin.
+    /// </summary>
+    UkcBreach,
+
+    /// <summary>
+    /// High-signal default: charted land, drying area, shoaler depth area, or
+    /// isolated danger lies ahead in the vessel's projected corridor.
+    /// </summary>
+    GroundingAhead,
 }

@@ -390,6 +390,24 @@ public sealed class FakeHostFleet : FakeWatchedValue<FleetHostState>
             if (member.ProfileDraftMetres is { } profileDraft) m.ProfileDraftMetres = profileDraft;
             if (member.ReportedDraughtMetres is { } reportedDraught) m.ReportedDraughtMetres = reportedDraught;
             if (member.DraftDiscrepancyMetres is { } discrepancy) m.DraftDiscrepancyMetres = discrepancy;
+            if (member.LiveUkc is { } liveUkc)
+            {
+                var ukc = new ProtoHost.LiveUkcSummary
+                {
+                    DepthBasis = liveUkc.DepthBasis ?? string.Empty,
+                    IsUkcBreach = liveUkc.IsUkcBreach,
+                    IsGroundingAhead = liveUkc.IsGroundingAhead,
+                    HazardSummary = liveUkc.HazardSummary ?? string.Empty,
+                };
+                if (liveUkc.UnderHullUkcMetres is { } underHull) ukc.UnderHullUkcMetres = underHull;
+                if (liveUkc.MinimumLookAheadUkcMetres is { } minLookAhead) ukc.MinLookAheadUkcMetres = minLookAhead;
+                if (liveUkc.RequiredUkcMetres is { } required) ukc.RequiredUkcMetres = required;
+                if (liveUkc.WaterDepthMetres is { } waterDepth) ukc.WaterDepthMetres = waterDepth;
+                if (liveUkc.TimeToReach is { } timeToReach) ukc.TimeToReachSeconds = timeToReach.TotalSeconds;
+                if (liveUkc.EvaluatedAt is { } evaluatedAt) ukc.EvaluatedAtUnixMs = evaluatedAt.ToUnixTimeMilliseconds();
+                m.LiveUkc = ukc;
+            }
+
             proto.Members.Add(m);
         }
 
@@ -456,6 +474,8 @@ public sealed class FakeHostFleet : FakeWatchedValue<FleetHostState>
                     HostFleetAlertKind.DraftDiscrepancy => FleetHostAlertKind.DraftDiscrepancy,
                     HostFleetAlertKind.VesselSilent => FleetHostAlertKind.VesselSilent,
                     HostFleetAlertKind.VoyageArrived => FleetHostAlertKind.VoyageArrived,
+                    HostFleetAlertKind.UkcBreach => FleetHostAlertKind.UkcBreach,
+                    HostFleetAlertKind.GroundingAhead => FleetHostAlertKind.GroundingAhead,
                     _ => FleetHostAlertKind.Unspecified,
                 },
                 Severity = alert.Severity switch

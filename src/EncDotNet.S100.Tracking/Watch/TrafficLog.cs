@@ -200,6 +200,8 @@ public sealed class TrafficLog
         ComplianceRuleKind.NavigationalWarning => "navigational_warning",
         ComplianceRuleKind.EntryRestricted => "entry_restricted",
         ComplianceRuleKind.DimensionLimit => "dimension_limit",
+        ComplianceRuleKind.UnderKeelClearance => "under_keel_clearance",
+        ComplianceRuleKind.GroundingAhead => "grounding_ahead",
         _ => rule.ToString(),
     };
 

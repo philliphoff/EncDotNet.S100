@@ -57,6 +57,10 @@ namespace EncDotNet.S100.Tracking.Fleet;
 public sealed class FleetAlertMonitor
 {
     private const double NauticalMileDisplayThresholdMetres = 185.2;
+    private const double UkcWorseningDropMetres = 0.5;
+    private static readonly TimeSpan ImminentHazardWindow = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan FinalImminentReAlertWindow = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan FinalImminentBaselineWindow = TimeSpan.FromMinutes(2);
 
     private readonly Lock _gate = new();
     private readonly Dictionary<AlertKey, AlertEntry> _entries = [];
@@ -118,24 +122,28 @@ public sealed class FleetAlertMonitor
     }
 
     /// <summary>
-    /// Evaluates current fleet snapshots, optional voyage assessments, and
-    /// optional chart-neutral voyage risk inputs at <paramref name="now"/>,
-    /// updating active alerts and clearing resolved ones.
+    /// Evaluates current fleet snapshots, optional voyage assessments, optional
+    /// chart-neutral voyage risk inputs, and optional live UKC/grounding status
+    /// snapshots at <paramref name="now"/>, updating active alerts and clearing
+    /// resolved ones.
     /// </summary>
     /// <param name="now">UTC evaluation timestamp.</param>
     /// <param name="fleets">Current fleet snapshots from <see cref="FleetMonitor.Evaluate"/>.</param>
     /// <param name="voyages">Optional current voyage assessments from <see cref="VoyageMonitor.Evaluate(TargetTracker, DateTimeOffset)"/>.</param>
     /// <param name="risks">Optional current chart-neutral voyage risk observations.</param>
+    /// <param name="ukcStatuses">Optional current chart-neutral live UKC and grounding-ahead evaluations.</param>
     /// <returns>The current <see cref="FleetAlertSnapshot"/> after evaluation.</returns>
     /// <exception cref="ArgumentNullException">
     /// Thrown when <paramref name="fleets"/> or any element within <paramref name="fleets"/>,
-    /// <paramref name="voyages"/>, or <paramref name="risks"/> is <see langword="null"/>.
+    /// <paramref name="voyages"/>, <paramref name="risks"/>, or <paramref name="ukcStatuses"/>
+    /// is <see langword="null"/>.
     /// </exception>
     public FleetAlertSnapshot Evaluate(
         DateTimeOffset now,
         IReadOnlyList<FleetSnapshot> fleets,
         IReadOnlyList<VoyageAssessment>? voyages = null,
-        IReadOnlyList<FleetVoyageRiskInput>? risks = null)
+        IReadOnlyList<FleetVoyageRiskInput>? risks = null,
+        IReadOnlyList<FleetVesselUkcStatus>? ukcStatuses = null)
     {
         ArgumentNullException.ThrowIfNull(fleets);
 
@@ -159,6 +167,11 @@ public sealed class FleetAlertMonitor
             if (risks is not null)
             {
                 EvaluateRisks(options, fleetVessels, risks, desired);
+            }
+
+            if (ukcStatuses is not null)
+            {
+                EvaluateUkcStatuses(options, fleetVessels, ukcStatuses, desired);
             }
 
             if (ReconcileLocked(now, desired))
@@ -313,6 +326,7 @@ public sealed class FleetAlertMonitor
             entry.AcknowledgedAt = now;
             entry.MutedUntil = null;
             entry.UpdatedAt = now;
+            entry.CaptureEscalationBaseline();
             entry.Alert = RebuildWithLifecycle(entry);
 
             _current = BuildSnapshotLocked(now);
@@ -340,6 +354,7 @@ public sealed class FleetAlertMonitor
                     entry.State = FleetAlertState.Acknowledged;
                     entry.AcknowledgedAt = now;
                     entry.UpdatedAt = now;
+                    entry.CaptureEscalationBaseline();
                     entry.Alert = RebuildWithLifecycle(entry);
                     count++;
                 }
@@ -483,7 +498,10 @@ public sealed class FleetAlertMonitor
                     : null,
                 foundEntry.Alert.RiskFindingCount ?? 0,
                 foundEntry.Alert.NewMmsi,
-                foundEntry.BindingOccurredAt);
+                foundEntry.BindingOccurredAt,
+                foundEntry.Alert.ObservedUkc,
+                foundEntry.Alert.TimeToReach,
+                foundEntry.CurrentHazardSummary);
 
             _current = BuildSnapshotLocked(_current.GeneratedAt);
             changedSnapshot = _current;
@@ -975,6 +993,98 @@ public sealed class FleetAlertMonitor
         }
     }
 
+    private static void EvaluateUkcStatuses(
+        FleetAlertOptions options,
+        Dictionary<VesselKey, VesselContext> fleetVessels,
+        IReadOnlyList<FleetVesselUkcStatus> ukcStatuses,
+        Dictionary<AlertKey, DesiredAlert> desired)
+    {
+        for (var i = 0; i < ukcStatuses.Count; i++)
+        {
+            var status = ukcStatuses[i];
+            ArgumentNullException.ThrowIfNull(status, nameof(ukcStatuses));
+
+            if (!status.IsUkcBreach && !status.IsGroundingAhead)
+            {
+                continue;
+            }
+
+            fleetVessels.TryGetValue(status.VesselKey, out var ctx);
+            var vesselName = ctx?.VesselName;
+            var vesselLabel = vesselName ?? status.VesselKey.Value;
+            var fleetIds = ctx?.FleetIds ?? [];
+            var position = status.Position ?? ctx?.Position;
+            var controllingUkc = MinLength(status.UnderHullUkc, status.MinimumLookAheadUkc);
+            var depthBasis = NormalizeName(status.DepthBasis);
+            var hazardSummary = NormalizeName(status.HazardSummary);
+
+            if (status.IsUkcBreach && options.IsEnabled(FleetAlertKind.UkcBreach))
+            {
+                var isUnderHullBreach = status.UnderHullUkc is { } underHull
+                    && (underHull.TotalMetres <= 0.0
+                        || (status.RequiredUkc is { } required && underHull.TotalMetres < required.TotalMetres));
+                var isZeroOrNegative = controllingUkc is { } ctrl && ctrl.TotalMetres <= 0.0;
+                var isImminent = status.TimeToReach is { } ttr && ttr <= ImminentHazardWindow;
+                var severity = isUnderHullBreach || isZeroOrNegative || isImminent
+                    ? FleetAlertSeverity.Critical
+                    : FleetAlertSeverity.Warning;
+
+                desired[new AlertKey(status.VesselKey, FleetAlertKind.UkcBreach, string.Empty)] = new DesiredAlert
+                {
+                    VesselKey = status.VesselKey,
+                    VesselName = vesselName,
+                    FleetIds = fleetIds,
+                    Kind = FleetAlertKind.UkcBreach,
+                    SubjectKey = string.Empty,
+                    Severity = severity,
+                    Title = "UKC breach",
+                    Summary = FormatUkcBreachSummary(
+                        vesselLabel,
+                        controllingUkc,
+                        status.RequiredUkc,
+                        status.TimeToReach,
+                        hazardSummary),
+                    Position = position,
+                    ObservedUkc = controllingUkc,
+                    RequiredUkc = status.RequiredUkc,
+                    WaterDepth = status.WaterDepth,
+                    TimeToReach = status.TimeToReach,
+                    DepthBasis = depthBasis,
+                    HazardSummary = hazardSummary,
+                };
+            }
+
+            if (status.IsGroundingAhead && options.IsEnabled(FleetAlertKind.GroundingAhead))
+            {
+                var isZeroOrNegative = controllingUkc is { } ctrl && ctrl.TotalMetres <= 0.0;
+                var isImminentOrImmediate = status.TimeToReach is null
+                    || status.TimeToReach.Value <= ImminentHazardWindow;
+                var severity = isZeroOrNegative || isImminentOrImmediate
+                    ? FleetAlertSeverity.Critical
+                    : FleetAlertSeverity.Warning;
+
+                desired[new AlertKey(status.VesselKey, FleetAlertKind.GroundingAhead, string.Empty)] = new DesiredAlert
+                {
+                    VesselKey = status.VesselKey,
+                    VesselName = vesselName,
+                    FleetIds = fleetIds,
+                    Kind = FleetAlertKind.GroundingAhead,
+                    SubjectKey = string.Empty,
+                    Severity = severity,
+                    Title = "Grounding ahead",
+                    Summary = FormatGroundingAheadSummary(vesselLabel, status.TimeToReach, hazardSummary),
+                    Position = position,
+                    ObservedUkc = controllingUkc,
+                    RequiredUkc = status.RequiredUkc,
+                    WaterDepth = status.WaterDepth,
+                    TimeToReach = status.TimeToReach,
+                    DepthBasis = depthBasis,
+                    HazardSummary = hazardSummary,
+                };
+            }
+        }
+    }
+
     private bool ReconcileLocked(DateTimeOffset now, Dictionary<AlertKey, DesiredAlert> desired)
     {
         var changed = false;
@@ -1057,7 +1167,13 @@ public sealed class FleetAlertMonitor
         var alertId = BuildAlertId(key.VesselKey, key.Kind, key.SubjectKey);
         var seenKeys = new HashSet<string>(spec.FindingKeys, StringComparer.Ordinal);
         var alert = BuildAlert(alertId, spec, FleetAlertState.New, timestamp, timestamp, acknowledgedAt: null, mutedUntil: null);
-        return new AlertEntry(alert, seenKeys, spec.BindingOccurredAt);
+        return new AlertEntry(
+            alert,
+            seenKeys,
+            spec.BindingOccurredAt,
+            spec.ObservedUkc,
+            spec.TimeToReach,
+            spec.HazardSummary);
     }
 
     private static bool UpdateEntry(AlertEntry existing, DesiredAlert spec, DateTimeOffset now)
@@ -1085,8 +1201,13 @@ public sealed class FleetAlertMonitor
                 existing.State = FleetAlertState.New;
             }
 
+            existing.BaselineObservedUkc = spec.ObservedUkc;
+            existing.BaselineTimeToReach = spec.TimeToReach;
+            existing.BaselineHazardSummary = spec.HazardSummary;
             entryChanged = true;
         }
+
+        existing.CurrentHazardSummary = spec.HazardSummary;
 
         if (spec.FindingKeys.Count > 0)
         {
@@ -1159,6 +1280,16 @@ public sealed class FleetAlertMonitor
             return true;
         }
 
+        if (IsUkcOrGroundingWorsened(
+            spec.Kind,
+            existing.BaselineObservedUkc,
+            existing.BaselineTimeToReach,
+            existing.BaselineHazardSummary,
+            spec))
+        {
+            return true;
+        }
+
         return false;
     }
 
@@ -1201,6 +1332,59 @@ public sealed class FleetAlertMonitor
             return true;
         }
 
+        if (IsUkcOrGroundingWorsened(
+            spec.Kind,
+            dismissed.ObservedUkc,
+            dismissed.TimeToReach,
+            dismissed.HazardSummary,
+            spec))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsUkcOrGroundingWorsened(
+        FleetAlertKind kind,
+        Length? baselineUkc,
+        TimeSpan? baselineTtr,
+        string? baselineHazard,
+        DesiredAlert spec)
+    {
+        if (kind is not (FleetAlertKind.UkcBreach or FleetAlertKind.GroundingAhead))
+        {
+            return false;
+        }
+
+        if (spec.ObservedUkc is { } nextUkc && baselineUkc is { } prevUkc)
+        {
+            if (prevUkc.TotalMetres > 0.0 && nextUkc.TotalMetres <= 0.0)
+            {
+                return true;
+            }
+
+            if (nextUkc.TotalMetres <= prevUkc.TotalMetres - UkcWorseningDropMetres)
+            {
+                return true;
+            }
+        }
+
+        if (spec.TimeToReach is { } nextTtr
+            && baselineTtr is { } prevTtr
+            && prevTtr >= FinalImminentBaselineWindow
+            && nextTtr <= FinalImminentReAlertWindow)
+        {
+            return true;
+        }
+
+        if (kind == FleetAlertKind.GroundingAhead
+            && !string.IsNullOrWhiteSpace(spec.HazardSummary)
+            && !string.Equals(spec.HazardSummary, baselineHazard, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         return false;
     }
 
@@ -1219,7 +1403,12 @@ public sealed class FleetAlertMonitor
         && current.DraftDiscrepancy == spec.DraftDiscrepancy
         && string.Equals(current.RouteId, spec.RouteId, StringComparison.Ordinal)
         && string.Equals(current.RouteName, spec.RouteName, StringComparison.Ordinal)
-        && current.RiskFindingCount == spec.RiskFindingCount;
+        && current.RiskFindingCount == spec.RiskFindingCount
+        && current.ObservedUkc == spec.ObservedUkc
+        && current.RequiredUkc == spec.RequiredUkc
+        && current.WaterDepth == spec.WaterDepth
+        && current.TimeToReach == spec.TimeToReach
+        && string.Equals(current.DepthBasis, spec.DepthBasis, StringComparison.Ordinal);
 
     private static bool FleetIdsEqual(IReadOnlyList<string> a, IReadOnlyList<string> b)
     {
@@ -1269,6 +1458,11 @@ public sealed class FleetAlertMonitor
             RouteId = spec.RouteId,
             RouteName = spec.RouteName,
             RiskFindingCount = spec.RiskFindingCount,
+            ObservedUkc = spec.ObservedUkc,
+            RequiredUkc = spec.RequiredUkc,
+            WaterDepth = spec.WaterDepth,
+            TimeToReach = spec.TimeToReach,
+            DepthBasis = spec.DepthBasis,
             RaisedAt = raisedAt,
             UpdatedAt = updatedAt,
             AcknowledgedAt = acknowledgedAt,
@@ -1298,6 +1492,11 @@ public sealed class FleetAlertMonitor
             RouteId = entry.Alert.RouteId,
             RouteName = entry.Alert.RouteName,
             RiskFindingCount = entry.Alert.RiskFindingCount,
+            ObservedUkc = entry.Alert.ObservedUkc,
+            RequiredUkc = entry.Alert.RequiredUkc,
+            WaterDepth = entry.Alert.WaterDepth,
+            TimeToReach = entry.Alert.TimeToReach,
+            DepthBasis = entry.Alert.DepthBasis,
             RaisedAt = entry.Alert.RaisedAt,
             UpdatedAt = entry.UpdatedAt,
             AcknowledgedAt = entry.AcknowledgedAt,
@@ -1436,6 +1635,79 @@ public sealed class FleetAlertMonitor
         return string.Format(CultureInfo.InvariantCulture, "{0}s", Math.Max(1, (int)Math.Round(abs.TotalSeconds)));
     }
 
+    private static Length? MinLength(Length? a, Length? b)
+    {
+        if (a is { } left && b is { } right)
+        {
+            return left.TotalMetres <= right.TotalMetres ? left : right;
+        }
+
+        return a ?? b;
+    }
+
+    private static string FormatUkcBreachSummary(
+        string vesselLabel,
+        Length? observedUkc,
+        Depth? requiredUkc,
+        TimeSpan? timeToReach,
+        string? hazardSummary)
+    {
+        if (!string.IsNullOrWhiteSpace(hazardSummary))
+        {
+            return hazardSummary;
+        }
+
+        if (observedUkc is { } ukc && requiredUkc is { } req)
+        {
+            if (timeToReach is { } ttr && ttr > TimeSpan.Zero)
+            {
+                return string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0} look-ahead UKC {1:0.0} m below {2:0.0} m required (in {3})",
+                    vesselLabel,
+                    ukc.TotalMetres,
+                    req.TotalMetres,
+                    FormatDuration(ttr));
+            }
+
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} UKC {1:0.0} m below {2:0.0} m required",
+                vesselLabel,
+                ukc.TotalMetres,
+                req.TotalMetres);
+        }
+
+        if (observedUkc is { } onlyUkc)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} UKC {1:0.0} m",
+                vesselLabel,
+                onlyUkc.TotalMetres);
+        }
+
+        return $"{vesselLabel} under-keel clearance breach";
+    }
+
+    private static string FormatGroundingAheadSummary(
+        string vesselLabel,
+        TimeSpan? timeToReach,
+        string? hazardSummary)
+    {
+        if (!string.IsNullOrWhiteSpace(hazardSummary))
+        {
+            return hazardSummary;
+        }
+
+        if (timeToReach is { } ttr && ttr > TimeSpan.Zero)
+        {
+            return $"{vesselLabel} grounding hazard ahead in {FormatDuration(ttr)}";
+        }
+
+        return $"{vesselLabel} grounding hazard ahead";
+    }
+
     private readonly record struct AlertKey(VesselKey VesselKey, FleetAlertKind Kind, string SubjectKey);
 
     private readonly record struct BindingSignature(uint? PreviousMmsi, uint NewMmsi, DateTimeOffset OccurredAt);
@@ -1506,12 +1778,30 @@ public sealed class FleetAlertMonitor
 
         public int? RiskFindingCount { get; init; }
 
+        public Length? ObservedUkc { get; init; }
+
+        public Depth? RequiredUkc { get; init; }
+
+        public Depth? WaterDepth { get; init; }
+
+        public TimeSpan? TimeToReach { get; init; }
+
+        public string? DepthBasis { get; init; }
+
+        public string? HazardSummary { get; init; }
+
         public IReadOnlyList<string> FindingKeys { get; init; } = [];
 
         public DateTimeOffset? BindingOccurredAt { get; init; }
     }
 
-    private sealed class AlertEntry(FleetAlert alert, HashSet<string> seenFindingKeys, DateTimeOffset? bindingOccurredAt)
+    private sealed class AlertEntry(
+        FleetAlert alert,
+        HashSet<string> seenFindingKeys,
+        DateTimeOffset? bindingOccurredAt,
+        Length? observedUkc,
+        TimeSpan? timeToReach,
+        string? hazardSummary)
     {
         public FleetAlert Alert { get; set; } = alert;
 
@@ -1526,6 +1816,21 @@ public sealed class FleetAlertMonitor
         public HashSet<string> SeenFindingKeys { get; } = seenFindingKeys;
 
         public DateTimeOffset? BindingOccurredAt { get; set; } = bindingOccurredAt;
+
+        public Length? BaselineObservedUkc { get; set; } = observedUkc;
+
+        public TimeSpan? BaselineTimeToReach { get; set; } = timeToReach;
+
+        public string? BaselineHazardSummary { get; set; } = hazardSummary;
+
+        public string? CurrentHazardSummary { get; set; } = hazardSummary;
+
+        public void CaptureEscalationBaseline()
+        {
+            BaselineObservedUkc = Alert.ObservedUkc;
+            BaselineTimeToReach = Alert.TimeToReach;
+            BaselineHazardSummary = CurrentHazardSummary;
+        }
     }
 
     private sealed record DismissedCondition(
@@ -1533,5 +1838,8 @@ public sealed class FleetAlertMonitor
         HashSet<string>? FindingKeys,
         int RiskFindingCount,
         uint? NewMmsi,
-        DateTimeOffset? BindingOccurredAt);
+        DateTimeOffset? BindingOccurredAt,
+        Length? ObservedUkc,
+        TimeSpan? TimeToReach,
+        string? HazardSummary);
 }

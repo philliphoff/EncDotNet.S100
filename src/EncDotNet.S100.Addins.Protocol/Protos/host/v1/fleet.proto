@@ -84,6 +84,8 @@ enum FleetHostAlertKind {
   FLEET_HOST_ALERT_KIND_DRAFT_DISCREPANCY = 8;
   FLEET_HOST_ALERT_KIND_VESSEL_SILENT = 9;
   FLEET_HOST_ALERT_KIND_VOYAGE_ARRIVED = 10;
+  FLEET_HOST_ALERT_KIND_UKC_BREACH = 11;
+  FLEET_HOST_ALERT_KIND_GROUNDING_AHEAD = 12;
 }
 
 enum FleetHostAlertSeverity {
@@ -146,6 +148,32 @@ message HostFleetMember {
   bool has_draft_discrepancy = 17;
   // Signed difference (reported_draught_metres - profile_draft_metres), metres.
   optional double draft_discrepancy_metres = 18;
+  // Live under-keel clearance and grounding-ahead evaluation, unset when unavailable.
+  LiveUkcSummary live_ukc = 19;
+}
+
+// Live under-keel clearance and grounding-ahead summary for a managed fleet vessel.
+message LiveUkcSummary {
+  // Under-hull under-keel clearance at the vessel's current position, metres.
+  optional double under_hull_ukc_metres = 1;
+  // Minimum under-keel clearance along the look-ahead corridor, metres.
+  optional double min_look_ahead_ukc_metres = 2;
+  // Vessel's required minimum under-keel clearance margin, metres.
+  optional double required_ukc_metres = 3;
+  // Controlling water depth (charted or water-level adjusted), metres.
+  optional double water_depth_metres = 4;
+  // Depth datum or water-level basis (for example "adjusted", "charted_only", or "datum_unverified").
+  string depth_basis = 5;
+  // Whether live under-hull or look-ahead UKC is below the vessel's required margin.
+  bool is_ukc_breach = 6;
+  // Whether charted land, drying area, shoaler depth, or isolated danger lies ahead.
+  bool is_grounding_ahead = 7;
+  // Estimated time until the vessel reaches the look-ahead breach or grounding hazard, seconds.
+  optional double time_to_reach_seconds = 8;
+  // Concise human-readable description of the controlling hazard or shoal.
+  string hazard_summary = 9;
+  // UTC timestamp when the live UKC evaluation was produced, in Unix milliseconds.
+  optional int64 evaluated_at_unix_ms = 10;
 }
 
 message HostFleetVoyage {

@@ -101,6 +101,12 @@ public enum HostFleetAlertCategory
 
     /// <summary>Vessel arrived at the destination of its assigned voyage.</summary>
     VoyageArrived,
+
+    /// <summary>Vessel's live under-hull or look-ahead UKC is below its required margin.</summary>
+    UkcBreach,
+
+    /// <summary>Charted land, drying area, shoaler depth, or isolated danger lies ahead in the projected corridor.</summary>
+    GroundingAhead,
 }
 
 /// <summary>Urgency level of a fleet alert.</summary>
@@ -250,6 +256,43 @@ public sealed record HostFleetMemberInfo
 
     /// <summary>Signed difference (<c>ReportedDraught - ProfileDraft</c>), metres.</summary>
     public double? DraftDiscrepancyMetres { get; init; }
+
+    /// <summary>Live under-keel clearance and grounding-ahead evaluation, when available.</summary>
+    public HostFleetLiveUkcInfo? LiveUkc { get; init; }
+}
+
+/// <summary>Live under-keel clearance and grounding-ahead summary for one fleet vessel in a <see cref="HostFleetSnapshot"/>.</summary>
+public sealed record HostFleetLiveUkcInfo
+{
+    /// <summary>Under-hull under-keel clearance at the vessel's current position, metres.</summary>
+    public double? UnderHullUkcMetres { get; init; }
+
+    /// <summary>Minimum under-keel clearance along the look-ahead corridor, metres.</summary>
+    public double? MinimumLookAheadUkcMetres { get; init; }
+
+    /// <summary>Vessel's required minimum under-keel clearance margin, metres.</summary>
+    public double? RequiredUkcMetres { get; init; }
+
+    /// <summary>Controlling water depth (charted or water-level adjusted), metres.</summary>
+    public double? WaterDepthMetres { get; init; }
+
+    /// <summary>Depth datum or water-level basis (for example <c>"adjusted"</c>, <c>"charted_only"</c>, or <c>"datum_unverified"</c>).</summary>
+    public string? DepthBasis { get; init; }
+
+    /// <summary>Whether live under-hull or look-ahead UKC is below the vessel's required margin.</summary>
+    public bool IsUkcBreach { get; init; }
+
+    /// <summary>Whether charted land, drying area, shoaler depth, or isolated danger lies ahead.</summary>
+    public bool IsGroundingAhead { get; init; }
+
+    /// <summary>Estimated time until the vessel reaches the look-ahead breach or grounding hazard, when applicable.</summary>
+    public TimeSpan? TimeToReach { get; init; }
+
+    /// <summary>Concise human-readable description of the controlling hazard or shoal, when available.</summary>
+    public string? HazardSummary { get; init; }
+
+    /// <summary>UTC timestamp when the live UKC evaluation was produced, when available.</summary>
+    public DateTimeOffset? EvaluatedAt { get; init; }
 }
 
 /// <summary>State of one assigned vessel voyage in a <see cref="HostFleetSnapshot"/>.</summary>

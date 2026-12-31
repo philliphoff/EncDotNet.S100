@@ -152,6 +152,54 @@ internal sealed class FleetHostService : Fleet.FleetBase
             result.DraftDiscrepancyMetres = discrepancy;
         }
 
+        if (member.LiveUkc is { } liveUkc)
+        {
+            result.LiveUkc = ToLiveUkc(liveUkc);
+        }
+
+        return result;
+    }
+
+    private static LiveUkcSummary ToLiveUkc(HostFleetLiveUkcInfo liveUkc)
+    {
+        var result = new LiveUkcSummary
+        {
+            DepthBasis = liveUkc.DepthBasis ?? string.Empty,
+            IsUkcBreach = liveUkc.IsUkcBreach,
+            IsGroundingAhead = liveUkc.IsGroundingAhead,
+            HazardSummary = liveUkc.HazardSummary ?? string.Empty,
+        };
+
+        if (liveUkc.UnderHullUkcMetres is { } underHull)
+        {
+            result.UnderHullUkcMetres = underHull;
+        }
+
+        if (liveUkc.MinimumLookAheadUkcMetres is { } minLookAhead)
+        {
+            result.MinLookAheadUkcMetres = minLookAhead;
+        }
+
+        if (liveUkc.RequiredUkcMetres is { } required)
+        {
+            result.RequiredUkcMetres = required;
+        }
+
+        if (liveUkc.WaterDepthMetres is { } waterDepth)
+        {
+            result.WaterDepthMetres = waterDepth;
+        }
+
+        if (liveUkc.TimeToReach is { } timeToReach)
+        {
+            result.TimeToReachSeconds = timeToReach.TotalSeconds;
+        }
+
+        if (liveUkc.EvaluatedAt is { } evaluatedAt)
+        {
+            result.EvaluatedAtUnixMs = evaluatedAt.ToUnixTimeMilliseconds();
+        }
+
         return result;
     }
 
@@ -255,6 +303,8 @@ internal sealed class FleetHostService : Fleet.FleetBase
                 HostFleetAlertCategory.DraftDiscrepancy => FleetHostAlertKind.DraftDiscrepancy,
                 HostFleetAlertCategory.VesselSilent => FleetHostAlertKind.VesselSilent,
                 HostFleetAlertCategory.VoyageArrived => FleetHostAlertKind.VoyageArrived,
+                HostFleetAlertCategory.UkcBreach => FleetHostAlertKind.UkcBreach,
+                HostFleetAlertCategory.GroundingAhead => FleetHostAlertKind.GroundingAhead,
                 _ => FleetHostAlertKind.Unspecified,
             },
             Severity = alert.Severity switch
