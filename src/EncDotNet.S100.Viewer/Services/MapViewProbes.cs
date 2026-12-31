@@ -4,7 +4,7 @@ namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
 /// Points the window's render-activity and settle monitors at the window's
-/// maps (split map, #1732, #1735): the busy probe asks every map, so the MCP
+/// maps (split map, #1732, #1735): the busy and motion probes ask every map, so the MCP
 /// <c>await_render_idle</c> tool with no <c>map</c> waits for all of them; the
 /// settle probe (<c>await_settled</c>) and its redraw follow the active map.
 /// A tool given a <c>map</c> uses that map's own monitor and probes
@@ -48,6 +48,7 @@ internal sealed class MapViewProbes : IDisposable
         }
 
         _activity.BusyProbe = () => _views.All.OfType<MapView>().Any(view => view.IsBusy());
+        _activity.MotionProbe = () => _views.All.OfType<MapView>().Any(view => view.IsMoving());
         _settle.TileProbe = active.EvaluateSettle;
         _settle.RequestRedraw = active.RefreshGraphics;
     }
@@ -56,6 +57,7 @@ internal sealed class MapViewProbes : IDisposable
     {
         // No map: a torn-down map mustn't be probed.
         _activity.BusyProbe = null;
+        _activity.MotionProbe = null;
         _settle.TileProbe = null;
         _settle.RequestRedraw = null;
     }
