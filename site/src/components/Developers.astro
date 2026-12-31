@@ -51,5 +51,28 @@ docker run -p 8200:8200 \
         <div class="links"><a href={withBase(docs.mcp)}>MCP server docs</a><a href={withBase(docs.routePlanning)}>Route planning</a></div>
       </div>
     </div>
+
+    <div id="developers-addins" class="feature addins">
+      <div class="feature-copy">
+        <span class="eyebrow">Add-ins</span>
+        <div class="anchored"><h2>Bring your own data source.</h2><Permalink to="developers-addins" label="Add-ins" /></div>
+        <p>
+          Feed SoundCharts from your own receiver, service or sensor. An add-in is a separate program, in any language that
+          can serve gRPC, that supplies AIS targets, own ship's position, sonar, alerts or whole fleets. It can read the
+          chart's depths and water levels back too.
+        </p>
+        <ul>
+          <li>A .NET SDK, a project template and tests to check yours with</li>
+          <li>You choose what each add-in may read before it runs</li>
+          <li>A crash in an add-in doesn't take SoundCharts down</li>
+        </ul>
+        <a class="more" href={withBase(docs.createAddin)}>Create an add-in</a>
+      </div>
+      <pre class="snippet"><span class="c"># a working AIS add-in, from the template</span>
+dotnet new install EncDotNet.S100.Addins.Templates
+dotnet new s100-addin -n HarbourAis --capability ais
+cd HarbourAis
+dotnet build</pre>
+    </div>
   </div>
 </section>

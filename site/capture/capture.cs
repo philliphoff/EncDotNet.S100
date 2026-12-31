@@ -154,6 +154,7 @@ Viewer.TrafficSettings = new JsonObject
 // scale, where the band-4 cells add nothing. NOAA's S-104 pilot tile
 // 104US004SC1CO covers the whole route, so there is no tile seam on it.
 string[] charlestonEnc = ["US5CHSDD", "US5CHSDE", "US5CHSDF", "US5CHSED", "US5CHSEE", "US5CHSCE", "US5CHSCF"];
+string[] charlestonS102 = ["102US005CHSDE", "102US005CHSED", "102US005CHSDD"];
 (double Lat, double Lon)[] fortSumterToWando =
 [
     (32.7229, -79.8110), (32.7398, -79.8464), (32.7582, -79.8660), (32.7720, -79.8875), (32.7818, -79.9106),
@@ -220,7 +221,9 @@ var floridaRun = new DateTime(2025, 8, 10, 18, 0, 0, DateTimeKind.Utc);
 
 var shots = new List<Shot>
 {
-    // H: hero, the same view in each palette, with the Datasets panel open.
+    // H: hero, the same view in each palette: the NOAA chart, S-102 depths and S-111
+    // currents at the Chesapeake Bay entrance, with the Legend and the
+    // Timeline open, live in the latest currents run (as F2).
     new("H1", v => Hero(v, "Day"), Themed: true),
     new("H3", v => Hero(v, "Dusk"), Chrome: "S100Dusk"),
     new("H2", v => Hero(v, "Night"), Chrome: "S100Night"),
@@ -278,8 +281,8 @@ var shots = new List<Shot>
         return await v.WindowCrop("PickReport.WarningCard.RouteFinding", "PickReport.WarningCard");
     }, Themed: true, TimeZone: "America/New_York"),
 
-    // F2: the currents forecast on the Timeline, Live, with the clock pinned
-    // nine hours into the latest cbofs run so the shot is repeatable.
+    // F2: the currents forecast on the Timeline, Live in the latest cbofs run. The
+    // clock isn't pinned: a stopped one puts a "Not happening now" stamp on the map.
     new("F2", async v =>
     {
         await v.Reset(category: "DisplayBase");
@@ -287,8 +290,6 @@ var shots = new List<Shot>
         await v.OpenAll(await data.Enc(entrance));
         foreach (var tile in entrance)
             await v.OpenAll([await data.S111("cbofs", tile)]);
-        var first = DateTimeOffset.Parse((await v.Call("get_timeline_state"))!["minimum"]!.GetValue<string>());
-        await v.Call("set_test_clock", new() { ["now"] = first.AddHours(9).ToString("O"), ["freeze"] = true });
         await v.Call("set_view_time", new() { ["time"] = "now" });
         await v.Call("set_timeline_view", new() { ["preset"] = "this_run" });
         await v.Panel("Timeline");
@@ -338,7 +339,7 @@ var shots = new List<Shot>
         (string Id, Box Bounds, int Located, int Total)? best = null;
         foreach (var (id, bounds) in candidates)
         {
-            var summary = (await v.Call("select_dataset", new() { ["datasetId"] = id, ["tab"] = "validation" }))?["validation"];
+            var summary = (await v.Call("select_dataset", new() { ["datasetId"] = id }))?["validation"];
             var located = summary?["located"]?.GetValue<int>() ?? 0;
             var total = summary?["total"]?.GetValue<int>() ?? 0;
             Console.WriteLine($"  {id}: {summary?["state"]} {total} findings, {located} located");
@@ -347,7 +348,8 @@ var shots = new List<Shot>
         // Keep the map readable: close the other candidates, then show the winner.
         foreach (var (id, _) in candidates.Where(c => c.Id != best!.Value.Id))
             await v.Call("close_dataset", new() { ["id"] = id });
-        await v.Call("select_dataset", new() { ["datasetId"] = best!.Value.Id, ["tab"] = "validation" });
+        await v.Call("select_dataset", new() { ["datasetId"] = best!.Value.Id });
+        await v.Panel("Validation");
         await v.Frame(best.Value.Bounds);
         return await v.Window();
     }, Themed: true),
@@ -361,6 +363,8 @@ var shots = new List<Shot>
         await v.OpenAll(await data.S102(seattleS102));
         await v.Panel("EcdisDisplay");
         await v.Frame(new Box(47.655, -122.440, 47.700, -122.370));
+        // The panel opens on the view presets; scroll down to the viewing groups.
+        await v.Call("ui_focus", new() { ["ref"] = (await v.Refs("Ecdis.Group.Visible"))[8] });
         return await v.Window();
     }, Themed: true),
 
@@ -518,6 +522,33 @@ var shots = new List<Shot>
         await v.Call("ui_select", new() { ["id"] = "Watch.Tab.Areas" });
         return await v.Window();
     }, Themed: true, TimeZone: "America/Los_Angeles", Traffic: Traffic.Ais | Traffic.Watch),
+
+    // T5: a fleet in the Vessels panel: three of the replay's ships and one not heard
+    // yet. NORTHWIND TRADER is on its route to Terminal 5; CASCADE RORO is off its
+    // own, so a dashed line runs to it. The status needs 30 s of reports.
+    new("T5", async v =>
+    {
+        await TrafficScene(v, "Vessels", trafficBox);
+        await FleetUnderWay(v);
+        // The list is All traffic, All fleets, then each fleet with its count.
+        await v.Call("ui_invoke", new() { ["id"] = "Vessels.Fleet.Scope" });
+        await v.Call("ui_toggle", new() { ["ref"] = (await v.Refs("Vessels.Fleet.ScopeOption"))[^1] });
+        return await v.Window();
+    }, Themed: true, TimeZone: "America/Los_Angeles", Traffic: Traffic.Ais),
+
+    // F16: a cross section of the federal channel at Hog Island Reach, for the F10
+    // passage at its departure time: the seabed, the water level and the width that's
+    // deep enough for the draft.
+    new("F16", async v =>
+    {
+        await CheckedRoute(v, "Day");
+        await v.Call("set_check_mode", new() { ["on"] = false });
+        await v.Call("set_display_category", new() { ["displayCategory"] = "DisplayBase" });
+        await v.OpenAll(await data.S102(charlestonS102));
+        await v.Call("set_cross_section", new() { ["a"] = "32.7729, -79.9014", ["b"] = "32.7809, -79.8966" });
+        await v.Frame(new Box(32.7675, -79.9120, 32.7865, -79.8860));
+        return await v.Window();
+    }, Themed: true, TimeZone: "America/New_York"),
 
     // F13: the Add online catalogue directory, its known catalogues grouped by
     // region, over a world view, with EuRIS (Europe's inland waterways) selected
@@ -972,10 +1003,17 @@ string Fixture(string relative) => Path.Combine(repoRoot, "tests", "datasets", r
 
 async Task<byte[]> Hero(Viewer v, string palette)
 {
-    await v.Reset(palette);
-    await v.OpenAll(await data.Enc(seattleEnc));
-    await v.OpenAll(await data.S102(seattleS102));
-    await v.Frame(elliottBay);
+    string[] tiles = ["US4VA1BE", "US4VA1BF"];
+    await v.Reset(palette, category: "DisplayBase");
+    await v.OpenAll(await data.Enc(tiles));
+    await v.OpenAll(await data.S102(["102US004VA1BE", "102US004VA1BF"]));
+    foreach (var tile in tiles)
+        await v.OpenAll([await data.S111("cbofs", tile)]);
+    await v.Call("set_view_time", new() { ["time"] = "now" });
+    await v.Call("set_timeline_view", new() { ["preset"] = "this_run" });
+    await v.Panel("Timeline");
+    await v.Call("set_legend", new() { ["open"] = true, ["inView"] = true });
+    await v.Frame(new Box(36.900, -76.345, 37.130, -75.975));
     return await v.Window();
 }
 
@@ -1119,6 +1157,33 @@ async Task OwnShipOnTrack(Viewer v)
         ["cog"] = trafficOwnShip.Cog, ["heading"] = trafficOwnShip.Cog, ["sogKnots"] = trafficOwnShip.Knots,
     });
     await v.Call("set_own_ship", new() { ["steerBy"] = "track", ["join"] = "nearest" });
+}
+
+// T5: the fleet, its two routes and who follows them.
+async Task FleetUnderWay(Viewer v)
+{
+    static JsonObject Ship(string name, int mmsi, double draft) => new() { ["name"] = name, ["mmsi"] = mmsi, ["draftMeters"] = draft };
+    await v.Call("upsert_fleet", new()
+    {
+        ["name"] = "Northwind Lines", ["shortLabel"] = "NWL",
+        ["vessels"] = new JsonArray(Ship("NORTHWIND TRADER", 200000201, 13.5), Ship("CASCADE RORO", 200000203, 8.5),
+            Ship("ORCA SOUND", 200000303, 9.5), Ship("NORTHWIND PIONEER", 200000204, 12.0)),
+    });
+    await Voyage("NORTHWIND TRADER", "Admiralty Inlet to Terminal 5",
+        (47.6900, -122.4660), (47.6480, -122.4628), (47.6150, -122.4300), (47.5950, -122.3750), (47.5820, -122.3610));
+    await Voyage("CASCADE RORO", "Seattle to Tacoma",
+        (47.5950, -122.3900), (47.6000, -122.4320), (47.5700, -122.4560), (47.5400, -122.4640), (47.4900, -122.4200));
+    // Off track shows after 30 seconds outside the leg's limit.
+    await Task.Delay(TimeSpan.FromSeconds(45));
+
+    async Task Voyage(string vessel, string name, params (double Lat, double Lon)[] waypoints)
+    {
+        await v.Call("create_route", new() { ["name"] = name });
+        foreach (var (lat, lon) in waypoints)
+            await v.Call("append_waypoint", new() { ["lat"] = lat, ["lon"] = lon });
+        var route = (await v.Call("list_routes"))?["routes"]?.AsArray().Single(r => r!["name"]!.GetValue<string>() == name);
+        await v.Call("assign_voyage", new() { ["vessel"] = vessel, ["route"] = route!["routeId"]!.GetValue<string>() });
+    }
 }
 
 // F10–F12: the Charleston charts, NOAA's S-104 water levels and the synthetic
@@ -1723,7 +1788,7 @@ sealed class Viewer : IAsyncDisposable
         "set_dataset_state", "set_test_clock", "set_view_time", "set_timeline_view", "select_dataset", "pick_features",
         "create_route", "append_waypoint", "move_waypoint", "add_library_source", "library_action", "sample",
         "set_passage", "set_check_mode", "select_finding", "set_map_legend", "list_navigational_warnings",
-        "select_navigational_warning", "set_display_combination", "ui_select", "set_legend", "open_chart_reference",
+        "select_navigational_warning", "set_display_combination", "ui_select", "upsert_fleet", "assign_voyage", "set_cross_section", "set_legend", "open_chart_reference",
     ];
     private bool _quiet;
 

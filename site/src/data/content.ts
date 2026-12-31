@@ -7,6 +7,9 @@ export const links = {
   nightly: 'https://github.com/philliphoff/EncDotNet.S100/releases/tag/nightly',
   license: 'https://github.com/philliphoff/EncDotNet.S100/blob/main/LICENSE',
   security: 'https://github.com/philliphoff/EncDotNet.S100/blob/main/SECURITY.md',
+  fleets: 'https://github.com/philliphoff/EncDotNet.S100/blob/main/src/EncDotNet.S100.Viewer/README.md#manage-fleets',
+  protectedCharts:
+    'https://github.com/philliphoff/EncDotNet.S100/blob/main/src/EncDotNet.S100.Viewer/README.md#protected-exchange-sets',
   standards: 'https://github.com/philliphoff/EncDotNet.S100#supported-standards',
   nuget: 'https://www.nuget.org/packages?q=EncDotNet.S100',
   discord: 'https://discord.gg/kf6B9EZqqB',
@@ -29,6 +32,8 @@ export const docs = {
   weatherShow: 'docs/weather.html#show-a-forecast-in-soundcharts',
   weatherCyclones: 'docs/weather.html#show-tropical-cyclones',
   weatherFronts: 'docs/weather.html#show-a-surface-analysis',
+  crossSection: 'docs/cross-section.html',
+  createAddin: 'docs/create-an-addin.html',
   translations: 'docs/translations.html',
   s57: 'docs/s57/',
   api: 'api/',

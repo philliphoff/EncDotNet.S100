@@ -1,6 +1,7 @@
 ---
 import Permalink from './Permalink.astro';
 import Shot from './Shot.astro';
+import { links } from '../data/content';
 
 const sizes = '(max-width: 900px) 100vw, 690px';
 ---
@@ -53,12 +54,23 @@ const sizes = '(max-width: 900px) 100vw, 690px';
       </div>
     </div>
 
-    <div class="minis">
+    <div class="minis three">
       <div id="library-validation" class="mini">
         <Shot id="F8" alt="Validation findings with map markers" title="Validation panel" detail="Findings + map markers" sizes="(max-width: 900px) 100vw, 380px" />
         <div class="body">
           <div class="anchored"><h3>Validation built in</h3><Permalink to="library-validation" label="Validation" /></div>
           <p>Normative rule packs for every S-100 product. Click a finding to jump to it on the map.</p>
+        </div>
+      </div>
+      <div id="library-protected" class="mini">
+        <div class="body">
+          <div class="anchored"><h3>Protected charts</h3><Permalink to="library-protected" label="Protected charts" /></div>
+          <p>
+            Open encrypted S-100 exchange sets with your system's ID and the permit from your chart supplier. SoundCharts
+            checks who signed the permit, keeps your ID in your computer's own secret store, and says why if something
+            can't be opened.
+          </p>
+          <a class="more" href={links.protectedCharts}>Opening protected charts</a>
         </div>
       </div>
       <div id="library-ecdis" class="mini">

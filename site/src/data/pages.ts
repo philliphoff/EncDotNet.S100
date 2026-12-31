@@ -45,6 +45,7 @@ export const pages: Page[] = [
       { id: 'passage' },
       { id: 'passage-plan', label: 'Plan' },
       { id: 'passage-check', label: 'Check route' },
+      { id: 'passage-section', label: 'Cross section' },
       { id: 'passage-warnings', label: 'Warnings' },
       { id: 'passage-warning-findings' },
       { id: 'passage-ci', label: 'Checks in CI' },
@@ -53,11 +54,12 @@ export const pages: Page[] = [
   {
     path: 'traffic/',
     name: 'Traffic',
-    blurb: 'Live AIS, close approaches and watch areas.',
+    blurb: 'Live AIS, close approaches, fleets and watch areas.',
     sections: [
       { id: 'traffic' },
       { id: 'traffic-ais', label: 'AIS' },
       { id: 'traffic-encounters', label: 'Close approaches' },
+      { id: 'traffic-fleet', label: 'Fleets' },
       { id: 'traffic-watch', label: 'Shore watch' },
       { id: 'traffic-own-ship', label: 'Own ship' },
       { id: 'traffic-developers', label: 'In your code' },
@@ -94,18 +96,20 @@ export const pages: Page[] = [
       { id: 'library-browse' },
       { id: 'library-catalogues', label: 'Online catalogues' },
       { id: 'library-validation', label: 'Validation' },
+      { id: 'library-protected', label: 'Protected charts' },
       { id: 'library-ecdis', label: 'Display controls' },
     ],
   },
   {
     path: 'developers/',
     name: 'Developers',
-    blurb: 'The .NET library, command line and MCP server underneath.',
+    blurb: 'The .NET library, command line, MCP server and add-ins.',
     sections: [
       { id: 'developers' },
       { id: 'developers-sdk', label: '.NET library' },
       { id: 'developers-cli', label: 'Command line' },
       { id: 'developers-mcp', label: 'MCP server' },
+      { id: 'developers-addins', label: 'Add-ins' },
     ],
   },
 ];
