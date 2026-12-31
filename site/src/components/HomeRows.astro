@@ -1,0 +1,47 @@
+---
+// Where the data comes from, and what the SDK offers: the home page's two short rows.
+import Shot from './Shot.astro';
+import { docs, withBase } from '../data/content';
+
+const sizes = '(max-width: 900px) 100vw, 690px';
+---
+<section class="home-rows" aria-label="Data and developers">
+  <div class="wrap features">
+    <div class="feature">
+      <div class="feature-copy">
+        <span class="eyebrow">Getting data</span>
+        <h2>Free charts, a few clicks away.</h2>
+        <p>
+          You don't need any files to start. Pick a source in the Library, such as NOAA's charts, depths and tide
+          forecasts or Europe's inland charts, see what it covers on the map, and download what you want. Your own S-100
+          and S-57 files open too.
+        </p>
+        <a class="more" href={withBase('data/#library')}>Explore the Library</a>
+      </div>
+      <Shot id="F13" alt="The Add online source directory, with catalogues grouped by region" title="Add online source" sizes={sizes} />
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy">
+        <span class="eyebrow">For developers</span>
+        <h2>Built on an SDK you can use.</h2>
+        <p>
+          Everything SoundCharts does is in <strong>EncDotNet.S100</strong>, an open .NET library. Use it in your own
+          app, run the <code>s100</code> command line to render, validate and serve charts, or let AI agents read the
+          chart over MCP.
+        </p>
+        <p class="links">
+          <a class="more" href={withBase('developers/')}>For developers</a>
+          <a class="more" href={withBase(docs.gettingStarted)}>Get started</a>
+        </p>
+      </div>
+      <pre class="snippet"><span class="c">// A chart to a PNG, in three lines</span>
+<span class="k">using var</span> ds = S100Dataset.Open(<span class="s">"chart.000"</span>);
+<span class="k">using var</span> r  = <span class="k">new</span> PngS100DatasetRenderer();
+<span class="k">byte</span>[] png = <span class="k">await</span> r.RenderAsync(ds);
+
+<span class="c"># The same from the shell</span>
+s100 render chart.000 chart.png</pre>
+    </div>
+  </div>
+</section>

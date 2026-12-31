@@ -1,0 +1,57 @@
+---
+// The home page's feature cards, one per place worth visiting on the detail pages.
+import Shot from './Shot.astro';
+import { withBase } from '../data/content';
+
+const cards = [
+  {
+    href: 'viewer/', shot: 'F2', name: 'Tides and currents in motion',
+    text: 'Layers stack by the S-98 rules and share one timeline, so you can step through a forecast on the chart.',
+    alt: 'The Timeline stepping surface currents over Chesapeake Bay',
+  },
+  {
+    href: 'viewer/#reference', shot: 'R1', name: "Know what you're looking at",
+    text: 'A legend for what\'s on screen, every symbol in one place, and the reason each one looks the way it does.',
+    alt: 'The Legend beside a chart, with matching buoys ringed on the map',
+  },
+  {
+    href: 'viewer/#viewer-split', shot: 'F14', name: 'Two maps, side by side',
+    text: 'Compare high and low water, or an S-57 chart and its S-101 translation, each with its own view and time.',
+    alt: 'The map split in two, low water on the left and high water on the right',
+  },
+  {
+    href: 'passage/', shot: 'F10', name: 'Plan a passage and check it',
+    text: 'Routes are checked against charts, depths, tides and warnings at the time you\'d reach each point.',
+    alt: 'Check route showing a verdict and a clearance profile with tide',
+  },
+  {
+    href: 'traffic/', shot: 'T3', name: 'See the traffic around you',
+    text: 'Live AIS from any feed, alerts for close approaches, and watch areas for keeping an eye out from shore.',
+    alt: 'A close approach alert linking a vessel to own ship on the chart',
+  },
+  {
+    href: 'weather/', shot: 'W4', name: 'Weather on the same chart',
+    text: 'Wind, waves, ice, fog, fronts and tropical cyclones, and what they mean for your route.',
+    alt: "Hurricane Erin's cone, track and wind radii over the charts",
+  },
+];
+---
+<section id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Features</span>
+      <h2 id="features-title">More than a chart viewer.</h2>
+    </div>
+    <div class="cards">
+      {cards.map(({ href, shot, name, text, alt }) => (
+        <a class="card" href={withBase(href)}>
+          <Shot id={shot} alt={alt} title={name} sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 380px" />
+          <div class="body">
+            <h3>{name}</h3>
+            <p>{text}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

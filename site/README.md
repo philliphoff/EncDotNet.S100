@@ -1,6 +1,6 @@
 # soundcharts.app
 
-The landing page for SoundCharts and the EncDotNet.S100 SDK. It is a static
+The website for SoundCharts and the EncDotNet.S100 SDK. It is a static
 [Astro](https://astro.build) site. The [Docs workflow](../.github/workflows/docs.yml)
 builds it together with the DocFX docs and deploys both to GitHub Pages:
 
@@ -35,7 +35,9 @@ docfx docfx.json && (cd site && npm run build) && cp -R site/dist/. _site/
 
 | Path | What it holds |
 |---|---|
-| `src/pages/index.astro` | The page, made up of the section components |
+| `src/pages/index.astro` | The home page: the hero and short summaries (`Home*.astro`) that link to the detail pages |
+| `src/pages/<name>.astro` | One detail page each, made up of the section components inside `layouts/Detail.astro` |
+| `src/data/pages.ts` | The detail pages and the section ids on each: the nav, contents lists, links between pages and old-link forwarding come from it |
 | `src/components/` | One component per section. `Shot.astro` is the image slot. |
 | `src/data/content.ts` | Product tiles, standards list, links |
 | `src/data/languages.ts` | The languages SoundCharts is translated into, read from its `Strings.<tag>.resx` files at build time, and which of them have a screenshot |
@@ -62,26 +64,33 @@ build handle sizing.
 ## Section links
 
 Every section, feature row and card has an id, so a post or a message can point
-at one part of the page, such as `https://soundcharts.app/#weather-cyclones`.
+at one part of a page, such as `https://soundcharts.app/weather/#weather-cyclones`.
 Hovering a heading shows a link button (`Permalink.astro`) that goes to the
 section and copies its URL. Keep these ids stable once published; when you add
-a row or card, give it an id named `<section>-<topic>` and wrap its heading with
-a `Permalink`.
+a row or card, give it an id named `<section>-<topic>`, wrap its heading with a
+`Permalink` and list the id in `src/data/pages.ts`.
 
-| Section | Section id | Rows and cards |
-|---|---|---|
-| S-100 products | `data` | one per product, by spec: `s-101`, `s-102`, `s-104`, … |
-| The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect`, `viewer-split`, `viewer-languages` |
-| Legend and reference | `reference` | `reference-legend`, `reference-why`, `reference-chart`, `reference-settings`, `reference-export` |
-| Passage planning | `passage` | `passage-plan`, `passage-check`, `passage-warnings`, `passage-warning-findings`, `passage-ci` |
-| Traffic | `traffic` | `traffic-ais`, `traffic-encounters`, `traffic-watch`, `traffic-own-ship`, `traffic-developers` |
-| Weather | `weather` | `weather-wind-waves`, `weather-ocean`, `weather-hazards`, `weather-cyclones`, `weather-surface-analysis`, `weather-route`, `weather-fog`, `weather-rain`, `weather-sources` |
-| Library | `library` | `library-browse`, `library-catalogues`, `library-validation`, `library-ecdis` |
-| Palettes | `palettes` | |
-| For developers | `developers` | `developers-sdk`, `developers-cli`, `developers-mcp`, `standards` |
-| Open source | `open-source` | |
+Every section used to be on the home page. A link from then, such as
+`/#weather-cyclones`, is forwarded to the section's page with the ids in
+`pages.ts`, so keep an id listed there even if its section moves. The build fails
+if a listed id, or a link between the site's pages, has no target.
 
-The hero's download button is `#download`, and `#top` is the top of the page.
+| Page | Section | Section id | Rows and cards |
+|---|---|---|---|
+| `/data/` | S-100 products | `data` | one per product, by spec: `s-101`, `s-102`, `s-104`, … |
+| `/viewer/` | The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect`, `viewer-split`, `viewer-languages` |
+| `/viewer/` | Legend and reference | `reference` | `reference-legend`, `reference-why`, `reference-chart`, `reference-settings`, `reference-export` |
+| `/passage/` | Passage planning | `passage` | `passage-plan`, `passage-check`, `passage-warnings`, `passage-warning-findings`, `passage-ci` |
+| `/traffic/` | Traffic | `traffic` | `traffic-ais`, `traffic-encounters`, `traffic-watch`, `traffic-own-ship`, `traffic-developers` |
+| `/weather/` | Weather | `weather` | `weather-wind-waves`, `weather-ocean`, `weather-hazards`, `weather-cyclones`, `weather-surface-analysis`, `weather-route`, `weather-fog`, `weather-rain`, `weather-sources` |
+| `/data/` | Supported standards | `standards` | |
+| `/data/` | Library | `library` | `library-browse`, `library-catalogues`, `library-validation`, `library-ecdis` |
+| `/viewer/` | Palettes | `palettes` | |
+| `/developers/` | For developers | `developers` | `developers-sdk`, `developers-cli`, `developers-mcp` |
+| Every page | Open source | `open-source` | |
+
+On the home page, `#features` is the feature cards, `#download` the hero's download
+button and `#top` the top of the page.
 
 ## Capturing shots
 

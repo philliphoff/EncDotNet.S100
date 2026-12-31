@@ -10,12 +10,14 @@ interface Props {
   /** Name the platform in the label: "Download for macOS" rather than "Download". */
   named?: boolean;
   class?: string;
+  id?: string;
 }
 
-const { named = false, class: className } = Astro.props;
+const { named = false, class: className, id } = Astro.props;
 const release = await getRelease();
 ---
 <a
+  id={id}
   class={className}
   href={release.mac ?? release.url}
   data-download

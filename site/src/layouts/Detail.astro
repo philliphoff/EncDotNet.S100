@@ -1,0 +1,31 @@
+---
+// A detail page: header, sections (the slot), links to the other pages, footer.
+import Base from './Base.astro';
+import Footer, { type Notice } from '../components/Footer.astro';
+import MorePages from '../components/MorePages.astro';
+import Nav from '../components/Nav.astro';
+import PageHead from '../components/PageHead.astro';
+import { getPage } from '../data/pages';
+
+interface Props {
+  /** The page's path in src/data/pages.ts. */
+  path: string;
+  title: string;
+  description: string;
+  heading: string;
+  /** Data notices the page's images need in the footer. */
+  notices?: Notice[];
+}
+
+const { path, title, description, heading, notices } = Astro.props;
+const page = getPage(path);
+---
+<Base title={`${title} · SoundCharts`} description={description}>
+  <Nav current={path} />
+  <main id={page.sections[0].id}>
+    <PageHead page={page} title={heading}><slot name="lede" /></PageHead>
+    <slot />
+    <MorePages current={page} />
+  </main>
+  <Footer notices={notices} />
+</Base>

@@ -58,6 +58,7 @@ const dev = import.meta.env.DEV;
     <script is:inline define:vars={{ dev }}>
       if (dev || new URLSearchParams(location.search).has('review')) document.documentElement.classList.add('review');
     </script>
+    <slot name="head" />
   </head>
   <body>
     <slot />

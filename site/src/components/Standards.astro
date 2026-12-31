@@ -1,0 +1,18 @@
+---
+import Permalink from './Permalink.astro';
+import { links, standards } from '../data/content';
+---
+<section id="standards" aria-labelledby="standards-title" class="follows">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="anchored"><h2 id="standards-title">Supported standards</h2><Permalink to="standards" label="Supported standards" /></div>
+    </div>
+    <div class="standards">
+      {standards.map(([spec, subject]) => <div class="std"><b>{spec}</b><span>{subject}</span></div>)}
+    </div>
+    <p class="std-note">
+      Each standard comes with a reader and portrayal, and validation rule packs where the spec defines them.{' '}
+      <a href={links.standards}>Full details →</a>
+    </p>
+  </div>
+</section>

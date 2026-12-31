@@ -40,8 +40,8 @@ export interface Product {
   caption: string;
   standin?: string;
   placeholder?: string;
-  /** Hidden on narrow screens, which show eight tiles. */
-  extra?: boolean;
+  /** Also shown in the home page's strip. */
+  onHome?: boolean;
   /** Data credit shown under the tile, linking to the matching notice in the footer. */
   credit?: { text: string; href: string };
 }
@@ -49,20 +49,20 @@ export interface Product {
 export const products: Product[] = [
   // Quebec City harbour, Canadian Hydrographic Service sample data (CHS notice in the footer).
   {
-    shot: 'P01', spec: 'S-101', caption: 'Electronic charts',
+    shot: 'P01', spec: 'S-101', caption: 'Electronic charts', onHome: true,
     credit: { text: 'Quebec City · contains CHS data, not for navigation', href: '#chs-notice' },
   },
   { shot: 'P02', spec: 'S-57', caption: "Today's charts, translated" },
-  { shot: 'P03', spec: 'S-102', caption: 'Bathymetry' },
-  { shot: 'P04', spec: 'S-104', caption: 'Water levels' },
-  { shot: 'P05', spec: 'S-111', caption: 'Surface currents' },
-  { shot: 'P06', spec: 'S-124', caption: 'Navigational warnings' },
+  { shot: 'P03', spec: 'S-102', caption: 'Bathymetry', onHome: true },
+  { shot: 'P04', spec: 'S-104', caption: 'Water levels', onHome: true },
+  { shot: 'P05', spec: 'S-111', caption: 'Surface currents', onHome: true },
+  { shot: 'P06', spec: 'S-124', caption: 'Navigational warnings', onHome: true },
   { shot: 'P07', spec: 'S-125', caption: 'Aids to navigation' },
-  { shot: 'P08', spec: 'S-411', caption: 'Sea ice' },
-  { shot: 'P09', spec: 'S-421', caption: 'Route plans', extra: true },
-  { shot: 'P10', spec: 'S-129', caption: 'Under-keel clearance', extra: true },
-  { shot: 'P11', spec: 'S-401', caption: 'Inland waterways', placeholder: 'Inland ENC', extra: true },
-  { shot: 'P12', spec: 'S-131', caption: 'Harbour infrastructure', extra: true },
+  { shot: 'P08', spec: 'S-411', caption: 'Sea ice', onHome: true },
+  { shot: 'P09', spec: 'S-421', caption: 'Route plans' },
+  { shot: 'P10', spec: 'S-129', caption: 'Under-keel clearance' },
+  { shot: 'P11', spec: 'S-401', caption: 'Inland waterways', placeholder: 'Inland ENC' },
+  { shot: 'P12', spec: 'S-131', caption: 'Harbour infrastructure' },
 ];
 
 export const standards: [spec: string, subject: string][] = [
