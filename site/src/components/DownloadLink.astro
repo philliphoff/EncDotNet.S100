@@ -1,0 +1,53 @@
+---
+/**
+ * A link to the latest release's download for the visitor's platform. It starts
+ * as the macOS build and is repointed in the browser. Phones, tablets and
+ * platforms without a build go to the release page, which lists every download.
+ */
+import { getRelease } from '../data/release';
+
+interface Props {
+  /** Name the platform in the label: "Download for macOS" rather than "Download". */
+  named?: boolean;
+  class?: string;
+}
+
+const { named = false, class: className } = Astro.props;
+const release = await getRelease();
+---
+<a
+  class={className}
+  href={release.mac ?? release.url}
+  data-download
+  data-named={named ? '' : undefined}
+  data-mac={release.mac}
+  data-windows={release.windows}
+  data-linux={release.linux}
+  data-url={release.url}
+>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"></path></svg>
+  <span>{named && release.mac ? 'Download for macOS' : 'Download'}</span>
+</a>
+
+<script>
+  const names = { mac: 'macOS', windows: 'Windows', linux: 'Linux' } as const;
+
+  function detectPlatform(): keyof typeof names | undefined {
+    const ua = navigator.userAgent;
+    // iPads ask for desktop sites as a Mac, but no Mac has a touch screen.
+    if (/Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return undefined;
+    if (/Windows/.test(ua)) return 'windows';
+    if (/Macintosh/.test(ua)) return 'mac';
+    return /Linux/.test(ua) ? 'linux' : undefined;
+  }
+
+  const platform = detectPlatform();
+  document.querySelectorAll<HTMLAnchorElement>('a[data-download]').forEach((link) => {
+    const href = platform && link.dataset[platform];
+    link.href = href || (link.dataset.url ?? link.href);
+    const label = link.querySelector('span');
+    if (label && 'named' in link.dataset) {
+      label.textContent = platform && href ? `Download for ${names[platform]}` : 'Download';
+    }
+  });
+</script>

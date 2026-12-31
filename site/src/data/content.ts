@@ -71,6 +71,7 @@ export const standards: [spec: string, subject: string][] = [
   ['S-104', 'Water Level Information'],
   ['S-111', 'Surface Currents'],
   ['S-122', 'Marine Protected Areas'],
+  ['S-123', 'Marine Radio Services'],
   ['S-124', 'Navigational Warnings'],
   ['S-125', 'Marine Aids to Navigation'],
   ['S-127', 'Marine Resources & Services'],
@@ -83,6 +84,7 @@ export const standards: [spec: string, subject: string][] = [
   ['S-421', 'Route Plans'],
   ['S-401', 'Inland ENC (IEHG)'],
   ['S-57', 'Legacy ENC, via S-101'],
+  ['AML', 'NATO Additional Military Layers'],
 ];
 
 /** Prefixes a site-relative path (e.g. a DocFX page) with the deployment base. */

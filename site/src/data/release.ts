@@ -25,7 +25,15 @@ function fetchRelease(path: string) {
   return fetch(`${api}/${path}`, { headers, signal: AbortSignal.timeout(10_000) });
 }
 
-export async function getRelease(): Promise<ReleaseInfo> {
+// Read once per build, however many download links the page has.
+let release: Promise<ReleaseInfo> | undefined;
+
+export function getRelease(): Promise<ReleaseInfo> {
+  release ??= readRelease();
+  return release;
+}
+
+async function readRelease(): Promise<ReleaseInfo> {
   const fallback: ReleaseInfo = { url: links.releases };
   try {
     const res = await fetchRelease('latest');
