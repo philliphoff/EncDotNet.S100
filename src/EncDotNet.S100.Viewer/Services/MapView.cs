@@ -82,6 +82,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private SplitMapOverlayController? _splitOverlay;
     private Navigator? _linkNavigator;
     private Navigator.ViewportChangedEventHandler? _linkViewportChanged;
+    private MapAnimationWatchdog? _animationWatchdog;
     private bool _disposed;
 
     /// <summary>
@@ -134,6 +135,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _linkNavigator = navigator;
             _linkViewportChanged = (_, _) => ViewChanged?.Invoke(this, EventArgs.Empty);
             navigator.ViewportChanged += _linkViewportChanged;
+            _animationWatchdog = new MapAnimationWatchdog(navigator, TimeProvider.System, UiThread.Post);
         }
         _settledViewport = new DebouncedMapViewportNotifier(
             _viewport,
@@ -209,6 +211,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         }
         return false;
     }
+
+    /// <summary>Whether an animated move of the map hasn't finished yet.</summary>
+    /// <returns>True while the map is moving to a view.</returns>
+    public bool IsMoving() => _animationWatchdog?.IsMoving ?? false;
 
     /// <summary>
     /// The tile half of the settled signal behind the MCP <c>await_settled</c>
@@ -301,7 +307,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (mapControl.Map is { } activityMap)
         {
             var window = services.GetRequiredService<RenderActivityMonitor>();
-            var own = new RenderActivityMonitor { BusyProbe = IsBusy };
+            var own = new RenderActivityMonitor { BusyProbe = IsBusy, MotionProbe = IsMoving };
             _renderActivityMonitor = own;
             _renderActivityMap = activityMap;
             var sink = new FanOutRenderActivitySink(own, window);
@@ -983,6 +989,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _linkNavigator.ViewportChanged -= _linkViewportChanged;
         _linkNavigator = null;
         _linkViewportChanged = null;
+        _animationWatchdog?.Dispose();
+        _animationWatchdog = null;
 
         _validationOverlay?.Dispose();
         _validationOverlay = null;

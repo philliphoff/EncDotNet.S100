@@ -205,6 +205,31 @@ public class RenderActivityMonitorTests
         Assert.False(result.TimedOut);
     }
 
+    [Fact]
+    public async Task WaitForIdleAsync_unfinished_move_is_not_idle_though_nothing_paints()
+    {
+        // A covered window paints nothing, so unlike a stale busy layer an
+        // unfinished move must hold the wait until the timeout.
+        var m = new RenderActivityMonitor { MotionProbe = () => true };
+        var result = await m.WaitForIdleAsync(
+            TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(150), TestContext.Current.CancellationToken);
+
+        Assert.False(result.WentIdle);
+        Assert.True(result.TimedOut);
+    }
+
+    [Fact]
+    public async Task WaitForIdleAsync_goes_idle_once_the_move_finishes()
+    {
+        var polls = 0;
+        var m = new RenderActivityMonitor { MotionProbe = () => ++polls < 4 };
+        var result = await m.WaitForIdleAsync(
+            TimeSpan.Zero, TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.True(result.WentIdle);
+        Assert.Equal(4, polls);
+    }
+
     [Theory]
     [InlineData(100, 100, 50, false)]   // activity 0 ticks ago < 50 => live
     [InlineData(160, 100, 50, true)]    // activity 60 ticks ago >= 50 => stale

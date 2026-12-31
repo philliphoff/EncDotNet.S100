@@ -64,6 +64,14 @@ internal sealed class RenderActivityMonitor : IRenderActivityMonitor, IRenderAct
     /// <inheritdoc />
     public Func<bool>? BusyProbe { get; set; }
 
+    /// <summary>
+    /// Whether an animated move hasn't finished. Unlike
+    /// <see cref="BusyProbe"/> it holds the wait open even when nothing is
+    /// painting: a covered window paints nothing while its map still has
+    /// somewhere to go.
+    /// </summary>
+    public Func<bool>? MotionProbe { get; set; }
+
     /// <inheritdoc />
     public void NotifyPaint(double frameDurationMs, IReadOnlyList<RenderStyleStat> styles)
     {
@@ -279,7 +287,7 @@ internal sealed class RenderActivityMonitor : IRenderActivityMonitor, IRenderAct
             }
 
             var now = Stopwatch.GetTimestamp();
-            var busy = SafeBusy();
+            var busy = SafeProbe(BusyProbe);
             // Recency-gate the busy flag: a busy layer only vetoes idle
             // while it is still producing render activity. A live fetch
             // keeps firing graphics-refresh signals (NotifyActivity), which
@@ -287,7 +295,9 @@ internal sealed class RenderActivityMonitor : IRenderActivityMonitor, IRenderAct
             // a *stale* busy flag (a layer whose Busy never clears though no
             // paint or activity has occurred for the whole quiet period) is
             // ignored, so a settled map is not held open until the timeout.
-            var busyVetoes = busy && !IsBusyStale(now, lastActivity, quietTicks);
+            // An unfinished move always counts: it is known to end, and until it
+            // does the view isn't the one asked for.
+            var busyVetoes = (busy && !IsBusyStale(now, lastActivity, quietTicks)) || SafeProbe(MotionProbe);
             var decision = EvaluateIdle(now, callStart, lastActivity, quietTicks, timeoutTicks);
 
             if (decision.Idle && !busyVetoes)
@@ -351,9 +361,8 @@ internal sealed class RenderActivityMonitor : IRenderActivityMonitor, IRenderAct
             QuietForMs: quietForMs);
     }
 
-    private bool SafeBusy()
+    private static bool SafeProbe(Func<bool>? probe)
     {
-        var probe = BusyProbe;
         if (probe is null) return false;
         try
         {
