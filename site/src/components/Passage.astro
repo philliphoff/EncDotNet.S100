@@ -69,7 +69,36 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
         />
       </div>
 
-      <div id="passage-warnings" class="feature flip">
+      <div id="passage-sonar" class="feature flip">
+        <div class="feature-copy">
+          <span class="eyebrow">Forward-looking sonar · Preview</span>
+          <div class="anchored"><h2>See the seabed ahead.</h2><Permalink to="passage-sonar" label="Forward-looking sonar" /></div>
+          <p>
+            SoundCharts can draw what a forward-looking sonar sees over the chart, compare it with the charted depths, and
+            warn you when there's too little water ahead.
+          </p>
+          <ul>
+            <li>Shallower than charted in red or amber, close to the chart in green</li>
+            <li>The bearing, range and under-keel clearance of what it finds</li>
+            <li>Charted depths shown alongside, never replaced</li>
+          </ul>
+          <p>
+            This is a preview. A sonar needs an <a href={withBase('developers/#developers-addins')}>add-in</a> that reads
+            it, and SoundCharts doesn't come with one. It hasn't been tested with sonar hardware, and it isn't for
+            navigation. You can try it with no sonar or add-in, using the built-in simulator, shown here.
+          </p>
+          <a class="more" href={withBase(docs.liveSonar)}>Forward-looking sonar guide</a>
+        </div>
+        <Shot
+          id="F17"
+          alt="The Sonar panel and a simulated sonar swath ahead of own ship, with a shoal 8.1 m shallower than the chart marked in red"
+          title="Forward-looking sonar"
+          detail="Simulated swath as Difference · uncharted shoal ahead · Sonar panel"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="passage-warnings" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Warnings</span>
           <div class="anchored"><h2>Warnings that know your route.</h2><Permalink to="passage-warnings" label="Warnings" /></div>

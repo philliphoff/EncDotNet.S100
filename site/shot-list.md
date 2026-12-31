@@ -294,6 +294,13 @@ as a desktop app.
   on the chart, and the seabed, keel and width over the day in the bottom dock.
   Display category Display Base.
 
+### F17 · Forward-looking sonar (Passage section, full row)
+- **Recipe `F17`.** The sonar simulator off Shilshole Bay Marina: own ship at 5 kn, an
+  uncharted shoal added ahead, the swath as **Difference**, and the **Sonar** panel.
+  Compared with the chart through NOAA tide predictions at the present time, so the
+  water level, and with it the depths, differ between captures. Display Base.
+- Keep the simulated stamp in view, and the page's text saying it's a preview.
+
 ### F15 · Chart reference / Why this symbol (not on the page yet)
 - **Recipe `F15`.** The lateral buoy from F3 picked, Object
   information open with **Why this symbol** unfolded under **Drawn as**, and the
