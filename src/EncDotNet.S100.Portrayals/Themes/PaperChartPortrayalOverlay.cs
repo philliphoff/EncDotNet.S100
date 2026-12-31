@@ -28,19 +28,26 @@ namespace EncDotNet.S100.Portrayals.Themes;
 ///     <description>
 ///       Only four edition-stable conditional symbology procedures
 ///       (<c>SEABED01</c>, <c>DEPARE03</c>, <c>DEPCNT03</c>, <c>UDWHAZ05</c>)
-///       are replaced; <c>main.lua</c>, <c>LightAllAround.lua</c> and
-///       <c>QUALIN02.lua</c> receive guarded source patches that inherit all
-///       upstream improvements and degrade safely if upstream structure changes.
-///       Every other feature rule (210+) is inherited verbatim.
+///       are replaced; <c>main.lua</c> (including IHO S-4 B-562 hydrographic
+///       italic typography and B-142 magenta regulatory annotations),
+///       <c>LightAllAround.lua</c>, <c>QUALIN02.lua</c>,
+///       <c>SeparationZoneOrLine.lua</c>,
+///       <c>TrafficSeparationSchemeBoundary.lua</c> and <c>BuiltUpArea.lua</c>
+///       receive guarded source patches that inherit all upstream improvements
+///       and degrade safely if upstream structure changes. Every other feature
+///       rule (210+) is inherited verbatim.
 ///     </description>
 ///   </item>
 ///   <item>
 ///     <description>
 ///       Light flares map to an INT 1 solid-magenta Bezier teardrop SVG,
-///       ECDIS-only cursor-pick indicator flags (<c>INFORM01</c>,
-///       <c>CHINFO06</c>–<c>CHINFO11</c>) are suppressed, and all inherited SVGs
-///       receive print-weight stroke scaling (plus italic <c>skewX(-16)</c> on
-///       <c>SOUNDS*</c>, <c>SOUNDG*</c> and <c>SAFCON*</c> numeral glyphs).
+///       submarine cable segments (<c>EMCBLSU1</c>) render as smooth magenta
+///       sine waves, TSS direction arrows (<c>TSSLPT51</c>) use translucent
+///       screened magenta, ECDIS-only cursor-pick indicator flags
+///       (<c>INFORM01</c>, <c>CHINFO06</c>–<c>CHINFO11</c>) are suppressed, and
+///       inherited SVGs and <c>LineStyles/*.xml</c> pens receive print-weight
+///       stroke scaling (plus italic <c>skewX(-16)</c> on <c>SOUNDS*</c>,
+///       <c>SOUNDG*</c> and <c>SAFCON*</c> numeral glyphs).
 ///     </description>
 ///   </item>
 /// </list>
@@ -73,6 +80,8 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             ["Symbols/LIGHTS12.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.LITDEF11.svg",
             ["Symbols/LIGHTS13.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.LITDEF11.svg",
             ["Symbols/LIGHTS14.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.LITDEF11.svg",
+            ["Symbols/EMCBLSU1.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.EMCBLSU1.svg",
+            ["Symbols/TSSLPT51.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.TSSLPT51.svg",
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     // ECDIS-only cursor-pick indicator flags ("click for info") do not appear on
@@ -81,6 +90,8 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Symbols/INFORM01.svg",
+            "Symbols/INFARE01.svg",
+            "Symbols/INFARE51.svg",
             "Symbols/CHINFO06.svg",
             "Symbols/CHINFO07.svg",
             "Symbols/CHINFO08.svg",
@@ -163,6 +174,30 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
         }
 
+        if (normalized.Equals("Rules/SeparationZoneOrLine.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchSeparationZoneOrLineLua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (normalized.Equals("Rules/TrafficSeparationSchemeBoundary.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchTrafficSeparationSchemeBoundaryLua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (normalized.Equals("Rules/BuiltUpArea.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchBuiltUpAreaLua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (IsInheritedLineStyle(normalized))
+        {
+            var transformed = TransformInheritedLineStyle(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(transformed), relativePath);
+        }
+
         if (IsInheritedSvg(normalized))
         {
             var fileName = Path.GetFileName(normalized);
@@ -204,6 +239,10 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         normalizedPath.StartsWith("ColorProfiles/", StringComparison.OrdinalIgnoreCase)
         && normalizedPath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsInheritedLineStyle(string normalizedPath) =>
+        normalizedPath.StartsWith("LineStyles/", StringComparison.OrdinalIgnoreCase)
+        && normalizedPath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsInheritedSvg(string normalizedPath) =>
         normalizedPath.StartsWith("Symbols/", StringComparison.OrdinalIgnoreCase)
         && normalizedPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
@@ -221,14 +260,17 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
     /// Ensures Paper Chart mode always draws traditional INT 1 buoy/beacon
     /// silhouettes and symbolised area boundaries even when the caller's
     /// <see cref="EncDotNet.S100.Pipelines.MarinerSettings"/> leave
-    /// <c>PlainBoundaries</c> or <c>SimplifiedSymbols</c> enabled for ECDIS.
-    /// Guarded so a future S-101 catalogue that renames those parameters never fails.
+    /// <c>PlainBoundaries</c> or <c>SimplifiedSymbols</c> enabled for ECDIS,
+    /// and applies IHO S-4 B-562 hydrographic italic typography (plus S-4 B-142
+    /// magenta ink for cautionary/regulatory/routing labels) while keeping land
+    /// and fixed-structure names upright. Guarded so a future S-101 catalogue
+    /// that renames parameters or hooks never fails.
     /// </summary>
     internal static string PatchMainLua(string source)
     {
-        const string anchor = "local contextParameters = portrayalContext.ContextParameters";
-        const string injection =
-            anchor + "\n" +
+        const string contextAnchor = "local contextParameters = portrayalContext.ContextParameters";
+        const string contextInjection =
+            contextAnchor + "\n" +
             "\tif contextParameters._underlyingTable then\n" +
             "\t\tif contextParameters._underlyingTable.SimplifiedSymbols ~= nil then\n" +
             "\t\t\tcontextParameters._underlyingTable.SimplifiedSymbols = false\n" +
@@ -236,10 +278,84 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             "\t\tif contextParameters._underlyingTable.PlainBoundaries ~= nil then\n" +
             "\t\t\tcontextParameters._underlyingTable.PlainBoundaries = false\n" +
             "\t\tend\n" +
-            "\tend";
+            "\tend\n" +
+            "\tlocal _pcItalicFeatures = {\n" +
+            "\t\tSeaAreaNamedWaterArea = true, SeabedArea = true, DepthArea = true, DepthContour = true,\n" +
+            "\t\tDredgedArea = true, SweptArea = true, UnsurveyedArea = true, Sandwave = true,\n" +
+            "\t\tWeedKelp = true, Spring = true, WaterTurbulence = true,\n" +
+            "\t\tTidalStreamPanelData = true, TidalStreamFloodEbb = true, CurrentNonGravitational = true,\n" +
+            "\t\tCanal = true, River = true, Lake = true, DockArea = true, HarbourAreaAdministrative = true,\n" +
+            "\t\tFairway = true, FairwaySystem = true, DeepWaterRoute = true,\n" +
+            "\t\tDeepWaterRouteCenterline = true, DeepWaterRoutePart = true,\n" +
+            "\t\tRecommendedTrack = true, RecommendedRouteCenterline = true, RecommendedTrafficLanePart = true,\n" +
+            "\t\tTwoWayRoutePart = true, TrafficSeparationScheme = true, TrafficSeparationSchemeLanePart = true,\n" +
+            "\t\tTrafficSeparationSchemeCrossing = true, TrafficSeparationSchemeRoundabout = true,\n" +
+            "\t\tInshoreTrafficZone = true, PrecautionaryArea = true, CautionArea = true,\n" +
+            "\t\tFerryRoute = true, SeaplaneLandingArea = true, NavigationLine = true,\n" +
+            "\t\tArchipelagicSeaLane = true, ArchipelagicSeaLaneArea = true,\n" +
+            "\t\tAnchorageArea = true, AnchorBerth = true,\n" +
+            "\t\tRestrictedAreaNavigational = true, RestrictedAreaRegulatory = true,\n" +
+            "\t\tMilitaryPracticeArea = true, CargoTranshipmentArea = true, MarineFarmCulture = true,\n" +
+            "\t\tSpoilGround = true, DumpingGround = true,\n" +
+            "\t\tSubmarinePipelineArea = true, SubmarineTransitLane = true,\n" +
+            "\t\tCableArea = true, CableSubmarine = true, PipelineSubmarineOnLand = true,\n" +
+            "\t\tPilotBoardingPlace = true, VesselTrafficServiceArea = true, RadioCallingInPoint = true,\n" +
+            "\t\tProductionStorageArea = true, OffshoreProductionArea = true,\n" +
+            "\t\tMooringWarpingFacility = true, Berth = true,\n" +
+            "\t\tLightAllAround = true, LightSectored = true, LightDirectional = true,\n" +
+            "\t\tLightFloat = true, LightVessel = true,\n" +
+            "\t\tBuoyLateral = true, BuoyCardinal = true, BuoyIsolatedDanger = true,\n" +
+            "\t\tBuoySafeWater = true, BuoySpecialPurposeGeneral = true,\n" +
+            "\t\tBuoyEmergencyWreckMarking = true, BuoyInstallation = true,\n" +
+            "\t\tWreck = true, Obstruction = true, UnderwaterAwashRock = true, FoulGround = true,\n" +
+            "\t}\n" +
+            "\tlocal _pcMagentaTextFeatures = {\n" +
+            "\t\tAnchorageArea = true, AnchorBerth = true, CautionArea = true, PrecautionaryArea = true,\n" +
+            "\t\tRestrictedAreaNavigational = true, RestrictedAreaRegulatory = true,\n" +
+            "\t\tMilitaryPracticeArea = true, TrafficSeparationScheme = true,\n" +
+            "\t\tTrafficSeparationSchemeLanePart = true, TrafficSeparationSchemeCrossing = true,\n" +
+            "\t\tTrafficSeparationSchemeRoundabout = true, InshoreTrafficZone = true,\n" +
+            "\t\tDeepWaterRoute = true, DeepWaterRouteCenterline = true, DeepWaterRoutePart = true,\n" +
+            "\t\tTwoWayRoutePart = true, RecommendedTrack = true, RecommendedRouteCenterline = true,\n" +
+            "\t\tRecommendedTrafficLanePart = true, PilotBoardingPlace = true,\n" +
+            "\t\tVesselTrafficServiceArea = true, RadioCallingInPoint = true,\n" +
+            "\t\tCableArea = true, CableSubmarine = true, PipelineSubmarineOnLand = true,\n" +
+            "\t\tSubmarinePipelineArea = true, SubmarineTransitLane = true,\n" +
+            "\t\tMarineFarmCulture = true, SpoilGround = true, DumpingGround = true,\n" +
+            "\t\tFerryRoute = true, SeaplaneLandingArea = true, CargoTranshipmentArea = true,\n" +
+            "\t\tProductionStorageArea = true, OffshoreProductionArea = true,\n" +
+            "\t}";
 
-        int idx = source.IndexOf(anchor, StringComparison.Ordinal);
-        return idx < 0 ? source : string.Concat(source.AsSpan(0, idx), injection, source.AsSpan(idx + anchor.Length));
+        string patched = source;
+        int contextIdx = patched.IndexOf(contextAnchor, StringComparison.Ordinal);
+        if (contextIdx >= 0)
+        {
+            patched = string.Concat(patched.AsSpan(0, contextIdx), contextInjection, patched.AsSpan(contextIdx + contextAnchor.Length));
+        }
+
+        const string featurePortrayalAnchor = "local featurePortrayal = featurePortrayalItem:NewFeaturePortrayal()";
+        const string featurePortrayalInjection =
+            featurePortrayalAnchor + "\n" +
+            "\t\tif _pcItalicFeatures[feature.Code] and featurePortrayal.AddTextInstruction then\n" +
+            "\t\t\tlocal _pcOrigAddText = featurePortrayal.AddTextInstruction\n" +
+            "\t\t\tlocal _pcIsMagenta = _pcMagentaTextFeatures[feature.Code]\n" +
+            "\t\t\tfeaturePortrayal.AddTextInstruction = function(self, ...)\n" +
+            "\t\t\t\tif _pcIsMagenta then\n" +
+            "\t\t\t\t\tself:AddInstructions('FontSlant:Italics;FontColor:CHMGD')\n" +
+            "\t\t\t\telse\n" +
+            "\t\t\t\t\tself:AddInstructions('FontSlant:Italics')\n" +
+            "\t\t\t\tend\n" +
+            "\t\t\t\treturn _pcOrigAddText(self, ...)\n" +
+            "\t\t\tend\n" +
+            "\t\tend";
+
+        int fpIdx = patched.IndexOf(featurePortrayalAnchor, StringComparison.Ordinal);
+        if (fpIdx >= 0)
+        {
+            patched = string.Concat(patched.AsSpan(0, fpIdx), featurePortrayalInjection, patched.AsSpan(fpIdx + featurePortrayalAnchor.Length));
+        }
+
+        return patched;
     }
 
     /// <summary>
@@ -259,6 +375,57 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         source
             .Replace("SimpleLineStyle('solid',0.96,'CHMGF')", "SimpleLineStyle('solid',0.22,'CSTLN')", StringComparison.Ordinal)
             .Replace("SimpleLineStyle('solid',0.32,'CSTLN')", "SimpleLineStyle('solid',0.22,'CSTLN')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Renders TSS separation zones and lines in translucent screened INT 1
+    /// magenta (IHO S-4 B-435 / INT 1 M12–M13) while inheriting all upstream
+    /// alert and viewing-group logic.
+    /// </summary>
+    internal static string PatchSeparationZoneOrLineLua(string source) =>
+        source
+            .Replace("ColorFill:TRFCF,0.75", "ColorFill:TRFCD,0.68", StringComparison.Ordinal)
+            .Replace("SimpleLineStyle('solid',1.92,'TRFCF')", "SimpleLineStyle('solid',1.20,'TRFCD')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Refines TSS outer boundary dashes to print-weight dashed magenta
+    /// (INT 1 M15) while inheriting all upstream logic.
+    /// </summary>
+    internal static string PatchTrafficSeparationSchemeBoundaryLua(string source) =>
+        source.Replace("SimpleLineStyle('dash',1.28,'TRFCD')", "SimpleLineStyle('dash',0.64,'TRFCD')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Refines built-up area borders to crisp INT 1 print weight (INT 1 D1)
+    /// while inheriting all upstream urban-area and in-the-water logic.
+    /// </summary>
+    internal static string PatchBuiltUpAreaLua(string source) =>
+        source.Replace("SimpleLineStyle('solid',0.32,'LANDF')", "SimpleLineStyle('solid',0.18,'LANDF')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Scales pen widths inside inherited S-100 <c>LineStyles/*.xml</c> assets
+    /// to print-weight linework (matching <see cref="TransformInheritedSvg"/>),
+    /// automatically refining maritime limits, anchorages, cables and pipelines
+    /// across any S-101 catalogue edition.
+    /// </summary>
+    internal static string TransformInheritedLineStyle(string xmlText)
+    {
+        var doc = XDocument.Parse(xmlText);
+        var root = doc.Root;
+        if (root is null)
+            return xmlText;
+
+        bool changed = false;
+        foreach (var pen in root.Descendants().Where(e => e.Name.LocalName.Equals("pen", StringComparison.OrdinalIgnoreCase)))
+        {
+            var widthAttr = pen.Attribute("width");
+            if (widthAttr is not null && double.TryParse(widthAttr.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var val))
+            {
+                widthAttr.Value = Math.Max(0.16, val * 0.72).ToString("0.###", CultureInfo.InvariantCulture);
+                changed = true;
+            }
+        }
+
+        return changed ? doc.ToString(SaveOptions.DisableFormatting) : xmlText;
+    }
 
     internal static string TransformInheritedSvg(string svgText, bool italicize)
     {

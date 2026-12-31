@@ -79,6 +79,9 @@ public static class DrawingInstructionParser
         double? fontTransparency = null;
         string? fontBackgroundColor = null;
         double? fontBackgroundTransparency = null;
+        TextFontWeight fontWeight = TextFontWeight.Medium;
+        TextFontProportion fontProportion = TextFontProportion.Proportional;
+        TextFontSlant fontSlant = TextFontSlant.Upright;
         double? linePlacementPosition = null;
         var areaPlacement = AreaPlacementMode.VisibleParts;
         TextHorizontalAlignment textHAlign = TextHorizontalAlignment.Center;
@@ -383,6 +386,9 @@ public static class DrawingInstructionParser
                         FontSize = fontSize,
                         FontColor = fontColor,
                         FontTransparency = fontTransparency,
+                        FontWeight = fontWeight,
+                        FontProportion = fontProportion,
+                        FontSlant = fontSlant,
                         BackgroundColor = fontBackgroundColor,
                         BackgroundTransparency = fontBackgroundTransparency,
                         LinePlacementPosition = linePlacementPosition,
@@ -602,8 +608,30 @@ public static class DrawingInstructionParser
                     break;
 
                 case "FontWeight":
+                    fontWeight = value.Trim().ToLowerInvariant() switch
+                    {
+                        "light" => TextFontWeight.Light,
+                        "bold" => TextFontWeight.Bold,
+                        _ => TextFontWeight.Medium,
+                    };
+                    break;
+
                 case "FontSlant":
+                    fontSlant = value.Trim().ToLowerInvariant() switch
+                    {
+                        "italics" or "italic" => TextFontSlant.Italics,
+                        _ => TextFontSlant.Upright,
+                    };
+                    break;
+
                 case "FontProportion":
+                    fontProportion = value.Trim().ToLowerInvariant() switch
+                    {
+                        "monospaced" => TextFontProportion.MonoSpaced,
+                        _ => TextFontProportion.Proportional,
+                    };
+                    break;
+
                 case "FontSerifs":
                 case "FontUnderline":
                 case "FontStrikethrough":

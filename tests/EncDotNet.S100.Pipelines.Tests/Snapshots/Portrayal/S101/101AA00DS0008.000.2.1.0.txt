@@ -416,10 +416,10 @@ Text "171" vg=26 vgMore="21060" priority=24 text="8" offsetY=3.51
 Text "172" vg=26 vgMore="21060" priority=24 text="8" offsetY=3.51
 Text "173" vg=26 vgMore="21060" priority=24 text="8" offsetY=3.51
 Text "174" vg=26 vgMore="21060" priority=24 text="8" offsetY=3.51
-Text "176" vg=21 vgMore="27030" priority=24 text="M" offsetX=3.15
-Text "176" vg=32 vgMore="27030" priority=24 text="Visible Distance Mark" vAlign="Top" offsetY=-3.51
-Text "178" vg=21 vgMore="27030" priority=24 text="M" color="CHMGD" offsetX=3.15
-Text "178" vg=32 vgMore="27030" priority=24 text="Unmarkede Distance Mark" vAlign="Top" offsetY=-3.51
+Text "176" vg=21 vgMore="27030" priority=24 text="M" offsetX=3.15 weight="Light"
+Text "176" vg=32 vgMore="27030" priority=24 text="Visible Distance Mark" vAlign="Top" offsetY=-3.51 weight="Light"
+Text "178" vg=21 vgMore="27030" priority=24 text="M" color="CHMGD" offsetX=3.15 weight="Light"
+Text "178" vg=32 vgMore="27030" priority=24 text="Unmarkede Distance Mark" vAlign="Top" offsetY=-3.51 weight="Light"
 Text "185" vg=26 vgMore="21060" priority=24 text="9"
 Text "186" vg=26 vgMore="21060" priority=24 text="9"
 Text "187" vg=26 vgMore="21060" priority=24 text="9"

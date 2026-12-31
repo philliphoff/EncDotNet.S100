@@ -1,10 +1,15 @@
 using System.Text;
 using EncDotNet.S100.Core;
+using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Specifications;
+using EncDotNet.S100.TestSupport;
 
 namespace EncDotNet.S100.Pipelines.Tests;
 
@@ -95,6 +100,8 @@ public sealed class PaperChartPortrayalOverlayTests
             var mainLua = (await overlay.ReadAllBytesAsync("Rules/main.lua", ct)).AsString();
             Assert.Contains("SimplifiedSymbols = false", mainLua, StringComparison.Ordinal);
             Assert.Contains("PlainBoundaries = false", mainLua, StringComparison.Ordinal);
+            Assert.Contains("_pcItalicFeatures", mainLua, StringComparison.Ordinal);
+            Assert.Contains("FontSlant:Italics", mainLua, StringComparison.Ordinal);
 
             var lightLua = (await overlay.ReadAllBytesAsync("Rules/LightAllAround.lua", ct)).AsString();
             Assert.Contains("elseif false and majorLight then", lightLua, StringComparison.Ordinal);
@@ -102,6 +109,27 @@ public sealed class PaperChartPortrayalOverlayTests
             var qualinLua = (await overlay.ReadAllBytesAsync("Rules/QUALIN02.lua", ct)).AsString();
             Assert.Contains("SimpleLineStyle('solid',0.22,'CSTLN')", qualinLua, StringComparison.Ordinal);
             Assert.DoesNotContain("SimpleLineStyle('solid',0.96,'CHMGF')", qualinLua, StringComparison.Ordinal);
+
+            var sepZoneLua = (await overlay.ReadAllBytesAsync("Rules/SeparationZoneOrLine.lua", ct)).AsString();
+            Assert.Contains("ColorFill:TRFCD,0.68", sepZoneLua, StringComparison.Ordinal);
+            Assert.Contains("SimpleLineStyle('solid',1.20,'TRFCD')", sepZoneLua, StringComparison.Ordinal);
+
+            var tssBoundaryLua = (await overlay.ReadAllBytesAsync("Rules/TrafficSeparationSchemeBoundary.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('dash',0.64,'TRFCD')", tssBoundaryLua, StringComparison.Ordinal);
+
+            var builtUpLua = (await overlay.ReadAllBytesAsync("Rules/BuiltUpArea.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('solid',0.18,'LANDF')", builtUpLua, StringComparison.Ordinal);
+
+            // INT 1 wavy cable and translucent TSS arrow SVGs + LineStyle pen scaling.
+            var cableSvg = (await overlay.ReadAllBytesAsync("Symbols/EMCBLSU1.svg", ct)).AsString();
+            Assert.Contains(" C ", cableSvg, StringComparison.Ordinal);
+
+            var tssArrowSvg = (await overlay.ReadAllBytesAsync("Symbols/TSSLPT51.svg", ct)).AsString();
+            Assert.Contains("fill-opacity=\"0.35\"", tssArrowSvg, StringComparison.Ordinal);
+
+            var resareLineStyle = (await overlay.ReadAllBytesAsync("LineStyles/RESARE51.xml", ct)).AsString();
+            Assert.DoesNotContain("width=\"0.64\"", resareLineStyle, StringComparison.Ordinal);
+            Assert.Contains("width=\"0.461\"", resareLineStyle, StringComparison.Ordinal);
         }
     }
 
@@ -132,6 +160,14 @@ public sealed class PaperChartPortrayalOverlayTests
             </svg>
             """;
 
+        const string syntheticLineStyle = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <ls:lineStyle xmlns:ls="http://www.iho.int/S100LineStyle/5.2">
+              <intervalLength>10</intervalLength>
+              <pen width="0.64"><color>CHMGD</color></pen>
+            </ls:lineStyle>
+            """;
+
         using var upstream = new DictionaryAssetSource(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["ColorProfiles/colorProfile.xml"] = syntheticColorProfile,
@@ -139,6 +175,7 @@ public sealed class PaperChartPortrayalOverlayTests
             ["Symbols/NEWBUOY99.svg"] = syntheticBuoySvg,
             ["Symbols/INFORM01.svg"] = syntheticBuoySvg,
             ["Symbols/LIGHTS11.svg"] = syntheticBuoySvg,
+            ["LineStyles/FUTURE99.xml"] = syntheticLineStyle,
             ["Rules/FutureFeature.lua"] = "function FutureFeature() return 1 end",
         });
 
@@ -171,9 +208,96 @@ public sealed class PaperChartPortrayalOverlayTests
         var flareSvg = (await overlay.ReadAllBytesAsync("Symbols/LIGHTS11.svg", ct)).AsString();
         Assert.Contains("fCHMGD", flareSvg, StringComparison.Ordinal);
 
+        // Unknown future line styles receive print-weight pen scaling.
+        var futureLineStyle = (await overlay.ReadAllBytesAsync("LineStyles/FUTURE99.xml", ct)).AsString();
+        Assert.Contains("width=\"0.461\"", futureLineStyle, StringComparison.Ordinal);
+
         // Unknown future feature rules pass through untouched.
         var futureRule = (await overlay.ReadAllBytesAsync("Rules/FutureFeature.lua", ct)).AsString();
         Assert.Equal("function FutureFeature() return 1 end", futureRule);
+    }
+
+    [Fact]
+    public async Task PaperChart_Portrayal_AppliesHydrographicItalics_MagentaRegulatoryLabels_AndContourKnockouts()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fixture = FindDataset("S57", "US5MA1BO", "US5MA1BO.000");
+        Assert.SkipUnless(fixture is not null, "S-57 fixture US5MA1BO.000 not present.");
+
+        using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        using var portrayals = new PortrayalCatalogueManager();
+        foreach (var spec in Specification.AvailableSpecs)
+        {
+            if (Specification.HasPortrayalCatalogue(spec))
+            {
+                var source = Specification.CreatePortrayalCatalogueSource(spec);
+                if (ChartThemeOverlay.SupportsTheme(spec))
+                    source = ChartThemeOverlay.Apply(source, ChartTheme.PaperChart);
+                portrayals.SetSource(spec, source);
+            }
+        }
+
+        var factory = new DatasetPipelineFactory(
+            portrayals,
+            TestLuaEngine.Create(),
+            new ProjNetCrsTransformFactory(),
+            features,
+            new DisplayPlaneAuthorityProvider());
+
+        var processor = factory.CreateProcessor(fixture);
+        VectorPortrayalResult portrayed;
+        try
+        {
+            var vector = Assert.IsAssignableFrom<IVectorPortrayalSource>(processor);
+            portrayed = await vector.BuildVectorPortrayalAsync(new RenderContext { Palette = PaletteType.Day }, ct);
+        }
+        finally
+        {
+            (processor as IDisposable)?.Dispose();
+        }
+
+        var texts = portrayed.SubLayers.SelectMany(l => l.Instructions).OfType<TextInstruction>().ToList();
+
+        // IHO S-4 B-562: water area & seabed labels are italic in dark ink.
+        var waterName = texts.FirstOrDefault(t => t.Text.Contains("North Atlantic Ocean", StringComparison.Ordinal));
+        Assert.NotNull(waterName);
+        Assert.Equal(TextFontSlant.Italics, waterName.FontSlant);
+        Assert.Equal("CHBLK", waterName.FontColor);
+
+        var seabedLabel = texts.FirstOrDefault(t => t.Text == "S");
+        Assert.NotNull(seabedLabel);
+        Assert.Equal(TextFontSlant.Italics, seabedLabel.FontSlant);
+
+        // IHO S-4 B-142 + B-562: anchorage/regulatory labels (vg 26220) are italic in magenta ink.
+        var anchorageLabel = texts.FirstOrDefault(t =>
+            t.Text.Contains("Anchorage", StringComparison.Ordinal)
+            && t.AdditionalViewingGroups.Contains(26220));
+        Assert.NotNull(anchorageLabel);
+        Assert.Equal(TextFontSlant.Italics, anchorageLabel.FontSlant);
+        Assert.Equal("CHMGD", anchorageLabel.FontColor);
+
+        // IHO S-4 B-562: land names stay upright in dark ink.
+        var landName = texts.FirstOrDefault(t => t.Text.Contains("Tuckernuck Island", StringComparison.Ordinal));
+        Assert.NotNull(landName);
+        Assert.Equal(TextFontSlant.Upright, landName.FontSlant);
+        Assert.Equal("CHBLK", landName.FontColor);
+
+        // #2309: merged depth contour labels set KnockoutLine so the contour breaks cleanly behind digits.
+        Assert.Contains(texts, t => t.KnockoutLine && t.FontColor == "DEPCN");
+    }
+
+    private static string? FindDataset(params string[] relativeSegments)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine([dir.FullName, "tests", "datasets", .. relativeSegments]);
+            if (File.Exists(candidate))
+                return candidate;
+            dir = dir.Parent;
+        }
+
+        return null;
     }
 
     [Fact]
