@@ -55,11 +55,11 @@
     <!-- WGS-84 geodesics and rhumb lines (Karney; MIT) -->
     <PackageVersion Include="GeographicLib.NET" Version="2.3.2" />
     <PackageVersion Include="FluentIcons.Avalonia" Version="2.1.348" />
-    <PackageVersion Include="Mapsui" Version="5.2.0" />
-    <PackageVersion Include="Mapsui.Avalonia12" Version="5.2.0" />
-    <PackageVersion Include="Mapsui.Nts" Version="5.2.0" />
-    <PackageVersion Include="Mapsui.Rendering.Skia" Version="5.2.0" />
-    <PackageVersion Include="Mapsui.Tiling" Version="5.2.0" />
+    <PackageVersion Include="Mapsui" Version="5.3.0" />
+    <PackageVersion Include="Mapsui.Avalonia12" Version="5.3.0" />
+    <PackageVersion Include="Mapsui.Nts" Version="5.3.0" />
+    <PackageVersion Include="Mapsui.Rendering.Skia" Version="5.3.0" />
+    <PackageVersion Include="Mapsui.Tiling" Version="5.3.0" />
     <!-- Lua engines behind ILuaEngine. Lua-CSharp (MIT, pure managed, Lua 5.2)
          is the default; MoonSharp stays selectable until the A/B criteria in
          docs/design/map-render-architecture.md step 0 are met (#1278). -->
