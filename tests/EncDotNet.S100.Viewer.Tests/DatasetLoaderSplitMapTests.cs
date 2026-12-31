@@ -9,6 +9,7 @@ using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.TestSupport;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -25,6 +26,7 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("split-map-loader-").FullName;
     private readonly DatasetProcessorOwner _owner = new();
     private readonly TestTime _time = new();
+    private readonly NotificationService _notifications = Notifications.TestNotifications.Create();
     private readonly CollectionLibrary _library;
     private readonly DatasetLoaderService _loader;
 
@@ -57,7 +59,7 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
             _library,
             MapPresentationState.Default,
             _time,
-            Notifications.TestNotifications.Create(),
+            _notifications,
             _owner,
             renderActivityMonitor: null,
             timeProgress: null,
@@ -122,6 +124,21 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
         Assert.Contains($"RemoveDatasets({entry.Id.Value}, preserve=False, processor=False)", first.Session.Calls);
         Assert.Contains($"RemoveDatasets({entry.Id.Value}, preserve=False, processor=False)", second.Session.Calls);
         Assert.False(_owner.TryAcquire(entry.Id, out _));
+    }
+
+    [Fact]
+    public async Task Opening_a_file_says_so_by_its_name_in_place_of_the_loading_message()
+    {
+        _views.Add(new MapViewsTests.FakeMapView("map-1"));
+        _loader.Initialize(_views, options: null);
+        var entry = CapEntry("gale");
+
+        await _loader.LoadAsync(entry, Ct);
+
+        var notification = Assert.Single(_notifications.Active);
+        Assert.Equal((NotificationSeverity.Success, "Opened gale.xml"), (notification.Severity, notification.Title));
+        Assert.False(notification.HasMessage);
+        Assert.True(notification.ShowsWholeMessage);
     }
 
     [Fact]

@@ -161,7 +161,7 @@ public class S100MapsuiRenderingTests
                 Product = "S-101",
                 Spec = Spec,
                 SourceDatasetId = "test-dataset",
-                Info = "Test dataset",
+                Summary = new PortrayalSummary(),
             };
 
             return Task.FromResult(result);
@@ -225,7 +225,7 @@ public class S100MapsuiRenderingTests
                 Product = "S-101",
                 Spec = Spec,
                 SourceDatasetId = "test-pattern-dataset",
-                Info = "Test pattern dataset",
+                Summary = new PortrayalSummary(),
                 AreaFillProvider = static name => new AreaFill
                 {
                     Name = name,

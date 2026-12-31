@@ -410,9 +410,7 @@ public sealed class DynamicSourceProcessor :
             Product = Spec.Name,
             Spec = Spec,
             SourceDatasetId = _source.Id,
-            Info = string.Create(
-                CultureInfo.InvariantCulture,
-                $"{metadata.DisplayName}: {features.Count} live features."),
+            Summary = new PortrayalSummary { FeatureCount = features.Count },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = portrayal.SymbolProvider,

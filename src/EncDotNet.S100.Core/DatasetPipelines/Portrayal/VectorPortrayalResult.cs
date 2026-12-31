@@ -71,8 +71,8 @@ public sealed class VectorPortrayalResult
     /// </remarks>
     public string? ContentScope { get; init; }
 
-    /// <summary>Human-readable status line describing the dataset.</summary>
-    public required string Info { get; init; }
+    /// <summary>What the portrayal holds, for a host to describe the dataset with.</summary>
+    public required PortrayalSummary Summary { get; init; }
 
     /// <summary>Symbol scale factor applied by the renderer.</summary>
     public double SymbolScale { get; init; } = 1.0;

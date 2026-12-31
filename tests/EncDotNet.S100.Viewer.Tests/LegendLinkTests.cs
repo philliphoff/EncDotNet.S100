@@ -142,7 +142,7 @@ public sealed class LegendLinkTests : IDisposable
             SubLayers = [fill],
             Spec = new SpecRef("GRIB2", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new LayerStackEntry(
             new MemoryLayer(datasetId),
@@ -180,7 +180,7 @@ public sealed class LegendLinkTests : IDisposable
             Product = spec,
             Spec = new SpecRef(spec, default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new LayerStackEntry(
             new MemoryLayer(datasetId),

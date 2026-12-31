@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.Resources;
@@ -731,12 +732,23 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// </summary>
     public bool HasSubLayers => _subLayers.Count > 1;
 
-    private string? _info;
-    public string? Info
+    private PortrayalSummary? _summary;
+
+    /// <summary>What the dataset holds, from its last render, or <see langword="null"/> when it isn't drawn.</summary>
+    public PortrayalSummary? Summary
     {
-        get => _info;
-        set => SetProperty(ref _info, value);
+        get => _summary;
+        set
+        {
+            if (SetProperty(ref _summary, value))
+                OnPropertyChanged(nameof(SummaryText));
+        }
     }
+
+    /// <summary>The line under the dataset's name in the inspector: how much it holds and, when nothing is drawn, why.</summary>
+    public string SummaryText => _summary is null
+        ? string.Empty
+        : DatasetSummaryText.Line(_summary);
 
     // ── Time-aware participation ──────────────────────────────────────
     //

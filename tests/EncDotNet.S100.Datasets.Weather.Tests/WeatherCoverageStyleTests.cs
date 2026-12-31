@@ -770,7 +770,8 @@ public class WeatherCoverageStyleTests
         Assert.Equal($"ds:abc|{WeatherCoverageStyle.ContentScope}", result.ContentScope);
         // The cells of the points at 0–2 E, 0–1 N: half a degree past them.
         Assert.Equal(new GeographicBounds(-0.5, -0.5, 2.5, 1.5), result.CoverageExtent);
-        Assert.Contains("Not for navigation", result.Info, StringComparison.Ordinal);
+        Assert.True(result.Summary.IsNotForNavigation);
+        Assert.Equal((3, 2), (result.Summary.GridColumns, result.Summary.GridRows));
     }
 
     [Fact]

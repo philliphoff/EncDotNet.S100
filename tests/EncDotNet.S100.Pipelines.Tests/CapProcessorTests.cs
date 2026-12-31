@@ -4,6 +4,7 @@ using EncDotNet.S100.Datasets.Cap;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines.Vector;
@@ -192,8 +193,19 @@ public sealed class CapProcessorTests : IDisposable
         Assert.NotNull(result.GeometryProvider.GetGeometry("alert1.info1.area1"));
         Assert.NotNull(result.SymbolProvider!("CAPHATCHSEV"));
         Assert.Equal("CAPHATCHSEV", result.AreaFillProvider!("CAPHATCHSEV")!.PatternSymbol);
-        Assert.Contains("1 of 2 warning areas in force", result.Info);
+        Assert.Equal(new PortrayalSummary { FeatureCount = 2, DrawnFeatureCount = 1, IsNotForNavigation = true }, result.Summary);
         Assert.True(result.Palette.Colors.ContainsKey("CAPSEV"));
+    }
+
+    [Fact]
+    public async Task With_no_warning_in_force_the_result_says_so()
+    {
+        var processor = new CapDatasetProcessor(Fixture(GeoJson));
+
+        var result = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = DuringSmw.AddYears(-1) }, Ct);
+
+        Assert.Equal(0, result.Summary.DrawnFeatureCount);
+        Assert.Equal(NothingDrawnReason.NoWarningInForce, result.Summary.NothingDrawn);
     }
 
     [Fact]

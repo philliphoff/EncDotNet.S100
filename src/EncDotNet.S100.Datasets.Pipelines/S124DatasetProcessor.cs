@@ -29,8 +29,6 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Navigational Warnings";
-    /// <inheritdoc />
     protected override IReadOnlyList<S124Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -130,8 +128,8 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
     /// and texts aren't drawn alone.
     /// </summary>
     /// <param name="context">The render context, if any.</param>
-    /// <returns>The status line, or <c>null</c> to render.</returns>
-    protected override string? GetSuppressionInfo(RenderContext? context)
+    /// <returns>The reason, or <c>null</c> to render.</returns>
+    protected override NothingDrawnReason? GetNothingDrawnReason(RenderContext? context)
     {
         if (context?.HiddenFeatures is not { Count: > 0 } hidden)
             return null;
@@ -139,7 +137,7 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
         if (!HidesEveryPart(_dataset, hidden))
             return null;
 
-        return $"S-124 Navigational Warnings — {FileName}\nHidden (no warning drawn)";
+        return NothingDrawnReason.WarningsHidden;
     }
 
     /// <summary>The S-124 catalogue's point symbol for a warning position.</summary>

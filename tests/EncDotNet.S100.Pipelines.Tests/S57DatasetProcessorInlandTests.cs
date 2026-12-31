@@ -70,7 +70,8 @@ public class S57DatasetProcessorInlandTests
             var result = await processor.BuildVectorPortrayalAsync(new RenderContext(), TestContext.Current.CancellationToken);
 
             Assert.Equal("S-57", result.Spec.Name);
-            Assert.Contains($"(S-57 → {expectedSpec})", result.Info);
+            Assert.Equal(expectedSpec, processor.PortrayalSpec.Name);
+            Assert.True(result.Summary.FeatureCount > 0);
             Assert.NotEmpty(result.SubLayers.SelectMany(s => s.Instructions));
         }
         finally

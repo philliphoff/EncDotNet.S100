@@ -414,7 +414,7 @@ public sealed class LegendServiceTests
             Product = spec,
             Spec = new SpecRef(spec, default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return Entry(result, subLayer, datasetId);
     }
@@ -442,7 +442,7 @@ public sealed class LegendServiceTests
             SubLayers = [fill],
             Spec = new SpecRef(spec, default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new LayerStackEntry(
             new MemoryLayer(datasetId),

@@ -281,7 +281,7 @@ public class ChartOverlapSuppressionTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             CellCompilationScale = rank,
             CellMinimumDisplayScale = minimumDisplayScale,
             CoverageAreas = extraCoverage is null

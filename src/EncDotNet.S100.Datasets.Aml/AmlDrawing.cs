@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -127,7 +126,12 @@ public sealed class AmlDrawing
             Spec = spec,
             SourceDatasetId = sourceDatasetId,
             ContentScope = scope,
-            Info = Info,
+            Summary = new PortrayalSummary
+            {
+                FeatureCount = Features.Count,
+                DrawnFeatureCount = DrawnFeatureCount,
+                IsNotForNavigation = true,
+            },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = Catalog.Symbols.Provider,
@@ -137,24 +141,6 @@ public sealed class AmlDrawing
             GeographicExtent = Extent,
             CoverageAreas = coverage ?? [],
         };
-    }
-
-    /// <summary>
-    /// A one-line summary: <c>AML RAL UKR0UT00.000: 37 of 58 features drawn
-    /// (not drawn: CHKPNT, RADSTA). Not for navigation.</c>
-    /// </summary>
-    public string Info
-    {
-        get
-        {
-            var product = DataSet.AmlProduct.ToString();
-            var text = string.Create(
-                CultureInfo.InvariantCulture,
-                $"AML {product} {DatasetName}: {DrawnFeatureCount} of {Features.Count} features drawn");
-            if (UndrawnClasses.Count > 0)
-                text += $" (not drawn: {string.Join(", ", UndrawnClasses)})";
-            return text + ". Not for navigation.";
-        }
     }
 
     private static GeographicBounds? ComputeExtent(IReadOnlyList<AmlFeature> features)

@@ -27,8 +27,6 @@ public sealed class S122DatasetProcessor : VectorDatasetProcessor<S122Feature>
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Marine Protected Areas";
-    /// <inheritdoc />
     protected override IReadOnlyList<S122Feature> Features => _dataset.Features;
 
     /// <inheritdoc />

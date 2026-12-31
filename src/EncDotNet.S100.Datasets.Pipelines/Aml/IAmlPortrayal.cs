@@ -114,7 +114,13 @@ public sealed class AmlNotDrawnPortrayal : IAmlPortrayal
             Spec = cell.Spec,
             SourceDatasetId = cell.FileName,
             ContentScope = cell.ContentScope,
-            Info = $"{cell.FileName}: {cell.Info.TagText}, recognised, not drawn",
+            Summary = new PortrayalSummary
+            {
+                FeatureCount = cell.Features.Count,
+                DrawnFeatureCount = 0,
+                IsNotForNavigation = true,
+                NothingDrawn = NothingDrawnReason.ProductNotPortrayed,
+            },
             CoverageAreas = cell.Coverage,
         });
     }

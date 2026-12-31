@@ -46,8 +46,6 @@ public sealed class S411DatasetProcessor :
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Sea Ice";
-    /// <inheritdoc />
     protected override IReadOnlyList<S411Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -189,16 +187,16 @@ public sealed class S411DatasetProcessor :
     /// </summary>
     /// <param name="context">The current render context, if any.</param>
     /// <returns>
-    /// An info string explaining why the dataset is hidden, or <see langword="null"/>
+    /// The reason the dataset is hidden, or <see langword="null"/>
     /// to render normally.
     /// </returns>
-    protected override string? GetSuppressionInfo(RenderContext? context)
+    protected override NothingDrawnReason? GetNothingDrawnReason(RenderContext? context)
     {
         if (context?.TimeStep is { } t
             && _dataset.IssueDate is { } issued
             && t < issued)
         {
-            return $"S-411 Sea Ice — {FileName}\nHidden (snapshot at {issued:u} is after slider time {t:u})";
+            return NothingDrawnReason.NotYetIssued;
         }
         return null;
     }

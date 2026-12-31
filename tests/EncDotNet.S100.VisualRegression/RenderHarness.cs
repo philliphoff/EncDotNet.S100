@@ -125,7 +125,7 @@ public sealed class RenderHarness : IDisposable
     /// <summary>
     /// Same as <see cref="Render"/> but also returns the <see cref="MapsuiDatasetResult"/>
     /// produced by the pipeline (useful when a test wants to assert against
-    /// <see cref="MapsuiDatasetResult.Info"/> or similar).
+    /// <see cref="MapsuiDatasetResult.Summary"/> or similar).
     /// </summary>
     public (SKBitmap Bitmap, MapsuiDatasetResult Result) RenderWithResult(
         string path, HarnessOptions? options = null)

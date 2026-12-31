@@ -188,7 +188,8 @@ public sealed class NetCdfProcessorTests : IDisposable
         Assert.Equal(0.5, fill.Opacity);
         Assert.Equal(SpecRef.Parse("NetCDF/4.0.0"), wavePortrayal.Spec);
         Assert.Equal("waves.nc", wavePortrayal.SourceDatasetId);
-        Assert.Contains("Not for navigation", wavePortrayal.Info);
+        Assert.True(wavePortrayal.Summary.IsNotForNavigation);
+        Assert.True(wavePortrayal.Summary.GridColumns > 0);
         Assert.StartsWith("ds:", wavePortrayal.ContentScope);
 
         var barbs = Assert.IsType<ArrowCoverageSubLayer>(Assert.Single(windPortrayal.SubLayers));
@@ -205,9 +206,8 @@ public sealed class NetCdfProcessorTests : IDisposable
         await processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = Run.AddHours(4) }, Ct);
         Assert.Equal(Run.AddHours(3), processor.Sources[0].SelectedTime);
 
-        var result = await processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = Run.AddHours(6) }, Ct);
+        await processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = Run.AddHours(6) }, Ct);
         Assert.Equal(Run.AddHours(6), processor.Sources[0].SelectedTime);
-        Assert.Contains("2026-10-25 06:00:00Z", result.Info);
     }
 
     [Fact]

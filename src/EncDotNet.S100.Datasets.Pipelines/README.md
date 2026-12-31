@@ -947,7 +947,10 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   what that water level does to each vertical clearance (the clearance on its
   datum, the water level above that datum, and the adjusted clearance or why
   it isn't adjusted). `PortrayalTimeIntervals` lists its date-dependent
-  intervals. One processor can render a cell for
+  intervals. `Summary` (`PortrayalSummary`, also on `CoveragePortrayalResult`)
+  gives facts for a host to describe the dataset with in its own words: counts,
+  grid size, number of times, whether it's not for navigation, and
+  `NothingDrawn`, why nothing is drawn. One processor can render a cell for
   several maps at different times and water levels, so a host that keeps
   per-map results picks through the result of the map it picks in. A
   processor's own `HitTestFeatures` and lookups answer for the dataset drawn

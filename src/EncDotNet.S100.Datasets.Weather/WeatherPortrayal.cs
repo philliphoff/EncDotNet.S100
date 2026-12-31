@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
@@ -85,17 +84,20 @@ public static class WeatherPortrayal
         }
 
         var grid = source.Metadata.GridMetadata;
-        string info = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{source.GridSet.Origin.Model} {source.Name} — {grid.NumColumns}×{grid.NumRows} grid, valid {source.SelectedTime:u} ({source.AvailableTimes.Count} steps). Not for navigation.");
-
         var bounds = GridBounds(source);
         return new CoveragePortrayalResult
         {
             SubLayers = subLayers,
             Spec = source.Spec,
             SourceDatasetId = sourceDatasetId,
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                GridColumns = grid.NumColumns,
+                GridRows = grid.NumRows,
+                TimeStepCount = source.AvailableTimes.Count > 1 ? source.AvailableTimes.Count : null,
+                IsNotForNavigation = true,
+                NothingDrawn = subLayers.Count == 0 ? NothingDrawnReason.NothingToPortray : null,
+            },
             ContentScope = datasetContentHash is null ? null : $"ds:{datasetContentHash}|{WeatherCoverageStyle.ContentScope}",
             LayerNames = subLayers.Select(l => l.LayerKey).ToArray(),
             CoverageExtent = bounds,

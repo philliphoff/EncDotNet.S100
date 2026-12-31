@@ -1,6 +1,7 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Viewer.Services;
@@ -257,7 +258,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     {
         Layers = [],
         Extent = new MRect(0, 0, 1, 1),
-        Info = datasetId.Value,
+        Summary = new PortrayalSummary(),
         Spec = new SpecRef("S-101", new SpecVersion(1, 0, 0)),
     };
 

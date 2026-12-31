@@ -217,7 +217,15 @@ public sealed class GribProcessorTests : IDisposable
         Assert.Equal(S98DisplayPlane.OnDemandSurface, fill.Plane);
         Assert.Equal(SpecRef.Parse("GRIB2/2.0.0"), portrayal.Spec);
         Assert.Equal(WeatherProducts.Grib2.Spec, portrayal.Spec.Name);
-        Assert.Contains("Not for navigation", portrayal.Info);
+        Assert.Equal(
+            new PortrayalSummary
+            {
+                GridColumns = processor.GridSet.Grid.Columns,
+                GridRows = processor.GridSet.Grid.Rows,
+                TimeStepCount = processor.AvailableTimes.Count,
+                IsNotForNavigation = true,
+            },
+            portrayal.Summary);
         Assert.StartsWith("ds:", portrayal.ContentScope);
     }
 
@@ -229,9 +237,8 @@ public sealed class GribProcessorTests : IDisposable
         await processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = Run.AddHours(4) }, Ct);
         Assert.All(Drawn(processor), s => Assert.Equal(Run.AddHours(3), s.SelectedTime));
 
-        var result = await processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = Run.AddHours(6) }, Ct);
+        await processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = Run.AddHours(6) }, Ct);
         Assert.All(Drawn(processor), s => Assert.Equal(Run.AddHours(6), s.SelectedTime));
-        Assert.Contains("2026-10-25 06:00:00Z", result.Info);
     }
 
     [Fact]

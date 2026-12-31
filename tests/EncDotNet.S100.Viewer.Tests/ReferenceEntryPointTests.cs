@@ -350,7 +350,7 @@ public sealed class ReferenceEntryPointTests : IDisposable
             Product = "S-124",
             Spec = S124,
             SourceDatasetId = dataset.Id.Value,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         legend.Viewport.Publish(50, -2, 51, -1);
         legend.Loader.SetEntries(new LayerStackEntry(

@@ -2,6 +2,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.Core.Caching;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Rendering.Engine;
@@ -72,7 +73,19 @@ public sealed class CellSceneStoreTests
         var stored = new StoredCellScene
         {
             Metadata = new DatasetMetadata { Spec = new SpecRef("S-101", new SpecVersion(2, 0, 0)), HorizontalCrsEpsg = 4326 },
-            Info = "info",
+            Summary = new PortrayalSummary
+            {
+                FeatureCount = 1,
+                DrawnFeatureCount = 2,
+                StationCount = 3,
+                PointCount = 4,
+                GridColumns = 5,
+                GridRows = 6,
+                TimeStepCount = 7,
+                IsStale = true,
+                IsNotForNavigation = true,
+                NothingDrawn = NothingDrawnReason.NotYetIssued,
+            },
             Spec = new SpecRef("S-101", new SpecVersion(2, 0, 0)),
             Extent = new MRect(1, 2, 3, 4),
             LayerNames = ["layer-0"],
@@ -107,6 +120,7 @@ public sealed class CellSceneStoreTests
         Assert.Equal(4326, read.Metadata.HorizontalCrsEpsg);
         Assert.Equal(stored.Spec, read.Spec);
         Assert.Equal(stored.Extent, read.Extent);
+        Assert.Equal(stored.Summary, read.Summary);
         Assert.Equal(["layer-0"], read.LayerNames);
         Assert.Equal(90000, read.CellMinimumDisplayScale);
         Assert.Null(read.CellCompilationScale);

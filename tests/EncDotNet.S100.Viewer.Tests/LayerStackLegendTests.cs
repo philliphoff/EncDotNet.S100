@@ -244,7 +244,7 @@ public sealed class LayerStackLegendTests
             Product = "Fronts",
             Spec = new SpecRef("GRIB2", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new LayerStackEntry(
             new MemoryLayer(datasetId),
@@ -303,7 +303,7 @@ public sealed class LayerStackLegendTests
             SubLayers = [fill],
             Spec = new SpecRef("GRIB2", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new LayerStackEntry(
             new MemoryLayer(datasetId),

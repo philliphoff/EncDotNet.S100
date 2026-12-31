@@ -39,9 +39,6 @@ public sealed class S123DatasetProcessor : VectorDatasetProcessor<S123Feature>
     private bool _validationCached;
 
     /// <inheritdoc />
-    protected override string ProductDescription => "Marine Radio Services";
-
-    /// <inheritdoc />
     protected override IReadOnlyList<S123Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -137,10 +134,6 @@ public sealed class S123DatasetProcessor : VectorDatasetProcessor<S123Feature>
         SetDeclaredEdition(_dataset.DeclaredEdition);
         SetAxisOrder(_dataset.AxisOrder);
     }
-
-    /// <inheritdoc />
-    protected override string BuildInfoSuffix() =>
-        $"Information types: {_dataset.InformationTypes.Count}";
 
     /// <inheritdoc />
     protected override IReadOnlyList<PickSection> BuildPickSections(S123Feature feature)

@@ -27,8 +27,6 @@ public sealed class S129DatasetProcessor : VectorDatasetProcessor<S129Feature>
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Under Keel Clearance Management";
-    /// <inheritdoc />
     protected override IReadOnlyList<S129Feature> Features => _dataset.Features;
 
     /// <inheritdoc />

@@ -49,6 +49,14 @@ month. For package versions and release assets, see
   language of names on the chart is a separate setting, **Preferred Languages**.
   See [UI language](../src/EncDotNet.S100.Viewer/README.md#ui-language), and
   [Translations](translations.md) to correct a translation or add a language.
+- **Opening a file says so in your language.** SoundCharts' notification names
+  the file that opened and, when the chart shows nothing from it, says why, such
+  as no warning in force at the time shown. The line under a dataset's name in
+  the **Datasets** panel is shorter and translated. In the libraries, the English
+  `Info` text of `VectorPortrayalResult`, `CoveragePortrayalResult`,
+  `MapsuiDatasetResult`, `MapsuiMapDatasetSnapshot`, `StoredCellScene` and
+  `AmlDrawing` is removed. Use `Summary` (`PortrayalSummary`), which holds the
+  facts; an `AmlDrawing` has the counts and `UndrawnClasses`.
 - **Chinese, Japanese and Korean text shows on Linux.** With a font that has the
   characters installed, such as `fonts-noto-cjk`, chart labels and SoundCharts'
   own text use it; they were drawn as empty boxes. On every platform, labels

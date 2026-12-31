@@ -109,7 +109,7 @@ public class ChartTileLazyCompositionTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = "a.000",
-            Info = "test",
+            Summary = new PortrayalSummary(),
         });
     }
 

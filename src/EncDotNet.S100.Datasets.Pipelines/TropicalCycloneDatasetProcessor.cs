@@ -285,11 +285,6 @@ public sealed class TropicalCycloneDatasetProcessor :
             },
         ];
 
-        var current = Advisory.Current;
-        var info = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Tropical cyclone {StormId} {Advisory.Storm.Name}, advisory {Advisory.Advisory} issued {Advisory.IssueTime.UtcDateTime:yyyy-MM-dd HH:mm}Z: {Advisory.Forecast.Count} forecast points{(current?.MaxWindKnots is { } wind ? $", {wind} kt" : string.Empty)}. {NotForNavigationNotice}");
-
         return Task.FromResult(new VectorPortrayalResult
         {
             SubLayers = subLayers,
@@ -298,7 +293,12 @@ public sealed class TropicalCycloneDatasetProcessor :
             Product = SpecName,
             Spec = Spec,
             SourceDatasetId = FileName,
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                PointCount = Advisory.Forecast.Count,
+                IsNotForNavigation = true,
+                NothingDrawn = drawn.Parts.Length == 0 ? NothingDrawnReason.NoDataAtTime : null,
+            },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = WeatherCoverageStyle.Symbols.Provider,
