@@ -278,7 +278,7 @@ public sealed class S102DepthLinesTests
             SubLayers = [surface, limit],
             Spec = new EncDotNet.S100.Core.SpecRef("S-102", default),
             SourceDatasetId = datasetId,
-            Info = datasetId,
+            Summary = new PortrayalSummary(),
             DataArea = S102DepthLines.DataArea(layer),
             CoverageExtent = extent,
         };

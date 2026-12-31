@@ -1076,11 +1076,13 @@
                                                FontSize="12.5"
                                                FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding SelectedEntry.Info}"
+                                    <TextBlock Text="{Binding SelectedEntry.SummaryText}"
                                                FontSize="11"
                                                Opacity="0.65"
                                                IsVisible="{Binding SelectedEntry.IsLoaded, FallbackValue=False}"
-                                               TextTrimming="CharacterEllipsis" />
+                                               TextWrapping="Wrap"
+                                               AutomationProperties.AutomationId="Datasets.Inspector.Summary"
+                                               AutomationProperties.Name="{Binding SelectedEntry.SummaryText}" />
                                 </StackPanel>
                                 <Button Grid.Column="1"
                                         Classes="Icon"

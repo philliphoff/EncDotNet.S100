@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Input.Platform;
 using EncDotNet.S100.Collections.Library;
@@ -582,7 +583,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             }
 
             entry.IsLoaded = true;
-            entry.Info = result?.Info;
+            entry.Summary = result?.Summary;
             // Matched on the first render, so normally cached by now (design
             // note encoding-independent-portrayal.md §6).
             entry.SetPortrayalWorkarounds(await ReadPortrayalWorkaroundsAsync(processor, token).ConfigureAwait(true));
@@ -666,10 +667,13 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             // its row says what it's doing, so there's no success toast (#1630).
             if (!fromExchangeSet)
             {
-                if (!isSource && !string.IsNullOrWhiteSpace(result?.Info))
+                if (!isSource)
                 {
                     DriveTerminal(
-                        loadNotification, NotificationSeverity.Success, Strings.Toast_Success, result.Info);
+                        loadNotification,
+                        NotificationSeverity.Success,
+                        string.Format(CultureInfo.CurrentCulture, Strings.Toast_DatasetOpenedFormat, entry.DisplayName),
+                        DatasetSummaryText.Opened(result?.Summary));
                 }
                 else
                 {
@@ -859,7 +863,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
 
         entry.MercatorExtent = result.Extent;
         entry.IsLoaded = true;
-        entry.Info = result.Info;
+        entry.Summary = result.Summary;
         ApplyEntryState(entry);
         _logger.LogDebug(
             "Drew {Spec} dataset {Dataset} from its stored scene in {ElapsedMs:F0} ms",
@@ -945,7 +949,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         _sessionEntries.Remove(entry.Id);
         _sessions.RemoveDataset(entry.Id);
         entry.IsLoaded = false;
-        entry.Info = null;
+        entry.Summary = null;
     }
 
     /// <summary>
@@ -1098,6 +1102,9 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         _notifications.Create(Strings.Toast_Loading)
             .WithSeverity(NotificationSeverity.Info)
             .WithContent(string.Format(Strings.Status_LoadingFile, entry.DisplayName))
+            // It ends by saying why nothing is drawn, or that the data is not
+            // for navigation: neither may be cut off.
+            .WithWholeMessage()
             .AsProgress(indeterminate: true)
             .Persistent()
             .WithAction(Strings.Toast_Cancel, () => cts.Cancel(), dismissOnInvoke: false)
@@ -1793,7 +1800,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
 
         entry.AvailableTimes = snapshot.Dataset.AvailableTimes;
         entry.CurrentTime = snapshot.Dataset.CurrentTime;
-        entry.Info = snapshot.Info;
+        entry.Summary = snapshot.Summary;
         entry.ContentMaxVisibleResolution = snapshot.ContentMaxVisibleResolution;
 
         // Hand the decided sub-layers back to the session. Each key is
@@ -2043,7 +2050,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         UnsubscribeEntry(entry);
         _library.RemoveSessionCatalogue(entry.DisplayName);
         entry.IsLoaded = false;
-        entry.Info = null;
+        entry.Summary = null;
         entry.ResetValidation();
     }
 

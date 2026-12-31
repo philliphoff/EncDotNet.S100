@@ -35,8 +35,6 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
     private bool _validationCached;
 
     /// <inheritdoc />
-    protected override string ProductDescription => "Marine Aids to Navigation";
-    /// <inheritdoc />
     protected override IReadOnlyList<S125Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -209,8 +207,7 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
             catalogue.ActivePalette,
             prewarm.ResolveSymbolSvg,
             prewarm.ResolveLineStyle,
-            prewarm.ResolveAreaFill,
-            $"AtoN symbology: S-101 rules ({aton.Executor.FeatureCount} aids, {instructions.Count} instructions)");
+            prewarm.ResolveAreaFill);
     }
 
     /// <inheritdoc />
@@ -257,10 +254,6 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
         }
         return references;
     }
-
-    /// <inheritdoc />
-    protected override string BuildInfoSuffix() =>
-        $"Information types: {_dataset.InformationTypes.Count}";
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()

@@ -487,8 +487,8 @@ public sealed class CoveragePortrayalResult
     /// <summary>Stable identifier for the source dataset (typically the file name).</summary>
     public required string SourceDatasetId { get; init; }
 
-    /// <summary>Human-readable status line describing the dataset.</summary>
-    public required string Info { get; init; }
+    /// <summary>What the portrayal holds, for a host to describe the dataset with.</summary>
+    public required PortrayalSummary Summary { get; init; }
 
     /// <summary>
     /// A content identity of everything that shapes this dataset's

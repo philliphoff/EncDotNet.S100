@@ -345,9 +345,6 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 var depthLines = BuildDepthLineSubLayers(
                     styledLayer, mariner, crs, nativeToWgs84, adjustmentKey);
 
-                var geoId = _dataset.GeographicIdentifier ?? _fileName;
-                var info = $"{geoId} — {metadata.GridMetadata.NumColumns}×{metadata.GridMetadata.NumRows} grid, CRS: EPSG:{crs}";
-
                 return new CoveragePortrayalResult
                 {
                     // S-102 → S98DisplayPlane.Bathymetry. S-98 Annex A §A-6.9.1
@@ -372,7 +369,11 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     },
                     Spec = Spec,
                     SourceDatasetId = _fileName,
-                    Info = info,
+                    Summary = new PortrayalSummary
+                    {
+                        GridColumns = metadata.GridMetadata.NumColumns,
+                        GridRows = metadata.GridMetadata.NumRows,
+                    },
                     CoverageExtent = ResolveCoverageExtent(),
                     DataArea = S102DepthLines.DataArea(styledLayer, Wgs84ToNative(crs)),
                     CellMinimumDisplayScale = _cellMinimumDisplayScale,

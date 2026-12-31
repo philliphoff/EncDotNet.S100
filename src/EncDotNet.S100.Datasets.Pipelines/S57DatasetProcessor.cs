@@ -423,9 +423,6 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         var geometryProvider = new FeatureGeometryProvider<Feature>(sourceFeatures);
         var summary = CellSummary;
 
-        var info = $"{_translatedDataset.DatasetName} (S-57 → {_target.Spec}) — " +
-                   $"{_translatedDataset.FeatureCount} features, {prepared.Count} instructions";
-
         // Out-of-scale-band declutter. S-57 has no DataCoverage /
         // minimumDisplayScale (S-101 FC §3.1.1). The whole-cell zoom-out
         // window is the larger of the compilation scale (CSCL, S-57 Appendix
@@ -494,7 +491,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             Spec = new SpecRef("S-57", default),
             SourceDatasetId = _fileName,
             ContentScope = _contentScope,
-            Info = info,
+            Summary = new PortrayalSummary { FeatureCount = _translatedDataset.FeatureCount },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = name => prewarm.ResolveSymbolSvg(name),

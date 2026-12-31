@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -113,7 +114,7 @@ public class S124HiddenPartsTests
         // The only part is hidden: the whole warning goes.
         var none = await processor.BuildVectorPortrayalAsync(new RenderContext { HiddenFeatures = new HashSet<string> { "part1" } }, TestContext.Current.CancellationToken);
         Assert.Empty(none.SubLayers);
-        Assert.Contains("no warning drawn", none.Info);
+        Assert.Equal(NothingDrawnReason.WarningsHidden, none.Summary.NothingDrawn);
 
         // Hiding a feature that isn't a part changes nothing about the part's area.
         var drawn = await DrawnFeatures(processor, new HashSet<string> { "nope" });

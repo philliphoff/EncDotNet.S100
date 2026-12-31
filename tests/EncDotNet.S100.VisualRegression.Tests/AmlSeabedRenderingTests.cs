@@ -124,7 +124,7 @@ public sealed class AmlSeabedRenderingTests
         Product = result.Product,
         Spec = result.Spec,
         SourceDatasetId = result.SourceDatasetId,
-        Info = result.Info,
+        Summary = result.Summary,
         SymbolProvider = result.SymbolProvider,
         LineStyleProvider = result.LineStyleProvider,
         LayerNames = result.LayerNames,

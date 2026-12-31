@@ -1121,9 +1121,6 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
         Console.WriteLine($"[S101-Lua] Prepared {areaInstructions.Count} area + {otherInstructions.Count} non-area instructions");
 
-        var info = $"{_dataset.DatasetName} — {_dataset.FeatureCount} features, " +
-                   $"{prepared.Count} instructions";
-
         return new VectorPortrayalResult
         {
             SubLayers = new[]
@@ -1168,7 +1165,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             // An adjusted scene changes with every water level, so it stays
             // out of the tile disk cache (null scope bypasses it).
             ContentScope = adjusted is not null ? null : await GetPortrayalContentHashAsync(cancellationToken).ConfigureAwait(false),
-            Info = info,
+            Summary = new PortrayalSummary { FeatureCount = _dataset.FeatureCount },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = name => prewarm.ResolveSymbolSvg(name),

@@ -24,8 +24,6 @@ public sealed class S201DatasetProcessor : VectorDatasetProcessor<S201Feature>
 
     /// <inheritdoc />
     /// <inheritdoc />
-    protected override string ProductDescription => "Aids to Navigation Information";
-    /// <inheritdoc />
     protected override IReadOnlyList<S201Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -138,10 +136,6 @@ public sealed class S201DatasetProcessor : VectorDatasetProcessor<S201Feature>
         }
         return references;
     }
-
-    /// <inheritdoc />
-    protected override string BuildInfoSuffix() =>
-        $"Information types: {_dataset.InformationTypes.Count}";
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()

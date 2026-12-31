@@ -280,7 +280,7 @@ public class ChartTileRendererTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             CellMinimumDisplayScale = minimumDisplayScale,
         };
 

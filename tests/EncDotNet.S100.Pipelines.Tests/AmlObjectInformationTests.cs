@@ -314,7 +314,7 @@ public class AmlObjectInformationTests
                 Product = empty.Product,
                 Spec = empty.Spec,
                 SourceDatasetId = empty.SourceDatasetId,
-                Info = empty.Info,
+                Summary = empty.Summary,
             };
         }
     }

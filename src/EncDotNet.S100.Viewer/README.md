@@ -606,9 +606,12 @@ The **Datasets** panel has two tabs above an inspector:
   dataset, and reset every opacity to 100%.
 
 The inspector shows the selected item. For a dataset, it has **DATASET**,
-**LAYERS** and **VALIDATION** tabs. For an exchange set, it shows the set's
-producer, issue date, dataset count, signature and source path. You can drag
-the divider between the tabs and the inspector, and its position is saved.
+**LAYERS** and **VALIDATION** tabs. The line under its name says how much it
+holds (features, or grid size and number of times), whether it's not for
+navigation and, when the chart shows nothing from it, why. For an exchange set,
+it shows the set's producer, issue date, dataset count, signature and source
+path. You can drag the divider between the tabs and the inspector, and its
+position is saved.
 The panel opens on **EXCHANGE SETS** unless only loose datasets are loaded.
 
 Double-click a dataset row to load it, if needed, and zoom the map to its

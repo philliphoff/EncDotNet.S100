@@ -184,7 +184,9 @@ public sealed class SurfaceAnalysisProcessorTests : IDisposable
         Assert.Equal(6, sub.Legend!.Count);
         Assert.Equal("CODSUS", result.Product);
         Assert.Equal(processor.FileName, result.SourceDatasetId);
-        Assert.Contains("not for navigation", result.Info, StringComparison.Ordinal);
+        Assert.True(result.Summary.IsNotForNavigation);
+        Assert.True(result.Summary.FeatureCount > 0);
+        Assert.False(result.Summary.IsStale);
         Assert.StartsWith("ds:", result.ContentScope, StringComparison.Ordinal);
         Assert.NotNull(result.LineStyleProvider!(SurfaceAnalysisStyle.Stationary.Name));
         Assert.NotNull(result.SymbolProvider!(SurfaceAnalysisStyle.CentreSymbol));

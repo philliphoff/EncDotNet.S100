@@ -250,12 +250,6 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         CatalogueResolutionDiagnostics.Report(this, Spec, _catalogue.CatalogueRef, "portrayal");
     }
 
-    /// <summary>
-    /// Human-readable product description for info strings (e.g.
-    /// "Navigational Warnings", "Marine Aids to Navigation").
-    /// </summary>
-    protected abstract string ProductDescription { get; }
-
     /// <summary>The parsed features from the dataset.</summary>
     protected abstract IReadOnlyList<TFeature> Features { get; }
 
@@ -356,12 +350,14 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         BuildNavigationalWarning(feature) is { } warning ? [new NavigationalWarningSection(warning)] : [];
 
     /// <summary>
-    /// Called before the pipeline runs. Return a non-null info string to
-    /// suppress rendering (the dataset contributes no portrayal for this
-    /// context, e.g. S-411 hides when the time slider is before the issue
-    /// date); the returned text becomes the dataset's status line.
+    /// Called before the pipeline runs. Return a reason to skip rendering when
+    /// the dataset contributes no portrayal for this context (e.g. S-411 when
+    /// the portrayed time is before the issue date); it becomes the result's
+    /// <see cref="PortrayalSummary.NothingDrawn"/>.
     /// </summary>
-    protected virtual string? GetSuppressionInfo(RenderContext? context) => null;
+    /// <param name="context">The render context, if any.</param>
+    /// <returns>The reason, or <see langword="null"/> to render.</returns>
+    protected virtual NothingDrawnReason? GetNothingDrawnReason(RenderContext? context) => null;
 
     /// <summary>
     /// Builds portrayal from a second source that is merged with the
@@ -410,14 +406,12 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     /// <param name="SymbolSvg">Resolves a supplemental symbol name to SVG, or <see langword="null"/>.</param>
     /// <param name="LineStyle">Resolves a supplemental line-style name, or <see langword="null"/>.</param>
     /// <param name="AreaFill">Resolves a supplemental area-fill name, or <see langword="null"/>.</param>
-    /// <param name="Info">Optional extra status line for the dataset info string.</param>
     protected sealed record SupplementalPortrayal(
         IReadOnlyList<DrawingInstruction> Instructions,
         ColorPalette Palette,
         Func<string, string?> SymbolSvg,
         Func<string, LineStyle?> LineStyle,
-        Func<string, AreaFill?> AreaFill,
-        string? Info = null);
+        Func<string, AreaFill?> AreaFill);
 
     /// <summary>
     /// Runs the catalogue's selected engine and any supplemental portrayal,
@@ -436,7 +430,6 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         var engine = _engine ??= _profile.SelectEngine(catalogue);
         var workarounds = await MatchCatalogueWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
         IVectorRuleExecutor executor;
-        IEnumerable<string> featureTypes;
 
         // The features a render leaves out (S-124's hidden parts, S-412's
         // warnings not in force) are left out of the data view, so neither
@@ -447,7 +440,6 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
             var view = FilteredPortrayalDataView.Without(GetDataView(workarounds, null), undrawn);
             var featureSource = workarounds.CreateInput(new PortrayalInput(view, SourceDocument)) ?? new FeatureXmlWriter(view);
             executor = new XsltRuleExecutor(featureSource, catalogue, engine.EntryRule);
-            featureTypes = featureSource.FeatureTypesPresent;
         }
         else
         {
@@ -455,7 +447,6 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
                 $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), whose rules need the feature catalogue, but none is available.");
             _luaView.Current = FilteredPortrayalDataView.Without(GetDataView(workarounds, featureCatalogue), undrawn);
             executor = _luaExecutor ??= CreateLuaExecutor(catalogue, engine.EntryRule, featureCatalogue, workarounds);
-            featureTypes = Features.Where(f => !undrawn.Contains(f.Id)).Select(f => f.FeatureType).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         var portrayalLayer = await new PortrayalPipeline()
@@ -481,9 +472,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
                 prewarm.ResolveLineStyle,
                 prewarm.ResolveAreaFill,
                 prewarm.ResolveSymbolTitle,
-                name => prewarm.ResolveSymbol(name)?.Geometry,
-                featureTypes,
-                null);
+                name => prewarm.ResolveSymbol(name)?.Geometry);
         }
 
         var merged = new List<DrawingInstruction>(supplemental.Instructions.Count + instructions.Count);
@@ -496,9 +485,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
             name => prewarm.ResolveLineStyle(name) ?? supplemental.LineStyle(name),
             name => prewarm.ResolveAreaFill(name) ?? supplemental.AreaFill(name),
             prewarm.ResolveSymbolTitle,
-            name => prewarm.ResolveSymbol(name)?.Geometry,
-            featureTypes,
-            supplemental.Info);
+            name => prewarm.ResolveSymbol(name)?.Geometry);
     }
 
     /// <summary>
@@ -592,15 +579,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         Func<string, LineStyle?> LineStyle,
         Func<string, AreaFill?> AreaFill,
         Func<string, string?> SymbolTitle,
-        Func<string, SymbolGeometry?> SymbolGeometry,
-        IEnumerable<string> FeatureTypes,
-        string? SupplementalInfo);
-
-    /// <summary>
-    /// Appends spec-specific lines to the info string. Override to add
-    /// counts like "Information types: N".
-    /// </summary>
-    protected virtual string BuildInfoSuffix() => string.Empty;
+        Func<string, SymbolGeometry?> SymbolGeometry);
 
     /// <summary>The portrayal catalogue for this processor, chosen by <see cref="SetDeclaredEdition"/>.</summary>
     /// <exception cref="InvalidOperationException">The subclass hasn't called <see cref="SetDeclaredEdition"/> yet.</exception>
@@ -625,8 +604,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         await _renderGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var suppressedInfo = GetSuppressionInfo(context);
-            if (suppressedInfo is not null)
+            if (GetNothingDrawnReason(context) is { } nothingDrawn)
             {
                 return new VectorPortrayalResult
                 {
@@ -636,7 +614,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
                     Product = Spec.Name,
                     Spec = Spec,
                     SourceDatasetId = _fileName,
-                    Info = suppressedInfo,
+                    Summary = new PortrayalSummary { FeatureCount = Features.Count, NothingDrawn = nothingDrawn },
                     GeographicExtent = ComputeGeographicExtent(),
                     DrawnFeatures = DrawnWith(context),
                 };
@@ -647,13 +625,6 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
 
             Console.WriteLine($"[{Spec.Name.Replace("-", "")}] {_fileName}: {Features.Count} features, "
                 + $"{instructions.Count} drawing instructions");
-
-            var suffix = BuildInfoSuffix();
-            var info = $"{Spec.Name} {ProductDescription} — {_fileName}\n"
-                + $"Features: {Features.Count} ({string.Join(", ", output.FeatureTypes)})\n"
-                + (suffix.Length > 0 ? suffix + "\n" : "")
-                + (output.SupplementalInfo is { Length: > 0 } extra ? extra + "\n" : "")
-                + $"Drawing instructions: {instructions.Count}";
 
             var subLayer = new VectorSubLayer
             {
@@ -679,7 +650,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
                 Spec = Spec,
                 SourceDatasetId = _fileName,
                 ContentScope = await GetContentScopeAsync(cancellationToken).ConfigureAwait(false),
-                Info = info,
+                Summary = new PortrayalSummary { FeatureCount = Features.Count },
                 SymbolScale = context?.SymbolScale ?? 1.0,
                 TextScale = context?.TextScale ?? 1.0,
                 SymbolProvider = output.SymbolSvg,
@@ -741,7 +712,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         // time-window suppression). When the gate fires, the dataset
         // contributes no portrayal for this context, so emit a blank
         // background-filled bitmap rather than rendering stale content.
-        if (GetSuppressionInfo(context) is not null)
+        if (GetNothingDrawnReason(context) is not null)
             return HeadlessVectorRenderer.RenderBlank(widthPixels, heightPixels, bg);
 
         var output = await PortrayAsync(context, cancellationToken).ConfigureAwait(false);

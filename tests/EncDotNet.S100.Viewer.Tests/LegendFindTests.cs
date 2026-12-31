@@ -86,7 +86,7 @@ public sealed class LegendFindTests
             Product = spec,
             Spec = new SpecRef(spec, default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             SymbolProvider = catalogue ? _ => Svg : null,
             SymbolTitleProvider = catalogue ? name => name == "BOYCAN01" ? "can buoy, paper-chart" : null : null,
         };
@@ -183,7 +183,7 @@ public sealed class LegendFindTests
             SubLayers = [fill],
             Spec = new SpecRef("GRIB2", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new LayerStackEntry(
             new MemoryLayer(datasetId),

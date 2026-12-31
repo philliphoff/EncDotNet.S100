@@ -87,10 +87,11 @@ public class S101PortrayalInstructionCacheProcessorTests
                 second.SharedInstructionCacheHits >= 1,
                 "Second cold open should hit the warm disk portrayal-instruction cache.");
 
-            // The cached list reproduces the same display list: the Info string
-            // embeds the instruction count, so equal Info ⇒ equal instruction
-            // count from the cache vs. a fresh Lua run.
-            Assert.Equal(firstResult.Info, secondResult.Info);
+            // The cached list reproduces the same display list as a fresh Lua run.
+            Assert.Equal(
+                firstResult.SubLayers.Select(l => l.Instructions.Count),
+                secondResult.SubLayers.Select(l => l.Instructions.Count));
+            Assert.Equal(firstResult.Summary, secondResult.Summary);
         }
         finally
         {

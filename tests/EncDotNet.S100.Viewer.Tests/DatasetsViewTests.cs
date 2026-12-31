@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Viewer.Services.ProtectedData;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -50,6 +51,29 @@ public sealed class DatasetsViewTests
         subLayers.IsExpanded = false;
         host.Settle();
         Assert.Equal(DatasetInspectorTab.Dataset, datasets.InspectorTab);
+    }
+
+    [AvaloniaFact]
+    public void The_inspector_says_in_full_what_the_dataset_holds_and_why_nothing_is_drawn()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var warnings = datasets.Add("/data/warnings.gml", "S-124");
+        warnings.IsLoaded = true;
+        datasets.SelectDataset(warnings);
+
+        using var host = Show(datasets);
+        warnings.Summary = new PortrayalSummary { FeatureCount = 1 };
+        host.Settle();
+        var line = host.Find<TextBlock>("Datasets.Inspector.Summary");
+        Assert.Equal("1 feature", line.Text);
+        var oneLine = line.Bounds.Height;
+
+        warnings.Summary = new PortrayalSummary { FeatureCount = 5, NothingDrawn = NothingDrawnReason.WarningsHidden };
+        host.Settle();
+
+        // The reason is longer than the panel is wide: it wraps, never cut off.
+        Assert.EndsWith("or they're turned off.", line.Text, StringComparison.Ordinal);
+        Assert.True(line.Bounds.Height > 2 * oneLine, $"{line.Bounds.Height} against {oneLine}");
     }
 
     [AvaloniaFact]

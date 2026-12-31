@@ -459,7 +459,7 @@ public sealed class ReferenceTermTests : IDisposable
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = dataset.Id.Value,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             SymbolProvider = _ => Svg,
             SymbolTitleProvider = _ => "lateral buoy, port-hand",
         };

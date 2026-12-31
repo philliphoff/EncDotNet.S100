@@ -238,7 +238,7 @@ public sealed class LegendTabTests : IDisposable
             SubLayers = [arrows],
             Spec = new EncDotNet.S100.Core.SpecRef("S-111", default),
             SourceDatasetId = "111US00.h5",
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         var f = new LegendServiceTests.Fixture();
         f.Loader.SetEntries(new LayerStackEntry(

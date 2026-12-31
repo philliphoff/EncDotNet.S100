@@ -2283,7 +2283,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             LayerKeys = entry.LayerKeys,
             StackEntries = entry.StackEntries,
             Extent = entry.Extent,
-            Info = entry.Info,
+            Summary = entry.Summary,
             CoverageGeometry = entry.CoverageGeometry,
             MinimumDisplayScale = EffectiveMinimumDisplayScale(entry),
             MaximumDisplayScale = entry.MaximumDisplayScale,
@@ -2986,7 +2986,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         /// </summary>
         public bool NeedsRefresh { get; set; }
 
-        public string? Info { get; set; }
+        public PortrayalSummary? Summary { get; set; }
 
         public NetTopologySuite.Geometries.Geometry? CoverageGeometry { get; set; }
 
@@ -3026,7 +3026,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             LayerKeys = result.LayerNames?.ToArray();
             StackEntries = result.StackEntries?.Select(StampDatasetId).ToArray();
             Extent = result.Extent;
-            Info = result.Info;
+            Summary = result.Summary;
             CoverageGeometry = result.CoverageGeometry;
             CellMinimumDisplayScale = result.CellMinimumDisplayScale;
             CellCompilationScale = result.CellCompilationScale;
@@ -3054,7 +3054,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             LayerKeys = null;
             StackEntries = null;
             Extent = null;
-            Info = null;
+            Summary = null;
             CoverageGeometry = null;
             CellMinimumDisplayScale = null;
             CellCompilationScale = null;
@@ -3069,7 +3069,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             LayerKeys,
             StackEntries,
             Extent,
-            Info,
+            Summary,
             CoverageGeometry,
             CellMinimumDisplayScale,
             CellCompilationScale,
@@ -3085,7 +3085,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             LayerKeys = state.LayerKeys;
             StackEntries = state.StackEntries;
             Extent = state.Extent;
-            Info = state.Info;
+            Summary = state.Summary;
             CoverageGeometry = state.CoverageGeometry;
             CellMinimumDisplayScale = state.CellMinimumDisplayScale;
             CellCompilationScale = state.CellCompilationScale;
@@ -3102,7 +3102,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         IReadOnlyList<string>? LayerKeys,
         IReadOnlyList<LayerStackEntry>? StackEntries,
         MRect? Extent,
-        string? Info,
+        PortrayalSummary? Summary,
         NetTopologySuite.Geometries.Geometry? CoverageGeometry,
         int? CellMinimumDisplayScale,
         int? CellCompilationScale,

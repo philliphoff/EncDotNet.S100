@@ -28,8 +28,6 @@ public sealed class S421DatasetProcessor : VectorDatasetProcessor<S421Feature>
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Route Plan";
-    /// <inheritdoc />
     protected override IReadOnlyList<S421Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -149,10 +147,6 @@ public sealed class S421DatasetProcessor : VectorDatasetProcessor<S421Feature>
         }
         return references;
     }
-
-    /// <inheritdoc />
-    protected override string BuildInfoSuffix() =>
-        $"Information types: {_dataset.InformationTypes.Count}";
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()

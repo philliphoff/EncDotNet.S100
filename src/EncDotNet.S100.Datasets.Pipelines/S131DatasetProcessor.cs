@@ -43,9 +43,6 @@ public sealed class S131DatasetProcessor : VectorDatasetProcessor<S131Feature>
     private bool _validationCached;
 
     /// <inheritdoc />
-    protected override string ProductDescription => "Marine Harbour Infrastructure";
-
-    /// <inheritdoc />
     protected override IReadOnlyList<S131Feature> Features => _dataset.Features;
 
     /// <inheritdoc />
@@ -161,10 +158,6 @@ public sealed class S131DatasetProcessor : VectorDatasetProcessor<S131Feature>
 
         SetAxisOrder(_dataset.AxisOrder);
     }
-
-    /// <inheritdoc />
-    protected override string BuildInfoSuffix() =>
-        $"Information types: {_dataset.InformationTypes.Count}";
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()
