@@ -2284,42 +2284,6 @@
     <value>Se omitió {0}: especificación de producto no compatible «{1}».</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts no tiene un ID de sistema con el que abrir datos protegidos.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>No hay ningún permiso para estos datos.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>El permiso no está firmado o no coincide con su firma.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>El emisor del permiso no es de confianza.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>El permiso caducó antes de que se publicaran estos datos.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>El permiso es para otra edición de estos datos.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>El permiso se emitió para otro sistema.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>La clave del permiso no abre estos datos. Probablemente el ID de sistema sea incorrecto.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>El archivo protegido está dañado o incompleto.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>sin ID de sistema</value>
     <comment>machine 50a9572c</comment>

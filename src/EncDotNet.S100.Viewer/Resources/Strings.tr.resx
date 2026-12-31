@@ -2284,42 +2284,6 @@
     <value>{0} atlandı: desteklenmeyen ürün spesifikasyonu “{1}”.</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts’ta korumalı verileri açmak için gereken sistem ID’si yok.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>Bu veriler için permit yok.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>Permit imzalanmamış veya imzasıyla eşleşmiyor.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>Permiti veren kuruluş güvenilir değil.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>Permitin süresi, bu veriler yayımlanmadan önce dolmuş.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>Permit, bu verilerin başka bir baskısı için.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>Permit başka bir sistem için verilmiş.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>Permitin anahtarı bu verileri açmıyor. Sistem ID’si muhtemelen yanlış.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>Korumalı dosya hasarlı veya eksik.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>sistem ID’si yok</value>
     <comment>machine 50a9572c</comment>

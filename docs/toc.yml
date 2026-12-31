@@ -82,6 +82,8 @@
       href: typed-data-models.md
     - name: Command-line rendering
       href: cli.md
+    - name: Error codes
+      href: error-codes.md
     - name: S-100 feed format
       href: s100-feed-format.md
     - name: Local collection manifests

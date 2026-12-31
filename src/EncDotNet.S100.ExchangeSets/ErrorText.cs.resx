@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND2102" xml:space="preserve">
+    <value>Pro tato data chybí povolení.</value>
+    <comment>machine 27b51a1a</comment>
+  </data>
+  <data name="SND2103" xml:space="preserve">
+    <value>Povolení není podepsané nebo neodpovídá svému podpisu.</value>
+    <comment>machine ee4f7774</comment>
+  </data>
+  <data name="SND2104" xml:space="preserve">
+    <value>Vydavatel povolení není důvěryhodný.</value>
+    <comment>machine 0472ef4a</comment>
+  </data>
+  <data name="SND2105" xml:space="preserve">
+    <value>Platnost povolení skončila před vydáním těchto dat.</value>
+    <comment>machine e341d827</comment>
+  </data>
+  <data name="SND2106" xml:space="preserve">
+    <value>Povolení je pro jiné vydání těchto dat.</value>
+    <comment>machine 396136c7</comment>
+  </data>
+  <data name="SND2107" xml:space="preserve">
+    <value>Povolení bylo vystaveno pro jiný systém.</value>
+    <comment>machine 1494dd59</comment>
+  </data>
+  <data name="SND2108" xml:space="preserve">
+    <value>Klíč z povolení tato data neotevře. ID systému je pravděpodobně nesprávné.</value>
+    <comment>machine 49aa8ab9</comment>
+  </data>
+  <data name="SND2109" xml:space="preserve">
+    <value>Chráněný soubor je poškozený nebo neúplný.</value>
+    <comment>machine 59052edc</comment>
+  </data>
+</root>

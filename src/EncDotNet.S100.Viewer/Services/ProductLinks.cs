@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>Browser URLs of the SoundCharts website.</summary>
@@ -8,4 +10,12 @@ internal static class ProductLinks
 
     /// <summary>The EncDotNet.S100 / SoundCharts documentation.</summary>
     public const string DocumentationUrl = "https://soundcharts.app/docs/";
+
+    /// <summary>An error's entry on the documentation's error code page.</summary>
+    /// <param name="code">The error's code.</param>
+    public static string ErrorHelpUrl(ErrorCode code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return $"{DocumentationUrl}error-codes.html#{code.Id.ToLowerInvariant()}";
+    }
 }

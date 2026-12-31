@@ -2284,42 +2284,6 @@
     <value>{0} ignorato: specifica di prodotto "{1}" non supportata.</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts non ha un ID di sistema con cui aprire i dati protetti.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>Non c’è alcun permit per questi dati.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>Il permit non è firmato o non corrisponde alla sua firma.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>L’emittente del permit non è attendibile.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>Il permit è scaduto prima dell’emissione di questi dati.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>Il permit è per un’altra edizione di questi dati.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>Il permit è stato emesso per un altro sistema.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>La chiave del permit non apre questi dati. Probabilmente l’ID di sistema è errato.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>Il file protetto è danneggiato o incompleto.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>nessun ID di sistema</value>
     <comment>machine 50a9572c</comment>

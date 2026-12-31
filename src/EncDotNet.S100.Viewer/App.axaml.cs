@@ -1155,7 +1155,8 @@ public partial class App : Application
                 sp.GetRequiredService<TimeProvider>(),
                 UiThread.Post,
                 // Through the navigator: a permit can be dropped on the map while Settings is closed.
-                () => sp.GetRequiredService<Services.Secom.KeysNavigator>().Open(ViewModels.Keys.KeysTab.SchemeAdministrators))));
+                () => sp.GetRequiredService<Services.Secom.KeysNavigator>().Open(ViewModels.Keys.KeysTab.SchemeAdministrators),
+                sp.GetRequiredService<IUrlOpener>())));
         services.AddSingleton(sp =>
         {
             // SECOM services (issue #804): objects get bounds once downloaded.

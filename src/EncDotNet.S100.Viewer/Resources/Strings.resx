@@ -2245,42 +2245,6 @@
     <value>Skipped {0}: unsupported product specification '{1}'.</value>
     <comment>Warning for one file of an exchange set. {0}: the file's path inside the set; {1}: the product it says it is, e.g. "S-999".</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts has no system ID to open protected data with.</value>
-    <comment>Why data-protected (encrypted) datasets stay closed: no hardware ID is set up.</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>There's no permit for this data.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>The permit isn't signed, or doesn't match its signature.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>The permit's issuer isn't trusted.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>The permit expired before this data was issued.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>The permit is for another edition of this data.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>The permit was issued for another system.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>The permit's key doesn't open this data. The system ID is probably wrong.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>The protected file is damaged or incomplete.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>no system ID</value>
   </data>
@@ -3401,6 +3365,18 @@
   <data name="Notification_OverflowMore" xml:space="preserve">
     <value>+{0} more</value>
     <comment>Button above stacked notifications that expands hidden cards. {0}: how many more notifications are hidden, e.g. "2".</comment>
+  </data>
+  <data name="ErrorHelp_Link" xml:space="preserve">
+    <value>Help</value>
+    <comment>Link after an error's code, such as SND2102: opens the web page that explains the error. A noun: help with it.</comment>
+  </data>
+  <data name="ErrorHelp_LinkNameFormat" xml:space="preserve">
+    <value>Help with {0}</value>
+    <comment>Screen reader name of the Help link. {0}: the error's code, e.g. "SND2102".</comment>
+  </data>
+  <data name="ErrorHelp_LinkTooltip" xml:space="preserve">
+    <value>Read what this error means and how to fix it, in English, on soundcharts.app</value>
+    <comment>Tooltip of the Help link after an error's code.</comment>
   </data>
   <data name="Notification_ShowMore" xml:space="preserve">
     <value>Show more</value>

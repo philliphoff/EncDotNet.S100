@@ -21,6 +21,7 @@ internal sealed class ProtectedDataTabViewModel : ViewModelBase, IDisposable
     private readonly SchemeAdministratorStore _schemeAdministrators;
     private readonly IKeysDialogs? _dialogs;
     private readonly TimeProvider _time;
+    private readonly IUrlOpener _urls;
     private readonly Action<Action> _post;
     private readonly Action _openSchemeAdministrators;
     private int _refresh;
@@ -32,7 +33,8 @@ internal sealed class ProtectedDataTabViewModel : ViewModelBase, IDisposable
         IKeysDialogs? dialogs,
         TimeProvider time,
         Action<Action> post,
-        Action openSchemeAdministrators)
+        Action openSchemeAdministrators,
+        IUrlOpener urls)
     {
         ArgumentNullException.ThrowIfNull(keyring);
         ArgumentNullException.ThrowIfNull(permits);
@@ -40,6 +42,7 @@ internal sealed class ProtectedDataTabViewModel : ViewModelBase, IDisposable
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(post);
         ArgumentNullException.ThrowIfNull(openSchemeAdministrators);
+        ArgumentNullException.ThrowIfNull(urls);
         _keyring = keyring;
         _permits = permits;
         _schemeAdministrators = schemeAdministrators;
@@ -47,6 +50,7 @@ internal sealed class ProtectedDataTabViewModel : ViewModelBase, IDisposable
         _time = time;
         _post = post;
         _openSchemeAdministrators = openSchemeAdministrators;
+        _urls = urls;
         AddSystemCommand = new RelayCommand(AddSystem, () => CanAddSystem);
         AddPermitCommand = new AsyncRelayCommand(PickPermitAsync);
         _keyring.Changed += OnStoreChanged;
@@ -92,7 +96,7 @@ internal sealed class ProtectedDataTabViewModel : ViewModelBase, IDisposable
     {
         if (_dialogs is null)
             return;
-        var dialog = new AddPermitDialogViewModel(_keyring, _permits, _schemeAdministrators, _dialogs.PickPermitFileAsync, _time);
+        var dialog = new AddPermitDialogViewModel(_keyring, _permits, _schemeAdministrators, _dialogs.PickPermitFileAsync, _time, _urls);
         dialog.Closed += (_, _) => _dialogs.Close(dialog);
         dialog.SchemeAdministratorsRequested += (_, _) =>
         {

@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Viewer.Services.Notifications;
 
 /// <summary>
@@ -24,6 +26,13 @@ internal interface INotificationBuilder
     /// For alerts: a translation can be longer than the English text.
     /// </summary>
     INotificationBuilder WithWholeMessage();
+
+    /// <summary>
+    /// Shows an error's code and a Help link under the body text. The text
+    /// itself doesn't have the code.
+    /// </summary>
+    /// <param name="code">The error's code, or <see langword="null"/> for none.</param>
+    INotificationBuilder WithErrorCode(ErrorCode? code);
 
     /// <summary>
     /// Marks the notification ephemeral, auto-dismissing after the given delay.

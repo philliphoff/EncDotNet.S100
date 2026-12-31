@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.ViewModels.Notifications;
 
 namespace EncDotNet.S100.Viewer.Services.Notifications;
@@ -16,6 +17,7 @@ internal sealed class NotificationBuilder : INotificationBuilder
     private NotificationSeverity _severity = NotificationSeverity.Info;
     private string? _message;
     private bool _wholeMessage;
+    private ErrorCode? _errorCode;
     private bool _persistent;
     private TimeSpan? _autoDismiss;
     private bool _hasProgress;
@@ -51,6 +53,13 @@ internal sealed class NotificationBuilder : INotificationBuilder
     public INotificationBuilder WithWholeMessage()
     {
         _wholeMessage = true;
+        return this;
+    }
+
+    /// <inheritdoc />
+    public INotificationBuilder WithErrorCode(ErrorCode? code)
+    {
+        _errorCode = code;
         return this;
     }
 
@@ -115,6 +124,7 @@ internal sealed class NotificationBuilder : INotificationBuilder
         var vm = new NotificationViewModel(Guid.NewGuid(), _severity, _title, _message, _persistent)
         {
             ShowsWholeMessage = _wholeMessage,
+            ErrorHelp = _service.HelpFor(_errorCode),
             HasProgress = _hasProgress,
             Progress = _progress,
             IsIndeterminate = _indeterminate,

@@ -16,9 +16,10 @@ internal sealed record ProtectionSummary(int Open, IReadOnlyList<(ProtectedDataP
     /// <summary>"210 of 214 protected datasets open".</summary>
     public string Text => Strings.ProtectedData_OpenCount.Format(Total, Open);
 
-    /// <summary>"3 closed: the permit's issuer isn't trusted", one per reason.</summary>
+    /// <summary>"3 closed: permit's issuer isn't trusted (SND2104)", one per reason.</summary>
     public IReadOnlyList<string> ClosedLines =>
-        [.. Closed.Select(c => Strings.ProtectedData_ClosedCount.Format(c.Datasets, ProtectedDataProblems.DescribeShort(c.Problem)))];
+        [.. Closed.Select(c => Strings.ProtectedData_ClosedCount.Format(
+            c.Datasets, $"{ProtectedDataProblems.DescribeShort(c.Problem)} ({ProtectedDataProblems.CodeOf(c.Problem)})"))];
 
     /// <summary>Counts problems, most datasets first.</summary>
     /// <param name="open">How many datasets can be read.</param>

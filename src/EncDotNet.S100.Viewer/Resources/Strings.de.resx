@@ -2284,42 +2284,6 @@
     <value>{0} übersprungen: nicht unterstützte Produktspezifikation „{1}“.</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts hat keine System-ID, um geschützte Daten zu öffnen.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>Für diese Daten ist kein Permit vorhanden.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>Das Permit ist nicht signiert oder passt nicht zu seiner Signatur.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>Der Aussteller des Permits ist nicht vertrauenswürdig.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>Das Permit ist vor der Herausgabe dieser Daten abgelaufen.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>Das Permit gilt für eine andere Ausgabe dieser Daten.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>Das Permit wurde für ein anderes System ausgestellt.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>Der Schlüssel des Permits öffnet diese Daten nicht. Die System-ID ist wahrscheinlich falsch.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>Die geschützte Datei ist beschädigt oder unvollständig.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>keine System-ID</value>
     <comment>machine 50a9572c</comment>

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.ExchangeSets.Protection;
 
@@ -27,7 +28,7 @@ namespace EncDotNet.S100.ExchangeSets.Protection;
 /// attempted.
 /// </para>
 /// </remarks>
-public sealed class DatasetDecryptionException : CryptographicException
+public sealed class DatasetDecryptionException : CryptographicException, ICodedException
 {
     /// <summary>
     /// Creates an exception for a dataset that could not be decrypted.
@@ -50,10 +51,13 @@ public sealed class DatasetDecryptionException : CryptographicException
     /// <summary>Whether the key is wrong or the file is damaged.</summary>
     public ProtectionFailure Failure { get; }
 
+    /// <inheritdoc />
+    public ErrorCode ErrorCode => ProtectionErrors.Of(Failure);
+
     private static string CreateMessage(string datasetPath, ProtectionFailure failure)
     {
         ArgumentException.ThrowIfNullOrEmpty(datasetPath);
-        return failure switch
+        var detail = failure switch
         {
             ProtectionFailure.WrongKey =>
                 $"The cell key from the dataset permit could not decrypt protected dataset '{datasetPath}'. " +
@@ -64,5 +68,6 @@ public sealed class DatasetDecryptionException : CryptographicException
             _ => throw new ArgumentOutOfRangeException(
                 nameof(failure), failure, "A decryption failure is WrongKey or DataCorrupt."),
         };
+        return $"{ProtectionErrors.Of(failure).Id}: {detail}";
     }
 }

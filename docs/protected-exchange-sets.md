@@ -214,6 +214,10 @@ the result described above. `EditionMismatch` or `IssuedAfterExpiry` usually
 means the exchange set has a newer edition than your permits cover. Ask your
 data distributor for updated permits.
 
+Its message starts with an [error code](error-codes.md) such as `SND2105`, also
+in its `ErrorCode` property. To show the reason in another language, call
+`ErrorCode.GetMessage(culture)`. It returns English when there's no translation.
+
 ### Handle a wrong hardware ID
 
 A permit can pass these checks and still hold a key that can't decrypt the
@@ -226,7 +230,8 @@ dataset, most often because the hardware ID is wrong.
 > `DatasetPath`. If every protected dataset fails this way, check the hardware
 > ID, or the manufacturer key you recovered it with.
 > `DatasetDecryptionException` is a `CryptographicException`. Its `Failure` is
-> `WrongKey`, or `DataCorrupt` when the file itself is damaged.
+> `WrongKey`, or `DataCorrupt` when the file itself is damaged. It has an
+> `ErrorCode` too.
 
 ## Verify signatures
 

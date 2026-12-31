@@ -253,7 +253,8 @@ internal sealed record NotificationDto(
     [property: Description("Body text, or null.")] string? Message,
     [property: Description("When it was raised, UTC ISO-8601.")] DateTimeOffset CreatedUtc,
     [property: Description("True when it stays until dismissed.")] bool Persistent,
-    [property: Description("Labels of its action buttons.")] IReadOnlyList<string> Actions);
+    [property: Description("Labels of its action buttons.")] IReadOnlyList<string> Actions,
+    [property: Description("The code of the error it's about, such as 'SND2102', or null.")] string? ErrorCode);
 
 /// <summary>The notifications on screen.</summary>
 [Description("The notifications on screen, oldest first.")]
@@ -691,7 +692,7 @@ internal sealed class ListNotificationsTool(IViewerNotificationController notifi
     {
         var list = await _notifications.ListAsync(ct).ConfigureAwait(false);
         return ToolResult<NotificationListDto>.Ok(new NotificationListDto(
-            [.. list.Select(n => new NotificationDto(n.Id, n.Severity, n.Title, n.Message, n.CreatedUtc, n.Persistent, n.Actions))]));
+            [.. list.Select(n => new NotificationDto(n.Id, n.Severity, n.Title, n.Message, n.CreatedUtc, n.Persistent, n.Actions, n.ErrorCode))]));
     }
 }
 

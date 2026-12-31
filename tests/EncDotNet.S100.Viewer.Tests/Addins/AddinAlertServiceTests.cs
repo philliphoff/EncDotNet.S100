@@ -176,7 +176,7 @@ public sealed class AddinAlertServiceTests : IAsyncDisposable
             Paths = paths;
             Manager = manager;
             Settings = new ViewerSettings { SettingsFilePath = Path.Combine(paths.AddinsDirectory, "..", "settings.json") };
-            Notifications = new NotificationService(new ImmediateUiDispatcher(), new FakeTimeProvider());
+            Notifications = new NotificationService(new ImmediateUiDispatcher(), new FakeTimeProvider(), new RecordingUrls());
             Service = new AddinAlertService(
                 manager,
                 Settings,

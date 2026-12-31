@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
+using EncDotNet.S100.ExchangeSets.Protection;
 
 namespace EncDotNet.S100.Cli.Infrastructure;
 
@@ -48,8 +49,8 @@ internal sealed record SkippedDataset(string Path, SkippedDatasetKind Kind, stri
     public static SkippedDataset Protected(string path, string shown, string? why = null) => new(
         path,
         SkippedDatasetKind.Protected,
-        "Skipped: protected (S-100 Part 15). " + (why is null ? "It opens with its permit and a hardware ID." : Sentence(why)),
-        $"Skipped data-protected (encrypted) dataset: {shown}" + (why is null ? string.Empty : $" ({why})"));
+        "Skipped: protected (S-100 Part 15). " + (why is null ? $"{ProtectionErrors.HardwareIdMissing}: It opens with its permit and a hardware ID." : Sentence(why)),
+        $"Skipped data-protected (encrypted) dataset: {shown}" + $" ({why ?? ProtectionErrors.HardwareIdMissing.Id})");
 
     /// <summary>A dataset whose file isn't there.</summary>
     /// <param name="path">The file.</param>

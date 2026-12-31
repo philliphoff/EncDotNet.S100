@@ -253,7 +253,7 @@ public sealed partial class SonarServiceTests
     public void Alerts_once_for_a_place_follows_it_and_goes_when_it_has_gone()
     {
         using var rig = SonarRig.Running();
-        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time);
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time, new RecordingUrls());
         var announced = new List<string>();
         notifications.Announced += (_, text) => announced.Add(text);
         GeoPosition? centred = null;
@@ -287,7 +287,7 @@ public sealed partial class SonarServiceTests
     public void Dismissed_alert_stays_away_for_the_same_place()
     {
         using var rig = SonarRig.Running();
-        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time);
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time, new RecordingUrls());
         using var alerts = new SonarAlertService(rig.Service, notifications, rig.MarinerSettings, static _ => { }, static a => a(), rig.Time);
         rig.Service.AddSimulatedShoal();
         rig.Run(5);
@@ -308,7 +308,7 @@ public sealed partial class SonarServiceTests
     public void Alerts_close_when_the_sonar_is_switched_off()
     {
         using var rig = SonarRig.Running();
-        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time);
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time, new RecordingUrls());
         using var alerts = new SonarAlertService(rig.Service, notifications, rig.MarinerSettings, static _ => { }, static a => a(), rig.Time);
         rig.Service.AddSimulatedShoal();
         rig.Run(5);

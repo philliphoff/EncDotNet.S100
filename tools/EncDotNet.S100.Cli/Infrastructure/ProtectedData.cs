@@ -249,7 +249,7 @@ internal sealed class ProtectedDataKeys : IDisposable
             if (result.PermitFile is { } own)
                 permits = [.. _permits, own];
             else
-                rejected = $"The exchange set's {PermitFileWriter.PermitFileName} was rejected: {Reason(result)}";
+                rejected = $"{CodeOf(result)}: The exchange set's {PermitFileWriter.PermitFileName} was rejected: {Reason(result)}";
         }
 
         return new ExchangeSetKeys(new PermitKeyProvider(new PermitStore(_systems, permits), catalogue), rejected);
@@ -344,7 +344,7 @@ internal sealed class ProtectedDataKeys : IDisposable
             throw new ProtectedDataException($"Can't read the permit '{path}': {ex.Message}", ex);
         }
 
-        return result.PermitFile ?? throw new ProtectedDataException($"The permit '{path}' was rejected: {Reason(result)}");
+        return result.PermitFile ?? throw new ProtectedDataException($"{CodeOf(result)}: The permit '{path}' was rejected: {Reason(result)}");
     }
 
     private static PermitAuthenticationResult Authenticate(
@@ -355,6 +355,9 @@ internal sealed class ProtectedDataKeys : IDisposable
         return PermitSignatureVerifier.AuthenticateAsync(
             permit, signature, Path.GetFileName(name), new TrustAnchorOptions { TrustedRoots = roots }).GetAwaiter().GetResult();
     }
+
+    private static ErrorCode CodeOf(PermitAuthenticationResult result) =>
+        ProtectionErrors.Of(result.Failure ?? ProtectionFailure.PermitInvalid);
 
     private static string Reason(PermitAuthenticationResult result)
     {
@@ -374,8 +377,11 @@ internal sealed record ExchangeSetKeys(PermitKeyProvider Provider, string? Permi
     public string? WhyClosed(string datasetPath)
     {
         var evaluation = Provider.Evaluate(datasetPath);
-        return evaluation.IsAllowed ? null
-            : evaluation.Outcome == PermitEvaluationOutcome.PermitNotFound && PermitRejected is { } rejected ? rejected
-            : evaluation.Detail ?? evaluation.Outcome.ToString();
+        if (evaluation.IsAllowed)
+            return null;
+        if (evaluation.Outcome == PermitEvaluationOutcome.PermitNotFound && PermitRejected is { } rejected)
+            return rejected;
+        var detail = evaluation.Detail ?? evaluation.Outcome.ToString();
+        return evaluation.Failure is { } failure ? $"{ProtectionErrors.Of(failure)}: {detail}" : detail;
     }
 }
