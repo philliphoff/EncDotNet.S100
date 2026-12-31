@@ -49,7 +49,7 @@ license text appears at the end of this file.
   - Copyright (c) 2021 Oleg Stepanischev (ZstdSharp, the C# port).
   - Copyright (c) Meta Platforms, Inc. and affiliates (Zstandard).
 - **Source:** https://github.com/oleg-st/ZstdSharp (a pure C# port of
-  Zstandard, https://github.com/facebook/zstd). Version 0.8.8, from NuGet as
+  Zstandard, https://github.com/facebook/zstd). Version 0.9.1, from NuGet as
   `ZstdSharp.Port`.
 - **Used by:** the **EncDotNet.S100.Rendering.Engine** package (a NuGet
   dependency, so it's restored alongside it) to compress the warm tile cache's
