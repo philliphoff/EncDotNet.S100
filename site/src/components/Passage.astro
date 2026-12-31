@@ -45,7 +45,31 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
         />
       </div>
 
-      <div id="passage-warnings" class="feature">
+      <div id="passage-section" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">Cross section</span>
+          <div class="anchored"><h2>How wide is the deep part?</h2><Permalink to="passage-section" label="Cross section" /></div>
+          <p>
+            Draw a line across a channel or a berth to see the seabed, the water above it and your keel. SoundCharts
+            measures the width that's deep enough for your draft, and shows how it changes with the tide.
+          </p>
+          <ul>
+            <li>Drag either end, or the whole line, and the section follows</li>
+            <li>Draft, squat and under-keel clearance taken from the route it crosses</li>
+            <li>Charted dangers near the line counted too</li>
+          </ul>
+          <a class="more" href={withBase(docs.crossSection)}>Cross section guide</a>
+        </div>
+        <Shot
+          id="F16"
+          alt="A cross section of the channel into Charleston: a line across the chart, and below it the seabed, the keel and the navigable width over the day's tide"
+          title="Cross section"
+          detail="Line across Hog Island Reach · seabed, keel and navigable width · width over the day"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="passage-warnings" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">Warnings</span>
           <div class="anchored"><h2>Warnings that know your route.</h2><Permalink to="passage-warnings" label="Warnings" /></div>

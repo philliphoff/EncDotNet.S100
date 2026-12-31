@@ -1,7 +1,7 @@
 ---
 import Permalink from './Permalink.astro';
 import Shot from './Shot.astro';
-import { docs, withBase } from '../data/content';
+import { docs, links, withBase } from '../data/content';
 
 const sizes = '(max-width: 900px) 100vw, 690px';
 const miniSizes = '(max-width: 900px) 100vw, 540px';
@@ -54,6 +54,30 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
           sizes={sizes}
         />
       </div>
+
+      <div id="traffic-fleet" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">Fleets</span>
+          <div class="anchored"><h2>Know where your fleet is.</h2><Permalink to="traffic-fleet" label="Fleets" /></div>
+          <p>
+            Put the vessels you follow into a fleet and they stay in view, heard or not. Give one a route and SoundCharts
+            shows whether it's on track, when it will arrive and what lies ahead of it.
+          </p>
+          <ul>
+            <li>Vessels matched by IMO number, so a change of flag or MMSI doesn't lose them</li>
+            <li>The rest of each passage checked again as warnings and weather change</li>
+            <li>Alerts when a vessel strays, goes quiet or picks up a new risk</li>
+          </ul>
+          <a class="more" href={links.fleets}>Setting up a fleet</a>
+        </div>
+        <Shot
+          id="T5"
+          alt="A fleet in the Vessels panel: one ship on its route, and another off track with a dashed line to the route on the chart"
+          title="Fleet"
+          detail="Vessels panel scoped to a fleet · assigned routes · off-track line"
+          sizes={sizes}
+        />
+      </div>
     </div>
 
     <div class="minis three">
@@ -68,8 +92,8 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
         <div class="body">
           <div class="anchored"><h2>Keep watch from shore</h2><Permalink to="traffic-watch" label="Keep watch from shore" /></div>
           <p>
-            Watch a charted VTS area, reporting area or anchorage, or draw your own. Each area has its own encounter
-            limits and sectors, and AIS follows it at any zoom.
+            Watch a charted VTS area, reporting area or anchorage, or draw your own. See which vessels will pass close to
+            each other, who still has to report, and who is dragging their anchor.
           </p>
         </div>
       </div>

@@ -80,13 +80,13 @@ if a listed id, or a link between the site's pages, has no target.
 | `/data/` | S-100 products | `data` | one per product, by spec: `s-101`, `s-102`, `s-104`, … |
 | `/viewer/` | The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect`, `viewer-split`, `viewer-languages` |
 | `/viewer/` | Legend and reference | `reference` | `reference-legend`, `reference-why`, `reference-chart`, `reference-settings`, `reference-export` |
-| `/passage/` | Passage planning | `passage` | `passage-plan`, `passage-check`, `passage-warnings`, `passage-warning-findings`, `passage-ci` |
-| `/traffic/` | Traffic | `traffic` | `traffic-ais`, `traffic-encounters`, `traffic-watch`, `traffic-own-ship`, `traffic-developers` |
+| `/passage/` | Passage planning | `passage` | `passage-plan`, `passage-check`, `passage-section`, `passage-warnings`, `passage-warning-findings`, `passage-ci` |
+| `/traffic/` | Traffic | `traffic` | `traffic-ais`, `traffic-encounters`, `traffic-fleet`, `traffic-watch`, `traffic-own-ship`, `traffic-developers` |
 | `/weather/` | Weather | `weather` | `weather-wind-waves`, `weather-ocean`, `weather-hazards`, `weather-cyclones`, `weather-surface-analysis`, `weather-route`, `weather-fog`, `weather-rain`, `weather-sources` |
 | `/data/` | Supported standards | `standards` | |
-| `/data/` | Library | `library` | `library-browse`, `library-catalogues`, `library-validation`, `library-ecdis` |
+| `/data/` | Library | `library` | `library-browse`, `library-catalogues`, `library-validation`, `library-protected`, `library-ecdis` |
 | `/viewer/` | Palettes | `palettes` | |
-| `/developers/` | For developers | `developers` | `developers-sdk`, `developers-cli`, `developers-mcp` |
+| `/developers/` | For developers | `developers` | `developers-sdk`, `developers-cli`, `developers-mcp`, `developers-addins` |
 | Every page | Open source | `open-source` | |
 
 On the home page, `#features` is the feature cards, `#download` the hero's download

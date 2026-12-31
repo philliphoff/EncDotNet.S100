@@ -86,20 +86,14 @@ fallback.
 ### H1 · Multi-product hero, Day
 - **Purpose:** first thing anyone sees. It should show "this is a real app, and
   those are layered marine data" in under two seconds.
-- **Where:** Elliott Bay, Seattle, looking towards Bainbridge Island.
-  Centre ≈ 47.61 N, 122.40 W, at about 1:40k, so ferries, piers, the
-  traffic lanes and soundings are all readable.
-- **Data:** NOAA S-57 `US5WA*` cells around Elliott Bay (in
-  `~/SynologyDrive/Charts/NOAA ENCs`), plus NOAA S-102 `Washington` region
-  tiles (AWS) underneath. Optionally add S-111 current arrows from
-  `wcofs` (AWS, band 2) if they are dense enough at this scale (**verify**).
-- **State:** Datasets panel open on the left with 3 visible layers and their
-  layer times. Timeline visible at the bottom in Live mode. Other panels closed.
-  Display category Standard.
-- **Fallback (⚖ or weak S-111):** the Solent (UKHO trial S-101 + S-102 +
-  S-104 + S-111). This is the only place where we have all four core
-  S-100 products overlapping. Or San Francisco Bay (NOAA S-57 + S-102 +
-  `sfbofs` S-111, all public domain).
+- **Where:** the entrance to Chesapeake Bay, with both shores, the Bridge-Tunnel and
+  the Thimble Shoal and Chesapeake channels in frame.
+- **Data:** NOAA ENC `US4VA1BE` and `US4VA1BF`, the NOAA S-102 tiles of the same
+  names, and S-111 currents from the latest `cbofs` run.
+- **State:** the **Legend** open on the right and the **Timeline** at the bottom, live
+  in the currents run. Display category Display Base, so names and lights don't
+  crowd the arrows. The clock isn't pinned: a stopped one puts **Not happening
+  now** on the map, so the time and the currents differ from one capture to the next.
 
 ### H2 · Same view, Night
 - Same as H1, with the palette set to Night and the S-100 Night chrome. This is used by the
@@ -162,7 +156,7 @@ as a desktop app.
 
 ### F1 · Layered by the S-98 rules, not by load order (before/after slider)
 - **Captured (2026-10-03) at the Chesapeake Bay entrance** (moved from Elliott Bay so all three stops are real): NOAA ENC US4VA1BE/BF → + S-102 102US004VA1BE/BF → + S-111 cbofs (latest run). The + Depths step is subtle (~11% of pixels change), because S-102 is portrayed in the same depth zones as the ENC.
-- **Location:** same view as H1, at 1:25k.
+- **Location:** the Bridge-Tunnel at the Chesapeake Bay entrance, closer in than H1.
 - **Frames:** F1a S-57 chart only → F1b + S-102 depth shading → F1c + S-111
   currents. Use `set_dataset_state` between frames and keep the viewport fixed.
 - **Use:** a three-stop slider on the page.
@@ -294,6 +288,12 @@ as a desktop app.
   (`WaterLevel: true`, a startup setting), and downloads the tide station list
   from the mirror on first use.
 
+### F16 · Cross section (Passage section, full row; home page card)
+- **Recipe `F16`.** The checked Charleston route with NOAA S-102 over it, check mode
+  off, and a section drawn across Hog Island Reach: the line and its navigable width
+  on the chart, and the seabed, keel and width over the day in the bottom dock.
+  Display category Display Base.
+
 ### F15 · Chart reference / Why this symbol (not on the page yet)
 - **Recipe `F15`.** The lateral buoy from F3 picked, Object
   information open with **Why this symbol** unfolded under **Drawn as**, and the
@@ -383,6 +383,12 @@ the T3 vessel is inside the Standard close approach limits of own ship.
   off in 7 minutes: its ring, name, distance and time, and the labelled link
   between the passing points. **Traffic ahead** in the **Routes** panel, and the
   **TRAFFIC** indicator in the status bar.
+
+### T5 · Fleet (Traffic section, full row; home page card)
+- **Recipe `T5`.** The replayed traffic with a made-up fleet, Northwind Lines, in the
+  **Vessels** panel: one ship on its route, CASCADE RORO off track with the dashed line
+  to its route, one with no route, and one that hasn't been heard. The fleet's ships
+  are matched by MMSI, because the replay's IMO numbers fail the check digit.
 
 ### T4 · Watch areas (mini)
 - **Recipe `T4`.** The **Watch** panel's **Areas** tab with the
