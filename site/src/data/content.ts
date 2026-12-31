@@ -33,6 +33,7 @@ export const docs = {
   weatherCyclones: 'docs/weather.html#show-tropical-cyclones',
   weatherFronts: 'docs/weather.html#show-a-surface-analysis',
   crossSection: 'docs/cross-section.html',
+  liveSonar: 'docs/live-sonar.html',
   createAddin: 'docs/create-an-addin.html',
   translations: 'docs/translations.html',
   s57: 'docs/s57/',

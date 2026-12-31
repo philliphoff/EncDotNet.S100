@@ -46,6 +46,7 @@ export const pages: Page[] = [
       { id: 'passage-plan', label: 'Plan' },
       { id: 'passage-check', label: 'Check route' },
       { id: 'passage-section', label: 'Cross section' },
+      { id: 'passage-sonar', label: 'Sonar (preview)' },
       { id: 'passage-warnings', label: 'Warnings' },
       { id: 'passage-warning-findings' },
       { id: 'passage-ci', label: 'Checks in CI' },

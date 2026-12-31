@@ -103,6 +103,10 @@ var passageBox = new Box(47.590, -122.500, 47.690, -122.320);
 // the next high water the higher one (3.8 m, about 06:00), so they're 4.9 m apart.
 var shilsholeBox = new Box(47.6655, -122.4200, 47.6835, -122.3940);
 var springTide = new DateTimeOffset(2026, 1, 3, 3, 0, 0, TimeSpan.Zero);
+// F17: own ship heading up the outside of Shilshole Bay Marina at 5 kn. The simulated
+// sonar sees 150 m ahead, so the view is a close one.
+var sonarOwnShip = (Lat: 47.6801, Lon: -122.4128, Cog: 345.0, Knots: 5.0);
+var sonarBox = new Box(47.6785, -122.4168, 47.6840, -122.4098);
 // T1–T4: the synthetic AIS replay (ais/elliott-bay.nmea, written by
 // ais/generate.cs; every vessel invented). NMEA carries no time, so reports are
 // stamped as they arrive. The shots run on the live clock: each vessel goes back to
@@ -550,6 +554,11 @@ var shots = new List<Shot>
         return await v.Window();
     }, Themed: true, TimeZone: "America/New_York"),
 
+    // F17: the forward-looking sonar's simulator off Shilshole Bay Marina, own ship
+    // under way with an uncharted shoal added ahead: the swath as Difference
+    // and the Sonar panel with what it found. Everything the sonar draws is simulated.
+    new("F17", v => ForwardSonar(v), Themed: true, TimeZone: "America/Los_Angeles", Sonar: true),
+
     // F13: the Add online catalogue directory, its known catalogues grouped by
     // region, over a world view, with EuRIS (Europe's inland waterways) selected
     // so the European catalogues show. It opens from the empty Library's quick
@@ -810,6 +819,7 @@ if (selected.Count == 0)
 Viewer.ChromeTheme = selected[0].Chrome ?? theme;
 Viewer.TimeZone = selected[0].TimeZone;
 Viewer.WaterLevel = selected[0].WaterLevel;
+Viewer.Sonar = selected[0].Sonar;
 Viewer.Traffic = selected[0].Traffic;
 Viewer.Language = selected[0].Language;
 var viewer = await Viewer.StartAsync(viewerExe, keepOpen);
@@ -818,12 +828,13 @@ try
 {
     foreach (var shot in selected)
     {
-        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel || shot.Traffic != Viewer.Traffic || shot.Language != Viewer.Language)
+        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel || shot.Traffic != Viewer.Traffic || shot.Language != Viewer.Language || shot.Sonar != Viewer.Sonar)
         {
             await viewer.DisposeAsync();
             Viewer.ChromeTheme = shot.Chrome ?? theme;
             Viewer.TimeZone = shot.TimeZone;
             Viewer.WaterLevel = shot.WaterLevel;
+            Viewer.Sonar = shot.Sonar;
             Viewer.Traffic = shot.Traffic;
             Viewer.Language = shot.Language;
             viewer = await Viewer.StartAsync(viewerExe, keepOpen);
@@ -1081,9 +1092,8 @@ async Task PlanRoute(Viewer v)
 }
 
 // F14: two maps over Shilshole Bay, one at low water and one at high water.
-async Task<byte[]> SplitMap(Viewer v)
+async Task TidePredictions(Viewer v)
 {
-    await v.Reset(category: "DisplayBase");
     // Tide predictions stand in for S-104 here. Turning them on downloads the
     // station list (from the mirror of NOAA's catalogue) on first use.
     await v.Call("set_tide_display", new() { ["tideStations"] = true, ["usePredictions"] = true });
@@ -1096,6 +1106,46 @@ async Task<byte[]> SplitMap(Viewer v)
         if (i == 120) throw new TimeoutException("Tide predictions did not load within 4 minutes.");
         await Task.Delay(2000);
     }
+}
+
+// F17: the swath is compared with the chart at the present water level, so the clock
+// isn't pinned. The sonar redraws the map with every ping, so the shot is taken without
+// waiting for the map to go quiet. The alerts would lie over own ship and say what the
+// panel's Water ahead does, so they're dismissed.
+async Task<byte[]> ForwardSonar(Viewer v)
+{
+    await v.Reset(category: "DisplayBase");
+    await TidePredictions(v);
+    await v.OpenAll(await data.Enc(seattleEnc));
+    await v.Call("set_own_ship", new()
+    {
+        ["latitude"] = sonarOwnShip.Lat, ["longitude"] = sonarOwnShip.Lon,
+        ["cog"] = sonarOwnShip.Cog, ["heading"] = sonarOwnShip.Cog, ["sogKnots"] = sonarOwnShip.Knots,
+    });
+    await v.Call("show_own_ship", new() { ["visible"] = true });
+    await v.Panel("Sonar");
+    await v.Frame(sonarBox);
+    await v.Call("ui_select", new() { ["id"] = "Sonar.Swath.Difference" });
+    // Under way for a while, so the swath has some length before the shoal goes in.
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    await v.Call("ui_invoke", new() { ["id"] = "Sonar.AddShoal" });
+    for (var i = 0; ; i++)
+    {
+        var findings = await v.Call("list_sonar_findings");
+        if (findings?["findings"]?.AsArray().Count > 0) break;
+        if (i == 30) throw new TimeoutException("The sonar found nothing ahead within a minute.");
+        await Task.Delay(2000);
+    }
+    await Task.Delay(TimeSpan.FromSeconds(6));
+    for (var i = 0; i < 2; i++) await v.Call("dismiss_notification");
+    await Task.Delay(TimeSpan.FromSeconds(1));
+    return await v.Window(settle: false);
+}
+
+async Task<byte[]> SplitMap(Viewer v)
+{
+    await v.Reset(category: "DisplayBase");
+    await TidePredictions(v);
     await v.OpenAll(await data.Enc(seattleEnc));
     await v.OpenAll(await data.S102(seattleS102));
     await v.Call("set_test_clock", new() { ["now"] = springTide.ToString("O"), ["freeze"] = true });
@@ -1361,6 +1411,7 @@ record Box(double South, double West, double North, double East);
 // and Night shots use the matching S-100 chrome). Map-only tiles have no chrome.
 // TimeZone: an IANA zone the viewer runs in (it shows times in the machine's
 // zone), for shots of a place far from this machine; null keeps the machine's.
+// Sonar: start the viewer with View › Sonar on, which adds the Sonar panel.
 // WaterLevel: start the viewer with Settings › Chart › Water level adjustment at
 // the view time (a startup setting with no MCP tool), so charted depths follow
 // the water level; off for every other shot.
@@ -1370,7 +1421,7 @@ record Box(double South, double West, double North, double East);
 // and the AIS targets feed on (Ais), and optionally the West Point watch area
 // (Watch) and the status bar (StatusBar). None of these has an MCP tool, so they
 // come from Viewer.TrafficSettings.
-record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false, Traffic Traffic = Traffic.None, string? Language = null);
+record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false, Traffic Traffic = Traffic.None, string? Language = null, bool Sonar = false);
 
 [Flags]
 enum Traffic { None = 0, Ais = 1, Watch = 2, StatusBar = 4 }
@@ -1674,6 +1725,9 @@ sealed class Viewer : IAsyncDisposable
     /// <summary>Whether the next viewer starts with water level adjustment on (see <c>Shot.WaterLevel</c>).</summary>
     public static bool WaterLevel { get; set; }
 
+    /// <summary>Whether the next viewer starts with the forward-looking sonar on (see <c>Shot.Sonar</c>).</summary>
+    public static bool Sonar { get; set; }
+
     /// <summary>What the next viewer starts with from <see cref="TrafficSettings"/> (see <c>Shot.Traffic</c>).</summary>
     public static Traffic Traffic { get; set; }
 
@@ -1699,7 +1753,8 @@ sealed class Viewer : IAsyncDisposable
               "ShowOutOfScaleExtentIndicators": false,
               "SafetyContour": 10, "SafetyDepth": 10,
               "FourShades": {{FourShades.ToString().ToLowerInvariant()}},
-              "WaterLevelAdjustment": "{{(WaterLevel ? "AtViewTime" : "Off")}}"
+              "WaterLevelAdjustment": "{{(WaterLevel ? "AtViewTime" : "Off")}}",
+              "Sonar": { "IsOn": {{Sonar.ToString().ToLowerInvariant()}} }
             }
             """);
         if (Traffic != Traffic.None)
@@ -1951,14 +2006,14 @@ sealed class Viewer : IAsyncDisposable
 
     public async Task Settle()
     {
-        // The AIS replay redraws its targets all the time, so the map never goes quiet with it on.
-        await Call("await_render_idle", new() { ["quietPeriodMs"] = 1500, ["timeoutMs"] = Traffic == Traffic.None ? 120000 : 10000 });
+        // The AIS replay and the sonar redraw all the time, so the map never goes quiet with either on.
+        await Call("await_render_idle", new() { ["quietPeriodMs"] = 1500, ["timeoutMs"] = Traffic == Traffic.None && !Sonar ? 120000 : 10000 });
         await Call("dismiss_notification");
     }
 
-    public async Task<byte[]> Window()
+    public async Task<byte[]> Window(bool settle = true)
     {
-        await Settle();
+        if (settle) await Settle();
         CaptureMode = "window (capture_app_screenshot, scale 2)";
         return await Image("capture_app_screenshot", new() { ["scale"] = 2.0 });
     }
@@ -2537,9 +2592,13 @@ static class ShotManifest
         {
             var dsId = d!["id"]!.GetValue<string>();
             v.Paths.TryGetValue(dsId, out var path);
-            var entry = Source(dsId, path, repoRoot);
+            var spec = d["spec"]?["name"]?.GetValue<string>();
+            // The tide layer can turn up while a chart opens, and so under the chart's path.
+            var entry = spec == "TIDES"
+                ? new JsonObject { ["source"] = "NOAA CO-OPS tide predictions", ["licence"] = "public domain (NOAA)" }
+                : Source(dsId, path, repoRoot);
             entry["id"] = dsId;
-            entry["spec"] = d["spec"]?["name"]?.GetValue<string>();
+            entry["spec"] = spec;
             entry["bounds"] = d["bounds"]?.DeepClone();
             datasets.Add(entry);
         }
