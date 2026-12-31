@@ -92,6 +92,13 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteCheckCorridor> Corridors { get; init; }
         public double LengthMeters { get; }
     }
+    public sealed class ChartLookAheadEvaluator
+    {
+        public ChartLookAheadEvaluator(EncDotNet.S100.Navigation.RouteCheckSources sources, EncDotNet.S100.Navigation.LiveUkcOptions? options = null) { }
+        public ChartLookAheadEvaluator(EncDotNet.S100.Navigation.IChartedDepthSource? depth, EncDotNet.S100.Navigation.IWaterLevelSource? waterLevel = null, EncDotNet.S100.Navigation.IRouteChartSource? charts = null, EncDotNet.S100.Navigation.LiveUkcOptions? options = null) { }
+        public EncDotNet.S100.Navigation.LiveUkcOptions Options { get; }
+        public EncDotNet.S100.Navigation.LiveUkcAssessment? Evaluate(EncDotNet.S100.Navigation.LiveUkcVessel vessel, System.DateTimeOffset at, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public sealed class ChartedDepth : System.IEquatable<EncDotNet.S100.Navigation.ChartedDepth>
     {
         public ChartedDepth(double DepthMeters, EncDotNet.S100.Navigation.ChartedDepthKind Kind, double? UncertaintyMeters = default, int? VerticalDatum = default, string? DatasetId = null, string? Reference = null, double? SoundingDistanceMeters = default) { }
@@ -691,6 +698,165 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.DynamicSources.DynamicCoverageCellSample Sample { get; init; }
         public EncDotNet.S100.Quantities.Depth? TrustedDepth { get; init; }
         public EncDotNet.S100.Navigation.WaterLevelAtPoint? WaterLevel { get; init; }
+    }
+    public sealed class LiveUkcAlert
+    {
+        public LiveUkcAlert() { }
+        public System.DateTimeOffset? AcknowledgedAt { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcAlertKey AlertKey { get; init; }
+        public required System.DateTimeOffset EnteredAt { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcFinding Finding { get; init; }
+        public bool IsAcknowledged { get; }
+        public required EncDotNet.S100.Navigation.LiveUkcFindingKind Kind { get; init; }
+        public required System.DateTimeOffset RaisedAt { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcSeverity Severity { get; init; }
+        public required System.DateTimeOffset UpdatedAt { get; init; }
+        public required string VesselId { get; init; }
+    }
+    public readonly struct LiveUkcAlertKey : System.IEquatable<EncDotNet.S100.Navigation.LiveUkcAlertKey>
+    {
+        public LiveUkcAlertKey(string VesselId, EncDotNet.S100.Navigation.LiveUkcFindingKind Kind) { }
+        public EncDotNet.S100.Navigation.LiveUkcFindingKind Kind { get; init; }
+        public string VesselId { get; init; }
+        public override string ToString() { }
+    }
+    public sealed class LiveUkcAssessment
+    {
+        public LiveUkcAssessment() { }
+        public required EncDotNet.S100.Navigation.AppliedSquat AppliedSquat { get; init; }
+        public EncDotNet.S100.Navigation.LookAheadCorridor? Corridor { get; init; }
+        public required EncDotNet.S100.Quantities.Depth Draft { get; init; }
+        public required EncDotNet.S100.Quantities.Depth EffectiveRequiredUkc { get; init; }
+        public required System.DateTimeOffset EvaluatedAt { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LiveUkcFinding> Findings { get; init; }
+        public EncDotNet.S100.Quantities.Length? MinimumCorridorClearance { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcSample UnderHull { get; init; }
+        public required string VesselId { get; init; }
+        public EncDotNet.S100.Navigation.LiveUkcSample? WorstCorridorSample { get; init; }
+        public EncDotNet.S100.Navigation.LiveUkcSeverity? WorstSeverity { get; init; }
+    }
+    public enum LiveUkcBasis
+    {
+        Adjusted = 0,
+        ChartedOnly = 1,
+        DatumUnverified = 2,
+        NoChartData = 3,
+    }
+    public sealed class LiveUkcFinding : System.IEquatable<EncDotNet.S100.Navigation.LiveUkcFinding>
+    {
+        public LiveUkcFinding() { }
+        public required EncDotNet.S100.Navigation.LiveUkcBasis Basis { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Bearing { get; init; }
+        public EncDotNet.S100.Navigation.ChartedDepth? ChartedDepth { get; init; }
+        public EncDotNet.S100.Quantities.Length? Clearance { get; init; }
+        public string? DatasetId { get; init; }
+        public EncDotNet.S100.Quantities.Length? DistanceAlong { get; init; }
+        public string? FeatureId { get; init; }
+        public string? FeatureType { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcFindingKind Kind { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Length? Range { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcSeverity Severity { get; init; }
+        public required string Summary { get; init; }
+        public System.TimeSpan? TimeToReach { get; init; }
+        public EncDotNet.S100.Quantities.Depth? WaterDepth { get; init; }
+    }
+    public enum LiveUkcFindingKind
+    {
+        UnderHullUkcBreach = 0,
+        UnderHullUkcTight = 1,
+        LookAheadUkcBreach = 2,
+        LookAheadUkcTight = 3,
+        LookAheadLand = 4,
+        LookAheadHazard = 5,
+        LookAheadSafetyContour = 6,
+    }
+    public sealed class LiveUkcMonitor
+    {
+        public LiveUkcMonitor(EncDotNet.S100.Navigation.RouteCheckSources? sources = null, EncDotNet.S100.Navigation.LiveUkcOptions? options = null) { }
+        public LiveUkcMonitor(EncDotNet.S100.Navigation.IChartedDepthSource? depth, EncDotNet.S100.Navigation.IWaterLevelSource? waterLevel = null, EncDotNet.S100.Navigation.IRouteChartSource? charts = null, EncDotNet.S100.Navigation.LiveUkcOptions? options = null) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LiveUkcAssessment> Assessments { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LiveUkcAlert> CurrentAlerts { get; }
+        public EncDotNet.S100.Navigation.LiveUkcOptions Options { get; set; }
+        public EncDotNet.S100.Navigation.RouteCheckSources Sources { get; set; }
+        public event System.EventHandler? Changed;
+        public bool Acknowledge(EncDotNet.S100.Navigation.LiveUkcAlertKey key, System.DateTimeOffset now) { }
+        public bool Acknowledge(string vesselId, EncDotNet.S100.Navigation.LiveUkcFindingKind kind, System.DateTimeOffset now) { }
+        public void Clear() { }
+        public EncDotNet.S100.Navigation.LiveUkcAssessment? GetAssessment(string vesselId) { }
+        public void Remove(string vesselId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LiveUkcAssessment> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.LiveUkcVessel> vessels, System.Threading.CancellationToken cancellationToken = default) { }
+    }
+    public sealed class LiveUkcOptions : System.IEquatable<EncDotNet.S100.Navigation.LiveUkcOptions>
+    {
+        public LiveUkcOptions() { }
+        public bool ApplyUndeclaredWaterLevelDatum { get; init; }
+        public bool CheckLookAheadDepth { get; init; }
+        public bool CheckLookAheadHazards { get; init; }
+        public bool CheckUnderHull { get; init; }
+        public EncDotNet.S100.Quantities.Angle CourseChangeThreshold { get; init; }
+        public EncDotNet.S100.Navigation.SquatEstimate? DefaultSquatEstimate { get; init; }
+        public System.TimeSpan DwellToClear { get; init; }
+        public System.TimeSpan DwellToRaise { get; init; }
+        public EncDotNet.S100.Quantities.Length LateralMargin { get; init; }
+        public System.TimeSpan LookAheadTime { get; init; }
+        public EncDotNet.S100.Quantities.Length MaximumDistance { get; init; }
+        public int MaximumFindingsPerVessel { get; init; }
+        public System.TimeSpan MaximumGap { get; init; }
+        public int MaximumSamplesPerVessel { get; init; }
+        public EncDotNet.S100.Quantities.Length MergeDistance { get; init; }
+        public EncDotNet.S100.Quantities.Length MinimumDistance { get; init; }
+        public EncDotNet.S100.Quantities.Speed MinimumSpeed { get; init; }
+        public EncDotNet.S100.Quantities.Length MovementThreshold { get; init; }
+        public System.TimeSpan RememberFor { get; init; }
+        public EncDotNet.S100.Quantities.Depth RequiredUkc { get; init; }
+        public double RequiredUkcDraftPercent { get; init; }
+        public EncDotNet.S100.Quantities.Length SampleSpacing { get; init; }
+        public EncDotNet.S100.Quantities.Speed SpeedChangeThreshold { get; init; }
+        public EncDotNet.S100.Quantities.Angle SpreadAngle { get; init; }
+        public EncDotNet.S100.Quantities.Depth TightMargin { get; init; }
+        public System.TimeSpan WaterLevelRefreshInterval { get; init; }
+        public static EncDotNet.S100.Navigation.LiveUkcOptions Default { get; }
+    }
+    public sealed class LiveUkcSample : System.IEquatable<EncDotNet.S100.Navigation.LiveUkcSample>
+    {
+        public LiveUkcSample() { }
+        public required EncDotNet.S100.Navigation.AppliedSquat AppliedSquat { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceBand? Band { get; init; }
+        public required EncDotNet.S100.Navigation.LiveUkcBasis Basis { get; init; }
+        public EncDotNet.S100.Navigation.ChartedDepth? ChartedDepth { get; init; }
+        public EncDotNet.S100.Quantities.Length? Clearance { get; init; }
+        public EncDotNet.S100.Navigation.DatumAgreement? DatumAgreement { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public required EncDotNet.S100.Quantities.Depth RequiredUkc { get; init; }
+        public EncDotNet.S100.Quantities.Depth? WaterDepth { get; init; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint? WaterLevel { get; init; }
+    }
+    public enum LiveUkcSeverity
+    {
+        Caution = 0,
+        Warning = 1,
+        Critical = 2,
+    }
+    public sealed class LiveUkcVessel : System.IEquatable<EncDotNet.S100.Navigation.LiveUkcVessel>
+    {
+        public LiveUkcVessel() { }
+        public EncDotNet.S100.Quantities.Length Beam { get; init; }
+        public EncDotNet.S100.Quantities.Length BowOffset { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Depth? Draft { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required string Id { get; init; }
+        public EncDotNet.S100.Quantities.Length Length { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public required System.DateTimeOffset ReportedAt { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public EncDotNet.S100.Quantities.Depth? SafetyContour { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Depth Squat { get; init; }
+        public EncDotNet.S100.Navigation.SquatEstimate? SquatEstimate { get; init; }
+        public double TurnRateDegreesPerMinute { get; init; }
     }
     public sealed class LookAheadCorridor
     {
